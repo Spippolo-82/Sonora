@@ -140,7 +140,7 @@ internal enum class AudioCodec {
 
     companion object {
         fun of(format: DownloadFormat): AudioCodec = when (format) {
-            DownloadFormat.MP3 -> ANY
+            DownloadFormat.MP3, DownloadFormat.SERVER_FILE -> ANY
             DownloadFormat.M4A, DownloadFormat.VIDEO_MP4 -> AAC
             DownloadFormat.AUDIO_WEBM, DownloadFormat.VIDEO_WEBM -> OPUS
         }

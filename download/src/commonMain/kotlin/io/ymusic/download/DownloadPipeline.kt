@@ -68,10 +68,12 @@ class DownloadPipeline(
     mediaCache: MediaCache?,
     segmentIndex: SegmentIndex?,
     private val logger: Logger?,
+    serverFiles: (suspend (songId: String) -> ServerFile)? = null,
 ) {
 
     private val downloader = YtStreamDownloader(resolver, client, userAgent, storage, mediaCache, segmentIndex, logger)
     private val coverArt = CoverArt(client, userAgent, storage, logger)
+    private val serverDownloader = ServerFileDownloader(client, userAgent, storage, serverFiles, logger)
 
     /** A completed run: the published file's uri + byte size, and the media facts library ingest uses. */
     class Result(
@@ -98,6 +100,12 @@ class DownloadPipeline(
         readyOutput(task.id)?.let { ready ->
             onProcessing()
             return publish(task, ready, destinationFolder)
+        }
+
+        if (task.format == DownloadFormat.SERVER_FILE) {
+            val extension = serverDownloader.download(task, onDownloading, onProgress)
+            onProcessing()
+            return publish(task, markServerReady(task.id, extension), destinationFolder)
         }
 
         // 1. download the elementary streams (+ captions) to scratch files.
@@ -159,6 +167,7 @@ class DownloadPipeline(
             }
             DownloadFormat.VIDEO_WEBM -> ff.muxWebm(video!!.path, audio.path, out.path, captions = subs, metadata = meta, onProgressUs = onFfProgress)
             DownloadFormat.VIDEO_MP4 -> ff.muxMp4(video!!.path, audio.path, out.path, subs, meta, onFfProgress)
+            DownloadFormat.SERVER_FILE -> throw TechnicalException("E70103", "server files are never muxed")
         }
 
         // 3. publish the final file (moved out of the scratch folder).
@@ -173,7 +182,12 @@ class DownloadPipeline(
         val width: Int?,
         val height: Int?,
         val loudnessGainDb: Double?,
+        /** The published file's extension when the format doesn't fix it ([DownloadFormat.SERVER_FILE]). */
+        val extension: String? = null,
     )
+
+    private fun markServerReady(taskId: String, extension: String): ReadyOutput =
+        writeReady(taskId, ReadyOutput(SERVER_SCRATCH, null, null, null, null, extension))
 
     private fun markReady(
         taskId: String,
@@ -183,12 +197,22 @@ class DownloadPipeline(
         loudnessGainDb: Double?,
     ): ReadyOutput {
         val ready = ReadyOutput(scratchName, audio.approxDurationMs.toLong().takeIf { it > 0 }, video?.width, video?.height, loudnessGainDb)
+        return writeReady(taskId, ready)
+    }
+
+    private fun writeReady(taskId: String, ready: ReadyOutput): ReadyOutput {
         val marker = storage.scratch(taskId, READY_SCRATCH)
         marker.delete()
         marker.appendSink().use { sink ->
             sink.writeUtf8(
-                listOf(ready.scratchName, ready.durationMs ?: "", ready.width ?: "", ready.height ?: "", ready.loudnessGainDb ?: "")
-                    .joinToString("\n"),
+                listOf(
+                    ready.scratchName,
+                    ready.durationMs ?: "",
+                    ready.width ?: "",
+                    ready.height ?: "",
+                    ready.loudnessGainDb ?: "",
+                    ready.extension ?: "",
+                ).joinToString("\n"),
             )
         }
         return ready
@@ -205,6 +229,7 @@ class DownloadPipeline(
             width = fields.getOrNull(2)?.toIntOrNull(),
             height = fields.getOrNull(3)?.toIntOrNull(),
             loudnessGainDb = fields.getOrNull(4)?.toDoubleOrNull(),
+            extension = fields.getOrNull(5)?.takeIf { it.isNotEmpty() },
         )
         if (storage.scratch(taskId, ready.scratchName).length() > 0) return ready
         marker.delete()
@@ -219,7 +244,7 @@ class DownloadPipeline(
         withContext(NonCancellable) {
             val scratch = storage.scratch(task.id, ready.scratchName)
             val bytes = scratch.length()
-            val uri = storage.publish(scratch, "${baseName(task)}.${task.format.fileExtension}", destinationFolder)
+            val uri = storage.publish(scratch, "${baseName(task)}.${ready.extension ?: task.format.fileExtension}", destinationFolder)
             storage.deleteScratch(task.id)
             Result(uri, bytes, ready.durationMs, ready.width, ready.height, ready.loudnessGainDb)
         }
