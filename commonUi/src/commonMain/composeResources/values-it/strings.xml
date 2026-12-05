@@ -748,4 +748,26 @@
     <string name="nd_album_count">%1$d album</string>
     <string name="section_server">Server musicale</string>
     <string name="server_login_title">Collega il tuo server musicale</string>
+    <string name="section_connect">Dispositivi</string>
+    <string name="connect_intro">Collega Sonora sugli altri telefoni e tablet della stessa rete Wi-Fi, poi sposta la musica tra loro o controllala da qui.</string>
+    <string name="connect_enable">Cerca dispositivi su questa rete Wi-Fi</string>
+    <string name="connect_this_device">Questo dispositivo</string>
+    <string name="connect_rename">Rinomina</string>
+    <string name="connect_name_label">Nome del dispositivo</string>
+    <string name="connect_paired">Dispositivi collegati</string>
+    <string name="connect_nearby">Su questa rete Wi-Fi</string>
+    <string name="connect_none_nearby">Nessun altro dispositivo con Sonora aperta su questa rete Wi-Fi.</string>
+    <string name="connect_pair">Collega</string>
+    <string name="connect_forget">Scollega</string>
+    <string name="connect_offline">Non raggiungibile</string>
+    <string name="connect_idle">Niente in riproduzione</string>
+    <string name="connect_take">Ascolta qui</string>
+    <string name="connect_send">Ascolta lì</string>
+    <string name="connect_pairing_title">Collega %1$s</string>
+    <string name="connect_pairing_hint">Controlla che %1$s mostri gli stessi simboli, poi conferma su entrambi i dispositivi.</string>
+    <string name="connect_pairing_waiting">In attesa dell'altro dispositivo…</string>
+    <string name="connect_confirm">Coincidono</string>
+    <string name="connect_error_offline">Il dispositivo non è raggiungibile. Sonora è aperta lì, sulla stessa rete Wi-Fi?</string>
+    <string name="connect_error_nothing">Niente di quello che c'è qui si può ascoltare sull'altro dispositivo.</string>
+    <string name="connect_error_refused">L'altro dispositivo non ha confermato.</string>
 </resources>

@@ -891,4 +891,26 @@
     <string name="nd_album_count">%1$d albums</string>
     <string name="section_server">Music server</string>
     <string name="server_login_title">Connect your music server</string>
+    <string name="section_connect">Devices</string>
+    <string name="connect_intro">Link Sonora on your other phones and tablets on the same Wi-Fi, then move the music between them or control it from here.</string>
+    <string name="connect_enable">Find devices on this Wi-Fi</string>
+    <string name="connect_this_device">This device</string>
+    <string name="connect_rename">Rename</string>
+    <string name="connect_name_label">Device name</string>
+    <string name="connect_paired">Linked devices</string>
+    <string name="connect_nearby">On this Wi-Fi</string>
+    <string name="connect_none_nearby">No other device with Sonora open on this Wi-Fi.</string>
+    <string name="connect_pair">Link</string>
+    <string name="connect_forget">Unlink</string>
+    <string name="connect_offline">Not reachable</string>
+    <string name="connect_idle">Nothing playing</string>
+    <string name="connect_take">Play here</string>
+    <string name="connect_send">Play there</string>
+    <string name="connect_pairing_title">Link %1$s</string>
+    <string name="connect_pairing_hint">Check that %1$s shows the same symbols, then confirm on both devices.</string>
+    <string name="connect_pairing_waiting">Waiting for the other device…</string>
+    <string name="connect_confirm">They match</string>
+    <string name="connect_error_offline">The device can't be reached. Is Sonora open on it, on the same Wi-Fi?</string>
+    <string name="connect_error_nothing">Nothing here can play on the other device.</string>
+    <string name="connect_error_refused">The other device didn't confirm.</string>
 </resources>

@@ -7,6 +7,7 @@
 # Ranges: E1xxxx :quickjs | E2xxxx :dynamic-engine + engine-js | E3xxxx :kmpHttp
 #         E4xxxx :kmpFfmpeg | E5xxxx :media-store / :media-scanner | E6xxxx :player | E7xxxx :download
 #         E8xxxx :mse | E91xxx app updater (desktopApp / androidApp) | E92xxx data dir (desktopApp)
+#         E93xxx Sonora Connect (commonUi connect + androidApp LanConnect)
 
 E10001 - (example) kmpCommon CodedErrorTest fixture
 E10002 D quickjsjni or another boot library refused by an App Control policy: known state, one event per version, full-screen message (desktopApp)
@@ -200,3 +201,4 @@ E92002 D data dir: a database SQLite reports corrupt or not a database was moved
 E92003 D data dir: an unreadable database could not be moved aside; its store fails to open as before (desktopApp openDatabase, logged; Rust R90407)
 E92004 D data dir: the data dir cannot be used (a file in the way, not writable, a link into a folder that is gone); the launch shows the code and quits (desktopApp dataDirUnusable, captured; Rust R90408)
 E92005 D app log: logs.db did not open; the app log stays in memory for this launch (desktopApp openLogStore, logged; Rust R90409)
+E93001 - Connect: a request to a linked device failed for a technical reason (ConnectScreen; the transport logs the cause)
