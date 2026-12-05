@@ -935,6 +935,9 @@
     <string name="server_home_random">Discover</string>
     <string name="server_home_starred">Favorites</string>
     <string name="server_see_all">See all</string>
+    <string name="server_kind">Server type</string>
+    <string name="server_add_cancel">Cancel</string>
+    <string name="source_remove_server">Remove server</string>
     <string name="server_plex_hint">Sign in with your Plex account (email or username; with two-step verification, put the code right after the password). The address is your Plex server's, for example http://192.168.1.10:32400.</string>
     <string name="settings_server_scrobble">Report plays to the server</string>
     <string name="settings_server_scrobble_hint">Your music server shows what you are listening to and counts the plays, also for downloaded songs.</string>

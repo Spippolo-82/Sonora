@@ -20,37 +20,41 @@ import projectcommon.error.TechnicalException
  */
 object ServerOffline {
     private val mutex = Mutex()
-    private var cached: Pair<ServerAccount, MusicServer>? = null
+    private val cached = HashMap<ServerAccount, MusicServer>()
 
-    /** For the shell's download service: where [songId]'s file is fetched from the signed-in server. */
-    suspend fun file(settings: SettingsStore, songId: String): ServerFile {
-        val account = ServerSettings.account(settings)
-            ?: throw TechnicalException("E93101", "server download: no server signed in")
-        val server = mutex.withLock {
-            cached?.takeIf { it.first == account }?.second
-                ?: MusicServer.create(account, settings).also { cached = account to it }
-        }
-        return server.downloadFile(songId)
+    /**
+     * For the shell's download service: where a song's file is fetched. [ref] is `<server id>/<song id>`, or a bare
+     * song id (queued before there could be several servers) for the active server.
+     */
+    suspend fun file(settings: SettingsStore, ref: String): ServerFile {
+        val accountId = ref.substringBefore('/', "")
+        val account = accountId.takeIf { it.isNotEmpty() }?.let { ServerSettings.accountById(settings, it) }
+            ?: ServerSettings.account(settings).takeIf { accountId.isEmpty() }
+            ?: throw TechnicalException("E93101", "server download: the song's server was removed")
+        val server = mutex.withLock { cached.getOrPut(account) { MusicServer.create(account, settings) } }
+        return server.downloadFile(songIdOf(ref))
     }
+
+    private fun songIdOf(ref: String): String = ref.substringAfter('/')
 
     /** The downloaded copies of server songs, by song id. */
     suspend fun downloaded(downloads: DownloadService?): Map<String, String> {
         downloads ?: return emptyMap()
         return downloads.snapshot()
             .filter { it.state == DownloadState.COMPLETED }
-            .mapNotNull { task -> task.serverSongId?.let { id -> task.fileUri?.let { id to it } } }
+            .mapNotNull { task -> task.serverSongId?.let { ref -> task.fileUri?.let { songIdOf(ref) to it } } }
             .toMap()
     }
 
     /** Queues [songs] for download, skipping ones downloaded or on their way; the number queued. */
     suspend fun download(downloads: DownloadService, server: MusicServer, songs: List<ServerSong>): Int {
         val present = downloads.snapshot().filter { !it.state.isTerminal || it.state == DownloadState.COMPLETED }
-            .mapNotNullTo(HashSet()) { it.serverSongId }
+            .mapNotNullTo(HashSet()) { it.serverSongId?.let(::songIdOf) }
         val missing = songs.distinctBy { it.id }.filter { it.id !in present }
         for (song in missing) {
             downloads.enqueue(
                 DownloadRequest(
-                    videoId = SERVER_SONG_PREFIX + song.id,
+                    videoId = SERVER_SONG_PREFIX + server.account.id + "/" + song.id,
                     title = song.title,
                     artist = song.artist,
                     thumbnailUrl = song.coverId?.let { server.coverUrl(it, COVER_SIZE) },

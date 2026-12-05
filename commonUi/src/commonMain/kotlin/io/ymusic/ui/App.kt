@@ -385,6 +385,10 @@ private fun AppRoot(
         // The phone shell: a bottom bar over the picked source's pages.
         val serverAccountFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountFlow(graph.settings) }
         val serverAccount by serverAccountFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.account(graph.settings))
+        val serversFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
+        val servers by serversFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
+        var addingServer by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(graph) { io.ymusic.ui.server.ServerSettings.migrate(graph.settings) }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
         val source = AppSource.of(sourceKey)?.takeIf { it != AppSource.Local || graph.mediaStore != null }
             ?: if (serverAccount != null) AppSource.Server else AppSource.YouTube
@@ -1222,7 +1226,7 @@ private fun AppRoot(
                                                     onMenu = null,
                                                     onSearch = if (phoneShell) null else sectionSearch,
                                                     titleContent = if (phoneShell && highlightedTab != ShellTab.More) {
-                                                        { SourceTitle(source, serverAccount) { pickingSource = true } }
+                                                        { SourceTitle(source, serverAccount, servers) { pickingSource = true } }
                                                     } else {
                                                         null
                                                     },
@@ -1380,6 +1384,8 @@ private fun AppRoot(
                                                     graph,
                                                     coordinator,
                                                     page = if (phoneShell) serverPage else null,
+                                                    adding = addingServer,
+                                                    onAddFinished = { addingServer = false },
                                                 )
                                                 AppSection.More -> MoreScreen(
                                                     moreSections(
@@ -1458,12 +1464,21 @@ private fun AppRoot(
                 if (pickingSource) {
                     SourcePickerSheet(
                         current = source,
-                        server = serverAccount,
+                        servers = servers,
+                        activeServer = serverAccount,
                         showLocal = graph.mediaStore != null,
-                        onPick = pickSource,
-                        onSignOutServer = {
-                            pickingSource = false
-                            scope.launch { io.ymusic.ui.server.ServerSettings.signOut(graph.settings) }
+                        onPick = { addingServer = false; pickSource(it) },
+                        onPickServer = { picked ->
+                            addingServer = false
+                            scope.launch { io.ymusic.ui.server.ServerSettings.setActive(graph.settings, picked.id) }
+                            pickSource(AppSource.Server)
+                        },
+                        onAddServer = {
+                            addingServer = true
+                            pickSource(AppSource.Server)
+                        },
+                        onRemoveServer = { removed ->
+                            scope.launch { io.ymusic.ui.server.ServerSettings.remove(graph.settings, removed.id) }
                         },
                         onDismiss = { pickingSource = false },
                     )

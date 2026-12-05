@@ -15,11 +15,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CloudQueue
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -50,7 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.nd_sign_out
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_library
@@ -58,6 +57,7 @@ import io.ymusic.ui.resources.shell_tab_search
 import io.ymusic.ui.resources.source_add_server
 import io.ymusic.ui.resources.source_local
 import io.ymusic.ui.resources.source_pick
+import io.ymusic.ui.resources.source_remove_server
 import io.ymusic.ui.resources.source_server
 import io.ymusic.ui.resources.source_youtube
 import io.ymusic.ui.resources.update_check
@@ -128,14 +128,14 @@ internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {
 
 /** The app bar's title on a source's pages: the source's name, which opens the source picker. */
 @Composable
-internal fun SourceTitle(source: AppSource, server: ServerAccount?, onClick: () -> Unit) {
+internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: List<ServerAccount>, onClick: () -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.DropdownList, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            sourceName(source, server),
+            if (source == AppSource.Server && server != null) serverName(server, servers) else stringResource(source.label),
             style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -145,18 +145,21 @@ internal fun SourceTitle(source: AppSource, server: ServerAccount?, onClick: () 
     }
 }
 
-@Composable
-private fun sourceName(source: AppSource, server: ServerAccount?): String =
-    if (source == AppSource.Server && server != null) server.kind.label else stringResource(source.label)
+/** The server's kind, or its address where another added server is of the same kind. */
+private fun serverName(server: ServerAccount, servers: List<ServerAccount>): String =
+    if (servers.count { it.kind == server.kind } > 1) server.baseUrl.substringAfter("://") else server.kind.label
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SourcePickerSheet(
     current: AppSource,
-    server: ServerAccount?,
+    servers: List<ServerAccount>,
+    activeServer: ServerAccount?,
     showLocal: Boolean,
     onPick: (AppSource) -> Unit,
-    onSignOutServer: () -> Unit,
+    onPickServer: (ServerAccount) -> Unit,
+    onAddServer: () -> Unit,
+    onRemoveServer: (ServerAccount) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
@@ -166,28 +169,25 @@ internal fun SourcePickerSheet(
                 style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary),
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
-            AppSource.entries.filter { it != AppSource.Local || showLocal }.forEach { source ->
-                val serverRow = source == AppSource.Server
+            SheetRow(AppSource.YouTube.icon, stringResource(AppSource.YouTube.label), null, current == AppSource.YouTube, { onPick(AppSource.YouTube) })
+            if (showLocal) {
+                SheetRow(AppSource.Local.icon, stringResource(AppSource.Local.label), null, current == AppSource.Local, { onPick(AppSource.Local) })
+            }
+            servers.forEach { server ->
                 SheetRow(
-                    icon = if (serverRow && server == null) Icons.Outlined.Add else source.icon,
-                    title = when {
-                        serverRow && server == null -> stringResource(Res.string.source_add_server)
-                        else -> sourceName(source, server)
-                    },
-                    subtitle = if (serverRow) server?.let { "${it.username} · ${it.baseUrl.substringAfter("://")}" } else null,
-                    selected = source == current,
-                    onClick = { onPick(source) },
-                    trailing = if (serverRow && server != null) {
-                        {
-                            IconButton(onClick = onSignOutServer) {
-                                Icon(Icons.AutoMirrored.Filled.Logout, stringResource(Res.string.nd_sign_out), tint = DesignColors.InkSecondary)
-                            }
+                    icon = AppSource.Server.icon,
+                    title = serverName(server, servers),
+                    subtitle = "${server.kind.label} · ${server.username} · ${server.baseUrl.substringAfter("://")}",
+                    selected = current == AppSource.Server && server.id == activeServer?.id,
+                    onClick = { onPickServer(server) },
+                    trailing = {
+                        IconButton(onClick = { onRemoveServer(server) }) {
+                            Icon(Icons.Outlined.DeleteOutline, stringResource(Res.string.source_remove_server), tint = DesignColors.InkSecondary)
                         }
-                    } else {
-                        null
                     },
                 )
             }
+            SheetRow(Icons.Outlined.Add, stringResource(Res.string.source_add_server), null, selected = false, onClick = onAddServer)
         }
     }
 }
