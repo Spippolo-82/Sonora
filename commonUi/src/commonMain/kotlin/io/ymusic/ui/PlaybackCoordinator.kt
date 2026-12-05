@@ -17,6 +17,7 @@ import io.ymusic.player.QueueSource
 import io.ymusic.player.QueueState
 import io.ymusic.player.isEnded
 import io.ymusic.ui.playhistory.PlayAgainSession
+import io.ymusic.ui.server.AutoDj
 import kmpcommon.log.Logger
 import kmpcommon.log.info
 import kmpcommon.uri.Uri
@@ -51,6 +52,9 @@ class PlaybackCoordinator(
     private val log = graph.logger?.fork("player")
     private val playHistory = graph.playHistory
     private val mediaStore = graph.mediaStore
+
+    /** Extends a server song's queue with the server's mix when it would end. */
+    val autoDj = AutoDj(player, graph.settings, scope, log)
 
     init {
         // The player surfaces failure as state, not a throw — this transition IS the job-death

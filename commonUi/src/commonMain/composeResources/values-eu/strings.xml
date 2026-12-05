@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Xehetasunak eta iruzkinak</string>
     <string name="menu_search_lyrics">Bilatu letra</string>
     <string name="lyrics_title">Letra</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Ez da abesti honen letrarik aurkitu</string>
     <string name="lyrics_error">Ezin izan da letra kargatu. Egiaztatu konexioa.</string>
     <string name="lyrics_source">Letra: %1$s</string>

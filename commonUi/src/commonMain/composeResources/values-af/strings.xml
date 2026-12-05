@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Besonderhede en kommentaar</string>
     <string name="menu_search_lyrics">Soek lirieke</string>
     <string name="lyrics_title">Lirieke</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Geen lirieke vir hierdie liedjie gevind nie</string>
     <string name="lyrics_error">Kon nie die lirieke laai nie. Gaan jou verbinding na.</string>
     <string name="lyrics_source">Lirieke: %1$s</string>

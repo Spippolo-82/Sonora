@@ -693,6 +693,7 @@
     <string name="menu_details_comments">Chi tiết &amp; bình luận</string>
     <string name="menu_search_lyrics">Tìm lời bài hát</string>
     <string name="lyrics_title">Lời bài hát</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Không tìm thấy lời cho bài hát này</string>
     <string name="lyrics_error">Không thể tải lời bài hát. Hãy kiểm tra kết nối.</string>
     <string name="lyrics_source">Lời bài hát: %1$s</string>

@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Maelezo na maoni</string>
     <string name="menu_search_lyrics">Tafuta maneno ya wimbo</string>
     <string name="lyrics_title">Maneno ya wimbo</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Hakuna maneno yaliyopatikana kwa wimbo huu</string>
     <string name="lyrics_error">Imeshindwa kupakia maneno. Angalia muunganisho wako.</string>
     <string name="lyrics_source">Maneno: %1$s</string>

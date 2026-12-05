@@ -628,6 +628,7 @@
     <string name="menu_details_comments">Detalls i comentaris</string>
     <string name="menu_search_lyrics">Cerca la lletra</string>
     <string name="lyrics_title">Lletra</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">No s'ha trobat la lletra d'aquesta cançó</string>
     <string name="lyrics_error">No s'ha pogut carregar la lletra. Comprova la connexió.</string>
     <string name="lyrics_source">Lletra: %1$s</string>

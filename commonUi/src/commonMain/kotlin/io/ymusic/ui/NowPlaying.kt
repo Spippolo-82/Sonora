@@ -75,6 +75,7 @@ import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lyrics
+import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Speed
@@ -173,6 +174,7 @@ import io.ymusic.ui.resources.a11y_now_playing
 import io.ymusic.ui.resources.a11y_playback_position
 import io.ymusic.ui.resources.a11y_x_of_y
 import io.ymusic.ui.resources.audio_only
+import io.ymusic.ui.resources.auto_dj
 import io.ymusic.ui.resources.badge_live
 import io.ymusic.ui.resources.captions_auto_translate
 import io.ymusic.ui.resources.captions_off
@@ -2010,6 +2012,8 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val scope = rememberCoroutineScope()
     var tracksOpen by remember { mutableStateOf(false) }
     val config by player.config.collectAsStateWithLifecycle()
+    val autoDjAvailable by coordinator.autoDj.available.collectAsStateWithLifecycle()
+    val autoDjOn by coordinator.autoDj.enabled.collectAsStateWithLifecycle()
     HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || detailsOpen || lyricsOpen)
 
     Box {
@@ -2048,6 +2052,21 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                     lyricsOpen = true
                     open = false
                 }
+            }
+            if (autoDjAvailable) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.auto_dj)) },
+                    leadingIcon = { Icon(Icons.Outlined.Radio, contentDescription = null, Modifier.size(20.dp), tint = DesignColors.InkMuted) },
+                    trailingIcon = selectedCheck(autoDjOn),
+                    onClick = {
+                        open = false
+                        scope.launch { coordinator.autoDj.setEnabled(!autoDjOn) }
+                    },
+                    modifier = Modifier.semantics {
+                        selected = autoDjOn
+                        role = Role.Checkbox
+                    },
+                )
             }
             if (ytPlaylists != null || current != null) MoreMenuDivider()
             MoreMenuItem(

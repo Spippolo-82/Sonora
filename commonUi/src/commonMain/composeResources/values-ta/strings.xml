@@ -619,6 +619,7 @@
     <string name="menu_details_comments">விவரங்களும் கருத்துகளும்</string>
     <string name="menu_search_lyrics">பாடல் வரிகளைத் தேடு</string>
     <string name="lyrics_title">பாடல் வரிகள்</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">இந்தப் பாடலுக்கு வரிகள் கிடைக்கவில்லை</string>
     <string name="lyrics_error">வரிகளை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்க்கவும்.</string>
     <string name="lyrics_source">வரிகள்: %1$s</string>

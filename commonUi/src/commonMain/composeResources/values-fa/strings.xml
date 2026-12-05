@@ -619,6 +619,7 @@
     <string name="menu_details_comments">جزئیات و نظرات</string>
     <string name="menu_search_lyrics">جستجوی متن آهنگ</string>
     <string name="lyrics_title">متن ترانه</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">متنی برای این آهنگ پیدا نشد</string>
     <string name="lyrics_error">بارگیری متن ممکن نشد. اتصال خود را بررسی کنید.</string>
     <string name="lyrics_source">متن: %1$s</string>

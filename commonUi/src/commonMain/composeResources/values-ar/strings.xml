@@ -724,6 +724,7 @@
     <string name="menu_details_comments">التفاصيل والتعليقات</string>
     <string name="menu_search_lyrics">البحث عن الكلمات</string>
     <string name="lyrics_title">كلمات الأغنية</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">لم يتم العثور على كلمات لهذه الأغنية</string>
     <string name="lyrics_error">تعذّر تحميل الكلمات. تحقّق من الاتصال.</string>
     <string name="lyrics_source">الكلمات: %1$s</string>

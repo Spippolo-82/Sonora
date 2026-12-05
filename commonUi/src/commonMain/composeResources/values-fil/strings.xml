@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Mga detalye at komento</string>
     <string name="menu_search_lyrics">Hanapin ang lyrics</string>
     <string name="lyrics_title">Lyrics</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Walang nahanap na lyrics para sa kantang ito</string>
     <string name="lyrics_error">Hindi ma-load ang lyrics. Tingnan ang iyong koneksyon.</string>
     <string name="lyrics_source">Lyrics: %1$s</string>

@@ -619,6 +619,7 @@
     <string name="menu_details_comments">વિગતો અને ટિપ્પણીઓ</string>
     <string name="menu_search_lyrics">ગીતના શબ્દો શોધો</string>
     <string name="lyrics_title">ગીતના શબ્દો</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">આ ગીત માટે શબ્દો મળ્યા નથી</string>
     <string name="lyrics_error">શબ્દો લોડ થઈ શક્યા નહીં. તમારું કનેક્શન તપાસો.</string>
     <string name="lyrics_source">શબ્દો: %1$s</string>

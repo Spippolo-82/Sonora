@@ -610,6 +610,7 @@
     <string name="menu_details_comments">Detail dan komentar</string>
     <string name="menu_search_lyrics">Cari lirik</string>
     <string name="lyrics_title">Lirik</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Lirik untuk lagu ini tidak ditemukan</string>
     <string name="lyrics_error">Tidak dapat memuat lirik. Periksa koneksi Anda.</string>
     <string name="lyrics_source">Lirik: %1$s</string>

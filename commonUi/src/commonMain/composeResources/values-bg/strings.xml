@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Подробности и коментари</string>
     <string name="menu_search_lyrics">Търсене на текста</string>
     <string name="lyrics_title">Текст</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Не е намерен текст за тази песен</string>
     <string name="lyrics_error">Текстът не можа да се зареди. Проверете връзката си.</string>
     <string name="lyrics_source">Текст: %1$s</string>

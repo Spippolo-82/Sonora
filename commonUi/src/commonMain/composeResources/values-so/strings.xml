@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Faahfaahin iyo faallooyin</string>
     <string name="menu_search_lyrics">Raadi erayada heesta</string>
     <string name="lyrics_title">Erayada heesta</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Lama helin erayada heestan</string>
     <string name="lyrics_error">Erayada lama soo dejin karin. Hubi xiriirkaaga.</string>
     <string name="lyrics_source">Erayada: %1$s</string>

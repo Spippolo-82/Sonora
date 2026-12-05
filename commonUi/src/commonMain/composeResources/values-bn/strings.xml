@@ -619,6 +619,7 @@
     <string name="menu_details_comments">বিবরণ ও মন্তব্য</string>
     <string name="menu_search_lyrics">গানের কথা খুঁজুন</string>
     <string name="lyrics_title">গানের কথা</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">এই গানের কথা পাওয়া যায়নি</string>
     <string name="lyrics_error">গানের কথা লোড করা যায়নি। আপনার সংযোগ পরীক্ষা করুন।</string>
     <string name="lyrics_source">গানের কথা: %1$s</string>

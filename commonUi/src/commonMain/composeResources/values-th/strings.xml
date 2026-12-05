@@ -610,6 +610,7 @@
     <string name="menu_details_comments">รายละเอียดและความคิดเห็น</string>
     <string name="menu_search_lyrics">ค้นหาเนื้อเพลง</string>
     <string name="lyrics_title">เนื้อเพลง</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">ไม่พบเนื้อเพลงสำหรับเพลงนี้</string>
     <string name="lyrics_error">โหลดเนื้อเพลงไม่ได้ โปรดตรวจสอบการเชื่อมต่อ</string>
     <string name="lyrics_source">เนื้อเพลง: %1$s</string>

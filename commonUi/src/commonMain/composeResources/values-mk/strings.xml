@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Детали и коментари</string>
     <string name="menu_search_lyrics">Пребарај текст на песната</string>
     <string name="lyrics_title">Текст</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Не е пронајден текст за оваа песна</string>
     <string name="lyrics_error">Текстот не можеше да се вчита. Проверете ја врската.</string>
     <string name="lyrics_source">Текст: %1$s</string>

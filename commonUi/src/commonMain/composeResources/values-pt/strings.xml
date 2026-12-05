@@ -628,6 +628,7 @@
     <string name="menu_details_comments">Detalhes e comentários</string>
     <string name="menu_search_lyrics">Pesquisar letra</string>
     <string name="lyrics_title">Letra</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Nenhuma letra encontrada para esta música</string>
     <string name="lyrics_error">Não foi possível carregar a letra. Verifique sua conexão.</string>
     <string name="lyrics_source">Letra: %1$s</string>

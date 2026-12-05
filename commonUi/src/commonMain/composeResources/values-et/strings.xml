@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Üksikasjad ja kommentaarid</string>
     <string name="menu_search_lyrics">Otsi laulusõnu</string>
     <string name="lyrics_title">Laulusõnad</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Selle loo sõnu ei leitud</string>
     <string name="lyrics_error">Laulusõnu ei õnnestunud laadida. Kontrolli ühendust.</string>
     <string name="lyrics_source">Laulusõnad: %1$s</string>

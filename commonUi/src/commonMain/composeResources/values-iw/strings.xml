@@ -628,6 +628,7 @@
     <string name="menu_details_comments">פרטים ותגובות</string>
     <string name="menu_search_lyrics">חיפוש מילות השיר</string>
     <string name="lyrics_title">מילים</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">לא נמצאו מילים לשיר הזה</string>
     <string name="lyrics_error">לא ניתן לטעון את המילים. בדקו את החיבור.</string>
     <string name="lyrics_source">מילים: %1$s</string>

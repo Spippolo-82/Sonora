@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Մանրամասներ և մեկնաբանություններ</string>
     <string name="menu_search_lyrics">Որոնել երգի բառերը</string>
     <string name="lyrics_title">Երգի բառեր</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Այս երգի բառերը չեն գտնվել</string>
     <string name="lyrics_error">Չհաջողվեց բեռնել բառերը։ Ստուգեք կապը։</string>
     <string name="lyrics_source">Բառեր՝ %1$s</string>

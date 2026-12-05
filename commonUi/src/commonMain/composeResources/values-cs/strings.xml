@@ -637,6 +637,7 @@
     <string name="menu_details_comments">Podrobnosti a komentáře</string>
     <string name="menu_search_lyrics">Vyhledat text písně</string>
     <string name="lyrics_title">Text písně</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Pro tuto skladbu nebyl nalezen text</string>
     <string name="lyrics_error">Text se nepodařilo načíst. Zkontrolujte připojení.</string>
     <string name="lyrics_source">Text: %1$s</string>

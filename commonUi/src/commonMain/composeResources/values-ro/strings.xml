@@ -628,6 +628,7 @@
     <string name="menu_details_comments">Detalii și comentarii</string>
     <string name="menu_search_lyrics">Caută versurile</string>
     <string name="lyrics_title">Versuri</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Nu s-au găsit versuri pentru această melodie</string>
     <string name="lyrics_error">Versurile nu au putut fi încărcate. Verifică conexiunea.</string>
     <string name="lyrics_source">Versuri: %1$s</string>

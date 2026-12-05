@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Details en reacties</string>
     <string name="menu_search_lyrics">Songtekst zoeken</string>
     <string name="lyrics_title">Songtekst</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Geen songtekst gevonden voor dit nummer</string>
     <string name="lyrics_error">Kan de songtekst niet laden. Controleer je verbinding.</string>
     <string name="lyrics_source">Songtekst: %1$s</string>

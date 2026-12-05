@@ -619,6 +619,7 @@
     <string name="menu_details_comments">വിശദാംശങ്ങളും കമന്റുകളും</string>
     <string name="menu_search_lyrics">വരികൾ തിരയുക</string>
     <string name="lyrics_title">വരികൾ</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">ഈ പാട്ടിന്റെ വരികൾ കണ്ടെത്തിയില്ല</string>
     <string name="lyrics_error">വരികൾ ലോഡ് ചെയ്യാനായില്ല. കണക്ഷൻ പരിശോധിക്കുക.</string>
     <string name="lyrics_source">വരികൾ: %1$s</string>

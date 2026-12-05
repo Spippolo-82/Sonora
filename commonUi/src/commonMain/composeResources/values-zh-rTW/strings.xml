@@ -610,6 +610,7 @@
     <string name="menu_details_comments">詳細資料和留言</string>
     <string name="menu_search_lyrics">搜尋歌詞</string>
     <string name="lyrics_title">歌詞</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">找不到這首歌的歌詞</string>
     <string name="lyrics_error">無法載入歌詞。請檢查網路連線。</string>
     <string name="lyrics_source">歌詞：%1$s</string>

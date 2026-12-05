@@ -739,6 +739,7 @@
     <string name="menu_details_comments">Опис і коментарі</string>
     <string name="menu_search_lyrics">Шукати текст пісні</string>
     <string name="lyrics_title">Текст пісні</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Текст для цієї пісні не знайдено</string>
     <string name="lyrics_error">Не вдалося завантажити текст. Перевірте з'єднання.</string>
     <string name="lyrics_source">Текст: %1$s</string>

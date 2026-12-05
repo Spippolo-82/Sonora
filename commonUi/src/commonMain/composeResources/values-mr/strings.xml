@@ -619,6 +619,7 @@
     <string name="menu_details_comments">तपशील आणि टिप्पण्या</string>
     <string name="menu_search_lyrics">गाण्याचे बोल शोधा</string>
     <string name="lyrics_title">गाण्याचे बोल</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">या गाण्याचे बोल सापडले नाहीत</string>
     <string name="lyrics_error">बोल लोड करता आले नाहीत. तुमचे कनेक्शन तपासा.</string>
     <string name="lyrics_source">बोल: %1$s</string>

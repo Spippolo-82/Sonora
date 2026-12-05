@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Details &amp; Kommentare</string>
     <string name="menu_search_lyrics">Songtext suchen</string>
     <string name="lyrics_title">Songtext</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Kein Songtext für diesen Titel gefunden</string>
     <string name="lyrics_error">Songtext konnte nicht geladen werden. Prüfe deine Verbindung.</string>
     <string name="lyrics_source">Songtext: %1$s</string>

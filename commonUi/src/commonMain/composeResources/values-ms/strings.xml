@@ -610,6 +610,7 @@
     <string name="menu_details_comments">Butiran dan ulasan</string>
     <string name="menu_search_lyrics">Cari lirik</string>
     <string name="lyrics_title">Lirik</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Lirik untuk lagu ini tidak ditemui</string>
     <string name="lyrics_error">Tidak dapat memuatkan lirik. Semak sambungan anda.</string>
     <string name="lyrics_source">Lirik: %1$s</string>

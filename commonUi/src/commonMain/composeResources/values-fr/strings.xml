@@ -628,6 +628,7 @@
     <string name="menu_details_comments">Détails et commentaires</string>
     <string name="menu_search_lyrics">Rechercher les paroles</string>
     <string name="lyrics_title">Paroles</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Aucune parole trouvée pour ce titre</string>
     <string name="lyrics_error">Impossible de charger les paroles. Vérifiez votre connexion.</string>
     <string name="lyrics_source">Paroles : %1$s</string>

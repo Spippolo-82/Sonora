@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Részletek és hozzászólások</string>
     <string name="menu_search_lyrics">Dalszöveg keresése</string>
     <string name="lyrics_title">Dalszöveg</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Ehhez a dalhoz nem található dalszöveg</string>
     <string name="lyrics_error">Nem sikerült betölteni a dalszöveget. Ellenőrizd a kapcsolatot.</string>
     <string name="lyrics_source">Dalszöveg: %1$s</string>

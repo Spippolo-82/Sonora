@@ -610,6 +610,7 @@
     <string name="menu_details_comments">詳細とコメント</string>
     <string name="menu_search_lyrics">歌詞を検索</string>
     <string name="lyrics_title">歌詞</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">この曲の歌詞は見つかりませんでした</string>
     <string name="lyrics_error">歌詞を読み込めませんでした。接続を確認してください。</string>
     <string name="lyrics_source">歌詞: %1$s</string>

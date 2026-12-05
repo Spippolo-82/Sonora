@@ -619,6 +619,7 @@
     <string name="menu_details_comments">Təfərrüatlar və şərhlər</string>
     <string name="menu_search_lyrics">Mahnı sözlərini axtar</string>
     <string name="lyrics_title">Mahnı sözləri</string>
+    <string name="auto_dj">Auto DJ</string>
     <string name="lyrics_not_found">Bu mahnı üçün söz tapılmadı</string>
     <string name="lyrics_error">Sözləri yükləmək mümkün olmadı. Bağlantınızı yoxlayın.</string>
     <string name="lyrics_source">Sözlər: %1$s</string>
