@@ -224,3 +224,4 @@ E96006 - cast: connecting or a cast command failed with an uncoded error (CastFa
 E95003 - podcasts: importing subscriptions from an OPML file failed (PodcastScreen)
 E95004 - podcasts: exporting subscriptions to an OPML file failed (PodcastScreen)
 E93002 - connect: resuming the play queue saved on the music server failed (ConnectScreen)
+E93003 - connect: a listening room stopped for a technical reason (ConnectScreen RoomsSection; ListeningRooms logs the cause)

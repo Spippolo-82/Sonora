@@ -6,6 +6,7 @@ import io.ymusic.download.youtubeVideoId
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.YtThumb
+import io.ymusic.dynamicengine.yt.musicSearch
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackConfig
@@ -65,6 +66,14 @@ class PlaybackCoordinator(
 
     val podcasts = io.ymusic.ui.podcast.PodcastStore(graph.settings)
     val podcastProgress = io.ymusic.ui.podcast.PodcastProgress(player, podcasts, scope, log)
+
+    val rooms = graph.connectTransport?.let {
+        io.ymusic.ui.connect.ListeningRooms(it, player, graph.settings, autoDj.server, ::findOnYoutube, scope, log)
+    }
+
+    private suspend fun findOnYoutube(query: String): PlayableItem.YtMedia? =
+        graph.engines.musicSearch(query = query, logger = log?.fork("room-match")).sections
+            .flatMap { it.items }.firstOrNull { it.kind == YtFeedItem.KIND_VIDEO }?.toYtMedia()
 
     val cast = graph.castPlatform?.let { io.ymusic.ui.cast.CastController(it, player, scope, log) }
 

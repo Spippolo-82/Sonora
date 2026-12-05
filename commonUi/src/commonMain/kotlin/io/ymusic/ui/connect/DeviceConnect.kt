@@ -142,7 +142,7 @@ class DeviceConnect(val transport: ConnectTransport, private val player: Player)
         }
     }
 
-    private companion object {
+    internal companion object {
         fun command(type: String) = buildJsonObject { put("t", type) }
 
         fun travels(item: PlayableItem): Boolean = when (item) {

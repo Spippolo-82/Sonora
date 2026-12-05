@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -665,6 +667,44 @@ class SonoraConnect(
             throw ConnectException(Reason.Offline, "pairing over the relay failed", e)
         } finally {
             linkTopic.value = null
+        }
+    }
+
+    // ---- listening rooms ----
+
+    override fun room(code: String): RoomLink {
+        val normalized = code.uppercase().filter { it in LINK_ALPHABET }
+        if (normalized.length != LINK_LENGTH) throw ConnectException(Reason.Refused, "a room code has $LINK_LENGTH characters")
+        val sha = MessageDigest.getInstance("SHA-256")
+        val topic = "sonora-room-" + hex(sha.digest("sonora-room|$normalized".toByteArray())).take(24)
+        val key = sha.digest("sonora-room-key|$normalized".toByteArray())
+        return RelayRoom(NtfyRelay(relayServer.value, log), topic, key, newRid())
+    }
+
+    /** Members tell their own messages apart by [memberId], since a subscriber gets what it publishes too. */
+    private inner class RelayRoom(private val r: NtfyRelay, private val topic: String, private val key: ByteArray, private val memberId: String) : RoomLink {
+        override val messages: Flow<JsonObject> = r.subscribe(listOf(topic)).mapNotNull { event ->
+            val text = when (event) {
+                RelayEvent.Opened -> return@mapNotNull JsonObject(emptyMap())
+                is RelayEvent.Message -> event.text
+            }
+            try {
+                val envelope = Json.parseToJsonElement(text) as? JsonObject ?: return@mapNotNull null
+                val from = envelope.stringOrNull("f")?.takeIf { it != memberId } ?: return@mapNotNull null
+                Json.parseToJsonElement(openCompressed(key, envelope.stringOrNull("d") ?: return@mapNotNull null, "room|$from")) as? JsonObject
+            } catch (e: IllegalArgumentException) {
+                log?.log(Logger.Level.INFO, "connect: an unreadable room message", e)
+                null
+            } catch (e: ConnectException) {
+                log?.log(Logger.Level.INFO, "connect: a room message that does not open", e)
+                null
+            }
+        }
+
+        override suspend fun send(message: JsonObject) {
+            val sealed = sealCompressed(key, message.toString(), "room|$memberId")
+            if (sealed.length > RELAY_CHUNK) throw ConnectException(Reason.Failed, "a room message of ${sealed.length} characters")
+            r.publish(topic, buildJsonObject { put("f", memberId); put("d", sealed) }.toString())
         }
     }
 
