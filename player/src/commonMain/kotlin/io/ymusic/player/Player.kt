@@ -161,6 +161,9 @@ interface Player {
     /** Sets [PlaybackConfig.stableVolume]. */
     fun setStableVolume(enabled: Boolean)
 
+    /** Sets [PlaybackConfig.crossfadeMs]. */
+    fun setCrossfade(ms: Long)
+
     /** Sets [PlaybackConfig.audioOnly]. Quality is unchanged and restored when this is false. */
     fun setAudioOnly(audioOnly: Boolean)
 

@@ -79,6 +79,8 @@ data class PlaybackConfig(
     /** False: no loudness gain ([PlayableItem.loudnessScale], YouTube's), and no YouTube stable-volume track. */
     val stableVolume: Boolean = true,
     val loop: Boolean = false,
+    /** How long the end of an item overlaps the next one, fading; 0 = none. Engines without it play gapless. */
+    val crossfadeMs: Long = 0L,
     val preferCaptionLanguage: Pair<String, Long> = UNDETERMINED_LANGUAGE to 0L,
     val scaleMode: ScaleMode = ScaleMode.CONTAIN,
     /** The picture is off screen: the engine may rest its video decoder, keeping the chosen quality. Engine-only,

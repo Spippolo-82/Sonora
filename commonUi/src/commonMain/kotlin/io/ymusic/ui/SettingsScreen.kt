@@ -58,6 +58,9 @@ import io.ymusic.ui.resources.settings_content_locale_hint
 import io.ymusic.ui.resources.settings_content_region
 import io.ymusic.ui.resources.settings_crash_reports
 import io.ymusic.ui.resources.settings_crash_reports_hint
+import io.ymusic.ui.resources.settings_crossfade
+import io.ymusic.ui.resources.settings_crossfade_off
+import io.ymusic.ui.resources.settings_crossfade_seconds
 import io.ymusic.ui.resources.settings_debug
 import io.ymusic.ui.resources.settings_enable_pip
 import io.ymusic.ui.resources.settings_enable_pip_hint
@@ -192,6 +195,7 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                 Res.string.settings_sponsor_block_hint,
             )
             ToggleRow(graph, AppSettings.stableVolume, Res.string.settings_stable_volume, Res.string.settings_stable_volume_hint)
+            CrossfadeRow(graph)
             PlayerCacheRow(graph)
         }
         if (graph.downloads != null) {
@@ -285,6 +289,48 @@ internal fun ToggleRow(graph: AppGraph, setting: BoolSetting, title: StringResou
         CompactSwitch(enabled)
     }
 }
+
+private val CrossfadeOptions = listOf(0, 2, 4, 6, 8, 10, 12)
+
+@Composable
+private fun CrossfadeRow(graph: AppGraph) {
+    val scope = rememberCoroutineScope()
+    val seconds by remember(graph) { graph.settings.flow(AppSettings.crossfadeSeconds) }.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable { open = true }
+                .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
+        ) {
+            Text(
+                stringResource(Res.string.settings_crossfade),
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            )
+            Text(
+                crossfadeLabel(seconds),
+                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                modifier = Modifier.padding(top = DesignSpacing.Space2),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            CrossfadeOptions.forEach { value ->
+                DropdownMenuItem(
+                    text = { Text(crossfadeLabel(value)) },
+                    onClick = {
+                        open = false
+                        scope.launch { graph.settings.put(AppSettings.crossfadeSeconds, value) }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun crossfadeLabel(seconds: Int): String =
+    if (seconds <= 0) stringResource(Res.string.settings_crossfade_off) else stringResource(Res.string.settings_crossfade_seconds, seconds)
 
 private val AudioFocusOptions: List<Pair<String, StringResource>> = listOf(
     AppSettings.AUDIO_FOCUS_APPS to Res.string.settings_audio_focus_apps,

@@ -5,6 +5,7 @@ package io.ymusic.player
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
+import android.os.SystemClock
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -30,6 +31,7 @@ import io.ymusic.player.media3.AudioFxProcessorChain
 import io.ymusic.player.media3.AudioFxTimingSink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -78,7 +80,9 @@ internal class AndroidLocalPlayer(
     private val _audioSessionId = MutableStateFlow(0)
     override val audioSessionId: StateFlow<Int> = _audioSessionId.asStateFlow()
 
-    private val player = ExoPlayer.Builder(context.applicationContext)
+    private val appContext = context.applicationContext
+
+    private val player = ExoPlayer.Builder(appContext)
         .setLooper(Looper.getMainLooper())
         .setRenderersFactory(
             object : DefaultRenderersFactory(context.applicationContext) {
@@ -110,6 +114,16 @@ internal class AndroidLocalPlayer(
     private val surfaceView: SurfaceView? = rootView?.let { SurfaceView(it.context) }
     private val subtitleView: SubtitleView? = rootView?.let { SubtitleView(it.context) }
 
+    /** Plays the outgoing item's tail, fading out, while the next one fades in; built on the first crossfade. */
+    private var fader: ExoPlayer? = null
+    private var fadeJob: Job? = null
+
+    /** True once a crossfade has moved the main player onto the next item, until that item's fade-in ends. */
+    private var fadeSwitched = false
+
+    /** The main player's share of the volume while the next item fades in. */
+    private var fadeIn = 1f
+
     /** The next item that failed, and its error, published when that item is loaded. */
     private var preloadError: Pair<MediaItem, PlayerError>? = null
 
@@ -134,18 +148,7 @@ internal class AndroidLocalPlayer(
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && player.currentMediaItemIndex == 1) {
-                    player.playWhenReady = false
-                    _status.update {
-                        it.copy(
-                            state = PlaybackState.Prepared(
-                                playWhenReady = false,
-                                buffering = false,
-                                ended = true,
-                            ),
-                        )
-                    }
-                }
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && player.currentMediaItemIndex == 1) reportEnded()
             }
 
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -240,7 +243,7 @@ internal class AndroidLocalPlayer(
         audioOnly = config.audioOnly
         videoHidden = config.videoHidden
         preferVideoQuality = config.preferVideoQuality.first
-        player.volume = config.volume.coerceIn(0f, 1f)
+        applyVolume()
         player.playbackParameters = PlaybackParameters(
             config.speed.coerceAtLeast(0.01f),
             config.pitchFactor.coerceIn(0.5f, 2f),
@@ -261,6 +264,7 @@ internal class AndroidLocalPlayer(
             for (i in 0 until count) {
                 if (sameUri(player.getMediaItemAt(i), mediaItem)) {
                     preloaded = true
+                    if (!(fadeSwitched && i == PRELOAD_INDEX)) cancelFade()
                     if (player.currentMediaItemIndex != i) {
                         player.seekTo(i, startPositionMs)
                     } else if (startPositionMs > 0L) {
@@ -272,6 +276,7 @@ internal class AndroidLocalPlayer(
             }
         }
         if (!preloaded) {
+            cancelFade()
             try {
                 player.setMediaItem(mediaItem, startPositionMs)
             } catch (refused: Exception) {
@@ -335,11 +340,14 @@ internal class AndroidLocalPlayer(
     }
 
     override fun pause() {
-        if (!released) player.pause()
+        if (released) return
+        cancelFade()
+        player.pause()
     }
 
     override fun seekTo(positionMs: Long) {
         if (released) return
+        cancelFade()
         val clamped = positionMs.coerceAtLeast(0L)
         player.seekTo(clamped)
         _progress.update { it.copy(positionMs = clamped) }
@@ -347,6 +355,7 @@ internal class AndroidLocalPlayer(
 
     override fun stop() {
         if (released) return
+        cancelFade()
         preloadError = null
         player.stop()
         player.clearMediaItems()
@@ -360,9 +369,7 @@ internal class AndroidLocalPlayer(
         val prev = appliedConfig
         appliedConfig = config
 
-        if (config.volume != prev.volume) {
-            player.volume = config.volume.coerceIn(0f, 1f)
-        }
+        if (config.volume != prev.volume) applyVolume()
         if (config.speed != prev.speed || config.pitchFactor != prev.pitchFactor) {
             player.playbackParameters = PlaybackParameters(
                 config.speed.coerceAtLeast(0.01f),
@@ -495,6 +502,8 @@ internal class AndroidLocalPlayer(
         scope.cancel()
         rootView?.let { root -> videoContainer?.removeView(root) }
         player.release()
+        fader?.release()
+        fader = null
         AudioFxNative.destroy(fxHandle)
         _audioSessionId.value = 0
         _status.update { it.copy(state = PlaybackState.Uninitialized(isInitializing = false)) }
@@ -541,6 +550,7 @@ internal class AndroidLocalPlayer(
         while (scope.isActive) {
             if (ticking()) {
                 snapshotProgress()
+                maybeCrossfade()
                 delay(TICK_MS)
             } else {
                 snapshotProgress()
@@ -549,6 +559,97 @@ internal class AndroidLocalPlayer(
                     st != null && st.playWhenReady && !st.ended
                 }
             }
+        }
+    }
+
+    private fun applyVolume() {
+        player.volume = appliedConfig.volume.coerceIn(0f, 1f) * fadeIn
+    }
+
+    /**
+     * Near the end of an item whose next one is preloaded, a second player takes over the outgoing tail and fades
+     * it out, while the main player moves on and reports the item ended, so the facade loads the next one as after
+     * a gapless transition; that one fades in.
+     */
+    private fun maybeCrossfade() {
+        val fadeMs = appliedConfig.crossfadeMs
+        if (fadeMs <= 0L || fadeJob != null || appliedConfig.loop || _status.value.videoSize != null) return
+        if (player.mediaItemCount != 2 || player.currentMediaItemIndex != 0 || !player.isPlaying) return
+        val duration = player.duration
+        if (duration == C.TIME_UNSET || duration < fadeMs * 3) return
+        val position = player.currentPosition
+        if (duration - position > fadeMs + FADE_LEAD_MS) return
+        // The tail starts ahead of the main player and waits there, so the hand-over has no decoder start-up gap.
+        val handOver = position + FADE_LEAD_MS
+        val outgoing = player.getMediaItemAt(0)
+        val tail = fader ?: ExoPlayer.Builder(appContext)
+            .setLooper(Looper.getMainLooper())
+            .build()
+            .also { fader = it }
+        tail.setMediaItem(outgoing, handOver)
+        tail.playbackParameters = player.playbackParameters
+        tail.volume = appliedConfig.volume.coerceIn(0f, 1f)
+        tail.playWhenReady = false
+        tail.prepare()
+        fadeJob = scope.launch {
+            while (tail.playbackState != Player.STATE_READY) {
+                if (tail.playbackState == Player.STATE_IDLE || tail.playbackState == Player.STATE_ENDED) {
+                    endFade()
+                    return@launch
+                }
+                delay(FADE_POLL_MS)
+            }
+            while (player.currentMediaItemIndex == 0 && player.isPlaying && player.currentPosition < handOver) {
+                delay(FADE_POLL_MS)
+            }
+            if (player.currentMediaItemIndex != 0 || !player.isPlaying) {
+                endFade()
+                return@launch
+            }
+            tail.play()
+            fadeIn = 0f
+            applyVolume()
+            fadeSwitched = true
+            player.seekTo(PRELOAD_INDEX, 0L)
+            reportEnded()
+            val span = ((duration - handOver) / player.playbackParameters.speed).toLong().coerceIn(1L, fadeMs)
+            val start = SystemClock.elapsedRealtime()
+            while (true) {
+                val t = ((SystemClock.elapsedRealtime() - start).toFloat() / span).coerceIn(0f, 1f)
+                val angle = t * (Math.PI.toFloat() / 2f)
+                fadeIn = kotlin.math.sin(angle)
+                applyVolume()
+                tail.volume = appliedConfig.volume.coerceIn(0f, 1f) * kotlin.math.cos(angle)
+                if (t >= 1f) break
+                delay(FADE_STEP_MS)
+            }
+            endFade()
+        }
+    }
+
+    /** What an automatic move to the preloaded item reports: the current item ended, the facade loads the next. */
+    private fun reportEnded() {
+        player.playWhenReady = false
+        _status.update {
+            it.copy(state = PlaybackState.Prepared(playWhenReady = false, buffering = false, ended = true))
+        }
+    }
+
+    private fun cancelFade() {
+        fadeJob?.cancel()
+        endFade()
+    }
+
+    private fun endFade() {
+        fadeJob = null
+        fadeSwitched = false
+        fader?.let {
+            it.stop()
+            it.clearMediaItems()
+        }
+        if (fadeIn != 1f) {
+            fadeIn = 1f
+            applyVolume()
         }
     }
 
@@ -565,6 +666,9 @@ internal class AndroidLocalPlayer(
 
     private companion object {
         const val TICK_MS = 200L
+        const val FADE_LEAD_MS = 400L
+        const val FADE_POLL_MS = 10L
+        const val FADE_STEP_MS = 50L
     }
 }
 

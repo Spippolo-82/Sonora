@@ -346,6 +346,7 @@ class AppGraph(
         bindPlayerConfig(bindings)
         bindings.launch { pip.pictureHidden.collect { player.setVideoHidden(it) } }
         bindings.launch { settings.flow(AppSettings.stableVolume).collect { player.setStableVolume(it) } }
+        bindings.launch { settings.flow(AppSettings.crossfadeSeconds).collect { player.setCrossfade(it * 1000L) } }
         bindPlayerCacheLimit(bindings)
         SponsorBlockCoordinator(this, bindings)
         bindings.launch {

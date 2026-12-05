@@ -403,6 +403,8 @@ internal class PlayerImpl(
 
     override fun setStableVolume(enabled: Boolean) = pushConfig(currentConfig.copy(stableVolume = enabled))
 
+    override fun setCrossfade(ms: Long) = pushConfig(currentConfig.copy(crossfadeMs = ms.coerceIn(0L, MAX_CROSSFADE_MS)))
+
     override fun setAudioOnly(audioOnly: Boolean) {
         pushConfig(currentConfig.copy(audioOnly = audioOnly))
     }
@@ -996,6 +998,7 @@ internal class PlayerImpl(
 
     private companion object {
         const val DUCK_VOLUME = 0.3f
+        const val MAX_CROSSFADE_MS = 12_000L
 
         /** Low enough that music doesn't drown out the speaker's voice in the remote's mic. */
         const val VOICE_DUCK_VOLUME = 0.1f

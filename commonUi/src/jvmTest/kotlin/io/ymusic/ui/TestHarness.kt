@@ -216,6 +216,8 @@ internal class StubPlayer : Player {
 
     override fun setStableVolume(enabled: Boolean) {}
 
+    override fun setCrossfade(ms: Long) {}
+
     override fun setAudioOnly(audioOnly: Boolean) {}
 
     override fun selectVideoQuality(quality: String) {}
