@@ -63,6 +63,8 @@ class PlaybackCoordinator(
     val podcasts = io.ymusic.ui.podcast.PodcastStore(graph.settings)
     val podcastProgress = io.ymusic.ui.podcast.PodcastProgress(player, podcasts, scope, log)
 
+    val cast = graph.castPlatform?.let { io.ymusic.ui.cast.CastController(it, player, scope, log) }
+
     init {
         // The player surfaces failure as state, not a throw — this transition IS the job-death
         // frame, so the one crash record per technical playback failure is captured here. A

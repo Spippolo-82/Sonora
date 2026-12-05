@@ -1219,6 +1219,7 @@ private suspend fun buildGraph(
             }
         },
         fileRenaming = DesktopFileRenaming,
+        castPlatform = desktopCastPlatform(rootLogger),
         tagEditor = resolveFfmpeg()?.let { bin ->
             val metadata = FfmpegMetadataGetter(bin)
             io.ymusic.ui.tags.TagEditor(

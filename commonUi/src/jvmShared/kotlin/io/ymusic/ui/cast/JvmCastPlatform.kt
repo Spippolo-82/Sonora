@@ -1,0 +1,79 @@
+package io.ymusic.ui.cast
+
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+/**
+ * Casting over plain JVM sockets, shared by Android and desktop: Chromecast by mDNS + CASTV2, DLNA by
+ * SSDP + UPnP AVTransport, and local files served by [MediaServer]. [onScanning] lets Android hold a
+ * multicast lock while devices are searched for.
+ */
+class JvmCastPlatform(
+    opener: (uri: String) -> LocalMediaSource?,
+    log: Logger?,
+    private val onScanning: (Boolean) -> Unit = {},
+) : CastPlatform {
+    private val log = log?.fork("cast")
+    private val server = MediaServer(opener, this.log)
+    private val dlna = DlnaDiscovery(this.log)
+    private val renderers = mutableMapOf<String, DlnaRenderer>()
+
+    override fun discover(): Flow<List<CastDevice>> = channelFlow {
+        onScanning(true)
+        try {
+            var seen = emptyMap<String, Pair<CastDevice, Int>>()
+            var round = 0
+            while (true) {
+                round++
+                val casts = async { scanQuietly("mDNS") { CastMdns.scan(SCAN_MS) } }
+                val upnp = async {
+                    scanQuietly("SSDP") {
+                        dlna.scan(SCAN_MS).map { r ->
+                            synchronized(renderers) { renderers[r.device.id] = r }
+                            r.device
+                        }
+                    }
+                }
+                val found = casts.await() + upnp.await()
+                // A device stays listed through one missed scan; multicast answers get lost.
+                seen = (seen.filterValues { it.second >= round - 1 } + found.associate { it.id to (it to round) })
+                send(seen.values.map { it.first }.sortedBy { it.name.lowercase() })
+                delay(if (round < 3) 1_000 else 10_000)
+            }
+        } finally {
+            onScanning(false)
+        }
+    }.flowOn(Dispatchers.IO)
+
+    override suspend fun connect(device: CastDevice): CastSession = when (device.kind) {
+        CastKind.Chromecast -> ChromecastSession.connect(device, log)
+        CastKind.Dlna -> DlnaSession(
+            synchronized(renderers) { renderers[device.id] } ?: error("unknown renderer ${device.id}"),
+            log,
+        )
+    }
+
+    override suspend fun publish(uri: String, mimeType: String, device: CastDevice): String? =
+        withContext(Dispatchers.IO) { server.publish(uri, mimeType, device.host) }
+
+    private fun scanQuietly(what: String, scan: () -> List<CastDevice>): List<CastDevice> = try {
+        scan()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        log?.log(Logger.Level.INFO, "a $what scan failed", e)
+        emptyList()
+    }
+
+    private companion object {
+        const val SCAN_MS = 2_500
+    }
+}

@@ -838,4 +838,13 @@
     <string name="podcast_not_a_feed">Questo indirizzo non è un feed di podcast</string>
     <string name="podcast_network">Impossibile raggiungere il podcast. Controlla la connessione e riprova.</string>
     <string name="tag_network">Impossibile raggiungere MusicBrainz. Controlla la connessione e riprova.</string>
+    <string name="cast_title">Trasmetti</string>
+    <string name="cast_pick">Trasmetti a un dispositivo</string>
+    <string name="cast_hint">Qui compaiono i dispositivi Chromecast e DLNA della tua rete Wi-Fi.</string>
+    <string name="cast_searching">Ricerca dispositivi…</string>
+    <string name="cast_connecting">Connessione…</string>
+    <string name="cast_casting_to">In trasmissione su %1$s</string>
+    <string name="cast_stop">Interrompi trasmissione</string>
+    <string name="cast_unsupported">Questo elemento non si può trasmettere. Si possono trasmettere i brani del tuo server, i podcast e i file locali.</string>
+    <string name="cast_lost">Connessione al dispositivo persa.</string>
 </resources>

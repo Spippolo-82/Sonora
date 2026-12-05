@@ -741,6 +741,7 @@ class YMusicApplication : Application() {
                     workDir = File(cacheDir, "tag-work").toOkioPath(),
                 )
             },
+            castPlatform = androidCastPlatform(this, rootLogger),
             api = shared.api,
             remoteConfig = shared.remoteConfig.config,
             mediaStore = shared.mediaStore,

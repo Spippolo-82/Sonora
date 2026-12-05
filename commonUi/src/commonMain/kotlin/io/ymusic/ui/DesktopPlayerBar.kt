@@ -233,7 +233,7 @@ private fun BarPlayPause(coordinator: PlaybackCoordinator, status: PlaybackStatu
     }
 }
 
-/** equalizer · speed and pitch · [sleep timer] · volume. */
+/** equalizer · speed and pitch · [sleep timer] · cast · volume. */
 @Composable
 private fun BarSideControls(coordinator: PlaybackCoordinator, sleep: Boolean) {
     val player = coordinator.player
@@ -250,6 +250,7 @@ private fun BarSideControls(coordinator: PlaybackCoordinator, sleep: Boolean) {
             onClick = { speedOpen = true },
         )
         if (sleep) PlayerSleepTimerButton(coordinator)
+        io.ymusic.ui.cast.CastButton(coordinator, iconSize = BarSmallIcon)
         val volume = config.volume
         Icon(
             when {
