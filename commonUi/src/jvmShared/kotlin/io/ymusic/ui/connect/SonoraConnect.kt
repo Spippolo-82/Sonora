@@ -1,15 +1,7 @@
-package io.ymusic.android.connect
+package io.ymusic.ui.connect
 
-import android.content.Context
-import android.net.wifi.WifiManager
-import android.os.Build
-import android.util.Base64
 import io.ymusic.settings.SettingsStore
-import io.ymusic.ui.connect.ConnectException
 import io.ymusic.ui.connect.ConnectException.Reason
-import io.ymusic.ui.connect.ConnectPairing
-import io.ymusic.ui.connect.ConnectPeer
-import io.ymusic.ui.connect.ConnectTransport
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -19,12 +11,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -32,8 +27,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -60,21 +57,33 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
+import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.Deflater
+import java.util.zip.Inflater
 import javax.crypto.Cipher
 import javax.crypto.KeyAgreement
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.math.abs
 
 /**
- * Connect over the local network. Each device announces itself with a UDP broadcast beacon and answers on a TCP
- * port. Pairing agrees an ECDH (P-256) key that both users check as a row of emoji; after that every request and
- * answer is AES-GCM sealed with it, one TCP connection per request.
+ * Connect over the local network and, for paired devices elsewhere, over an ntfy relay. On the network each device
+ * announces itself with a UDP broadcast beacon and answers on a TCP port. Pairing agrees an ECDH (P-256) key that
+ * both users check as a row of emoji; after that every request and answer is AES-GCM sealed with it, one TCP
+ * connection per request, or relay messages on topics derived from the key that only the pair can name.
+ * [onLocalNetwork] lets Android hold a multicast lock while the network side runs.
  */
-class LanConnect(context: Context, private val settings: SettingsStore, logger: Logger?) : ConnectTransport {
+@OptIn(ExperimentalEncodingApi::class)
+class SonoraConnect(
+    private val settings: SettingsStore,
+    logger: Logger?,
+    private val defaultName: String,
+    private val onLocalNetwork: (Boolean) -> Unit = {},
+) : ConnectTransport {
     private val log = logger?.fork("connect")
-    private val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val random = SecureRandom()
 
@@ -86,7 +95,7 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
 
     override val enabled: StateFlow<Boolean> = settings.boolean(ENABLED, false)
 
-    override val deviceName: StateFlow<String> = settings.string(NAME, Build.MODEL ?: "Android")
+    override val deviceName: StateFlow<String> = settings.string(NAME, defaultName)
 
     private val paired = MutableStateFlow(loadPaired())
     private val seen = MutableStateFlow<Map<String, Seen>>(emptyMap())
@@ -97,9 +106,16 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
         }
     }
 
-    override val peers: StateFlow<List<ConnectPeer>> = combine(paired, seen, ticks) { paired, seen, now ->
+    /** When each paired device was last heard over the relay. */
+    private val relayHeard = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+    override val peers: StateFlow<List<ConnectPeer>> = combine(paired, seen, relayHeard, ticks) { paired, seen, heard, now ->
         val online = seen.filterValues { now - it.atMs < PEER_ONLINE_MS }
-        paired.values.map { ConnectPeer(it.id, it.name, paired = true, online = it.id in online) }.sortedBy { it.name.lowercase() } +
+        paired.values.map { p ->
+            val lan = p.id in online
+            val remote = !lan && heard[p.id]?.let { now - it < RELAY_ONLINE_MS } == true
+            ConnectPeer(p.id, p.name, paired = true, online = lan || remote, remote = remote)
+        }.sortedBy { it.name.lowercase() } +
             online.filterKeys { it !in paired }.map { (id, s) -> ConnectPeer(id, s.name, paired = false, online = true) }.sortedBy { it.name.lowercase() }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
@@ -110,10 +126,44 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
 
     @Volatile private var handler: (suspend (String, JsonObject) -> JsonObject)? = null
 
+    override val internet: StateFlow<Boolean> = settings.boolean(INTERNET, false)
+
+    override val relayServer: StateFlow<String> = settings.string(RELAY, NtfyRelay.DEFAULT_SERVER)
+
+    @Volatile private var relay: NtfyRelay? = null
+
+    /** The link-code topic while pairing by code, which the relay subscription then includes. */
+    private val linkTopic = MutableStateFlow<String?>(null)
+    private val openTopics = MutableStateFlow<Set<String>>(emptySet())
+    private val linkInbox = Channel<JsonObject>(Channel.UNLIMITED)
+    private val relayPending = ConcurrentHashMap<String, CompletableDeferred<JsonObject>>()
+    private val relayParts = HashMap<String, Array<String?>>()
+    private val relayDone = LinkedHashSet<String>()
+    private val lastHere = ConcurrentHashMap<String, Long>()
+
+    private data class RelayPlan(val server: String, val peers: Collection<Paired>, val link: String?)
+
     init {
         scope.launch {
             enabled.collectLatest { on -> if (on) runNetwork() }
         }
+        scope.launch {
+            combine(internet, relayServer, paired, linkTopic) { on, server, paired, link ->
+                if (on) RelayPlan(server, paired.values, link) else null
+            }.distinctUntilChanged().collectLatest { plan -> if (plan != null) runRelay(plan) }
+        }
+    }
+
+    override suspend fun setInternet(on: Boolean) {
+        settings.putBoolean(INTERNET, on)
+    }
+
+    override suspend fun setRelayServer(url: String) {
+        val clean = url.trim().trimEnd('/')
+        if (clean.isNotEmpty() && !clean.startsWith("https://") && !clean.startsWith("http://")) {
+            throw ConnectException(Reason.Failed, "relay address must be http(s): $clean")
+        }
+        settings.putString(RELAY, clean.ifEmpty { NtfyRelay.DEFAULT_SERVER })
     }
 
     override suspend fun setEnabled(on: Boolean) {
@@ -121,7 +171,7 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
     }
 
     override suspend fun setDeviceName(name: String) {
-        settings.putString(NAME, name.trim().take(NAME_MAX).ifEmpty { Build.MODEL ?: "Android" })
+        settings.putString(NAME, name.trim().take(NAME_MAX).ifEmpty { defaultName })
     }
 
     override fun serve(handler: suspend (peerId: String, message: JsonObject) -> JsonObject) {
@@ -145,7 +195,6 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
         val myId = myId()
         val server = ServerSocket()
         val udp = DatagramSocket(null)
-        val lock = wifi.createMulticastLock("sonora-connect").apply { setReferenceCounted(false) }
         val loops = scope.launch {
             try {
                 server.bind(InetSocketAddress(0))
@@ -156,7 +205,7 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
                 log?.log(Logger.Level.WARN, "connect: could not open its sockets", e)
                 return@launch
             }
-            lock.acquire()
+            onLocalNetwork(true)
             launch { acceptLoop(server) }
             launch { listenLoop(udp, myId) }
             launch { beaconLoop(udp, myId, server.localPort) }
@@ -167,7 +216,7 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
             loops.cancel()
             server.close()
             udp.close()
-            if (lock.isHeld) lock.release()
+            onLocalNetwork(false)
             seen.value = emptyMap()
         }
     }
@@ -275,25 +324,42 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
         val ts = request.longOrNull("ts") ?: 0L
         if (abs(System.currentTimeMillis() - ts) > MAX_CLOCK_SKEW_MS) throw ConnectException(Reason.Failed, "stale request")
         val body = request.objectOrNull("body") ?: throw ConnectException(Reason.Failed, "request has no body")
-        val response = try {
-            val serve = handler ?: throw ConnectException(Reason.Failed, "not serving")
-            buildJsonObject { put("ok", true); put("body", serve(peer.id, body)) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ConnectException) {
-            buildJsonObject { put("ok", false); put("reason", e.reason.name) }
-        } catch (e: Exception) {
-            log?.fork("request", mapOf("t" to (body.stringOrNull("t") ?: "?")))?.log(Logger.Level.WARN, "connect: answering failed", e)
-            buildJsonObject { put("ok", false); put("reason", Reason.Failed.name) }
-        }
-        writeFrame(socket, seal(peer.key, response.toString(), "res|$myId|${peer.id}"))
+        writeFrame(socket, seal(peer.key, serveBody(peer, body).toString(), "res|$myId|${peer.id}"))
+    }
+
+    /** The handler's answer to [body], as the `{ok, body | reason}` the requester opens. */
+    private suspend fun serveBody(peer: Paired, body: JsonObject): JsonObject = try {
+        val serve = handler ?: throw ConnectException(Reason.Failed, "not serving")
+        buildJsonObject { put("ok", true); put("body", serve(peer.id, body)) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ConnectException) {
+        buildJsonObject { put("ok", false); put("reason", e.reason.name) }
+    } catch (e: Exception) {
+        log?.fork("request", mapOf("t" to (body.stringOrNull("t") ?: "?")))?.log(Logger.Level.WARN, "connect: answering failed", e)
+        buildJsonObject { put("ok", false); put("reason", Reason.Failed.name) }
     }
 
     // ---- requesting ----
 
     override suspend fun request(peerId: String, message: JsonObject): JsonObject = withContext(Dispatchers.IO) {
         val peer = paired.value[peerId] ?: throw ConnectException(Reason.NotPaired, "not paired with $peerId")
-        val target = seen.value[peerId] ?: throw ConnectException(Reason.Offline, "$peerId not seen")
+        val target = seen.value[peerId]?.takeIf { System.currentTimeMillis() - it.atMs < PEER_ONLINE_MS }
+        if (target == null) {
+            if (!internet.value) throw ConnectException(Reason.Offline, "$peerId not seen")
+            return@withContext relayRequest(peer, message)
+        }
+        try {
+            lanRequest(peer, target, message)
+        } catch (e: ConnectException) {
+            if (e.reason != Reason.Offline || !internet.value) throw e
+            log?.log(Logger.Level.INFO, "connect: the network path failed; trying the relay", e)
+            relayRequest(peer, message)
+        }
+    }
+
+    private suspend fun lanRequest(peer: Paired, target: Seen, message: JsonObject): JsonObject {
+        val peerId = peer.id
         val myId = myId()
         val plain = buildJsonObject { put("ts", System.currentTimeMillis()); put("body", message) }.toString()
         val reply = try {
@@ -311,8 +377,12 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
             log?.log(Logger.Level.WARN, "connect: unreadable answer from a paired device", e)
             throw e
         } ?: throw ConnectException(Reason.Failed, "answer is not an object")
+        return outcome(peerId, response)
+    }
+
+    private fun outcome(peerId: String, response: JsonObject): JsonObject {
         if (response.boolOrNull("ok") != true) throw ConnectException(reason(response.stringOrNull("reason")), "$peerId answered ${response.stringOrNull("reason")}")
-        response.objectOrNull("body") ?: JsonObject(emptyMap())
+        return response.objectOrNull("body") ?: JsonObject(emptyMap())
     }
 
     private fun reason(name: String?): Reason = Reason.entries.firstOrNull { it.name == name } ?: Reason.Failed
@@ -331,7 +401,7 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
         } catch (e: IOException) {
             throw ConnectException(Reason.Offline, "pairing with $peerId: no connection", e)
         }
-        socket.use { runPairing(it, theirHello = null) }
+        socket.use { runPairing(SocketLink(it), theirHello = null) }
     }
 
     override fun confirmPairing() {
@@ -348,11 +418,11 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
             writeFrame(socket, buildJsonObject { put("t", "confirm"); put("ok", false) })
             return
         }
-        runPairing(socket, hello)
+        runPairing(SocketLink(socket), hello)
     }
 
     /** Both sides: swap keys, show the code, then swap the users' verdicts. [theirHello] is set on the answering side. */
-    private suspend fun runPairing(socket: Socket, theirHello: JsonObject?) {
+    private suspend fun runPairing(link: PairLink, theirHello: JsonObject?) {
         val myId = myId()
         val keys = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1"), random) }.generateKeyPair()
         val myHello = buildJsonObject {
@@ -362,13 +432,8 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
             put("name", deviceName.value)
             put("pub", b64(keys.public.encoded))
         }
-        val hello = if (theirHello == null) {
-            writeFrame(socket, myHello)
-            readFrame(socket)
-        } else {
-            writeFrame(socket, myHello)
-            theirHello
-        }
+        link.send(myHello)
+        val hello = theirHello ?: link.receive(READ_TIMEOUT_MS.toLong())
         if (hello.stringOrNull("t") == "confirm") throw ConnectException(Reason.Refused, "the other device is pairing already")
         val peerId = hello.stringOrNull("id")?.takeIf(ID_PATTERN::matches) ?: throw ConnectException(Reason.Failed, "bad pairing id")
         val peerName = hello.stringOrNull("name")?.take(NAME_MAX) ?: throw ConnectException(Reason.Failed, "bad pairing name")
@@ -388,11 +453,11 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
         val decision = CompletableDeferred<Boolean>()
         pending = PendingPairing(decision)
         pairingState.value = ConnectPairing(peerId, peerName, code(key), incoming = theirHello != null, confirmedHere = false)
-        socket.soTimeout = PAIRING_TIMEOUT_MS
         val remote = scope.async {
             try {
-                readFrame(socket).boolOrNull("ok") == true
+                link.receive(PAIRING_TIMEOUT_MS.toLong()).boolOrNull("ok") == true
             } catch (e: IOException) {
+                log?.log(Logger.Level.INFO, "connect: the other device left the pairing", e)
                 false
             }.also { ok -> if (!ok) decision.complete(false) }
         }
@@ -402,14 +467,14 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
             } catch (e: TimeoutCancellationException) {
                 false
             }
-            writeFrame(socket, buildJsonObject { put("t", "confirm"); put("ok", accepted) })
+            link.send(buildJsonObject { put("t", "confirm"); put("ok", accepted) })
             if (!accepted || !remote.await()) throw ConnectException(Reason.Refused, "pairing with $peerId not confirmed")
             paired.update { it + (peerId to Paired(peerId, peerName, key)) }
             savePaired()
         } finally {
             pending = null
             pairingState.value = null
-            socket.close()
+            link.close()
             remote.cancel()
         }
     }
@@ -418,6 +483,275 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
     private fun code(key: ByteArray): String {
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }.doFinal(SAS_LABEL.toByteArray())
         return (0 until SAS_LENGTH).joinToString(" ") { EMOJI[(mac[it].toInt() and 0xff) % EMOJI.size] }
+    }
+
+    /** The two pairing transports: a TCP socket on the network, or a link-code topic on the relay. */
+    private interface PairLink {
+        suspend fun send(frame: JsonObject)
+
+        /** Throws [IOException] when nothing comes within [timeoutMs]. */
+        suspend fun receive(timeoutMs: Long): JsonObject
+
+        fun close()
+    }
+
+    private inner class SocketLink(private val socket: Socket) : PairLink {
+        override suspend fun send(frame: JsonObject) = withContext(Dispatchers.IO) { writeFrame(socket, frame) }
+
+        override suspend fun receive(timeoutMs: Long): JsonObject = withContext(Dispatchers.IO) {
+            socket.soTimeout = timeoutMs.toInt()
+            readFrame(socket)
+        }
+
+        override fun close() = socket.close()
+    }
+
+    // ---- the internet relay ----
+
+    private suspend fun runRelay(plan: RelayPlan) {
+        val myId = myId()
+        val r = NtfyRelay(plan.server, log)
+        val byTopic = plan.peers.associateBy { inboxTopic(it.key, myId) }
+        val topics = byTopic.keys + listOfNotNull(plan.link)
+        if (topics.isEmpty()) return
+        log?.log(Logger.Level.DEBUG, "connect: relay listening on ${topics.size} topics")
+        relay = r
+        var announced = false
+        try {
+            r.subscribe(topics).collect { event ->
+                when (event) {
+                    RelayEvent.Opened -> {
+                        openTopics.value = topics.toSet()
+                        if (!announced) {
+                            announced = true
+                            plan.peers.forEach { peer -> scope.launch { relaySendQuietly(r, peer, myId, "h", newRid(), JsonObject(emptyMap())) } }
+                        }
+                    }
+                    is RelayEvent.Message -> if (event.topic == plan.link) {
+                        onLinkMessage(event.text)
+                    } else {
+                        byTopic[event.topic]?.let { peer -> scope.launch { onRelayMessage(r, peer, myId, event.text) } }
+                    }
+                }
+            }
+        } finally {
+            if (relay === r) relay = null
+            openTopics.value = emptySet()
+        }
+    }
+
+    private suspend fun relayRequest(peer: Paired, message: JsonObject): JsonObject {
+        val r = relay ?: throw ConnectException(Reason.Offline, "the relay is not connected")
+        val rid = newRid()
+        val answer = CompletableDeferred<JsonObject>()
+        relayPending[rid] = answer
+        try {
+            val plain = buildJsonObject { put("ts", System.currentTimeMillis()); put("body", message) }
+            relaySend(r, peer, myId(), "q", rid, plain)
+            val response = withTimeoutOrNull(RELAY_TIMEOUT_MS) { answer.await() } ?: run {
+                relayHeard.update { it - peer.id }
+                throw ConnectException(Reason.Offline, "${peer.id} did not answer over the relay")
+            }
+            return outcome(peer.id, response)
+        } finally {
+            relayPending.remove(rid)
+        }
+    }
+
+    /** Seals [plain] for [peer] and posts it to the peer's inbox topic, split to fit the relay's message size. */
+    private suspend fun relaySend(r: NtfyRelay, peer: Paired, myId: String, kind: String, rid: String, plain: JsonObject) {
+        val sealed = sealCompressed(peer.key, plain.toString(), "relay|$kind|$myId|${peer.id}|$rid")
+        val chunks = sealed.chunked(RELAY_CHUNK)
+        if (chunks.size > RELAY_MAX_PARTS) throw ConnectException(Reason.Failed, "relay message of ${chunks.size} parts")
+        val topic = inboxTopic(peer.key, peer.id)
+        chunks.forEachIndexed { i, chunk ->
+            val envelope = buildJsonObject {
+                put("f", myId)
+                put("r", rid)
+                put("k", kind)
+                put("p", i)
+                put("n", chunks.size)
+                put("d", chunk)
+            }
+            r.publish(topic, envelope.toString())
+        }
+    }
+
+    /** For presence messages, whose loss only delays a device showing as online. */
+    private suspend fun relaySendQuietly(r: NtfyRelay, peer: Paired, myId: String, kind: String, rid: String, plain: JsonObject) {
+        try {
+            relaySend(r, peer, myId, kind, rid, plain)
+        } catch (e: ConnectException) {
+            log?.log(Logger.Level.INFO, "connect: a relay presence message failed", e)
+        }
+    }
+
+    private suspend fun onRelayMessage(r: NtfyRelay, peer: Paired, myId: String, text: String) {
+        try {
+            val envelope = Json.parseToJsonElement(text) as? JsonObject ?: return
+            if (envelope.stringOrNull("f") != peer.id) return
+            val rid = envelope.stringOrNull("r")?.takeIf { it.length in 8..32 } ?: return
+            val kind = envelope.stringOrNull("k") ?: return
+            val count = envelope.intOrNull("n")?.takeIf { it in 1..RELAY_MAX_PARTS } ?: return
+            val index = envelope.intOrNull("p")?.takeIf { it in 0 until count } ?: return
+            val whole = synchronized(relayParts) {
+                val id = "${peer.id}|$rid|$kind"
+                if (id in relayDone) return
+                val parts = relayParts.getOrPut(id) { arrayOfNulls(count) }
+                if (parts.size != count) return
+                parts[index] = envelope.stringOrNull("d") ?: return
+                if (parts.any { it == null }) return
+                relayParts.remove(id)
+                relayDone += id
+                if (relayDone.size > RELAY_DONE_MAX) relayDone.remove(relayDone.first())
+                parts.joinToString("")
+            }
+            val plain = Json.parseToJsonElement(openCompressed(peer.key, whole, "relay|$kind|${peer.id}|$myId|$rid")) as? JsonObject ?: return
+            relayHeard.update { it + (peer.id to System.currentTimeMillis()) }
+            when (kind) {
+                "q" -> {
+                    val ts = plain.longOrNull("ts") ?: 0L
+                    if (abs(System.currentTimeMillis() - ts) > MAX_CLOCK_SKEW_MS) throw ConnectException(Reason.Failed, "stale relay request")
+                    val body = plain.objectOrNull("body") ?: throw ConnectException(Reason.Failed, "relay request has no body")
+                    relaySend(r, peer, myId, "a", rid, serveBody(peer, body))
+                }
+                "a" -> relayPending[rid]?.complete(plain)
+                "h" -> {
+                    val now = System.currentTimeMillis()
+                    if (now - (lastHere[peer.id] ?: 0L) > HERE_EVERY_MS) {
+                        lastHere[peer.id] = now
+                        relaySendQuietly(r, peer, myId, "e", newRid(), JsonObject(emptyMap()))
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log?.log(Logger.Level.WARN, "connect: a relay message could not be handled", e)
+        }
+    }
+
+    // ---- pairing by link code ----
+
+    override fun newLinkCode(): String {
+        val chars = (0 until LINK_LENGTH).map { LINK_ALPHABET[random.nextInt(LINK_ALPHABET.length)] }.joinToString("")
+        return chars.chunked(4).joinToString("-")
+    }
+
+    override suspend fun pairWithCode(code: String, showing: Boolean) {
+        if (!internet.value) throw ConnectException(Reason.Offline, "internet linking is off")
+        val normalized = code.uppercase().filter { it in LINK_ALPHABET }
+        if (normalized.length != LINK_LENGTH) throw ConnectException(Reason.Refused, "a link code has $LINK_LENGTH characters")
+        val topic = "sonora-link-" + hex(MessageDigest.getInstance("SHA-256").digest("sonora-link|$normalized".toByteArray())).take(24)
+        while (linkInbox.tryReceive().isSuccess) Unit
+        linkTopic.value = topic
+        try {
+            withTimeoutOrNull(RELAY_TIMEOUT_MS) { openTopics.first { topic in it } }
+                ?: throw ConnectException(Reason.Offline, "the relay did not open the link topic")
+            val r = relay ?: throw ConnectException(Reason.Offline, "the relay is not connected")
+            val link = RelayLink(r, topic, newRid())
+            if (showing) {
+                val hello = try {
+                    link.receive(LINK_WAIT_MS)
+                } catch (e: IOException) {
+                    throw ConnectException(Reason.Refused, "nobody entered the link code", e)
+                }
+                if (pending != null) throw ConnectException(Reason.Busy, "already pairing")
+                runPairing(link, hello)
+            } else {
+                runPairing(link, theirHello = null)
+            }
+        } catch (e: IOException) {
+            throw ConnectException(Reason.Offline, "pairing over the relay failed", e)
+        } finally {
+            linkTopic.value = null
+        }
+    }
+
+    private fun onLinkMessage(text: String) {
+        val frame = try {
+            Json.parseToJsonElement(text) as? JsonObject
+        } catch (e: IllegalArgumentException) {
+            log?.log(Logger.Level.INFO, "connect: an unreadable link message", e)
+            null
+        } ?: return
+        linkInbox.trySend(frame)
+    }
+
+    /** Both devices subscribe to the link topic and so also get their own frames back; [nonce] tells them apart. */
+    private inner class RelayLink(private val r: NtfyRelay, private val topic: String, private val nonce: String) : PairLink {
+        override suspend fun send(frame: JsonObject) {
+            try {
+                r.publish(topic, JsonObject(frame + ("nonce" to JsonPrimitive(nonce))).toString())
+            } catch (e: ConnectException) {
+                throw IOException("a link frame could not be sent", e)
+            }
+        }
+
+        override suspend fun receive(timeoutMs: Long): JsonObject = withTimeoutOrNull(timeoutMs) {
+            var frame: JsonObject
+            do {
+                frame = linkInbox.receive()
+            } while (frame.stringOrNull("nonce") == nonce)
+            frame
+        } ?: throw IOException("no link frame within $timeoutMs ms")
+
+        override fun close() = Unit
+    }
+
+    private fun inboxTopic(key: ByteArray, deviceId: String): String {
+        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }.doFinal("relay-inbox|$deviceId".toByteArray())
+        return "sonora-" + hex(mac).take(32)
+    }
+
+    private fun newRid(): String = hex(ByteArray(8).also(random::nextBytes))
+
+    private fun sealCompressed(key: ByteArray, plain: String, aad: String): String {
+        val deflater = Deflater(Deflater.BEST_COMPRESSION)
+        val compressed = try {
+            deflater.setInput(plain.toByteArray(Charsets.UTF_8))
+            deflater.finish()
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (!deflater.finished()) out.write(buffer, 0, deflater.deflate(buffer))
+            out.toByteArray()
+        } finally {
+            deflater.end()
+        }
+        val iv = ByteArray(IV_BYTES).also(random::nextBytes)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, iv))
+            updateAAD(aad.toByteArray())
+        }
+        return b64(iv + cipher.doFinal(compressed))
+    }
+
+    private fun openCompressed(key: ByteArray, sealed: String, aad: String): String {
+        val bytes = unb64(sealed)
+        if (bytes.size <= IV_BYTES) throw ConnectException(Reason.Failed, "relay message too short")
+        val compressed = try {
+            Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES))
+                updateAAD(aad.toByteArray())
+            }.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
+        } catch (e: java.security.GeneralSecurityException) {
+            throw ConnectException(Reason.Failed, "relay message does not open", e)
+        }
+        val inflater = Inflater()
+        try {
+            inflater.setInput(compressed)
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (!inflater.finished()) {
+                val n = inflater.inflate(buffer)
+                if (n == 0 && (inflater.needsInput() || inflater.needsDictionary())) throw ConnectException(Reason.Failed, "truncated relay message")
+                out.write(buffer, 0, n)
+                if (out.size() > FRAME_MAX) throw ConnectException(Reason.Failed, "relay message too large")
+            }
+            return String(out.toByteArray(), Charsets.UTF_8)
+        } finally {
+            inflater.end()
+        }
     }
 
     // ---- sealing ----
@@ -517,6 +851,17 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
         const val KDF_LABEL = "sonora-connect-v1"
         const val SAS_LABEL = "sonora-connect-sas"
         val ID_PATTERN = Regex("[0-9a-f]{24}")
+        const val INTERNET = "connect.internet"
+        const val RELAY = "connect.relay"
+        const val RELAY_ONLINE_MS = 10 * 60_000L
+        const val RELAY_TIMEOUT_MS = 20_000L
+        const val RELAY_CHUNK = 3_000
+        const val LINK_WAIT_MS = 10 * 60_000L
+        const val LINK_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        const val LINK_LENGTH = 8
+        const val RELAY_MAX_PARTS = 24
+        const val RELAY_DONE_MAX = 500
+        const val HERE_EVERY_MS = 60_000L
 
         val EMOJI = listOf(
             "🐶", "🐱", "🦁", "🐎", "🦄", "🐷", "🐘", "🐰", "🐼", "🐓", "🐧", "🐢", "🐟", "🐙", "🦋", "🌷",
@@ -525,10 +870,10 @@ class LanConnect(context: Context, private val settings: SettingsStore, logger: 
             "🔨", "☎️", "🏁", "🚂", "🚲", "✈️", "🚀", "🏆", "⚽", "🎸", "🎺", "🔔", "⚓", "🎧", "📁", "📌",
         )
 
-        fun b64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
+        fun b64(bytes: ByteArray): String = Base64.encode(bytes)
 
         fun unb64(text: String?): ByteArray = try {
-            Base64.decode(text ?: "", Base64.NO_WRAP)
+            Base64.decode(text ?: "")
         } catch (e: IllegalArgumentException) {
             throw ConnectException(Reason.Failed, "bad base64", e)
         }

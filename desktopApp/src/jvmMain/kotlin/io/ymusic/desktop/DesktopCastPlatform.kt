@@ -20,3 +20,9 @@ internal fun desktopCastPlatform(log: Logger?): JvmCastPlatform = JvmCastPlatfor
     },
     log = log,
 )
+
+/** The computer's name, as Connect lists this device until the user renames it. */
+internal fun desktopDeviceName(): String = (System.getenv("COMPUTERNAME") ?: System.getenv("HOSTNAME"))
+    ?.takeIf { it.isNotBlank() }
+    ?: runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()?.takeIf { it.isNotBlank() && it != "localhost" }
+    ?: "Sonora desktop"

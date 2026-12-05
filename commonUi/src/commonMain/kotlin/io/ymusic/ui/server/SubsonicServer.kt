@@ -21,6 +21,7 @@ import okio.ByteString.Companion.encodeUtf8
 import okio.use
 import projectcommon.json.doubleOrNull
 import projectcommon.json.intOrNull
+import projectcommon.json.longOrNull
 import projectcommon.json.objectOrNull
 import projectcommon.json.stringOrNull
 import kotlin.random.Random
@@ -50,7 +51,7 @@ class SubsonicServer(
         mutex.withLock { signedIn = true }
     }
 
-    private fun url(endpoint: String, query: Map<String, String?>): String {
+    private fun url(endpoint: String, query: Map<String, String?>, repeated: List<Pair<String, String>> = emptyList()): String {
         val builder = requireNotNull("$base/rest/$endpoint".toHttpUrlOrNull()) { "not a url: $base" }.newBuilder()
         builder.addQueryParameter("u", account.username)
         if (useToken) {
@@ -64,22 +65,35 @@ class SubsonicServer(
         builder.addQueryParameter("c", CLIENT_NAME)
         builder.addQueryParameter("f", "json")
         query.forEach { (k, v) -> if (v != null) builder.addQueryParameter(k, v) }
+        repeated.forEach { (k, v) -> builder.addQueryParameter(k, v) }
         return builder.build().toString()
     }
 
     /** One API call's response object; throws [ServerAuthException] on bad credentials. */
-    private suspend fun call(endpoint: String, query: Map<String, String?> = emptyMap()): JsonObject {
+    private suspend fun call(
+        endpoint: String,
+        query: Map<String, String?> = emptyMap(),
+        repeated: List<Pair<String, String>> = emptyList(),
+    ): JsonObject {
         try {
-            return request(endpoint, query)
+            return request(endpoint, query, repeated)
         } catch (e: SubsonicException) {
             if (e.code != TOKEN_AUTH_UNSUPPORTED || !useToken) throw e
             useToken = false
-            return request(endpoint, query)
+            return request(endpoint, query, repeated)
         }
     }
 
-    private suspend fun request(endpoint: String, query: Map<String, String?>): JsonObject {
-        val request = RequestBuilder().url(url(endpoint, query)).get().build()
+    override val keepsPlayQueue: Boolean get() = true
+
+    override suspend fun playQueue(): ServerPlayQueue? = playQueue(call("getPlayQueue"))
+
+    override suspend fun savePlayQueue(songIds: List<String>, currentId: String, positionMs: Long) {
+        call("savePlayQueue", mapOf("current" to currentId, "position" to positionMs.toString()), songIds.map { "id" to it })
+    }
+
+    private suspend fun request(endpoint: String, query: Map<String, String?>, repeated: List<Pair<String, String>>): JsonObject {
+        val request = RequestBuilder().url(url(endpoint, query, repeated)).get().build()
         val (code, text) = withContext(Dispatchers.IO) {
             http.execute(request).use { it.code to it.body.utf8String() }
         }
@@ -269,6 +283,13 @@ class SubsonicServer(
         /** The songs under [key] of an API response, as `getSimilarSongs2` or `getRandomSongs` lists them. */
         internal fun songs(response: JsonObject, key: String): List<ServerSong> =
             response.objectOrNull(key).list("song").map(::song)
+
+        internal fun playQueue(response: JsonObject): ServerPlayQueue? {
+            val queue = response.objectOrNull("playQueue") ?: return null
+            val songs = queue.list("entry").map(::song)
+            if (songs.isEmpty()) return null
+            return ServerPlayQueue(songs, queue.stringOrNull("current"), queue.longOrNull("position") ?: 0L, queue.stringOrNull("changedBy"))
+        }
 
         private fun song(o: JsonObject) = ServerSong(
             id = o.stringOrNull("id").orEmpty(),

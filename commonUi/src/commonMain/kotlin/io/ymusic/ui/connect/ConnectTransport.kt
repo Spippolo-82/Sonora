@@ -3,8 +3,11 @@ package io.ymusic.ui.connect
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 
-/** Another Sonora device: one seen on this network, one paired with this device, or both. */
-data class ConnectPeer(val id: String, val name: String, val paired: Boolean, val online: Boolean)
+/**
+ * Another Sonora device: one seen on this network, one paired with this device, or both. [remote] when it is
+ * reached over the internet relay rather than this network.
+ */
+data class ConnectPeer(val id: String, val name: String, val paired: Boolean, val online: Boolean, val remote: Boolean = false)
 
 /**
  * A pairing waiting on the user: both devices show the same [code] and each user confirms it. [incoming] when the
@@ -20,7 +23,7 @@ data class ConnectPairing(
 
 /** Why a Connect action failed, for the message the user sees. */
 class ConnectException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {
-    enum class Reason { Offline, NotPaired, NothingToPlay, Refused, Failed }
+    enum class Reason { Offline, NotPaired, NothingToPlay, Refused, Busy, Failed }
 }
 
 /**
@@ -31,6 +34,25 @@ interface ConnectTransport {
     val enabled: StateFlow<Boolean>
 
     suspend fun setEnabled(on: Boolean)
+
+    /** Paired devices are also reached over the internet, through [relayServer]. */
+    val internet: StateFlow<Boolean>
+
+    suspend fun setInternet(on: Boolean)
+
+    /** The ntfy server that relays sealed messages between devices on different networks. */
+    val relayServer: StateFlow<String>
+
+    suspend fun setRelayServer(url: String)
+
+    /** A fresh code another device can enter to pair over the internet. */
+    fun newLinkCode(): String
+
+    /**
+     * Pairs over the internet through a link code: [showing] waits for the device that enters [code], otherwise this
+     * device entered it. Returns once both users confirmed the emoji; throws [ConnectException] otherwise.
+     */
+    suspend fun pairWithCode(code: String, showing: Boolean)
 
     /** This device's name as other devices list it. */
     val deviceName: StateFlow<String>

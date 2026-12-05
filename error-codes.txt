@@ -223,3 +223,4 @@ E96005 - cast: the Chromecast did not answer a request in time (ChromecastSessio
 E96006 - cast: connecting or a cast command failed with an uncoded error (CastFailureReporter)
 E95003 - podcasts: importing subscriptions from an OPML file failed (PodcastScreen)
 E95004 - podcasts: exporting subscriptions to an OPML file failed (PodcastScreen)
+E93002 - connect: resuming the play queue saved on the music server failed (ConnectScreen)

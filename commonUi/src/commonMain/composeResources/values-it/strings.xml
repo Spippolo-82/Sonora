@@ -767,12 +767,11 @@
     <string name="connect_pairing_hint">Controlla che %1$s mostri gli stessi simboli, poi conferma su entrambi i dispositivi.</string>
     <string name="connect_pairing_waiting">In attesa dell'altro dispositivo…</string>
     <string name="connect_confirm">Coincidono</string>
-    <string name="connect_error_offline">Il dispositivo non è raggiungibile. Sonora è aperta lì, sulla stessa rete Wi-Fi?</string>
+    <string name="connect_error_offline">Il dispositivo non è raggiungibile. Sonora è aperta lì?</string>
     <string name="connect_error_nothing">Niente di quello che c'è qui si può ascoltare sull'altro dispositivo.</string>
     <string name="connect_error_refused">L'altro dispositivo non ha confermato.</string>
     <string name="connect_internet">Tramite internet</string>
-    <string name="connect_internet_hint">Collega dispositivi che non sono sulla stessa rete Wi-Fi.</string>
-    <string name="connect_in_development">In sviluppo</string>
+    <string name="connect_internet_hint">Raggiungi i dispositivi collegati anche quando sono su un’altra rete.</string>
     <string name="nd_download">Scarica</string>
     <string name="nd_download_queued">%1$d brani aggiunti ai download</string>
     <string name="nd_download_none">Qui è già tutto scaricato</string>
@@ -858,4 +857,18 @@
     <string name="lyrics_translating">Traduzione in corso…</string>
     <string name="lyrics_translate_failed">Impossibile tradurre il testo. Controlla la connessione e riprova.</string>
     <string name="lyrics_translate_same">Il testo è già nella tua lingua.</string>
+    <string name="connect_relay">Server di inoltro</string>
+    <string name="connect_relay_hint">I messaggi tra i tuoi dispositivi passano da questo server ntfy, cifrati end-to-end: il server non li può leggere. Lascia vuoto per il server pubblico ntfy.sh, o inserisci il tuo.</string>
+    <string name="connect_save">Salva</string>
+    <string name="connect_link_code">Collega con un codice</string>
+    <string name="connect_link_show">Mostra un codice</string>
+    <string name="connect_link_enter">Inserisci un codice</string>
+    <string name="connect_link_show_hint">Sull’altro dispositivo apri Connect, attiva Tramite internet e inserisci questo codice.</string>
+    <string name="connect_link_enter_hint">Inserisci il codice che mostra l’altro dispositivo.</string>
+    <string name="connect_via_internet">Tramite internet</string>
+    <string name="connect_error_busy">Il server di inoltro sta ricevendo troppi messaggi da questo dispositivo. Riprova tra poco.</string>
+    <string name="connect_server_queue">Coda sul server musicale</string>
+    <string name="connect_server_queue_save">Salva la coda su %1$s</string>
+    <string name="connect_server_queue_hint">Riprendi da dove eri rimasto su qualsiasi dispositivo, anche senza Sonora aperta sull’altro.</string>
+    <string name="connect_server_queue_by">salvata da %1$s</string>
 </resources>

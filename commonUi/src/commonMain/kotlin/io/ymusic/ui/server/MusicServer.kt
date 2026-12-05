@@ -67,6 +67,9 @@ data class ServerSong(
     val gainDb: Double? = null,
 )
 
+/** The queue a server keeps for its user across clients: [positionMs] into [currentId], saved by [changedBy]. */
+data class ServerPlayQueue(val songs: List<ServerSong>, val currentId: String?, val positionMs: Long, val changedBy: String?)
+
 data class ServerPlaylist(val id: String, val name: String, val songCount: Int, val durationMs: Long?)
 
 /** What the server knows about an artist: a biography (plain text), a picture, artists like it. */
@@ -130,6 +133,15 @@ interface MusicServer {
 
     /** Up to [count] songs the server mixes from [songId], without it; random songs when it has no mix. */
     suspend fun similarSongs(songId: String, count: Int): List<ServerSong>
+
+    /** Whether the server keeps a play queue per user (Subsonic's savePlayQueue). */
+    val keepsPlayQueue: Boolean get() = false
+
+    /** The saved queue, or null when there is none or the server keeps none. */
+    suspend fun playQueue(): ServerPlayQueue? = null
+
+    /** Saves the queue for the user's other devices; does nothing where [keepsPlayQueue] is false. */
+    suspend fun savePlayQueue(songIds: List<String>, currentId: String, positionMs: Long) = Unit
 
     companion object {
         const val PAGE = 60
