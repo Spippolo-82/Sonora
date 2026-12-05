@@ -1,0 +1,171 @@
+name: sonora-android
+
+# Sonora's test build: one APK per ABI, downloadable from the run's "sonora-apks" artifact.
+# Signed with the SONORA_KEYSTORE_* secrets when set (so each build installs over the last one),
+# otherwise with a throwaway debug key (uninstall the previous build first).
+on:
+  push:
+    branches: [main, 'feature/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonora-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SAVE_CACHE: ${{ github.ref == 'refs/heads/main' }}
+  ORG_GRADLE_PROJECT_sentryEnvironment: sonora
+  FFMPEG_BUILD_REPO: ymusic-io/ffmpeg-build
+  FFMPEG_BUILD_REF: 4d2dc9ae0c73dc5f01733f18af070412013a6a93
+  NDK_VERSION: 28.2.13676358
+
+jobs:
+  ffmpeg-android:
+    name: ffmpeg ${{ matrix.slug }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: [android-armeabi-v7a, android-arm64-v8a, android-x86, android-x86_64]
+    steps:
+      - id: cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ffmpeg-build/out/${{ matrix.slug }}
+          key: ffmpeg-${{ matrix.slug }}-${{ env.FFMPEG_BUILD_REF }}-ndk${{ env.NDK_VERSION }}
+
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: ${{ env.FFMPEG_BUILD_REPO }}
+          ref: ${{ env.FFMPEG_BUILD_REF }}
+          path: ffmpeg-build
+          submodules: recursive
+          fetch-depth: 1
+
+      - if: steps.cache.outputs.cache-hit != 'true'
+        name: Install NDK
+        run: |
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          for attempt in 1 2 3; do
+            [ -f "$ndk/source.properties" ] && break
+            rm -rf "$ndk"
+            [ "$attempt" -gt 1 ] && sleep $((attempt * 30))
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null || true
+          done
+          [ -f "$ndk/source.properties" ] || { echo "::error::could not install ndk;$NDK_VERSION" >&2; exit 1; }
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+
+      - if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: ffmpeg-build
+        run: |
+          sudo apt-get update && sudo apt-get install -y nasm automake autoconf libtool pkg-config patchelf
+          scripts/build-android.sh "${SLUG#android-}" || {
+            for log in .deps-$SLUG/.build/*/config.log; do
+              [ -f "$log" ] && { echo "::group::$log"; tail -n 80 "$log"; echo "::endgroup::"; }
+            done
+            exit 1
+          }
+        env:
+          SLUG: ${{ matrix.slug }}
+
+      - if: steps.cache.outputs.cache-hit != 'true' && env.SAVE_CACHE == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ffmpeg-build/out/${{ matrix.slug }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - run: tar -cf "ffmpeg-$SLUG.tar" -C ffmpeg-build/out "$SLUG"
+        env:
+          SLUG: ${{ matrix.slug }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ffmpeg-${{ matrix.slug }}
+          path: ffmpeg-${{ matrix.slug }}.tar
+          retention-days: 3
+          if-no-files-found: error
+
+  android:
+    needs: ffmpeg-android
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: sonora
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: ffmpeg-android-*
+          path: ffmpeg-packs
+          merge-multiple: true
+      - run: |
+          mkdir -p ffmpeg-build/out
+          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+            tar -xf "ffmpeg-packs/ffmpeg-android-$abi.tar" -C ffmpeg-build/out
+          done
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+        with:
+          cache-read-only: ${{ env.SAVE_CACHE != 'true' }}
+
+      - id: ndk
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
+          key: ndk-${{ env.NDK_VERSION }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Install NDK
+        run: |
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          for attempt in 1 2 3; do
+            [ -f "$ndk/source.properties" ] && break
+            rm -rf "$ndk"
+            [ "$attempt" -gt 1 ] && sleep $((attempt * 30))
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null || true
+          done
+          [ -f "$ndk/source.properties" ] || { echo "::error::could not install ndk;$NDK_VERSION" >&2; exit 1; }
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+      - if: steps.ndk.outputs.cache-hit != 'true' && env.SAVE_CACHE == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
+          key: ${{ steps.ndk.outputs.cache-primary-key }}
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.SONORA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SONORA_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sonora.jks"
+            {
+              echo "YMUSIC_ANDROID_STORE_FILE=$RUNNER_TEMP/sonora.jks"
+              echo "YMUSIC_ANDROID_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "YMUSIC_ANDROID_KEY_ALIAS=sonora"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::SONORA_KEYSTORE_* secrets not set: the APK is debug-signed and will not install over a previous build"
+          fi
+
+      - name: Assemble APKs
+        working-directory: sonora
+        run: ./gradlew :androidApp:assembleRelease
+
+      - run: rm -f "$RUNNER_TEMP/sonora.jks"
+        if: always()
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sonora-apks
+          path: sonora/androidApp/build/outputs/apk/release/*.apk
+          retention-days: 14
+          if-no-files-found: error

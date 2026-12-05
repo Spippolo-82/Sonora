@@ -4,6 +4,14 @@ This file provides guidance to AI coding agents working with code in this reposi
 
 Machine-local dev notes are imported when present: @~/.agents/AGENTS.md
 
+## Sonora fork (overrides the upstream rules below where they conflict)
+
+Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navidrome native API first, then Subsonic/Jellyfin), in-app lyrics and device connect.
+- Default branch is `main`; feature work goes on `feature/<topic>` branches. Pushing `main` and `feature/**` is allowed: it runs `.github/workflows/sonora-android.yml`, which builds the test APKs (artifact `sonora-apks`).
+- Android first. `desktopRust/` is not ported for now: commit messages say `Rust: n/a. Sonora is Android-first`.
+- No upstream secrets: no Sentry, no remote config, no app self-update. The app id is `io.sonora.android`.
+- Upstream is the `upstream` remote (`ymusic-io/YMusicV4`); merge it into `main` to pick up YouTube fixes.
+
 ## Project Overview
 
 YMusic V4 is a complete rewrite of `YMusicLegacy` (the previous YMusic Android app) on new tech stacks: Kotlin Multiplatform + Compose Multiplatform, targeting Android, desktop JVM, and iOS. The legacy sources are not published; if you have a copy it sits at `YMusicLegacy/` (gitignored) for reference.
