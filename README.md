@@ -1,53 +1,49 @@
 <p align="center">
-  <img src="desktopApp/ymusic.png" alt="YMusic logo" width="112" height="112">
+  <img src=".github/sonora-icon.png" alt="Sonora logo" width="112" height="112">
 </p>
 
-<h1 align="center">YMusic</h1>
+<h1 align="center">Sonora</h1>
 
 <p align="center">
-  Music and videos from YouTube, plus your own library. One open-source app for Android, desktop and iOS.
+  Un player musicale per Android che suona la tua libreria dal tuo server: Navidrome per primo, poi Subsonic e Jellyfin.
 </p>
 
 <p align="center">
-  <a href="https://github.com/ymusic-io/YMusicV4/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ymusic-io/YMusicV4"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-2c7a2c"></a>
-  <img alt="Platforms: Android, Android TV, macOS, Windows, Linux, iOS" src="https://img.shields.io/badge/platforms-Android%20%C2%B7%20TV%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20iOS-6a3fb5">
+  <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3fc37c">
   <img alt="Built with Kotlin Multiplatform" src="https://img.shields.io/badge/built%20with-Kotlin%20Multiplatform-b35900">
-  <img alt="Desktop app in Rust" src="https://img.shields.io/badge/desktop-Rust-b7410e">
 </p>
 
-<p align="center">
-  <b><a href="https://github.com/ymusic-io/YMusicV4/releases/latest">Download</a></b> ·
-  <b><a href="https://ymusic.io">Website</a></b> ·
-  <b><a href="CHANGELOG.md">Changelog</a></b> ·
-  <b><a href="https://github.com/ymusic-io/YMusicV4/issues">Report a bug</a></b>
-</p>
+## Da dove parte
 
-> [!CAUTION]
-> **Only install YMusic from [ymusic.io](https://ymusic.io) or [GitHub Releases](https://github.com/ymusic-io/YMusicV4/releases).** Anyone can build a modified copy, and a fake app can steal your Google account when you sign in.
->
-> The authors are not responsible for any misuse of the application.
+Sonora usa come base di partenza il codice di **[YMusic V4](https://github.com/ymusic-io/YMusicV4)**
+(GPL-3.0): player, motore di riproduzione, interfaccia Compose e libreria locale vengono da lì, e il
+remote `upstream` tiene il fork allineato con le correzioni di YMusic. L'icona è quella di YMusic con la
+S di Sonora nel tasto play.
 
-## Features
+Le funzioni nuove prendono ispirazione da **[Rufin](https://github.com/screwys/Rufin)**, il client
+musicale in Rust/GTK per Jellyfin, Navidrome e altri server: Sonora vuole portarne le idee su Android.
+Nessun codice di Rufin è copiato; è un modello di cosa un client per il proprio server dovrebbe saper fare.
 
-Just another YouTube client, try it out yourself.
-Missing something? [Open a new issue](https://github.com/ymusic-io/YMusicV4/issues/new).
+## Funzioni
+
+| Funzione | Stato |
+|---|---|
+| Navidrome (API nativa): accesso, album, artisti, playlist, ricerca, streaming | fatto |
+| Testi delle canzoni nell'app, sincronizzati: da Navidrome, poi da LRCLIB | in corso |
+| Collegamento tra dispositivi: riprendere l'ascolto da un altro dispositivo, telecomando (come Rufin Connect) | da fare |
+| Altri server: Subsonic/OpenSubsonic, Jellyfin (poi Plex, Emby, cartelle WebDAV/Samba, come Rufin) | da fare |
+| Scrobbling su Last.fm, Libre.fm, ListenBrainz | da fare |
+| Gapless, crossfade, ReplayGain, equalizzatore | da fare |
+| Cache locale per navigare veloce anche offline | da fare |
+
+Le funzioni YouTube di YMusic restano nel codice.
 
 ## Download
 
-Get the latest version from the **[Releases page](https://github.com/ymusic-io/YMusicV4/releases/latest)**.
-
-| Platform                                  | Requires | File |
-|-------------------------------------------|---|---|
-| Android (phone, tablet, TV, Android Auto) | Android 7.0 | `.apk` |
-| macOS (Apple silicon, Intel)              | macOS 11 | `.dmg` |
-| Windows (x64, ARM64)                      | Windows 10 | `.exe` installer |
-| Linux (x64, ARM64)                        | Ubuntu 22.04, Debian 12 (glibc 2.35) | `.deb` or `.AppImage` |
-| iOS, iPadOS                               | iOS 15 | build from source |
-
-The desktop app is a native app written in Rust ([`desktopRust/`](desktopRust/README.md)), built from the same
-player, engine and strings as the Android and iOS apps. On Linux, the `.deb` installs system-wide and updates
-from inside the app; the `.AppImage` runs without installing — `chmod +x YMusic-*.AppImage` and start it.
+Ogni push su `main` o su un branch `feature/**` esegue il workflow
+[`sonora-android`](.github/workflows/sonora-android.yml): gli APK di prova sono nell'artifact `sonora-apks`
+del run, nella scheda Actions. Serve Android 7.0 o successivo.
 
 ## Building
 
@@ -121,7 +117,7 @@ The iOS app builds from `iosApp/iosApp.xcodeproj` in Xcode; its Kotlin framework
 
 ## License
 
-YMusic is open source under the [GNU General Public License v3.0](LICENSE), except the
+Sonora, like the YMusic code it starts from, is open source under the [GNU General Public License v3.0](LICENSE), except the
 foundation libraries below, which are Apache-2.0 so any project can reuse them:
 
 | Directory | License |
