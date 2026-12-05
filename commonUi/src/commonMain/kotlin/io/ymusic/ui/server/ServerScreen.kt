@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.filled.PlayArrow
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DownloadDone
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,6 +60,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,10 +69,12 @@ import androidx.compose.ui.unit.dp
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.ServerPage
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.pickDownloadFolder
@@ -106,8 +113,13 @@ import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.nd_tab_search
 import io.ymusic.ui.resources.nd_username
+import io.ymusic.ui.resources.server_home_most_played
+import io.ymusic.ui.resources.server_home_random
+import io.ymusic.ui.resources.server_home_recent
+import io.ymusic.ui.resources.server_home_starred
 import io.ymusic.ui.resources.server_login_title
 import io.ymusic.ui.resources.server_plex_hint
+import io.ymusic.ui.resources.server_see_all
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -115,6 +127,10 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private sealed interface ServerRoute {
+    /** Every album, in [sort] (the server's first order when null). */
+    data class Albums(val sort: AlbumSort?) : ServerRoute
+    data object Artists : ServerRoute
+    data object Playlists : ServerRoute
     data class Album(val album: ServerAlbum) : ServerRoute
     data class Artist(val artist: ServerArtist) : ServerRoute
     data class Playlist(val playlist: ServerPlaylist) : ServerRoute
@@ -142,7 +158,7 @@ private fun errorText(error: Throwable): StringResource =
     if (error is ServerAuthException) Res.string.nd_bad_credentials else Res.string.nd_connection_error
 
 @Composable
-fun ServerScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
+fun ServerScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: ServerPage? = null) {
     val settings = graph.settings
     LaunchedEffect(settings) { ServerSettings.migrate(settings) }
     val flow = remember(settings) { ServerSettings.accountFlow(settings) }
@@ -159,6 +175,7 @@ fun ServerScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
         graph = graph,
         server = server,
         coordinator = coordinator,
+        page = page,
         onSignOut = { scope.launch { ServerSettings.signOut(settings) } },
     )
 }
@@ -243,9 +260,10 @@ private fun ServerBrowser(
     graph: AppGraph,
     server: MusicServer,
     coordinator: PlaybackCoordinator,
+    page: ServerPage?,
     onSignOut: () -> Unit,
 ) {
-    val stack = remember(server) { mutableStateListOf<ServerRoute>() }
+    val stack = remember(server, page) { mutableStateListOf<ServerRoute>() }
     var tab by remember(server) { mutableStateOf(ServerTab.Albums) }
     NestedBackHandler(enabled = stack.isNotEmpty()) { stack.removeAt(stack.lastIndex) }
 
@@ -298,7 +316,26 @@ private fun ServerBrowser(
         playError?.let {
             Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
-        when (val route = stack.lastOrNull()) {
+        val search: @Composable () -> Unit = {
+            SearchTab(
+                server,
+                onAlbum = { stack.add(ServerRoute.Album(it)) },
+                onArtist = { stack.add(ServerRoute.Artist(it)) },
+                onPlay = play,
+            )
+        }
+        val route = stack.lastOrNull()
+        if (route == null && page != null) {
+            when (page) {
+                ServerPage.Home -> ServerHome(
+                    server,
+                    onAlbum = { stack.add(ServerRoute.Album(it)) },
+                    onSeeAll = { stack.add(ServerRoute.Albums(it)) },
+                )
+                ServerPage.Library -> ServerLibrary(server) { stack.add(it) }
+                ServerPage.Search -> search()
+            }
+        } else when (route) {
             null -> {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -321,13 +358,20 @@ private fun ServerBrowser(
                     ServerTab.Albums -> AlbumsTab(server) { stack.add(ServerRoute.Album(it)) }
                     ServerTab.Artists -> ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
                     ServerTab.Playlists -> PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
-                    ServerTab.Search -> SearchTab(
-                        server,
-                        onAlbum = { stack.add(ServerRoute.Album(it)) },
-                        onArtist = { stack.add(ServerRoute.Artist(it)) },
-                        onPlay = play,
-                    )
+                    ServerTab.Search -> search()
                 }
+            }
+            is ServerRoute.Albums -> {
+                DetailHeader(stringResource(route.sort?.let(sortLabels::getValue) ?: Res.string.nd_tab_albums), null) { stack.removeAt(stack.lastIndex) }
+                AlbumsTab(server, initialSort = route.sort) { stack.add(ServerRoute.Album(it)) }
+            }
+            ServerRoute.Artists -> {
+                DetailHeader(stringResource(Res.string.nd_tab_artists), null) { stack.removeAt(stack.lastIndex) }
+                ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
+            }
+            ServerRoute.Playlists -> {
+                DetailHeader(stringResource(Res.string.nd_tab_playlists), null) { stack.removeAt(stack.lastIndex) }
+                PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
             }
             is ServerRoute.Album -> {
                 DetailHeader(route.album.name, route.album.artist) { stack.removeAt(stack.lastIndex) }
@@ -348,6 +392,92 @@ private fun ServerBrowser(
         }
     }
 }
+
+/** A server's Home: shelves of its albums, newest, most played, random and favorites, as far as it can sort. */
+@Composable
+private fun ServerHome(server: MusicServer, onAlbum: (ServerAlbum) -> Unit, onSeeAll: (AlbumSort) -> Unit) {
+    val shelves = listOf(
+        AlbumSort.Recent to Res.string.server_home_recent,
+        AlbumSort.MostPlayed to Res.string.server_home_most_played,
+        AlbumSort.Random to Res.string.server_home_random,
+        AlbumSort.Starred to Res.string.server_home_starred,
+    ).filter { it.first in server.albumSorts }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = LocalMiniPlayerInset.current + 16.dp)) {
+        shelves.forEach { (sort, title) -> AlbumShelf(server, sort, title, onAlbum) { onSeeAll(sort) } }
+    }
+}
+
+@Composable
+private fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResource, onAlbum: (ServerAlbum) -> Unit, onSeeAll: () -> Unit) {
+    var attempt by remember(server, sort) { mutableStateOf(0) }
+    var result by remember(server, sort) { mutableStateOf<Result<List<ServerAlbum>>?>(null) }
+    LaunchedEffect(server, sort, attempt) {
+        result = try {
+            Result.success(server.albums(sort, start = 0, count = SHELF_SIZE))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    val albums = result?.getOrNull()
+    if (albums != null && albums.isEmpty()) return
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
+    }
+    when {
+        result == null -> Box(Modifier.fillMaxWidth().height(SHELF_HEIGHT), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        albums == null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
+            TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
+        }
+        else -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(albums, key = { it.id }) { album -> AlbumCard(server, album) { onAlbum(album) } }
+        }
+    }
+}
+
+@Composable
+private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
+    val cover = rememberCover(server, album.coverId)
+    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(8.dp))) {
+            ArtImage(cover, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Icons.Outlined.Album, 40.dp) }
+        }
+        Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        album.artist?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A server's Library: one entry per way into the collection, as Rufin lists its routes. */
+@Composable
+private fun ServerLibrary(server: MusicServer, onOpen: (ServerRoute) -> Unit) {
+    val entries = buildList {
+        add(Triple(Icons.Outlined.Album, Res.string.nd_tab_albums, ServerRoute.Albums(null)))
+        add(Triple(Icons.Outlined.Person, Res.string.nd_tab_artists, ServerRoute.Artists))
+        add(Triple(Icons.AutoMirrored.Outlined.QueueMusic, Res.string.nd_tab_playlists, ServerRoute.Playlists))
+        if (AlbumSort.Starred in server.albumSorts) add(Triple(Icons.Outlined.FavoriteBorder, Res.string.server_home_starred, ServerRoute.Albums(AlbumSort.Starred)))
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = LocalMiniPlayerInset.current)) {
+        items(entries) { (icon, label, route) ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(route) }.padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+                Text(stringResource(label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private const val SHELF_SIZE = 12
+private val CARD_SIZE = 140.dp
+private val SHELF_HEIGHT = 190.dp
 
 @Composable
 private fun DetailHeader(title: String, subtitle: String?, onBack: () -> Unit) {
@@ -398,8 +528,8 @@ private fun Empty() {
 }
 
 @Composable
-private fun AlbumsTab(server: MusicServer, onOpen: (ServerAlbum) -> Unit) {
-    var sort by remember(server) { mutableStateOf(server.albumSorts.first()) }
+private fun AlbumsTab(server: MusicServer, initialSort: AlbumSort? = null, onOpen: (ServerAlbum) -> Unit) {
+    var sort by remember(server) { mutableStateOf(initialSort ?: server.albumSorts.first()) }
     val albums = remember(server, sort) { mutableStateListOf<ServerAlbum>() }
     var end by remember(server, sort) { mutableStateOf(false) }
     var loading by remember(server, sort) { mutableStateOf(false) }

@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.Palette
@@ -152,6 +153,7 @@ import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_telegram
 import io.ymusic.ui.resources.section_yt_music
+import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.tab_account_library
 import io.ymusic.ui.resources.tab_home
@@ -188,6 +190,9 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     Donate("donate", Res.string.section_donate, Icons.Outlined.FavoriteBorder, 2),
     Telegram("telegram", Res.string.section_telegram, TelegramIcon, 2),
     Feedback("feedback", Res.string.section_feedback, Icons.AutoMirrored.Outlined.Chat, 2),
+
+    /** The phone's More tab: the list of every section a source's pages don't open. */
+    More("more", Res.string.shell_more, Icons.Outlined.MoreHoriz, 3),
 }
 
 /** Switch the top-level section from within a screen (e.g. Downloads → "Reveal in Library"); no-op
@@ -377,6 +382,15 @@ private fun AppRoot(
         val account by accountController.account.collectAsStateWithLifecycle()
         val profileReady by accountController.profileReady.collectAsStateWithLifecycle()
         val loginEpoch by accountController.loginEpoch.collectAsStateWithLifecycle()
+        // The phone shell: a bottom bar over the picked source's pages.
+        val serverAccountFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountFlow(graph.settings) }
+        val serverAccount by serverAccountFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.account(graph.settings))
+        val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
+        val source = AppSource.of(sourceKey)?.takeIf { it != AppSource.Local || graph.mediaStore != null }
+            ?: if (serverAccount != null) AppSource.Server else AppSource.YouTube
+        var serverPage by rememberSaveable { mutableStateOf(ServerPage.Home) }
+        var pickingSource by remember { mutableStateOf(false) }
+        var pendingSearch by remember { mutableStateOf(false) }
         // App-level so a scan started in Library keeps running (and still notifies) across sections.
         val scanController = graph.scans
         val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -707,6 +721,31 @@ private fun AppRoot(
             section == AppSection.Library && graph.mediaStore != null -> openLibrarySearch
             else -> null
         }
+        val phoneShell = !usesRail
+        val sourceSearch: (() -> Unit)? = when (source) {
+            AppSource.YouTube -> openSearch
+            AppSource.Local -> if (graph.mediaStore != null) openLibrarySearch else null
+            AppSource.Server -> null
+        }
+        val latestSourceSearch by rememberUpdatedState(sourceSearch)
+        LaunchedEffect(pendingSearch, section) {
+            if (pendingSearch) {
+                pendingSearch = false
+                latestSourceSearch?.invoke()
+            }
+        }
+        val sourceHome = homeSection(source, graph.guest)
+        val highlightedTab: ShellTab = when {
+            layers.lastOrNull().let { it is AppLayer.Search || it is AppLayer.LibrarySearch } -> ShellTab.Search
+            section == AppSection.Server && source == AppSource.Server -> when (serverPage) {
+                ServerPage.Home -> ShellTab.Home
+                ServerPage.Library -> ShellTab.Library
+                ServerPage.Search -> ShellTab.Search
+            }
+            section == sourceHome -> ShellTab.Home
+            section == librarySection(source) -> ShellTab.Library
+            else -> ShellTab.More
+        }
         // The hotkey lands in the input even over submitted results (the results bar takes no typing).
         val hotkeySearch: () -> Unit = {
             if (sectionSearch != null) {
@@ -862,6 +901,36 @@ private fun AppRoot(
                 onCancel = { askFeedbackConsent = false },
             )
         }
+        fun openTab(tab: ShellTab, from: AppSource) {
+            when (tab) {
+                ShellTab.Home, ShellTab.Library -> {
+                    val target = if (tab == ShellTab.Home) homeSection(from, graph.guest) else librarySection(from)
+                    if (from == AppSource.Server) serverPage = if (tab == ShellTab.Home) ServerPage.Home else ServerPage.Library
+                    if (target == section && highlightedTab == tab) sectionLayers[target]?.clear()
+                    openSection(target)
+                }
+                ShellTab.Search -> when (from) {
+                    AppSource.Server -> {
+                        serverPage = ServerPage.Search
+                        openSection(AppSection.Server)
+                    }
+                    AppSource.YouTube -> {
+                        openSection(AppSection.Discover)
+                        pendingSearch = true
+                    }
+                    AppSource.Local -> {
+                        openSection(AppSection.Library)
+                        pendingSearch = true
+                    }
+                }
+                ShellTab.More -> openSection(AppSection.More)
+            }
+        }
+        val pickSource: (AppSource) -> Unit = { picked ->
+            pickingSource = false
+            scope.launch { graph.settings.put(AppSettings.source, picked.key) }
+            openTab(if (highlightedTab == ShellTab.Library) ShellTab.Library else ShellTab.Home, picked)
+        }
         // The song menus' cross-screen jumps land on the Library's root, over Now Playing and any search layer.
         fun openLibraryRoot() {
             graph.pip.nowPlayingOpen.value = false
@@ -894,8 +963,10 @@ private fun AppRoot(
         // steps back to Discover — which restores its own retained stack — and only from Discover's
         // root is back left to the OS to exit the app.
         val nestedBack = remember { NestedBackStack() }
+        val rootSection = if (phoneShell) sourceHome else AppSection.Discover
+        val atServerSubPage = phoneShell && section == AppSection.Server && serverPage != ServerPage.Home
         val backEnabled = drawer.isOpen || nowPlayingOpen || layers.isNotEmpty() || nestedBack.active ||
-            section != AppSection.Discover
+            section != rootSection || atServerSubPage
         val onBack: () -> Unit = {
             val top = layers.lastOrNull()
             when {
@@ -909,7 +980,9 @@ private fun AppRoot(
                 top is AppLayer.Verify && top.state.canGoBack -> top.state.goBack()
                 layers.isNotEmpty() -> popLayer()
                 nestedBack.active -> nestedBack.back()
-                else -> onSection(AppSection.Discover)
+                atServerSubPage -> serverPage = ServerPage.Home
+                phoneShell && highlightedTab == ShellTab.More && section != AppSection.More -> onSection(AppSection.More)
+                else -> onSection(rootSection)
             }
         }
         PlatformBackHandler(enabled = backEnabled, onBack = onBack)
@@ -940,7 +1013,7 @@ private fun AppRoot(
             Modifier.fillMaxSize()
                 .then(if (desktopLayoutHole) Modifier else Modifier.background(DesignColors.Surface))
                 // Every screen that shows the drawer's Menu button (nothing pushed) takes the edge swipe.
-                .drawerEdgeGestureExclusion(!usesRail && !drawer.isOpen && !nowPlayingOpen && layers.isEmpty()),
+                .drawerEdgeGestureExclusion(false),
         ) {
             // The strip under the status bar is chrome too: it lifts with the app bar and rail beneath it.
             if (!desktopLayoutHole) {
@@ -1025,6 +1098,13 @@ private fun AppRoot(
                                 content = shell,
                             )
                         }
+                    } else if (phoneShell) {
+                        { shell ->
+                            Column(Modifier.fillMaxSize()) {
+                                Box(Modifier.weight(1f).fillMaxWidth()) { shell() }
+                                ShellBottomBar(highlightedTab) { openTab(it, source) }
+                            }
+                        }
                     } else {
                         { shell ->
                             AppNavigationDrawer(
@@ -1098,7 +1178,7 @@ private fun AppRoot(
                             LocalAppBarSlot provides appBarSlot,
                             LocalSnackbar provides showSnackbar,
                             LocalScanController provides scanController,
-                            LocalOpenNavDrawer provides if (railWindow) null else { { scope.launch { drawer.open() } } },
+                            LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
                             LocalYtPlaylistActions provides ytPlaylistActions,
                             LocalAvailableOffline provides availableOffline,
@@ -1139,8 +1219,13 @@ private fun AppRoot(
                                                     title = stringResource(
                                                         if (section == AppSection.Discover) discoverTab.label else section.label,
                                                     ),
-                                                    onMenu = if (railWindow) null else { { scope.launch { drawer.open() } } },
-                                                    onSearch = sectionSearch,
+                                                    onMenu = null,
+                                                    onSearch = if (phoneShell) null else sectionSearch,
+                                                    titleContent = if (phoneShell && highlightedTab != ShellTab.More) {
+                                                        { SourceTitle(source, serverAccount) { pickingSource = true } }
+                                                    } else {
+                                                        null
+                                                    },
                                                     // Inline tabs sit right after the title, so the slot
                                                     // reserves the widest tab label — the tabs must not
                                                     // shift when switching tabs re-titles the bar.
@@ -1258,7 +1343,7 @@ private fun AppRoot(
                                                     onSelect = { discoverTab = it },
                                                     onDragProgress = { discoverDrag = it },
                                                     leadingEdgeReserve = NavDrawerEdgeReserve,
-                                                    onLeadingEdgeSwipe = if (railWindow) null else { { scope.launch { drawer.open() } } },
+                                                    onLeadingEdgeSwipe = null,
                                                 ) { current ->
                                                     DiscoverFeed(
                                                         graph,
@@ -1291,7 +1376,18 @@ private fun AppRoot(
                                                     onDeeplink = openDeeplink,
                                                 )
                                                 AppSection.Library -> LibraryScreen(graph, coordinator)
-                                                AppSection.Server -> io.ymusic.ui.server.ServerScreen(graph, coordinator)
+                                                AppSection.Server -> io.ymusic.ui.server.ServerScreen(
+                                                    graph,
+                                                    coordinator,
+                                                    page = if (phoneShell) serverPage else null,
+                                                )
+                                                AppSection.More -> MoreScreen(
+                                                    moreSections(
+                                                        listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
+                                                    ),
+                                                    onSelect = selectSection,
+                                                    onCheckUpdate = onCheckUpdate,
+                                                )
                                                 AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                 AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                 AppSection.Downloads -> DownloadsScreen(graph, coordinator)
@@ -1359,6 +1455,19 @@ private fun AppRoot(
                 }
                 UpdateDialog(graph, recheck = updateRecheck)
                 io.ymusic.ui.connect.ConnectPairingHost(graph)
+                if (pickingSource) {
+                    SourcePickerSheet(
+                        current = source,
+                        server = serverAccount,
+                        showLocal = graph.mediaStore != null,
+                        onPick = pickSource,
+                        onSignOutServer = {
+                            pickingSource = false
+                            scope.launch { io.ymusic.ui.server.ServerSettings.signOut(graph.settings) }
+                        },
+                        onDismiss = { pickingSource = false },
+                    )
+                }
                 UpgradeSnackbar(graph, snackbarHostState)
                 if (checkingUpdate) {
                     CheckUpdateDialog(graph) { found ->

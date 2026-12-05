@@ -1,0 +1,244 @@
+package io.ymusic.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CloudQueue
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.OndemandVideo
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.nd_sign_out
+import io.ymusic.ui.resources.shell_more
+import io.ymusic.ui.resources.shell_tab_home
+import io.ymusic.ui.resources.shell_tab_library
+import io.ymusic.ui.resources.shell_tab_search
+import io.ymusic.ui.resources.source_add_server
+import io.ymusic.ui.resources.source_local
+import io.ymusic.ui.resources.source_pick
+import io.ymusic.ui.resources.source_server
+import io.ymusic.ui.resources.source_youtube
+import io.ymusic.ui.resources.update_check
+import io.ymusic.ui.server.ServerAccount
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** Where Home, Library and Search draw from, picked in the app bar's title. [key] is persisted. */
+enum class AppSource(val key: String, val label: StringResource, val icon: ImageVector) {
+    YouTube("youtube", Res.string.source_youtube, Icons.Outlined.OndemandVideo),
+    Local("local", Res.string.source_local, Icons.Outlined.PhoneAndroid),
+    Server("server", Res.string.source_server, Icons.Outlined.CloudQueue),
+    ;
+
+    companion object {
+        fun of(key: String): AppSource? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** The phone's bottom bar: the source's pages, then everything else under More. */
+enum class ShellTab(val label: StringResource, val icon: ImageVector) {
+    Home(Res.string.shell_tab_home, Icons.Outlined.Home),
+    Library(Res.string.shell_tab_library, Icons.Outlined.LibraryMusic),
+    Search(Res.string.shell_tab_search, Icons.Outlined.Search),
+    More(Res.string.shell_more, Icons.Outlined.MoreHoriz),
+}
+
+/** A server source's page; the server section shows the one its tab picked. */
+enum class ServerPage { Home, Library, Search }
+
+/** The sections a source's Home and Library open. */
+internal fun homeSection(source: AppSource, guest: Boolean): AppSection = when (source) {
+    AppSource.YouTube -> AppSection.Discover
+    AppSource.Local -> if (guest) AppSection.Library else AppSection.PlayAgain
+    AppSource.Server -> AppSection.Server
+}
+
+internal fun librarySection(source: AppSource): AppSection = when (source) {
+    AppSource.YouTube -> AppSection.YtMusic
+    AppSource.Local -> AppSection.Library
+    AppSource.Server -> AppSection.Server
+}
+
+/** The sections More lists: everything but the ones the sources' pages open. */
+internal fun moreSections(listed: List<AppSection>): List<AppSection> =
+    listed.filter { it != AppSection.Discover && it != AppSection.YtMusic && it != AppSection.Library && it != AppSection.Server && it != AppSection.More }
+
+@Composable
+internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {
+    NavigationBar(containerColor = DesignColors.Surface, tonalElevation = 0.dp, windowInsets = androidx.compose.foundation.layout.WindowInsets(0)) {
+        ShellTab.entries.forEach { tab ->
+            NavigationBarItem(
+                selected = selected == tab,
+                onClick = { onSelect(tab) },
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = { Text(stringResource(tab.label), maxLines = 1) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = DesignColors.Accent,
+                    selectedTextColor = DesignColors.Accent,
+                    unselectedIconColor = DesignColors.InkSecondary,
+                    unselectedTextColor = DesignColors.InkSecondary,
+                    indicatorColor = DesignColors.Accent.copy(alpha = 0.14f),
+                ),
+            )
+        }
+    }
+}
+
+/** The app bar's title on a source's pages: the source's name, which opens the source picker. */
+@Composable
+internal fun SourceTitle(source: AppSource, server: ServerAccount?, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.DropdownList, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            sourceName(source, server),
+            style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
+        Icon(Icons.Default.KeyboardArrowDown, stringResource(Res.string.source_pick), tint = DesignColors.InkSecondary)
+    }
+}
+
+@Composable
+private fun sourceName(source: AppSource, server: ServerAccount?): String =
+    if (source == AppSource.Server && server != null) server.kind.label else stringResource(source.label)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SourcePickerSheet(
+    current: AppSource,
+    server: ServerAccount?,
+    showLocal: Boolean,
+    onPick: (AppSource) -> Unit,
+    onSignOutServer: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(
+                stringResource(Res.string.source_pick),
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            AppSource.entries.filter { it != AppSource.Local || showLocal }.forEach { source ->
+                val serverRow = source == AppSource.Server
+                SheetRow(
+                    icon = if (serverRow && server == null) Icons.Outlined.Add else source.icon,
+                    title = when {
+                        serverRow && server == null -> stringResource(Res.string.source_add_server)
+                        else -> sourceName(source, server)
+                    },
+                    subtitle = if (serverRow) server?.let { "${it.username} · ${it.baseUrl.substringAfter("://")}" } else null,
+                    selected = source == current,
+                    onClick = { onPick(source) },
+                    trailing = if (serverRow && server != null) {
+                        {
+                            IconButton(onClick = onSignOutServer) {
+                                Icon(Icons.AutoMirrored.Filled.Logout, stringResource(Res.string.nd_sign_out), tint = DesignColors.InkSecondary)
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, null, tint = if (selected) DesignColors.Accent else DesignColors.Ink)
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (selected) DesignColors.Accent else DesignColors.Ink),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Text(subtitle, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (selected) Icon(Icons.Default.Check, null, tint = DesignColors.Accent, modifier = Modifier.size(20.dp))
+        trailing?.invoke() ?: Spacer(Modifier.width(12.dp))
+    }
+}
+
+/** More: every page that isn't a source's, as a plain list. */
+@Composable
+internal fun MoreScreen(sections: List<AppSection>, onSelect: (AppSection) -> Unit, onCheckUpdate: (() -> Unit)?) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        var group = sections.firstOrNull()?.group
+        sections.forEach { section ->
+            if (section.group != group) {
+                group = section.group
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = DesignColors.Divider)
+            }
+            SheetRow(section.icon, stringResource(section.label), null, selected = false, onClick = { onSelect(section) })
+        }
+        if (onCheckUpdate != null) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = DesignColors.Divider)
+            SheetRow(Icons.Outlined.SystemUpdate, stringResource(Res.string.update_check), null, selected = false, onClick = onCheckUpdate)
+        }
+        Spacer(Modifier.padding(bottom = LocalMiniPlayerInset.current))
+    }
+}
