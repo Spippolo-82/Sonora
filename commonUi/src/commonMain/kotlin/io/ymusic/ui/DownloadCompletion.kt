@@ -3,6 +3,7 @@ package io.ymusic.ui
 import io.ymusic.download.DownloadFormat
 import io.ymusic.download.DownloadPipeline
 import io.ymusic.download.DownloadTask
+import io.ymusic.download.youtubeVideoId
 import io.ymusic.mediascanner.MediaScanner
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaItemDraft
@@ -45,23 +46,30 @@ suspend fun registerCompletedDownload(
         draft = MediaItemDraft(
             uri = fileUri,
             title = task.title,
-            mimeType = task.format.mimeType(),
+            mimeType = task.format.mimeType(fileUri.toString()),
             fileSize = result.bytes,
             lastModified = task.updatedAt,
             artist = task.artist,
             durationMs = result.durationMs,
             width = result.width,
             height = result.height,
-            youtubeVid = task.videoId,
+            youtubeVid = task.youtubeVideoId,
             loudnessGainDb = result.loudnessGainDb,
         ),
     )
 }
 
-internal fun DownloadFormat.mimeType(): String = when (this) {
+internal fun DownloadFormat.mimeType(fileUri: String): String = when (this) {
     DownloadFormat.MP3 -> "audio/mpeg"
     DownloadFormat.M4A -> "audio/mp4"
     DownloadFormat.AUDIO_WEBM -> "audio/ogg"
     DownloadFormat.VIDEO_MP4 -> "video/mp4"
     DownloadFormat.VIDEO_WEBM -> "video/webm"
+    DownloadFormat.SERVER_FILE -> when (fileUri.substringAfterLast('.').lowercase()) {
+        "flac" -> "audio/flac"
+        "m4a", "mp4", "aac", "alac" -> "audio/mp4"
+        "ogg", "oga", "opus" -> "audio/ogg"
+        "wav" -> "audio/wav"
+        else -> "audio/mpeg"
+    }
 }

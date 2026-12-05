@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.lyrics.LyricLine
 import io.ymusic.ui.lyrics.LyricsParser
@@ -226,6 +227,8 @@ class NavidromeServer(
         extra.forEach { (k, v) -> builder.addQueryParameter(k, v) }
         return builder.build().toString()
     }
+
+    override suspend fun downloadFile(songId: String): ServerFile = ServerFile(subsonic("download", login(), mapOf("id" to songId)))
 
     override suspend fun coverUrl(coverId: String, size: Int): String =
         subsonic("getCoverArt", login(), mapOf("id" to coverId, "size" to size.toString()))

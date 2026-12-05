@@ -916,4 +916,8 @@
     <string name="connect_internet">Over the internet</string>
     <string name="connect_internet_hint">Link devices that aren't on the same Wi-Fi.</string>
     <string name="connect_in_development">In development</string>
+    <string name="nd_download">Download</string>
+    <string name="nd_download_queued">%1$d songs added to Downloads</string>
+    <string name="nd_download_none">Everything here is already downloaded</string>
+    <string name="nd_downloaded">Downloaded</string>
 </resources>

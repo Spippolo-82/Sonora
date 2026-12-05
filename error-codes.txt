@@ -206,3 +206,4 @@ E92003 D data dir: an unreadable database could not be moved aside; its store fa
 E92004 D data dir: the data dir cannot be used (a file in the way, not writable, a link into a folder that is gone); the launch shows the code and quits (desktopApp dataDirUnusable, captured; Rust R90408)
 E92005 D app log: logs.db did not open; the app log stays in memory for this launch (desktopApp openLogStore, logged; Rust R90409)
 E93001 - Connect: a request to a linked device failed for a technical reason (ConnectScreen; the transport logs the cause)
+E93101 - server download: no music server is signed in when a queued server song runs (ServerOffline.file)

@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.lyrics.LyricLine
@@ -99,6 +100,9 @@ interface MusicServer {
     suspend fun isStarred(songId: String): Boolean
 
     suspend fun setStarred(songId: String, starred: Boolean)
+
+    /** Where the song's original file is downloaded, as the server stores it. */
+    suspend fun downloadFile(songId: String): ServerFile
 
     /** Up to [count] songs the server mixes from [songId], without it; random songs when it has no mix. */
     suspend fun similarSongs(songId: String, count: Int): List<ServerSong>

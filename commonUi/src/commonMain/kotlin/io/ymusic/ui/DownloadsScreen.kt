@@ -69,6 +69,7 @@ import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadState
 import io.ymusic.download.DownloadTask
 import io.ymusic.download.DownloadTasksAggregator
+import io.ymusic.download.youtubeVideoId
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtThumb
 import io.ymusic.mediastore.BetterMediaStore
@@ -765,7 +766,7 @@ private fun completedFileActions(graph: AppGraph, task: DownloadTask, service: D
     return remember(item, songActions, share, canRename, onRename, service, task) {
         CompletedFileActions(
             addToPlaylist = if (item != null && songActions != null) ({ songActions.addToPlaylist(item) }) else null,
-            share = share?.let { { it(YtFeedItem.KIND_VIDEO, task.videoId) } },
+            share = task.youtubeVideoId?.let { videoId -> share?.let { { it(YtFeedItem.KIND_VIDEO, videoId) } } },
             rename = if (canRename) onRename else null,
             deleteFile = if (item != null && songActions?.canDelete == true) {
                 { songActions.requestDelete(item) { service.remove(task.id) } }
@@ -963,6 +964,7 @@ private fun DownloadFormat.badge(): String = when (this) {
     DownloadFormat.AUDIO_WEBM -> "OPUS"
     DownloadFormat.VIDEO_WEBM -> "WEBM"
     DownloadFormat.VIDEO_MP4 -> "MP4"
+    DownloadFormat.SERVER_FILE -> "SERVER"
 }
 
 /** A distinct badge tint per format so the type reads at a glance (white text sits on all of them). */
@@ -972,6 +974,7 @@ private fun DownloadFormat.badgeColor(): Color = when (this) {
     DownloadFormat.AUDIO_WEBM -> Color(0xFF00695C) // teal
     DownloadFormat.VIDEO_MP4 -> Color(0xFF6A1B9A) // purple
     DownloadFormat.VIDEO_WEBM -> Color(0xFFB23C17) // rust
+    DownloadFormat.SERVER_FILE -> Color(0xFF455A64) // slate
 }
 
 /** An epoch-millis instant as e.g. "Jul 31, 2026", in the device's time zone. */
