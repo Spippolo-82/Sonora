@@ -39,7 +39,7 @@ internal val LocalShareYoutube = compositionLocalOf<((kind: String, id: String) 
 /** The app-wide [SongActions], for screens that need more than a menu's request (e.g. a follow-up after a delete). */
 internal val LocalSongActions = compositionLocalOf<SongActions?> { null }
 
-/** The YouTube web link of a video / playlist / channel with youtube.com swapped for the app's own domain. A
+/** The YouTube web link of a video / playlist / channel. A
  *  YouTube Music browse id (an album's MPREb…) has no www page and keeps its music.youtube.com url as is. */
 internal fun youtubeShareLink(kind: String, id: String): String? {
     if (kind == YtFeedItem.KIND_PLAYLIST && (id.startsWith("MPRE") || id.startsWith("FE"))) {
@@ -50,7 +50,7 @@ internal fun youtubeShareLink(kind: String, id: String): String? {
         YtFeedItem.KIND_PLAYLIST -> "playlist?list=${id.removePrefix("VL")}"
         YtFeedItem.KIND_CHANNEL -> id.takeIf { it.startsWith("UC") }?.let { "channel/$it" }
         else -> null
-    }?.let { "https://www.ymusicapp.com/$it" }
+    }?.let { "https://www.youtube.com/$it" }
 }
 
 /**
