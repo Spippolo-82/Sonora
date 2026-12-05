@@ -97,10 +97,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val KEY_URL = "navidrome.url"
-private const val KEY_USER = "navidrome.user"
-private const val KEY_PASSWORD = "navidrome.password"
-
 private sealed interface NdRoute {
     data class Album(val album: NdAlbum) : NdRoute
     data class Artist(val artist: NdArtist) : NdRoute
@@ -131,16 +127,16 @@ private fun errorText(error: Throwable): StringResource =
 @Composable
 fun NavidromeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val settings = graph.settings
-    val url by remember(settings) { settings.string(KEY_URL, "") }.collectAsState()
-    val user by remember(settings) { settings.string(KEY_USER, "") }.collectAsState()
-    val password by remember(settings) { settings.string(KEY_PASSWORD, "") }.collectAsState()
+    val url by remember(settings) { settings.string(NavidromeSettings.URL, "") }.collectAsState()
+    val user by remember(settings) { settings.string(NavidromeSettings.USER, "") }.collectAsState()
+    val password by remember(settings) { settings.string(NavidromeSettings.PASSWORD, "") }.collectAsState()
     val scope = rememberCoroutineScope()
 
     if (url.isEmpty() || user.isEmpty()) {
         NavidromeLogin(initialUrl = url, initialUser = user) { account ->
-            settings.putString(KEY_URL, account.baseUrl)
-            settings.putString(KEY_USER, account.username)
-            settings.putString(KEY_PASSWORD, account.password)
+            settings.putString(NavidromeSettings.URL, account.baseUrl)
+            settings.putString(NavidromeSettings.USER, account.username)
+            settings.putString(NavidromeSettings.PASSWORD, account.password)
         }
         return
     }
@@ -150,8 +146,8 @@ fun NavidromeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
         coordinator = coordinator,
         onSignOut = {
             scope.launch {
-                settings.remove(KEY_PASSWORD)
-                settings.remove(KEY_USER)
+                settings.remove(NavidromeSettings.PASSWORD)
+                settings.remove(NavidromeSettings.USER)
             }
         },
     )

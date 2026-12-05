@@ -1,6 +1,9 @@
 package io.ymusic.ui.navidrome
 
 import io.ymusic.player.PlayableItem
+import io.ymusic.settings.SettingsStore
+import io.ymusic.ui.lyrics.LyricLine
+import io.ymusic.ui.lyrics.LyricsParser
 import kmphttp.HttpStatusException
 import kmphttp.HttpUrlBuilder
 import kmphttp.KmpHttpClient
@@ -25,11 +28,27 @@ import kotlinx.serialization.json.put
 import okio.use
 import projectcommon.json.doubleOrNull
 import projectcommon.json.intOrNull
+import projectcommon.json.objectOrNull
+import projectcommon.json.objects
 import projectcommon.json.stringOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /** A Navidrome server the user signed in to. [password] is kept so an expired session signs in again. */
 data class NavidromeAccount(val baseUrl: String, val username: String, val password: String)
+
+/** Where the signed-in account is kept; the Navidrome section writes it, lyrics read it. */
+internal object NavidromeSettings {
+    const val URL = "navidrome.url"
+    const val USER = "navidrome.user"
+    const val PASSWORD = "navidrome.password"
+
+    fun account(settings: SettingsStore): NavidromeAccount? {
+        val url = settings.string(URL, "").value
+        val user = settings.string(USER, "").value
+        if (url.isEmpty() || user.isEmpty()) return null
+        return NavidromeAccount(url, user, settings.string(PASSWORD, "").value)
+    }
+}
 
 /** What `/auth/login` hands back: the native API's JWT and the Subsonic token pair streaming and cover art use. */
 data class NavidromeSession(val token: String, val subsonicSalt: String, val subsonicToken: String)
@@ -193,6 +212,39 @@ class NavidromeClient(
         }
 
     suspend fun song(id: String): NdSong = song(get("song", id) as JsonObject)
+
+    /**
+     * The song's lyrics: OpenSubsonic `getLyricsBySongId` (synced when the server has them), else the native API's
+     * `lyrics` field for servers without it. Null when the song has none.
+     */
+    suspend fun lyrics(songId: String): List<LyricLine>? {
+        val request = RequestBuilder()
+            .url(subsonic("getLyricsBySongId", login(), mapOf("id" to songId, "f" to "json")))
+            .get()
+            .build()
+        val (code, text) = exchange(request) { c, t -> c to t }
+        if (code in 200..299) {
+            val response = (parse(text) as? JsonObject)?.objectOrNull("subsonic-response")
+            if (response?.stringOrNull("status") == "ok") {
+                LyricsParser.structured(response.objectOrNull("lyricsList")?.objects("structuredLyrics").orEmpty())
+                    ?.takeIf { lines -> lines.any { it.text.isNotEmpty() } }
+                    ?.let { return it }
+            }
+        }
+        val raw = song(songId).lyrics ?: return null
+        val lines = if (raw.trimStart().startsWith("[{")) {
+            (parse(raw) as? JsonArray)?.let { LyricsParser.structured(it) }
+        } else {
+            LyricsParser.parse(raw)
+        }
+        return lines?.takeIf { it.any { line -> line.text.isNotEmpty() } }
+    }
+
+    /** The song id of one of this server's stream URLs ([streamUrl]), or null for any other URI. */
+    fun songIdOf(uri: String): String? {
+        if (!uri.startsWith("$base/rest/stream?")) return null
+        return uri.toHttpUrlOrNull()?.queryParameter("id")
+    }
 
     private fun subsonic(endpoint: String, session: NavidromeSession, extra: Map<String, String>): String {
         val builder = url("rest", endpoint)
