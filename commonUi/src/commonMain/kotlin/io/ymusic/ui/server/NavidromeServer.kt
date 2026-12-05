@@ -212,9 +212,13 @@ class NavidromeServer(
             .filter { it.id != songId }
     }
 
-    private suspend fun subsonicCall(endpoint: String, extra: Map<String, String>): JsonObject {
+    private suspend fun subsonicCall(
+        endpoint: String,
+        extra: Map<String, String>,
+        repeated: List<Pair<String, String>> = emptyList(),
+    ): JsonObject {
         val request = RequestBuilder()
-            .url(subsonic(endpoint, login(), extra + ("f" to "json")))
+            .url(subsonic(endpoint, login(), extra + ("f" to "json"), repeated))
             .get()
             .build()
         val (code, text) = exchange(request) { c, t -> c to t }
@@ -224,7 +228,12 @@ class NavidromeServer(
         return response
     }
 
-    private fun subsonic(endpoint: String, session: NavidromeSession, extra: Map<String, String>): String {
+    private fun subsonic(
+        endpoint: String,
+        session: NavidromeSession,
+        extra: Map<String, String>,
+        repeated: List<Pair<String, String>> = emptyList(),
+    ): String {
         val builder = url("rest", endpoint)
         builder.addQueryParameter("u", account.username)
         builder.addQueryParameter("t", session.subsonicToken)
@@ -232,7 +241,16 @@ class NavidromeServer(
         builder.addQueryParameter("v", SubsonicServer.API_VERSION)
         builder.addQueryParameter("c", SubsonicServer.CLIENT_NAME)
         extra.forEach { (k, v) -> builder.addQueryParameter(k, v) }
+        repeated.forEach { (k, v) -> builder.addQueryParameter(k, v) }
         return builder.build().toString()
+    }
+
+    override val keepsPlayQueue: Boolean get() = true
+
+    override suspend fun playQueue(): ServerPlayQueue? = SubsonicServer.playQueue(subsonicCall("getPlayQueue", emptyMap()))
+
+    override suspend fun savePlayQueue(songIds: List<String>, currentId: String, positionMs: Long) {
+        subsonicCall("savePlayQueue", mapOf("current" to currentId, "position" to positionMs.toString()), songIds.map { "id" to it })
     }
 
     override suspend fun downloadFile(songId: String): ServerFile = ServerFile(subsonic("download", login(), mapOf("id" to songId)))

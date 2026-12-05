@@ -28,7 +28,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sentry.kotlin.multiplatform.Sentry
-import io.ymusic.android.connect.LanConnect
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -721,7 +720,7 @@ class YMusicApplication : Application() {
             player,
             logger = rootLogger,
             playerCache = playerCache,
-            connectTransport = LanConnect(this, shared.settings, rootLogger),
+            connectTransport = androidConnect(this, shared.settings, rootLogger),
             systemAudioEffects = true,
             audioFocusSetting = true,
             stats = shared.stats,

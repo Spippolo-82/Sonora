@@ -1220,6 +1220,7 @@ private suspend fun buildGraph(
         },
         fileRenaming = DesktopFileRenaming,
         castPlatform = desktopCastPlatform(rootLogger),
+        connectTransport = io.ymusic.ui.connect.SonoraConnect(settings, rootLogger, desktopDeviceName()),
         tagEditor = resolveFfmpeg()?.let { bin ->
             val metadata = FfmpegMetadataGetter(bin)
             io.ymusic.ui.tags.TagEditor(

@@ -1,6 +1,5 @@
 package io.ymusic.ui.connect
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,7 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,15 +57,20 @@ import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_previous
 import io.ymusic.ui.resources.connect_confirm
 import io.ymusic.ui.resources.connect_enable
+import io.ymusic.ui.resources.connect_error_busy
 import io.ymusic.ui.resources.connect_error_nothing
 import io.ymusic.ui.resources.connect_error_offline
 import io.ymusic.ui.resources.connect_error_refused
 import io.ymusic.ui.resources.connect_forget
 import io.ymusic.ui.resources.connect_idle
-import io.ymusic.ui.resources.connect_in_development
 import io.ymusic.ui.resources.connect_internet
 import io.ymusic.ui.resources.connect_internet_hint
 import io.ymusic.ui.resources.connect_intro
+import io.ymusic.ui.resources.connect_link_code
+import io.ymusic.ui.resources.connect_link_enter
+import io.ymusic.ui.resources.connect_link_enter_hint
+import io.ymusic.ui.resources.connect_link_show
+import io.ymusic.ui.resources.connect_link_show_hint
 import io.ymusic.ui.resources.connect_name_label
 import io.ymusic.ui.resources.connect_nearby
 import io.ymusic.ui.resources.connect_none_nearby
@@ -75,18 +80,32 @@ import io.ymusic.ui.resources.connect_paired
 import io.ymusic.ui.resources.connect_pairing_hint
 import io.ymusic.ui.resources.connect_pairing_title
 import io.ymusic.ui.resources.connect_pairing_waiting
+import io.ymusic.ui.resources.connect_relay
+import io.ymusic.ui.resources.connect_relay_hint
 import io.ymusic.ui.resources.connect_rename
+import io.ymusic.ui.resources.connect_save
 import io.ymusic.ui.resources.connect_send
+import io.ymusic.ui.resources.connect_server_queue
+import io.ymusic.ui.resources.connect_server_queue_by
+import io.ymusic.ui.resources.connect_server_queue_hint
+import io.ymusic.ui.resources.connect_server_queue_save
 import io.ymusic.ui.resources.connect_take
 import io.ymusic.ui.resources.connect_this_device
+import io.ymusic.ui.resources.connect_via_internet
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.error_generic
+import io.ymusic.ui.server.ServerPlayQueue
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private const val PLAYBACK_POLL_MS = 3_000L
+
+/** The relay counts messages, so a device over the internet is asked far less often. */
+private const val REMOTE_PLAYBACK_POLL_MS = 60_000L
 
 @Composable
 fun ConnectScreen(graph: AppGraph) {
@@ -95,6 +114,10 @@ fun ConnectScreen(graph: AppGraph) {
     val enabled by transport.enabled.collectAsState()
     val name by transport.deviceName.collectAsState()
     val peers by transport.peers.collectAsState()
+    val internet by transport.internet.collectAsState()
+    val relayServer by transport.relayServer.collectAsState()
+    var editingRelay by remember { mutableStateOf(false) }
+    var linking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     var renaming by remember { mutableStateOf(false) }
@@ -120,11 +143,7 @@ fun ConnectScreen(graph: AppGraph) {
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(Res.string.connect_internet),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text(stringResource(Res.string.connect_internet), style = MaterialTheme.typography.bodyLarge)
                         Text(
                             stringResource(Res.string.connect_internet_hint),
                             style = MaterialTheme.typography.bodySmall,
@@ -132,14 +151,17 @@ fun ConnectScreen(graph: AppGraph) {
                         )
                     }
                     Spacer(Modifier.width(12.dp))
-                    Text(
-                        stringResource(Res.string.connect_in_development),
-                        Modifier
-                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
+                    Switch(checked = internet, onCheckedChange = { on -> scope.launch { transport.setInternet(on) } })
+                }
+                if (internet) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.connect_relay), style = MaterialTheme.typography.labelMedium)
+                            Text(relayServer, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        TextButton(onClick = { editingRelay = true }) { Text(stringResource(Res.string.connect_rename)) }
+                    }
+                    OutlinedButton(onClick = { linking = true }) { Text(stringResource(Res.string.connect_link_code)) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -151,6 +173,7 @@ fun ConnectScreen(graph: AppGraph) {
             }
             HorizontalDivider()
         }
+        item { ServerQueueSection(graph) }
         val paired = peers.filter { it.paired }
         if (paired.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.connect_paired)) }
@@ -180,11 +203,91 @@ fun ConnectScreen(graph: AppGraph) {
         }
     }
 
+    if (editingRelay) {
+        RelayDialog(relayServer, onDismiss = { editingRelay = false }) { url ->
+            editingRelay = false
+            act { transport.setRelayServer(url) }
+        }
+    }
+    if (linking) {
+        LinkCodeDialog(transport, onDismiss = { linking = false }) { failure ->
+            linking = false
+            if (failure != null) scope.launch { snackbar(errorText(failure)) }
+        }
+    }
     if (renaming) {
         RenameDialog(name, onDismiss = { renaming = false }) { newName ->
             renaming = false
             scope.launch { transport.setDeviceName(newName) }
         }
+    }
+}
+
+/** The queue the music server keeps: saved as it plays, picked up by any of the user's devices. */
+@Composable
+private fun ServerQueueSection(graph: AppGraph) {
+    val sync = graph.playback.serverQueue
+    val server by sync.server.collectAsState()
+    val current = server?.takeIf { it.keepsPlayQueue } ?: return
+    val enabled by sync.enabled.collectAsState()
+    val scope = rememberCoroutineScope()
+    val snackbar = LocalSnackbar.current
+    var saved by remember(current) { mutableStateOf<ServerPlayQueue?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(current, reload) {
+        saved = try {
+            sync.saved()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            graph.logger?.fork("server-queue")?.log(Logger.Level.INFO, "reading the server's play queue failed", e)
+            null
+        }
+    }
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.connect_server_queue), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.connect_server_queue_save, current.account.kind.label), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(Res.string.connect_server_queue_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = enabled, onCheckedChange = { on -> scope.launch { sync.setEnabled(on) } })
+        }
+        saved?.let { queue ->
+            val song = queue.songs.firstOrNull { it.id == queue.currentId } ?: queue.songs.first()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        listOfNotNull(song.artist, queue.changedBy?.let { stringResource(Res.string.connect_server_queue_by, it) }).joinToString(" · "),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        try {
+                            sync.resume()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            graph.logger?.fork("server-queue")?.log(Logger.Level.WARN, "resuming the server's play queue failed", e)
+                            snackbar(getString(Res.string.error_generic, SERVER_QUEUE_FAILED))
+                        } finally {
+                            reload++
+                        }
+                    }
+                }) { Text(stringResource(Res.string.connect_take)) }
+            }
+        }
+        HorizontalDivider(Modifier.padding(top = 4.dp))
     }
 }
 
@@ -208,7 +311,7 @@ private fun PairedPeerCard(connect: DeviceConnect, peer: ConnectPeer, act: (susp
             } catch (e: ConnectException) {
                 false
             }
-            delay(PLAYBACK_POLL_MS)
+            delay(if (peer.remote) REMOTE_PLAYBACK_POLL_MS else PLAYBACK_POLL_MS)
         }
     }
 
@@ -223,7 +326,16 @@ private fun PairedPeerCard(connect: DeviceConnect, peer: ConnectPeer, act: (susp
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(peer.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Column(Modifier.weight(1f)) {
+                    Text(peer.name, style = MaterialTheme.typography.titleMedium)
+                    if (peer.remote) {
+                        Text(
+                            stringResource(Res.string.connect_via_internet),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 TextButton(onClick = { act { connect.transport.forget(peer.id) } }) { Text(stringResource(Res.string.connect_forget)) }
             }
             val now = playback
@@ -302,6 +414,83 @@ private fun PairingDialog(pairing: ConnectPairing, transport: ConnectTransport) 
 }
 
 @Composable
+private fun RelayDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.connect_relay)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.connect_relay_hint), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(text, { text = it }, singleLine = true, placeholder = { Text("https://ntfy.sh") })
+            }
+        },
+        confirmButton = { Button(onClick = { onSave(text) }) { Text(stringResource(Res.string.connect_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) } },
+    )
+}
+
+/**
+ * Pairing over the internet: this device shows a code to enter on the other one, or takes the other one's code.
+ * The emoji check then follows in the pairing dialog. [onDone] gets the failure, or null once paired.
+ */
+@Composable
+private fun LinkCodeDialog(transport: ConnectTransport, onDismiss: () -> Unit, onDone: (ConnectException?) -> Unit) {
+    var showing by remember { mutableStateOf(true) }
+    val code = remember { transport.newLinkCode() }
+    var entered by remember { mutableStateOf("") }
+    var submitted by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(showing, submitted) {
+        val target = if (showing) code else submitted ?: return@LaunchedEffect
+        try {
+            transport.pairWithCode(target, showing)
+            onDone(null)
+        } catch (e: ConnectException) {
+            onDone(e)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.connect_link_code)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(showing, onClick = { showing = true; submitted = null }, label = { Text(stringResource(Res.string.connect_link_show)) })
+                    FilterChip(!showing, onClick = { showing = false }, label = { Text(stringResource(Res.string.connect_link_enter)) })
+                }
+                if (showing) {
+                    Text(stringResource(Res.string.connect_link_show_hint), style = MaterialTheme.typography.bodyMedium)
+                    Text(code, Modifier.fillMaxWidth(), fontSize = 32.sp, textAlign = TextAlign.Center, letterSpacing = 2.sp)
+                    Text(
+                        stringResource(Res.string.connect_pairing_waiting),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(stringResource(Res.string.connect_link_enter_hint), style = MaterialTheme.typography.bodyMedium)
+                    OutlinedTextField(
+                        entered,
+                        { entered = it.uppercase().take(9) },
+                        singleLine = true,
+                        enabled = submitted == null,
+                        placeholder = { Text("ABCD-EFGH") },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (!showing && submitted == null) {
+                Button(
+                    onClick = { submitted = entered },
+                    enabled = entered.count { it in 'A'..'Z' || it in '0'..'9' } == 8,
+                ) { Text(stringResource(Res.string.connect_pair)) }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) } },
+    )
+}
+
+@Composable
 private fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
     var text by remember { mutableStateOf(current) }
     AlertDialog(
@@ -320,8 +509,11 @@ private suspend fun errorText(e: ConnectException): String = when (e.reason) {
     ConnectException.Reason.NotPaired -> getString(Res.string.connect_error_refused)
     ConnectException.Reason.NothingToPlay -> getString(Res.string.connect_error_nothing)
     ConnectException.Reason.Refused -> getString(Res.string.connect_error_refused)
+    ConnectException.Reason.Busy -> getString(Res.string.connect_error_busy)
     ConnectException.Reason.Failed -> getString(Res.string.error_generic, CONNECT_FAILED)
 }
 
 /** The code a technical Connect failure shows; the transport logs the detail where it failed. */
 private const val CONNECT_FAILED = "E93001"
+
+private const val SERVER_QUEUE_FAILED = "E93002"
