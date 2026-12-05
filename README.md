@@ -38,11 +38,15 @@ Nuove, sul modello di Rufin:
 | Funzione | Stato |
 |---|---|
 | Navidrome (API nativa): accesso, album, artisti, playlist, ricerca, streaming | fatto |
-| Testi delle canzoni nell'app, sincronizzati: da Navidrome, poi da LRCLIB | in corso |
-| Sorgenti: Subsonic/OpenSubsonic, Jellyfin/Emby, poi Plex, WebDAV/Nextcloud, Samba | da fare |
+| Testi delle canzoni nell'app, sincronizzati: dal server, poi da LRCLIB | fatto |
+| Sorgenti: Subsonic/OpenSubsonic, Jellyfin/Emby | fatto |
+| Sorgenti: Plex, WebDAV/Nextcloud, Samba | da fare |
+| Android Auto come in Rufin: schede, ricerca per gruppi, preferiti, Auto DJ | fatto |
+| Auto DJ: la coda continua con i brani simili del server | fatto |
+| Connect sulla stessa rete Wi-Fi: abbinamento con emoji, passare l'ascolto tra dispositivi, telecomando | fatto |
+| Connect tramite internet, tra dispositivi su reti diverse | in sviluppo |
 | Download e ascolto offline dai server | da fare |
 | Gapless, crossfade, ReplayGain, timer di spegnimento | da fare |
-| Connect: abbinare i dispositivi, continuare l'ascolto da un altro dispositivo, telecomando | da fare |
 | Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | da fare |
 | Testi parola per parola, karaoke, traduzioni | da fare |
 | Cast su Chromecast e UPnP, ascolto di gruppo (Rooms) | da fare |
