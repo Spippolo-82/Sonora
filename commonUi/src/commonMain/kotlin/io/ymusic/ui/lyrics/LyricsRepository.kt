@@ -4,6 +4,8 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerSettings
+import kmpcommon.uri.Uri
+import kmpcommon.uri.filePath
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
@@ -18,6 +20,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.SYSTEM
 import okio.use
 import projectcommon.json.boolOrNull
 import projectcommon.json.doubleOrNull
@@ -32,6 +37,8 @@ data class LyricsQuery(
     val album: String?,
     val durationMs: Long?,
     val serverSongId: String? = null,
+    /** A local file's path, for an `.lrc` file beside it. */
+    val filePath: String? = null,
 )
 
 /** A lookup's outcome: [lyrics] null means none found. [failures] are the sources that could not be asked. */
@@ -47,6 +54,7 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
             album = item.album,
             durationMs = item.durationMs,
             serverSongId = server()?.songIdOf(item.uri),
+            filePath = item.uri.takeIf { it.startsWith("file:") }?.let { Uri.parse(it).filePath() },
         )
         is PlayableItem.YtMedia -> youtubeQuery(item.displayTitle, item.artist ?: fallbackArtist, item.durationMs)
     }
@@ -54,7 +62,9 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
     suspend fun find(query: LyricsQuery): LyricsResult {
         cache[query]?.let { return it }
         val failures = mutableListOf<Throwable>()
-        val lyrics = attempt(failures) { fromServer(query) } ?: attempt(failures) { fromLrcLib(query) }
+        val lyrics = attempt(failures) { fromSidecar(query) }
+            ?: attempt(failures) { fromServer(query) }
+            ?: attempt(failures) { fromLrcLib(query) }
         return LyricsResult(lyrics, failures).also { if (failures.isEmpty()) remember(query, it) }
     }
 
@@ -71,6 +81,17 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
         servers.firstOrNull { it.account == account } ?: MusicServer.create(account, settings).also {
             servers.clear()
             servers += it
+        }
+    }
+
+    /** `song.lrc` (or `song.LRC`) next to `song.flac`, as many players and taggers write them. */
+    private suspend fun fromSidecar(query: LyricsQuery): Lyrics? {
+        val path = query.filePath ?: return null
+        val base = path.substringBeforeLast('.')
+        return withContext(Dispatchers.IO) {
+            listOf("$base.lrc", "$base.LRC").map { it.toPath() }.firstOrNull { FileSystem.SYSTEM.exists(it) }?.let { lrc ->
+                LyricsParser.parse(FileSystem.SYSTEM.read(lrc) { readUtf8() }).takeIf { it.isNotEmpty() }?.let { Lyrics(it, SIDECAR_LABEL) }
+            }
         }
     }
 
@@ -124,6 +145,7 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
     companion object {
         private const val LRCLIB = "https://lrclib.net"
         private const val LRCLIB_LABEL = "LRCLIB"
+        private const val SIDECAR_LABEL = ".lrc"
         private const val USER_AGENT = "Sonora (Android music player)"
         private const val DURATION_TOLERANCE_S = 3.0
         private const val CACHE_SIZE = 64

@@ -853,4 +853,9 @@
     <string name="podcast_opml_imported">Podcast aggiunti: %1$d</string>
     <string name="podcast_opml_exported">Podcast esportati: %1$d</string>
     <string name="podcast_opml_invalid">Questo file non è un elenco di podcast OPML</string>
+    <string name="lyrics_karaoke">Karaoke</string>
+    <string name="lyrics_translate">Traduci</string>
+    <string name="lyrics_translating">Traduzione in corso…</string>
+    <string name="lyrics_translate_failed">Impossibile tradurre il testo. Controlla la connessione e riprova.</string>
+    <string name="lyrics_translate_same">Il testo è già nella tua lingua.</string>
 </resources>
