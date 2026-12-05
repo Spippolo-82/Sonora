@@ -28,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sentry.kotlin.multiplatform.Sentry
+import io.ymusic.android.connect.LanConnect
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -531,6 +532,8 @@ class YMusicApplication : Application() {
         val graph = withContext(Dispatchers.Default) {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
+        // Built now so linked devices are answered without the Devices screen ever opening.
+        graph.deviceConnect
         // The session/notification host must be up whenever playback is — every playing transition
         // (re)starts it. Playback only ever starts from a user action with the app foregrounded, so
         // the FGS-start restriction doesn't bite; if it ever does, media3 notification actions and
@@ -727,6 +730,7 @@ class YMusicApplication : Application() {
             player,
             logger = rootLogger,
             playerCache = playerCache,
+            connectTransport = LanConnect(this, shared.settings, rootLogger),
             systemAudioEffects = true,
             audioFocusSetting = true,
             stats = shared.stats,
