@@ -26,7 +26,21 @@ enum class DownloadFormat(val kind: DownloadKind, val fileExtension: String) {
     AUDIO_WEBM(DownloadKind.AUDIO, "opus"),
     VIDEO_WEBM(DownloadKind.VIDEO, "webm"),
     VIDEO_MP4(DownloadKind.VIDEO, "mp4"),
+
+    /** A music server's song file, unchanged; its extension comes from the server's answer. */
+    SERVER_FILE(DownloadKind.AUDIO, ""),
 }
+
+/** [DownloadRequest.videoId] of a music-server song: this prefix, then the song's id on the signed-in server. */
+const val SERVER_SONG_PREFIX = "server:"
+
+/** The server song a [DownloadFormat.SERVER_FILE] task downloads; null for a YouTube download. */
+val DownloadTask.serverSongId: String?
+    get() = if (format == DownloadFormat.SERVER_FILE) videoId.removePrefix(SERVER_SONG_PREFIX) else null
+
+/** The YouTube video a download came from; null for a server song. */
+val DownloadTask.youtubeVideoId: String?
+    get() = videoId.takeIf { format != DownloadFormat.SERVER_FILE }
 
 /** The container has no subtitle tracks, so captions go in as LRC lyrics. */
 val DownloadFormat.captionsAsLyrics: Boolean get() = this == DownloadFormat.MP3 || this == DownloadFormat.AUDIO_WEBM

@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.lyrics.LyricLine
 import kmphttp.HttpStatusException
@@ -226,6 +227,9 @@ class JellyfinServer(
             .addQueryParameter("api_key", current.token)
             .build().toString()
     }
+
+    override suspend fun downloadFile(songId: String): ServerFile =
+        ServerFile(url("Items", songId, "Download").addQueryParameter("api_key", login().token).build().toString())
 
     override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> {
         val current = login()

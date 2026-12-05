@@ -773,4 +773,8 @@
     <string name="connect_internet">Tramite internet</string>
     <string name="connect_internet_hint">Collega dispositivi che non sono sulla stessa rete Wi-Fi.</string>
     <string name="connect_in_development">In sviluppo</string>
+    <string name="nd_download">Scarica</string>
+    <string name="nd_download_queued">%1$d brani aggiunti ai download</string>
+    <string name="nd_download_none">Qui è già tutto scaricato</string>
+    <string name="nd_downloaded">Scaricato</string>
 </resources>

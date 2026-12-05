@@ -2,6 +2,7 @@ package io.ymusic.ui
 
 import io.ymusic.download.DownloadState
 import io.ymusic.download.DownloadTask
+import io.ymusic.download.youtubeVideoId
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.YtThumb
@@ -266,9 +267,10 @@ class PlaybackCoordinator(
                     uri = uri,
                     title = task.title,
                     artist = task.artist,
-                    thumbnailUrl = if (store != null) youtubeArtUrl(task.videoId) else youtubeThumbUrl(task.videoId),
+                    thumbnailUrl = task.youtubeVideoId?.let { if (store != null) youtubeArtUrl(it) else youtubeThumbUrl(it) }
+                        ?: task.thumbnailUrl,
                     loudnessGainDb = task.loudnessGainDb,
-                    videoId = task.videoId,
+                    videoId = task.youtubeVideoId,
                 )
             }
         }

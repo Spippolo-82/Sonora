@@ -69,6 +69,8 @@ class DownloadService(
     private val onCompleted: (suspend (DownloadTask, DownloadPipeline.Result) -> Unit)? = null,
     /** The player-response JSON for a video (no PO token) — what [probe] reads the options from. */
     private val playerResponse: (suspend (videoId: String) -> String)? = null,
+    /** Where a music-server song's file is fetched ([DownloadFormat.SERVER_FILE]); null where there is no server. */
+    serverFiles: (suspend (songId: String) -> ServerFile)? = null,
 ) {
     /** True where ffmpeg exists (Android/desktop). False on iOS — the UI hides MP3/video outputs there. */
     val ffmpegAvailable: Boolean = ffmpeg != null
@@ -83,7 +85,7 @@ class DownloadService(
 
             override suspend fun remint(videoId: String): SpecRemint = playerGate.run { resolver.remint(videoId) }
         },
-        client, userAgent, ffmpeg, storage, mediaCache, segmentIndex, logger,
+        client, userAgent, ffmpeg, storage, mediaCache, segmentIndex, logger, serverFiles,
     )
 
     private val _changes = MutableSharedFlow<DownloadChange>(

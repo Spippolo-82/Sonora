@@ -456,6 +456,7 @@ internal fun DownloadFormat.displayName(): String = when (this) {
     DownloadFormat.M4A -> "M4A"
     DownloadFormat.MP3 -> "MP3"
     DownloadFormat.VIDEO_MP4 -> "MP4"
+    DownloadFormat.SERVER_FILE -> "Server"
 }
 
 @Composable
@@ -463,7 +464,7 @@ internal fun AudioOption.detail(): String = when (format) {
     DownloadFormat.AUDIO_WEBM -> stringResource(Res.string.download_webm_detail)
     DownloadFormat.M4A -> stringResource(Res.string.download_m4a_detail)
     DownloadFormat.MP3 -> stringResource(Res.string.download_mp3_detail)
-    DownloadFormat.VIDEO_WEBM, DownloadFormat.VIDEO_MP4 -> ""
+    DownloadFormat.VIDEO_WEBM, DownloadFormat.VIDEO_MP4, DownloadFormat.SERVER_FILE -> ""
 }
 
 /** An [OptionRow] that opens a dropdown of [choices] under its value. */

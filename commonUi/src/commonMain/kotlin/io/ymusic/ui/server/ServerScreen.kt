@@ -29,6 +29,8 @@ import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.outlined.Album
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,14 +63,22 @@ import androidx.compose.ui.unit.dp
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.LocalScanController
+import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.hasUsableDownloadLocation
+import io.ymusic.ui.pickDownloadFolder
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_album_count
 import io.ymusic.ui.resources.nd_back
 import io.ymusic.ui.resources.nd_bad_credentials
 import io.ymusic.ui.resources.nd_connection_error
+import io.ymusic.ui.resources.nd_download
+import io.ymusic.ui.resources.nd_download_none
+import io.ymusic.ui.resources.nd_download_queued
+import io.ymusic.ui.resources.nd_downloaded
 import io.ymusic.ui.resources.nd_empty
 import io.ymusic.ui.resources.nd_load_more
 import io.ymusic.ui.resources.nd_password
@@ -99,6 +109,7 @@ import io.ymusic.ui.resources.server_login_title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private sealed interface ServerRoute {
@@ -143,6 +154,7 @@ fun ServerScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     }
     val server = remember(signedIn) { MusicServer.create(signedIn, settings) }
     ServerBrowser(
+        graph = graph,
         server = server,
         coordinator = coordinator,
         onSignOut = { scope.launch { ServerSettings.signOut(settings) } },
@@ -223,6 +235,7 @@ private fun ServerLogin(settings: SettingsStore, onSignedIn: suspend (ServerAcco
 
 @Composable
 private fun ServerBrowser(
+    graph: AppGraph,
     server: MusicServer,
     coordinator: PlaybackCoordinator,
     onSignOut: () -> Unit,
@@ -237,11 +250,41 @@ private fun ServerBrowser(
         scope.launch {
             playError = null
             try {
-                coordinator.playServer(server.playable(songs), index.coerceIn(0, songs.lastIndex), shuffle)
+                val (items, start) = ServerOffline.queue(server, songs, index.coerceIn(0, songs.lastIndex), graph.downloads)
+                coordinator.playServer(items, start, shuffle)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 playError = errorText(e)
+            }
+        }
+    }
+
+    val downloads = graph.downloads
+    var offline by remember(server) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(downloads) {
+        if (downloads == null) return@LaunchedEffect
+        offline = ServerOffline.downloaded(downloads).keys
+        downloads.changes.collect { offline = ServerOffline.downloaded(downloads).keys }
+    }
+    val snackbar = LocalSnackbar.current
+    val scans = LocalScanController.current
+    val download: ((List<ServerSong>) -> Unit)? = downloads?.let { service ->
+        { songs ->
+            scope.launch {
+                val gated = graph.mediaStore != null && graph.libraryFolderPicker != null
+                if (gated && !hasUsableDownloadLocation(graph) && !pickDownloadFolder(graph, snackbar, scans)) return@launch
+                val queued = try {
+                    ServerOffline.download(service, server, songs)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    playError = errorText(e)
+                    return@launch
+                }
+                snackbar(
+                    if (queued > 0) getString(Res.string.nd_download_queued, queued) else getString(Res.string.nd_download_none),
+                )
             }
         }
     }
@@ -283,11 +326,11 @@ private fun ServerBrowser(
             }
             is ServerRoute.Album -> {
                 DetailHeader(route.album.name, route.album.artist) { stack.removeAt(stack.lastIndex) }
-                SongList(server, key = route.album.id, load = { server.albumSongs(route.album.id) }, onPlay = play)
+                SongList(server, key = route.album.id, load = { server.albumSongs(route.album.id) }, onPlay = play, offline = offline, onDownload = download)
             }
             is ServerRoute.Playlist -> {
                 DetailHeader(route.playlist.name, null) { stack.removeAt(stack.lastIndex) }
-                SongList(server, key = route.playlist.id, load = { server.playlistSongs(route.playlist.id) }, onPlay = play)
+                SongList(server, key = route.playlist.id, load = { server.playlistSongs(route.playlist.id) }, onPlay = play, offline = offline, onDownload = download)
             }
             is ServerRoute.Artist -> {
                 DetailHeader(route.artist.name, null) { stack.removeAt(stack.lastIndex) }
@@ -492,6 +535,8 @@ private fun SongList(
     key: String,
     load: suspend () -> List<ServerSong>,
     onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
+    offline: Set<String> = emptySet(),
+    onDownload: ((List<ServerSong>) -> Unit)? = null,
 ) {
     Loaded(key = key, load = load) { songs ->
         if (songs.isEmpty()) {
@@ -511,11 +556,18 @@ private fun SongList(
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(Res.string.nd_shuffle))
                     }
+                    if (onDownload != null) {
+                        OutlinedButton(onClick = { onDownload(songs) }) {
+                            Icon(Icons.Outlined.Download, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(Res.string.nd_download))
+                        }
+                    }
                 }
                 HorizontalDivider()
             }
             itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
-                SongRow(server, song, showArt = false) { onPlay(songs, index, null) }
+                SongRow(server, song, showArt = false, downloaded = song.id in offline) { onPlay(songs, index, null) }
             }
         }
     }
@@ -543,7 +595,7 @@ private fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, onClick: () -> Unit) {
+private fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, onClick: () -> Unit) {
     val cover = if (showArt) rememberCover(server, song.coverId) else null
     ListRow(
         title = song.title,
@@ -554,6 +606,7 @@ private fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, onC
             null
         },
         leading = if (showArt) null else song.track?.toString(),
+        downloaded = downloaded,
         onClick = onClick,
     )
 }
@@ -581,6 +634,7 @@ private fun ListRow(
     art: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)?,
     onClick: () -> Unit,
     leading: String? = null,
+    downloaded: Boolean = false,
 ) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -602,6 +656,14 @@ private fun ListRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        if (downloaded) {
+            Icon(
+                Icons.Outlined.DownloadDone,
+                stringResource(Res.string.nd_downloaded),
+                Modifier.padding(start = 8.dp).size(18.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

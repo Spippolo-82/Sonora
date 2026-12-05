@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.lyrics.LyricLine
 import io.ymusic.ui.lyrics.LyricsParser
@@ -181,6 +182,11 @@ class SubsonicServer(
 
     override suspend fun coverUrl(coverId: String, size: Int): String =
         url("getCoverArt", mapOf("id" to coverId, "size" to size.toString()))
+
+    override suspend fun downloadFile(songId: String): ServerFile {
+        signIn()
+        return ServerFile(url("download", mapOf("id" to songId)))
+    }
 
     override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> {
         signIn()

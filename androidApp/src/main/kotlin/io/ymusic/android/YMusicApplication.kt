@@ -109,6 +109,7 @@ import io.ymusic.ui.mediaStoreArtFetcher
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryAndroidDriver
 import io.ymusic.ui.registerCompletedDownload
+import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
 import io.ymusic.ui.sponsorblock.sponsorBlockAndroidDriver
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
@@ -718,6 +719,7 @@ class YMusicApplication : Application() {
                 },
                 logger = rootLogger,
                 playerResponse = ytResolver::playerResponse,
+                serverFiles = { songId -> ServerOffline.file(shared.settings, songId) },
             )
         }
 
