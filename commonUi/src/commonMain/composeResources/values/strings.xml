@@ -730,6 +730,10 @@
     <string name="link_queued_last">Added to the end of the queue</string>
     <string name="menu_details_comments">Details &amp; comments</string>
     <string name="menu_search_lyrics">Search lyrics</string>
+    <string name="lyrics_title">Lyrics</string>
+    <string name="lyrics_not_found">No lyrics found for this song</string>
+    <string name="lyrics_error">Couldn't load the lyrics. Check your connection.</string>
+    <string name="lyrics_source">Lyrics: %1$s</string>
     <string name="menu_speed_pitch">Speed &amp; pitch</string>
     <string name="playlist_menu_import_device">Import from device</string>
     <string name="playlist_menu_backup">Back up playlists</string>

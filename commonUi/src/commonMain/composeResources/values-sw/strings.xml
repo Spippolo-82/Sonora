@@ -618,6 +618,10 @@
     <string name="cookie_unlock_sign_out_body">Hii huondoa maelezo ya kuingia yaliyohifadhiwa kwenye kompyuta hii. Ili uingie tena, changanua msimbo wa QR ukitumia programu ya YMusic.</string>
     <string name="menu_details_comments">Maelezo na maoni</string>
     <string name="menu_search_lyrics">Tafuta maneno ya wimbo</string>
+    <string name="lyrics_title">Maneno ya wimbo</string>
+    <string name="lyrics_not_found">Hakuna maneno yaliyopatikana kwa wimbo huu</string>
+    <string name="lyrics_error">Imeshindwa kupakia maneno. Angalia muunganisho wako.</string>
+    <string name="lyrics_source">Maneno: %1$s</string>
     <string name="menu_speed_pitch">Kasi na kiimbo</string>
     <string name="link_open_failed">Imeshindwa kufungua: %1$s</string>
     <string name="sort_manual">Mwenyewe</string>

@@ -636,6 +636,10 @@
     <string name="cookie_unlock_sign_out_body">Spowoduje to usunięcie zapisanego logowania z tego komputera. Aby zalogować się ponownie, zeskanuj kod QR aplikacją YMusic.</string>
     <string name="menu_details_comments">Szczegóły i komentarze</string>
     <string name="menu_search_lyrics">Szukaj tekstu piosenki</string>
+    <string name="lyrics_title">Tekst</string>
+    <string name="lyrics_not_found">Nie znaleziono tekstu tego utworu</string>
+    <string name="lyrics_error">Nie udało się wczytać tekstu. Sprawdź połączenie.</string>
+    <string name="lyrics_source">Tekst: %1$s</string>
     <string name="menu_speed_pitch">Prędkość i wysokość</string>
     <string name="link_open_failed">Nie można otworzyć: %1$s</string>
     <string name="sort_manual">Ręcznie</string>

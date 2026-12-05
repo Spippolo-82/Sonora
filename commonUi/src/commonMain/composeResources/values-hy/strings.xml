@@ -618,6 +618,10 @@
     <string name="cookie_unlock_sign_out_body">Սա կհեռացնի պահված մուտքը այս համակարգչից։ Կրկին մուտք գործելու համար սկանավորեք QR կոդը YMusic հավելվածով։</string>
     <string name="menu_details_comments">Մանրամասներ և մեկնաբանություններ</string>
     <string name="menu_search_lyrics">Որոնել երգի բառերը</string>
+    <string name="lyrics_title">Երգի բառեր</string>
+    <string name="lyrics_not_found">Այս երգի բառերը չեն գտնվել</string>
+    <string name="lyrics_error">Չհաջողվեց բեռնել բառերը։ Ստուգեք կապը։</string>
+    <string name="lyrics_source">Բառեր՝ %1$s</string>
     <string name="menu_speed_pitch">Արագություն և տոն</string>
     <string name="link_open_failed">Հնարավոր չէ բացել՝ %1$s</string>
     <string name="sort_manual">Ձեռքով</string>

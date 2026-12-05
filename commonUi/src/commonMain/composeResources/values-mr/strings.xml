@@ -618,6 +618,10 @@
     <string name="cookie_unlock_sign_out_body">यामुळे या संगणकावरून सेव्ह केलेले साइन इन काढून टाकले जाईल. पुन्हा साइन इन करण्यासाठी YMusic ॲपने QR कोड स्कॅन करा.</string>
     <string name="menu_details_comments">तपशील आणि टिप्पण्या</string>
     <string name="menu_search_lyrics">गाण्याचे बोल शोधा</string>
+    <string name="lyrics_title">गाण्याचे बोल</string>
+    <string name="lyrics_not_found">या गाण्याचे बोल सापडले नाहीत</string>
+    <string name="lyrics_error">बोल लोड करता आले नाहीत. तुमचे कनेक्शन तपासा.</string>
+    <string name="lyrics_source">बोल: %1$s</string>
     <string name="menu_speed_pitch">वेग आणि पिच</string>
     <string name="link_open_failed">उघडता येत नाही: %1$s</string>
     <string name="sort_manual">मॅन्युअल</string>

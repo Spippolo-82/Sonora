@@ -636,6 +636,10 @@
     <string name="cookie_unlock_sign_out_body">Týmto odstránite uložené prihlásenie z tohto počítača. Ak sa chcete znova prihlásiť, naskenujte QR kód aplikáciou YMusic.</string>
     <string name="menu_details_comments">Podrobnosti a komentáre</string>
     <string name="menu_search_lyrics">Vyhľadať text piesne</string>
+    <string name="lyrics_title">Text piesne</string>
+    <string name="lyrics_not_found">Pre túto skladbu sa nenašiel text</string>
+    <string name="lyrics_error">Text sa nepodarilo načítať. Skontrolujte pripojenie.</string>
+    <string name="lyrics_source">Text: %1$s</string>
     <string name="menu_speed_pitch">Rýchlosť a výška tónu</string>
     <string name="link_open_failed">Nedá sa otvoriť: %1$s</string>
     <string name="sort_manual">Ručne</string>

@@ -618,6 +618,10 @@
     <string name="cookie_unlock_sign_out_body">ಇದು ಈ ಕಂಪ್ಯೂಟರ್‌ನಿಂದ ಉಳಿಸಿದ ಸೈನ್ ಇನ್ ಅನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ. ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಲು, YMusic ಆ್ಯಪ್ ಮೂಲಕ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.</string>
     <string name="menu_details_comments">ವಿವರಗಳು ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳು</string>
     <string name="menu_search_lyrics">ಹಾಡಿನ ಸಾಹಿತ್ಯ ಹುಡುಕಿ</string>
+    <string name="lyrics_title">ಹಾಡಿನ ಸಾಹಿತ್ಯ</string>
+    <string name="lyrics_not_found">ಈ ಹಾಡಿಗೆ ಸಾಹಿತ್ಯ ಸಿಗಲಿಲ್ಲ</string>
+    <string name="lyrics_error">ಸಾಹಿತ್ಯ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="lyrics_source">ಸಾಹಿತ್ಯ: %1$s</string>
     <string name="menu_speed_pitch">ವೇಗ ಮತ್ತು ಪಿಚ್</string>
     <string name="link_open_failed">ತೆರೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ: %1$s</string>
     <string name="sort_manual">ಹಸ್ತಚಾಲಿತ</string>

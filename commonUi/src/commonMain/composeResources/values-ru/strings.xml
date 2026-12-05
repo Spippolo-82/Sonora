@@ -636,6 +636,10 @@
     <string name="cookie_unlock_sign_out_body">Сохранённые данные входа будут удалены с этого компьютера. Чтобы войти снова, отсканируйте QR-код с помощью приложения YMusic.</string>
     <string name="menu_details_comments">Описание и комментарии</string>
     <string name="menu_search_lyrics">Найти текст песни</string>
+    <string name="lyrics_title">Текст песни</string>
+    <string name="lyrics_not_found">Текст для этой песни не найден</string>
+    <string name="lyrics_error">Не удалось загрузить текст. Проверьте подключение.</string>
+    <string name="lyrics_source">Текст: %1$s</string>
     <string name="menu_speed_pitch">Скорость и тон</string>
     <string name="link_open_failed">Не удаётся открыть: %1$s</string>
     <string name="sort_manual">Вручную</string>

@@ -627,6 +627,10 @@
     <string name="cookie_unlock_sign_out_body">La connexion enregistrée sera supprimée de cet ordinateur. Pour vous reconnecter, scannez le code QR avec l'app YMusic.</string>
     <string name="menu_details_comments">Détails et commentaires</string>
     <string name="menu_search_lyrics">Rechercher les paroles</string>
+    <string name="lyrics_title">Paroles</string>
+    <string name="lyrics_not_found">Aucune parole trouvée pour ce titre</string>
+    <string name="lyrics_error">Impossible de charger les paroles. Vérifiez votre connexion.</string>
+    <string name="lyrics_source">Paroles : %1$s</string>
     <string name="menu_speed_pitch">Vitesse et tonalité</string>
     <string name="link_open_failed">Impossible d’ouvrir : %1$s</string>
     <string name="sort_manual">Manuel</string>

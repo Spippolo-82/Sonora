@@ -609,6 +609,10 @@
     <string name="cookie_unlock_sign_out_body">保存されているサインイン情報をこのパソコンから削除します。もう一度サインインするには、YMusic アプリで QR コードをスキャンしてください。</string>
     <string name="menu_details_comments">詳細とコメント</string>
     <string name="menu_search_lyrics">歌詞を検索</string>
+    <string name="lyrics_title">歌詞</string>
+    <string name="lyrics_not_found">この曲の歌詞は見つかりませんでした</string>
+    <string name="lyrics_error">歌詞を読み込めませんでした。接続を確認してください。</string>
+    <string name="lyrics_source">歌詞: %1$s</string>
     <string name="menu_speed_pitch">速度とピッチ</string>
     <string name="link_open_failed">開けません: %1$s</string>
     <string name="sort_manual">手動</string>

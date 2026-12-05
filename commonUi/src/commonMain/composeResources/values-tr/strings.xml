@@ -618,6 +618,10 @@
     <string name="cookie_unlock_sign_out_body">Bu işlem kayıtlı girişi bu bilgisayardan kaldırır. Tekrar giriş yapmak için QR kodunu YMusic uygulamasıyla tarayın.</string>
     <string name="menu_details_comments">Ayrıntılar ve yorumlar</string>
     <string name="menu_search_lyrics">Şarkı sözlerini ara</string>
+    <string name="lyrics_title">Şarkı sözleri</string>
+    <string name="lyrics_not_found">Bu şarkı için söz bulunamadı</string>
+    <string name="lyrics_error">Şarkı sözleri yüklenemedi. Bağlantınızı kontrol edin.</string>
+    <string name="lyrics_source">Sözler: %1$s</string>
     <string name="menu_speed_pitch">Hız ve perde</string>
     <string name="link_open_failed">Açılamıyor: %1$s</string>
     <string name="sort_manual">Manuel</string>

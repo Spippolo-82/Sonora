@@ -618,6 +618,10 @@
     <string name="cookie_unlock_sign_out_body">यसले यो कम्प्युटरबाट सेभ गरिएको साइन इन हटाउँछ। फेरि साइन इन गर्न YMusic एपबाट QR कोड स्क्यान गर्नुहोस्।</string>
     <string name="menu_details_comments">विवरण र टिप्पणीहरू</string>
     <string name="menu_search_lyrics">गीतका शब्द खोज्नुहोस्</string>
+    <string name="lyrics_title">गीतका शब्द</string>
+    <string name="lyrics_not_found">यो गीतका शब्द भेटिएनन्</string>
+    <string name="lyrics_error">शब्द लोड गर्न सकिएन। आफ्नो जडान जाँच गर्नुहोस्।</string>
+    <string name="lyrics_source">शब्द: %1$s</string>
     <string name="menu_speed_pitch">गति र पिच</string>
     <string name="link_open_failed">खोल्न सकिएन: %1$s</string>
     <string name="sort_manual">म्यानुअल</string>

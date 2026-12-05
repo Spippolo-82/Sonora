@@ -627,6 +627,10 @@
     <string name="cookie_unlock_sign_out_body">Això elimina l'inici de sessió desat d'aquest ordinador. Per tornar a iniciar la sessió, escaneja el codi QR amb l'aplicació YMusic.</string>
     <string name="menu_details_comments">Detalls i comentaris</string>
     <string name="menu_search_lyrics">Cerca la lletra</string>
+    <string name="lyrics_title">Lletra</string>
+    <string name="lyrics_not_found">No s'ha trobat la lletra d'aquesta cançó</string>
+    <string name="lyrics_error">No s'ha pogut carregar la lletra. Comprova la connexió.</string>
+    <string name="lyrics_source">Lletra: %1$s</string>
     <string name="menu_speed_pitch">Velocitat i to</string>
     <string name="link_open_failed">No es pot obrir: %1$s</string>
     <string name="sort_manual">Manual</string>

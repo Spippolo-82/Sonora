@@ -692,6 +692,10 @@
     <string name="link_queued_last">Đã thêm vào cuối danh sách phát</string>
     <string name="menu_details_comments">Chi tiết &amp; bình luận</string>
     <string name="menu_search_lyrics">Tìm lời bài hát</string>
+    <string name="lyrics_title">Lời bài hát</string>
+    <string name="lyrics_not_found">Không tìm thấy lời cho bài hát này</string>
+    <string name="lyrics_error">Không thể tải lời bài hát. Hãy kiểm tra kết nối.</string>
+    <string name="lyrics_source">Lời bài hát: %1$s</string>
     <string name="menu_speed_pitch">Tốc độ &amp; cao độ</string>
     <string name="playlist_menu_import_device">Nhập từ thiết bị</string>
     <string name="playlist_menu_backup">Sao lưu danh sách phát</string>

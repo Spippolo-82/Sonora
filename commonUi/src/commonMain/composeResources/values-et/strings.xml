@@ -618,6 +618,10 @@
     <string name="cookie_unlock_sign_out_body">See eemaldab salvestatud sisselogimise sellest arvutist. Uuesti sisselogimiseks skanni QR-kood rakendusega YMusic.</string>
     <string name="menu_details_comments">Üksikasjad ja kommentaarid</string>
     <string name="menu_search_lyrics">Otsi laulusõnu</string>
+    <string name="lyrics_title">Laulusõnad</string>
+    <string name="lyrics_not_found">Selle loo sõnu ei leitud</string>
+    <string name="lyrics_error">Laulusõnu ei õnnestunud laadida. Kontrolli ühendust.</string>
+    <string name="lyrics_source">Laulusõnad: %1$s</string>
     <string name="menu_speed_pitch">Kiirus ja helikõrgus</string>
     <string name="link_open_failed">Ei saa avada: %1$s</string>
     <string name="sort_manual">Käsitsi</string>

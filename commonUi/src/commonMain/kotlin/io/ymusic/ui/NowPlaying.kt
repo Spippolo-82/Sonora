@@ -131,7 +131,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -166,6 +165,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.lyrics.LyricsSheet
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_behind_live
 import io.ymusic.ui.resources.a11y_downloaded
@@ -211,7 +211,7 @@ import io.ymusic.ui.resources.menu_details_comments
 import io.ymusic.ui.resources.menu_go_to_album
 import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_reload_player
-import io.ymusic.ui.resources.menu_search_lyrics
+import io.ymusic.ui.resources.lyrics_title
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.play_again_track_of
@@ -1999,10 +1999,10 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     var playbackOpen by remember { mutableStateOf(false) }
     var eqOpen by remember { mutableStateOf(false) }
     var detailsOpen by remember { mutableStateOf(false) }
+    var lyricsOpen by remember { mutableStateOf(false) }
     val current = player.queue.collectAsStateWithLifecycle().value.currentItem
     val video = current as? PlayableItem.YtMedia
     val shareVideoId = current?.videoId
-    val uriHandler = LocalUriHandler.current
     val ytPlaylists = LocalYtPlaylistActions.current
     val shareYoutube = LocalShareYoutube.current
     val snackbar = LocalSnackbar.current
@@ -2010,7 +2010,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val scope = rememberCoroutineScope()
     var tracksOpen by remember { mutableStateOf(false) }
     val config by player.config.collectAsStateWithLifecycle()
-    HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || detailsOpen)
+    HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || detailsOpen || lyricsOpen)
 
     Box {
         ActionIcon(Icons.Default.MoreVert, stringResource(Res.string.cd_more), onClick = { open = true })
@@ -2044,8 +2044,8 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                 }
             }
             if (current != null) {
-                MoreMenuItem(Icons.Outlined.Lyrics, stringResource(Res.string.menu_search_lyrics)) {
-                    uriHandler.openUri(lyricsSearchUrl(current))
+                MoreMenuItem(Icons.Outlined.Lyrics, stringResource(Res.string.lyrics_title)) {
+                    lyricsOpen = true
                     open = false
                 }
             }
@@ -2110,13 +2110,9 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     if (eqOpen) {
         EqualizerFxSheet(coordinator.graph, onDismiss = { eqOpen = false })
     }
-}
-
-/** A YouTube item's artist is the uploading channel, which only muddies the search. */
-private fun lyricsSearchUrl(item: PlayableItem): String {
-    val artist = (item as? PlayableItem.LocalMedia)?.artist
-    val query = listOfNotNull(artist, item.displayTitle, "lyrics").joinToString(" ")
-    return "https://www.google.com/search?q=${percentEncode(query)}"
+    if (lyricsOpen) {
+        LyricsSheet(coordinator, onDismiss = { lyricsOpen = false })
+    }
 }
 
 /** 3dp track, orange fill, 13dp orange thumb; the m:ss / h:mm:ss labels underneath. */
