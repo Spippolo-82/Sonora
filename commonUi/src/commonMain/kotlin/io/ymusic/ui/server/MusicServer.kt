@@ -69,6 +69,9 @@ data class ServerSong(
 
 data class ServerPlaylist(val id: String, val name: String, val songCount: Int, val durationMs: Long?)
 
+/** What the server knows about an artist: a biography (plain text), a picture, artists like it. */
+data class ArtistInfo(val biography: String?, val imageUrl: String?, val similar: List<ServerArtist>)
+
 class ServerSearchResults(val songs: List<ServerSong>, val albums: List<ServerAlbum>, val artists: List<ServerArtist>)
 
 enum class AlbumSort { Recent, Name, Artist, Year, Random, MostPlayed, Starred }
@@ -118,6 +121,9 @@ interface MusicServer {
 
     /** Reports the song as playing now, or with [submission] as played (the server's play count). */
     suspend fun scrobble(songId: String, submission: Boolean)
+
+    /** The artist's biography, picture and similar artists, as far as the server has them. */
+    suspend fun artistInfo(artistId: String): ArtistInfo
 
     /** Where the song's original file is downloaded, as the server stores it. */
     suspend fun downloadFile(songId: String): ServerFile
@@ -274,6 +280,15 @@ object ServerSettings {
         id
     }
 }
+
+/** Server biographies come as HTML (Last.fm's, with a "Read more" link): the plain text, without the link. */
+internal fun plainBiography(html: String?): String? = html
+    ?.replace(Regex("<a [^>]*>.*?</a>", RegexOption.IGNORE_CASE), "")
+    ?.replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
+    ?.replace(Regex("<[^>]+>"), "")
+    ?.replace("&amp;", "&")?.replace("&quot;", "\"")?.replace("&#39;", "'")?.replace("&lt;", "<")?.replace("&gt;", ">")
+    ?.trim()
+    ?.takeIf { it.length > 1 }
 
 internal val serverJson = Json { ignoreUnknownKeys = true }
 

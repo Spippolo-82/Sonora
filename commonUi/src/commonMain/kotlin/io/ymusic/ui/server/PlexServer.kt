@@ -189,6 +189,15 @@ class PlexServer(
         }
     }
 
+    override suspend fun artistInfo(artistId: String): ArtistInfo {
+        val item = metadata("library/metadata/$artistId").firstOrNull()
+        return ArtistInfo(
+            biography = item?.stringOrNull("summary")?.trim()?.takeIf { it.isNotEmpty() },
+            imageUrl = item?.stringOrNull("thumb")?.let { coverUrl(it, 600) },
+            similar = emptyList(),
+        )
+    }
+
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
         val nearest = metadata("library/metadata/$songId/nearest", mapOf("limit" to "$count")).map(::song).filter { it.id != songId }
         if (nearest.isNotEmpty()) return nearest

@@ -172,6 +172,13 @@ class SubsonicServer(
         call("scrobble", mapOf("id" to songId, "submission" to "$submission"))
     }
 
+    override suspend fun artistInfo(artistId: String): ArtistInfo = try {
+        artistInfo(call("getArtistInfo2", mapOf("id" to artistId, "count" to "$SIMILAR_ARTISTS")))
+    } catch (e: SubsonicException) {
+        if (e.code != NOT_FOUND && e.code != NOT_IMPLEMENTED && e.code != null) throw e
+        ArtistInfo(null, null, emptyList())
+    }
+
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
         val query = mapOf("id" to songId, "count" to "$count")
         val similar = try {
@@ -214,6 +221,7 @@ class SubsonicServer(
         private const val TOKEN_AUTH_UNSUPPORTED = 41
         private const val NOT_IMPLEMENTED = 0
         private const val NOT_FOUND = 70
+        internal const val SIMILAR_ARTISTS = 12
 
         /** A list field: a JSON array, or the lone object old servers send for a list of one. */
         private fun JsonObject?.list(key: String): List<JsonObject> = when (val value = this?.get(key)) {
@@ -229,6 +237,16 @@ class SubsonicServer(
             if (inner.stringOrNull("status") != null && inner.stringOrNull("status") != "ok") return null
             return LyricsParser.structured(inner.objectOrNull("lyricsList").list("structuredLyrics"))
                 ?.takeIf { lines -> lines.any { it.text.isNotEmpty() } }
+        }
+
+        /** `getArtistInfo2`'s answer (or the whole response holding it). */
+        internal fun artistInfo(response: JsonObject): ArtistInfo {
+            val info = response.objectOrNull("artistInfo2")
+            return ArtistInfo(
+                biography = plainBiography(info?.stringOrNull("biography")),
+                imageUrl = info?.stringOrNull("largeImageUrl")?.takeIf { it.isNotBlank() } ?: info?.stringOrNull("mediumImageUrl")?.takeIf { it.isNotBlank() },
+                similar = info.list("similarArtist").map(::artist),
+            )
         }
 
         private fun artist(o: JsonObject) = ServerArtist(
