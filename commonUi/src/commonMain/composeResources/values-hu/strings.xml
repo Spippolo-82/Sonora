@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Ezzel törlöd a mentett bejelentkezést erről a számítógépről. Az újbóli bejelentkezéshez olvasd be a QR-kódot a YMusic alkalmazással.</string>
     <string name="menu_details_comments">Részletek és hozzászólások</string>
     <string name="menu_search_lyrics">Dalszöveg keresése</string>
+    <string name="lyrics_title">Dalszöveg</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Ehhez a dalhoz nem található dalszöveg</string>
+    <string name="lyrics_error">Nem sikerült betölteni a dalszöveget. Ellenőrizd a kapcsolatot.</string>
+    <string name="lyrics_source">Dalszöveg: %1$s</string>
     <string name="menu_speed_pitch">Sebesség és hangmagasság</string>
     <string name="link_open_failed">Nem nyitható meg: %1$s</string>
     <string name="sort_manual">Kézi</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">Az eddig letöltött rész törlődik.</string>
     <string name="downloads_cancel_selected_keep">Megtartás</string>
     <string name="data_dir_unusable">A YMusic nem tudja megnyitni az adatmappáját (%1$s). Győződj meg róla, hogy olyan mappa, amelybe írhatsz, majd nyisd meg újra a YMusicot. (%2$s)</string>
+    <string name="section_server">Zeneszerver</string>
+    <string name="server_login_title">Csatlakoztasd a zeneszerveredet</string>
 </resources>

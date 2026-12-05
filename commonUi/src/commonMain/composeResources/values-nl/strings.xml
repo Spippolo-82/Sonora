@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Hiermee worden de opgeslagen inloggegevens van deze computer verwijderd. Scan de QR-code met de YMusic-app om opnieuw in te loggen.</string>
     <string name="menu_details_comments">Details en reacties</string>
     <string name="menu_search_lyrics">Songtekst zoeken</string>
+    <string name="lyrics_title">Songtekst</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Geen songtekst gevonden voor dit nummer</string>
+    <string name="lyrics_error">Kan de songtekst niet laden. Controleer je verbinding.</string>
+    <string name="lyrics_source">Songtekst: %1$s</string>
     <string name="menu_speed_pitch">Snelheid en toonhoogte</string>
     <string name="link_open_failed">Kan niet openen: %1$s</string>
     <string name="sort_manual">Handmatig</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">Wat tot nu toe is gedownload, wordt verwijderd.</string>
     <string name="downloads_cancel_selected_keep">Behouden</string>
     <string name="data_dir_unusable">YMusic kan zijn gegevensmap, %1$s, niet openen. Zorg dat het een map is waarin je kunt schrijven en open YMusic daarna opnieuw. (%2$s)</string>
+    <string name="section_server">Muziekserver</string>
+    <string name="server_login_title">Verbind je muziekserver</string>
 </resources>

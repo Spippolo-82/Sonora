@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">இது சேமித்த உள்நுழைவை இந்தக் கணினியிலிருந்து அகற்றும். மீண்டும் உள்நுழைய, YMusic ஆப்ஸ் மூலம் QR குறியீட்டை ஸ்கேன் செய்யவும்.</string>
     <string name="menu_details_comments">விவரங்களும் கருத்துகளும்</string>
     <string name="menu_search_lyrics">பாடல் வரிகளைத் தேடு</string>
+    <string name="lyrics_title">பாடல் வரிகள்</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">இந்தப் பாடலுக்கு வரிகள் கிடைக்கவில்லை</string>
+    <string name="lyrics_error">வரிகளை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்க்கவும்.</string>
+    <string name="lyrics_source">வரிகள்: %1$s</string>
     <string name="menu_speed_pitch">வேகமும் சுருதியும்</string>
     <string name="link_open_failed">திறக்க முடியவில்லை: %1$s</string>
     <string name="sort_manual">கைமுறை</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">இதுவரை பதிவிறக்கியவை நீக்கப்படும்.</string>
     <string name="downloads_cancel_selected_keep">வைத்திரு</string>
     <string name="data_dir_unusable">YMusic அதன் தரவுக் கோப்புறையான %1$s ஐத் திறக்க முடியவில்லை. அது நீங்கள் எழுதக்கூடிய கோப்புறை என்பதை உறுதிசெய்து, பிறகு YMusic ஐ மீண்டும் திறக்கவும். (%2$s)</string>
+    <string name="section_server">இசை சேவையகம்</string>
+    <string name="server_login_title">உங்கள் இசை சேவையகத்தை இணைக்கவும்</string>
 </resources>

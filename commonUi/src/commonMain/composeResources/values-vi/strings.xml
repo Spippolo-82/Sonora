@@ -692,6 +692,11 @@
     <string name="link_queued_last">Đã thêm vào cuối danh sách phát</string>
     <string name="menu_details_comments">Chi tiết &amp; bình luận</string>
     <string name="menu_search_lyrics">Tìm lời bài hát</string>
+    <string name="lyrics_title">Lời bài hát</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Không tìm thấy lời cho bài hát này</string>
+    <string name="lyrics_error">Không thể tải lời bài hát. Hãy kiểm tra kết nối.</string>
+    <string name="lyrics_source">Lời bài hát: %1$s</string>
     <string name="menu_speed_pitch">Tốc độ &amp; cao độ</string>
     <string name="playlist_menu_import_device">Nhập từ thiết bị</string>
     <string name="playlist_menu_backup">Sao lưu danh sách phát</string>
@@ -805,4 +810,6 @@
     <string name="downloads_cancel_selected_message">Phần đã tải xuống đến nay sẽ bị xóa.</string>
     <string name="downloads_cancel_selected_keep">Giữ lại</string>
     <string name="data_dir_unusable">YMusic không thể mở thư mục dữ liệu của ứng dụng, %1$s. Hãy đảm bảo đó là thư mục bạn có thể ghi vào, rồi mở lại YMusic. (%2$s)</string>
+    <string name="section_server">Máy chủ nhạc</string>
+    <string name="server_login_title">Kết nối máy chủ nhạc của bạn</string>
 </resources>

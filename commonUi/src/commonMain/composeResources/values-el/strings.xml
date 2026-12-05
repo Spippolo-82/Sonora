@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Η αποθηκευμένη σύνδεση θα αφαιρεθεί από αυτόν τον υπολογιστή. Για να συνδεθείτε ξανά, σαρώστε τον κωδικό QR με την εφαρμογή YMusic.</string>
     <string name="menu_details_comments">Λεπτομέρειες και σχόλια</string>
     <string name="menu_search_lyrics">Αναζήτηση στίχων</string>
+    <string name="lyrics_title">Στίχοι</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Δεν βρέθηκαν στίχοι για αυτό το τραγούδι</string>
+    <string name="lyrics_error">Δεν ήταν δυνατή η φόρτωση των στίχων. Ελέγξτε τη σύνδεσή σας.</string>
+    <string name="lyrics_source">Στίχοι: %1$s</string>
     <string name="menu_speed_pitch">Ταχύτητα και τονικότητα</string>
     <string name="link_open_failed">Δεν είναι δυνατό το άνοιγμα: %1$s</string>
     <string name="sort_manual">Χειροκίνητα</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">Ό,τι έχει ληφθεί μέχρι τώρα θα διαγραφεί.</string>
     <string name="downloads_cancel_selected_keep">Διατήρηση</string>
     <string name="data_dir_unusable">Το YMusic δεν μπορεί να ανοίξει τον φάκελο δεδομένων του, %1$s. Βεβαιωθείτε ότι είναι φάκελος στον οποίο μπορείτε να γράψετε και ανοίξτε ξανά το YMusic. (%2$s)</string>
+    <string name="section_server">Διακομιστής μουσικής</string>
+    <string name="server_login_title">Συνδέστε τον διακομιστή μουσικής σας</string>
 </resources>

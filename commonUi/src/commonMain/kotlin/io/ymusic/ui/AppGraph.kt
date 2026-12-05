@@ -250,6 +250,8 @@ class AppGraph(
     val audioFocusSetting: Boolean = false,
     /** The player cache, for its size limit and Settings' usage line; null hides the setting. */
     val playerCache: io.ymusic.ytmedia.cache.MediaCache? = null,
+    /** Pairing and talking with other Sonora devices; null hides Connect. */
+    val connectTransport: io.ymusic.ui.connect.ConnectTransport? = null,
     /**
      * SponsorBlock skip-segment fetch, over [api]; null (no service) skips nothing. Shells pass a
      * SQLite [sponsorBlockStore] for cache + per-video whitelist.
@@ -284,6 +286,9 @@ class AppGraph(
         val onFailure = CoroutineExceptionHandler { _, e -> logger?.fork("playback")?.captureError(e, "playback coordinator failed") }
         PlaybackCoordinator(this, CoroutineScope(SupervisorJob() + Dispatchers.Default + onFailure))
     }
+
+    /** Handoff and remote control between Sonora devices; the shell touches it at start so requests are answered. */
+    val deviceConnect by lazy { connectTransport?.let { io.ymusic.ui.connect.DeviceConnect(it, player) } }
 
     /** Work that must outlive any screen or activity: the process also runs without the UI. */
     internal val processScope = CoroutineScope(

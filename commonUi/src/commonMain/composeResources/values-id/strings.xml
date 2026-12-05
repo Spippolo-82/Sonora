@@ -609,6 +609,11 @@
     <string name="cookie_unlock_sign_out_body">Tindakan ini menghapus info masuk tersimpan dari komputer ini. Untuk masuk lagi, pindai kode QR dengan aplikasi YMusic.</string>
     <string name="menu_details_comments">Detail dan komentar</string>
     <string name="menu_search_lyrics">Cari lirik</string>
+    <string name="lyrics_title">Lirik</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Lirik untuk lagu ini tidak ditemukan</string>
+    <string name="lyrics_error">Tidak dapat memuat lirik. Periksa koneksi Anda.</string>
+    <string name="lyrics_source">Lirik: %1$s</string>
     <string name="menu_speed_pitch">Kecepatan dan nada</string>
     <string name="link_open_failed">Tidak dapat membuka: %1$s</string>
     <string name="sort_manual">Manual</string>
@@ -684,4 +689,6 @@
     <string name="downloads_cancel_selected_message">Bagian yang sudah diunduh akan dihapus.</string>
     <string name="downloads_cancel_selected_keep">Pertahankan</string>
     <string name="data_dir_unusable">YMusic tidak dapat membuka folder datanya, %1$s. Pastikan itu folder yang dapat Anda tulisi, lalu buka YMusic lagi. (%2$s)</string>
+    <string name="section_server">Server musik</string>
+    <string name="server_login_title">Hubungkan server musik Anda</string>
 </resources>

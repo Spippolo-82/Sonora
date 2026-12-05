@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">මෙය සුරැකි පුරනය මෙම පරිගණකයෙන් ඉවත් කරයි. නැවත පුරනය වීමට, YMusic යෙදුමෙන් QR කේතය ස්කෑන් කරන්න.</string>
     <string name="menu_details_comments">විස්තර සහ අදහස්</string>
     <string name="menu_search_lyrics">ගී පද සොයන්න</string>
+    <string name="lyrics_title">ගී පද</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">මෙම ගීතයට ගී පද හමු නොවීය</string>
+    <string name="lyrics_error">ගී පද පූරණය කළ නොහැකි විය. ඔබගේ සම්බන්ධතාවය පරීක්ෂා කරන්න.</string>
+    <string name="lyrics_source">ගී පද: %1$s</string>
     <string name="menu_speed_pitch">වේගය සහ තාරතාව</string>
     <string name="link_open_failed">විවෘත කළ නොහැක: %1$s</string>
     <string name="sort_manual">අතින්</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">මෙතෙක් බාගත් දේ මකා දැමෙනු ඇත.</string>
     <string name="downloads_cancel_selected_keep">තබා ගන්න</string>
     <string name="data_dir_unusable">YMusic හට එහි දත්ත ෆෝල්ඩරය, %1$s, විවෘත කළ නොහැක. එය ඔබට ලිවිය හැකි ෆෝල්ඩරයක් බව තහවුරු කර, පසුව YMusic නැවත විවෘත කරන්න. (%2$s)</string>
+    <string name="section_server">සංගීත සේවාදායකය</string>
+    <string name="server_login_title">ඔබගේ සංගීත සේවාදායකය සම්බන්ධ කරන්න</string>
 </resources>

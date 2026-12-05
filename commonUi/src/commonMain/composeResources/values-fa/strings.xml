@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">با این کار ورود ذخیره‌شده از این رایانه حذف می‌شود. برای ورود دوباره، کد QR را با برنامه YMusic اسکن کنید.</string>
     <string name="menu_details_comments">جزئیات و نظرات</string>
     <string name="menu_search_lyrics">جستجوی متن آهنگ</string>
+    <string name="lyrics_title">متن ترانه</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">متنی برای این آهنگ پیدا نشد</string>
+    <string name="lyrics_error">بارگیری متن ممکن نشد. اتصال خود را بررسی کنید.</string>
+    <string name="lyrics_source">متن: %1$s</string>
     <string name="menu_speed_pitch">سرعت و زیر و بمی</string>
     <string name="link_open_failed">باز نمی‌شود: %1$s</string>
     <string name="sort_manual">دستی</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">آنچه تاکنون دانلود شده حذف می‌شود.</string>
     <string name="downloads_cancel_selected_keep">نگه داشتن</string>
     <string name="data_dir_unusable">YMusic نمی‌تواند پوشهٔ داده‌های خود، %1$s، را باز کند. مطمئن شوید که پوشه‌ای است که می‌توانید در آن بنویسید، سپس دوباره YMusic را باز کنید. (%2$s)</string>
+    <string name="section_server">سرور موسیقی</string>
+    <string name="server_login_title">سرور موسیقی خود را وصل کنید</string>
 </resources>

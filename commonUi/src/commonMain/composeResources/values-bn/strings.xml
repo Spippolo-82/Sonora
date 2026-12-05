@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">এটি এই কম্পিউটার থেকে সেভ করা সাইন ইন সরিয়ে দেবে। আবার সাইন ইন করতে YMusic অ্যাপ দিয়ে QR কোড স্ক্যান করুন।</string>
     <string name="menu_details_comments">বিবরণ ও মন্তব্য</string>
     <string name="menu_search_lyrics">গানের কথা খুঁজুন</string>
+    <string name="lyrics_title">গানের কথা</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">এই গানের কথা পাওয়া যায়নি</string>
+    <string name="lyrics_error">গানের কথা লোড করা যায়নি। আপনার সংযোগ পরীক্ষা করুন।</string>
+    <string name="lyrics_source">গানের কথা: %1$s</string>
     <string name="menu_speed_pitch">গতি ও পিচ</string>
     <string name="link_open_failed">খোলা যাচ্ছে না: %1$s</string>
     <string name="sort_manual">ম্যানুয়াল</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">এখন পর্যন্ত যা ডাউনলোড হয়েছে তা মুছে ফেলা হবে।</string>
     <string name="downloads_cancel_selected_keep">রাখুন</string>
     <string name="data_dir_unusable">YMusic তার ডেটা ফোল্ডার, %1$s, খুলতে পারছে না। নিশ্চিত করুন যে এটি এমন একটি ফোল্ডার যেখানে আপনি লিখতে পারেন, তারপর আবার YMusic খুলুন। (%2$s)</string>
+    <string name="section_server">মিউজিক সার্ভার</string>
+    <string name="server_login_title">আপনার মিউজিক সার্ভার যুক্ত করুন</string>
 </resources>

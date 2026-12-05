@@ -636,6 +636,11 @@
     <string name="cookie_unlock_sign_out_body">Tímto odstraníte uložené přihlášení z tohoto počítače. Pro opětovné přihlášení naskenujte QR kód aplikací YMusic.</string>
     <string name="menu_details_comments">Podrobnosti a komentáře</string>
     <string name="menu_search_lyrics">Vyhledat text písně</string>
+    <string name="lyrics_title">Text písně</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Pro tuto skladbu nebyl nalezen text</string>
+    <string name="lyrics_error">Text se nepodařilo načíst. Zkontrolujte připojení.</string>
+    <string name="lyrics_source">Text: %1$s</string>
     <string name="menu_speed_pitch">Rychlost a výška tónu</string>
     <string name="link_open_failed">Nelze otevřít: %1$s</string>
     <string name="sort_manual">Ručně</string>
@@ -723,4 +728,6 @@
     <string name="downloads_cancel_selected_message">Dosud stažená data budou smazána.</string>
     <string name="downloads_cancel_selected_keep">Ponechat</string>
     <string name="data_dir_unusable">YMusic nemůže otevřít svou složku s daty, %1$s. Ujistěte se, že je to složka, do které můžete zapisovat, a pak YMusic otevřete znovu. (%2$s)</string>
+    <string name="section_server">Hudební server</string>
+    <string name="server_login_title">Připojte svůj hudební server</string>
 </resources>

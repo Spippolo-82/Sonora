@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Bu, saxlanılmış girişi bu kompüterdən silir. Yenidən daxil olmaq üçün QR kodu YMusic tətbiqi ilə skan edin.</string>
     <string name="menu_details_comments">Təfərrüatlar və şərhlər</string>
     <string name="menu_search_lyrics">Mahnı sözlərini axtar</string>
+    <string name="lyrics_title">Mahnı sözləri</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Bu mahnı üçün söz tapılmadı</string>
+    <string name="lyrics_error">Sözləri yükləmək mümkün olmadı. Bağlantınızı yoxlayın.</string>
+    <string name="lyrics_source">Sözlər: %1$s</string>
     <string name="menu_speed_pitch">Sürət və ton</string>
     <string name="link_open_failed">Açmaq mümkün olmadı: %1$s</string>
     <string name="sort_manual">Əl ilə</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">İndiyədək yüklənənlər silinəcək.</string>
     <string name="downloads_cancel_selected_keep">Saxla</string>
     <string name="data_dir_unusable">YMusic məlumat qovluğunu (%1$s) aça bilmir. Bunun yaza biləcəyiniz qovluq olduğuna əmin olun, sonra YMusic-i yenidən açın. (%2$s)</string>
+    <string name="section_server">Musiqi serveri</string>
+    <string name="server_login_title">Musiqi serverinizi qoşun</string>
 </resources>

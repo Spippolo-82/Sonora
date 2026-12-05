@@ -627,6 +627,11 @@
     <string name="cookie_unlock_sign_out_body">Time ćete ukloniti spremljenu prijavu s ovog računala. Da biste se ponovno prijavili, skenirajte QR kod aplikacijom YMusic.</string>
     <string name="menu_details_comments">Detalji i komentari</string>
     <string name="menu_search_lyrics">Traži tekst pjesme</string>
+    <string name="lyrics_title">Tekst pjesme</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Za ovu pjesmu nije pronađen tekst</string>
+    <string name="lyrics_error">Tekst se nije mogao učitati. Provjerite vezu.</string>
+    <string name="lyrics_source">Tekst: %1$s</string>
     <string name="menu_speed_pitch">Brzina i visina tona</string>
     <string name="link_open_failed">Nije moguće otvoriti: %1$s</string>
     <string name="sort_manual">Ručno</string>
@@ -710,4 +715,6 @@
     <string name="downloads_cancel_selected_message">Dosad preuzeti sadržaj bit će izbrisan.</string>
     <string name="downloads_cancel_selected_keep">Zadrži</string>
     <string name="data_dir_unusable">YMusic ne može otvoriti svoju mapu s podacima, %1$s. Provjerite je li to mapa u koju možete pisati, a zatim ponovno otvorite YMusic. (%2$s)</string>
+    <string name="section_server">Glazbeni poslužitelj</string>
+    <string name="server_login_title">Povežite svoj glazbeni poslužitelj</string>
 </resources>

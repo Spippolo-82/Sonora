@@ -609,6 +609,11 @@
     <string name="cookie_unlock_sign_out_body">การดำเนินการนี้จะลบข้อมูลลงชื่อเข้าใช้ที่บันทึกไว้ออกจากคอมพิวเตอร์เครื่องนี้ หากต้องการลงชื่อเข้าใช้อีกครั้ง ให้สแกนคิวอาร์โค้ดด้วยแอป YMusic</string>
     <string name="menu_details_comments">รายละเอียดและความคิดเห็น</string>
     <string name="menu_search_lyrics">ค้นหาเนื้อเพลง</string>
+    <string name="lyrics_title">เนื้อเพลง</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">ไม่พบเนื้อเพลงสำหรับเพลงนี้</string>
+    <string name="lyrics_error">โหลดเนื้อเพลงไม่ได้ โปรดตรวจสอบการเชื่อมต่อ</string>
+    <string name="lyrics_source">เนื้อเพลง: %1$s</string>
     <string name="menu_speed_pitch">ความเร็วและระดับเสียง</string>
     <string name="link_open_failed">เปิดไม่ได้: %1$s</string>
     <string name="sort_manual">กำหนดเอง</string>
@@ -684,4 +689,6 @@
     <string name="downloads_cancel_selected_message">ส่วนที่ดาวน์โหลดไปแล้วจะถูกลบ</string>
     <string name="downloads_cancel_selected_keep">เก็บไว้</string>
     <string name="data_dir_unusable">YMusic เปิดโฟลเดอร์ข้อมูลของแอป %1$s ไม่ได้ ตรวจสอบว่าเป็นโฟลเดอร์ที่คุณเขียนได้ แล้วเปิด YMusic อีกครั้ง (%2$s)</string>
+    <string name="section_server">เซิร์ฟเวอร์เพลง</string>
+    <string name="server_login_title">เชื่อมต่อเซิร์ฟเวอร์เพลงของคุณ</string>
 </resources>

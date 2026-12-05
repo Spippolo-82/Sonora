@@ -627,6 +627,11 @@
     <string name="cookie_unlock_sign_out_body">Conectarea salvată va fi eliminată de pe acest computer. Pentru a te conecta din nou, scanează codul QR cu aplicația YMusic.</string>
     <string name="menu_details_comments">Detalii și comentarii</string>
     <string name="menu_search_lyrics">Caută versurile</string>
+    <string name="lyrics_title">Versuri</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Nu s-au găsit versuri pentru această melodie</string>
+    <string name="lyrics_error">Versurile nu au putut fi încărcate. Verifică conexiunea.</string>
+    <string name="lyrics_source">Versuri: %1$s</string>
     <string name="menu_speed_pitch">Viteză și tonalitate</string>
     <string name="link_open_failed">Nu se poate deschide: %1$s</string>
     <string name="sort_manual">Manual</string>
@@ -710,4 +715,6 @@
     <string name="downloads_cancel_selected_message">Ce s-a descărcat până acum va fi șters.</string>
     <string name="downloads_cancel_selected_keep">Păstrează</string>
     <string name="data_dir_unusable">YMusic nu își poate deschide dosarul de date, %1$s. Asigură-te că este un dosar în care poți scrie, apoi deschide din nou YMusic. (%2$s)</string>
+    <string name="section_server">Server de muzică</string>
+    <string name="server_login_title">Conectează-ți serverul de muzică</string>
 </resources>

@@ -609,6 +609,11 @@
     <string name="cookie_unlock_sign_out_body">這會從這台電腦移除已儲存的登入資訊。如要重新登入，請使用 YMusic 應用程式掃描 QR 圖碼。</string>
     <string name="menu_details_comments">詳細資料和留言</string>
     <string name="menu_search_lyrics">搜尋歌詞</string>
+    <string name="lyrics_title">歌詞</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">找不到這首歌的歌詞</string>
+    <string name="lyrics_error">無法載入歌詞。請檢查網路連線。</string>
+    <string name="lyrics_source">歌詞：%1$s</string>
     <string name="menu_speed_pitch">速度和音高</string>
     <string name="link_open_failed">無法開啟：%1$s</string>
     <string name="sort_manual">手動</string>
@@ -684,4 +689,6 @@
     <string name="downloads_cancel_selected_message">已下載的部分將會刪除。</string>
     <string name="downloads_cancel_selected_keep">保留</string>
     <string name="data_dir_unusable">YMusic 無法開啟其資料夾 %1$s。請確認這是你可以寫入的資料夾，然後重新開啟 YMusic。(%2$s)</string>
+    <string name="section_server">音樂伺服器</string>
+    <string name="server_login_title">連接你的音樂伺服器</string>
 </resources>

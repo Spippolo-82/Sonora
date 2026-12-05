@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Ова ја отстранува зачуваната најава од овој компјутер. За повторно да се најавите, скенирајте го QR-кодот со апликацијата YMusic.</string>
     <string name="menu_details_comments">Детали и коментари</string>
     <string name="menu_search_lyrics">Пребарај текст на песната</string>
+    <string name="lyrics_title">Текст</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Не е пронајден текст за оваа песна</string>
+    <string name="lyrics_error">Текстот не можеше да се вчита. Проверете ја врската.</string>
+    <string name="lyrics_source">Текст: %1$s</string>
     <string name="menu_speed_pitch">Брзина и висина</string>
     <string name="link_open_failed">Не може да се отвори: %1$s</string>
     <string name="sort_manual">Рачно</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">Досега преземеното ќе се избрише.</string>
     <string name="downloads_cancel_selected_keep">Задржи</string>
     <string name="data_dir_unusable">YMusic не може да ја отвори својата папка со податоци, %1$s. Проверете дали е папка во која можете да запишувате, а потоа повторно отворете го YMusic. (%2$s)</string>
+    <string name="section_server">Музички сервер</string>
+    <string name="server_login_title">Поврзете го вашиот музички сервер</string>
 </resources>

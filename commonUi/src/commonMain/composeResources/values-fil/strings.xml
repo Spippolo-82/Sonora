@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Aalisin nito ang naka-save na sign-in sa computer na ito. Para mag-sign in ulit, i-scan ang QR code gamit ang YMusic app.</string>
     <string name="menu_details_comments">Mga detalye at komento</string>
     <string name="menu_search_lyrics">Hanapin ang lyrics</string>
+    <string name="lyrics_title">Lyrics</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Walang nahanap na lyrics para sa kantang ito</string>
+    <string name="lyrics_error">Hindi ma-load ang lyrics. Tingnan ang iyong koneksyon.</string>
+    <string name="lyrics_source">Lyrics: %1$s</string>
     <string name="menu_speed_pitch">Bilis at pitch</string>
     <string name="link_open_failed">Hindi mabuksan: %1$s</string>
     <string name="sort_manual">Manual</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">Buburahin ang na-download na sa ngayon.</string>
     <string name="downloads_cancel_selected_keep">Panatilihin</string>
     <string name="data_dir_unusable">Hindi mabuksan ng YMusic ang data folder nito, %1$s. Tiyaking folder ito na kaya mong sulatan, pagkatapos ay buksan muli ang YMusic. (%2$s)</string>
+    <string name="section_server">Music server</string>
+    <string name="server_login_title">Ikonekta ang iyong music server</string>
 </resources>

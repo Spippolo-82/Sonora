@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Tani waxay kombiyuutarkan ka tirtiraysaa galitaanka la kaydiyay. Si aad mar kale u gasho, ku baadh koodhka QR app-ka YMusic.</string>
     <string name="menu_details_comments">Faahfaahin iyo faallooyin</string>
     <string name="menu_search_lyrics">Raadi erayada heesta</string>
+    <string name="lyrics_title">Erayada heesta</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Lama helin erayada heestan</string>
+    <string name="lyrics_error">Erayada lama soo dejin karin. Hubi xiriirkaaga.</string>
+    <string name="lyrics_source">Erayada: %1$s</string>
     <string name="menu_speed_pitch">Xawaaraha iyo teembada</string>
     <string name="link_open_failed">Lama furi karo: %1$s</string>
     <string name="sort_manual">Gacan ku samays</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">Wixii ilaa hadda la soo dejiyay waa la tirtirayaa.</string>
     <string name="downloads_cancel_selected_keep">Hay</string>
     <string name="data_dir_unusable">YMusic ma furi karto galkadeeda xogta, %1$s. Hubi inay tahay gal aad wax ku qori karto, kadibna mar kale fur YMusic. (%2$s)</string>
+    <string name="section_server">Server-ka muusigga</string>
+    <string name="server_login_title">Ku xir server-kaaga muusigga</string>
 </resources>

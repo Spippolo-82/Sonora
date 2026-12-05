@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">આનાથી આ કમ્પ્યુટર પરથી સેવ કરેલું સાઇન ઇન દૂર થશે. ફરી સાઇન ઇન કરવા, YMusic ઍપ વડે QR કોડ સ્કૅન કરો.</string>
     <string name="menu_details_comments">વિગતો અને ટિપ્પણીઓ</string>
     <string name="menu_search_lyrics">ગીતના શબ્દો શોધો</string>
+    <string name="lyrics_title">ગીતના શબ્દો</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">આ ગીત માટે શબ્દો મળ્યા નથી</string>
+    <string name="lyrics_error">શબ્દો લોડ થઈ શક્યા નહીં. તમારું કનેક્શન તપાસો.</string>
+    <string name="lyrics_source">શબ્દો: %1$s</string>
     <string name="menu_speed_pitch">ઝડપ અને પિચ</string>
     <string name="link_open_failed">ખોલી શકાતું નથી: %1$s</string>
     <string name="sort_manual">મેન્યુઅલ</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">અત્યાર સુધી ડાઉનલોડ થયેલું કાઢી નાખવામાં આવશે.</string>
     <string name="downloads_cancel_selected_keep">રાખો</string>
     <string name="data_dir_unusable">YMusic તેનું ડેટા ફોલ્ડર, %1$s, ખોલી શકતું નથી. ખાતરી કરો કે તે એવું ફોલ્ડર છે જેમાં તમે લખી શકો, પછી YMusic ફરી ખોલો. (%2$s)</string>
+    <string name="section_server">મ્યુઝિક સર્વર</string>
+    <string name="server_login_title">તમારું મ્યુઝિક સર્વર જોડો</string>
 </resources>

@@ -32,6 +32,8 @@ import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.outlined.CloudQueue
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
@@ -139,12 +141,14 @@ import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
 import io.ymusic.ui.resources.search_videos
 import io.ymusic.ui.resources.section_catalogue
+import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.section_discover
 import io.ymusic.ui.resources.section_donate
 import io.ymusic.ui.resources.section_downloads
 import io.ymusic.ui.resources.section_feedback
 import io.ymusic.ui.resources.section_library
 import io.ymusic.ui.resources.section_play_again
+import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_telegram
 import io.ymusic.ui.resources.section_yt_music
@@ -174,6 +178,9 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     Discover("discover", Res.string.section_discover, Icons.Outlined.OndemandVideo, 0),
     YtMusic("ytmusic", Res.string.section_yt_music, Icons.Default.PlayCircleOutline, 0),
     Library("library", Res.string.section_library, Icons.Outlined.LibraryMusic, 0),
+    // "navidrome": the key a restart resumes from, saved before the section took every server kind.
+    Server("navidrome", Res.string.section_server, Icons.Outlined.CloudQueue, 0),
+    Connect("connect", Res.string.section_connect, Icons.Outlined.Devices, 0),
     PlayAgain("play_again", Res.string.section_play_again, Icons.Outlined.History, 1),
     Downloads("downloads", Res.string.section_downloads, Icons.Outlined.FileDownload, 1),
     Settings("settings", Res.string.section_settings, Icons.Outlined.Settings, 1),
@@ -212,7 +219,7 @@ private val QueueActions = setOf(LinkAction.QUEUE_NEXT, LinkAction.QUEUE_LAST)
 private val DownloadActions = setOf(LinkAction.DOWNLOAD, LinkAction.DOWNLOAD_M4A, LinkAction.DOWNLOAD_MP3)
 
 /** The sections a restart resumes; anything else (Settings, Downloads, …) resumes the last of these. */
-private val ResumableSections = setOf(AppSection.Discover, AppSection.Library, AppSection.YtMusic)
+private val ResumableSections = setOf(AppSection.Discover, AppSection.Library, AppSection.YtMusic, AppSection.Server)
 
 /** The section state a shell hands to [App]: starts on the last resumable section the user had open. */
 @Composable
@@ -994,7 +1001,7 @@ private fun AppRoot(
                             AppRail(
                                 rail = RailContent(
                                     section = section,
-                                    sections = listedSections(catalogue != null, graph.guest, graph.openDonation != null),
+                                    sections = listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
                                     appVersion = graph.appVersion,
                                     premium = premium,
                                     updateWaiting = graph.updates?.status?.collectAsStateWithLifecycle()?.value is AppUpdateStatus.Offered,
@@ -1031,6 +1038,7 @@ private fun AppRoot(
                                         onSelect = selectSection,
                                         premium = premium,
                                         showDonate = graph.openDonation != null,
+                                        showConnect = graph.connectTransport != null,
                                         websiteUrl = AppLinks(config).website,
                                         updates = graph.updates,
                                         onCheckUpdate = onCheckUpdate,
@@ -1283,6 +1291,8 @@ private fun AppRoot(
                                                     onDeeplink = openDeeplink,
                                                 )
                                                 AppSection.Library -> LibraryScreen(graph, coordinator)
+                                                AppSection.Server -> io.ymusic.ui.server.ServerScreen(graph, coordinator)
+                                                AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                 AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                 AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                 AppSection.Settings -> SettingsScreen(
@@ -1348,6 +1358,7 @@ private fun AppRoot(
                     if (!shellHidden) shellFrame(movableShell)
                 }
                 UpdateDialog(graph, recheck = updateRecheck)
+                io.ymusic.ui.connect.ConnectPairingHost(graph)
                 UpgradeSnackbar(graph, snackbarHostState)
                 if (checkingUpdate) {
                     CheckUpdateDialog(graph) { found ->

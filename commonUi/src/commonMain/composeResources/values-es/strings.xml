@@ -627,6 +627,11 @@
     <string name="cookie_unlock_sign_out_body">Se eliminará el inicio de sesión guardado de este ordenador. Para volver a iniciar sesión, escanea el código QR con la app YMusic.</string>
     <string name="menu_details_comments">Detalles y comentarios</string>
     <string name="menu_search_lyrics">Buscar letra</string>
+    <string name="lyrics_title">Letra</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">No se encontró la letra de esta canción</string>
+    <string name="lyrics_error">No se pudo cargar la letra. Comprueba tu conexión.</string>
+    <string name="lyrics_source">Letra: %1$s</string>
     <string name="menu_speed_pitch">Velocidad y tono</string>
     <string name="link_open_failed">No se puede abrir: %1$s</string>
     <string name="sort_manual">Manual</string>
@@ -710,4 +715,6 @@
     <string name="downloads_cancel_selected_message">Se eliminará lo descargado hasta ahora.</string>
     <string name="downloads_cancel_selected_keep">Conservar</string>
     <string name="data_dir_unusable">YMusic no puede abrir su carpeta de datos, %1$s. Asegúrate de que sea una carpeta en la que puedas escribir y vuelve a abrir YMusic. (%2$s)</string>
+    <string name="section_server">Servidor de música</string>
+    <string name="server_login_title">Conecta tu servidor de música</string>
 </resources>

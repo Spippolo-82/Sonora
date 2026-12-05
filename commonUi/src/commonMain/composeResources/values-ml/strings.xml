@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">ഇത് ഈ കമ്പ്യൂട്ടറിൽ നിന്ന് സേവ് ചെയ്ത സൈൻ ഇൻ നീക്കം ചെയ്യും. വീണ്ടും സൈൻ ഇൻ ചെയ്യാൻ, YMusic ആപ്പ് ഉപയോഗിച്ച് QR കോഡ് സ്കാൻ ചെയ്യുക.</string>
     <string name="menu_details_comments">വിശദാംശങ്ങളും കമന്റുകളും</string>
     <string name="menu_search_lyrics">വരികൾ തിരയുക</string>
+    <string name="lyrics_title">വരികൾ</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">ഈ പാട്ടിന്റെ വരികൾ കണ്ടെത്തിയില്ല</string>
+    <string name="lyrics_error">വരികൾ ലോഡ് ചെയ്യാനായില്ല. കണക്ഷൻ പരിശോധിക്കുക.</string>
+    <string name="lyrics_source">വരികൾ: %1$s</string>
     <string name="menu_speed_pitch">വേഗതയും പിച്ചും</string>
     <string name="link_open_failed">തുറക്കാനാകുന്നില്ല: %1$s</string>
     <string name="sort_manual">മാനുവൽ</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">ഇതുവരെ ഡൗൺലോഡ് ചെയ്തത് ഇല്ലാതാക്കും.</string>
     <string name="downloads_cancel_selected_keep">നിലനിർത്തുക</string>
     <string name="data_dir_unusable">YMusic-ന് അതിന്റെ ഡാറ്റ ഫോൾഡർ, %1$s, തുറക്കാൻ കഴിയുന്നില്ല. നിങ്ങൾക്ക് എഴുതാൻ കഴിയുന്ന ഒരു ഫോൾഡറാണെന്ന് ഉറപ്പാക്കുക, തുടർന്ന് YMusic വീണ്ടും തുറക്കുക. (%2$s)</string>
+    <string name="section_server">മ്യൂസിക് സെർവർ</string>
+    <string name="server_login_title">നിങ്ങളുടെ മ്യൂസിക് സെർവർ ബന്ധിപ്പിക്കുക</string>
 </resources>

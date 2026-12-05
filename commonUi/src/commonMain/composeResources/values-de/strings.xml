@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Dadurch wird die gespeicherte Anmeldung von diesem Computer entfernt. Um dich wieder anzumelden, scanne den QR-Code mit der YMusic-App.</string>
     <string name="menu_details_comments">Details &amp; Kommentare</string>
     <string name="menu_search_lyrics">Songtext suchen</string>
+    <string name="lyrics_title">Songtext</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Kein Songtext für diesen Titel gefunden</string>
+    <string name="lyrics_error">Songtext konnte nicht geladen werden. Prüfe deine Verbindung.</string>
+    <string name="lyrics_source">Songtext: %1$s</string>
     <string name="menu_speed_pitch">Tempo &amp; Tonhöhe</string>
     <string name="link_open_failed">Kann nicht geöffnet werden: %1$s</string>
     <string name="sort_manual">Manuell</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">Bisher Heruntergeladenes wird gelöscht.</string>
     <string name="downloads_cancel_selected_keep">Behalten</string>
     <string name="data_dir_unusable">YMusic kann seinen Datenordner %1$s nicht öffnen. Stelle sicher, dass es ein Ordner ist, in den du schreiben kannst, und öffne YMusic dann erneut. (%2$s)</string>
+    <string name="section_server">Musikserver</string>
+    <string name="server_login_title">Verbinde deinen Musikserver</string>
 </resources>

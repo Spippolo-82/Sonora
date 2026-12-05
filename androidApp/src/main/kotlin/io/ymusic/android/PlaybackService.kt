@@ -54,10 +54,12 @@ import io.ymusic.ui.playFromSearch
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.auto_dj
 import io.ymusic.ui.resources.cd_repeat_all
 import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
 import io.ymusic.ui.resources.cd_shuffle
+import io.ymusic.ui.resources.nd_sort_starred
 import io.ymusic.ui.youtubeThumbUrl
 import kmpcommon.log.Logger
 import kmpcommon.log.debug
@@ -71,6 +73,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -201,10 +204,24 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         serviceScope.launch {
-            combine(player.status, player.queue) { status, queue ->
-                Triple(queue.shuffle, queue.loopMode, isPlaying(status, queue))
-            }.distinctUntilChanged().collect { (shuffle, loop, playing) ->
-                session?.setMediaButtonPreferences(customButtons(shuffle, loop, playing))
+            player.queue.map { it.currentItem }.distinctUntilChanged().collectLatest { item ->
+                favorite.value = null
+                val (server, songId) = tree?.serverSongOf(item) ?: return@collectLatest
+                favorite.value = try {
+                    server.isStarred(songId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log?.fork("favorite", mapOf("songId" to songId))?.log(Logger.Level.WARN, "favorite state unavailable", e)
+                    null
+                }
+            }
+        }
+        serviceScope.launch {
+            combine(player.status, player.queue, favorite, graph.playback.autoDj.enabled) { status, queue, starred, autoDj ->
+                ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred, autoDj)
+            }.distinctUntilChanged().collect { state ->
+                session?.setMediaButtonPreferences(customButtons(state))
             }
         }
         serviceScope.launch {
@@ -219,13 +236,46 @@ class PlaybackService : MediaLibraryService() {
 
     private var resumeJob: Job? = null
 
+    /** Whether the current server song is a favorite on its server; null for anything else. */
+    private val favorite = MutableStateFlow<Boolean?>(null)
+
+    private data class ButtonState(
+        val shuffle: Boolean,
+        val loop: LoopMode,
+        val playing: Boolean,
+        val favorite: Boolean?,
+        val autoDj: Boolean,
+    )
+
+    private fun toggleAutoDj() {
+        val autoDj = coordinator?.autoDj ?: return
+        serviceScope.launch { autoDj.setEnabled(!autoDj.enabled.value) }
+    }
+
+    private fun toggleFavorite() {
+        val starred = favorite.value ?: return
+        val (server, songId) = tree?.serverSongOf(player?.queue?.value?.currentItem) ?: return
+        favorite.value = !starred
+        serviceScope.launch {
+            try {
+                server.setStarred(songId, !starred)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log?.fork("favorite", mapOf("songId" to songId))?.log(Logger.Level.WARN, "favorite change failed", e)
+                if (favorite.value == !starred) favorite.value = starred
+            }
+        }
+    }
+
     /** The localized text for the player's current error, for controllers (Android Auto). */
     private var errorText: Pair<PlayerError, String>? = null
     private val errorTextChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Auto shows custom actions only (a legacy controller sees no shuffle/repeat otherwise). Android 13+
      *  media controls show two custom actions, so a paused session trades repeat for close. */
-    private suspend fun customButtons(shuffle: Boolean, loop: LoopMode, playing: Boolean): ImmutableList<CommandButton> {
+    private suspend fun customButtons(state: ButtonState): ImmutableList<CommandButton> {
+        val (shuffle, loop, playing, starred, autoDj) = state
         val shuffleButton = CommandButton.Builder(if (shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
             .setDisplayName(getString(Res.string.cd_shuffle))
             .setSessionCommand(COMMAND_SHUFFLE)
@@ -238,27 +288,37 @@ class PlaybackService : MediaLibraryService() {
                 .build()
             return ImmutableList.of(shuffleButton, closeButton)
         }
-        return ImmutableList.of(
-            shuffleButton,
-            CommandButton.Builder(
-                when (loop) {
-                    LoopMode.None -> CommandButton.ICON_REPEAT_OFF
-                    LoopMode.All -> CommandButton.ICON_REPEAT_ALL
-                    LoopMode.One -> CommandButton.ICON_REPEAT_ONE
-                },
-            )
-                .setDisplayName(
-                    getString(
-                        when (loop) {
-                            LoopMode.None -> Res.string.cd_repeat_off
-                            LoopMode.All -> Res.string.cd_repeat_all
-                            LoopMode.One -> Res.string.cd_repeat_one
-                        },
-                    ),
-                )
-                .setSessionCommand(COMMAND_REPEAT)
-                .build(),
+        val favoriteButton = starred?.let {
+            CommandButton.Builder(if (it) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+                .setDisplayName(getString(Res.string.nd_sort_starred))
+                .setSessionCommand(COMMAND_FAVORITE)
+                .build()
+        }
+        val repeatButton = CommandButton.Builder(
+            when (loop) {
+                LoopMode.None -> CommandButton.ICON_REPEAT_OFF
+                LoopMode.All -> CommandButton.ICON_REPEAT_ALL
+                LoopMode.One -> CommandButton.ICON_REPEAT_ONE
+            },
         )
+            .setDisplayName(
+                getString(
+                    when (loop) {
+                        LoopMode.None -> Res.string.cd_repeat_off
+                        LoopMode.All -> Res.string.cd_repeat_all
+                        LoopMode.One -> Res.string.cd_repeat_one
+                    },
+                ),
+            )
+            .setSessionCommand(COMMAND_REPEAT)
+            .build()
+        if (favoriteButton == null) return ImmutableList.of(shuffleButton, repeatButton)
+        val autoDjButton = CommandButton.Builder(CommandButton.ICON_RADIO)
+            .setCustomIconResId(if (autoDj) R.drawable.ic_auto_dj_on else R.drawable.ic_auto_dj_off)
+            .setDisplayName(getString(Res.string.auto_dj))
+            .setSessionCommand(COMMAND_AUTO_DJ)
+            .build()
+        return ImmutableList.of(favoriteButton, shuffleButton, repeatButton, autoDjButton)
     }
 
     /** [playOrResume] once the graph exists. Single-flight: one play press reaches both
@@ -344,6 +404,20 @@ class PlaybackService : MediaLibraryService() {
                     val songs = tree.localContext(containerId)
                     val index = songs.indexOfFirst { it.id == rowId }
                     if (index >= 0) coordinator.playLocal(songs, index)
+                }
+            }
+            id.startsWith(MediaBrowseTree.SERVER_SONG_PREFIX) -> {
+                val (container, songId) = tree.parseServerSongId(id) ?: return
+                serviceScope.launch {
+                    val queue = try {
+                        tree.serverQueue(container, songId)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log?.fork("auto-server", mapOf("songId" to songId))?.captureError(e)
+                        null
+                    }
+                    queue?.let { (items, index) -> coordinator.playServer(items, index) }
                 }
             }
         }
@@ -435,6 +509,8 @@ class PlaybackService : MediaLibraryService() {
                         .add(COMMAND_SHUFFLE)
                         .add(COMMAND_REPEAT)
                         .add(COMMAND_CLOSE)
+                        .add(COMMAND_FAVORITE)
+                        .add(COMMAND_AUTO_DJ)
                         .build(),
                 )
                 .build(),
@@ -459,6 +535,8 @@ class PlaybackService : MediaLibraryService() {
                     },
                 )
                 COMMAND_CLOSE.customAction -> dismiss()
+                COMMAND_FAVORITE.customAction -> toggleFavorite()
+                COMMAND_AUTO_DJ.customAction -> toggleAutoDj()
                 else -> return super.onCustomCommand(session, controller, customCommand, args)
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -952,6 +1030,8 @@ class PlaybackService : MediaLibraryService() {
         val COMMAND_SHUFFLE = SessionCommand("io.ymusic.android.playback.SHUFFLE", Bundle.EMPTY)
         val COMMAND_REPEAT = SessionCommand("io.ymusic.android.playback.REPEAT", Bundle.EMPTY)
         val COMMAND_CLOSE = SessionCommand("io.ymusic.android.playback.CLOSE", Bundle.EMPTY)
+        val COMMAND_FAVORITE = SessionCommand("io.ymusic.android.playback.FAVORITE", Bundle.EMPTY)
+        val COMMAND_AUTO_DJ = SessionCommand("io.ymusic.android.playback.AUTO_DJ", Bundle.EMPTY)
         const val DISMISS_REQUEST_CODE = 100
         const val LOCK_RELEASE_GRACE_MS = 60_000L
         const val HEADSET_CLICK_WINDOW_MS = 300L

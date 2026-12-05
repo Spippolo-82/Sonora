@@ -67,7 +67,8 @@ android {
         // local.server.ip with -PuseLocalServerIp ("" otherwise). A dev server is
         // plain http: cleartext is allowed only for a build whose service url is http.
         buildConfigField("String", "LOCAL_IP", "\"${localServerIp()}\"")
-        manifestPlaceholders["usesCleartextTraffic"] = configUrl.startsWith("http://").toString()
+        // Sonora: a home music server is often plain http on the local network.
+        manifestPlaceholders["usesCleartextTraffic"] = "true"
         // The key remote engine/player bundles must be signed with. Empty = shipped bundles only.
         buildConfigField("String", "BUNDLE_PUBLIC_KEY", "\"${bundleSigningPublicKey()}\"")
         // The shipped engine_ymusic.js asset's revision (Versions.engineJsVersion).

@@ -618,6 +618,11 @@
     <string name="cookie_unlock_sign_out_body">Dit verwyder die gestoorde aanmelding van hierdie rekenaar. Skandeer die QR-kode met die YMusic-app om weer aan te meld.</string>
     <string name="menu_details_comments">Besonderhede en kommentaar</string>
     <string name="menu_search_lyrics">Soek lirieke</string>
+    <string name="lyrics_title">Lirieke</string>
+    <string name="auto_dj">Auto DJ</string>
+    <string name="lyrics_not_found">Geen lirieke vir hierdie liedjie gevind nie</string>
+    <string name="lyrics_error">Kon nie die lirieke laai nie. Gaan jou verbinding na.</string>
+    <string name="lyrics_source">Lirieke: %1$s</string>
     <string name="menu_speed_pitch">Spoed en toonhoogte</string>
     <string name="link_open_failed">Kan nie oopmaak nie: %1$s</string>
     <string name="sort_manual">Handmatig</string>
@@ -697,4 +702,6 @@
     <string name="downloads_cancel_selected_message">Wat tot dusver afgelaai is, word geskrap.</string>
     <string name="downloads_cancel_selected_keep">Hou</string>
     <string name="data_dir_unusable">YMusic kan nie sy datavouer, %1$s, oopmaak nie. Maak seker dit is 'n vouer waarin jy kan skryf, en maak YMusic dan weer oop. (%2$s)</string>
+    <string name="section_server">Musiekbediener</string>
+    <string name="server_login_title">Koppel jou musiekbediener</string>
 </resources>

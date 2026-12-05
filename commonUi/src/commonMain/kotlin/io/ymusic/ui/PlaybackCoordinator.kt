@@ -17,6 +17,7 @@ import io.ymusic.player.QueueSource
 import io.ymusic.player.QueueState
 import io.ymusic.player.isEnded
 import io.ymusic.ui.playhistory.PlayAgainSession
+import io.ymusic.ui.server.AutoDj
 import kmpcommon.log.Logger
 import kmpcommon.log.info
 import kmpcommon.uri.Uri
@@ -51,6 +52,9 @@ class PlaybackCoordinator(
     private val log = graph.logger?.fork("player")
     private val playHistory = graph.playHistory
     private val mediaStore = graph.mediaStore
+
+    /** Extends a server song's queue with the server's mix when it would end. */
+    val autoDj = AutoDj(player, graph.settings, scope, log)
 
     init {
         // The player surfaces failure as state, not a throw — this transition IS the job-death
@@ -220,6 +224,15 @@ class PlaybackCoordinator(
         }
     }
 
+    /** Play music-server stream [items] as the queue, starting at [index]. */
+    fun playServer(items: List<PlayableItem.LocalMedia>, index: Int, shuffle: Boolean? = null) {
+        if (items.isEmpty()) return
+        startOnce(queueRequest(QueueOrigin.Playlist, items, index, null, shuffle)) {
+            shuffle?.let(player::setShuffle)
+            player.setQueue(items, playIndex = index, origin = QueueOrigin.Playlist)
+        }
+    }
+
     /** Play just [song] now (queue of one). */
     fun playLocalSingle(song: MediaStoreItem) {
         val items = listOf(song.toLocalMedia())
@@ -376,7 +389,7 @@ private fun queueRequest(origin: QueueOrigin, items: List<PlayableItem>, index: 
 /** One line per playback-state change — what a report needs for buffering / black screen / stuck. */
 private fun itemId(item: PlayableItem?): String = when (item) {
     is PlayableItem.YtMedia -> item.videoId
-    is PlayableItem.LocalMedia -> item.uri.substringAfterLast('/')
+    is PlayableItem.LocalMedia -> item.uri.substringBefore('?').substringAfterLast('/')
     null -> "-"
 }
 
