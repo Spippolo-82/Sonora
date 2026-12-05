@@ -5,7 +5,7 @@
 <h1 align="center">Sonora</h1>
 
 <p align="center">
-  Un player musicale per Android che suona la tua libreria dal tuo server: Navidrome per primo, poi Subsonic e Jellyfin.
+  YouTube e YouTube Music come in YMusic, più la tua libreria dal tuo server: Navidrome, Subsonic, Jellyfin.
 </p>
 
 <p align="center">
@@ -17,27 +17,35 @@
 ## Da dove parte
 
 Sonora usa come base di partenza il codice di **[YMusic V4](https://github.com/ymusic-io/YMusicV4)**
-(GPL-3.0): player, motore di riproduzione, interfaccia Compose e libreria locale vengono da lì, e il
-remote `upstream` tiene il fork allineato con le correzioni di YMusic. L'icona è quella di YMusic con la
-S di Sonora nel tasto play.
+(GPL-3.0) e ne tiene tutte le funzioni: YouTube e YouTube Music, video, download di audio e video, libreria
+locale, equalizzatore. Il remote `upstream` tiene il fork allineato con le correzioni di YMusic. L'icona è
+quella di YMusic con la S di Sonora nel tasto play.
 
-Le funzioni nuove prendono ispirazione da **[Rufin](https://github.com/screwys/Rufin)**, il client
-musicale in Rust/GTK per Jellyfin, Navidrome e altri server: Sonora vuole portarne le idee su Android.
-Nessun codice di Rufin è copiato; è un modello di cosa un client per il proprio server dovrebbe saper fare.
+Sopra a questo, Sonora vuole portare le funzioni di **[Rufin](https://github.com/rufin-app/rufin)**, il
+player per desktop e Android dedicato ai server musicali personali: più sorgenti, Connect tra dispositivi,
+scrobbling, testi avanzati, cast. Rufin (anch'esso GPL-3.0) è il modello di riferimento; le funzioni sono
+riscritte in Kotlin sull'architettura di YMusic, e dove un pezzo di codice di Rufin viene riusato, lo dice il
+commit che lo porta.
 
 ## Funzioni
+
+Da YMusic, già presenti: YouTube e YouTube Music (ricerca, feed, playlist, accesso all'account), video con
+sottotitoli e qualità a scelta, download di audio e video, libreria locale, coda, equalizzatore, velocità e
+tono, Android TV e Android Auto.
+
+Nuove, sul modello di Rufin:
 
 | Funzione | Stato |
 |---|---|
 | Navidrome (API nativa): accesso, album, artisti, playlist, ricerca, streaming | fatto |
 | Testi delle canzoni nell'app, sincronizzati: da Navidrome, poi da LRCLIB | in corso |
-| Collegamento tra dispositivi: riprendere l'ascolto da un altro dispositivo, telecomando (come Rufin Connect) | da fare |
-| Altri server: Subsonic/OpenSubsonic, Jellyfin (poi Plex, Emby, cartelle WebDAV/Samba, come Rufin) | da fare |
-| Scrobbling su Last.fm, Libre.fm, ListenBrainz | da fare |
-| Gapless, crossfade, ReplayGain, equalizzatore | da fare |
-| Cache locale per navigare veloce anche offline | da fare |
-
-Le funzioni YouTube di YMusic restano nel codice.
+| Sorgenti: Subsonic/OpenSubsonic, Jellyfin/Emby, poi Plex, WebDAV/Nextcloud, Samba | da fare |
+| Download e ascolto offline dai server | da fare |
+| Gapless, crossfade, ReplayGain, timer di spegnimento | da fare |
+| Connect: abbinare i dispositivi, continuare l'ascolto da un altro dispositivo, telecomando | da fare |
+| Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | da fare |
+| Testi parola per parola, karaoke, traduzioni | da fare |
+| Cast su Chromecast e UPnP, ascolto di gruppo (Rooms) | da fare |
 
 ## Download
 
