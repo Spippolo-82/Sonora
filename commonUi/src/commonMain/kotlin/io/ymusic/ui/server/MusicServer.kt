@@ -95,6 +95,11 @@ interface MusicServer {
     /** The song id of one of this server's stream URLs, or null for any other URI. */
     fun songIdOf(uri: String): String?
 
+    /** Whether the user marked the song a favorite on the server. */
+    suspend fun isStarred(songId: String): Boolean
+
+    suspend fun setStarred(songId: String, starred: Boolean)
+
     companion object {
         const val PAGE = 60
 

@@ -23,8 +23,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okio.use
+import projectcommon.json.boolOrNull
 import projectcommon.json.doubleOrNull
 import projectcommon.json.intOrNull
+import projectcommon.json.objectOrNull
 import projectcommon.json.stringOrNull
 
 /** What `/auth/login` hands back: the native API's JWT and the Subsonic token pair streaming and cover art use. */
@@ -185,6 +187,20 @@ class NavidromeServer(
     override fun songIdOf(uri: String): String? {
         if (!uri.startsWith("$base/rest/stream?")) return null
         return uri.toHttpUrlOrNull()?.queryParameter("id")
+    }
+
+    override suspend fun isStarred(songId: String): Boolean =
+        (get("song", songId) as? JsonObject)?.boolOrNull("starred") == true
+
+    override suspend fun setStarred(songId: String, starred: Boolean) {
+        val request = RequestBuilder()
+            .url(subsonic(if (starred) "star" else "unstar", login(), mapOf("id" to songId, "f" to "json")))
+            .get()
+            .build()
+        val (code, text) = exchange(request) { c, t -> c to t }
+        if (code !in 200..299) throw HttpStatusException(code)
+        val response = (serverJson.parseToJsonElement(text) as? JsonObject)?.objectOrNull("subsonic-response")
+        if (response?.stringOrNull("status") != "ok") error("navidrome star: ${response?.objectOrNull("error")?.stringOrNull("message")}")
     }
 
     private fun subsonic(endpoint: String, session: NavidromeSession, extra: Map<String, String>): String {

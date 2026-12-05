@@ -109,6 +109,29 @@ class JellyfinServer(
         }
     }
 
+    /** A body-less [method] call; signs in again once on a 401. */
+    private suspend fun send(method: String, vararg segments: String) {
+        var retried = false
+        while (true) {
+            val current = login()
+            val builder = url(*segments.map { if (it == USER) current.userId else it }.toTypedArray())
+            val request = RequestBuilder().url(builder.build())
+                .header("Authorization", authHeader(current.deviceId, current.token))
+                .header("X-Emby-Authorization", authHeader(current.deviceId, current.token))
+                .header("X-Emby-Token", current.token)
+                .method(method, if (method == "POST") "".toRequestBody("application/json".toMediaType()) else null)
+                .build()
+            val code = withContext(Dispatchers.IO) { http.execute(request).use { it.code } }
+            if (code == 401 && !retried) {
+                retried = true
+                mutex.withLock { if (session == current) session = null }
+                continue
+            }
+            if (code !in 200..299) throw HttpStatusException(code)
+            return
+        }
+    }
+
     private suspend fun items(query: Map<String, String?>): List<JsonObject> =
         get("Users", USER, "Items", query = mapOf("Recursive" to "true", "Fields" to FIELDS) + query)?.objects("Items").orEmpty()
 
@@ -179,6 +202,13 @@ class JellyfinServer(
     override fun songIdOf(uri: String): String? {
         if (!uri.startsWith("$base/Audio/")) return null
         return uri.removePrefix("$base/Audio/").substringBefore('/').takeIf { it.isNotEmpty() }
+    }
+
+    override suspend fun isStarred(songId: String): Boolean =
+        get("Users", USER, "Items", songId)?.objectOrNull("UserData")?.boolOrNull("IsFavorite") == true
+
+    override suspend fun setStarred(songId: String, starred: Boolean) {
+        send(if (starred) "POST" else "DELETE", "Users", USER, "FavoriteItems", songId)
     }
 
     override suspend fun coverUrl(coverId: String, size: Int): String {

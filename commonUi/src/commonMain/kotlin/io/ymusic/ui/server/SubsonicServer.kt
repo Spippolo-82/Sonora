@@ -160,6 +160,13 @@ class SubsonicServer(
         return uri.toHttpUrlOrNull()?.queryParameter("id")
     }
 
+    override suspend fun isStarred(songId: String): Boolean =
+        call("getSong", mapOf("id" to songId)).objectOrNull("song")?.stringOrNull("starred") != null
+
+    override suspend fun setStarred(songId: String, starred: Boolean) {
+        call(if (starred) "star" else "unstar", mapOf("id" to songId))
+    }
+
     override suspend fun coverUrl(coverId: String, size: Int): String =
         url("getCoverArt", mapOf("id" to coverId, "size" to size.toString()))
 
