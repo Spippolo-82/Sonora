@@ -34,6 +34,9 @@ internal val LocalLibraryGroupReveal = compositionLocalOf<MutableState<LibraryGr
 internal val LocalGoToLibraryGroup = compositionLocalOf<((LibraryGroupKind, MediaStoreItem) -> Unit)?> { null }
 
 /** "Share" on a YouTube video / playlist / channel ([YtFeedItem.kind] + its id); null hides the item. */
+/** Opens the tag editor for a library song; null where the platform can't rewrite files. */
+internal val LocalEditTags = compositionLocalOf<((MediaStoreItem) -> Unit)?> { null }
+
 internal val LocalShareYoutube = compositionLocalOf<((kind: String, id: String) -> Unit)?> { null }
 
 /** The app-wide [SongActions], for screens that need more than a menu's request (e.g. a follow-up after a delete). */
@@ -69,6 +72,7 @@ internal class SongActions(
 ) {
     private var addingToPlaylist by mutableStateOf<MediaStoreItem?>(null)
     private var confirmingDelete by mutableStateOf<Pair<MediaStoreItem, (suspend () -> Unit)?>?>(null)
+    private var editingTags by mutableStateOf<MediaStoreItem?>(null)
 
     val canDelete: Boolean get() = graph.deleteFromDisk != null && graph.mediaStore != null
 
@@ -112,6 +116,7 @@ internal class SongActions(
             LocalRevealInFileManager provides revealInFileManager,
             LocalGoToLibraryGroup provides if (store != null) goToGroup else null,
             LocalShareYoutube provides ::shareYoutube,
+            LocalEditTags provides if (graph.tagEditor != null && store != null) ({ song -> editingTags = song }) else null,
         )
     }
 
@@ -120,6 +125,11 @@ internal class SongActions(
         val store = graph.mediaStore ?: return
         addingToPlaylist?.let { song ->
             AddToPlaylistDialog(store, listOf(song), onDismiss = { addingToPlaylist = null })
+        }
+        val editor = graph.tagEditor
+        val editing = editingTags
+        if (editor != null && editing != null) {
+            io.ymusic.ui.tags.TagEditorDialog(graph, editor, editing, onDismiss = { editingTags = null })
         }
         confirmingDelete?.let { (doomed, afterDelete) ->
             DeleteFromDiskDialog(

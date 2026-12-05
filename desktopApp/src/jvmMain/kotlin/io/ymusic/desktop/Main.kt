@@ -1219,6 +1219,16 @@ private suspend fun buildGraph(
             }
         },
         fileRenaming = DesktopFileRenaming,
+        tagEditor = resolveFfmpeg()?.let { bin ->
+            val metadata = FfmpegMetadataGetter(bin)
+            io.ymusic.ui.tags.TagEditor(
+                ffmpeg = io.ymusic.download.Ffmpeg(bin),
+                metadata = metadata,
+                files = DesktopLocalMediaFiles,
+                scanner = MediaScanner.create(mediaStore, FileSystemDocumentsProvider(FileSystem.SYSTEM), FfmpegMetadataExtractor(metadata)),
+                workDir = File(dataDir, "tag-work").absolutePath.toPath(),
+            )
+        },
         revealInFolder = { uri ->
             withContext(Dispatchers.IO) {
                 val path = Uri.parse(uri).filePath()

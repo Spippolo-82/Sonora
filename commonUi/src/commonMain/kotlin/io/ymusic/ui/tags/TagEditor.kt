@@ -1,0 +1,168 @@
+package io.ymusic.ui.tags
+
+import io.ymusic.download.Ffmpeg
+import io.ymusic.mediascanner.MediaScanner
+import io.ymusic.mediastore.model.MediaStoreItem
+import kmpcommon.WorkerThread
+import kmpffmpeg.metadata.FfmpegMetadataGetter
+import kmpffmpeg.metadata.MediaFileMetadata
+import kmpffmpeg.metadata.StreamMetadata
+import kmpffmpeg.metadata.isAttachedThumbnail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path
+import okio.Source
+import okio.buffer
+import okio.use
+import projectcommon.error.TechnicalException
+
+/** The tags the editor shows; an empty field has no tag. */
+data class TrackTags(
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val albumArtist: String = "",
+    val year: String = "",
+    val track: String = "",
+    val genre: String = "",
+)
+
+/** A file's tags as read, and whether its format can carry a cover and already does. */
+data class TagSnapshot(val tags: TrackTags, val coverSupported: Boolean, val hasCover: Boolean)
+
+/** What happens to a file's embedded picture on save. */
+sealed interface CoverChange {
+    data object Keep : CoverChange
+
+    data object Remove : CoverChange
+
+    /** A picture staged by [TagEditor.stageCover]. */
+    data class Replace(val path: Path) : CoverChange
+}
+
+/** A library file, copied to a local path ffmpeg reads and back over the original. */
+interface LocalMediaFiles {
+    @WorkerThread
+    fun copyOut(uri: String, target: Path)
+
+    @WorkerThread
+    fun replace(uri: String, source: Path)
+}
+
+/**
+ * Reads and rewrites a library file's tags and embedded cover with ffmpeg, stream-copying the audio, then
+ * rescans the file so the Library shows the new tags.
+ */
+class TagEditor(
+    private val ffmpeg: Ffmpeg,
+    private val metadata: FfmpegMetadataGetter,
+    private val files: LocalMediaFiles,
+    private val scanner: MediaScanner,
+    private val workDir: Path,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+) {
+    private var staged = 0
+
+    suspend fun read(item: MediaStoreItem): TagSnapshot {
+        val info = metadata.getMetadata(item.uri, timeoutMs = 10_000)
+        val tags = info.container.metadataMap
+        fun tag(vararg keys: String) = keys.firstNotNullOfOrNull { key -> tags.all.entries.firstOrNull { it.key.equals(key, ignoreCase = true) }?.value }
+            ?.trim().orEmpty()
+        val parsed = TrackTags(
+            title = tag("title"),
+            artist = tag("artist", "performer"),
+            album = tag("album"),
+            albumArtist = tag("album_artist", "album artist", "albumartist"),
+            year = tag("date", "year").take(4),
+            track = tag("track", "tracknumber").substringBefore('/'),
+            genre = tag("genre"),
+        )
+        return TagSnapshot(parsed, coverSupported = formatOf(info)?.picture == true, hasCover = info.hasCover())
+    }
+
+    /** Copies [source] into a work file the next [write] can embed; its path is a fresh name each time. */
+    suspend fun stageCover(source: Source): Path = withContext(Dispatchers.IO) {
+        fileSystem.createDirectories(workDir)
+        val path = workDir / "cover-${staged++}"
+        source.use { input -> fileSystem.write(path) { writeAll(input) } }
+        path
+    }
+
+    suspend fun write(item: MediaStoreItem, tags: TrackTags, cover: CoverChange) {
+        val info = metadata.getMetadata(item.uri, timeoutMs = 10_000)
+        val format = formatOf(info) ?: throw TechnicalException("E94001", "no tag writer for container ${info.container.name}")
+        val input = workDir / "tag-in"
+        val output = workDir / "tag-out"
+        withContext(Dispatchers.IO) {
+            fileSystem.createDirectories(workDir)
+            files.copyOut(item.uri.toString(), input)
+        }
+        try {
+            ffmpeg.run(args(input, output, info, format, tags, cover))
+            withContext(Dispatchers.IO) { files.replace(item.uri.toString(), output) }
+        } finally {
+            withContext(Dispatchers.IO) {
+                fileSystem.delete(input, mustExist = false)
+                fileSystem.delete(output, mustExist = false)
+            }
+        }
+        scanner.scan(item.uri, intoBucket = item.bucketId).collect()
+        if (cover is CoverChange.Replace) withContext(Dispatchers.IO) { fileSystem.delete(cover.path, mustExist = false) }
+    }
+
+    private fun args(input: Path, output: Path, info: MediaFileMetadata, format: Format, tags: TrackTags, cover: CoverChange) = buildList {
+        add("-i"); add("file:$input")
+        val newCover = (cover as? CoverChange.Replace)?.path?.takeIf { format.picture }
+        if (newCover != null) {
+            add("-f"); add("image2"); add("-c:v"); add(if (isPng(newCover)) "png" else "mjpeg"); add("-i"); add("file:$newCover")
+        }
+        if (info.hasVideo()) {
+            add("-map"); add("0")
+        } else {
+            add("-map"); add("0:a")
+            if (cover == CoverChange.Keep && format.picture && info.hasCover()) { add("-map"); add("0:v") }
+        }
+        if (newCover != null) {
+            add("-map"); add("1:v:0")
+            add("-disposition:v:0"); add("attached_pic")
+            add("-metadata:s:v:0"); add("title=Album cover")
+            add("-metadata:s:v:0"); add("comment=Cover (front)")
+        }
+        add("-c"); add("copy")
+        add("-map_metadata"); add("0")
+        listOf(
+            "title" to tags.title,
+            "artist" to tags.artist,
+            "album" to tags.album,
+            "album_artist" to tags.albumArtist,
+            "date" to tags.year,
+            "track" to tags.track,
+            "genre" to tags.genre,
+        ).forEach { (key, value) -> add("-metadata"); add("$key=${value.trim()}") }
+        if (format.muxer == "mp3") { add("-id3v2_version"); add("3"); add("-write_id3v1"); add("0") }
+        add("-f"); add(format.muxer); add("file:$output")
+    }
+
+    private fun isPng(path: Path): Boolean = fileSystem.source(path).buffer().use { it.request(4) && it.readByteString(4).hex() == "89504e47" }
+
+    private class Format(val muxer: String, val picture: Boolean)
+
+    private fun formatOf(info: MediaFileMetadata): Format? {
+        val name = info.container.name
+        val video = info.hasVideo()
+        return when {
+            "mp3" in name -> Format("mp3", picture = true)
+            "flac" in name -> Format("flac", picture = true)
+            "mp4" in name || "m4a" in name -> if (video) Format("mp4", picture = false) else Format("ipod", picture = true)
+            "ogg" in name -> Format("ogg", picture = false)
+            "matroska" in name -> Format("matroska", picture = false)
+            "wav" in name -> Format("wav", picture = false)
+            else -> null
+        }
+    }
+
+    private fun MediaFileMetadata.hasCover() = streams.any { it is StreamMetadata.Video && it.isAttachedThumbnail() }
+}

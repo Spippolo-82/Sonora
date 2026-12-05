@@ -44,7 +44,10 @@ import kotlin.time.Duration.Companion.milliseconds
  * moves (the store preserves it), so the image caches stay warm across a rescan — and because the
  * caches key on this single url, the source choice runs once per cold miss, never per view.
  */
-fun localArtUrl(item: MediaStoreItem): String = localArtUrl(item.id)
+fun localArtUrl(item: MediaStoreItem): String =
+    UriBuilder().scheme("art").authority("pic").appendPathSegment(item.id.toString())
+        // A retagged file gets a new url, so no cache keeps showing its old cover.
+        .appendQueryParam("v", item.lastModified.toString()).buildString()
 
 fun localArtUrl(mediaId: Long): String =
     UriBuilder().scheme("art").authority("pic").appendPathSegment(mediaId.toString()).buildString()
