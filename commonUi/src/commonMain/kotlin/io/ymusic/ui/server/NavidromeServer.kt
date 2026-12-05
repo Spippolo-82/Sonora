@@ -243,6 +243,7 @@ class NavidromeServer(
                 album = song.album,
                 thumbnailUrl = song.coverId?.let { subsonic("getCoverArt", session, mapOf("id" to it, "size" to "600")) },
                 durationMs = song.durationMs,
+                loudnessGainDb = song.gainDb,
             )
         }
     }
@@ -284,6 +285,7 @@ class NavidromeServer(
                 track = o.intOrNull("trackNumber"),
                 disc = o.intOrNull("discNumber"),
                 coverId = albumId?.let { "al-$it" } ?: id,
+                gainDb = o.doubleOrNull("rgTrackGain")?.takeIf { it != 0.0 },
             )
         }
 

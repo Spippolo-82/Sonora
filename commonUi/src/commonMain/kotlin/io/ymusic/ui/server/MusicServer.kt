@@ -50,6 +50,8 @@ data class ServerSong(
     val track: Int?,
     val disc: Int?,
     val coverId: String?,
+    /** The track's ReplayGain in dB, when the server has measured it. */
+    val gainDb: Double? = null,
 )
 
 data class ServerPlaylist(val id: String, val name: String, val songCount: Int, val durationMs: Long?)
