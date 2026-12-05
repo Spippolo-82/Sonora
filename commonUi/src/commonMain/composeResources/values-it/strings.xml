@@ -822,4 +822,20 @@
     <string name="tag_cover_unsupported">Il formato di questo file non può contenere una copertina</string>
     <string name="tag_saved">Tag salvati</string>
     <string name="tag_cover_none_online">Nessuna copertina per questa uscita</string>
+    <string name="section_podcasts">Podcast</string>
+    <string name="podcast_search_hint">Cerca podcast o incolla l’indirizzo di un feed</string>
+    <string name="podcast_search">Cerca</string>
+    <string name="podcast_add_feed">Aggiungi feed</string>
+    <string name="podcast_no_results">Nessun podcast trovato</string>
+    <string name="podcast_empty">Cerca un podcast per iscriverti. Le tue iscrizioni compaiono qui.</string>
+    <string name="podcast_subscribe">Iscriviti</string>
+    <string name="podcast_unsubscribe">Annulla iscrizione</string>
+    <string name="podcast_subscribed">Iscritto</string>
+    <string name="podcast_episodes">%1$d episodi</string>
+    <string name="podcast_left">mancano %1$s</string>
+    <string name="podcast_mark_played">Segna come ascoltato</string>
+    <string name="podcast_mark_unplayed">Segna come da ascoltare</string>
+    <string name="podcast_not_a_feed">Questo indirizzo non è un feed di podcast</string>
+    <string name="podcast_network">Impossibile raggiungere il podcast. Controlla la connessione e riprova.</string>
+    <string name="tag_network">Impossibile raggiungere MusicBrainz. Controlla la connessione e riprova.</string>
 </resources>

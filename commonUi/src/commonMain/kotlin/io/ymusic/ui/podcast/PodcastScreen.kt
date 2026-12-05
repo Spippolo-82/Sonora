@@ -1,0 +1,325 @@
+package io.ymusic.ui.podcast
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Podcasts
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.ymusic.player.PlayableItem
+import io.ymusic.ui.AppGraph
+import io.ymusic.ui.AppTextField
+import io.ymusic.ui.ArtImage
+import io.ymusic.ui.DesignColors
+import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.errorText
+import io.ymusic.ui.formatShortDate
+import io.ymusic.ui.load
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.nd_back
+import io.ymusic.ui.resources.podcast_add_feed
+import io.ymusic.ui.resources.podcast_empty
+import io.ymusic.ui.resources.podcast_episodes
+import io.ymusic.ui.resources.podcast_left
+import io.ymusic.ui.resources.podcast_mark_played
+import io.ymusic.ui.resources.podcast_mark_unplayed
+import io.ymusic.ui.resources.podcast_network
+import io.ymusic.ui.resources.podcast_no_results
+import io.ymusic.ui.resources.podcast_not_a_feed
+import io.ymusic.ui.resources.podcast_search
+import io.ymusic.ui.resources.podcast_search_hint
+import io.ymusic.ui.resources.podcast_subscribe
+import io.ymusic.ui.resources.podcast_subscribed
+import io.ymusic.ui.resources.podcast_unsubscribe
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import okio.IOException
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import projectcommon.error.errorCode
+
+@Composable
+fun PodcastScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
+    val store = coordinator.podcasts
+    val subscriptions by store.subscriptions.collectAsState(store.subscriptionsNow())
+    var open by remember { mutableStateOf<Podcast?>(null) }
+    val shown = open
+    if (shown != null) {
+        PodcastPage(graph, coordinator, shown, subscribed = subscriptions.any { it.feedUrl == shown.feedUrl }, onBack = { open = null })
+    } else {
+        PodcastHome(graph, coordinator, subscriptions, onOpen = { open = it })
+    }
+}
+
+@Composable
+private fun PodcastHome(graph: AppGraph, coordinator: PlaybackCoordinator, subscriptions: List<Podcast>, onOpen: (Podcast) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Podcast>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val isUrl = query.trim().startsWith("http://") || query.trim().startsWith("https://")
+
+    fun submit() {
+        val term = query.trim()
+        if (term.isEmpty() || busy) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                if (isUrl) {
+                    val feed = PodcastDirectory.fetch(term)
+                    coordinator.podcasts.subscribe(feed.podcast)
+                    query = ""
+                    results = null
+                    onOpen(feed.podcast)
+                } else {
+                    results = PodcastDirectory.search(term)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = loadError(graph, e, "E95001", "podcast search or feed failed")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalMiniPlayerInset.current),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                AppTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = stringResource(Res.string.podcast_search_hint),
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = query.isNotBlank() && !busy, onClick = ::submit) {
+                        Text(stringResource(if (isUrl) Res.string.podcast_add_feed else Res.string.podcast_search), color = DesignColors.Accent)
+                    }
+                    if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                }
+                error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary)) }
+            }
+        }
+        val found = results
+        if (found != null) {
+            if (found.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { Hint(stringResource(Res.string.podcast_no_results)) }
+            }
+            items(found, key = { "r" + it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
+            item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(8.dp)) }
+        }
+        if (subscriptions.isEmpty() && found == null) {
+            item(span = { GridItemSpan(maxLineSpan) }) { Hint(stringResource(Res.string.podcast_empty)) }
+        }
+        if (found == null) items(subscriptions, key = { it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
+    }
+}
+
+@Composable
+private fun PodcastTile(podcast: Podcast, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            ArtImage(podcast.imageUrl, RoundedCornerShape(12.dp)) { Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp)) }
+        }
+        Text(podcast.title, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        if (podcast.author.isNotEmpty()) {
+            Text(podcast.author, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun PodcastPage(graph: AppGraph, coordinator: PlaybackCoordinator, podcast: Podcast, subscribed: Boolean, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var feed by remember(podcast.feedUrl) { mutableStateOf<PodcastFeed?>(null) }
+    var error by remember(podcast.feedUrl) { mutableStateOf<String?>(null) }
+    val progress by coordinator.podcasts.progress.collectAsState(emptyMap())
+    LaunchedEffect(podcast.feedUrl) {
+        try {
+            val loaded = PodcastDirectory.fetch(podcast.feedUrl)
+            feed = loaded
+            if (subscribed && loaded.podcast != podcast) coordinator.podcasts.subscribe(loaded.podcast)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = loadError(graph, e, "E95002", "loading a podcast feed failed")
+        }
+    }
+    val episodes = feed?.episodes.orEmpty()
+    androidx.compose.foundation.lazy.LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 16.dp + LocalMiniPlayerInset.current),
+    ) {
+        item {
+            IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
+            }
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(Modifier.size(120.dp)) {
+                    ArtImage(podcast.imageUrl, RoundedCornerShape(12.dp)) { Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(podcast.title, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (podcast.author.isNotEmpty()) Text(podcast.author, style = TextStyle(fontSize = 14.sp, color = DesignColors.InkSecondary))
+                    TextButton(onClick = {
+                        scope.launch { if (subscribed) coordinator.podcasts.unsubscribe(podcast.feedUrl) else coordinator.podcasts.subscribe(feed?.podcast ?: podcast) }
+                    }) {
+                        Text(stringResource(if (subscribed) Res.string.podcast_unsubscribe else Res.string.podcast_subscribe), color = DesignColors.Accent)
+                    }
+                    if (subscribed) Text(stringResource(Res.string.podcast_subscribed), style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
+                }
+            }
+            feed?.description?.takeIf { it.isNotEmpty() }?.let {
+                Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(16.dp))
+            }
+            when {
+                error != null -> Hint(error!!)
+                feed == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                else -> Text(
+                    stringResource(Res.string.podcast_episodes, episodes.size),
+                    style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+        items(episodes.size, key = { episodes[it].audioUrl }) { index ->
+            val episode = episodes[index]
+            EpisodeRow(
+                episode = episode,
+                state = progress[episode.audioUrl],
+                onPlay = {
+                    val queue = episodes.drop(index).take(MAX_QUEUE).map { it.toPlayable(podcast) }
+                    coordinator.podcastProgress.track(queue.map { it.uri })
+                    coordinator.playServer(queue, 0)
+                },
+                onTogglePlayed = { played ->
+                    scope.launch { coordinator.podcasts.setState(episode.audioUrl, if (played) EpisodeState(0, true) else null) }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EpisodeRow(episode: Episode, state: EpisodeState?, onPlay: () -> Unit, onTogglePlayed: (Boolean) -> Unit) {
+    val played = state?.played == true
+    Row(Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                episode.title,
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (played) DesignColors.InkFaint else DesignColors.Ink),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val duration = episode.durationMs
+            val position = state?.positionMs?.takeIf { !played && it > 0 }
+            val meta = listOfNotNull(
+                episode.publishedMs?.let { formatShortDate(it) },
+                when {
+                    position != null && duration != null -> stringResource(Res.string.podcast_left, minutes(duration - position))
+                    duration != null -> minutes(duration)
+                    else -> null
+                },
+            ).joinToString(" · ")
+            if (meta.isNotEmpty()) Text(meta, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
+            if (position != null && duration != null && duration > 0) {
+                LinearProgressIndicator(
+                    progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    color = DesignColors.Accent,
+                    trackColor = DesignColors.Divider,
+                )
+            }
+        }
+        IconButton(onClick = { onTogglePlayed(!played) }) {
+            Icon(
+                if (played) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                stringResource(if (played) Res.string.podcast_mark_unplayed else Res.string.podcast_mark_played),
+                tint = if (played) DesignColors.Accent else DesignColors.InkSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = TextStyle(fontSize = 14.sp, color = DesignColors.InkSecondary), modifier = Modifier.padding(16.dp))
+}
+
+private fun minutes(ms: Long): String {
+    val total = (ms / 60_000).coerceAtLeast(1)
+    return if (total >= 60) "${total / 60} h ${total % 60} min" else "$total min"
+}
+
+private fun Episode.toPlayable(podcast: Podcast) = PlayableItem.LocalMedia(
+    uri = audioUrl,
+    title = title,
+    artist = podcast.title,
+    album = podcast.author.ifEmpty { null },
+    thumbnailUrl = imageUrl ?: podcast.imageUrl,
+    durationMs = durationMs,
+)
+
+private suspend fun loadError(graph: AppGraph, e: Exception, fallbackCode: String, what: String): String {
+    graph.logger?.fork("podcasts")?.log(Logger.Level.WARN, what, e)
+    if (e is NotAFeedException) return getString(Res.string.podcast_not_a_feed)
+    if (e is IOException) return getString(Res.string.podcast_network)
+    return errorText(e.errorCode() ?: fallbackCode).load()
+}
+
+private const val MAX_QUEUE = 50

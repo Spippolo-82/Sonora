@@ -965,4 +965,20 @@
     <string name="tag_cover_unsupported">This file’s format can’t hold a cover</string>
     <string name="tag_saved">Tags saved</string>
     <string name="tag_cover_none_online">No cover for this release</string>
+    <string name="section_podcasts">Podcasts</string>
+    <string name="podcast_search_hint">Search podcasts or paste a feed address</string>
+    <string name="podcast_search">Search</string>
+    <string name="podcast_add_feed">Add feed</string>
+    <string name="podcast_no_results">No podcasts found</string>
+    <string name="podcast_empty">Search for a podcast to subscribe to it. Your subscriptions show here.</string>
+    <string name="podcast_subscribe">Subscribe</string>
+    <string name="podcast_unsubscribe">Unsubscribe</string>
+    <string name="podcast_subscribed">Subscribed</string>
+    <string name="podcast_episodes">%1$d episodes</string>
+    <string name="podcast_left">%1$s left</string>
+    <string name="podcast_mark_played">Mark as played</string>
+    <string name="podcast_mark_unplayed">Mark as not played</string>
+    <string name="podcast_not_a_feed">That address isn’t a podcast feed</string>
+    <string name="podcast_network">Couldn’t reach the podcast. Check your connection and try again.</string>
+    <string name="tag_network">Couldn’t reach MusicBrainz. Check your connection and try again.</string>
 </resources>
