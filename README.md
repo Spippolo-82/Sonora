@@ -45,8 +45,8 @@ Nuove, sul modello di Rufin:
 | Auto DJ: la coda continua con i brani simili del server | fatto |
 | Connect sulla stessa rete Wi-Fi: abbinamento con emoji, passare l'ascolto tra dispositivi, telecomando | fatto |
 | Connect tramite internet, tra dispositivi su reti diverse | in sviluppo |
-| Download e ascolto offline dai server | da fare |
-| Gapless, crossfade, ReplayGain, timer di spegnimento | da fare |
+| Download e ascolto offline dai server | fatto |
+| Gapless, crossfade, ReplayGain, timer di spegnimento | fatto |
 | Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | da fare |
 | Testi parola per parola, karaoke, traduzioni | da fare |
 | Cast su Chromecast e UPnP, ascolto di gruppo (Rooms) | da fare |
