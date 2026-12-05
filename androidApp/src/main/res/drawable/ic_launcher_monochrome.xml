@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Themed-icon layer: only alpha counts, the launcher supplies both colours. The rings of
      ic_launcher_rings as bands (each triangle minus the next), fading outward like the colour
-     icon's shades, under a solid play mark. Dark mode has its own, with lighter rings
+     icon's shades, under a solid S. Dark mode has its own, with lighter rings
      (drawable-night). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -38,7 +38,7 @@
             android:fillAlpha="0.36"
             android:fillType="evenOdd" />
         <path
-            android:pathData="M366.92,382.68 Q366.92,277.28 461.19,324.4 L742.11,464.86 Q836.38,512 742.11,559.14 L461.19,699.6 Q366.92,746.72 366.92,641.32 Z"
+            android:pathData="M504.71 752C620.47 752 689.49 698.98 689.49 610.2C689.49 535.53 637.1 490.35 546.75 470.59L506.27 461.18C464.55 451.76 437.25 437.96 437.25 409.1C437.25 383.06 460.16 363.92 504.39 363.92C548.94 363.92 573.73 383.69 576.86 417.57H683.22C681.96 330.98 612.94 272 504.71 272C398.67 272 322.75 330.04 322.75 416.63C322.75 486.9 371.69 527.37 452.31 545.88L501.88 557.49C553.02 569.1 577.49 583.22 577.49 609.88C577.49 639.69 549.25 660.08 503.45 660.08C452.94 660.08 419.37 636.86 416.86 591.37H310.51C312.39 699.29 387.69 752 504.71 752Z"
             android:fillColor="#FFFFFF" />
     </group>
 </vector>

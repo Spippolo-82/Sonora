@@ -1,53 +1,61 @@
 <p align="center">
-  <img src="desktopApp/ymusic.png" alt="YMusic logo" width="112" height="112">
+  <img src=".github/sonora-icon.png" alt="Sonora logo" width="112" height="112">
 </p>
 
-<h1 align="center">YMusic</h1>
+<h1 align="center">Sonora</h1>
 
 <p align="center">
-  Music and videos from YouTube, plus your own library. One open-source app for Android, desktop and iOS.
+  YouTube e YouTube Music come in YMusic, più la tua libreria dal tuo server: Navidrome, Subsonic, Jellyfin.
 </p>
 
 <p align="center">
-  <a href="https://github.com/ymusic-io/YMusicV4/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ymusic-io/YMusicV4"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-2c7a2c"></a>
-  <img alt="Platforms: Android, Android TV, macOS, Windows, Linux, iOS" src="https://img.shields.io/badge/platforms-Android%20%C2%B7%20TV%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20iOS-6a3fb5">
+  <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3fc37c">
   <img alt="Built with Kotlin Multiplatform" src="https://img.shields.io/badge/built%20with-Kotlin%20Multiplatform-b35900">
-  <img alt="Desktop app in Rust" src="https://img.shields.io/badge/desktop-Rust-b7410e">
 </p>
 
-<p align="center">
-  <b><a href="https://github.com/ymusic-io/YMusicV4/releases/latest">Download</a></b> ·
-  <b><a href="https://ymusic.io">Website</a></b> ·
-  <b><a href="CHANGELOG.md">Changelog</a></b> ·
-  <b><a href="https://github.com/ymusic-io/YMusicV4/issues">Report a bug</a></b>
-</p>
+## Da dove parte
 
-> [!CAUTION]
-> **Only install YMusic from [ymusic.io](https://ymusic.io) or [GitHub Releases](https://github.com/ymusic-io/YMusicV4/releases).** Anyone can build a modified copy, and a fake app can steal your Google account when you sign in.
->
-> The authors are not responsible for any misuse of the application.
+Sonora usa come base di partenza il codice di **[YMusic V4](https://github.com/ymusic-io/YMusicV4)**
+(GPL-3.0) e ne tiene tutte le funzioni: YouTube e YouTube Music, video, download di audio e video, libreria
+locale, equalizzatore. Il remote `upstream` tiene il fork allineato con le correzioni di YMusic. L'icona riprende
+gli anelli di YMusic, con la S di Sonora al centro.
 
-## Features
+Sopra a questo, Sonora vuole portare le funzioni di **[Rufin](https://github.com/rufin-app/rufin)**, il
+player per desktop e Android dedicato ai server musicali personali: più sorgenti, Connect tra dispositivi,
+scrobbling, testi avanzati, cast. Rufin (anch'esso GPL-3.0) è il modello di riferimento; le funzioni sono
+riscritte in Kotlin sull'architettura di YMusic, e dove un pezzo di codice di Rufin viene riusato, lo dice il
+commit che lo porta.
 
-Just another YouTube client, try it out yourself.
-Missing something? [Open a new issue](https://github.com/ymusic-io/YMusicV4/issues/new).
+## Funzioni
+
+Da YMusic, già presenti: YouTube e YouTube Music (ricerca, feed, playlist, accesso all'account), video con
+sottotitoli e qualità a scelta, download di audio e video, libreria locale, coda, equalizzatore, velocità e
+tono, Android TV e Android Auto.
+
+Nuove, sul modello di Rufin:
+
+| Funzione | Stato |
+|---|---|
+| Navidrome (API nativa): accesso, album, artisti, playlist, ricerca, streaming | fatto |
+| Testi delle canzoni nell'app, sincronizzati: dal server, poi da LRCLIB | fatto |
+| Sorgenti: Subsonic/OpenSubsonic, Jellyfin/Emby | fatto |
+| Sorgenti: Plex, WebDAV/Nextcloud, Samba | da fare |
+| Android Auto come in Rufin: schede, ricerca per gruppi, preferiti, Auto DJ | fatto |
+| Auto DJ: la coda continua con i brani simili del server | fatto |
+| Connect sulla stessa rete Wi-Fi: abbinamento con emoji, passare l'ascolto tra dispositivi, telecomando | fatto |
+| Connect tramite internet, tra dispositivi su reti diverse | in sviluppo |
+| Download e ascolto offline dai server | da fare |
+| Gapless, crossfade, ReplayGain, timer di spegnimento | da fare |
+| Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | da fare |
+| Testi parola per parola, karaoke, traduzioni | da fare |
+| Cast su Chromecast e UPnP, ascolto di gruppo (Rooms) | da fare |
 
 ## Download
 
-Get the latest version from the **[Releases page](https://github.com/ymusic-io/YMusicV4/releases/latest)**.
-
-| Platform                                  | Requires | File |
-|-------------------------------------------|---|---|
-| Android (phone, tablet, TV, Android Auto) | Android 7.0 | `.apk` |
-| macOS (Apple silicon, Intel)              | macOS 11 | `.dmg` |
-| Windows (x64, ARM64)                      | Windows 10 | `.exe` installer |
-| Linux (x64, ARM64)                        | Ubuntu 22.04, Debian 12 (glibc 2.35) | `.deb` or `.AppImage` |
-| iOS, iPadOS                               | iOS 15 | build from source |
-
-The desktop app is a native app written in Rust ([`desktopRust/`](desktopRust/README.md)), built from the same
-player, engine and strings as the Android and iOS apps. On Linux, the `.deb` installs system-wide and updates
-from inside the app; the `.AppImage` runs without installing — `chmod +x YMusic-*.AppImage` and start it.
+Ogni push su `main` o su un branch `feature/**` esegue il workflow
+[`sonora-android`](.github/workflows/sonora-android.yml): gli APK di prova sono nell'artifact `sonora-apks`
+del run, nella scheda Actions. Serve Android 7.0 o successivo.
 
 ## Building
 
@@ -121,7 +129,7 @@ The iOS app builds from `iosApp/iosApp.xcodeproj` in Xcode; its Kotlin framework
 
 ## License
 
-YMusic is open source under the [GNU General Public License v3.0](LICENSE), except the
+Sonora, like the YMusic code it starts from, is open source under the [GNU General Public License v3.0](LICENSE), except the
 foundation libraries below, which are Apache-2.0 so any project can reuse them:
 
 | Directory | License |
