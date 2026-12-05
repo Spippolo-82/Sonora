@@ -1,0 +1,54 @@
+package io.ymusic.ui.cast
+
+import kotlinx.coroutines.flow.Flow
+
+enum class CastKind { Chromecast, Dlna }
+
+/** A renderer on the local network: [host] and [port] reach it, [id] stays the same across scans. */
+data class CastDevice(val id: String, val name: String, val kind: CastKind, val host: String, val port: Int = 0)
+
+data class CastMedia(
+    val url: String,
+    val mimeType: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val artUrl: String?,
+    val durationMs: Long?,
+)
+
+enum class CastState { Idle, Buffering, Playing, Paused, Ended }
+
+/** [volume] is 0..1, null when the device does not report it. */
+data class CastStatus(val state: CastState, val positionMs: Long, val durationMs: Long, val volume: Float?)
+
+/** A connection to one device. Its calls do network I/O and throw on failure. */
+interface CastSession {
+    val device: CastDevice
+
+    suspend fun load(media: CastMedia, startMs: Long, play: Boolean)
+
+    suspend fun play()
+
+    suspend fun pause()
+
+    suspend fun seek(positionMs: Long)
+
+    suspend fun setVolume(level: Float)
+
+    suspend fun status(): CastStatus
+
+    /** Stops playback on the device and disconnects. */
+    suspend fun close()
+}
+
+/** The platform's network side of casting: discovery, the device protocols and serving local files. */
+interface CastPlatform {
+    /** Devices found on the local network; scanning runs while this is collected. */
+    fun discover(): Flow<List<CastDevice>>
+
+    suspend fun connect(device: CastDevice): CastSession
+
+    /** A URL [device] can fetch that serves the local [uri], or null when this platform cannot open it. */
+    suspend fun publish(uri: String, mimeType: String, device: CastDevice): String?
+}

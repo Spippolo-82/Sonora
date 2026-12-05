@@ -1,0 +1,165 @@
+package io.ymusic.ui.cast
+
+import kmpcommon.log.Logger
+import java.io.BufferedInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.SocketException
+import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+
+/** A local file a cast device can fetch: its [length] and a stream from a byte offset. */
+class LocalMediaSource(val length: Long, val mimeType: String?, val open: (offset: Long) -> InputStream)
+
+/**
+ * Serves published local files over HTTP on the LAN, with byte ranges so devices can seek. Each file gets an
+ * unguessable token; only published files are reachable.
+ */
+class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: Logger?) {
+    private val log = log?.fork("cast-http")
+    private val published = ConcurrentHashMap<String, Published>()
+    private val pool = Executors.newCachedThreadPool { r -> Thread(r, "cast-http").apply { isDaemon = true } }
+    private val random = SecureRandom()
+    private var server: ServerSocket? = null
+
+    private class Published(val uri: String, val mimeType: String)
+
+    /** Must run off the main thread: it may open the server socket. */
+    @Synchronized
+    fun publish(uri: String, mimeType: String, deviceHost: String): String? {
+        opener(uri) ?: return null
+        val address = localAddressToward(deviceHost)
+        val port = ensureStarted()
+        val token = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+        if (published.size > MAX_PUBLISHED) published.clear()
+        published[token] = Published(uri, mimeType)
+        val ext = uri.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").takeIf { it.length in 2..4 } ?: "bin"
+        return "http://${address.hostAddress}:$port/m/$token/media.$ext"
+    }
+
+    private fun ensureStarted(): Int {
+        server?.takeIf { !it.isClosed }?.let { return it.localPort }
+        val socket = ServerSocket()
+        socket.bind(InetSocketAddress(0))
+        server = socket
+        pool.execute {
+            while (!socket.isClosed) {
+                val client = try {
+                    socket.accept()
+                } catch (e: SocketException) {
+                    if (!socket.isClosed) log?.log(Logger.Level.WARN, "the cast media server stopped accepting", e)
+                    break
+                }
+                pool.execute { serve(client) }
+            }
+        }
+        return socket.localPort
+    }
+
+    private fun serve(client: Socket): Unit = client.use {
+        try {
+            it.soTimeout = 30_000
+            val input = BufferedInputStream(it.getInputStream())
+            val requestLine = readLine(input) ?: return@use
+            val headers = mutableMapOf<String, String>()
+            while (true) {
+                val line = readLine(input) ?: return@use
+                if (line.isEmpty()) break
+                val colon = line.indexOf(':')
+                if (colon > 0) headers[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
+            }
+            val parts = requestLine.split(' ')
+            val method = parts.getOrNull(0).orEmpty()
+            val token = parts.getOrNull(1)?.removePrefix("/m/")?.substringBefore('/')
+            val entry = token?.let(published::get)
+            val out = it.getOutputStream()
+            if (method != "GET" && method != "HEAD") return@use respond(out, "405 Method Not Allowed")
+            val source = entry?.let { e -> opener(e.uri) } ?: return@use respond(out, "404 Not Found")
+            serveRange(out, method == "HEAD", source, source.mimeType ?: entry.mimeType, headers["range"])
+        } catch (e: SocketException) {
+            // The device closing a connection mid-transfer (a seek, a stop) is normal.
+            log?.log(Logger.Level.DEBUG, "a cast client went away", e)
+        } catch (e: IOException) {
+            log?.log(Logger.Level.WARN, "serving a file to a cast device failed", e)
+        }
+    }
+
+    private fun serveRange(out: OutputStream, head: Boolean, source: LocalMediaSource, mime: String, range: String?) {
+        val length = source.length
+        val match = range?.let { Regex("""bytes=(\d*)-(\d*)""").find(it) }
+        var start = 0L
+        var end = length - 1
+        if (match != null) {
+            val a = match.groupValues[1].toLongOrNull()
+            val b = match.groupValues[2].toLongOrNull()
+            if (a != null) {
+                start = a
+                if (b != null) end = minOf(b, length - 1)
+            } else if (b != null) {
+                start = maxOf(0, length - b)
+            }
+            if (start >= length || start > end) {
+                return respond(out, "416 Range Not Satisfiable", "Content-Range: bytes */$length\r\n")
+            }
+        }
+        val count = end - start + 1
+        val header = buildString {
+            append(if (match != null) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
+            append("Content-Type: $mime\r\n")
+            append("Content-Length: $count\r\n")
+            append("Accept-Ranges: bytes\r\n")
+            if (match != null) append("Content-Range: bytes $start-$end/$length\r\n")
+            append("transferMode.dlna.org: Streaming\r\n")
+            append("contentFeatures.dlna.org: DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000\r\n")
+            append("Access-Control-Allow-Origin: *\r\n")
+            append("Connection: close\r\n\r\n")
+        }
+        out.write(header.toByteArray(Charsets.ISO_8859_1))
+        if (!head) {
+            source.open(start).use { input ->
+                val buffer = ByteArray(64 * 1024)
+                var left = count
+                while (left > 0) {
+                    val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                    left -= n
+                }
+            }
+        }
+        out.flush()
+    }
+
+    private fun respond(out: OutputStream, status: String, extra: String = "") {
+        out.write("HTTP/1.1 $status\r\n${extra}Content-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
+        out.flush()
+    }
+
+    private fun readLine(input: InputStream): String? {
+        val sb = StringBuilder()
+        while (true) {
+            val c = input.read()
+            if (c < 0) return if (sb.isEmpty()) null else sb.toString()
+            if (c == '\n'.code) return sb.toString().trimEnd('\r')
+            if (sb.length > 8192) throw IOException("request line too long")
+            sb.append(c.toChar())
+        }
+    }
+
+    private companion object {
+        const val MAX_PUBLISHED = 500
+    }
+}
+
+/** The address of the interface that routes to [host]; a UDP connect sends nothing. */
+internal fun localAddressToward(host: String): InetAddress = DatagramSocket().use { socket ->
+    socket.connect(InetAddress.getByName(host), 9)
+    socket.localAddress
+}

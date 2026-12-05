@@ -65,6 +65,7 @@ kotlin {
         }
 
         val jvmMain by getting {
+            kotlin.srcDir("src/jvmShared/kotlin")
             dependencies {
                 implementation(Libs.Zxing.core)
                 implementation(Libs.SqlDelight.sqliteDriver)
@@ -73,6 +74,7 @@ kotlin {
 
         // The system back bridge (PlatformBackHandler) and the device-link QR drawing.
         val androidMain by getting {
+            kotlin.srcDir("src/jvmShared/kotlin")
             dependencies {
                 implementation(Libs.AndroidX.activityCompose)
                 implementation(Libs.Zxing.core)

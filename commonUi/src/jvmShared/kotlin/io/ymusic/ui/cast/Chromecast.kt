@@ -1,0 +1,481 @@
+package io.ymusic.ui.cast
+
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import projectcommon.error.TechnicalException
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.EOFException
+import java.io.IOException
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
+import java.security.cert.X509Certificate
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.X509TrustManager
+
+/** mDNS one-shot query for `_googlecast._tcp`; devices answer the query's own port directly. */
+internal object CastMdns {
+    private const val SERVICE = "_googlecast._tcp.local"
+
+    fun scan(timeoutMs: Int): List<CastDevice> {
+        val found = mutableMapOf<String, CastDevice>()
+        DatagramSocket().use { socket ->
+            socket.soTimeout = 400
+            val query = query()
+            val group = InetAddress.getByName("224.0.0.251")
+            repeat(2) { socket.send(DatagramPacket(query, query.size, group, 5353)) }
+            val deadline = System.currentTimeMillis() + timeoutMs
+            val buffer = ByteArray(9000)
+            while (System.currentTimeMillis() < deadline) {
+                val packet = DatagramPacket(buffer, buffer.size)
+                try {
+                    socket.receive(packet)
+                } catch (e: SocketTimeoutException) {
+                    continue
+                }
+                parse(packet.data.copyOf(packet.length), packet.address.hostAddress)?.let { found[it.id] = it }
+            }
+        }
+        return found.values.toList()
+    }
+
+    private fun query(): ByteArray {
+        val out = ByteArrayOutputStream()
+        out.write(byteArrayOf(0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+        SERVICE.split('.').forEach { label ->
+            out.write(label.length)
+            out.write(label.toByteArray())
+        }
+        out.write(byteArrayOf(0, 0, 12, 0, 1))
+        return out.toByteArray()
+    }
+
+    /** The device a response describes, or null when it describes no cast device. */
+    private fun parse(data: ByteArray, source: String): CastDevice? {
+        if (data.size < 12) return null
+        fun u16(at: Int) = ((data[at].toInt() and 0xff) shl 8) or (data[at + 1].toInt() and 0xff)
+        val questions = u16(4)
+        val records = u16(6) + u16(8) + u16(10)
+        var at = 12
+        repeat(questions) { at = readName(data, at).second + 4 }
+        var txt: Map<String, String>? = null
+        var port = 8009
+        var instance: String? = null
+        repeat(records) {
+            if (at + 10 > data.size) return@repeat
+            val (owner, next) = readName(data, at)
+            val type = u16(next)
+            val length = u16(next + 8)
+            val rdata = next + 10
+            if (rdata + length > data.size) return@repeat
+            when (type) {
+                16 -> if (owner.endsWith(SERVICE, ignoreCase = true)) {
+                    instance = owner
+                    txt = readTxt(data, rdata, length)
+                }
+                33 -> if (owner.endsWith(SERVICE, ignoreCase = true)) port = u16(rdata + 4)
+            }
+            at = rdata + length
+        }
+        val values = txt ?: return null
+        val id = values["id"] ?: instance ?: return null
+        val name = values["fn"] ?: instance?.substringBefore("._googlecast") ?: return null
+        return CastDevice("cast:$id", name, CastKind.Chromecast, source, port)
+    }
+
+    private fun readTxt(data: ByteArray, from: Int, length: Int): Map<String, String> {
+        val map = mutableMapOf<String, String>()
+        var at = from
+        while (at < from + length) {
+            val n = data[at].toInt() and 0xff
+            val entry = String(data, at + 1, minOf(n, from + length - at - 1))
+            val eq = entry.indexOf('=')
+            if (eq > 0) map[entry.substring(0, eq)] = entry.substring(eq + 1)
+            at += n + 1
+        }
+        return map
+    }
+
+    /** A (possibly compressed) name and the offset just past it. */
+    private fun readName(data: ByteArray, from: Int): Pair<String, Int> {
+        val labels = mutableListOf<String>()
+        var at = from
+        var end = -1
+        var jumps = 0
+        while (at < data.size) {
+            val n = data[at].toInt() and 0xff
+            when {
+                n == 0 -> {
+                    at++
+                    break
+                }
+                n and 0xc0 == 0xc0 -> {
+                    if (end < 0) end = at + 2
+                    if (++jumps > 20 || at + 1 >= data.size) break
+                    at = ((n and 0x3f) shl 8) or (data[at + 1].toInt() and 0xff)
+                }
+                else -> {
+                    labels += String(data, at + 1, minOf(n, data.size - at - 1))
+                    at += n + 1
+                }
+            }
+        }
+        return labels.joinToString(".") to (if (end >= 0) end else at)
+    }
+}
+
+/** CASTV2 over TLS to a cast device, playing through Google's Default Media Receiver. */
+internal class ChromecastSession private constructor(
+    override val device: CastDevice,
+    private val socket: SSLSocket,
+    private val log: Logger?,
+) : CastSession {
+    private val input = DataInputStream(socket.inputStream)
+    private val output = DataOutputStream(socket.outputStream)
+    private val writeLock = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val requestIds = AtomicInteger(1)
+    private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonObject>>()
+
+    @Volatile private var transportId: String? = null
+
+    @Volatile private var appSessionId: String? = null
+
+    @Volatile private var mediaSessionId: Int? = null
+
+    @Volatile private var volume: Float? = null
+
+    @Volatile private var closedReason: String? = null
+
+    private var loadedDurationMs = 0L
+    private var seenPlaying = false
+
+    private suspend fun start() {
+        scope.launch { readLoop() }
+        send(CONNECTION, RECEIVER, buildJsonObject { put("type", "CONNECT") })
+        scope.launch {
+            try {
+                while (true) {
+                    delay(5_000)
+                    send(HEARTBEAT, RECEIVER, buildJsonObject { put("type", "PING") })
+                }
+            } catch (e: IOException) {
+                log?.log(Logger.Level.INFO, "the cast heartbeat stopped", e)
+            }
+        }
+        val launched = request(RECEIVER_NS, RECEIVER) {
+            put("type", "LAUNCH")
+            put("appId", APP_ID)
+        }
+        if (launched.string("type") != "RECEIVER_STATUS") {
+            throw TechnicalException("E96002", "the cast device refused to launch the media receiver: $launched")
+        }
+        val app = launched.app() ?: throw TechnicalException("E96002", "the media receiver did not start: $launched")
+        transportId = app.string("transportId")
+        appSessionId = app.string("sessionId")
+        send(CONNECTION, transportId!!, buildJsonObject { put("type", "CONNECT") })
+    }
+
+    override suspend fun load(media: CastMedia, startMs: Long, play: Boolean) {
+        val reply = request(MEDIA, transport()) {
+            put("type", "LOAD")
+            put("autoplay", play)
+            put("currentTime", startMs / 1000.0)
+            putJsonObject("media") {
+                put("contentId", media.url)
+                put("contentUrl", media.url)
+                put("streamType", "BUFFERED")
+                put("contentType", media.mimeType)
+                media.durationMs?.let { put("duration", it / 1000.0) }
+                putJsonObject("metadata") {
+                    put("metadataType", 3)
+                    put("title", media.title)
+                    if (media.artist.isNotEmpty()) put("artist", media.artist)
+                    if (media.album.isNotEmpty()) put("albumName", media.album)
+                    media.artUrl?.let { url -> put("images", buildJsonArray { add(buildJsonObject { put("url", url) }) }) }
+                }
+            }
+        }
+        if (reply.string("type") != "MEDIA_STATUS") {
+            throw TechnicalException("E96003", "the cast device could not load the media: $reply")
+        }
+        loadedDurationMs = media.durationMs ?: 0L
+        seenPlaying = false
+        mediaSessionId = (reply["status"] as? JsonArray)?.firstOrNull()?.let { (it as JsonObject).int("mediaSessionId") }
+    }
+
+    override suspend fun play() = mediaCommand("PLAY")
+
+    override suspend fun pause() = mediaCommand("PAUSE")
+
+    override suspend fun seek(positionMs: Long) = mediaCommand("SEEK") { put("currentTime", positionMs / 1000.0) }
+
+    override suspend fun setVolume(level: Float) {
+        request(RECEIVER_NS, RECEIVER) {
+            put("type", "SET_VOLUME")
+            putJsonObject("volume") { put("level", level.toDouble()) }
+        }
+        volume = level
+    }
+
+    override suspend fun status(): CastStatus {
+        val reply = request(MEDIA, transport()) { put("type", "GET_STATUS") }
+        val status = (reply["status"] as? JsonArray)?.firstOrNull() as? JsonObject
+        if (status == null) {
+            return CastStatus(if (seenPlaying) CastState.Ended else CastState.Idle, 0L, loadedDurationMs, volume)
+        }
+        status.int("mediaSessionId")?.let { mediaSessionId = it }
+        val state = when (status.string("playerState")) {
+            "PLAYING" -> CastState.Playing.also { seenPlaying = true }
+            "BUFFERING", "LOADING" -> CastState.Buffering
+            "PAUSED" -> CastState.Paused
+            else -> if (status.string("idleReason") == "FINISHED") CastState.Ended else CastState.Idle
+        }
+        val duration = ((status["media"] as? JsonObject)?.get("duration") as? JsonPrimitive)?.doubleOrNull
+        (status["volume"] as? JsonObject)?.double("level")?.let { volume = it.toFloat() }
+        return CastStatus(
+            state,
+            ((status.double("currentTime") ?: 0.0) * 1000).toLong(),
+            duration?.let { (it * 1000).toLong() } ?: loadedDurationMs,
+            volume,
+        )
+    }
+
+    override suspend fun close() {
+        try {
+            val id = appSessionId
+            if (id != null && closedReason == null) {
+                request(RECEIVER_NS, RECEIVER) {
+                    put("type", "STOP")
+                    put("sessionId", id)
+                }
+            }
+        } finally {
+            scope.cancel()
+            withContext(Dispatchers.IO) { socket.close() }
+        }
+    }
+
+    private suspend fun mediaCommand(type: String, extra: JsonObjectBuilder.() -> Unit = {}) {
+        val id = mediaSessionId ?: return
+        request(MEDIA, transport()) {
+            put("type", type)
+            put("mediaSessionId", id)
+            extra()
+        }
+    }
+
+    private fun transport(): String {
+        closedReason?.let { throw TechnicalException("E96004", "the cast session ended: $it") }
+        return transportId ?: throw TechnicalException("E96004", "the cast session has no receiver")
+    }
+
+    private suspend fun request(namespace: String, destination: String, body: JsonObjectBuilder.() -> Unit): JsonObject {
+        closedReason?.let { throw TechnicalException("E96004", "the cast session ended: $it") }
+        val id = requestIds.getAndIncrement()
+        val reply = CompletableDeferred<JsonObject>()
+        pending[id] = reply
+        try {
+            send(
+                namespace,
+                destination,
+                buildJsonObject {
+                    body()
+                    put("requestId", id)
+                },
+            )
+            return withTimeout(REPLY_TIMEOUT_MS) { reply.await() }
+        } catch (e: TimeoutCancellationException) {
+            throw TechnicalException("E96005", "the cast device did not answer a $namespace request", cause = e)
+        } finally {
+            pending.remove(id)
+        }
+    }
+
+    private suspend fun send(namespace: String, destination: String, payload: JsonObject) {
+        val frame = encode(SENDER, destination, namespace, payload.toString())
+        writeLock.withLock {
+            withContext(Dispatchers.IO) {
+                output.writeInt(frame.size)
+                output.write(frame)
+                output.flush()
+            }
+        }
+    }
+
+    private suspend fun readLoop() {
+        try {
+            while (true) {
+                val length = input.readInt()
+                if (length !in 0..MAX_FRAME) throw IOException("cast frame of $length bytes")
+                val frame = ByteArray(length)
+                input.readFully(frame)
+                val message = decode(frame)
+                val payload = Json.parseToJsonElement(message.payload) as? JsonObject ?: continue
+                when {
+                    message.namespace == HEARTBEAT && payload.string("type") == "PING" ->
+                        send(HEARTBEAT, message.source, buildJsonObject { put("type", "PONG") })
+                    message.namespace == CONNECTION && payload.string("type") == "CLOSE" && message.source == transportId ->
+                        closedReason = "the receiver closed the connection"
+                    message.namespace == RECEIVER_NS && payload.string("type") == "RECEIVER_STATUS" -> {
+                        val status = payload["status"] as? JsonObject
+                        (status?.get("volume") as? JsonObject)?.double("level")?.let { volume = it.toFloat() }
+                        if (transportId != null && payload.app() == null) closedReason = "the media receiver was stopped on the device"
+                    }
+                }
+                payload.int("requestId")?.takeIf { it != 0 }?.let { pending[it]?.complete(payload) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (closedReason == null) {
+                closedReason = if (e is EOFException) "the device disconnected" else "the connection failed"
+                log?.log(Logger.Level.INFO, "the cast connection ended", e)
+            }
+        } finally {
+            val ended = IOException(closedReason ?: "the cast connection ended")
+            pending.values.forEach { it.completeExceptionally(ended) }
+        }
+    }
+
+    private fun JsonObject.app(): JsonObject? = ((this["status"] as? JsonObject)?.get("applications") as? JsonArray)
+        ?.mapNotNull { it as? JsonObject }?.firstOrNull { it.string("appId") == APP_ID }
+
+    companion object {
+        private const val APP_ID = "CC1AD845"
+        private const val SENDER = "sender-sonora"
+        private const val RECEIVER = "receiver-0"
+        private const val CONNECTION = "urn:x-cast:com.google.cast.tp.connection"
+        private const val HEARTBEAT = "urn:x-cast:com.google.cast.tp.heartbeat"
+        private const val RECEIVER_NS = "urn:x-cast:com.google.cast.receiver"
+        private const val MEDIA = "urn:x-cast:com.google.cast.media"
+        private const val REPLY_TIMEOUT_MS = 10_000L
+        private const val MAX_FRAME = 1 shl 20
+
+        suspend fun connect(device: CastDevice, log: Logger?): ChromecastSession {
+            val socket = withContext(Dispatchers.IO) {
+                // Cast devices present self-signed certificates; the protocol authenticates them separately.
+                val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(TrustAnyCertificate), null) }
+                (context.socketFactory.createSocket() as SSLSocket).apply {
+                    connect(InetSocketAddress(device.host, device.port.takeIf { it > 0 } ?: 8009), 5_000)
+                    startHandshake()
+                }
+            }
+            val session = ChromecastSession(device, socket, log)
+            try {
+                session.start()
+            } catch (e: Throwable) {
+                session.scope.cancel()
+                withContext(Dispatchers.IO) { socket.close() }
+                throw e
+            }
+            return session
+        }
+    }
+}
+
+private object TrustAnyCertificate : X509TrustManager {
+    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+}
+
+private class CastMessage(val source: String, val destination: String, val namespace: String, val payload: String)
+
+/** CastMessage protobuf: version, source, destination, namespace, payload type STRING, utf8 payload. */
+private fun encode(source: String, destination: String, namespace: String, payload: String): ByteArray {
+    val out = ByteArrayOutputStream()
+    fun varint(value: Long) {
+        var v = value
+        while (v >= 0x80) {
+            out.write(((v and 0x7f) or 0x80).toInt())
+            v = v ushr 7
+        }
+        out.write(v.toInt())
+    }
+    fun string(field: Int, value: String) {
+        val bytes = value.toByteArray()
+        varint((field shl 3 or 2).toLong())
+        varint(bytes.size.toLong())
+        out.write(bytes)
+    }
+    varint(1 shl 3)
+    varint(0)
+    string(2, source)
+    string(3, destination)
+    string(4, namespace)
+    varint(5 shl 3)
+    varint(0)
+    string(6, payload)
+    return out.toByteArray()
+}
+
+private fun decode(frame: ByteArray): CastMessage {
+    var at = 0
+    fun varint(): Long {
+        var result = 0L
+        var shift = 0
+        while (true) {
+            if (at >= frame.size) throw IOException("truncated cast frame")
+            val b = frame[at++].toInt()
+            result = result or ((b and 0x7f).toLong() shl shift)
+            if (b and 0x80 == 0) return result
+            shift += 7
+        }
+    }
+    val strings = mutableMapOf<Int, String>()
+    while (at < frame.size) {
+        val key = varint().toInt()
+        when (key and 7) {
+            0 -> varint()
+            1 -> at += 8
+            2 -> {
+                val n = varint().toInt()
+                if (n < 0 || at + n > frame.size) throw IOException("truncated cast frame")
+                strings[key ushr 3] = String(frame, at, n)
+                at += n
+            }
+            5 -> at += 4
+            else -> throw IOException("unknown wire type in a cast frame")
+        }
+    }
+    return CastMessage(strings[2].orEmpty(), strings[3].orEmpty(), strings[4].orEmpty(), strings[6].orEmpty())
+}
+
+private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
+
+private fun JsonObject.double(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull

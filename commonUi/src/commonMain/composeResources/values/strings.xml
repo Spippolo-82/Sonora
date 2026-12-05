@@ -981,4 +981,13 @@
     <string name="podcast_not_a_feed">That address isn’t a podcast feed</string>
     <string name="podcast_network">Couldn’t reach the podcast. Check your connection and try again.</string>
     <string name="tag_network">Couldn’t reach MusicBrainz. Check your connection and try again.</string>
+    <string name="cast_title">Cast</string>
+    <string name="cast_pick">Cast to a device</string>
+    <string name="cast_hint">Chromecast and DLNA devices on your Wi-Fi network show here.</string>
+    <string name="cast_searching">Looking for devices…</string>
+    <string name="cast_connecting">Connecting…</string>
+    <string name="cast_casting_to">Casting to %1$s</string>
+    <string name="cast_stop">Stop casting</string>
+    <string name="cast_unsupported">This item can’t be cast. Songs from your server, podcasts and local files can.</string>
+    <string name="cast_lost">Lost the connection to the cast device.</string>
 </resources>

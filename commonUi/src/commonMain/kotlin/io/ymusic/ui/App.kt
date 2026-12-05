@@ -432,6 +432,7 @@ private fun AppRoot(
                 snackbarHostState.showSnackbar(message)
             }
         }
+        io.ymusic.ui.cast.CastFailureReporter(coordinator, showSnackbar)
         DisposableEffect(snackbarHostState) {
             GlobalShortcutActions.showMessage = showSnackbar
             onDispose { GlobalShortcutActions.showMessage = {} }
