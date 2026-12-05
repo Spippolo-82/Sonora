@@ -137,8 +137,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -187,15 +185,6 @@ class SharedServices(
 )
 
 class YMusicApplication : Application() {
-
-    private val _premium = MutableStateFlow(false)
-
-    /** The Support Development app is installed ([SupportApp]); re-checked on every resume. */
-    val premium: StateFlow<Boolean> = _premium
-
-    fun refreshPremium() {
-        _premium.value = SupportApp.installed(this)
-    }
 
     /** The resumed MainActivity, for launches that must stay in YMusic's task (Donate). */
     var resumedActivity: WeakReference<Activity>? = null
@@ -737,7 +726,6 @@ class YMusicApplication : Application() {
             audioFocusSetting = true,
             stats = shared.stats,
             updates = shared.updates,
-            premium = premium,
             openDonation = null,
             shareText = { text ->
                 startShare(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))

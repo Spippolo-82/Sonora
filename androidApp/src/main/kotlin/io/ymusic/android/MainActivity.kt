@@ -694,8 +694,6 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         // Covers 13+ permission AND the pre-13 app-level notification toggle.
         notificationsEnabled.value = NotificationManagerCompat.from(this).areNotificationsEnabled()
-        // The Support Development app may have been installed or removed while we were away.
-        (application as YMusicApplication).refreshPremium()
         (application as YMusicApplication).resumedActivity = WeakReference(this)
         val g = appGraph
         (g?.updates as? AndroidAppUpdates)?.onResume()
