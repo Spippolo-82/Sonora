@@ -420,6 +420,8 @@ internal fun DesignAppBar(
     onSearch: (() -> Unit)?,
     titleReserveWidthOf: List<String> = emptyList(),
     inlineContent: (@Composable () -> Unit)? = null,
+    /** Stands in for [title], e.g. the source picker. */
+    titleContent: (@Composable () -> Unit)? = null,
 ) {
     AppBarRow {
         if (onMenu != null) {
@@ -427,7 +429,7 @@ internal fun DesignAppBar(
         } else {
             Spacer(Modifier.width(DesignSpacing.Space8))
         }
-        AppBarTitle(title, fill = false, reserveWidthOf = titleReserveWidthOf)
+        if (titleContent != null) titleContent() else AppBarTitle(title, fill = false, reserveWidthOf = titleReserveWidthOf)
         if (inlineContent != null) {
             Box(Modifier.weight(1f).padding(start = 16.dp)) { inlineContent() }
         } else {

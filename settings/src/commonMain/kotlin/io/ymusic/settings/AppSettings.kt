@@ -108,6 +108,9 @@ object AppSettings {
     /** The main section (Discover / Library / YtMusic) the app reopens on: an AppSection key, blank = none yet. */
     val lastSection = StringSetting("nav.lastSection", "")
 
+    /** The phone shell's source (youtube, local, server); empty = the server when signed in, else YouTube. */
+    val source = StringSetting("nav.source", "")
+
     /** The rail's state as the user last toggled it, `true` = expanded; blank = never toggled, the window width decides. */
     val railExpanded = StringSetting("nav.railExpanded", "")
 
