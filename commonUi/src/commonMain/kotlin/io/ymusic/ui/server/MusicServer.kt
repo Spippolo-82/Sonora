@@ -17,6 +17,7 @@ enum class ServerKind(val key: String, val label: String) {
     Navidrome("navidrome", "Navidrome"),
     Subsonic("subsonic", "Subsonic"),
     Jellyfin("jellyfin", "Jellyfin / Emby"),
+    Plex("plex", "Plex"),
     ;
 
     companion object {
@@ -119,6 +120,7 @@ interface MusicServer {
             ServerKind.Navidrome -> NavidromeServer(account)
             ServerKind.Subsonic -> SubsonicServer(account)
             ServerKind.Jellyfin -> JellyfinServer(account) { ServerSettings.deviceId(settings) }
+            ServerKind.Plex -> PlexServer(account) { ServerSettings.deviceId(settings) }
         }
     }
 }
@@ -194,7 +196,7 @@ object ServerSettings {
         settings.remove(LEGACY_PASSWORD)
     }
 
-    /** A stable id Jellyfin uses to tell this install's sessions apart. */
+    /** A stable id Jellyfin and Plex use to tell this install's sessions apart. */
     suspend fun deviceId(settings: SettingsStore): String = settings.string(DEVICE_ID, "").value.ifEmpty {
         val id = (1..32).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("")
         settings.putString(DEVICE_ID, id)

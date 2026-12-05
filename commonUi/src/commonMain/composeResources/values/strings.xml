@@ -921,6 +921,7 @@
     <string name="nd_download_none">Everything here is already downloaded</string>
     <string name="nd_downloaded">Downloaded</string>
     <string name="settings_crossfade">Crossfade</string>
+    <string name="server_plex_hint">Sign in with your Plex account (email or username; with two-step verification, put the code right after the password). The address is your Plex server's, for example http://192.168.1.10:32400.</string>
     <string name="settings_server_scrobble">Report plays to the server</string>
     <string name="settings_server_scrobble_hint">Your music server shows what you are listening to and counts the plays, also for downloaded songs.</string>
     <string name="settings_crossfade_off">Off: songs follow each other without gaps</string>

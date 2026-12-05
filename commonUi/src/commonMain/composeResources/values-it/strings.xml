@@ -778,6 +778,7 @@
     <string name="nd_download_none">Qui è già tutto scaricato</string>
     <string name="nd_downloaded">Scaricato</string>
     <string name="settings_crossfade">Dissolvenza incrociata</string>
+    <string name="server_plex_hint">Accedi con il tuo account Plex (email o nome utente; con la verifica in due passaggi, scrivi il codice subito dopo la password). L'indirizzo è quello del tuo server Plex, per esempio http://192.168.1.10:32400.</string>
     <string name="settings_server_scrobble">Comunica gli ascolti al server</string>
     <string name="settings_server_scrobble_hint">Il tuo server musicale mostra cosa stai ascoltando e conta gli ascolti, anche dei brani scaricati.</string>
     <string name="settings_crossfade_off">Disattivata: i brani si susseguono senza pause</string>
