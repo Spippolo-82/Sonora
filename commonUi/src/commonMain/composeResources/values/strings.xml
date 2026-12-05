@@ -990,4 +990,10 @@
     <string name="cast_stop">Stop casting</string>
     <string name="cast_unsupported">This item can’t be cast. Songs from your server, podcasts and local files can.</string>
     <string name="cast_lost">Lost the connection to the cast device.</string>
+    <string name="podcast_opml">Import and export</string>
+    <string name="podcast_opml_import">Import from OPML</string>
+    <string name="podcast_opml_export">Export to OPML</string>
+    <string name="podcast_opml_imported">Podcasts added: %1$d</string>
+    <string name="podcast_opml_exported">Podcasts exported: %1$d</string>
+    <string name="podcast_opml_invalid">This file isn’t an OPML podcast list</string>
 </resources>

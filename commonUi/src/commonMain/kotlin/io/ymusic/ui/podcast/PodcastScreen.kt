@@ -22,10 +22,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -53,6 +56,7 @@ import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.errorText
 import io.ymusic.ui.formatShortDate
@@ -68,6 +72,12 @@ import io.ymusic.ui.resources.podcast_mark_unplayed
 import io.ymusic.ui.resources.podcast_network
 import io.ymusic.ui.resources.podcast_no_results
 import io.ymusic.ui.resources.podcast_not_a_feed
+import io.ymusic.ui.resources.podcast_opml
+import io.ymusic.ui.resources.podcast_opml_export
+import io.ymusic.ui.resources.podcast_opml_exported
+import io.ymusic.ui.resources.podcast_opml_import
+import io.ymusic.ui.resources.podcast_opml_imported
+import io.ymusic.ui.resources.podcast_opml_invalid
 import io.ymusic.ui.resources.podcast_search
 import io.ymusic.ui.resources.podcast_search_hint
 import io.ymusic.ui.resources.podcast_subscribe
@@ -75,8 +85,16 @@ import io.ymusic.ui.resources.podcast_subscribed
 import io.ymusic.ui.resources.podcast_unsubscribe
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import okio.IOException
+import okio.buffer
+import okio.use
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.errorCode
@@ -151,6 +169,8 @@ private fun PodcastHome(graph: AppGraph, coordinator: PlaybackCoordinator, subsc
                         Text(stringResource(if (isUrl) Res.string.podcast_add_feed else Res.string.podcast_search), color = DesignColors.Accent)
                     }
                     if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.weight(1f))
+                    OpmlButtons(graph, coordinator, subscriptions)
                 }
                 error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary)) }
             }
@@ -323,3 +343,87 @@ private suspend fun loadError(graph: AppGraph, e: Exception, fallbackCode: Strin
 }
 
 private const val MAX_QUEUE = 50
+
+/** Import and export of subscriptions as OPML, where the platform can open and create files. */
+@Composable
+private fun OpmlButtons(graph: AppGraph, coordinator: PlaybackCoordinator, subscriptions: List<Podcast>) {
+    val showSnackbar = LocalSnackbar.current
+    val store = coordinator.podcasts
+    val log = graph.logger?.fork("podcast-opml")
+    var menu by remember { mutableStateOf(false) }
+    val open = graph.openDocument
+    val create = graph.createDocument
+    if (open == null && create == null) return
+    fun job(code: String, what: String, block: suspend () -> String?) {
+        graph.processScope.launch {
+            val message = try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: InvalidOpmlException) {
+                log?.log(Logger.Level.INFO, what, e)
+                getString(Res.string.podcast_opml_invalid)
+            } catch (e: Exception) {
+                loadError(graph, e, code, what)
+            }
+            message?.let(showSnackbar)
+        }
+    }
+    Box {
+        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(Res.string.podcast_opml)) }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (open != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.podcast_opml_import)) },
+                    onClick = {
+                        menu = false
+                        job("E95003", "importing podcasts from OPML failed") {
+                            val source = open(listOf("text/x-opml", "text/xml", "application/xml", "application/octet-stream", "text/plain"))
+                                ?: return@job null
+                            val text = withContext(Dispatchers.IO) { source.buffer().use { it.readUtf8() } }
+                            val podcasts = readOpml(text)
+                            val added = store.subscribeAll(podcasts)
+                            graph.processScope.launch { completeDetails(store, podcasts.filter { it.imageUrl == null }, log) }
+                            getString(Res.string.podcast_opml_imported, added)
+                        }
+                    },
+                )
+            }
+            if (create != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.podcast_opml_export)) },
+                    enabled = subscriptions.isNotEmpty(),
+                    onClick = {
+                        menu = false
+                        job("E95004", "exporting podcasts to OPML failed") {
+                            val sink = create("sonora-podcasts.opml", "text/x-opml") ?: return@job null
+                            val list = store.subscriptionsNow()
+                            withContext(Dispatchers.IO) { sink.buffer().use { it.writeUtf8(writeOpml(list)) } }
+                            getString(Res.string.podcast_opml_exported, list.size)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Fills in artwork and authors that an OPML file does not carry, a few feeds at a time. */
+private suspend fun completeDetails(store: PodcastStore, podcasts: List<Podcast>, log: Logger?) {
+    val gate = Semaphore(4)
+    coroutineScope {
+        podcasts.forEach { podcast ->
+            launch {
+                gate.withPermit {
+                    try {
+                        store.refresh(PodcastDirectory.fetch(podcast.feedUrl).podcast)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log?.log(Logger.Level.INFO, "an imported feed could not be read for its details", e)
+                    }
+                }
+            }
+        }
+    }
+}

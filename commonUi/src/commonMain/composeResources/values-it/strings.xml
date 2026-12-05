@@ -847,4 +847,10 @@
     <string name="cast_stop">Interrompi trasmissione</string>
     <string name="cast_unsupported">Questo elemento non si può trasmettere. Si possono trasmettere i brani del tuo server, i podcast e i file locali.</string>
     <string name="cast_lost">Connessione al dispositivo persa.</string>
+    <string name="podcast_opml">Importa ed esporta</string>
+    <string name="podcast_opml_import">Importa da OPML</string>
+    <string name="podcast_opml_export">Esporta in OPML</string>
+    <string name="podcast_opml_imported">Podcast aggiunti: %1$d</string>
+    <string name="podcast_opml_exported">Podcast esportati: %1$d</string>
+    <string name="podcast_opml_invalid">Questo file non è un elenco di podcast OPML</string>
 </resources>
