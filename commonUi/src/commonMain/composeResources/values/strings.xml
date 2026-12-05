@@ -853,4 +853,36 @@
     <string name="downloads_cancel_selected_message">What was downloaded so far is deleted.</string>
     <string name="downloads_cancel_selected_keep">Keep</string>
     <string name="data_dir_unusable">YMusic can't open its data folder, %1$s. Make sure it's a folder you can write to, then open YMusic again. (%2$s)</string>
+    <!-- Sonora: Navidrome -->
+    <string name="section_navidrome">Navidrome</string>
+    <string name="nd_server_url">Server address</string>
+    <string name="nd_server_url_hint">https://music.example.com</string>
+    <string name="nd_username">Username</string>
+    <string name="nd_password">Password</string>
+    <string name="nd_sign_in">Sign in</string>
+    <string name="nd_sign_out">Sign out</string>
+    <string name="nd_signed_in_as">%1$s on %2$s</string>
+    <string name="nd_bad_credentials">Wrong username or password</string>
+    <string name="nd_connection_error">Could not reach the server</string>
+    <string name="nd_tab_albums">Albums</string>
+    <string name="nd_tab_artists">Artists</string>
+    <string name="nd_tab_playlists">Playlists</string>
+    <string name="nd_tab_search">Search</string>
+    <string name="nd_search_hint">Search songs, albums and artists</string>
+    <string name="nd_songs">Songs</string>
+    <string name="nd_play_all">Play</string>
+    <string name="nd_shuffle">Shuffle</string>
+    <string name="nd_empty">Nothing here</string>
+    <string name="nd_load_more">Load more</string>
+    <string name="nd_retry">Retry</string>
+    <string name="nd_back">Back</string>
+    <string name="nd_sort_recent">Recently added</string>
+    <string name="nd_sort_name">Name</string>
+    <string name="nd_sort_artist">Artist</string>
+    <string name="nd_sort_year">Year</string>
+    <string name="nd_sort_random">Random</string>
+    <string name="nd_sort_most_played">Most played</string>
+    <string name="nd_sort_starred">Favorites</string>
+    <string name="nd_song_count">%1$d songs</string>
+    <string name="nd_album_count">%1$d albums</string>
 </resources>

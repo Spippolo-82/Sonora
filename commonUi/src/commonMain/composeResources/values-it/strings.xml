@@ -710,4 +710,36 @@
     <string name="downloads_cancel_selected_message">Quanto scaricato finora verrà eliminato.</string>
     <string name="downloads_cancel_selected_keep">Mantieni</string>
     <string name="data_dir_unusable">YMusic non riesce ad aprire la sua cartella dei dati, %1$s. Assicurati che sia una cartella in cui puoi scrivere, poi riapri YMusic. (%2$s)</string>
+    <!-- Sonora: Navidrome -->
+    <string name="section_navidrome">Navidrome</string>
+    <string name="nd_server_url">Indirizzo del server</string>
+    <string name="nd_server_url_hint">https://musica.esempio.it</string>
+    <string name="nd_username">Nome utente</string>
+    <string name="nd_password">Password</string>
+    <string name="nd_sign_in">Accedi</string>
+    <string name="nd_sign_out">Esci</string>
+    <string name="nd_signed_in_as">%1$s su %2$s</string>
+    <string name="nd_bad_credentials">Nome utente o password errati</string>
+    <string name="nd_connection_error">Impossibile raggiungere il server</string>
+    <string name="nd_tab_albums">Album</string>
+    <string name="nd_tab_artists">Artisti</string>
+    <string name="nd_tab_playlists">Playlist</string>
+    <string name="nd_tab_search">Cerca</string>
+    <string name="nd_search_hint">Cerca brani, album e artisti</string>
+    <string name="nd_songs">Brani</string>
+    <string name="nd_play_all">Riproduci</string>
+    <string name="nd_shuffle">Casuale</string>
+    <string name="nd_empty">Niente da mostrare</string>
+    <string name="nd_load_more">Carica altri</string>
+    <string name="nd_retry">Riprova</string>
+    <string name="nd_back">Indietro</string>
+    <string name="nd_sort_recent">Aggiunti di recente</string>
+    <string name="nd_sort_name">Nome</string>
+    <string name="nd_sort_artist">Artista</string>
+    <string name="nd_sort_year">Anno</string>
+    <string name="nd_sort_random">Casuale</string>
+    <string name="nd_sort_most_played">Più ascoltati</string>
+    <string name="nd_sort_starred">Preferiti</string>
+    <string name="nd_song_count">%1$d brani</string>
+    <string name="nd_album_count">%1$d album</string>
 </resources>
