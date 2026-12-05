@@ -173,6 +173,7 @@ import io.ymusic.ui.resources.sort_manual
 import io.ymusic.ui.resources.sort_name
 import io.ymusic.ui.resources.sort_track_number
 import io.ymusic.ui.resources.sort_type
+import io.ymusic.ui.resources.tag_edit
 import io.ymusic.ui.resources.unknown_album
 import io.ymusic.ui.resources.unknown_artist
 import io.ymusic.ui.resources.unknown_genre
@@ -2036,6 +2037,8 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
     val requestDelete = LocalLibraryDelete.current
     val addToPlaylist = LocalAddToPlaylist.current
     val removeFromPlaylist = LocalPlaylistRemove.current
+    val editTags = LocalEditTags.current
+    val editTagsLabel = stringResource(Res.string.tag_edit)
     val removeFromHistory = LocalRemoveFromPlayHistory.current
     val goToGroup = LocalGoToLibraryGroup.current
     val goToArtist = stringResource(Res.string.menu_go_to_artist)
@@ -2057,6 +2060,7 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
             if (revealInFileManager != null && revealInFileManagerLabel != null) {
                 add(revealInFileManagerLabel to { revealInFileManager.reveal(song.uri.toString()) })
             }
+            if (editTags != null) add(editTagsLabel to { editTags(song) })
             if (requestDelete != null) add(removeFromDisk to { requestDelete(song) })
             if (onSelect != null) add(selectLabel to onSelect)
         },

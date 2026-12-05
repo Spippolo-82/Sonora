@@ -146,6 +146,8 @@ class AppGraph(
     val shareText: ((text: String) -> Unit)? = null,
     /** Renames downloaded files in place (Downloads' "Rename"); null hides the action. */
     val fileRenaming: FileRenaming? = null,
+    /** Rewrites a library file's tags and cover (the song menu's "Edit tags"); null hides the action. */
+    val tagEditor: io.ymusic.ui.tags.TagEditor? = null,
     /** Display version for the drawer header (e.g. "4.0.1 · arm64"); null hides the line. */
     val appVersion: String? = null,
     /** Settings › Versions: the build's versionName and versionCode; null hides the app line. */

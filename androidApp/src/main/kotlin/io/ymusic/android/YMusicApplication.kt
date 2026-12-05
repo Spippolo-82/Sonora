@@ -731,6 +731,16 @@ class YMusicApplication : Application() {
                 startShare(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
             },
             fileRenaming = AndroidFileRenaming(contentResolver),
+            tagEditor = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath?.let { bin ->
+                val metadata = FfmpegMetadataGetter(bin, AndroidFfInputResolver(contentResolver))
+                io.ymusic.ui.tags.TagEditor(
+                    ffmpeg = io.ymusic.download.Ffmpeg(bin),
+                    metadata = metadata,
+                    files = AndroidLocalMediaFiles(contentResolver),
+                    scanner = MediaScanner.create(shared.mediaStore, SafDocumentsProvider(applicationContext), FfmpegMetadataExtractor(metadata)),
+                    workDir = File(cacheDir, "tag-work").toOkioPath(),
+                )
+            },
             api = shared.api,
             remoteConfig = shared.remoteConfig.config,
             mediaStore = shared.mediaStore,
