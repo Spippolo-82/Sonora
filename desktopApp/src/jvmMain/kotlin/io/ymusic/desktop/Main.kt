@@ -1635,7 +1635,7 @@ private suspend fun scanUris(store: BetterMediaStore, uris: List<Uri>, onProgres
  */
 internal fun ymusicDataDir(): File =
     System.getenv("YMUSIC_DATA_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
-        ?: File(System.getProperty("user.home"), ".ymusic")
+        ?: File(System.getProperty("user.home"), ".sonora")
 
 private val windowPrefsFile = File(ymusicDataDir(), "window.properties")
 private val defaultWindowSize = DpSize(480.dp, 860.dp)

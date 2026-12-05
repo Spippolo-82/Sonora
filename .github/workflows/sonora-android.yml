@@ -1,8 +1,10 @@
 name: sonora-android
 
-# Sonora's test build: one APK per ABI, downloadable from the run's "sonora-apks" artifact.
-# Every push to main also replaces the rolling `sonora-test` prerelease with its APKs, and a pushed
-# `sonora-test-*` tag publishes them as a prerelease named after the tag.
+# Sonora's test build: one APK per ABI (the run's "sonora-apks" artifact), plus the desktop app for
+# Linux (AppImage, .deb) and Windows (installer, portable zip) in "sonora-desktop-*".
+# Every push to main also replaces the rolling `sonora-test` prerelease with them, and a pushed
+# `sonora-test-*` tag publishes them as a prerelease named after the tag. A failed desktop build
+# leaves the APKs to be published alone.
 # Signed with the SONORA_KEYSTORE_* secrets when set (so each build installs over the last one),
 # otherwise with a throwaway debug key (uninstall the previous build first).
 on:
@@ -24,6 +26,14 @@ env:
   FFMPEG_BUILD_REPO: ymusic-io/ffmpeg-build
   FFMPEG_BUILD_REF: 4d2dc9ae0c73dc5f01733f18af070412013a6a93
   NDK_VERSION: 28.2.13676358
+  # The installer msys2/setup-msys2 (pinned below) extracts; both must change together.
+  MSYS2_INSTALLER_DATE: '2026-09-27'
+  MSYS2_INSTALLER_SHA256: ad336cccfda47758b5e15cda993fbba421115cb0b126697daef1ee4dfe37209f
+  APPIMAGETOOL_VERSION: '1.9.1'
+  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+  APPIMAGE_RUNTIME_VERSION: '20251108'
+  APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  INNO_SETUP_VERSION: 6.7.1
 
 jobs:
   ffmpeg-android:
@@ -173,9 +183,214 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  # The JVM desktop app (:desktopApp) on Ubuntu 22.04, so the AppImage runs on its glibc and newer.
+  desktop-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Build tools
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential nasm \
+            automake autoconf libtool pkg-config meson ninja-build python3 patchelf zlib1g-dev cmake libpulse-dev \
+            dpkg-dev file
+
+      - id: ffmpeg
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ffmpeg-build/out/linux-x86_64
+          key: ffmpeg-linux-x86_64-ubuntu22.04-${{ env.FFMPEG_BUILD_REF }}
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: ${{ env.FFMPEG_BUILD_REPO }}
+          ref: ${{ env.FFMPEG_BUILD_REF }}
+          path: ffmpeg-build
+          submodules: recursive
+          fetch-depth: 1
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        working-directory: ffmpeg-build
+        run: |
+          scripts/build-desktop.sh || {
+            for log in .deps/.build/*/config.log; do
+              [ -f "$log" ] && { echo "::group::$log"; tail -n 80 "$log"; echo "::endgroup::"; }
+            done
+            exit 1
+          }
+      - if: steps.ffmpeg.outputs.cache-hit != 'true' && env.SAVE_CACHE == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ffmpeg-build/out/linux-x86_64
+          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: sonora
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+        with:
+          cache-read-only: ${{ env.SAVE_CACHE != 'true' }}
+
+      - name: Package the .deb and the app image
+        working-directory: sonora
+        run: ./gradlew :desktopApp:releaseInstaller :desktopApp:createReleaseDistributable
+
+      - name: Fetch the AppImage tooling
+        run: |
+          mkdir -p appimage-tools && cd appimage-tools
+          curl -fsSL --retry 3 -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-x86_64.AppImage"
+          curl -fsSL --retry 3 -o runtime "https://github.com/AppImage/type2-runtime/releases/download/$APPIMAGE_RUNTIME_VERSION/runtime-x86_64"
+          printf '%s  appimagetool\n%s  runtime\n' "$APPIMAGETOOL_SHA256" "$APPIMAGE_RUNTIME_SHA256" | sha256sum -c -
+          chmod +x appimagetool
+
+      - name: Package the AppImage
+        working-directory: sonora/desktopApp
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp build/release/*.deb "$GITHUB_WORKSPACE/dist/"
+          version="$(basename "$GITHUB_WORKSPACE"/dist/*.deb .deb | sed 's/^Sonora-//; s/-linux-x64$//')"
+          APPIMAGETOOL="$GITHUB_WORKSPACE/appimage-tools/appimagetool" APPIMAGE_RUNTIME="$GITHUB_WORKSPACE/appimage-tools/runtime" \
+            installer/linux/build-appimage.sh build/compose/binaries/main-release/app/Sonora ymusic.png \
+            "$GITHUB_WORKSPACE/dist/Sonora-$version-x86_64.AppImage"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sonora-desktop-linux
+          path: dist/*
+          retention-days: 14
+          if-no-files-found: error
+
+  desktop-windows:
+    runs-on: windows-2022
+    steps:
+      # The Windows runner checks out with CRLF, which breaks every shell script ffmpeg-build runs.
+      - run: git config --global core.autocrlf false
+
+      - id: ffmpeg
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ffmpeg-build/out/windows-x86_64
+          key: ffmpeg-windows-x86_64-${{ env.FFMPEG_BUILD_REF }}
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: ${{ env.FFMPEG_BUILD_REPO }}
+          ref: ${{ env.FFMPEG_BUILD_REF }}
+          path: ffmpeg-build
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Seed MSYS2 installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          day="${MSYS2_INSTALLER_DATE//-/}"
+          file="msys2-base-x86_64-$day.sfx.exe"
+          dir="$(cygpath -u "$RUNNER_TOOL_CACHE")/msys2-installer/0.0.$day/x64"
+          mkdir -p "$dir"
+          for url in \
+            "https://github.com/msys2/msys2-installer/releases/download/$MSYS2_INSTALLER_DATE/$file" \
+            "https://repo.msys2.org/distrib/x86_64/$file" \
+            "https://mirror.msys2.org/distrib/x86_64/$file"; do
+            if curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 -o "$dir/base.exe" "$url" &&
+              echo "$MSYS2_INSTALLER_SHA256  $dir/base.exe" | sha256sum -c --status; then
+              touch "$dir.complete"
+              echo "MSYS2 installer from $url"
+              exit 0
+            fi
+            echo "::warning::MSYS2 installer download failed: $url"
+          done
+          echo "::error::MSYS2 installer: every source failed"
+          exit 1
+      - id: msys2
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            git make diffutils autoconf automake libtool patch mingw-w64-x86_64-toolchain mingw-w64-x86_64-nasm
+            mingw-w64-x86_64-pkgconf mingw-w64-x86_64-meson mingw-w64-x86_64-ninja mingw-w64-x86_64-zlib
+      - name: Locate MinGW
+        shell: bash
+        run: echo "MINGW_HOME=$(cygpath -m '${{ steps.msys2.outputs.msys2-location }}')/mingw64" >> "$GITHUB_ENV"
+
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        shell: msys2 {0}
+        working-directory: ffmpeg-build
+        env:
+          HOST_CC: gcc
+        run: |
+          scripts/build-desktop.sh || {
+            for log in .deps/.build/*/config.log; do
+              [ -f "$log" ] && { echo "::group::$log"; tail -n 80 "$log"; echo "::endgroup::"; }
+            done
+            exit 1
+          }
+      - if: steps.ffmpeg.outputs.cache-hit != 'true' && env.SAVE_CACHE == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ffmpeg-build/out/windows-x86_64
+          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+
+      # Preinstalled on some runner images only; otherwise the pinned Chocolatey package.
+      - name: Install Inno Setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          find_iscc() {
+            ls "/c/Program Files (x86)/Inno Setup "*/ISCC.exe "/c/Program Files/Inno Setup "*/ISCC.exe \
+              "$(cygpath -u "$LOCALAPPDATA")/Programs/Inno Setup "*/ISCC.exe 2>/dev/null | head -n 1 || true
+          }
+          iscc="$(find_iscc)"
+          [ -n "$iscc" ] || { choco install innosetup --version "$INNO_SETUP_VERSION" -y --no-progress; iscc="$(find_iscc)"; }
+          [ -n "$iscc" ] || { echo "ISCC.exe not found after installing Inno Setup" >&2; exit 1; }
+          echo "ISCC=$(cygpath -w "$iscc")" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: sonora
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+        with:
+          cache-read-only: ${{ env.SAVE_CACHE != 'true' }}
+
+      - name: Package the installer
+        shell: bash
+        working-directory: sonora
+        run: ./gradlew :desktopApp:releaseInstaller "-Pinno.iscc=$ISCC"
+
+      - name: Collect
+        shell: bash
+        working-directory: sonora/desktopApp/build
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp release/*.exe "$GITHUB_WORKSPACE/dist/"
+          setup="$(basename release/*.exe .exe)"
+          (cd compose/binaries/main-release/app && 7z a -tzip -bd "$GITHUB_WORKSPACE/dist/${setup/Sonora-/Sonora-portable-}.zip" Sonora > /dev/null)
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sonora-desktop-windows
+          path: dist/*
+          retention-days: 14
+          if-no-files-found: error
+
   prerelease:
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/sonora-test-')
-    needs: android
+    if: >-
+      always() && needs.android.result == 'success' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/sonora-test-'))
+    needs: [android, desktop-linux, desktop-windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -184,6 +399,13 @@ jobs:
         with:
           name: sonora-apks
           path: apks
+      # A desktop build that failed has no artifact; the APKs go out without it.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          pattern: sonora-desktop-*
+          path: desktop
+          merge-multiple: true
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -192,6 +414,7 @@ jobs:
           if [ "$TAG" = sonora-test ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
           fi
-          gh release create "$TAG" apks/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+          shopt -s nullglob
+          gh release create "$TAG" apks/*.apk desktop/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Sonora $TAG ($(date -u +%Y-%m-%d))" \
-            --notes "Test build of ${GITHUB_SHA:0:7}. Most phones need the arm64-v8a APK; Android 7.0 or later."
+            --notes "Test build of ${GITHUB_SHA:0:7}. Android: most phones need the arm64-v8a APK (Android 7.0 or later). Linux: the AppImage (chmod +x, then run it) or the .deb. Windows: the Setup .exe, or the portable zip."
