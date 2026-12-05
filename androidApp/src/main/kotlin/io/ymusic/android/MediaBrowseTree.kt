@@ -277,6 +277,13 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     // ---- music server ----
 
+    /** The signed-in server and the song id behind [item] when it streams from that server. */
+    fun serverSongOf(item: PlayableItem?): Pair<MusicServer, String>? {
+        val media = item as? PlayableItem.LocalMedia ?: return null
+        val server = server() ?: return null
+        return server.songIdOf(media.uri)?.let { server to it }
+    }
+
     /** The signed-in server, rebuilt when the account changes; null when signed out. */
     @Synchronized
     private fun server(): MusicServer? {
