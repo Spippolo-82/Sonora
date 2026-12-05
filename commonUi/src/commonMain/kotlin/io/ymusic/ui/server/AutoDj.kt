@@ -31,7 +31,7 @@ class AutoDj(
 ) {
     val enabled: StateFlow<Boolean> = settings.boolean(ENABLED, false)
 
-    private val server: StateFlow<MusicServer?> = ServerSettings.accountFlow(settings)
+    val server: StateFlow<MusicServer?> = ServerSettings.accountFlow(settings)
         .map { account -> account?.let { MusicServer.create(it, settings) } }
         .stateIn(scope, SharingStarted.Eagerly, null)
 

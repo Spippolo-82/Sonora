@@ -227,6 +227,9 @@ object AppSettings {
     /** Seconds the end of a song overlaps the next one, fading; 0 = off (gapless). Local and server songs only. */
     val crossfadeSeconds = IntSetting("playback.crossfadeSeconds", 0)
 
+    /** Report what plays from a music server back to it: now playing, and play counts. */
+    val serverScrobble = BoolSetting("server.scrobble", true)
+
     /**
      * Overlay pictures-per-second on the Now Playing / fullscreen video hole.
      * Off by default. Sampling runs only while that hole is composed, the window is focused,

@@ -103,6 +103,9 @@ interface MusicServer {
 
     suspend fun setStarred(songId: String, starred: Boolean)
 
+    /** Reports the song as playing now, or with [submission] as played (the server's play count). */
+    suspend fun scrobble(songId: String, submission: Boolean)
+
     /** Where the song's original file is downloaded, as the server stores it. */
     suspend fun downloadFile(songId: String): ServerFile
 

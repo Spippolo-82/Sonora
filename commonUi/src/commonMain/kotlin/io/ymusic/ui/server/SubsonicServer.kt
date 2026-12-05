@@ -168,6 +168,10 @@ class SubsonicServer(
         call(if (starred) "star" else "unstar", mapOf("id" to songId))
     }
 
+    override suspend fun scrobble(songId: String, submission: Boolean) {
+        call("scrobble", mapOf("id" to songId, "submission" to "$submission"))
+    }
+
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
         val query = mapOf("id" to songId, "count" to "$count")
         val similar = try {
