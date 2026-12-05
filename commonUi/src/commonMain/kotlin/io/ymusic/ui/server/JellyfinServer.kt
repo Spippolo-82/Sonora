@@ -218,6 +218,17 @@ class JellyfinServer(
         if (submission) send("POST", "Users", USER, "PlayedItems", songId)
     }
 
+    override suspend fun artistInfo(artistId: String): ArtistInfo {
+        val item = get("Users", USER, "Items", artistId)
+        val similar = get("Artists", artistId, "Similar", query = mapOf("UserId" to login().userId, "Limit" to "12"))
+            ?.objects("Items").orEmpty().map(::artist)
+        return ArtistInfo(
+            biography = plainBiography(item?.stringOrNull("Overview")),
+            imageUrl = item?.takeIf { it.hasPrimaryImage() }?.let { coverUrl(artistId, 600) },
+            similar = similar,
+        )
+    }
+
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
         val mix = get("Items", songId, "InstantMix", query = mapOf("UserId" to login().userId, "Limit" to "${count + 1}", "Fields" to FIELDS))
             ?.objects("Items").orEmpty().map(::song).filter { it.id != songId }.take(count)

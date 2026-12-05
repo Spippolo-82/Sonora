@@ -936,6 +936,12 @@
     <string name="server_home_starred">Favorites</string>
     <string name="server_see_all">See all</string>
     <string name="server_kind">Server type</string>
+    <string name="detail_minutes">%1$d min</string>
+    <string name="artist_about">About</string>
+    <string name="artist_more">Show more</string>
+    <string name="artist_less">Show less</string>
+    <string name="artist_wikipedia">Read on Wikipedia</string>
+    <string name="artist_similar">Similar artists</string>
     <string name="server_add_cancel">Cancel</string>
     <string name="source_remove_server">Remove server</string>
     <string name="server_plex_hint">Sign in with your Plex account (email or username; with two-step verification, put the code right after the password). The address is your Plex server's, for example http://192.168.1.10:32400.</string>

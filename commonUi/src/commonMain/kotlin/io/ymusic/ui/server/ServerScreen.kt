@@ -2,6 +2,7 @@
 
 package io.ymusic.ui.server
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,7 +45,6 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +69,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.settings.SettingsStore
@@ -83,6 +85,12 @@ import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.pickDownloadFolder
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.artist_about
+import io.ymusic.ui.resources.artist_less
+import io.ymusic.ui.resources.artist_more
+import io.ymusic.ui.resources.artist_similar
+import io.ymusic.ui.resources.artist_wikipedia
+import io.ymusic.ui.resources.detail_minutes
 import io.ymusic.ui.resources.nd_album_count
 import io.ymusic.ui.resources.nd_back
 import io.ymusic.ui.resources.nd_bad_credentials
@@ -410,25 +418,383 @@ private fun ServerBrowser(
                 DetailHeader(stringResource(Res.string.nd_tab_playlists), null) { stack.removeAt(stack.lastIndex) }
                 PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
             }
-            is ServerRoute.Album -> {
-                DetailHeader(route.album.name, route.album.artist) { stack.removeAt(stack.lastIndex) }
-                SongList(server, key = route.album.id, load = { server.albumSongs(route.album.id) }, onPlay = play, offline = offline, onDownload = download)
+            is ServerRoute.Album -> SongsDetail(
+                server,
+                key = route.album.id,
+                load = { server.albumSongs(route.album.id) },
+                title = route.album.name,
+                subtitle = route.album.artist,
+                onSubtitle = route.album.artistId?.let { id ->
+                    { stack.add(ServerRoute.Artist(ServerArtist(id, route.album.artist.orEmpty(), null))) }
+                },
+                year = route.album.year,
+                coverId = route.album.coverId,
+                placeholder = Icons.Outlined.Album,
+                showArtists = false,
+                onPlay = play,
+                offline = offline,
+                onDownload = download,
+                onBack = { stack.removeAt(stack.lastIndex) },
+            )
+            is ServerRoute.Playlist -> SongsDetail(
+                server,
+                key = route.playlist.id,
+                load = { server.playlistSongs(route.playlist.id) },
+                title = route.playlist.name,
+                subtitle = null,
+                onSubtitle = null,
+                year = null,
+                coverId = null,
+                placeholder = Icons.AutoMirrored.Outlined.QueueMusic,
+                showArtists = true,
+                onPlay = play,
+                offline = offline,
+                onDownload = download,
+                onBack = { stack.removeAt(stack.lastIndex) },
+            )
+            is ServerRoute.Artist -> ArtistDetail(
+                server,
+                route.artist,
+                onAlbum = { stack.add(ServerRoute.Album(it)) },
+                onArtist = { stack.add(ServerRoute.Artist(it)) },
+                onPlay = play,
+                onBack = { stack.removeAt(stack.lastIndex) },
+            )
+        }
+    }
+}
+
+/** A load per [key]: null while it runs, then its result; [retry] runs it again. */
+private class LoadState<T>(val result: Result<T>?, val retry: () -> Unit)
+
+@Composable
+private fun <T> rememberLoad(key: Any, load: suspend () -> T): LoadState<T> {
+    var attempt by remember(key) { mutableStateOf(0) }
+    var result by remember(key) { mutableStateOf<Result<T>?>(null) }
+    LaunchedEffect(key, attempt) {
+        result = null
+        result = try {
+            Result.success(load())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    return LoadState(result) { attempt++ }
+}
+
+@Composable
+private fun BackBar(onBack: () -> Unit) {
+    IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
+    }
+}
+
+/** Play, Shuffle and Download under a page's header. */
+@Composable
+private fun PlayActions(songs: () -> List<ServerSong>?, onPlay: (List<ServerSong>, Int, Boolean?) -> Unit, onDownload: ((List<ServerSong>) -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, 0, false) } }, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Default.PlayArrow, null)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.nd_play_all))
+        }
+        OutlinedButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, it.indices.random(), true) } }, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Default.Shuffle, null)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.nd_shuffle))
+        }
+        if (onDownload != null) {
+            IconButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let(onDownload) }) {
+                Icon(Icons.Outlined.Download, stringResource(Res.string.nd_download))
             }
-            is ServerRoute.Playlist -> {
-                DetailHeader(route.playlist.name, null) { stack.removeAt(stack.lastIndex) }
-                SongList(server, key = route.playlist.id, load = { server.playlistSongs(route.playlist.id) }, onPlay = play, offline = offline, onDownload = download)
+        }
+    }
+}
+
+/** An album's or a playlist's page: the cover large, title and artist, the actions, then the songs. */
+@Composable
+private fun SongsDetail(
+    server: MusicServer,
+    key: String,
+    load: suspend () -> List<ServerSong>,
+    title: String,
+    subtitle: String?,
+    onSubtitle: (() -> Unit)?,
+    year: Int?,
+    coverId: String?,
+    placeholder: androidx.compose.ui.graphics.vector.ImageVector,
+    showArtists: Boolean,
+    onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
+    offline: Set<String>,
+    onDownload: ((List<ServerSong>) -> Unit)?,
+    onBack: () -> Unit,
+) {
+    val state = rememberLoad(key, load)
+    val songs = state.result?.getOrNull()
+    val cover = rememberCover(server, coverId ?: songs?.firstOrNull()?.coverId)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+        item { BackBar(onBack) }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(12.dp))) {
+                    ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp))
+                            .then(if (onSubtitle != null) Modifier.clickable(onClick = onSubtitle) else Modifier)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                if (songs != null) {
+                    val minutes = (songs.sumOf { it.durationMs ?: 0L } / 60_000L).toInt()
+                    Text(
+                        listOfNotNull(
+                            year?.toString(),
+                            stringResource(Res.string.nd_song_count, songs.size),
+                            stringResource(Res.string.detail_minutes, minutes).takeIf { minutes > 0 },
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
-            is ServerRoute.Artist -> {
-                DetailHeader(route.artist.name, null) { stack.removeAt(stack.lastIndex) }
-                Loaded(key = route.artist.id, load = { server.artistAlbums(route.artist.id) }) { albums ->
-                    LazyColumn(Modifier.fillMaxSize()) {
-                        items(albums, key = { it.id }) { album -> AlbumRow(server, album) { stack.add(ServerRoute.Album(album)) } }
+        }
+        item { PlayActions({ songs }, onPlay, onDownload) }
+        when {
+            state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            songs == null -> item { ErrorBox(errorText(state.result.exceptionOrNull()!!), state.retry) }
+            songs.isEmpty() -> item { Empty() }
+            else -> itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
+                TrackRow(song, number = if (showArtists) index + 1 else song.track ?: (index + 1), showArtist = showArtists, downloaded = song.id in offline) {
+                    onPlay(songs, index, null)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            number.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(32.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (showArtist && song.artist != null) {
+                Text(song.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (downloaded) {
+            Icon(Icons.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded), Modifier.padding(horizontal = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        song.durationMs?.let {
+            Text(formatDuration(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+/** An artist's page: picture and name, Play and Shuffle over every album, the biography, albums, similar artists. */
+@Composable
+private fun ArtistDetail(
+    server: MusicServer,
+    artist: ServerArtist,
+    onAlbum: (ServerAlbum) -> Unit,
+    onArtist: (ServerArtist) -> Unit,
+    onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
+    onBack: () -> Unit,
+) {
+    val albumsState = rememberLoad(artist.id) { server.artistAlbums(artist.id) }
+    val albums = albumsState.result?.getOrNull()
+    val language = androidx.compose.ui.text.intl.Locale.current.language
+    // Neither is needed for the page to work: a failure just leaves its part out.
+    val info = rememberLoad("info-${artist.id}") { server.artistInfo(artist.id) }.result?.getOrNull()
+    val wiki = if (info != null && info.biography == null) {
+        rememberLoad("wiki-${artist.name}-$language") { ArtistWiki.summary(artist.name, language) }.result?.getOrNull()
+    } else {
+        null
+    }
+    val cover = rememberCover(server, artist.coverId)
+    val picture = info?.imageUrl ?: cover ?: wiki?.imageUrl
+    val scope = rememberCoroutineScope()
+    var playing by remember(artist.id) { mutableStateOf(false) }
+    var playFailed by remember(artist.id) { mutableStateOf<StringResource?>(null) }
+    val playAll: (Boolean) -> Unit = { shuffle ->
+        val list = albums
+        if (list != null && !playing) {
+            playing = true
+            playFailed = null
+            scope.launch {
+                try {
+                    val songs = list.flatMap { server.albumSongs(it.id) }
+                    if (songs.isNotEmpty()) onPlay(songs, if (shuffle) songs.indices.random() else 0, shuffle)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    playFailed = errorText(e)
+                } finally {
+                    playing = false
+                }
+            }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+        item { BackBar(onBack) }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(ARTIST_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)) {
+                    ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 64.dp) }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(artist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                albums?.let {
+                    Text(
+                        stringResource(Res.string.nd_album_count, it.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Button(onClick = { playAll(false) }, enabled = albums != null && !playing, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.PlayArrow, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.nd_play_all))
+                }
+                OutlinedButton(onClick = { playAll(true) }, enabled = albums != null && !playing, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Shuffle, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.nd_shuffle))
+                }
+            }
+        }
+        playFailed?.let { item { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) } }
+        val biography = info?.biography ?: wiki?.extract
+        if (biography != null) {
+            item { Biography(biography, fromWikipedia = info?.biography == null, pageUrl = wiki?.pageUrl) }
+        }
+        item { SectionHeading(Res.string.nd_tab_albums) }
+        when {
+            albumsState.result == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            albums == null -> item { ErrorBox(errorText(albumsState.result.exceptionOrNull()!!), albumsState.retry) }
+            albums.isEmpty() -> item { Empty() }
+            else -> items(albums.chunked(2)) { pair ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEach { album -> Box(Modifier.weight(1f)) { GridAlbum(server, album) { onAlbum(album) } } }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        val similar = info?.similar.orEmpty()
+        if (similar.isNotEmpty()) {
+            item { SectionHeading(Res.string.artist_similar) }
+            item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(similar, key = { it.id.ifEmpty { it.name } }) { other ->
+                        Column(
+                            Modifier.width(96.dp).clip(RoundedCornerShape(8.dp)).clickable(enabled = other.id.isNotEmpty()) { onArtist(other) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val otherCover = rememberCover(server, other.coverId)
+                            Box(Modifier.size(84.dp).clip(androidx.compose.foundation.shape.CircleShape)) {
+                                ArtImage(otherCover, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 32.dp) }
+                            }
+                            Text(other.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        }
                     }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun SectionHeading(label: StringResource) {
+    Text(
+        stringResource(label),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+    )
+}
+
+/** The biography, a few lines until tapped; Wikipedia's says so and links its page. */
+@Composable
+private fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
+    var expanded by remember(text) { mutableStateOf(false) }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .clickable { expanded = !expanded }
+            .padding(16.dp),
+    ) {
+        Text(stringResource(Res.string.artist_about), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (expanded) Int.MAX_VALUE else 5,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(if (expanded) Res.string.artist_less else Res.string.artist_more),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            if (fromWikipedia && pageUrl != null) {
+                TextButton(onClick = { uriHandler.openUri(pageUrl) }) { Text(stringResource(Res.string.artist_wikipedia)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridAlbum(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
+    val cover = rememberCover(server, album.coverId)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))) {
+            ArtImage(cover, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Icons.Outlined.Album, 40.dp) }
+        }
+        Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        album.year?.let { Text(it.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+private val DETAIL_COVER = 220.dp
+private val ARTIST_PICTURE = 180.dp
 
 /** A server's Home: shelves of its albums, newest, most played, random and favorites, as far as it can sort. */
 @Composable
@@ -699,50 +1065,6 @@ private fun SectionTitle(label: StringResource) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
     )
-}
-
-@Composable
-private fun SongList(
-    server: MusicServer,
-    key: String,
-    load: suspend () -> List<ServerSong>,
-    onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
-    offline: Set<String> = emptySet(),
-    onDownload: ((List<ServerSong>) -> Unit)? = null,
-) {
-    Loaded(key = key, load = load) { songs ->
-        if (songs.isEmpty()) {
-            Empty()
-            return@Loaded
-        }
-        LazyColumn(Modifier.fillMaxSize()) {
-            item {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { onPlay(songs, 0, false) }) {
-                        Icon(Icons.Default.PlayArrow, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(Res.string.nd_play_all))
-                    }
-                    OutlinedButton(onClick = { onPlay(songs, (songs.indices).random(), true) }) {
-                        Icon(Icons.Default.Shuffle, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(Res.string.nd_shuffle))
-                    }
-                    if (onDownload != null) {
-                        OutlinedButton(onClick = { onDownload(songs) }) {
-                            Icon(Icons.Outlined.Download, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(Res.string.nd_download))
-                        }
-                    }
-                }
-                HorizontalDivider()
-            }
-            itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
-                SongRow(server, song, showArt = false, downloaded = song.id in offline) { onPlay(songs, index, null) }
-            }
-        }
-    }
 }
 
 @Composable

@@ -201,6 +201,9 @@ class NavidromeServer(
         subsonicCall("scrobble", mapOf("id" to songId, "submission" to "$submission"))
     }
 
+    override suspend fun artistInfo(artistId: String): ArtistInfo =
+        SubsonicServer.artistInfo(subsonicCall("getArtistInfo2", mapOf("id" to artistId, "count" to "${SubsonicServer.SIMILAR_ARTISTS}")))
+
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
         val similar = SubsonicServer.songs(subsonicCall("getSimilarSongs2", mapOf("id" to songId, "count" to "$count")), "similarSongs2")
             .filter { it.id != songId }
