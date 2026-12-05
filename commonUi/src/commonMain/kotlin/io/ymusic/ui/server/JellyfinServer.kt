@@ -213,6 +213,11 @@ class JellyfinServer(
         send(if (starred) "POST" else "DELETE", "Users", USER, "FavoriteItems", songId)
     }
 
+    /** Jellyfin keeps no "now playing" without a playback session, so only a finished play is reported. */
+    override suspend fun scrobble(songId: String, submission: Boolean) {
+        if (submission) send("POST", "Users", USER, "PlayedItems", songId)
+    }
+
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
         val mix = get("Items", songId, "InstantMix", query = mapOf("UserId" to login().userId, "Limit" to "${count + 1}", "Fields" to FIELDS))
             ?.objects("Items").orEmpty().map(::song).filter { it.id != songId }.take(count)
