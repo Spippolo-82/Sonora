@@ -18,8 +18,8 @@
 
 Sonora usa come base di partenza il codice di **[YMusic V4](https://github.com/ymusic-io/YMusicV4)**
 (GPL-3.0) e ne tiene tutte le funzioni: YouTube e YouTube Music, video, download di audio e video, libreria
-locale, equalizzatore. Il remote `upstream` tiene il fork allineato con le correzioni di YMusic. L'icona è
-quella di YMusic con la S di Sonora nel tasto play.
+locale, equalizzatore. Il remote `upstream` tiene il fork allineato con le correzioni di YMusic. L'icona riprende
+gli anelli di YMusic, con la S di Sonora al centro.
 
 Sopra a questo, Sonora vuole portare le funzioni di **[Rufin](https://github.com/rufin-app/rufin)**, il
 player per desktop e Android dedicato ai server musicali personali: più sorgenti, Connect tra dispositivi,
