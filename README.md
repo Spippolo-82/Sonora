@@ -45,13 +45,13 @@ Nuove, sul modello di Rufin:
 | Android Auto come in Rufin: schede, ricerca per gruppi, preferiti, Auto DJ | fatto |
 | Auto DJ: la coda continua con i brani simili del server | fatto |
 | Connect sulla stessa rete Wi-Fi: abbinamento con emoji, passare l'ascolto tra dispositivi, telecomando | fatto |
-| Connect tramite internet, tra dispositivi su reti diverse | in sviluppo |
+| Connect tramite internet, tra dispositivi su reti diverse (relay ntfy cifrato, codice di collegamento) e coda salvata sul server | fatto |
 | Download e ascolto offline dai server | fatto |
 | Gapless, crossfade, ReplayGain, timer di spegnimento | fatto |
 | Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | da fare |
-| Testi parola per parola, karaoke, traduzioni | da fare |
+| Testi parola per parola, karaoke, traduzioni | fatto |
 | Cast su Chromecast e DLNA/UPnP, anche dei file locali | fatto |
-| Ascolto di gruppo (Rooms) | da fare |
+| Ascolto di gruppo (stanze con codice, in sincrono) | fatto |
 | Editor dei tag (ID3, FLAC, M4A) con dati e copertine da MusicBrainz | fatto |
 | Podcast: ricerca, iscrizioni, episodi, ripresa da dove eri rimasto | fatto |
 

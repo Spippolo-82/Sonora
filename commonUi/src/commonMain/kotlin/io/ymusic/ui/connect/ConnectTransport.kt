@@ -1,5 +1,6 @@
 package io.ymusic.ui.connect
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 
@@ -54,6 +55,9 @@ interface ConnectTransport {
      */
     suspend fun pairWithCode(code: String, showing: Boolean)
 
+    /** The relay channel of the listening room named by [code] (a [newLinkCode]); throws [ConnectException] for a bad code. */
+    fun room(code: String): RoomLink
+
     /** This device's name as other devices list it. */
     val deviceName: StateFlow<String>
 
@@ -77,4 +81,13 @@ interface ConnectTransport {
 
     /** Answers paired devices' requests from now on; the handler's throw goes back as a failure. */
     fun serve(handler: suspend (peerId: String, message: JsonObject) -> JsonObject)
+}
+
+/** A listening room's channel: every member sees what the others send, sealed with a key only the room code gives. */
+interface RoomLink {
+    /** What the other members send, and an empty object each time the channel (re)opens; collecting it keeps this member in the room. */
+    val messages: Flow<JsonObject>
+
+    /** Throws [ConnectException] when the relay can't take it. */
+    suspend fun send(message: JsonObject)
 }

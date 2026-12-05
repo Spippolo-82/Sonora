@@ -871,4 +871,20 @@
     <string name="connect_server_queue_save">Salva la coda su %1$s</string>
     <string name="connect_server_queue_hint">Riprendi da dove eri rimasto su qualsiasi dispositivo, anche senza Sonora aperta sull’altro.</string>
     <string name="connect_server_queue_by">salvata da %1$s</string>
+    <string name="connect_rooms">Stanze d’ascolto</string>
+    <string name="connect_rooms_hint">Ascoltate insieme ovunque siate: tutti sentono ciò che suona chi ospita, sincronizzati. I brani di un server musicale suonano per gli ospiti collegati allo stesso server; gli altri li ricevono da YouTube.</string>
+    <string name="connect_room_start">Apri una stanza</string>
+    <string name="connect_room_join">Entra in una stanza</string>
+    <string name="connect_room_join_hint">Inserisci il codice condiviso da chi ospita.</string>
+    <string name="connect_room_join_button">Entra</string>
+    <string name="connect_room_code">Codice della stanza: %1$s</string>
+    <string name="connect_room_hosting_hint">Condividi questo codice: chi lo inserisce ascolta insieme a te.</string>
+    <string name="connect_room_listening_with">In ascolto con %1$s</string>
+    <string name="connect_room_waiting_host">In attesa di chi ospita…</string>
+    <string name="connect_room_members">In ascolto: %1$s</string>
+    <string name="connect_room_nobody">Non è ancora entrato nessuno</string>
+    <string name="connect_room_unavailable">“%1$s” non si può riprodurre qui ed è stato saltato</string>
+    <string name="connect_room_close">Chiudi la stanza</string>
+    <string name="connect_room_leave">Esci dalla stanza</string>
+    <string name="connect_room_closed">Chi ospitava ha chiuso la stanza</string>
 </resources>

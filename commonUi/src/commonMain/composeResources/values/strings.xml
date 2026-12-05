@@ -1014,4 +1014,20 @@
     <string name="connect_server_queue_save">Save the queue on %1$s</string>
     <string name="connect_server_queue_hint">Pick up where you left off on any device, even without Sonora open on the other one.</string>
     <string name="connect_server_queue_by">saved by %1$s</string>
+    <string name="connect_rooms">Listening rooms</string>
+    <string name="connect_rooms_hint">Listen together wherever you are: everyone hears what the host plays, in sync. Songs from a music server play for guests signed in to the same server; the others get them from YouTube.</string>
+    <string name="connect_room_start">Start a room</string>
+    <string name="connect_room_join">Join a room</string>
+    <string name="connect_room_join_hint">Enter the code the host shares.</string>
+    <string name="connect_room_join_button">Join</string>
+    <string name="connect_room_code">Room code: %1$s</string>
+    <string name="connect_room_hosting_hint">Share this code: whoever enters it listens along with you.</string>
+    <string name="connect_room_listening_with">Listening with %1$s</string>
+    <string name="connect_room_waiting_host">Waiting for the host…</string>
+    <string name="connect_room_members">Listening: %1$s</string>
+    <string name="connect_room_nobody">Nobody has joined yet</string>
+    <string name="connect_room_unavailable">“%1$s” can’t play here, so it is skipped</string>
+    <string name="connect_room_close">Close the room</string>
+    <string name="connect_room_leave">Leave the room</string>
+    <string name="connect_room_closed">The host closed the room</string>
 </resources>
