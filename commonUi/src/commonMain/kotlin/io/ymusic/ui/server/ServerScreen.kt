@@ -3,6 +3,7 @@
 package io.ymusic.ui.server
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,6 +107,7 @@ import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.nd_tab_search
 import io.ymusic.ui.resources.nd_username
 import io.ymusic.ui.resources.server_login_title
+import io.ymusic.ui.resources.server_plex_hint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -177,10 +179,13 @@ private fun ServerLogin(settings: SettingsStore, onSignedIn: suspend (ServerAcco
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(Res.string.server_login_title), style = MaterialTheme.typography.headlineSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ServerKind.entries.forEach { k ->
                 FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) })
             }
+        }
+        if (kind == ServerKind.Plex) {
+            Text(stringResource(Res.string.server_plex_hint), style = MaterialTheme.typography.bodySmall)
         }
         OutlinedTextField(
             value = url,
