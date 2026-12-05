@@ -10,6 +10,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import projectcommon.json.stringOrNull
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
@@ -25,8 +30,15 @@ enum class ServerKind(val key: String, val label: String) {
     }
 }
 
-/** A music server the user signed in to. [password] is kept so an expired session signs in again. */
-data class ServerAccount(val kind: ServerKind, val baseUrl: String, val username: String, val password: String)
+/** A music server the user signed in to. [password] is kept so an expired session signs in again; [id] tells
+ *  servers apart once added (empty until then). */
+data class ServerAccount(
+    val kind: ServerKind,
+    val baseUrl: String,
+    val username: String,
+    val password: String,
+    val id: String = "",
+)
 
 /** [coverId] is what [MusicServer.coverUrl] takes; null when the server has no art for it. */
 data class ServerArtist(val id: String, val name: String, val albumCount: Int?, val coverId: String? = null)
@@ -125,8 +137,13 @@ interface MusicServer {
     }
 }
 
-/** Where the signed-in account is kept; the server section writes it, lyrics read it. */
+/**
+ * The music servers the user added, one of them active: the one the server pages, lyrics, Auto DJ and
+ * downloads talk to. Kept as a JSON list; a sign-in saved before there could be several still counts.
+ */
 object ServerSettings {
+    private const val ACCOUNTS = "server.accounts"
+    private const val ACTIVE = "server.active"
     private const val KIND = "server.kind"
     private const val URL = "server.url"
     private const val USER = "server.user"
@@ -139,62 +156,116 @@ object ServerSettings {
     private const val LEGACY_USER = "navidrome.user"
     private const val LEGACY_PASSWORD = "navidrome.password"
 
-    /** The signed-in account; a Navidrome sign-in saved before other servers existed still counts. */
-    fun account(settings: SettingsStore): ServerAccount? {
-        val kind = ServerKind.of(settings.string(KIND, "").value)
-        if (kind == null) {
-            val url = settings.string(LEGACY_URL, "").value
-            val user = settings.string(LEGACY_USER, "").value
-            if (url.isEmpty() || user.isEmpty()) return null
-            return ServerAccount(ServerKind.Navidrome, url, user, settings.string(LEGACY_PASSWORD, "").value)
-        }
-        val url = settings.string(URL, "").value
-        val user = settings.string(USER, "").value
-        if (url.isEmpty() || user.isEmpty()) return null
-        return ServerAccount(kind, url, user, settings.string(PASSWORD, "").value)
+    fun accounts(settings: SettingsStore): List<ServerAccount> {
+        val stored = settings.string(ACCOUNTS, "").value
+        if (stored.isNotEmpty()) return parse(stored)
+        return listOfNotNull(singleAccount(settings))
     }
+
+    /** The active server, or null when none was added. */
+    fun account(settings: SettingsStore): ServerAccount? {
+        val all = accounts(settings)
+        val active = settings.string(ACTIVE, "").value
+        return all.firstOrNull { it.id == active } ?: all.firstOrNull()
+    }
+
+    fun accountsFlow(settings: SettingsStore): Flow<List<ServerAccount>> =
+        combine(storedKeys.map { settings.string(it, "") }) { accounts(settings) }.distinctUntilChanged()
 
     fun accountFlow(settings: SettingsStore): Flow<ServerAccount?> =
-        combine(listOf(KIND, URL, USER, PASSWORD, LEGACY_URL, LEGACY_USER, LEGACY_PASSWORD).map { settings.string(it, "") }) {
-            account(settings)
-        }.distinctUntilChanged()
+        combine(storedKeys.map { settings.string(it, "") }) { account(settings) }.distinctUntilChanged()
 
-    /** What the sign-in form starts from: the last server's kind, address and user, kept after signing out. */
+    fun accountById(settings: SettingsStore, id: String): ServerAccount? = accounts(settings).firstOrNull { it.id == id }
+
+    /** What the sign-in form starts from: the last server's kind and user. */
     fun lastServer(settings: SettingsStore): Triple<ServerKind, String, String> = Triple(
         ServerKind.of(settings.string(LAST_KIND, "").value) ?: ServerKind.Navidrome,
-        settings.string(URL, "").value.ifEmpty { settings.string(LEGACY_URL, "").value },
-        settings.string(LAST_USER, "").value.ifEmpty { settings.string(LEGACY_USER, "").value },
+        "",
+        settings.string(LAST_USER, "").value,
     )
 
+    /** Adds [account] (replacing one with the same server and user) and makes it the active one. */
     suspend fun save(settings: SettingsStore, account: ServerAccount) {
-        settings.putString(URL, account.baseUrl)
-        settings.putString(USER, account.username)
-        settings.putString(PASSWORD, account.password)
-        settings.putString(KIND, account.kind.key)
-        settings.putString(LAST_KIND, account.kind.key)
-        settings.putString(LAST_USER, account.username)
-        removeLegacy(settings)
+        val existing = accounts(settings)
+        val same = existing.firstOrNull { it.kind == account.kind && it.baseUrl == account.baseUrl && it.username == account.username }
+        val saved = account.copy(id = same?.id ?: account.id.ifEmpty { newId() })
+        val list = existing.map { if (it.id == saved.id) saved else it }.let { if (same == null) it + saved else it }
+        store(settings, list)
+        settings.putString(ACTIVE, saved.id)
+        settings.putString(LAST_KIND, saved.kind.key)
+        settings.putString(LAST_USER, saved.username)
     }
 
+    suspend fun setActive(settings: SettingsStore, id: String) {
+        settings.putString(ACTIVE, id)
+    }
+
+    suspend fun remove(settings: SettingsStore, id: String) {
+        val list = accounts(settings).filter { it.id != id }
+        store(settings, list)
+        if (settings.string(ACTIVE, "").value == id) settings.putString(ACTIVE, list.firstOrNull()?.id.orEmpty())
+    }
+
+    /** Removes the active server. */
     suspend fun signOut(settings: SettingsStore) {
-        settings.remove(PASSWORD)
-        settings.remove(USER)
-        settings.remove(KIND)
-        removeLegacy(settings)
+        account(settings)?.let { remove(settings, it.id) }
     }
 
-    /** Moves a sign-in saved under the old Navidrome-only keys to the current ones. */
+    /** Moves a sign-in saved under the single-server keys into the list. */
     suspend fun migrate(settings: SettingsStore) {
-        if (settings.string(KIND, "").value.isNotEmpty()) return
-        val legacy = account(settings) ?: return
-        save(settings, legacy)
+        if (settings.string(ACCOUNTS, "").value.isNotEmpty()) return
+        val single = singleAccount(settings) ?: return
+        store(settings, listOf(single))
+        settings.putString(ACTIVE, single.id)
     }
 
-    private suspend fun removeLegacy(settings: SettingsStore) {
-        settings.remove(LEGACY_URL)
-        settings.remove(LEGACY_USER)
-        settings.remove(LEGACY_PASSWORD)
+    private suspend fun store(settings: SettingsStore, list: List<ServerAccount>) {
+        settings.putString(
+            ACCOUNTS,
+            JsonArray(
+                list.map { a ->
+                    buildJsonObject {
+                        put("id", a.id)
+                        put("kind", a.kind.key)
+                        put("url", a.baseUrl)
+                        put("user", a.username)
+                        put("password", a.password)
+                    }
+                },
+            ).toString(),
+        )
+        for (key in listOf(KIND, URL, USER, PASSWORD, LEGACY_URL, LEGACY_USER, LEGACY_PASSWORD)) settings.remove(key)
     }
+
+    private fun parse(stored: String): List<ServerAccount> =
+        (serverJson.parseToJsonElement(stored) as? JsonArray).orEmpty().mapNotNull { element ->
+            val o = element as? JsonObject ?: return@mapNotNull null
+            ServerAccount(
+                kind = ServerKind.of(o.stringOrNull("kind").orEmpty()) ?: return@mapNotNull null,
+                baseUrl = o.stringOrNull("url") ?: return@mapNotNull null,
+                username = o.stringOrNull("user") ?: return@mapNotNull null,
+                password = o.stringOrNull("password").orEmpty(),
+                id = o.stringOrNull("id") ?: return@mapNotNull null,
+            )
+        }
+
+    /** The one account saved before servers became a list (under the Navidrome-only keys before that). */
+    private fun singleAccount(settings: SettingsStore): ServerAccount? {
+        val kind = ServerKind.of(settings.string(KIND, "").value)
+        val (url, user, password) = if (kind == null) {
+            Triple(settings.string(LEGACY_URL, "").value, settings.string(LEGACY_USER, "").value, settings.string(LEGACY_PASSWORD, "").value)
+        } else {
+            Triple(settings.string(URL, "").value, settings.string(USER, "").value, settings.string(PASSWORD, "").value)
+        }
+        if (url.isEmpty() || user.isEmpty()) return null
+        return ServerAccount(kind ?: ServerKind.Navidrome, url, user, password, id = SINGLE_ID)
+    }
+
+    private const val SINGLE_ID = "first"
+
+    private val storedKeys = listOf(ACCOUNTS, ACTIVE, KIND, URL, USER, PASSWORD, LEGACY_URL, LEGACY_USER, LEGACY_PASSWORD)
+
+    private fun newId(): String = (1..12).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("")
 
     /** A stable id Jellyfin and Plex use to tell this install's sessions apart. */
     suspend fun deviceId(settings: SettingsStore): String = settings.string(DEVICE_ID, "").value.ifEmpty {

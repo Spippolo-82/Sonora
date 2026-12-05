@@ -3,7 +3,6 @@
 package io.ymusic.ui.server
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +37,11 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -113,10 +117,12 @@ import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.nd_tab_search
 import io.ymusic.ui.resources.nd_username
+import io.ymusic.ui.resources.server_add_cancel
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
 import io.ymusic.ui.resources.server_home_starred
+import io.ymusic.ui.resources.server_kind
 import io.ymusic.ui.resources.server_login_title
 import io.ymusic.ui.resources.server_plex_hint
 import io.ymusic.ui.resources.server_see_all
@@ -158,7 +164,14 @@ private fun errorText(error: Throwable): StringResource =
     if (error is ServerAuthException) Res.string.nd_bad_credentials else Res.string.nd_connection_error
 
 @Composable
-fun ServerScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: ServerPage? = null) {
+fun ServerScreen(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    page: ServerPage? = null,
+    /** Shows the sign-in form for another server, over the active one. */
+    adding: Boolean = false,
+    onAddFinished: () -> Unit = {},
+) {
     val settings = graph.settings
     LaunchedEffect(settings) { ServerSettings.migrate(settings) }
     val flow = remember(settings) { ServerSettings.accountFlow(settings) }
@@ -166,8 +179,11 @@ fun ServerScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: Server
     val scope = rememberCoroutineScope()
 
     val signedIn = account
-    if (signedIn == null) {
-        ServerLogin(settings) { ServerSettings.save(settings, it) }
+    if (signedIn == null || adding) {
+        ServerLogin(settings, onCancel = if (signedIn != null) onAddFinished else null) {
+            ServerSettings.save(settings, it)
+            onAddFinished()
+        }
         return
     }
     val server = remember(signedIn) { MusicServer.create(signedIn, settings) }
@@ -180,8 +196,9 @@ fun ServerScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: Server
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ServerLogin(settings: SettingsStore, onSignedIn: suspend (ServerAccount) -> Unit) {
+private fun ServerLogin(settings: SettingsStore, onCancel: (() -> Unit)?, onSignedIn: suspend (ServerAccount) -> Unit) {
     val last = remember(settings) { ServerSettings.lastServer(settings) }
     var kind by remember { mutableStateOf(last.first) }
     var url by remember { mutableStateOf(last.second) }
@@ -196,9 +213,26 @@ private fun ServerLogin(settings: SettingsStore, onSignedIn: suspend (ServerAcco
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(Res.string.server_login_title), style = MaterialTheme.typography.headlineSmall)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ServerKind.entries.forEach { k ->
-                FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) })
+        var picking by remember { mutableStateOf(false) }
+        ExposedDropdownMenuBox(expanded = picking, onExpandedChange = { picking = it }) {
+            OutlinedTextField(
+                value = kind.label,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text(stringResource(Res.string.server_kind)) },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = picking) },
+                modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+            )
+            ExposedDropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+                ServerKind.entries.forEach { k ->
+                    DropdownMenuItem(
+                        text = { Text(k.label) },
+                        onClick = {
+                            kind = k
+                            picking = false
+                        },
+                    )
+                }
             }
         }
         if (kind == ServerKind.Plex) {
@@ -251,6 +285,9 @@ private fun ServerLogin(settings: SettingsStore, onSignedIn: suspend (ServerAcco
             },
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(Res.string.nd_sign_in))
+        }
+        if (onCancel != null) {
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.server_add_cancel)) }
         }
     }
 }
