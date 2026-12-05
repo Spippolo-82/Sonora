@@ -220,6 +220,15 @@ class PlaybackCoordinator(
         }
     }
 
+    /** Play music-server stream [items] as the queue, starting at [index]. */
+    fun playServer(items: List<PlayableItem.LocalMedia>, index: Int, shuffle: Boolean? = null) {
+        if (items.isEmpty()) return
+        startOnce(queueRequest(QueueOrigin.Playlist, items, index, null, shuffle)) {
+            shuffle?.let(player::setShuffle)
+            player.setQueue(items, playIndex = index, origin = QueueOrigin.Playlist)
+        }
+    }
+
     /** Play just [song] now (queue of one). */
     fun playLocalSingle(song: MediaStoreItem) {
         val items = listOf(song.toLocalMedia())
@@ -376,7 +385,7 @@ private fun queueRequest(origin: QueueOrigin, items: List<PlayableItem>, index: 
 /** One line per playback-state change — what a report needs for buffering / black screen / stuck. */
 private fun itemId(item: PlayableItem?): String = when (item) {
     is PlayableItem.YtMedia -> item.videoId
-    is PlayableItem.LocalMedia -> item.uri.substringAfterLast('/')
+    is PlayableItem.LocalMedia -> item.uri.substringBefore('?').substringAfterLast('/')
     null -> "-"
 }
 
