@@ -54,6 +54,7 @@ import io.ymusic.ui.playFromSearch
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.auto_dj
 import io.ymusic.ui.resources.cd_repeat_all
 import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
@@ -217,8 +218,8 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         serviceScope.launch {
-            combine(player.status, player.queue, favorite) { status, queue, starred ->
-                ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred)
+            combine(player.status, player.queue, favorite, graph.playback.autoDj.enabled) { status, queue, starred, autoDj ->
+                ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred, autoDj)
             }.distinctUntilChanged().collect { state ->
                 session?.setMediaButtonPreferences(customButtons(state))
             }
@@ -238,7 +239,18 @@ class PlaybackService : MediaLibraryService() {
     /** Whether the current server song is a favorite on its server; null for anything else. */
     private val favorite = MutableStateFlow<Boolean?>(null)
 
-    private data class ButtonState(val shuffle: Boolean, val loop: LoopMode, val playing: Boolean, val favorite: Boolean?)
+    private data class ButtonState(
+        val shuffle: Boolean,
+        val loop: LoopMode,
+        val playing: Boolean,
+        val favorite: Boolean?,
+        val autoDj: Boolean,
+    )
+
+    private fun toggleAutoDj() {
+        val autoDj = coordinator?.autoDj ?: return
+        serviceScope.launch { autoDj.setEnabled(!autoDj.enabled.value) }
+    }
 
     private fun toggleFavorite() {
         val starred = favorite.value ?: return
@@ -263,7 +275,7 @@ class PlaybackService : MediaLibraryService() {
     /** Auto shows custom actions only (a legacy controller sees no shuffle/repeat otherwise). Android 13+
      *  media controls show two custom actions, so a paused session trades repeat for close. */
     private suspend fun customButtons(state: ButtonState): ImmutableList<CommandButton> {
-        val (shuffle, loop, playing, starred) = state
+        val (shuffle, loop, playing, starred, autoDj) = state
         val shuffleButton = CommandButton.Builder(if (shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
             .setDisplayName(getString(Res.string.cd_shuffle))
             .setSessionCommand(COMMAND_SHUFFLE)
@@ -300,11 +312,13 @@ class PlaybackService : MediaLibraryService() {
             )
             .setSessionCommand(COMMAND_REPEAT)
             .build()
-        return if (favoriteButton != null) {
-            ImmutableList.of(favoriteButton, shuffleButton, repeatButton)
-        } else {
-            ImmutableList.of(shuffleButton, repeatButton)
-        }
+        if (favoriteButton == null) return ImmutableList.of(shuffleButton, repeatButton)
+        val autoDjButton = CommandButton.Builder(CommandButton.ICON_RADIO)
+            .setCustomIconResId(if (autoDj) R.drawable.ic_auto_dj_on else R.drawable.ic_auto_dj_off)
+            .setDisplayName(getString(Res.string.auto_dj))
+            .setSessionCommand(COMMAND_AUTO_DJ)
+            .build()
+        return ImmutableList.of(favoriteButton, shuffleButton, repeatButton, autoDjButton)
     }
 
     /** [playOrResume] once the graph exists. Single-flight: one play press reaches both
@@ -496,6 +510,7 @@ class PlaybackService : MediaLibraryService() {
                         .add(COMMAND_REPEAT)
                         .add(COMMAND_CLOSE)
                         .add(COMMAND_FAVORITE)
+                        .add(COMMAND_AUTO_DJ)
                         .build(),
                 )
                 .build(),
@@ -521,6 +536,7 @@ class PlaybackService : MediaLibraryService() {
                 )
                 COMMAND_CLOSE.customAction -> dismiss()
                 COMMAND_FAVORITE.customAction -> toggleFavorite()
+                COMMAND_AUTO_DJ.customAction -> toggleAutoDj()
                 else -> return super.onCustomCommand(session, controller, customCommand, args)
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -1015,6 +1031,7 @@ class PlaybackService : MediaLibraryService() {
         val COMMAND_REPEAT = SessionCommand("io.ymusic.android.playback.REPEAT", Bundle.EMPTY)
         val COMMAND_CLOSE = SessionCommand("io.ymusic.android.playback.CLOSE", Bundle.EMPTY)
         val COMMAND_FAVORITE = SessionCommand("io.ymusic.android.playback.FAVORITE", Bundle.EMPTY)
+        val COMMAND_AUTO_DJ = SessionCommand("io.ymusic.android.playback.AUTO_DJ", Bundle.EMPTY)
         const val DISMISS_REQUEST_CODE = 100
         const val LOCK_RELEASE_GRACE_MS = 60_000L
         const val HEADSET_CLICK_WINDOW_MS = 300L
