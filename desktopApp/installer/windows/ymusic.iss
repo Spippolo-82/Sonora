@@ -1,21 +1,21 @@
-; Inno Setup script for YMusic, compiled as-is by the Gradle task `packageReleaseInnoSetup`, which
+; Inno Setup script for Sonora, compiled as-is by the Gradle task `packageReleaseInnoSetup`, which
 ; passes the version, paths and arch as ISCC /D defines.
 ;
 ; Build input (jpackage's `createReleaseDistributable` output):
-;   AppSourceDir = desktopApp/build/compose/binaries/main-release/app/YMusic
-;     containing YMusic.exe + runtime/ + app/
+;   AppSourceDir = desktopApp/build/compose/binaries/main-release/app/Sonora
+;     containing Sonora.exe + runtime/ + app/
 ;
 ; Output:
 ;   OutputDir/OutputBaseFilename.exe (self-contained installer, LZMA2)
 
-#define AppName "YMusic"
-#define AppExeName "YMusic.exe"
-#define MediaProgId "YMusic.Media"
+#define AppName "Sonora"
+#define AppExeName "Sonora.exe"
+#define MediaProgId "Sonora.Media"
 ; The app's AppUserModelID (WindowsAppId.ID): the media flyout and taskbar find the app's name and
 ; icon through the shortcut carrying it, and a pin only merges with the running window when they match.
-#define AppUserModelId "io.ymusic.windows"
+#define AppUserModelId "io.sonora.windows"
 ; Never change: Inno finds the previous install by AppId, so a new one would install side by side.
-#define AppId "{{6F3C2B9E-4D1A-4E8B-9A57-2C1F0D8E7B34}"
+#define AppId "{{CBE1C471-B064-4BE8-8A9D-7C9765E116F9}"
 
 [Setup]
 AppId={#AppId}

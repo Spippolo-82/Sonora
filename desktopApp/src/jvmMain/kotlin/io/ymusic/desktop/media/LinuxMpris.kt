@@ -151,7 +151,7 @@ internal class LinuxMprisSession(
         "CanQuit" to Variant("b", false),
         "CanRaise" to Variant("b", false),
         "HasTrackList" to Variant("b", false),
-        "Identity" to Variant("s", "YMusic"),
+        "Identity" to Variant("s", "Sonora"),
         "DesktopEntry" to Variant("s", if (isLinuxDebInstall) "ymusic-YMusic" else linuxDesktopEntryId),
         "SupportedUriSchemes" to Variant("as", emptyList<String>()),
         "SupportedMimeTypes" to Variant("as", emptyList<String>()),

@@ -376,10 +376,10 @@ compose.desktop {
         }
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "YMusic"
+            packageName = "Sonora"
             packageVersion = desktopVersion
             description = "Music player"
-            vendor = "YMusic"
+            vendor = "Sonora"
             macOS {
                 // Stable across releases: the updater and Gatekeeper both identify the app by it.
                 bundleID = "io.ymusic.desktop"
@@ -461,7 +461,7 @@ compose.desktop {
             windows {
                 // Fixed for the app's lifetime: a new MSI with the same upgrade code replaces the
                 // installed one instead of installing beside it. Per-machine, under Program Files.
-                upgradeUuid = "6f3c2b9e-4d1a-4e8b-9a57-2c1f0d8e7b34"
+                upgradeUuid = "cbe1c471-b064-4be8-8a9d-7c9765e116f9"
                 perUserInstall = false
                 menu = true
                 shortcut = true
@@ -559,7 +559,7 @@ if (hostOs == "linux") {
             val root = File(temporaryDir, "deb").apply { deleteRecursively() }
             run("dpkg-deb", "-R", deb.path, root.path)
             val control = File(root, "DEBIAN/control")
-            control.writeText(control.readText().trimEnd() + "\nHomepage: https://ymusic.io\n")
+            control.writeText(control.readText().trimEnd() + "\nHomepage: https://github.com/Spippolo-82/sonora\n")
             root.walk().filter { it.isFile && it.name.endsWith(".desktop") }.forEach {
                 val lines = it.readLines().map { line -> if (line.startsWith("Exec=")) "$line %F" else line }
                 it.writeText((lines + "StartupWMClass=io-ymusic-desktop-MainKt" + "MimeType=$linuxMimeTypes").joinToString("\n", postfix = "\n"))
@@ -621,10 +621,10 @@ tasks.matching { it.name == "proguardReleaseJars" }.configureEach {
 }
 
 // The host's installer under a name that says what it is for, ready for sign-app-update.mjs:
-//   ./gradlew :desktopApp:releaseInstaller   →   build/release/YMusic-<version>-<platform>.<dmg|exe|deb>
+//   ./gradlew :desktopApp:releaseInstaller   →   build/release/Sonora-<version>-<platform>.<dmg|exe|deb>
 tasks.register<Copy>("releaseInstaller") {
     group = "distribution"
-    description = "Package the release installer for this OS/arch and name it YMusic-<version>-<platform>."
+    description = "Package the release installer for this OS/arch and name it Sonora-<version>-<platform>."
     val (task, dir, ext) = when (hostOs) {
         "macos" -> Triple("packageReleaseDmg", "dmg", "dmg")
         "windows" -> Triple("packageReleaseInnoSetup", "innosetup", "exe")
@@ -633,7 +633,7 @@ tasks.register<Copy>("releaseInstaller") {
     dependsOn(task)
     from(layout.buildDirectory.dir("compose/binaries/main-release/$dir"))
     include("*.$ext")
-    rename { "YMusic-$desktopVersion-$hostPlatform.$ext" }
+    rename { "Sonora-$desktopVersion-$hostPlatform.$ext" }
     into(layout.buildDirectory.dir("release"))
 }
 
@@ -658,7 +658,7 @@ val packageReleaseInnoSetup by tasks.registering(Exec::class) {
 
     val script = project.file("installer/windows/ymusic.iss")
     val iconFile = project.file("ymusic.ico")
-    val appDir = layout.buildDirectory.dir("compose/binaries/main-release/app/YMusic")
+    val appDir = layout.buildDirectory.dir("compose/binaries/main-release/app/Sonora")
 
     inputs.file(script)
     inputs.file(iconFile)
@@ -673,13 +673,13 @@ val packageReleaseInnoSetup by tasks.registering(Exec::class) {
             isccPath.get().absolutePath,
             "/Qp",
             "/DAppVersion=$desktopVersion",
-            "/DAppPublisher=YMusic",
-            "/DAppURL=https://ymusic.io",
+            "/DAppPublisher=Sonora",
+            "/DAppURL=https://github.com/Spippolo-82/sonora",
             "/DAppSourceDir=${appDir.get().asFile.absolutePath}",
             "/DIconFile=${iconFile.absolutePath}",
             "/DOutputDir=${out.absolutePath}",
             "/DArch=${if (hostArm64) "arm64" else "x64compatible"}",
-            "/DOutputBaseName=YMusic-Setup-$desktopVersion-$hostPlatform",
+            "/DOutputBaseName=Sonora-Setup-$desktopVersion-$hostPlatform",
             script.absolutePath,
         )
     }
