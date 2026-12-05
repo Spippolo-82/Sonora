@@ -60,6 +60,9 @@ class PlaybackCoordinator(
 
     private val scrobbler = ServerScrobbler(player, graph.settings, autoDj.server, graph.downloads, scope, log)
 
+    val podcasts = io.ymusic.ui.podcast.PodcastStore(graph.settings)
+    val podcastProgress = io.ymusic.ui.podcast.PodcastProgress(player, podcasts, scope, log)
+
     init {
         // The player surfaces failure as state, not a throw — this transition IS the job-death
         // frame, so the one crash record per technical playback failure is captured here. A

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -149,6 +150,7 @@ import io.ymusic.ui.resources.section_downloads
 import io.ymusic.ui.resources.section_feedback
 import io.ymusic.ui.resources.section_library
 import io.ymusic.ui.resources.section_play_again
+import io.ymusic.ui.resources.section_podcasts
 import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_telegram
@@ -182,6 +184,7 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     Library("library", Res.string.section_library, Icons.Outlined.LibraryMusic, 0),
     // "navidrome": the key a restart resumes from, saved before the section took every server kind.
     Server("navidrome", Res.string.section_server, Icons.Outlined.CloudQueue, 0),
+    Podcasts("podcasts", Res.string.section_podcasts, Icons.Outlined.Podcasts, 0),
     Connect("connect", Res.string.section_connect, Icons.Outlined.Devices, 0),
     PlayAgain("play_again", Res.string.section_play_again, Icons.Outlined.History, 1),
     Downloads("downloads", Res.string.section_downloads, Icons.Outlined.FileDownload, 1),
@@ -1394,6 +1397,7 @@ private fun AppRoot(
                                                     onSelect = selectSection,
                                                     onCheckUpdate = onCheckUpdate,
                                                 )
+                                                AppSection.Podcasts -> io.ymusic.ui.podcast.PodcastScreen(graph, coordinator)
                                                 AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                 AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                 AppSection.Downloads -> DownloadsScreen(graph, coordinator)

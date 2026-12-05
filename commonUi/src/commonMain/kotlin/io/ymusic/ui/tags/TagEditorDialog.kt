@@ -61,6 +61,7 @@ import io.ymusic.ui.resources.tag_genre
 import io.ymusic.ui.resources.tag_lookup
 import io.ymusic.ui.resources.tag_lookup_hint
 import io.ymusic.ui.resources.tag_lookup_none
+import io.ymusic.ui.resources.tag_network
 import io.ymusic.ui.resources.tag_saved
 import io.ymusic.ui.resources.tag_title
 import io.ymusic.ui.resources.tag_track
@@ -90,7 +91,8 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
 
     suspend fun failure(e: Throwable, fallbackCode: String, what: String): String {
         log?.log(Logger.Level.WARN, what, e)
-        return errorText(if (e is IOException) "network" else e.errorCode() ?: fallbackCode).load()
+        if (e is IOException) return getString(Res.string.tag_network)
+        return errorText(e.errorCode() ?: fallbackCode).load()
     }
 
     LaunchedEffect(item.id) {
