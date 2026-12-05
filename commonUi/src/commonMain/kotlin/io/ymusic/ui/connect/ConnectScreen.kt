@@ -1,5 +1,6 @@
 package io.ymusic.ui.connect
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,9 @@ import io.ymusic.ui.resources.connect_error_offline
 import io.ymusic.ui.resources.connect_error_refused
 import io.ymusic.ui.resources.connect_forget
 import io.ymusic.ui.resources.connect_idle
+import io.ymusic.ui.resources.connect_in_development
+import io.ymusic.ui.resources.connect_internet
+import io.ymusic.ui.resources.connect_internet_hint
 import io.ymusic.ui.resources.connect_intro
 import io.ymusic.ui.resources.connect_name_label
 import io.ymusic.ui.resources.connect_nearby
@@ -113,6 +117,29 @@ fun ConnectScreen(graph: AppGraph) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.connect_enable), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Switch(checked = enabled, onCheckedChange = { on -> scope.launch { transport.setEnabled(on) } })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(Res.string.connect_internet),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(Res.string.connect_internet_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        stringResource(Res.string.connect_in_development),
+                        Modifier
+                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

@@ -770,4 +770,7 @@
     <string name="connect_error_offline">Il dispositivo non è raggiungibile. Sonora è aperta lì, sulla stessa rete Wi-Fi?</string>
     <string name="connect_error_nothing">Niente di quello che c'è qui si può ascoltare sull'altro dispositivo.</string>
     <string name="connect_error_refused">L'altro dispositivo non ha confermato.</string>
+    <string name="connect_internet">Tramite internet</string>
+    <string name="connect_internet_hint">Collega dispositivi che non sono sulla stessa rete Wi-Fi.</string>
+    <string name="connect_in_development">In sviluppo</string>
 </resources>

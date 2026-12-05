@@ -913,4 +913,7 @@
     <string name="connect_error_offline">The device can't be reached. Is Sonora open on it, on the same Wi-Fi?</string>
     <string name="connect_error_nothing">Nothing here can play on the other device.</string>
     <string name="connect_error_refused">The other device didn't confirm.</string>
+    <string name="connect_internet">Over the internet</string>
+    <string name="connect_internet_hint">Link devices that aren't on the same Wi-Fi.</string>
+    <string name="connect_in_development">In development</string>
 </resources>
