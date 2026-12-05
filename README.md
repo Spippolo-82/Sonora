@@ -55,7 +55,7 @@ Nuove, sul modello di Rufin:
 
 Ogni push su `main` o su un branch `feature/**` esegue il workflow
 [`sonora-android`](.github/workflows/sonora-android.yml): gli APK di prova sono nell'artifact `sonora-apks`
-del run, nella scheda Actions. Le versioni di prova (tag `sonora-test-*`) sono nella pagina
+del run, nella scheda Actions. L'ultima versione di prova di `main` è nella pagina
 [Releases](https://github.com/Spippolo-82/Sonora/releases). Serve Android 7.0 o successivo.
 
 ## Building

@@ -1,7 +1,8 @@
 name: sonora-android
 
 # Sonora's test build: one APK per ABI, downloadable from the run's "sonora-apks" artifact.
-# A pushed `sonora-test-*` tag also publishes them as a GitHub prerelease named after the tag.
+# Every push to main also replaces the rolling `sonora-test` prerelease with its APKs, and a pushed
+# `sonora-test-*` tag publishes them as a prerelease named after the tag.
 # Signed with the SONORA_KEYSTORE_* secrets when set (so each build installs over the last one),
 # otherwise with a throwaway debug key (uninstall the previous build first).
 on:
@@ -173,7 +174,7 @@ jobs:
           if-no-files-found: error
 
   prerelease:
-    if: startsWith(github.ref, 'refs/tags/sonora-test-')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/sonora-test-')
     needs: android
     runs-on: ubuntu-24.04
     permissions:
@@ -186,7 +187,11 @@ jobs:
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'sonora-test' }}
         run: |
-          gh release create "$TAG" apks/*.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Sonora $TAG" \
-            --notes "Test build from $GITHUB_SHA. Most phones need the arm64-v8a APK; Android 7.0 or later."
+          if [ "$TAG" = sonora-test ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          fi
+          gh release create "$TAG" apks/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Sonora $TAG ($(date -u +%Y-%m-%d))" \
+            --notes "Test build of ${GITHUB_SHA:0:7}. Most phones need the arm64-v8a APK; Android 7.0 or later."
