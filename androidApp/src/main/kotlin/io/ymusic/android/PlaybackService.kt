@@ -346,6 +346,20 @@ class PlaybackService : MediaLibraryService() {
                     if (index >= 0) coordinator.playLocal(songs, index)
                 }
             }
+            id.startsWith(MediaBrowseTree.SERVER_SONG_PREFIX) -> {
+                val (container, songId) = tree.parseServerSongId(id) ?: return
+                serviceScope.launch {
+                    val queue = try {
+                        tree.serverQueue(container, songId)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log?.fork("auto-server", mapOf("songId" to songId))?.captureError(e)
+                        null
+                    }
+                    queue?.let { (items, index) -> coordinator.playServer(items, index) }
+                }
+            }
         }
     }
 

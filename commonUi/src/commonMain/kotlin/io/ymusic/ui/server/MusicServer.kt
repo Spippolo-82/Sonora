@@ -107,7 +107,7 @@ interface MusicServer {
 }
 
 /** Where the signed-in account is kept; the server section writes it, lyrics read it. */
-internal object ServerSettings {
+object ServerSettings {
     private const val KIND = "server.kind"
     private const val URL = "server.url"
     private const val USER = "server.user"
