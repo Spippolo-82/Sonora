@@ -50,7 +50,10 @@ Nuove, sul modello di Rufin:
 | Gapless, crossfade, ReplayGain, timer di spegnimento | fatto |
 | Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | da fare |
 | Testi parola per parola, karaoke, traduzioni | da fare |
-| Cast su Chromecast e UPnP, ascolto di gruppo (Rooms) | da fare |
+| Cast su Chromecast e DLNA/UPnP, anche dei file locali | fatto |
+| Ascolto di gruppo (Rooms) | da fare |
+| Editor dei tag (ID3, FLAC, M4A) con dati e copertine da MusicBrainz | fatto |
+| Podcast: ricerca, iscrizioni, episodi, ripresa da dove eri rimasto | fatto |
 
 ## Download
 
