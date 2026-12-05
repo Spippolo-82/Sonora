@@ -2,8 +2,8 @@ package io.ymusic.ui.lyrics
 
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
-import io.ymusic.ui.navidrome.NavidromeClient
-import io.ymusic.ui.navidrome.NavidromeSettings
+import io.ymusic.ui.server.MusicServer
+import io.ymusic.ui.server.ServerSettings
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
@@ -25,19 +25,19 @@ import projectcommon.json.stringOrNull
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 
-/** What lyrics are looked up by. [navidromeSongId] is set for a stream from the signed-in Navidrome server. */
+/** What lyrics are looked up by. [serverSongId] is set for a stream from the signed-in music server. */
 data class LyricsQuery(
     val title: String,
     val artist: String?,
     val album: String?,
     val durationMs: Long?,
-    val navidromeSongId: String? = null,
+    val serverSongId: String? = null,
 )
 
 /** A lookup's outcome: [lyrics] null means none found. [failures] are the sources that could not be asked. */
 data class LyricsResult(val lyrics: Lyrics?, val failures: List<Throwable>)
 
-/** Lyrics from the music server first, then LRCLIB. */
+/** Lyrics from the music server the song streams from, then LRCLIB. */
 class LyricsRepository(private val settings: SettingsStore, private val http: KmpHttpClient = sharedClient) {
 
     fun query(item: PlayableItem, fallbackArtist: String?): LyricsQuery = when (item) {
@@ -46,7 +46,7 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
             artist = item.artist,
             album = item.album,
             durationMs = item.durationMs,
-            navidromeSongId = navidrome()?.songIdOf(item.uri),
+            serverSongId = server()?.songIdOf(item.uri),
         )
         is PlayableItem.YtMedia -> youtubeQuery(item.displayTitle, item.artist ?: fallbackArtist, item.durationMs)
     }
@@ -54,7 +54,7 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
     suspend fun find(query: LyricsQuery): LyricsResult {
         cache[query]?.let { return it }
         val failures = mutableListOf<Throwable>()
-        val lyrics = attempt(failures) { fromNavidrome(query) } ?: attempt(failures) { fromLrcLib(query) }
+        val lyrics = attempt(failures) { fromServer(query) } ?: attempt(failures) { fromLrcLib(query) }
         return LyricsResult(lyrics, failures).also { if (failures.isEmpty()) remember(query, it) }
     }
 
@@ -67,17 +67,17 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
         null
     }
 
-    private fun navidrome(): NavidromeClient? = NavidromeSettings.account(settings)?.let { account ->
-        clients.firstOrNull { it.account == account } ?: NavidromeClient(account).also {
-            clients.clear()
-            clients += it
+    private fun server(): MusicServer? = ServerSettings.account(settings)?.let { account ->
+        servers.firstOrNull { it.account == account } ?: MusicServer.create(account, settings).also {
+            servers.clear()
+            servers += it
         }
     }
 
-    private suspend fun fromNavidrome(query: LyricsQuery): Lyrics? {
-        val id = query.navidromeSongId ?: return null
-        val client = navidrome() ?: return null
-        return client.lyrics(id)?.let { Lyrics(it, LyricsSource.Navidrome) }
+    private suspend fun fromServer(query: LyricsQuery): Lyrics? {
+        val id = query.serverSongId ?: return null
+        val server = server() ?: return null
+        return server.lyrics(id)?.let { Lyrics(it, server.account.kind.label) }
     }
 
     private suspend fun fromLrcLib(query: LyricsQuery): Lyrics? {
@@ -102,7 +102,7 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
         val text = hit.stringOrNull("syncedLyrics")?.takeIf { it.isNotBlank() }
             ?: hit.stringOrNull("plainLyrics")?.takeIf { it.isNotBlank() }
             ?: return null
-        return LyricsParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, LyricsSource.LrcLib) }
+        return LyricsParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, LRCLIB_LABEL) }
     }
 
     /** One LRCLIB call; a 404 (no match) is null. */
@@ -123,13 +123,14 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
 
     companion object {
         private const val LRCLIB = "https://lrclib.net"
+        private const val LRCLIB_LABEL = "LRCLIB"
         private const val USER_AGENT = "Sonora (Android music player)"
         private const val DURATION_TOLERANCE_S = 3.0
         private const val CACHE_SIZE = 64
 
         private val json = Json { ignoreUnknownKeys = true }
         private val sharedClient: KmpHttpClient by lazy { KmpHttpClient.create { defaultExecuteTimeout = 20.seconds } }
-        private val clients = mutableListOf<NavidromeClient>()
+        private val servers = mutableListOf<MusicServer>()
         private val cache = LinkedHashMap<LyricsQuery, LyricsResult>()
 
         private fun remember(query: LyricsQuery, result: LyricsResult) {

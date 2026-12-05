@@ -10,9 +10,8 @@ import projectcommon.json.stringOrNull
 /** One lyrics line; [timeMs] is null in unsynced lyrics. */
 data class LyricLine(val timeMs: Long?, val text: String)
 
-enum class LyricsSource(val label: String) { Navidrome("Navidrome"), LrcLib("LRCLIB") }
-
-data class Lyrics(val lines: List<LyricLine>, val source: LyricsSource) {
+/** [source] names where the lyrics came from: the music server's kind, or LRCLIB. */
+data class Lyrics(val lines: List<LyricLine>, val source: String) {
     val synced: Boolean get() = lines.isNotEmpty() && lines.all { it.timeMs != null }
 
     /** Index of the line sung at [positionMs], or -1 before the first one. */

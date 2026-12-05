@@ -715,7 +715,6 @@
     <string name="downloads_cancel_selected_keep">Mantieni</string>
     <string name="data_dir_unusable">YMusic non riesce ad aprire la sua cartella dei dati, %1$s. Assicurati che sia una cartella in cui puoi scrivere, poi riapri YMusic. (%2$s)</string>
     <!-- Sonora: Navidrome -->
-    <string name="section_navidrome">Navidrome</string>
     <string name="nd_server_url">Indirizzo del server</string>
     <string name="nd_server_url_hint">https://musica.esempio.it</string>
     <string name="nd_username">Nome utente</string>
@@ -746,4 +745,6 @@
     <string name="nd_sort_starred">Preferiti</string>
     <string name="nd_song_count">%1$d brani</string>
     <string name="nd_album_count">%1$d album</string>
+    <string name="section_server">Server musicale</string>
+    <string name="server_login_title">Collega il tuo server musicale</string>
 </resources>

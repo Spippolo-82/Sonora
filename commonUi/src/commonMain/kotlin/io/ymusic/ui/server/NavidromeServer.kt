@@ -1,0 +1,265 @@
+package io.ymusic.ui.server
+
+import io.ymusic.player.PlayableItem
+import io.ymusic.ui.lyrics.LyricLine
+import io.ymusic.ui.lyrics.LyricsParser
+import kmphttp.HttpStatusException
+import kmphttp.HttpUrlBuilder
+import kmphttp.KmpHttpClient
+import kmphttp.MediaTypeX.toMediaType
+import kmphttp.Request
+import kmphttp.RequestBodyX.toRequestBody
+import kmphttp.RequestBuilder
+import kmphttp.toHttpUrlOrNull
+import kmphttp.utf8String
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okio.use
+import projectcommon.json.doubleOrNull
+import projectcommon.json.intOrNull
+import projectcommon.json.stringOrNull
+
+/** What `/auth/login` hands back: the native API's JWT and the Subsonic token pair streaming and cover art use. */
+private data class NavidromeSession(val token: String, val subsonicSalt: String, val subsonicToken: String)
+
+/**
+ * Navidrome's native REST API (`/auth/login` + `/api/…`, the API its own web UI uses): JWT in
+ * `X-ND-Authorization`, rotated by the server on every response. Streams, cover art and lyrics go through the
+ * Subsonic endpoints, signed with the login's Subsonic token.
+ */
+class NavidromeServer(
+    override val account: ServerAccount,
+    private val http: KmpHttpClient = serverHttp,
+) : MusicServer {
+    private val base: String = account.baseUrl.trimEnd('/')
+    private val mutex = Mutex()
+    private var session: NavidromeSession? = null
+
+    override val albumSorts: List<AlbumSort> = AlbumSort.entries
+
+    override suspend fun signIn() {
+        login()
+    }
+
+    private suspend fun login(): NavidromeSession = mutex.withLock { session ?: authenticate().also { session = it } }
+
+    private suspend fun authenticate(): NavidromeSession {
+        val body = buildJsonObject {
+            put("username", account.username)
+            put("password", account.password)
+        }.toString()
+        val request = RequestBuilder().url(url("auth", "login").build())
+            .post(body.toRequestBody("application/json".toMediaType()))
+            .build()
+        val json = exchange(request) { code, text ->
+            when {
+                code == 401 || code == 403 -> throw ServerAuthException()
+                code !in 200..299 -> throw HttpStatusException(code)
+                else -> serverJson.parseToJsonElement(text) as JsonObject
+            }
+        }
+        return NavidromeSession(
+            token = json.stringOrNull("token") ?: error("navidrome login: no token"),
+            subsonicSalt = json.stringOrNull("subsonicSalt") ?: error("navidrome login: no subsonicSalt"),
+            subsonicToken = json.stringOrNull("subsonicToken") ?: error("navidrome login: no subsonicToken"),
+        )
+    }
+
+    private suspend fun get(vararg path: String, query: Map<String, String?> = emptyMap()): JsonElement {
+        var retried = false
+        while (true) {
+            val current = login()
+            val builder = url("api", *path)
+            query.forEach { (k, v) -> if (v != null) builder.addQueryParameter(k, v) }
+            val request = RequestBuilder().url(builder.build())
+                .header(AUTH_HEADER, "Bearer ${current.token}")
+                .get()
+                .build()
+            val result = exchange(request) { code, text -> code to text }
+            if (result.first == 401 && !retried) {
+                retried = true
+                mutex.withLock { if (session == current) session = null }
+                continue
+            }
+            if (result.first !in 200..299) throw HttpStatusException(result.first)
+            return serverJson.parseToJsonElement(result.second)
+        }
+    }
+
+    private suspend fun <T> exchange(request: Request, read: (Int, String) -> T): T =
+        withContext(Dispatchers.IO) {
+            http.execute(request).use { response ->
+                response.headers[AUTH_HEADER]?.removePrefix("Bearer ")?.takeIf { it.isNotBlank() }?.let { fresh ->
+                    if (mutex.tryLock()) {
+                        try {
+                            session = session?.copy(token = fresh)
+                        } finally {
+                            mutex.unlock()
+                        }
+                    }
+                }
+                read(response.code, response.body.utf8String())
+            }
+        }
+
+    private fun url(vararg segments: String): HttpUrlBuilder {
+        val root = requireNotNull("$base/".toHttpUrlOrNull()) { "not a url: $base" }.newBuilder()
+        segments.forEach { root.addPathSegment(it) }
+        return root
+    }
+
+    private fun page(start: Int, count: Int, sort: String, order: String) = mapOf(
+        "_start" to start.toString(),
+        "_end" to (start + count).toString(),
+        "_sort" to sort,
+        "_order" to order,
+    )
+
+    override suspend fun albums(sort: AlbumSort, start: Int, count: Int): List<ServerAlbum> {
+        val (field, order) = when (sort) {
+            AlbumSort.Recent -> "recently_added" to "DESC"
+            AlbumSort.Name -> "name" to "ASC"
+            AlbumSort.Artist -> "artist" to "ASC"
+            AlbumSort.Year -> "max_year" to "DESC"
+            AlbumSort.Random -> "random" to "ASC"
+            AlbumSort.MostPlayed -> "play_count" to "DESC"
+            AlbumSort.Starred -> "starred_at" to "DESC"
+        }
+        val filter = if (sort == AlbumSort.Starred) mapOf("starred" to "true") else emptyMap()
+        return get("album", query = page(start, count, field, order) + filter).objects().map(::album)
+    }
+
+    override suspend fun artistAlbums(artistId: String): List<ServerAlbum> =
+        get("album", query = page(0, 500, "max_year", "ASC") + ("artist_id" to artistId)).objects().map(::album)
+
+    override suspend fun artists(): List<ServerArtist> =
+        get("artist", query = page(0, 5000, "name", "ASC")).objects().map(::artist)
+
+    override suspend fun albumSongs(albumId: String): List<ServerSong> =
+        get("song", query = page(0, 1000, "album", "ASC") + ("album_id" to albumId)).objects().map(::song)
+
+    override suspend fun playlists(): List<ServerPlaylist> =
+        get("playlist", query = page(0, 500, "name", "ASC")).objects().map(::playlist)
+
+    override suspend fun playlistSongs(playlistId: String): List<ServerSong> =
+        get("playlist", playlistId, "tracks", query = page(0, 5000, "id", "ASC")).objects().map { json ->
+            song(json).let { s -> json.stringOrNull("mediaFileId")?.let { s.copy(id = it) } ?: s }
+        }
+
+    override suspend fun search(text: String): ServerSearchResults = ServerSearchResults(
+        songs = get("song", query = page(0, 50, "title", "ASC") + ("title" to text)).objects().map(::song),
+        albums = get("album", query = page(0, 30, "name", "ASC") + ("name" to text)).objects().map(::album),
+        artists = get("artist", query = page(0, 30, "name", "ASC") + ("name" to text)).objects().map(::artist),
+    )
+
+    /**
+     * OpenSubsonic `getLyricsBySongId` (synced when the server has them), else the native song's `lyrics` field for
+     * servers without it: plain text, LRC, or the structured list as a JSON string.
+     */
+    override suspend fun lyrics(songId: String): List<LyricLine>? {
+        val request = RequestBuilder()
+            .url(subsonic("getLyricsBySongId", login(), mapOf("id" to songId, "f" to "json")))
+            .get()
+            .build()
+        val (code, text) = exchange(request) { c, t -> c to t }
+        if (code in 200..299) {
+            SubsonicServer.structuredLyrics(serverJson.parseToJsonElement(text))?.let { return it }
+        }
+        val raw = (get("song", songId) as JsonObject).stringOrNull("lyrics")?.takeIf { it.isNotBlank() } ?: return null
+        val lines = if (raw.trimStart().startsWith("[{")) {
+            (serverJson.parseToJsonElement(raw) as? JsonArray)?.let { LyricsParser.structured(it) }
+        } else {
+            LyricsParser.parse(raw)
+        }
+        return lines?.takeIf { it.any { line -> line.text.isNotEmpty() } }
+    }
+
+    override fun songIdOf(uri: String): String? {
+        if (!uri.startsWith("$base/rest/stream?")) return null
+        return uri.toHttpUrlOrNull()?.queryParameter("id")
+    }
+
+    private fun subsonic(endpoint: String, session: NavidromeSession, extra: Map<String, String>): String {
+        val builder = url("rest", endpoint)
+        builder.addQueryParameter("u", account.username)
+        builder.addQueryParameter("t", session.subsonicToken)
+        builder.addQueryParameter("s", session.subsonicSalt)
+        builder.addQueryParameter("v", SubsonicServer.API_VERSION)
+        builder.addQueryParameter("c", SubsonicServer.CLIENT_NAME)
+        extra.forEach { (k, v) -> builder.addQueryParameter(k, v) }
+        return builder.build().toString()
+    }
+
+    override suspend fun coverUrl(coverId: String, size: Int): String =
+        subsonic("getCoverArt", login(), mapOf("id" to coverId, "size" to size.toString()))
+
+    override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> {
+        val session = login()
+        return songs.map { song ->
+            PlayableItem.LocalMedia(
+                uri = subsonic("stream", session, mapOf("id" to song.id)),
+                title = song.title,
+                artist = song.artist,
+                album = song.album,
+                thumbnailUrl = song.coverId?.let { subsonic("getCoverArt", session, mapOf("id" to it, "size" to "600")) },
+                durationMs = song.durationMs,
+            )
+        }
+    }
+
+    private companion object {
+        const val AUTH_HEADER = "X-ND-Authorization"
+
+        fun JsonElement.objects(): List<JsonObject> = (this as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+
+        fun artist(o: JsonObject) = ServerArtist(
+            id = o.stringOrNull("id").orEmpty(),
+            name = o.stringOrNull("name").orEmpty(),
+            albumCount = o.intOrNull("albumCount") ?: 0,
+        )
+
+        fun album(o: JsonObject): ServerAlbum {
+            val id = o.stringOrNull("id").orEmpty()
+            return ServerAlbum(
+                id = id,
+                name = o.stringOrNull("name").orEmpty(),
+                artist = o.stringOrNull("albumArtist") ?: o.stringOrNull("artist"),
+                artistId = o.stringOrNull("albumArtistId") ?: o.stringOrNull("artistId"),
+                year = (o.intOrNull("maxYear") ?: o.intOrNull("minYear"))?.takeIf { it > 0 },
+                songCount = o.intOrNull("songCount") ?: 0,
+                coverId = "al-$id",
+            )
+        }
+
+        fun song(o: JsonObject): ServerSong {
+            val id = o.stringOrNull("id").orEmpty()
+            val albumId = o.stringOrNull("albumId")
+            return ServerSong(
+                id = id,
+                title = o.stringOrNull("title").orEmpty(),
+                artist = o.stringOrNull("artist"),
+                album = o.stringOrNull("album"),
+                albumId = albumId,
+                durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
+                track = o.intOrNull("trackNumber"),
+                disc = o.intOrNull("discNumber"),
+                coverId = albumId?.let { "al-$it" } ?: id,
+            )
+        }
+
+        fun playlist(o: JsonObject) = ServerPlaylist(
+            id = o.stringOrNull("id").orEmpty(),
+            name = o.stringOrNull("name").orEmpty(),
+            songCount = o.intOrNull("songCount") ?: 0,
+            durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
+        )
+    }
+}

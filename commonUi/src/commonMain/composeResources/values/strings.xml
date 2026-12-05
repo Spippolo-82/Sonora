@@ -858,7 +858,6 @@
     <string name="downloads_cancel_selected_keep">Keep</string>
     <string name="data_dir_unusable">YMusic can't open its data folder, %1$s. Make sure it's a folder you can write to, then open YMusic again. (%2$s)</string>
     <!-- Sonora: Navidrome -->
-    <string name="section_navidrome">Navidrome</string>
     <string name="nd_server_url">Server address</string>
     <string name="nd_server_url_hint">https://music.example.com</string>
     <string name="nd_username">Username</string>
@@ -889,4 +888,6 @@
     <string name="nd_sort_starred">Favorites</string>
     <string name="nd_song_count">%1$d songs</string>
     <string name="nd_album_count">%1$d albums</string>
+    <string name="section_server">Music server</string>
+    <string name="server_login_title">Connect your music server</string>
 </resources>

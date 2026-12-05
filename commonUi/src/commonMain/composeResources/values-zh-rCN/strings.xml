@@ -688,4 +688,6 @@
     <string name="downloads_cancel_selected_message">已下载的部分将被删除。</string>
     <string name="downloads_cancel_selected_keep">保留</string>
     <string name="data_dir_unusable">YMusic 无法打开其数据文件夹 %1$s。请确认这是你可以写入的文件夹，然后重新打开 YMusic。(%2$s)</string>
+    <string name="section_server">音乐服务器</string>
+    <string name="server_login_title">连接你的音乐服务器</string>
 </resources>

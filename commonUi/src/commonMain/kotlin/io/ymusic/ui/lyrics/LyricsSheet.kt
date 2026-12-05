@@ -106,7 +106,7 @@ fun LyricsSheet(coordinator: PlaybackCoordinator, onDismiss: () -> Unit) {
             }
             (state as? LyricsState.Done)?.result?.lyrics?.let { lyrics ->
                 Text(
-                    stringResource(Res.string.lyrics_source, lyrics.source.label),
+                    stringResource(Res.string.lyrics_source, lyrics.source),
                     style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
                     modifier = Modifier.padding(horizontal = DesignSpacing.Space24, vertical = DesignSpacing.Space8),
                 )

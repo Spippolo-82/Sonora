@@ -1,6 +1,6 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package io.ymusic.ui.navidrome
+package io.ymusic.ui.server
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.NestedBackHandler
@@ -92,18 +95,19 @@ import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.nd_tab_search
 import io.ymusic.ui.resources.nd_username
+import io.ymusic.ui.resources.server_login_title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private sealed interface NdRoute {
-    data class Album(val album: NdAlbum) : NdRoute
-    data class Artist(val artist: NdArtist) : NdRoute
-    data class Playlist(val playlist: NdPlaylist) : NdRoute
+private sealed interface ServerRoute {
+    data class Album(val album: ServerAlbum) : ServerRoute
+    data class Artist(val artist: ServerArtist) : ServerRoute
+    data class Playlist(val playlist: ServerPlaylist) : ServerRoute
 }
 
-private enum class NdTab(val label: StringResource) {
+private enum class ServerTab(val label: StringResource) {
     Albums(Res.string.nd_tab_albums),
     Artists(Res.string.nd_tab_artists),
     Playlists(Res.string.nd_tab_playlists),
@@ -111,66 +115,61 @@ private enum class NdTab(val label: StringResource) {
 }
 
 private val sortLabels = mapOf(
-    NdAlbumSort.Recent to Res.string.nd_sort_recent,
-    NdAlbumSort.Name to Res.string.nd_sort_name,
-    NdAlbumSort.Artist to Res.string.nd_sort_artist,
-    NdAlbumSort.Year to Res.string.nd_sort_year,
-    NdAlbumSort.Random to Res.string.nd_sort_random,
-    NdAlbumSort.MostPlayed to Res.string.nd_sort_most_played,
-    NdAlbumSort.Starred to Res.string.nd_sort_starred,
+    AlbumSort.Recent to Res.string.nd_sort_recent,
+    AlbumSort.Name to Res.string.nd_sort_name,
+    AlbumSort.Artist to Res.string.nd_sort_artist,
+    AlbumSort.Year to Res.string.nd_sort_year,
+    AlbumSort.Random to Res.string.nd_sort_random,
+    AlbumSort.MostPlayed to Res.string.nd_sort_most_played,
+    AlbumSort.Starred to Res.string.nd_sort_starred,
 )
 
 /** What went wrong, in the words the screen shows. */
 private fun errorText(error: Throwable): StringResource =
-    if (error is NavidromeAuthException) Res.string.nd_bad_credentials else Res.string.nd_connection_error
+    if (error is ServerAuthException) Res.string.nd_bad_credentials else Res.string.nd_connection_error
 
 @Composable
-fun NavidromeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
+fun ServerScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val settings = graph.settings
-    val url by remember(settings) { settings.string(NavidromeSettings.URL, "") }.collectAsState()
-    val user by remember(settings) { settings.string(NavidromeSettings.USER, "") }.collectAsState()
-    val password by remember(settings) { settings.string(NavidromeSettings.PASSWORD, "") }.collectAsState()
+    LaunchedEffect(settings) { ServerSettings.migrate(settings) }
+    val flow = remember(settings) { ServerSettings.accountFlow(settings) }
+    val account by flow.collectAsState(ServerSettings.account(settings))
     val scope = rememberCoroutineScope()
 
-    if (url.isEmpty() || user.isEmpty()) {
-        NavidromeLogin(initialUrl = url, initialUser = user) { account ->
-            settings.putString(NavidromeSettings.URL, account.baseUrl)
-            settings.putString(NavidromeSettings.USER, account.username)
-            settings.putString(NavidromeSettings.PASSWORD, account.password)
-        }
+    val signedIn = account
+    if (signedIn == null) {
+        ServerLogin(settings) { ServerSettings.save(settings, it) }
         return
     }
-    val client = remember(url, user, password) { NavidromeClient(NavidromeAccount(url, user, password)) }
-    NavidromeBrowser(
-        client = client,
+    val server = remember(signedIn) { MusicServer.create(signedIn, settings) }
+    ServerBrowser(
+        server = server,
         coordinator = coordinator,
-        onSignOut = {
-            scope.launch {
-                settings.remove(NavidromeSettings.PASSWORD)
-                settings.remove(NavidromeSettings.USER)
-            }
-        },
+        onSignOut = { scope.launch { ServerSettings.signOut(settings) } },
     )
 }
 
 @Composable
-private fun NavidromeLogin(
-    initialUrl: String,
-    initialUser: String,
-    onSignedIn: suspend (NavidromeAccount) -> Unit,
-) {
-    var url by remember { mutableStateOf(initialUrl) }
-    var user by remember { mutableStateOf(initialUser) }
+private fun ServerLogin(settings: SettingsStore, onSignedIn: suspend (ServerAccount) -> Unit) {
+    val last = remember(settings) { ServerSettings.lastServer(settings) }
+    var kind by remember { mutableStateOf(last.first) }
+    var url by remember { mutableStateOf(last.second) }
+    var user by remember { mutableStateOf(last.third) }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<StringResource?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Navidrome", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(Res.string.server_login_title), style = MaterialTheme.typography.headlineSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ServerKind.entries.forEach { k ->
+                FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) })
+            }
+        }
         OutlinedTextField(
             value = url,
             onValueChange = { url = it.trim() },
@@ -202,11 +201,10 @@ private fun NavidromeLogin(
             onClick = {
                 busy = true
                 error = null
-                val base = if ("://" in url) url else "https://$url"
-                val account = NavidromeAccount(base.trimEnd('/'), user, password)
+                val account = ServerAccount(kind, normalizeBaseUrl(url), user, password)
                 scope.launch {
                     try {
-                        NavidromeClient(account).login()
+                        MusicServer.create(account, settings).signIn()
                         onSignedIn(account)
                     } catch (e: CancellationException) {
                         throw e
@@ -224,23 +222,22 @@ private fun NavidromeLogin(
 }
 
 @Composable
-private fun NavidromeBrowser(
-    client: NavidromeClient,
+private fun ServerBrowser(
+    server: MusicServer,
     coordinator: PlaybackCoordinator,
     onSignOut: () -> Unit,
 ) {
-    val stack = remember(client) { mutableStateListOf<NdRoute>() }
-    var tab by remember(client) { mutableStateOf(NdTab.Albums) }
+    val stack = remember(server) { mutableStateListOf<ServerRoute>() }
+    var tab by remember(server) { mutableStateOf(ServerTab.Albums) }
     NestedBackHandler(enabled = stack.isNotEmpty()) { stack.removeAt(stack.lastIndex) }
 
     val scope = rememberCoroutineScope()
-    var playError by remember(client) { mutableStateOf<StringResource?>(null) }
-    val play: (List<NdSong>, Int, Boolean?) -> Unit = { songs, index, shuffle ->
+    var playError by remember(server) { mutableStateOf<StringResource?>(null) }
+    val play: (List<ServerSong>, Int, Boolean?) -> Unit = { songs, index, shuffle ->
         scope.launch {
             playError = null
             try {
-                val session = client.login()
-                coordinator.playServer(songs.map { client.playable(session, it) }, index.coerceIn(0, songs.lastIndex), shuffle)
+                coordinator.playServer(server.playable(songs), index.coerceIn(0, songs.lastIndex), shuffle)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -257,7 +254,7 @@ private fun NavidromeBrowser(
             null -> {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(Res.string.nd_signed_in_as, client.account.username, client.account.baseUrl.substringAfter("://")),
+                        stringResource(Res.string.nd_signed_in_as, server.account.username, server.account.baseUrl.substringAfter("://")),
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -268,35 +265,35 @@ private fun NavidromeBrowser(
                     }
                 }
                 PrimaryTabRow(selectedTabIndex = tab.ordinal) {
-                    NdTab.entries.forEach { t ->
+                    ServerTab.entries.forEach { t ->
                         Tab(selected = tab == t, onClick = { tab = t }, text = { Text(stringResource(t.label)) })
                     }
                 }
                 when (tab) {
-                    NdTab.Albums -> AlbumsTab(client) { stack.add(NdRoute.Album(it)) }
-                    NdTab.Artists -> ArtistsTab(client) { stack.add(NdRoute.Artist(it)) }
-                    NdTab.Playlists -> PlaylistsTab(client) { stack.add(NdRoute.Playlist(it)) }
-                    NdTab.Search -> SearchTab(
-                        client,
-                        onAlbum = { stack.add(NdRoute.Album(it)) },
-                        onArtist = { stack.add(NdRoute.Artist(it)) },
+                    ServerTab.Albums -> AlbumsTab(server) { stack.add(ServerRoute.Album(it)) }
+                    ServerTab.Artists -> ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
+                    ServerTab.Playlists -> PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
+                    ServerTab.Search -> SearchTab(
+                        server,
+                        onAlbum = { stack.add(ServerRoute.Album(it)) },
+                        onArtist = { stack.add(ServerRoute.Artist(it)) },
                         onPlay = play,
                     )
                 }
             }
-            is NdRoute.Album -> {
+            is ServerRoute.Album -> {
                 DetailHeader(route.album.name, route.album.artist) { stack.removeAt(stack.lastIndex) }
-                SongList(client, key = route.album.id, load = { client.albumSongs(route.album.id) }, onPlay = play)
+                SongList(server, key = route.album.id, load = { server.albumSongs(route.album.id) }, onPlay = play)
             }
-            is NdRoute.Playlist -> {
+            is ServerRoute.Playlist -> {
                 DetailHeader(route.playlist.name, null) { stack.removeAt(stack.lastIndex) }
-                SongList(client, key = route.playlist.id, load = { client.playlistSongs(route.playlist.id) }, onPlay = play)
+                SongList(server, key = route.playlist.id, load = { server.playlistSongs(route.playlist.id) }, onPlay = play)
             }
-            is NdRoute.Artist -> {
+            is ServerRoute.Artist -> {
                 DetailHeader(route.artist.name, null) { stack.removeAt(stack.lastIndex) }
-                Loaded(key = route.artist.id, load = { client.artistAlbums(route.artist.id) }) { albums ->
+                Loaded(key = route.artist.id, load = { server.artistAlbums(route.artist.id) }) { albums ->
                     LazyColumn(Modifier.fillMaxSize()) {
-                        items(albums, key = { it.id }) { album -> AlbumRow(client, album) { stack.add(NdRoute.Album(album)) } }
+                        items(albums, key = { it.id }) { album -> AlbumRow(server, album) { stack.add(ServerRoute.Album(album)) } }
                     }
                 }
             }
@@ -353,21 +350,21 @@ private fun Empty() {
 }
 
 @Composable
-private fun AlbumsTab(client: NavidromeClient, onOpen: (NdAlbum) -> Unit) {
-    var sort by remember(client) { mutableStateOf(NdAlbumSort.Recent) }
-    val albums = remember(client, sort) { mutableStateListOf<NdAlbum>() }
-    var end by remember(client, sort) { mutableStateOf(false) }
-    var loading by remember(client, sort) { mutableStateOf(false) }
-    var error by remember(client, sort) { mutableStateOf<Throwable?>(null) }
-    var page by remember(client, sort) { mutableStateOf(0) }
+private fun AlbumsTab(server: MusicServer, onOpen: (ServerAlbum) -> Unit) {
+    var sort by remember(server) { mutableStateOf(server.albumSorts.first()) }
+    val albums = remember(server, sort) { mutableStateListOf<ServerAlbum>() }
+    var end by remember(server, sort) { mutableStateOf(false) }
+    var loading by remember(server, sort) { mutableStateOf(false) }
+    var error by remember(server, sort) { mutableStateOf<Throwable?>(null) }
+    var page by remember(server, sort) { mutableStateOf(0) }
 
-    LaunchedEffect(client, sort, page) {
+    LaunchedEffect(server, sort, page) {
         loading = true
         error = null
         try {
-            val next = client.albums(sort, start = albums.size)
+            val next = server.albums(sort, start = albums.size, count = MusicServer.PAGE)
             albums.addAll(next)
-            end = next.size < NavidromeClient.PAGE
+            end = next.size < MusicServer.PAGE
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -379,12 +376,12 @@ private fun AlbumsTab(client: NavidromeClient, onOpen: (NdAlbum) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(NdAlbumSort.entries) { s ->
+            items(server.albumSorts) { s ->
                 FilterChip(selected = sort == s, onClick = { sort = s }, label = { Text(stringResource(sortLabels.getValue(s))) })
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(albums, key = { it.id }) { album -> AlbumRow(client, album) { onOpen(album) } }
+            items(albums, key = { it.id }) { album -> AlbumRow(server, album) { onOpen(album) } }
             item {
                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                     when {
@@ -400,8 +397,8 @@ private fun AlbumsTab(client: NavidromeClient, onOpen: (NdAlbum) -> Unit) {
 }
 
 @Composable
-private fun ArtistsTab(client: NavidromeClient, onOpen: (NdArtist) -> Unit) {
-    Loaded(key = client, load = { client.artists(count = 5000) }) { artists ->
+private fun ArtistsTab(server: MusicServer, onOpen: (ServerArtist) -> Unit) {
+    Loaded(key = server, load = { server.artists() }) { artists ->
         if (artists.isEmpty()) {
             Empty()
         } else {
@@ -413,8 +410,8 @@ private fun ArtistsTab(client: NavidromeClient, onOpen: (NdArtist) -> Unit) {
 }
 
 @Composable
-private fun PlaylistsTab(client: NavidromeClient, onOpen: (NdPlaylist) -> Unit) {
-    Loaded(key = client, load = { client.playlists() }) { playlists ->
+private fun PlaylistsTab(server: MusicServer, onOpen: (ServerPlaylist) -> Unit) {
+    Loaded(key = server, load = { server.playlists() }) { playlists ->
         if (playlists.isEmpty()) {
             Empty()
         } else {
@@ -432,17 +429,15 @@ private fun PlaylistsTab(client: NavidromeClient, onOpen: (NdPlaylist) -> Unit) 
     }
 }
 
-private class SearchResults(val songs: List<NdSong>, val albums: List<NdAlbum>, val artists: List<NdArtist>)
-
 @Composable
 private fun SearchTab(
-    client: NavidromeClient,
-    onAlbum: (NdAlbum) -> Unit,
-    onArtist: (NdArtist) -> Unit,
-    onPlay: (List<NdSong>, Int, Boolean?) -> Unit,
+    server: MusicServer,
+    onAlbum: (ServerAlbum) -> Unit,
+    onArtist: (ServerArtist) -> Unit,
+    onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
 ) {
-    var query by remember(client) { mutableStateOf("") }
-    var submitted by remember(client) { mutableStateOf("") }
+    var query by remember(server) { mutableStateOf("") }
+    var submitted by remember(server) { mutableStateOf("") }
     LaunchedEffect(query) {
         kotlinx.coroutines.delay(400)
         submitted = query.trim()
@@ -456,9 +451,7 @@ private fun SearchTab(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
         )
         if (submitted.length < 2) return@Column
-        Loaded(key = client to submitted, load = {
-            SearchResults(client.searchSongs(submitted), client.searchAlbums(submitted), client.searchArtists(submitted))
-        }) { results ->
+        Loaded(key = server to submitted, load = { server.search(submitted) }) { results ->
             if (results.songs.isEmpty() && results.albums.isEmpty() && results.artists.isEmpty()) {
                 Empty()
                 return@Loaded
@@ -470,12 +463,12 @@ private fun SearchTab(
                 }
                 if (results.albums.isNotEmpty()) {
                     item { SectionTitle(Res.string.nd_tab_albums) }
-                    items(results.albums, key = { "al-" + it.id }) { album -> AlbumRow(client, album) { onAlbum(album) } }
+                    items(results.albums, key = { "al-" + it.id }) { album -> AlbumRow(server, album) { onAlbum(album) } }
                 }
                 if (results.songs.isNotEmpty()) {
                     item { SectionTitle(Res.string.nd_songs) }
                     itemsIndexed(results.songs, key = { _, s -> "so-" + s.id }) { index, song ->
-                        SongRow(client, song, showArt = true) { onPlay(results.songs, index, null) }
+                        SongRow(server, song, showArt = true) { onPlay(results.songs, index, null) }
                     }
                 }
             }
@@ -495,10 +488,10 @@ private fun SectionTitle(label: StringResource) {
 
 @Composable
 private fun SongList(
-    client: NavidromeClient,
+    server: MusicServer,
     key: String,
-    load: suspend () -> List<NdSong>,
-    onPlay: (List<NdSong>, Int, Boolean?) -> Unit,
+    load: suspend () -> List<ServerSong>,
+    onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
 ) {
     Loaded(key = key, load = load) { songs ->
         if (songs.isEmpty()) {
@@ -522,15 +515,15 @@ private fun SongList(
                 HorizontalDivider()
             }
             itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
-                SongRow(client, song, showArt = false) { onPlay(songs, index, null) }
+                SongRow(server, song, showArt = false) { onPlay(songs, index, null) }
             }
         }
     }
 }
 
 @Composable
-private fun AlbumRow(client: NavidromeClient, album: NdAlbum, onClick: () -> Unit) {
-    val cover = rememberCover(client, "al-${album.id}")
+private fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
+    val cover = rememberCover(server, album.coverId)
     ListRow(
         title = album.name,
         subtitle = listOfNotNull(album.artist, album.year?.toString()).joinToString(" · "),
@@ -540,18 +533,18 @@ private fun AlbumRow(client: NavidromeClient, album: NdAlbum, onClick: () -> Uni
 }
 
 @Composable
-private fun ArtistRow(artist: NdArtist, onClick: () -> Unit) {
+private fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
     ListRow(
         title = artist.name,
-        subtitle = stringResource(Res.string.nd_album_count, artist.albumCount),
+        subtitle = artist.albumCount?.let { stringResource(Res.string.nd_album_count, it) }.orEmpty(),
         art = { ThumbPlaceholder(Icons.Outlined.Person, 24.dp) },
         onClick = onClick,
     )
 }
 
 @Composable
-private fun SongRow(client: NavidromeClient, song: NdSong, showArt: Boolean, onClick: () -> Unit) {
-    val cover = if (showArt) rememberCover(client, song.albumId?.let { "al-$it" } ?: song.id) else null
+private fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, onClick: () -> Unit) {
+    val cover = if (showArt) rememberCover(server, song.coverId) else null
     ListRow(
         title = song.title,
         subtitle = listOfNotNull(song.artist, song.durationMs?.let(::formatDuration)).joinToString(" · "),
@@ -566,11 +559,12 @@ private fun SongRow(client: NavidromeClient, song: NdSong, showArt: Boolean, onC
 }
 
 @Composable
-private fun rememberCover(client: NavidromeClient, id: String): String? {
-    var url by remember(client, id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(client, id) {
+private fun rememberCover(server: MusicServer, id: String?): String? {
+    var url by remember(server, id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(server, id) {
+        if (id == null) return@LaunchedEffect
         url = try {
-            client.coverUrl(client.login(), id, size = 300)
+            server.coverUrl(id, size = 300)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

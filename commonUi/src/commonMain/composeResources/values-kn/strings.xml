@@ -701,4 +701,6 @@
     <string name="downloads_cancel_selected_message">ಇಲ್ಲಿಯವರೆಗೆ ಡೌನ್‌ಲೋಡ್ ಆಗಿರುವುದನ್ನು ಅಳಿಸಲಾಗುತ್ತದೆ.</string>
     <string name="downloads_cancel_selected_keep">ಇರಿಸಿ</string>
     <string name="data_dir_unusable">YMusic ತನ್ನ ಡೇಟಾ ಫೋಲ್ಡರ್ %1$s ಅನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ. ಅದು ನೀವು ಬರೆಯಬಹುದಾದ ಫೋಲ್ಡರ್ ಎಂದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ, ನಂತರ YMusic ಅನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ. (%2$s)</string>
+    <string name="section_server">ಸಂಗೀತ ಸರ್ವರ್</string>
+    <string name="server_login_title">ನಿಮ್ಮ ಸಂಗೀತ ಸರ್ವರ್ ಸಂಪರ್ಕಿಸಿ</string>
 </resources>

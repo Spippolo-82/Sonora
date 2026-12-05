@@ -701,4 +701,6 @@
     <string name="downloads_cancel_selected_message">Մինչ այժմ ներբեռնվածը կջնջվի։</string>
     <string name="downloads_cancel_selected_keep">Պահել</string>
     <string name="data_dir_unusable">YMusic-ը չի կարող բացել իր տվյալների պանակը՝ %1$s։ Համոզվեք, որ այն պանակ է, որտեղ կարող եք գրել, ապա նորից բացեք YMusic-ը։ (%2$s)</string>
+    <string name="section_server">Երաժշտական սերվեր</string>
+    <string name="server_login_title">Միացրեք ձեր երաժշտական սերվերը</string>
 </resources>

@@ -688,4 +688,6 @@
     <string name="downloads_cancel_selected_message">지금까지 다운로드한 데이터가 삭제됩니다.</string>
     <string name="downloads_cancel_selected_keep">유지</string>
     <string name="data_dir_unusable">YMusic이 데이터 폴더(%1$s)를 열 수 없습니다. 쓰기 가능한 폴더인지 확인한 후 YMusic을 다시 여세요. (%2$s)</string>
+    <string name="section_server">음악 서버</string>
+    <string name="server_login_title">음악 서버 연결</string>
 </resources>
