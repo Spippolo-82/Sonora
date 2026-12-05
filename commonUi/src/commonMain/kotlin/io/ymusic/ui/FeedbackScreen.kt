@@ -111,7 +111,7 @@ internal fun FeedbackScreen(graph: AppGraph, onDismiss: () -> Unit) {
     val info = FeedbackInfo(
         deviceId = deviceId,
         app = listOfNotNull(
-            "YMusic" + (graph.appVersionName?.let { name -> " $name" + (graph.appVersionCode?.let { " ($it)" } ?: "") } ?: ""),
+            "Sonora" + (graph.appVersionName?.let { name -> " $name" + (graph.appVersionCode?.let { " ($it)" } ?: "") } ?: ""),
             graph.platformInfo,
         ).joinToString(" · "),
         engine = bundles?.let { "engine ${it.reportedEngine ?: "-"} · player ${it.reportedPlayer ?: "-"}" },
@@ -205,16 +205,18 @@ internal fun FeedbackScreen(graph: AppGraph, onDismiss: () -> Unit) {
                         uriHandler.openUri(currentInfo.githubIssueUrl())
                     },
                 )
-                val subject = stringResource(Res.string.feedback_email_subject)
-                ContactRow(
-                    icon = Icons.Outlined.Email,
-                    title = stringResource(Res.string.feedback_email_title, links.feedbackEmail),
-                    hint = stringResource(Res.string.feedback_email_hint),
-                    onClick = {
-                        sendContactReport("Email")
-                        uriHandler.openUri(currentInfo.mailtoUrl(subject))
-                    },
-                )
+                if (links.feedbackEmail.isNotEmpty()) {
+                    val subject = stringResource(Res.string.feedback_email_subject)
+                    ContactRow(
+                        icon = Icons.Outlined.Email,
+                        title = stringResource(Res.string.feedback_email_title, links.feedbackEmail),
+                        hint = stringResource(Res.string.feedback_email_hint),
+                        onClick = {
+                            sendContactReport("Email")
+                            uriHandler.openUri(currentInfo.mailtoUrl(subject))
+                        },
+                    )
+                }
                 if (capture != null) {
                     var writing by remember { mutableStateOf(false) }
                     var sent by remember { mutableStateOf(false) }
