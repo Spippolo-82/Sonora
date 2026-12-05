@@ -28,7 +28,7 @@ import kotlin.random.Random
 class SubsonicException(val code: Int?, message: String?) : Exception("subsonic error $code: $message")
 
 /**
- * The Subsonic REST API (`/rest/*.view`, JSON), with the OpenSubsonic extensions where the server has them:
+ * The Subsonic REST API (`/rest/<method>`, JSON), with the OpenSubsonic extensions where the server has them:
  * Airsonic, Gonic, Ampache, LMS, Nextcloud Music and the rest. Signs each call with a salted MD5 token, or with the
  * hex-encoded password for servers that refuse tokens (LDAP accounts).
  */
