@@ -23,6 +23,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okio.use
 import projectcommon.json.boolOrNull
+import projectcommon.json.doubleOrNull
 import projectcommon.json.intOrNull
 import projectcommon.json.longOrNull
 import projectcommon.json.objectOrNull
@@ -251,6 +252,7 @@ class JellyfinServer(
                 album = song.album,
                 thumbnailUrl = song.coverId?.let { coverUrl(it, 600) },
                 durationMs = song.durationMs,
+                loudnessGainDb = song.gainDb,
             )
         }
     }
@@ -299,6 +301,7 @@ class JellyfinServer(
                 album = o.stringOrNull("Album"),
                 albumId = albumId,
                 durationMs = o.longOrNull("RunTimeTicks")?.let { it / TICKS_PER_MS },
+                gainDb = o.doubleOrNull("NormalizationGain"),
                 track = o.intOrNull("IndexNumber"),
                 disc = o.intOrNull("ParentIndexNumber"),
                 coverId = when {

@@ -198,6 +198,7 @@ class SubsonicServer(
                 album = song.album,
                 thumbnailUrl = song.coverId?.let { url("getCoverArt", mapOf("id" to it, "size" to "600")) },
                 durationMs = song.durationMs,
+                loudnessGainDb = song.gainDb,
             )
         }
     }
@@ -257,6 +258,7 @@ class SubsonicServer(
             track = o.intOrNull("track"),
             disc = o.intOrNull("discNumber"),
             coverId = o.stringOrNull("coverArt"),
+            gainDb = o.objectOrNull("replayGain")?.doubleOrNull("trackGain"),
         )
 
         private fun playlist(o: JsonObject) = ServerPlaylist(
