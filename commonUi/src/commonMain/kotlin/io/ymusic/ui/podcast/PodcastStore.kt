@@ -41,6 +41,20 @@ class PodcastStore(private val settings: SettingsStore) {
         settings.putString(SUBSCRIPTIONS, JsonArray(list.sortedBy { it.title.lowercase() }.map(::encode)).toString())
     }
 
+    /** Adds [podcasts], keeping existing subscriptions; returns how many were new. */
+    suspend fun subscribeAll(podcasts: List<Podcast>): Int {
+        val current = subscriptionsNow()
+        val known = current.mapTo(mutableSetOf()) { it.feedUrl }
+        val added = podcasts.filter { known.add(it.feedUrl) }
+        settings.putString(SUBSCRIPTIONS, JsonArray((current + added).sortedBy { it.title.lowercase() }.map(::encode)).toString())
+        return added.size
+    }
+
+    /** Replaces a subscription's details with what its feed says, if it is still subscribed. */
+    suspend fun refresh(podcast: Podcast) {
+        if (subscriptionsNow().any { it.feedUrl == podcast.feedUrl }) subscribe(podcast)
+    }
+
     suspend fun unsubscribe(feedUrl: String) {
         settings.putString(SUBSCRIPTIONS, JsonArray(subscriptionsNow().filter { it.feedUrl != feedUrl }.map(::encode)).toString())
     }
