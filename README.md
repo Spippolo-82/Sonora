@@ -57,7 +57,13 @@ Nuove, sul modello di Rufin:
 Ogni push su `main` o su un branch `feature/**` esegue il workflow
 [`sonora-android`](.github/workflows/sonora-android.yml): gli APK di prova sono nell'artifact `sonora-apks`
 del run, nella scheda Actions. L'ultima versione di prova di `main` è nella pagina
-[Releases](https://github.com/Spippolo-82/Sonora/releases). Serve Android 7.0 o successivo.
+[Releases](https://github.com/Spippolo-82/Sonora/releases):
+
+- **Android**: l'APK `arm64-v8a` va bene per quasi tutti i telefoni. Serve Android 7.0 o successivo.
+- **Linux** (x86_64): l'AppImage, da rendere eseguibile (`chmod +x`) e avviare, oppure il pacchetto `.deb`.
+- **Windows** (x64): l'installer `Sonora-Setup-….exe`, oppure lo zip portabile.
+
+Su desktop gira l'app desktop JVM (`:desktopApp`), con la stessa interfaccia e le stesse funzioni di Android.
 
 ## Building
 
@@ -73,8 +79,9 @@ also needs **Rust** and a few system libraries: [`desktopRust/README.md`](deskto
 cd desktopRust && cargo run -p ymusic
 ```
 
-`./gradlew :desktopApp:run` starts the JVM desktop shell, a development tool for trying the shared Compose UI
-without a phone or emulator; it is not the desktop app that ships.
+`./gradlew :desktopApp:run` starts the JVM desktop app. Sonora ships it for Linux and Windows (upstream ships the
+Rust app instead): `./gradlew :desktopApp:releaseInstaller` packages the `.deb` or the Windows installer, and
+`desktopApp/installer/linux/build-appimage.sh` wraps the Linux app image in an AppImage.
 
 <details>
 <summary><b>FFmpeg</b></summary>
