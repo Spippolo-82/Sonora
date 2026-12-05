@@ -211,6 +211,13 @@ class JellyfinServer(
         send(if (starred) "POST" else "DELETE", "Users", USER, "FavoriteItems", songId)
     }
 
+    override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
+        val mix = get("Items", songId, "InstantMix", query = mapOf("UserId" to login().userId, "Limit" to "${count + 1}", "Fields" to FIELDS))
+            ?.objects("Items").orEmpty().map(::song).filter { it.id != songId }.take(count)
+        if (mix.isNotEmpty()) return mix
+        return items(mapOf("IncludeItemTypes" to "Audio", "SortBy" to "Random", "Limit" to "$count")).map(::song).filter { it.id != songId }
+    }
+
     override suspend fun coverUrl(coverId: String, size: Int): String {
         val current = login()
         return url("Items", coverId, "Images", "Primary")

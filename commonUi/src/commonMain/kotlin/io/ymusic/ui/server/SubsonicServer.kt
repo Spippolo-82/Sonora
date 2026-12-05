@@ -167,6 +167,18 @@ class SubsonicServer(
         call(if (starred) "star" else "unstar", mapOf("id" to songId))
     }
 
+    override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
+        val query = mapOf("id" to songId, "count" to "$count")
+        val similar = try {
+            songs(call("getSimilarSongs2", query), "similarSongs2").ifEmpty { songs(call("getSimilarSongs", query), "similarSongs") }
+        } catch (e: SubsonicException) {
+            if (e.code != NOT_FOUND && e.code != NOT_IMPLEMENTED && e.code != null) throw e
+            emptyList()
+        }.filter { it.id != songId }
+        if (similar.isNotEmpty()) return similar
+        return songs(call("getRandomSongs", mapOf("size" to "$count")), "randomSongs").filter { it.id != songId }
+    }
+
     override suspend fun coverUrl(coverId: String, size: Int): String =
         url("getCoverArt", mapOf("id" to coverId, "size" to size.toString()))
 
@@ -224,6 +236,10 @@ class SubsonicServer(
             songCount = o.intOrNull("songCount") ?: 0,
             coverId = o.stringOrNull("coverArt"),
         )
+
+        /** The songs under [key] of an API response, as `getSimilarSongs2` or `getRandomSongs` lists them. */
+        internal fun songs(response: JsonObject, key: String): List<ServerSong> =
+            response.objectOrNull(key).list("song").map(::song)
 
         private fun song(o: JsonObject) = ServerSong(
             id = o.stringOrNull("id").orEmpty(),

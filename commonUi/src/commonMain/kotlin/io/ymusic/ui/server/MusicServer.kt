@@ -100,6 +100,9 @@ interface MusicServer {
 
     suspend fun setStarred(songId: String, starred: Boolean)
 
+    /** Up to [count] songs the server mixes from [songId], without it; random songs when it has no mix. */
+    suspend fun similarSongs(songId: String, count: Int): List<ServerSong>
+
     companion object {
         const val PAGE = 60
 
