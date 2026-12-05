@@ -57,6 +57,7 @@ import io.ymusic.ui.resources.ytmusic_tab_new_releases
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerAlbum
+import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.ServerSettings
 import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.toLocalMedia
@@ -354,7 +355,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         val server = server() ?: return null
         val songs = serverSongs(container, fresh = false)
         val index = songs.indexOfFirst { it.id == songId }.takeIf { it >= 0 } ?: return null
-        return server.playable(songs) to index
+        return ServerOffline.queue(server, songs, index, graph.downloads)
     }
 
     private suspend fun albumItem(server: MusicServer, album: ServerAlbum, group: String?): MediaItem = browsable(
