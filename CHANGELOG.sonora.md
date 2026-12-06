@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.2.7
+
+### NEW
+- Android Auto: a Podcasts tab with the latest episodes and every podcast you follow, resuming where you left off ([90e8f82](https://github.com/Spippolo-82/Sonora/commit/90e8f82bf8f9ba51ef8cba2c90c80089bbdc3f82))
+
+### FIXED
+- Android Auto: with a music server signed in, no tab is cut off any more (YT Music moves into Library) ([90e8f82](https://github.com/Spippolo-82/Sonora/commit/90e8f82bf8f9ba51ef8cba2c90c80089bbdc3f82))
+- Android Auto: a server or podcast added while connected shows up without reconnecting ([90e8f82](https://github.com/Spippolo-82/Sonora/commit/90e8f82bf8f9ba51ef8cba2c90c80089bbdc3f82))
+
 ## 1.2.6
 
 ### NEW
