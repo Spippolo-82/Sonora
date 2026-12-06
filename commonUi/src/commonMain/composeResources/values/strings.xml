@@ -1159,4 +1159,7 @@
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d albums</item>
     </plurals>
+    <string name="settings_theme_you">Material You</string>
+    <string name="settings_theme_artwork">Colors from the album art</string>
+    <string name="settings_theme_artwork_hint">The app takes its colors from the cover of the song playing</string>
 </resources>

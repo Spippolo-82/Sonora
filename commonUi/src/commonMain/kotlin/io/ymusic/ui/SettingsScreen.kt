@@ -88,6 +88,8 @@ import io.ymusic.ui.resources.settings_stable_volume_hint
 import io.ymusic.ui.resources.settings_stats
 import io.ymusic.ui.resources.settings_stats_hint
 import io.ymusic.ui.resources.settings_terms
+import io.ymusic.ui.resources.settings_theme_artwork
+import io.ymusic.ui.resources.settings_theme_artwork_hint
 import io.ymusic.ui.resources.settings_versions
 import io.ymusic.ui.resources.settings_versions_app
 import io.ymusic.ui.resources.settings_versions_engine
@@ -165,6 +167,9 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                         scope.launch { graph.settings.put(AppSettings.themeAccent, hex) }
                     },
                 )
+            }
+            if (theme == MaterialYouTheme) {
+                ToggleRow(graph, AppSettings.themeFromArtwork, Res.string.settings_theme_artwork, Res.string.settings_theme_artwork_hint)
             }
             LanguageRow(
                 current = uiLanguage.ifBlank { defaultUiLanguageTag() },

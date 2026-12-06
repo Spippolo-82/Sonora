@@ -53,6 +53,7 @@ import io.ymusic.ui.resources.settings_theme_high_contrast_light
 import io.ymusic.ui.resources.settings_theme_light
 import io.ymusic.ui.resources.settings_theme_palettes
 import io.ymusic.ui.resources.settings_theme_system
+import io.ymusic.ui.resources.settings_theme_you
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -62,6 +63,7 @@ private val BasicThemes: List<Pair<String, StringResource>> = listOf(
     "light" to Res.string.settings_theme_light,
     "dark" to Res.string.settings_theme_dark,
     "amoled" to Res.string.settings_theme_amoled,
+    MaterialYouTheme to Res.string.settings_theme_you,
 )
 
 @Composable

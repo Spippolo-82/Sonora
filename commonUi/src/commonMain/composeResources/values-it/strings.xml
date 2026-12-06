@@ -1018,4 +1018,7 @@
         <item quantity="many">%1$d album</item>
         <item quantity="other">%1$d album</item>
     </plurals>
+    <string name="settings_theme_you">Material You</string>
+    <string name="settings_theme_artwork">Colori dalla copertina</string>
+    <string name="settings_theme_artwork_hint">L'app prende i colori dalla copertina del brano in ascolto</string>
 </resources>

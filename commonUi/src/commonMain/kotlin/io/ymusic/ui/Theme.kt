@@ -1,6 +1,7 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -61,6 +62,8 @@ data class DesignPalette(
     /** The search input's gray pill fill. */
     val FieldPill: Color,
     val BrandGreen: Color,
+    /** The full Material 3 scheme behind a Material You palette; null for the hand-made palettes. */
+    val material: ColorScheme? = null,
 ) {
     /** On-artwork badge fill — fixed across themes (sits on imagery, not the surface). */
     val BadgeInk = Color(0xFF333333)
@@ -147,6 +150,7 @@ val AmoledDesignColors = DarkDesignColors.copy(
 
 /** [AppSettings.theme] value → whether the UI is dark; "" follows the system. */
 fun isDarkTheme(theme: String, systemDark: Boolean): Boolean = when (theme) {
+    MaterialYouTheme -> systemDark
     "light" -> false
     "dark", "amoled" -> true
     else -> themePresetOf(theme)?.dark ?: systemDark
@@ -178,9 +182,13 @@ fun accentHexOf(color: Color): String {
     return (channel(color.red) + channel(color.green) + channel(color.blue)).uppercase()
 }
 
-/** The palette for [AppSettings.theme] and its accent: [AppSettings.themeAccent], or [AppSettings.themePresetAccent] for a named palette. */
-fun designPaletteFor(theme: String, systemDark: Boolean, accentHex: String = "", presetAccentHex: String = ""): DesignPalette {
+/**
+ * The palette for [AppSettings.theme] and its accent: [AppSettings.themeAccent], or [AppSettings.themePresetAccent] for a
+ * named palette. Material You takes its roles from [seed] (the playing cover) when there is one, else from the accent.
+ */
+fun designPaletteFor(theme: String, systemDark: Boolean, accentHex: String = "", presetAccentHex: String = "", seed: Color? = null): DesignPalette {
     themePresetOf(theme)?.let { return it.palette(presetAccentHex) }
+    if (theme == MaterialYouTheme) return materialPalette(seed ?: accentColorOf(accentHex), systemDark)
     val base = when {
         theme == "amoled" -> AmoledDesignColors
         isDarkTheme(theme, systemDark) -> DarkDesignColors
@@ -276,7 +284,7 @@ fun gridMetricsFor(windowWidth: androidx.compose.ui.unit.Dp): GridMetrics {
     )
 }
 
-private fun schemeFor(c: DesignPalette) = with(c) {
+private fun schemeFor(c: DesignPalette) = c.material ?: with(c) {
     val base = if (isDark) darkColorScheme() else lightColorScheme()
     base.copy(
         primary = Accent,

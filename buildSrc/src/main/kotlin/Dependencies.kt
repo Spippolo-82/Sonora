@@ -168,6 +168,11 @@ object Libs {
         const val core = "com.google.zxing:core:3.5.3"
     }
 
+    /** Material Color Utilities in Kotlin (Apache-2.0): HCT, dynamic schemes, the quantizer and scorer. */
+    object MaterialKolor {
+        const val colorUtilities = "com.materialkolor:material-color-utilities:6.1.0"
+    }
+
     // java.time on API < 26, which kotlinx-datetime's TimeZone needs.
     const val desugarJdkLibs = "com.android.tools:desugar_jdk_libs:2.1.5"
 }
