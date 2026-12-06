@@ -612,7 +612,7 @@ private fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (Stri
     )
 }
 
-private suspend fun errorText(e: ConnectException): String = when (e.reason) {
+internal suspend fun errorText(e: ConnectException): String = when (e.reason) {
     ConnectException.Reason.Offline -> getString(Res.string.connect_error_offline)
     ConnectException.Reason.NotPaired -> getString(Res.string.connect_error_refused)
     ConnectException.Reason.NothingToPlay -> getString(Res.string.connect_error_nothing)
