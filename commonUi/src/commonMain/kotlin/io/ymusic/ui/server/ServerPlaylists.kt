@@ -131,7 +131,7 @@ internal fun ServerAddToPlaylistHost(playlists: ServerPlaylists) {
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
             SheetRow(Symbols.Default.Add, stringResource(Res.string.add_to_playlist_new), null, accent = true) { creating = true }
-            val list = result?.getOrNull()
+            val list = result?.getOrNull()?.filter { !it.smart }
             when {
                 result == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
                 list == null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {

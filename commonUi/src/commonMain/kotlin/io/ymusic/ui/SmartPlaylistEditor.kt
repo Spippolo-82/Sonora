@@ -169,7 +169,7 @@ internal fun SmartPlaylistEditor(
             HorizontalDivider(color = DesignColors.Divider)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.smart_sort), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
-                Picker(stringResource(sort.label), SmartSort.entries.map { stringResource(it.label) to { sort = it } })
+                SmartChoicePicker(stringResource(sort.label), SmartSort.entries.map { stringResource(it.label) to { sort = it } })
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.smart_limit), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
@@ -193,7 +193,7 @@ internal fun SmartPlaylistEditor(
 private fun RuleRow(rule: SmartRule, canRemove: Boolean, onChange: (SmartRule) -> Unit, onRemove: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Picker(
+            SmartChoicePicker(
                 stringResource(rule.field.label),
                 SmartField.entries.map { field ->
                     stringResource(field.label) to {
@@ -201,7 +201,7 @@ private fun RuleRow(rule: SmartRule, canRemove: Boolean, onChange: (SmartRule) -
                     }
                 },
             )
-            Picker(stringResource(rule.op.label), rule.field.ops.map { op -> stringResource(op.label) to { onChange(rule.copy(op = op)) } })
+            SmartChoicePicker(stringResource(rule.op.label), rule.field.ops.map { op -> stringResource(op.label) to { onChange(rule.copy(op = op)) } })
             Box(Modifier.weight(1f))
             if (canRemove) {
                 IconButton(onClick = onRemove) { Icon(Symbols.Default.Close, stringResource(Res.string.smart_remove_rule), tint = DesignColors.InkSoft) }
@@ -225,7 +225,7 @@ private fun RuleRow(rule: SmartRule, canRemove: Boolean, onChange: (SmartRule) -
 
 /** A chip naming the current choice; a tap lists the others. */
 @Composable
-private fun Picker(current: String, choices: List<Pair<String, () -> Unit>>) {
+internal fun SmartChoicePicker(current: String, choices: List<Pair<String, () -> Unit>>) {
     var open by remember { mutableStateOf(false) }
     Box {
         LibraryChip("$current ▾", selected = false) { open = true }

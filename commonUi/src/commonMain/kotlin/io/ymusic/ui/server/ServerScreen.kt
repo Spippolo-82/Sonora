@@ -135,6 +135,9 @@ import io.ymusic.ui.resources.server_kind
 import io.ymusic.ui.resources.server_login_title
 import io.ymusic.ui.resources.server_plex_hint
 import io.ymusic.ui.resources.server_see_all
+import io.ymusic.ui.resources.smart_edit
+import io.ymusic.ui.resources.smart_server_foreign
+import io.ymusic.ui.resources.smart_server_new
 import io.ymusic.ui.resources.tag_album
 import io.ymusic.ui.resources.tag_artist
 import io.ymusic.ui.resources.tag_title
@@ -314,6 +317,7 @@ private fun ServerBrowser(
     val removeFromPlaylistLabel = stringResource(Res.string.menu_remove_from_playlist)
     val renameLabel = stringResource(Res.string.menu_rename)
     val deleteLabel = stringResource(Res.string.menu_delete_playlist)
+    val editRulesLabel = stringResource(Res.string.smart_edit)
     val songMenu: (ServerSong) -> ItemActions? = { song ->
         playlistEdits?.let { edits -> ItemActions(listOf(addToPlaylistLabel to { edits.open(server, listOf(song.id)) }), title = song.title) }
     }
@@ -347,6 +351,39 @@ private fun ServerBrowser(
 
     val scope = rememberCoroutineScope()
     var playError by remember(server) { mutableStateOf<StringResource?>(null) }
+    val smartPlaylists = server.smartPlaylists.takeIf { playlistEdits != null }
+    // The smart playlist being edited (null: a new one) with its rules.
+    var editingSmart by remember(server) { mutableStateOf<Pair<ServerPlaylist?, SmartRules>?>(null) }
+    val editSmart: (ServerPlaylist) -> Unit = { playlist ->
+        scope.launch {
+            playError = null
+            try {
+                val rules = smartPlaylists?.rules(playlist.id)?.let(SmartRules::parse)
+                if (rules == null) playError = Res.string.smart_server_foreign else editingSmart = playlist to rules
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                playError = errorText(e)
+            }
+        }
+    }
+    editingSmart?.let { (playlist, rules) ->
+        ServerSmartPlaylistEditor(
+            initialName = playlist?.name,
+            initial = rules,
+            onDismiss = { editingSmart = null },
+        ) { name, edited ->
+            editingSmart = null
+            val smart = smartPlaylists ?: return@ServerSmartPlaylistEditor
+            scope.launch {
+                var saved: ServerPlaylist? = null
+                playlistEdits?.run("smart", { e -> playError = errorText(e) }) { saved = smart.save(playlist?.id, name, edited.toJson()) }
+                val result = saved ?: return@launch
+                val at = stack.indexOfLast { it is ServerRoute.Playlist && it.playlist.id == result.id }
+                if (at >= 0) stack[at] = ServerRoute.Playlist(result) else stack.add(ServerRoute.Playlist(result))
+            }
+        }
+    }
     val play: (List<ServerSong>, Int, Boolean?) -> Unit = { songs, index, shuffle ->
         scope.launch {
             playError = null
@@ -473,6 +510,7 @@ private fun ServerBrowser(
                             server,
                             version = playlistEdits?.version ?: 0,
                             onNew = if (playlistEdits != null) ({ creatingPlaylist = true }) else null,
+                            onNewSmart = if (smartPlaylists != null) ({ editingSmart = null to SmartRules.NEW }) else null,
                         ) { stack.add(ServerRoute.Playlist(it)) }
                     }
                     is ServerRoute.Album -> SongsDetail(
@@ -511,23 +549,31 @@ private fun ServerBrowser(
                         onBack = { stack.removeAt(stack.lastIndex) },
                         menu = playlistEdits?.let {
                             ItemActions(
-                                listOf(renameLabel to { renamingPlaylist = route.playlist }, deleteLabel to { deletingPlaylist = route.playlist }),
+                                listOfNotNull(
+                                    (editRulesLabel to { editSmart(route.playlist) }).takeIf { route.playlist.smart && smartPlaylists != null },
+                                    renameLabel to { renamingPlaylist = route.playlist },
+                                    deleteLabel to { deletingPlaylist = route.playlist },
+                                ),
                                 title = route.playlist.name,
                             )
                         },
                         songMenu = { index, song ->
-                            playlistEdits?.let { edits ->
-                                ItemActions(
-                                    listOf(
-                                        addToPlaylistLabel to { edits.open(server, listOf(song.id)) },
-                                        removeFromPlaylistLabel to {
-                                            scope.launch {
-                                                edits.run("remove", { e -> playError = errorText(e) }) { server.removeFromPlaylist(route.playlist.id, listOf(index)) }
-                                            }
-                                        },
-                                    ),
-                                    title = song.title,
-                                )
+                            if (route.playlist.smart) {
+                                songMenu(song)
+                            } else {
+                                playlistEdits?.let { edits ->
+                                    ItemActions(
+                                        listOf(
+                                            addToPlaylistLabel to { edits.open(server, listOf(song.id)) },
+                                            removeFromPlaylistLabel to {
+                                                scope.launch {
+                                                    edits.run("remove", { e -> playError = errorText(e) }) { server.removeFromPlaylist(route.playlist.id, listOf(index)) }
+                                                }
+                                            },
+                                        ),
+                                        title = song.title,
+                                    )
+                                }
                             }
                         },
                     )
@@ -1264,7 +1310,13 @@ private fun ArtistsTab(server: MusicServer, onOpen: (ServerArtist) -> Unit) {
 }
 
 @Composable
-private fun PlaylistsTab(server: MusicServer, version: Int, onNew: (() -> Unit)?, onOpen: (ServerPlaylist) -> Unit) {
+private fun PlaylistsTab(
+    server: MusicServer,
+    version: Int,
+    onNew: (() -> Unit)?,
+    onNewSmart: (() -> Unit)?,
+    onOpen: (ServerPlaylist) -> Unit,
+) {
     Loaded(key = server to version, load = { server.playlists() }) { playlists ->
         if (playlists.isEmpty() && onNew == null) {
             Empty()
@@ -1280,11 +1332,21 @@ private fun PlaylistsTab(server: MusicServer, version: Int, onNew: (() -> Unit)?
                         )
                     }
                 }
+                if (onNewSmart != null) {
+                    item {
+                        ListRow(
+                            title = stringResource(Res.string.smart_server_new),
+                            subtitle = "",
+                            art = { ThumbPlaceholder(Symbols.Default.AutoAwesome, 24.dp) },
+                            onClick = onNewSmart,
+                        )
+                    }
+                }
                 items(playlists, key = { it.id }) { playlist ->
                     ListRow(
                         title = playlist.name,
                         subtitle = stringResource(Res.string.nd_song_count, playlist.songCount),
-                        art = { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 24.dp) },
+                        art = { ThumbPlaceholder(if (playlist.smart) Symbols.Default.AutoAwesome else Symbols.AutoMirrored.Outlined.QueueMusic, 24.dp) },
                         onClick = { onOpen(playlist) },
                     )
                 }
