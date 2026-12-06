@@ -1052,6 +1052,7 @@
     <string name="scrobble_token_hint">Copy your user token from your ListenBrainz settings.</string>
     <string name="scrobble_token_link">Open ListenBrainz settings</string>
     <string name="scrobble_wrong_credentials">The service didn’t accept these details.</string>
+    <string name="scrobble_bad_key">Last.fm did not accept the API key or the shared secret: check them on your API account page</string>
     <string name="scrobble_network">Couldn’t reach the service. Check your connection and try again.</string>
     <string name="scrobble_youtube">Scrobble YouTube videos</string>
     <string name="scrobble_youtube_hint">Artist and title come from the video’s name and channel. Podcasts are never scrobbled.</string>

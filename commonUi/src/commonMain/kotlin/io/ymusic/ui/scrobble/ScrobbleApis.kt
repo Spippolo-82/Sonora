@@ -26,8 +26,8 @@ import kotlin.time.Duration.Companion.seconds
 /** One listen: [startedAtSec] is when it started playing, in Unix seconds. */
 data class Scrobble(val artist: String, val track: String, val album: String?, val durationMs: Long?, val startedAtSec: Long)
 
-/** The service turned the account's credentials down; signing in again is the only fix. */
-class ScrobbleAuthException(message: String) : Exception(message)
+/** The service turned the account's credentials down, or with [keyRejected] the app's API key; signing in again is the only fix. */
+class ScrobbleAuthException(message: String, val keyRejected: Boolean = false) : Exception(message)
 
 /** The service answered with an error that retrying won't fix; the listens it was given are dropped. */
 class ScrobbleRejectedException(val code: Int, message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -97,7 +97,7 @@ internal class AudioscrobblerApi(private val endpoint: String, private val apiKe
         } ?: throw ScrobbleRejectedException(status, "an unreadable answer (HTTP $status)")
         val error = answer.intOrNull("error")
         when {
-            error in AUTH_ERRORS -> throw ScrobbleAuthException("error $error: ${answer.stringOrNull("message")}")
+            error in AUTH_ERRORS -> throw ScrobbleAuthException("error $error: ${answer.stringOrNull("message")}", keyRejected = error in KEY_ERRORS)
             error in RETRY_ERRORS || status >= 500 -> throw okio.IOException("the service is unavailable now (error $error, HTTP $status)")
             error != null -> throw ScrobbleRejectedException(error, "error $error: ${answer.stringOrNull("message")}")
             status !in 200..299 -> throw ScrobbleRejectedException(status, "HTTP $status")
@@ -115,6 +115,7 @@ internal class AudioscrobblerApi(private val endpoint: String, private val apiKe
 
         /** 4 authentication failed, 9 invalid session key, 26 suspended key, 10 invalid key. */
         private val AUTH_ERRORS = setOf(4, 9, 10, 26)
+        private val KEY_ERRORS = setOf(10, 26)
 
         /** 11 service offline, 16 temporary error, 29 rate limit exceeded. */
         private val RETRY_ERRORS = setOf(11, 16, 29)

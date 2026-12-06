@@ -39,6 +39,7 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.scrobble_api_key
 import io.ymusic.ui.resources.scrobble_api_secret
+import io.ymusic.ui.resources.scrobble_bad_key
 import io.ymusic.ui.resources.scrobble_connect
 import io.ymusic.ui.resources.scrobble_connected
 import io.ymusic.ui.resources.scrobble_disconnect
@@ -150,7 +151,7 @@ private fun ConnectDialog(graph: AppGraph, scrobbling: Scrobbling, service: Scro
             } catch (e: Exception) {
                 graph.logger?.fork("scrobbling", mapOf("service" to service.id))?.log(Logger.Level.WARN, "connecting a scrobbling account failed", e)
                 error = when (e) {
-                    is ScrobbleAuthException -> getString(Res.string.scrobble_wrong_credentials)
+                    is ScrobbleAuthException -> getString(if (e.keyRejected) Res.string.scrobble_bad_key else Res.string.scrobble_wrong_credentials)
                     is IOException -> getString(Res.string.scrobble_network)
                     else -> errorText(e.errorCode() ?: CONNECT_FAILED).load()
                 }
