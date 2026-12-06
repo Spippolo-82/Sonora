@@ -1178,4 +1178,27 @@
     <string name="cd_move_down">Move down</string>
     <string name="cd_maximize">Maximize</string>
     <string name="cd_restore_window">Restore</string>
+    <string name="smart_nd_album_artist">Album artist</string>
+    <string name="smart_nd_comment">Comment</string>
+    <string name="smart_nd_rating">Rating</string>
+    <string name="smart_nd_play_count">Play count</string>
+    <string name="smart_nd_duration">Length (seconds)</string>
+    <string name="smart_nd_bpm">BPM</string>
+    <string name="smart_nd_loved">Favorite</string>
+    <string name="smart_nd_compilation">Compilation</string>
+    <string name="smart_nd_date_loved">Made a favorite</string>
+    <string name="smart_op_is_not">is not</string>
+    <string name="smart_op_starts_with">starts with</string>
+    <string name="smart_op_ends_with">ends with</string>
+    <string name="smart_op_more_than">more than</string>
+    <string name="smart_op_less_than">less than</string>
+    <string name="smart_op_before">before</string>
+    <string name="smart_op_after">after</string>
+    <string name="smart_bool_yes">yes</string>
+    <string name="smart_bool_no">no</string>
+    <string name="smart_sort_rating">Highest rated</string>
+    <string name="smart_date_hint">YYYY-MM-DD</string>
+    <string name="smart_server_new">New smart playlist</string>
+    <string name="smart_server_hint">The server keeps it up to date: it shows in every app connected to it.</string>
+    <string name="smart_server_foreign">This playlist\'s rules were made in another app: edit them there.</string>
 </resources>
