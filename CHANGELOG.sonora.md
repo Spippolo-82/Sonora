@@ -4,6 +4,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ## 1.3.1
 
+### NEW
+- Navidrome: create and edit smart playlists that fill themselves from rules, shared with Feishin and the web UI ([6b73b1e](https://github.com/Spippolo-82/Sonora/commit/6b73b1ed960a8c3455d50df03f768bfe28962f76))
+
 ### FIXED
 - Desktop: maximizing the window no longer hides the close, minimize and maximize buttons ([f72642e](https://github.com/Spippolo-82/Sonora/commit/f72642e9fadb4666498b429d5e07c8e54c83db2e))
 - Desktop: the server picker shows once, in the side bar ([f72642e](https://github.com/Spippolo-82/Sonora/commit/f72642e9fadb4666498b429d5e07c8e54c83db2e))
