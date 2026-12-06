@@ -167,6 +167,8 @@ class PlexServer(
         return uri.toHttpUrlOrNull()?.queryParameter(SONG_ID)
     }
 
+    override suspend fun song(songId: String): ServerSong? = metadata("library/metadata/$songId").firstOrNull()?.let(::song)
+
     override suspend fun isStarred(songId: String): Boolean =
         (metadata("library/metadata/$songId").firstOrNull()?.doubleOrNull("userRating") ?: 0.0) >= LOVED
 
@@ -277,6 +279,7 @@ class PlexServer(
             track = o.intOrNull("index"),
             disc = o.intOrNull("parentIndex"),
             coverId = o.stringOrNull("parentThumb") ?: o.stringOrNull("thumb"),
+            artistId = o.stringOrNull("grandparentRatingKey"),
         )
     }
 

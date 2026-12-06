@@ -65,6 +65,7 @@ data class ServerSong(
     val coverId: String?,
     /** The track's ReplayGain in dB, when the server has measured it. */
     val gainDb: Double? = null,
+    val artistId: String? = null,
 )
 
 /** The queue a server keeps for its user across clients: [positionMs] into [currentId], saved by [changedBy]. */
@@ -139,6 +140,9 @@ interface MusicServer {
 
     /** The saved queue, or null when there is none or the server keeps none. */
     suspend fun playQueue(): ServerPlayQueue? = null
+
+    /** One song by id, with its album and artist ids; null when the server has no such song. */
+    suspend fun song(songId: String): ServerSong?
 
     /** Saves the queue for the user's other devices; does nothing where [keepsPlayQueue] is false. */
     suspend fun savePlayQueue(songIds: List<String>, currentId: String, positionMs: Long) = Unit
