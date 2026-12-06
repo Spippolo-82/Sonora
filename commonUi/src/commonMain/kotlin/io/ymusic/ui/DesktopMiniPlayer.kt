@@ -68,6 +68,7 @@ internal fun DesktopMiniPlayer(
 ) {
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
     val item = queue.currentItem ?: return
+    val ratio = if (showsVideoIn(coordinator, surface)) 16f / 9f else 1f
     BoxWithConstraints(
         modifier.fillMaxSize()
             .background(DesignColors.Surface)
@@ -88,7 +89,7 @@ internal fun DesktopMiniPlayer(
                             item,
                             surface,
                             onExpand,
-                            Modifier.aspectRatio(1f).clip(MiniArtShape),
+                            Modifier.aspectRatio(ratio).clip(MiniArtShape),
                         )
                     }
                     Spacer(Modifier.size(8.dp))
@@ -104,7 +105,7 @@ internal fun DesktopMiniPlayer(
                         item,
                         surface,
                         onExpand,
-                        Modifier.heightIn(max = 96.dp).aspectRatio(1f).clip(MiniArtShape),
+                        Modifier.heightIn(max = 96.dp).aspectRatio(ratio).clip(MiniArtShape),
                     )
                     MiniDetails(coordinator, item, TextAlign.Start, Modifier.weight(1f))
                 }

@@ -324,7 +324,7 @@ fun MiniPlayer(
                 .clickable(onClick = onExpand),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MiniArtTile(coordinator, item, surface, onExpand, Modifier.height(tileH).aspectRatio(16f / 9f), coverOnly = true)
+            MiniArtTile(coordinator, item, surface, onExpand, Modifier.height(tileH).aspectRatio(16f / 9f))
             Column(
                 Modifier.weight(1f)
                     .background(DesignColors.SurfaceDim)
@@ -377,14 +377,16 @@ fun MiniPlayer(
 
 /** The mini player's picture: the shared video [surface] while one is passed, else the cover. */
 @Composable
+internal fun showsVideoIn(coordinator: PlaybackCoordinator, surface: (@Composable (Modifier) -> Unit)?): Boolean =
+    surface != null && !showsAudioOnly(coordinator.player)
+
+@Composable
 internal fun MiniArtTile(
     coordinator: PlaybackCoordinator,
     item: PlayableItem,
     surface: (@Composable (Modifier) -> Unit)?,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Shows the cover over the [surface], which stays mounted so playback keeps going. */
-    coverOnly: Boolean = false,
 ) {
     val status by coordinator.player.status.collectAsStateWithLifecycle()
     Box(
@@ -395,7 +397,7 @@ internal fun MiniArtTile(
         if (surface != null) {
             VideoHole(coordinator.player, surface, Modifier.fillMaxSize())
         }
-        if (coverOnly || audioOnly || surface == null) {
+        if (audioOnly || surface == null) {
             AudioOnlyCover(item.displayThumbnailUrl, Modifier.fillMaxSize())
         }
         BufferingIndicator(status, size = 22.dp, strokeWidth = 2.dp)
