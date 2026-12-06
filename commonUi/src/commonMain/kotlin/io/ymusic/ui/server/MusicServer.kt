@@ -129,6 +129,9 @@ interface MusicServer {
     /** The song id of one of this server's stream URLs, or null for any other URI. */
     fun songIdOf(uri: String): String?
 
+    /** A stream of the song transcoded to a format every engine decodes, or null when the server can't transcode. */
+    suspend fun transcodedStream(songId: String): String? = null
+
     /** Whether the user marked the song a favorite on the server. */
     suspend fun isStarred(songId: String): Boolean
 

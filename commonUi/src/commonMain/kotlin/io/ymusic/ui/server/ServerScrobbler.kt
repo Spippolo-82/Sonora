@@ -41,7 +41,7 @@ class ServerScrobbler(
     }
 
     private suspend fun follow(server: MusicServer, item: PlayableItem.LocalMedia) {
-        val songId = server.songIdOf(item.uri) ?: downloadedSongId(item.uri) ?: return
+        val songId = ServerOffline.songIdOf(server, item.uri, downloads) ?: return
         report(server, songId, submission = false)
         var listened = 0L
         var last = player.progress.value.positionMs
@@ -57,9 +57,6 @@ class ServerScrobbler(
         }
         report(server, songId, submission = true)
     }
-
-    private suspend fun downloadedSongId(uri: String): String? =
-        ServerOffline.downloaded(downloads).entries.firstOrNull { it.value == uri }?.key
 
     private suspend fun report(server: MusicServer, songId: String, submission: Boolean) {
         try {

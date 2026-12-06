@@ -37,6 +37,10 @@ object ServerOffline {
 
     private fun songIdOf(ref: String): String = ref.substringAfter('/')
 
+    /** The server song [uri] plays: one of [server]'s streams, or a song's downloaded copy. */
+    suspend fun songIdOf(server: MusicServer, uri: String, downloads: DownloadService?): String? =
+        server.songIdOf(uri) ?: downloaded(downloads).entries.firstOrNull { it.value == uri }?.key
+
     /** The downloaded copies of server songs, by song id. */
     suspend fun downloaded(downloads: DownloadService?): Map<String, String> {
         downloads ?: return emptyMap()

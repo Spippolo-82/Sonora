@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.ymusic.download.DownloadService
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
@@ -26,6 +27,7 @@ import kotlinx.coroutines.withContext
 class AutoDj(
     private val player: Player,
     private val settings: SettingsStore,
+    private val downloads: DownloadService?,
     private val scope: CoroutineScope,
     private val log: Logger?,
 ) {
@@ -55,11 +57,11 @@ class AutoDj(
 
     private data class Seed(val server: MusicServer, val uri: String, val songId: String)
 
-    private fun seedOf(server: MusicServer, queue: QueueState): Seed? {
+    private suspend fun seedOf(server: MusicServer, queue: QueueState): Seed? {
         val current = queue.currentItem as? PlayableItem.LocalMedia ?: return null
         if (queue.loopMode == LoopMode.All || queue.more != null) return null
         if (queue.items.size - 1 - queue.currentIndex >= REFILL_THRESHOLD) return null
-        val songId = server.songIdOf(current.uri) ?: return null
+        val songId = ServerOffline.songIdOf(server, current.uri, downloads) ?: return null
         return Seed(server, current.uri, songId)
     }
 
@@ -68,13 +70,17 @@ class AutoDj(
         asked.addLast(seed.uri)
         if (asked.size > ASKED_MAX) asked.removeFirst()
         val items = try {
-            val queued = player.queue.value.items.mapNotNullTo(HashSet()) { (it as? PlayableItem.LocalMedia)?.uri?.let(seed.server::songIdOf) }
+            val downloaded = ServerOffline.downloaded(downloads)
+            val queued = player.queue.value.items.mapNotNullTo(HashSet()) { item ->
+                (item as? PlayableItem.LocalMedia)?.uri?.let { uri -> seed.server.songIdOf(uri) ?: downloaded.entries.firstOrNull { it.value == uri }?.key }
+            }
             val songs = seed.server.similarSongs(seed.songId, REFILL_COUNT).filter { it.id !in queued }.distinctBy { it.id }
-            seed.server.playable(songs)
+            ServerOffline.queue(seed.server, songs, 0, downloads).first
         } catch (e: CancellationException) {
             asked.remove(seed.uri)
             throw e
         } catch (e: Exception) {
+            asked.remove(seed.uri)
             log?.fork("autodj", mapOf("songId" to seed.songId))?.log(Logger.Level.WARN, "auto dj refill failed", e)
             return
         }

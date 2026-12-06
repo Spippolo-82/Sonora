@@ -214,15 +214,14 @@ class SubsonicServer(
     }
 
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
-        val query = mapOf("id" to songId, "count" to "$count")
-        val similar = try {
-            songs(call("getSimilarSongs2", query), "similarSongs2").ifEmpty { songs(call("getSimilarSongs", query), "similarSongs") }
-        } catch (e: SubsonicException) {
-            if (e.code != NOT_FOUND && e.code != NOT_IMPLEMENTED && e.code != null) throw e
-            emptyList()
-        }.filter { it.id != songId }
+        val similar = similarSongs(songId, count, artistOf = { song(it)?.artistId }) { endpoint, query -> call(endpoint, query) }
         if (similar.isNotEmpty()) return similar
         return songs(call("getRandomSongs", mapOf("size" to "$count")), "randomSongs").filter { it.id != songId }
+    }
+
+    override suspend fun transcodedStream(songId: String): String {
+        signIn()
+        return url("stream", mapOf("id" to songId) + TRANSCODE)
     }
 
     override suspend fun coverUrl(coverId: String, size: Int): String =
@@ -252,6 +251,35 @@ class SubsonicServer(
 
     companion object {
         const val API_VERSION = "1.16.1"
+
+        /** Asks `stream` for MP3: every engine decodes it, whatever the file is. */
+        val TRANSCODE = mapOf("format" to "mp3", "maxBitRate" to "320")
+
+        /**
+         * Songs like [songId]: `getSimilarSongs2` takes an artist id on most servers and a song id on some, so the
+         * song's, then its artist's, then `getSimilarSongs` (which takes either). A server's refusal of one of them (it
+         * doesn't take that id, or lacks the call) moves on to the next: an empty list means the caller falls back to random songs.
+         */
+        suspend fun similarSongs(
+            songId: String,
+            count: Int,
+            artistOf: suspend (String) -> String?,
+            call: suspend (String, Map<String, String>) -> JsonObject,
+        ): List<ServerSong> {
+            suspend fun ask(endpoint: String, id: String, key: String): List<ServerSong> = try {
+                songs(call(endpoint, mapOf("id" to id, "count" to "$count")), key).filter { it.id != songId }
+            } catch (e: SubsonicException) {
+                emptyList()
+            }
+            ask("getSimilarSongs2", songId, "similarSongs2").ifEmpty { null }?.let { return it }
+            val artistId = try {
+                artistOf(songId)
+            } catch (e: SubsonicException) {
+                null
+            }
+            if (artistId != null) ask("getSimilarSongs2", artistId, "similarSongs2").ifEmpty { null }?.let { return it }
+            return ask("getSimilarSongs", songId, "similarSongs")
+        }
         const val CLIENT_NAME = "Sonora"
         private const val WRONG_CREDENTIALS = 40
         private const val TOKEN_AUTH_UNSUPPORTED = 41

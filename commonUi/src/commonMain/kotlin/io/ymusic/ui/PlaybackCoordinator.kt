@@ -59,7 +59,9 @@ class PlaybackCoordinator(
     private val mediaStore = graph.mediaStore
 
     /** Extends a server song's queue with the server's mix when it would end. */
-    val autoDj = AutoDj(player, graph.settings, scope, log)
+    val autoDj = AutoDj(player, graph.settings, graph.downloads, scope, log)
+
+    private val streamRecovery = io.ymusic.ui.server.StreamRecovery(player, autoDj.server, scope, log)
 
     /** The queue kept on the music server, for any of the user's devices to pick up. */
     val serverQueue = io.ymusic.ui.connect.ServerQueueSync(player, graph.settings, autoDj.server, scope, log)

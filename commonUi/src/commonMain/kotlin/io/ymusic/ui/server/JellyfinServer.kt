@@ -287,6 +287,20 @@ class JellyfinServer(
     override suspend fun downloadFile(songId: String): ServerFile =
         ServerFile(url("Items", songId, "Download").addQueryParameter("api_key", login().token).build().toString())
 
+    override suspend fun transcodedStream(songId: String): String {
+        val current = login()
+        return url("Audio", songId, "universal")
+            .addQueryParameter("UserId", current.userId)
+            .addQueryParameter("DeviceId", current.deviceId)
+            .addQueryParameter("api_key", current.token)
+            .addQueryParameter("Container", "mp3")
+            .addQueryParameter("TranscodingContainer", "mp3")
+            .addQueryParameter("TranscodingProtocol", "http")
+            .addQueryParameter("AudioCodec", "mp3")
+            .addQueryParameter("MaxStreamingBitrate", "320000")
+            .build().toString()
+    }
+
     override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> {
         val current = login()
         return songs.map { song ->
