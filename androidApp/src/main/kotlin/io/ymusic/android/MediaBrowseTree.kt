@@ -26,6 +26,10 @@ import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.MusicBrowsePrefix
+import io.ymusic.ui.auto.AutoConfig
+import io.ymusic.ui.auto.AutoHomeSection
+import io.ymusic.ui.auto.AutoTab
+import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
 import io.ymusic.ui.podcast.Episode
@@ -38,6 +42,10 @@ import io.ymusic.ui.resources.account_liked_videos
 import io.ymusic.ui.resources.account_subscriptions
 import io.ymusic.ui.resources.account_watch_history
 import io.ymusic.ui.resources.account_watch_later
+import io.ymusic.ui.resources.auto_home_for_you
+import io.ymusic.ui.resources.auto_smart_playlists
+import io.ymusic.ui.resources.auto_tab_smart
+import io.ymusic.ui.resources.discover_for_you
 import io.ymusic.ui.resources.library_tab_playlists
 import io.ymusic.ui.resources.library_tab_songs
 import io.ymusic.ui.resources.nd_songs
@@ -51,11 +59,14 @@ import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.playlist_recent_play
 import io.ymusic.ui.resources.playlist_top_tracks
 import io.ymusic.ui.resources.podcast_latest
-import io.ymusic.ui.resources.section_discover
 import io.ymusic.ui.resources.section_library
 import io.ymusic.ui.resources.section_podcasts
 import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_yt_music
+import io.ymusic.ui.resources.server_mixes
+import io.ymusic.ui.resources.shell_more
+import io.ymusic.ui.resources.source_local
+import io.ymusic.ui.resources.source_youtube
 import io.ymusic.ui.resources.tab_account_library
 import io.ymusic.ui.resources.tab_home
 import io.ymusic.ui.resources.tab_music
@@ -69,25 +80,34 @@ import io.ymusic.ui.server.ServerAlbum
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.ServerSettings
 import io.ymusic.ui.server.ServerSong
+import io.ymusic.ui.server.SmartMix
+import io.ymusic.ui.server.mixSongs
+import io.ymusic.ui.smartPlaylistNames
+import io.ymusic.ui.smartPlaylistSongs
 import io.ymusic.ui.toLocalMedia
 import io.ymusic.ui.toYtMedia
 import io.ymusic.ui.youtubeThumbUrl
 import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
 /**
  * The Android Auto browse hierarchy over the [AppGraph], laid out like Rufin's: root tabs (the host renders root
- * children as tabs, four max), cover-led pages as grids, the rest as lists.
+ * children as tabs, four max), cover-led pages as grids, the rest as lists. Which tabs show, their order and the
+ * Home shelves come from [AutoConfig]; tabs beyond the host's limit go under More.
  *
- *  - **Home** → shelves of the music server's albums (recently added, most played, random) and the local
- *    Recent-play list, each tagged with its shelf title; without a server, the YT Music home feed.
+ *  - **Home** → the shelves switched on: server albums (recently added, most played, random), server mixes,
+ *    YouTube's For you, smart playlists, Recent-play, the YT Music home.
  *  - **Music server** (when signed in) → Albums / Artists / Playlists / Favorites, browsed live from the server.
  *  - **Podcasts** → Latest episodes, then one folder per subscription; episodes resume where they were left.
- *  - **YT Music** → Home / Explore / New releases / Charts, then Discover's Trending / Home and the signed-in
- *    account library.
- *  - **Library** → Songs / Playlists (incl. the computed Recent-play & Top-tracks lists), straight
- *    from the local media store: always available, offline and logged-out. When the tabs outnumber the host's
- *    root limit, YT Music moves in here.
+ *  - **YT Music** → Home / Explore / New releases / Charts.
+ *  - **YouTube** → For you / Trending music and the signed-in account library.
+ *  - **On this device** → Songs / Playlists from the local media store: always available, offline and logged-out.
+ *  - **Mixes and smart playlists** → the server's mixes, the phone's smart playlists, Recent-play and Top tracks.
  *
  * Feed shelves flatten into ONE list per folder, each item tagged with its shelf title via the
  * group-title content style, so playable content sits one level down instead of two. Engine
@@ -150,21 +170,15 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     /** [rootLimit] is the most root children the host shows as tabs (the root hints' children limit). */
     suspend fun children(parentId: String, page: Int, pageSize: Int, rootLimit: Int): List<MediaItem> {
         val all = when {
-            parentId == ROOT -> rootTabs(rootLimit).map { tab ->
-                when (tab) {
-                    TAB_HOME -> browsable(TAB_HOME, getString(Res.string.tab_home), style = GRID, playableStyle = LIST)
-                    TAB_SERVER -> browsable(TAB_SERVER, getString(Res.string.section_server))
-                    TAB_PODCASTS -> browsable(TAB_PODCASTS, getString(Res.string.section_podcasts), style = LIST, playableStyle = LIST)
-                    TAB_YTMUSIC -> browsable(TAB_YTMUSIC, getString(Res.string.section_yt_music))
-                    else -> browsable(TAB_LIBRARY, getString(Res.string.section_library))
-                }
-            }
+            parentId == ROOT -> rootTabs(rootLimit).map { tabItem(it) }
+            parentId == TAB_MORE -> overflowTabs(rootLimit).map { tabItem(it) }
             parentId == TAB_HOME -> homeChildren()
-            parentId == TAB_LIBRARY -> buildList {
-                add(browsable(LIB_SONGS, getString(Res.string.library_tab_songs)))
-                add(browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)))
-                if (TAB_YTMUSIC !in rootTabs(rootLimit)) add(browsable(TAB_YTMUSIC, getString(Res.string.section_yt_music)))
-            }
+            parentId == TAB_DEVICE -> listOf(
+                browsable(LIB_SONGS, getString(Res.string.library_tab_songs)),
+                browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)),
+            )
+            parentId == TAB_SMART -> serverMixItems(getString(Res.string.server_mixes)) +
+                smartPlaylistItems(getString(Res.string.auto_smart_playlists), withComputed = true)
             parentId == TAB_PODCASTS -> podcastChildren()
             parentId == POD_LATEST || parentId.startsWith(POD_FEED_PREFIX) ->
                 podcastEpisodes(parentId, fresh = true).map { (podcast, episode) ->
@@ -198,12 +212,13 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             parentId.startsWith(SERVER_ARTIST_PREFIX) -> server()?.let { server ->
                 server.artistAlbums(parentId.removePrefix(SERVER_ARTIST_PREFIX)).map { albumItem(server, it, null) }
             }.orEmpty()
-            parentId.startsWith(SERVER_ALBUM_PREFIX) || parentId.startsWith(SERVER_PLAYLIST_PREFIX) -> server()?.let { server ->
+            parentId.startsWith(SERVER_ALBUM_PREFIX) || parentId.startsWith(SERVER_PLAYLIST_PREFIX) ||
+                parentId.startsWith(SMART_MIX_PREFIX) -> server()?.let { server ->
                 serverSongs(parentId, fresh = true).map { serverSongItem(server, parentId, it, group = null) }
             }.orEmpty()
-            parentId == TAB_DISCOVER -> buildList {
+            parentId == TAB_YOUTUBE -> buildList {
+                add(browsable(DISC_HOME, getString(Res.string.discover_for_you)))
                 add(browsable(DISC_TRENDING, getString(Res.string.tab_music)))
-                add(browsable(DISC_HOME, getString(Res.string.tab_home)))
                 if (!graph.guest && graph.engines.ytLoginStatus()) {
                     add(browsable(DISC_ACCOUNT, getString(Res.string.tab_account_library)))
                 }
@@ -220,7 +235,6 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(YTM_EXPLORE, getString(Res.string.ytmusic_tab_explore)),
                 browsable(YTM_NEW, getString(Res.string.ytmusic_tab_new_releases)),
                 browsable(YTM_CHARTS, getString(Res.string.ytmusic_tab_charts)),
-                browsable(TAB_DISCOVER, getString(Res.string.section_discover)),
             )
             parentId == LIB_PLAYLISTS -> localPlaylists()
             parentId == LIB_SONGS || parentId.startsWith(LOCAL_LIST_PREFIX) ->
@@ -315,10 +329,47 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         }
     }
 
-    /** The root tabs in order: YT Music folds into Library when they outnumber [limit]. */
+    /** The tabs switched on in the settings, in their order; the server's only while signed in. */
+    private fun enabledTabs(): List<String> {
+        val hasServer = server() != null
+        return AutoConfig.tabs(graph.settings)
+            .filter { it.on && (it.item != AutoTab.Server || hasServer) }
+            .map { tabId(it.item) }
+            .ifEmpty { listOf(TAB_HOME) }
+    }
+
+    /** The root tabs: when the enabled ones outnumber [limit], the last slot becomes More, holding the rest. */
     private fun rootTabs(limit: Int): List<String> {
-        val all = listOfNotNull(TAB_HOME, TAB_SERVER.takeIf { server() != null }, TAB_PODCASTS, TAB_YTMUSIC, TAB_LIBRARY)
-        return if (all.size <= limit) all else all - TAB_YTMUSIC
+        val tabs = enabledTabs()
+        val max = limit.coerceAtLeast(2)
+        return if (tabs.size <= max) tabs else tabs.take(max - 1) + TAB_MORE
+    }
+
+    private fun overflowTabs(limit: Int): List<String> {
+        val tabs = enabledTabs()
+        val max = limit.coerceAtLeast(2)
+        return if (tabs.size <= max) emptyList() else tabs.drop(max - 1)
+    }
+
+    private fun tabId(tab: AutoTab): String = when (tab) {
+        AutoTab.Home -> TAB_HOME
+        AutoTab.Server -> TAB_SERVER
+        AutoTab.Podcasts -> TAB_PODCASTS
+        AutoTab.YtMusic -> TAB_YTMUSIC
+        AutoTab.YouTube -> TAB_YOUTUBE
+        AutoTab.Device -> TAB_DEVICE
+        AutoTab.Smart -> TAB_SMART
+    }
+
+    private suspend fun tabItem(id: String): MediaItem = when (id) {
+        TAB_HOME -> browsable(id, getString(Res.string.tab_home), style = GRID, playableStyle = LIST)
+        TAB_SERVER -> browsable(id, getString(Res.string.section_server))
+        TAB_PODCASTS -> browsable(id, getString(Res.string.section_podcasts), style = LIST, playableStyle = LIST)
+        TAB_YTMUSIC -> browsable(id, getString(Res.string.section_yt_music))
+        TAB_YOUTUBE -> browsable(id, getString(Res.string.source_youtube))
+        TAB_DEVICE -> browsable(id, getString(Res.string.source_local))
+        TAB_SMART -> browsable(id, getString(Res.string.auto_tab_smart), style = LIST, playableStyle = LIST)
+        else -> browsable(TAB_MORE, getString(Res.string.shell_more), style = LIST)
     }
 
     fun rootChildCount(limit: Int): Int = rootTabs(limit).size
@@ -437,24 +488,69 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         return MusicServer.create(account, graph.settings).also { cachedServer = it }
     }
 
-    private suspend fun homeChildren(): List<MediaItem> {
-        val server = server() ?: return feedChildren(graph.engines.extractMusicHome())
-        val shelves = listOf(
-            AlbumSort.Recent to Res.string.nd_sort_recent,
-            AlbumSort.MostPlayed to Res.string.nd_sort_most_played,
-            AlbumSort.Random to Res.string.nd_sort_random,
-        ).filter { it.first in server.albumSorts }
-        val albums = shelves.flatMap { (sort, title) ->
-            val group = getString(title)
-            server.albums(sort, 0, HOME_SHELF_SIZE).map { albumItem(server, it, group) }
-        }
-        val recent = browsable(
-            LOCAL_LIST_PREFIX + LIST_RECENT,
-            getString(Res.string.playlist_recent_play),
-            group = getString(Res.string.section_library),
-            style = LIST,
+    /** The Home shelves the settings switch on, loaded together; one that fails is left out, and when none has
+     *  anything the YT Music home stands in. */
+    private suspend fun homeChildren(): List<MediaItem> = coroutineScope {
+        val sections = AutoConfig.homeSections(graph.settings).filter { it.on }.map { it.item }
+        val shelves = sections.map { section ->
+            async {
+                try {
+                    homeSection(section)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    graph.logger?.fork("auto-home", mapOf("section" to section.key))
+                        ?.log(Logger.Level.WARN, "an Auto Home shelf failed to load, leaving it out", e)
+                    emptyList()
+                }
+            }
+        }.awaitAll().flatten()
+        shelves.ifEmpty { feedChildren(graph.engines.extractMusicHome()) }
+    }
+
+    private suspend fun homeSection(section: AutoHomeSection): List<MediaItem> = when (section) {
+        AutoHomeSection.ServerRecent -> serverAlbumShelf(AlbumSort.Recent, Res.string.nd_sort_recent)
+        AutoHomeSection.ServerMostPlayed -> serverAlbumShelf(AlbumSort.MostPlayed, Res.string.nd_sort_most_played)
+        AutoHomeSection.ServerRandom -> serverAlbumShelf(AlbumSort.Random, Res.string.nd_sort_random)
+        AutoHomeSection.ServerMixes -> serverMixItems(getString(Res.string.server_mixes))
+        AutoHomeSection.YtForYou ->
+            feedChildren(graph.engines.extractHomeFeed(), group = getString(Res.string.auto_home_for_you)).take(HOME_FOR_YOU_SIZE)
+        AutoHomeSection.SmartPlaylists -> smartPlaylistItems(getString(Res.string.auto_smart_playlists), withComputed = false)
+        AutoHomeSection.RecentPlay -> listOf(
+            browsable(
+                LOCAL_LIST_PREFIX + LIST_RECENT,
+                getString(Res.string.playlist_recent_play),
+                group = getString(Res.string.section_library),
+                style = LIST,
+            ),
         )
-        return albums + recent
+        AutoHomeSection.YtMusicHome -> feedChildren(graph.engines.extractMusicHome())
+    }
+
+    private suspend fun serverAlbumShelf(sort: AlbumSort, title: StringResource): List<MediaItem> {
+        val server = server()?.takeIf { sort in it.albumSorts } ?: return emptyList()
+        val group = getString(title)
+        return server.albums(sort, 0, HOME_SHELF_SIZE).map { albumItem(server, it, group) }
+    }
+
+    /** The server's ready-made mixes as folders of songs; a radio needs a song to grow from, so it has none. */
+    private suspend fun serverMixItems(group: String): List<MediaItem> {
+        val server = server() ?: return emptyList()
+        return SmartMix.entries
+            .filter { it != SmartMix.Radio && (it.needs == null || it.needs in server.albumSorts) }
+            .map { browsable(SMART_MIX_PREFIX + it.name, getString(it.title), group = group, style = LIST, playableStyle = LIST) }
+    }
+
+    /** The phone's smart playlists, and with [withComputed] the Recent-play and Top-tracks lists after them. */
+    private suspend fun smartPlaylistItems(group: String, withComputed: Boolean): List<MediaItem> {
+        if (graph.mediaStore == null) return emptyList()
+        val smart = smartPlaylistNames(graph.settings).map { (id, name) ->
+            browsable(LOCAL_LIST_PREFIX + id, name, group = group, style = LIST, playableStyle = LIST)
+        }
+        if (!withComputed) return smart
+        return smart + listOf(LIST_RECENT to Res.string.playlist_recent_play, LIST_TOP to Res.string.playlist_top_tracks).map { (list, title) ->
+            browsable(LOCAL_LIST_PREFIX + list, getString(title), group = group, style = LIST, playableStyle = LIST)
+        }
     }
 
     private suspend fun serverSearchItems(query: String): List<MediaItem> {
@@ -487,6 +583,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             container.startsWith(SERVER_ALBUM_PREFIX) -> server.albumSongs(container.removePrefix(SERVER_ALBUM_PREFIX))
             container.startsWith(SERVER_PLAYLIST_PREFIX) -> server.playlistSongs(container.removePrefix(SERVER_PLAYLIST_PREFIX))
             container.startsWith(SERVER_SEARCH_PREFIX) -> server.search(container.removePrefix(SERVER_SEARCH_PREFIX)).songs
+            container.startsWith(SMART_MIX_PREFIX) ->
+                SmartMix.entries.firstOrNull { it.name == container.removePrefix(SMART_MIX_PREFIX) }?.let { server.mixSongs(it) }.orEmpty()
             else -> emptyList()
         }
         synchronized(this) { serverLists[container] = songs }
@@ -550,10 +648,11 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 group = getString(Res.string.library_tab_playlists),
             ),
         )
+        val smart = smartPlaylistItems(getString(Res.string.auto_smart_playlists), withComputed = false)
         val user = store.playlists().map { pl ->
             browsable(LOCAL_LIST_PREFIX + pl.id, pl.name, group = getString(Res.string.library_tab_playlists))
         }
-        return computed + user
+        return computed + smart + user
     }
 
     private suspend fun localSongs(containerId: String): List<MediaStoreItem> {
@@ -565,7 +664,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 val codes = if (list == LIST_RECENT) history.localRecent() else history.localTopChart()
                 mediaItemsByPlayHistoryCodes(store.allItems(), codes)
             }
-            else -> list.toLongOrNull()?.let { id -> store.playlistItemDetails(id).map { it.mediaItem } }.orEmpty()
+            else -> list.toLongOrNull()?.let { id ->
+                if (isSmartPlaylistId(id)) smartPlaylistSongs(graph, id) else store.playlistItemDetails(id).map { it.mediaItem }
+            }.orEmpty()
         }
     }
 
@@ -601,8 +702,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     /** Shelves flattened into one list: videos playable, playlists/albums browsable, each tagged
      *  with its shelf title as a group heading; channels and nav tags have no Auto surface. */
-    private fun feedChildren(feed: YtFeedPage, listUrl: String? = null): List<MediaItem> = feed.sections.flatMap { section ->
-        val group = section.header?.title
+    private fun feedChildren(feed: YtFeedPage, listUrl: String? = null, group: String? = null): List<MediaItem> = feed.sections.flatMap { section ->
+        val group = group ?: section.header?.title
         section.items.mapNotNull { item ->
             when (item.kind) {
                 YtFeedItem.KIND_VIDEO -> {
@@ -695,8 +796,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
         const val TAB_HOME = "tab_home"
         const val TAB_SERVER = "tab_server"
-        const val TAB_LIBRARY = "tab_library"
-        const val TAB_DISCOVER = "tab_discover"
+        const val TAB_DEVICE = "tab_library"
+        const val TAB_YOUTUBE = "tab_discover"
+        const val TAB_SMART = "tab_smart"
+        const val TAB_MORE = "tab_more"
         const val TAB_YTMUSIC = "tab_ytmusic"
         const val TAB_PODCASTS = "tab_podcasts"
         const val POD_LATEST = "pod_latest"
@@ -727,6 +830,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         const val SERVER_ALBUM_PREFIX = "sal:"
         const val SERVER_ARTIST_PREFIX = "sar:"
         const val SERVER_PLAYLIST_PREFIX = "spl:"
+
+        /** Browsable server mix: `smix:<SmartMix name>`; also the play context of its songs. */
+        const val SMART_MIX_PREFIX = "smix:"
 
         /** The play context of a server search's songs: `ssearch:<query>`. */
         const val SERVER_SEARCH_PREFIX = "ssearch:"
@@ -760,6 +866,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         private const val SERVER_LISTS_MAX = 8
         private const val SERVER_PAGE_MAX = 500
         private const val HOME_SHELF_SIZE = 12
+        private const val HOME_FOR_YOU_SIZE = 15
         private const val PODCAST_LATEST_PER_FEED = 10
         private const val PODCAST_QUEUE_MAX = 50
         private const val PODCAST_FEED_MAX = 200

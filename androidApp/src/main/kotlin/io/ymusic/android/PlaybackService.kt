@@ -51,6 +51,7 @@ import io.ymusic.player.isPlaying
 import io.ymusic.player.media3.Media3PlayerAdapter
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.SearchFocus
+import io.ymusic.ui.auto.AutoConfig
 import io.ymusic.ui.playFromSearch
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
@@ -240,6 +241,14 @@ class PlaybackService : MediaLibraryService() {
             ServerSettings.accountFlow(graph.settings).map { it != null }.distinctUntilChanged().drop(1).collect {
                 val tree = tree ?: return@collect
                 session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
+            }
+        }
+        serviceScope.launch {
+            AutoConfig.changes(graph.settings).drop(1).collect {
+                val tree = tree ?: return@collect
+                session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
+                session?.notifyChildrenChanged(MediaBrowseTree.TAB_HOME, Int.MAX_VALUE, null)
+                session?.notifyChildrenChanged(MediaBrowseTree.TAB_MORE, Int.MAX_VALUE, null)
             }
         }
         serviceScope.launch {
