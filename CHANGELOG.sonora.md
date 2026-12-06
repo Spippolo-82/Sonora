@@ -2,6 +2,20 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.3.2
+
+### NEW
+- Servers: give each server a name of your own, shown in the source picker ([0920e34](https://github.com/Spippolo-82/Sonora/commit/0920e34da95cfac5fd2c5a560a8afbe24445baff))
+- Settings: Auto DJ, with when to add songs and how many; it also picks from the phone's library ([3396671](https://github.com/Spippolo-82/Sonora/commit/3396671b161a0d5c50e01541f3d80abf26534889))
+- Settings: volume normalization by ReplayGain, per song or per album, with preamp and clipping prevention ([3396671](https://github.com/Spippolo-82/Sonora/commit/3396671b161a0d5c50e01541f3d80abf26534889))
+- Settings: crossfade up to 30 seconds, no crossfade within an album, fade on play and pause ([3396671](https://github.com/Spippolo-82/Sonora/commit/3396671b161a0d5c50e01541f3d80abf26534889))
+- Settings: music server streaming quality, separately on Wi-Fi and on mobile data ([3396671](https://github.com/Spippolo-82/Sonora/commit/3396671b161a0d5c50e01541f3d80abf26534889))
+- Settings: skip songs that can't play ([3396671](https://github.com/Spippolo-82/Sonora/commit/3396671b161a0d5c50e01541f3d80abf26534889))
+
+### FIXED
+- Chromecast: casting starts on newer Chromecasts and Google TV devices ([4cafbc0](https://github.com/Spippolo-82/Sonora/commit/4cafbc0a6a0db1dd72e51133e1c3f590d4e11d91))
+- Chromecast: a song the device can't play is sent again as MP3, or through the phone ([4cafbc0](https://github.com/Spippolo-82/Sonora/commit/4cafbc0a6a0db1dd72e51133e1c3f590d4e11d91))
+
 ## 1.3.1
 
 ### NEW
