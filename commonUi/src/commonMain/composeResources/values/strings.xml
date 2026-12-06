@@ -1070,4 +1070,5 @@
     <string name="playlist_random_mix_desc">100 songs from your library, different each time</string>
     <string name="favorite_add">Add to favorites</string>
     <string name="favorite_remove">Remove from favorites</string>
+    <string name="showcase_radio">Radio</string>
 </resources>
