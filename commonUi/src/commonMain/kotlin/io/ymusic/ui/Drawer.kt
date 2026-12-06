@@ -223,7 +223,7 @@ internal fun DrawerItem(
 ) = DrawerRow(section.icon, stringResource(section.label), active, focusRequester, iconStart, onClick)
 
 @Composable
-private fun DrawerRow(
+internal fun DrawerRow(
     icon: ImageVector,
     label: String,
     active: Boolean,

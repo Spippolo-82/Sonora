@@ -881,6 +881,7 @@
     <string name="nd_tab_playlists">Playlists</string>
     <string name="nd_tab_search">Search</string>
     <string name="nd_search_hint">Search songs, albums and artists</string>
+    <string name="server_search_hint">Search the server</string>
     <string name="nd_songs">Songs</string>
     <string name="nd_play_all">Play</string>
     <string name="nd_shuffle">Shuffle</string>

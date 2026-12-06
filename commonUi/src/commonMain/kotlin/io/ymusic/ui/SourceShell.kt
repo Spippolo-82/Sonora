@@ -143,7 +143,7 @@ internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: Lis
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            if (source == AppSource.Server && server != null) serverName(server, servers) else stringResource(source.label),
+            sourceTitle(source, server, servers),
             style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -152,6 +152,11 @@ internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: Lis
         Icon(Icons.Default.KeyboardArrowDown, stringResource(Res.string.source_pick), tint = DesignColors.InkSecondary)
     }
 }
+
+/** What the source is called in the title and the rail: the server's host for a server, else its name. */
+@Composable
+internal fun sourceTitle(source: AppSource, server: ServerAccount?, servers: List<ServerAccount>): String =
+    if (source == AppSource.Server && server != null) serverName(server, servers) else stringResource(source.label)
 
 /** The server's host, with its port and path only where another added server shares the host. */
 private fun serverName(server: ServerAccount, servers: List<ServerAccount>): String {

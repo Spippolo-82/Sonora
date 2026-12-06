@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -63,9 +64,11 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -87,6 +90,7 @@ import io.ymusic.ui.resources.cd_next
 import io.ymusic.ui.resources.cd_pause
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_stop_dismiss
+import io.ymusic.ui.resources.source_pick
 import org.jetbrains.compose.resources.stringResource
 
 private val RailMinWindowWidth = 750.dp
@@ -172,6 +176,17 @@ internal class RailContent(
     val onCheckUpdate: (() -> Unit)?,
     val websiteUrl: String,
     val onSelect: (AppSection) -> Unit,
+    /** The picked source on top, as the phone's title and bottom bar have it; null lists [sections] alone. */
+    val source: RailSource? = null,
+)
+
+/** The rail's source block: the picker, then the source's Home, Library and Search; [tab] null when none is open. */
+internal class RailSource(
+    val icon: ImageVector,
+    val title: String,
+    val onPick: () -> Unit,
+    val tab: ShellTab?,
+    val onTab: (ShellTab) -> Unit,
 )
 
 /**
@@ -518,7 +533,7 @@ private fun ColumnScope.RailSections(
         }
         val entered = when {
             entryFocus != null -> entryFocus.requestFocus(FocusDirection.Enter)
-            rail.section in rail.sections -> activeItemFocus.requestFocus(FocusDirection.Enter)
+            rail.source?.tab != null || rail.section in rail.sections -> activeItemFocus.requestFocus(FocusDirection.Enter)
             else -> false
         }
         if (!entered) onEntryFailed()
@@ -536,15 +551,32 @@ private fun ColumnScope.RailSections(
                 Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space8),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) { header() }
+            val source = rail.source
+            if (source != null) {
+                if (expanded) {
+                    SourcePickerRow(source)
+                } else {
+                    RailIconItem(source.icon, source.title, active = false, focusRequester = null, onClick = source.onPick)
+                }
+                listOf(ShellTab.Home, ShellTab.Library, ShellTab.Search).forEach { tab ->
+                    val active = tab == source.tab
+                    val focus = if (active) activeItemFocus else null
+                    if (expanded) {
+                        DrawerRow(tab.icon, stringResource(tab.label), active, focus, RailExpandedIconStart) { source.onTab(tab) }
+                    } else {
+                        RailIconItem(tab.icon, stringResource(tab.label), active, focus) { source.onTab(tab) }
+                    }
+                }
+            }
             rail.sections.groupBy { it.group }.entries.forEachIndexed { index, (_, sections) ->
-                if (index > 0) {
+                if (index > 0 || source != null) {
                     HorizontalDivider(
                         color = DesignColors.Divider,
                         modifier = Modifier.padding(horizontal = if (expanded) 0.dp else DesignSpacing.Space8, vertical = DesignSpacing.Space4),
                     )
                 }
                 sections.forEach { section ->
-                    val active = section == rail.section
+                    val active = section == rail.section && source?.tab == null
                     val focus = if (active) activeItemFocus else null
                     if (expanded) {
                         DrawerItem(section, active, focus, RailExpandedIconStart) { rail.onSelect(section) }
@@ -564,9 +596,33 @@ private fun ColumnScope.RailSections(
 }
 
 @Composable
-private fun RailIconItem(section: AppSection, active: Boolean, focusRequester: FocusRequester?, onClick: () -> Unit) {
+private fun RailIconItem(section: AppSection, active: Boolean, focusRequester: FocusRequester?, onClick: () -> Unit) =
+    RailIconItem(section.icon, stringResource(section.label), active, focusRequester, onClick)
+
+/** The source picker in the open rail: the source's icon and name, a chevron for the choice. */
+@Composable
+private fun SourcePickerRow(source: RailSource) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.DropdownList, onClick = source.onPick)
+            .padding(start = RailExpandedIconStart, end = DesignSpacing.Space16, top = 11.dp, bottom = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(source.icon, null, Modifier.size(DesignSpacing.Space24), tint = DesignColors.Accent)
+        Text(
+            source.title,
+            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = DesignColors.InkStrong),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(Icons.Default.KeyboardArrowDown, stringResource(Res.string.source_pick), tint = DesignColors.InkSecondary)
+    }
+}
+
+@Composable
+private fun RailIconItem(icon: ImageVector, label: String, active: Boolean, focusRequester: FocusRequester?, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val label = stringResource(section.label)
     Box(
         Modifier.size(RailItemTarget)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -579,6 +635,6 @@ private fun RailIconItem(section: AppSection, active: Boolean, focusRequester: F
             .background(if (active) scheme.primaryContainer else Color.Transparent),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(section.icon, null, Modifier.size(DesignSpacing.Space24), tint = if (active) scheme.onPrimaryContainer else DesignColors.Ink)
+        Icon(icon, null, Modifier.size(DesignSpacing.Space24), tint = if (active) scheme.onPrimaryContainer else DesignColors.Ink)
     }
 }
