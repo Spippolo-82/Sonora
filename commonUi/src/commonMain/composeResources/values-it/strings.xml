@@ -887,4 +887,6 @@
     <string name="connect_room_close">Chiudi la stanza</string>
     <string name="connect_room_leave">Esci dalla stanza</string>
     <string name="connect_room_closed">Chi ospitava ha chiuso la stanza</string>
+    <string name="source_podcasts">Podcast</string>
+    <string name="podcast_latest">Ultimi episodi</string>
 </resources>
