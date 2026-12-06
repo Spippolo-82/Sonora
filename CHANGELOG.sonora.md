@@ -2,6 +2,33 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.2.0
+
+### NEW
+- Scrobbling to Last.fm, Libre.fm and ListenBrainz ([762dfe4](https://github.com/Spippolo-82/Sonora/commit/762dfe437e1c1171c5e9de38b5f01b112a5a532d), [1103bb3](https://github.com/Spippolo-82/Sonora/commit/1103bb3d8e5cf6e0885059e7d9da97aecd7fcbea))
+- Smart mixes from the music server: radio, random, most played, rediscover, favorites, recently added ([534ed19](https://github.com/Spippolo-82/Sonora/commit/534ed19805e034a2f9fc35ded1a4353a2b7b4079))
+- Podcasts in the source picker ([e1f6bfe](https://github.com/Spippolo-82/Sonora/commit/e1f6bfef6a5cb17b90c3f732b4104749609d7676))
+- Hand off playback to a linked device right from the player ([2c0749c](https://github.com/Spippolo-82/Sonora/commit/2c0749cd0a6d99db0929a056e315973561a5d1cf))
+- A favorite heart for server songs, in the player ([3436bc3](https://github.com/Spippolo-82/Sonora/commit/3436bc3a0d76b948e01c4196b2ecca14c7456dc5))
+- Server Home opens on an album in the foreground, swipe for the next ([11d2188](https://github.com/Spippolo-82/Sonora/commit/11d218810c3a3e95c84bf9568b12f03f0d064e07))
+- Desktop: queue and lyrics in a panel beside the content ([b6d5fad](https://github.com/Spippolo-82/Sonora/commit/b6d5fade45aaa0ac2e8aca1c2ed0f1ab8b97eab8))
+- Desktop: a shrunk window turns into a mini player ([405f677](https://github.com/Spippolo-82/Sonora/commit/405f677988da3ae23e4edbe9d903234aa5444526))
+- Desktop: search field in the middle of the top bar ([cc588a7](https://github.com/Spippolo-82/Sonora/commit/cc588a7072dcb3dc516f199d774e7271a71065ac), [e2a4231](https://github.com/Spippolo-82/Sonora/commit/e2a4231cff56074f75e5f1580599c915b4f1bc3f))
+- Desktop: album, playlist and artist pages with a large header and a track table ([1f58886](https://github.com/Spippolo-82/Sonora/commit/1f588865f7793e536eebaca36ce310497d84496f), [eac930c](https://github.com/Spippolo-82/Sonora/commit/eac930cd75066825a833c63f62ff0cc820f5df93))
+
+### FIXED
+- Desktop: server songs, podcasts and Connect streams failed to play (E60021) ([c4e7c92](https://github.com/Spippolo-82/Sonora/commit/c4e7c9261fbd5304d5987730f3debac3a06e42d1))
+- Tag editor found nothing on MusicBrainz for video downloads (E94005) ([3b3dc4f](https://github.com/Spippolo-82/Sonora/commit/3b3dc4fc5a4d6987a347df8d89417481aa86eb54), [ac333ba](https://github.com/Spippolo-82/Sonora/commit/ac333ba7e858490b9a192f5c4e80456fd792af09))
+- Libre.fm sign-in failed ([1103bb3](https://github.com/Spippolo-82/Sonora/commit/1103bb3d8e5cf6e0885059e7d9da97aecd7fcbea))
+- Connect: the pairing emoji overlapped on some phones ([e47193c](https://github.com/Spippolo-82/Sonora/commit/e47193c505dc4dc53d5d6728fc9675f203bb5ed5))
+- Phone layout fixes in Connect and Podcasts ([b0c88d3](https://github.com/Spippolo-82/Sonora/commit/b0c88d3ca372806852a76eaaa49e36051e2783bb))
+
+### IMPROVED
+- Phones: menus and dialogs open as sheets from the bottom ([3fb32dc](https://github.com/Spippolo-82/Sonora/commit/3fb32dc275e47bf7a1f78547304d3426c156c7fe), [edef15b](https://github.com/Spippolo-82/Sonora/commit/edef15bf88eda90b37bd71fcc687e4b2217d657e))
+- Pages slide in as they open and close ([abfa422](https://github.com/Spippolo-82/Sonora/commit/abfa42215492ec5363fe531e9ed1e764db4f8c85))
+- Mini players show the video while a video plays ([199872d](https://github.com/Spippolo-82/Sonora/commit/199872d293f70051feb46cfb11b6f9363e92c07d))
+- Tag lookup prefers the original album over live and bootleg releases ([ac333ba](https://github.com/Spippolo-82/Sonora/commit/ac333ba7e858490b9a192f5c4e80456fd792af09))
+
 ## 1.1.0
 
 The first release of Sonora: YMusic with music servers, for Android, Windows and Linux.

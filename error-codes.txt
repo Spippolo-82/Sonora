@@ -144,7 +144,7 @@ E60064 D MSE video stream has no working MediaCodec decoder; playback fails inst
 E60065 D googlevideo rejected the MSE session's PO token (StreamProtectionStatus=3); fails with needReset (player MsePlayer)
 E60066 D MsePlayer player/init not done within 30 s (player MsePlayer)
 E60067 D files opened from the OS failed to reach the queue; the collector keeps running (desktopApp Main)
-E60068 - desktop http(s) stream (server song, podcast, Connect hand-off) answered an HTTP error status (player jvm JvmLocalPlayer)
+E60068 D desktop http(s) stream (server song, podcast, Connect hand-off) answered an HTTP error status (player jvm JvmLocalPlayer)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)
@@ -226,4 +226,4 @@ E95003 D podcasts: importing subscriptions from an OPML file failed (PodcastScre
 E95004 D podcasts: exporting subscriptions to an OPML file failed (PodcastScreen)
 E93002 D connect: resuming the play queue saved on the music server failed (ConnectScreen)
 E93003 D connect: a listening room stopped for a technical reason (ConnectScreen RoomsSection; ListeningRooms logs the cause)
-E97001 - scrobbling: connecting a Last.fm, Libre.fm or ListenBrainz account failed for a technical reason (ScrobbleSettings)
+E97001 D scrobbling: connecting a Last.fm, Libre.fm or ListenBrainz account failed for a technical reason (ScrobbleSettings)
