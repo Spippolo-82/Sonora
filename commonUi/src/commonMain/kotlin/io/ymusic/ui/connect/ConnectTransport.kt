@@ -55,6 +55,15 @@ interface ConnectTransport {
      */
     suspend fun pairWithCode(code: String, showing: Boolean)
 
+    /**
+     * What this device's QR shows so a phone on the same network can pair by scanning it, with no emoji to compare;
+     * one invite at a time, used once. Null while Connect is off or has no network address yet.
+     */
+    suspend fun newQrInvite(): String?
+
+    /** Pairs with the device whose [newQrInvite] was scanned; returns its id. Throws [ConnectException]. */
+    suspend fun pairWithQr(invite: String): String
+
     /** The relay channel of the listening room named by [code] (a [newLinkCode]); throws [ConnectException] for a bad code. */
     fun room(code: String): RoomLink
 
