@@ -52,9 +52,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The premium badge's green chip (mockup values; dark counterparts keep the same relationships). */
-private val BrandGreenInk: Color @Composable get() = if (DesignColors.isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
-private val BrandGreenBg: Color @Composable get() = if (DesignColors.isDark) Color(0xFF11301C) else Color(0xFFEAFAF0)
-private val BrandGreenBorder: Color @Composable get() = if (DesignColors.isDark) Color(0xFF1D4A2C) else Color(0xFFCDEED9)
+private val BrandGreenInk: Color @Composable get() = DesignColors.BrandGreen.atTone(if (DesignColors.isDark) 80.0 else 40.0)
+private val BrandGreenBg: Color @Composable get() = DesignColors.BrandGreen.atTone(if (DesignColors.isDark) 15.0 else 96.0)
+private val BrandGreenBorder: Color @Composable get() = DesignColors.BrandGreen.atTone(if (DesignColors.isDark) 25.0 else 88.0)
 
 /** The logo, clipped to its disc here: clipped layer by layer, the rim's antialiasing compounds into a hard step. */
 @Composable

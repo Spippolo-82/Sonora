@@ -323,7 +323,7 @@ private fun FaderBank(
 ) {
     val accent = DesignColors.Accent
     val master = DesignColors.Ink
-    val track = if (DesignColors.isDark) Color(0xFF1A1A1A) else Color(0xFFD4D4D4)
+    val track = DesignColors.Surface.atTone(if (DesignColors.isDark) 6.0 else 84.0)
     val rule = DesignColors.OutlineSoft
     val idleMark = DesignColors.InkFaint
     val masterCapBorder = DesignColors.InkFaint
