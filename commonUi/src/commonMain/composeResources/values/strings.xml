@@ -912,7 +912,7 @@
     <string name="connect_pairing_hint">Check that %1$s shows the same symbols, then confirm on both devices.</string>
     <string name="connect_pairing_waiting">Waiting for the other device…</string>
     <string name="connect_confirm">They match</string>
-    <string name="connect_error_offline">The device can’t be reached. Is Sonora open there?</string>
+    <string name="connect_error_offline">The device can’t be reached. Is Sonora open there, on the same network? On a Windows computer, allow Sonora through the firewall.</string>
     <string name="connect_error_nothing">Nothing here can play on the other device.</string>
     <string name="connect_error_refused">The other device didn't confirm.</string>
     <string name="connect_internet">Over the internet</string>
@@ -1088,4 +1088,6 @@
     <string name="device_link_scan">Scan code</string>
     <string name="device_link_sent">Sent. The accounts are now on %1$s.</string>
     <string name="device_link_bad_code">That isn’t a Sonora code. Scan the one on the computer’s Sign in screen.</string>
+    <string name="signin_linked_optional">Optional: this needs Sonora on your phone too, and turns on Sonora Connect here. You can also paste cookies from a browser.</string>
+    <string name="signin_linked_use_phone">Use my phone</string>
 </resources>
