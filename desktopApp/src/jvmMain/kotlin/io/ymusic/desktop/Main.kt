@@ -56,6 +56,8 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -175,7 +177,9 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_always_on_top
 import io.ymusic.ui.resources.cd_close
 import io.ymusic.ui.resources.cd_fullscreen
+import io.ymusic.ui.resources.cd_maximize
 import io.ymusic.ui.resources.cd_minimize
+import io.ymusic.ui.resources.cd_restore_window
 import io.ymusic.ui.resources.error_generic
 import io.ymusic.ui.resources.folder_picker_title
 import io.ymusic.ui.resources.playlist_menu_backup
@@ -303,6 +307,7 @@ private var mseViewportPlayer: io.ymusic.player.mse.MsePlayer? = null
 @Volatile
 private var mainWindow: Frame? = null
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
     if (isWindows) WindowsAppId.claim(rootLogger.fork("app-id"))
     defaultLinuxSoftwareRendering()
@@ -602,11 +607,17 @@ fun main(args: Array<String>) {
                             rootFocusManager.moveFocus(dir)
                         },
                 ) {
-                    if (!frame.fullscreen) Box(
+                    // Fullscreen hides the title bar; pointing at the top edge brings it back.
+                    var barRevealed by remember(frame.fullscreen) { mutableStateOf(false) }
+                    if (frame.fullscreen && !barRevealed) {
+                        Box(Modifier.fillMaxWidth().height(4.dp).onPointerEvent(PointerEventType.Enter) { barRevealed = true })
+                    }
+                    if (!frame.fullscreen || barRevealed) Box(
                         Modifier
                             .fillMaxWidth()
                             .height(36.dp)
                             .background(palette.SurfaceElevated)
+                            .onPointerEvent(PointerEventType.Exit) { barRevealed = false }
                             .pointerInput(Unit) {
                                 detectTapGestures(onDoubleTap = { frame.toggleZoom() })
                             },
@@ -623,12 +634,22 @@ fun main(args: Array<String>) {
                                 stringResource(Res.string.cd_minimize),
                                 TrafficGlyph.Minimize,
                             ) { window.extendedState = java.awt.Frame.ICONIFIED }
-                            MacTrafficLight(
-                                Color(0xFF28C840),
-                                stringResource(Res.string.cd_fullscreen),
-                                TrafficGlyph.Fullscreen,
-                                onClick = { frame.toggleFullscreen() },
-                            )
+                            // Elsewhere than macOS the green light maximizes, keeping these controls on screen.
+                            if (isMac) {
+                                MacTrafficLight(
+                                    Color(0xFF28C840),
+                                    stringResource(Res.string.cd_fullscreen),
+                                    TrafficGlyph.Fullscreen,
+                                    onClick = { frame.toggleFullscreen() },
+                                )
+                            } else {
+                                MacTrafficLight(
+                                    Color(0xFF28C840),
+                                    stringResource(if (frame.zoomed) Res.string.cd_restore_window else Res.string.cd_maximize),
+                                    TrafficGlyph.Zoom,
+                                    onClick = { frame.toggleZoom() },
+                                )
+                            }
                         }
                         Text(
                             DevInstance.appTitle,
@@ -1916,7 +1937,7 @@ private fun MacTrafficLight(color: Color, label: String, glyph: TrafficGlyph, on
     )
 }
 
-private enum class TrafficGlyph { Close, Minimize, Fullscreen }
+private enum class TrafficGlyph { Close, Minimize, Fullscreen, Zoom }
 
 private fun DrawScope.drawTrafficGlyph(glyph: TrafficGlyph) {
     val ink = Color(0x99000000)
@@ -1938,6 +1959,13 @@ private fun DrawScope.drawTrafficGlyph(glyph: TrafficGlyph) {
             val a = 3.dp.toPx()
             line(-a, 0f, a, 0f)
             line(0f, -a, 0f, a)
+        }
+        TrafficGlyph.Zoom -> {
+            val a = 2.5.dp.toPx()
+            line(-a, -a, a, -a)
+            line(a, -a, a, a)
+            line(a, a, -a, a)
+            line(-a, a, -a, -a)
         }
     }
 }
