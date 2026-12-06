@@ -170,7 +170,7 @@ object Libs {
 
     /** Material Color Utilities in Kotlin (Apache-2.0): HCT, dynamic schemes, the quantizer and scorer. */
     object MaterialKolor {
-        const val colorUtilities = "com.materialkolor:material-color-utilities:6.1.0"
+        const val colorUtilities = "com.materialkolor:material-color-utilities:4.1.1"
     }
 
     // java.time on API < 26, which kotlinx-datetime's TimeZone needs.
