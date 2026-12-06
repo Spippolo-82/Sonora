@@ -958,4 +958,8 @@
     <string name="device_link_bad_code">Questo non è un codice di Sonora. Scansiona quello nella schermata Accedi del computer.</string>
     <string name="signin_linked_optional">Facoltativo: serve Sonora anche sul telefono e attiva Sonora Connect qui. Puoi anche incollare i cookie da un browser.</string>
     <string name="signin_linked_use_phone">Usa il telefono</string>
+    <string name="local_home_resume">Riprendi</string>
+    <string name="local_home_recent">Aggiunti di recente</string>
+    <string name="local_home_most_played">I più ascoltati</string>
+    <string name="local_home_browse">Sfoglia la libreria</string>
 </resources>

@@ -1101,4 +1101,8 @@
     <string name="device_link_bad_code">That isn’t a Sonora code. Scan the one on the computer’s Sign in screen.</string>
     <string name="signin_linked_optional">Optional: this needs Sonora on your phone too, and turns on Sonora Connect here. You can also paste cookies from a browser.</string>
     <string name="signin_linked_use_phone">Use my phone</string>
+    <string name="local_home_resume">Resume</string>
+    <string name="local_home_recent">Recently added</string>
+    <string name="local_home_most_played">Most played</string>
+    <string name="local_home_browse">Browse the library</string>
 </resources>

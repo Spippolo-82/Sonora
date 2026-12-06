@@ -97,7 +97,7 @@ enum class PodcastTab { Home, Library, Search }
 /** The sections a source's Home and Library open. */
 internal fun homeSection(source: AppSource, guest: Boolean): AppSection = when (source) {
     AppSource.YouTube -> AppSection.Discover
-    AppSource.Local -> if (guest) AppSection.Library else AppSection.PlayAgain
+    AppSource.Local -> if (guest) AppSection.Library else AppSection.LocalHome
     AppSource.Server -> AppSection.Server
     AppSource.Podcasts -> AppSection.Podcasts
 }
