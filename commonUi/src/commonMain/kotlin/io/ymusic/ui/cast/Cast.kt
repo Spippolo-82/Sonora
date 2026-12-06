@@ -28,6 +28,9 @@ interface CastSession {
 
     suspend fun load(media: CastMedia, startMs: Long, play: Boolean)
 
+    /** Plays YouTube video [videoId] in the device's own YouTube app; false when the device has none. */
+    suspend fun loadYoutube(videoId: String, startMs: Long, play: Boolean, durationMs: Long?): Boolean = false
+
     suspend fun play()
 
     suspend fun pause()

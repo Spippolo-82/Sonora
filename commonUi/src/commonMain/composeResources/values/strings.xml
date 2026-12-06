@@ -990,7 +990,7 @@
     <string name="cast_connecting">Connecting…</string>
     <string name="cast_casting_to">Casting to %1$s</string>
     <string name="cast_stop">Stop casting</string>
-    <string name="cast_unsupported">This item can’t be cast. Songs from your server, podcasts and local files can.</string>
+    <string name="cast_unsupported">This item can’t be cast here. YouTube videos need a Chromecast; songs from your server, podcasts and local files play on any device.</string>
     <string name="cast_lost">Lost the connection to the cast device.</string>
     <string name="podcast_opml">Import and export</string>
     <string name="podcast_opml_import">Import from OPML</string>

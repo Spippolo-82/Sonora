@@ -33,15 +33,20 @@ import java.io.EOFException
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
+import java.net.URI
+import java.net.URLEncoder
 import java.security.cert.X509Certificate
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
+import kotlin.random.Random
 
 /** mDNS one-shot query for `_googlecast._tcp`; devices answer the query's own port directly. */
 internal object CastMdns {
@@ -177,6 +182,16 @@ internal class ChromecastSession private constructor(
 
     @Volatile private var closedReason: String? = null
 
+    /** The receiver app running for this session: the Default Media Receiver or YouTube. */
+    @Volatile private var appId: String? = null
+
+    /** Set while one receiver app replaces another, when the device briefly reports none. */
+    @Volatile private var switching = false
+
+    private val appLock = Mutex()
+
+    @Volatile private var screenIdWaiter: CompletableDeferred<String>? = null
+
     private var loadedDurationMs = 0L
     private var seenPlaying = false
 
@@ -193,20 +208,33 @@ internal class ChromecastSession private constructor(
                 log?.log(Logger.Level.INFO, "the cast heartbeat stopped", e)
             }
         }
-        val launched = request(RECEIVER_NS, RECEIVER) {
-            put("type", "LAUNCH")
-            put("appId", APP_ID)
+    }
+
+    /** Runs receiver app [id], replacing whatever app this session ran. */
+    private suspend fun ensureApp(id: String) = appLock.withLock {
+        if (appId == id && transportId != null) return@withLock
+        switching = true
+        try {
+            val launched = request(RECEIVER_NS, RECEIVER) {
+                put("type", "LAUNCH")
+                put("appId", id)
+            }
+            if (launched.string("type") != "RECEIVER_STATUS") {
+                throw TechnicalException("E96002", "the cast device refused to launch receiver $id: $launched")
+            }
+            val app = launched.app(id) ?: throw TechnicalException("E96002", "receiver $id did not start: $launched")
+            transportId = app.string("transportId")
+            appSessionId = app.string("sessionId")
+            appId = id
+            mediaSessionId = null
+            send(CONNECTION, transportId!!, buildJsonObject { put("type", "CONNECT") })
+        } finally {
+            switching = false
         }
-        if (launched.string("type") != "RECEIVER_STATUS") {
-            throw TechnicalException("E96002", "the cast device refused to launch the media receiver: $launched")
-        }
-        val app = launched.app() ?: throw TechnicalException("E96002", "the media receiver did not start: $launched")
-        transportId = app.string("transportId")
-        appSessionId = app.string("sessionId")
-        send(CONNECTION, transportId!!, buildJsonObject { put("type", "CONNECT") })
     }
 
     override suspend fun load(media: CastMedia, startMs: Long, play: Boolean) {
+        ensureApp(MEDIA_APP_ID)
         val reply = request(MEDIA, transport()) {
             put("type", "LOAD")
             put("autoplay", play)
@@ -234,6 +262,34 @@ internal class ChromecastSession private constructor(
         mediaSessionId = (reply["status"] as? JsonArray)?.firstOrNull()?.let { (it as JsonObject).int("mediaSessionId") }
     }
 
+    override suspend fun loadYoutube(videoId: String, startMs: Long, play: Boolean, durationMs: Long?): Boolean {
+        ensureApp(YOUTUBE_APP_ID)
+        val waiter = CompletableDeferred<String>()
+        screenIdWaiter = waiter
+        send(MDX, transport(), buildJsonObject { put("type", "getMdxSessionStatus") })
+        val screenId = try {
+            withTimeout(REPLY_TIMEOUT_MS) { waiter.await() }
+        } catch (e: TimeoutCancellationException) {
+            throw TechnicalException("E96007", "the Chromecast's YouTube app gave no screen id", cause = e)
+        } finally {
+            screenIdWaiter = null
+        }
+        withContext(Dispatchers.IO) { YoutubeLounge.play(screenId, videoId, startMs) }
+        loadedDurationMs = durationMs ?: 0L
+        seenPlaying = false
+        if (!play) pauseOnceLoaded()
+        return true
+    }
+
+    /** The YouTube app always starts playing; a hand-over of a paused queue pauses it once it reports a session. */
+    private suspend fun pauseOnceLoaded() {
+        repeat(PAUSE_TRIES) {
+            delay(500)
+            status()
+            if (mediaSessionId != null) return pause()
+        }
+    }
+
     override suspend fun play() = mediaCommand("PLAY")
 
     override suspend fun pause() = mediaCommand("PAUSE")
@@ -249,6 +305,7 @@ internal class ChromecastSession private constructor(
     }
 
     override suspend fun status(): CastStatus {
+        if (closedReason == null && (transportId == null || switching)) return CastStatus(CastState.Idle, 0L, loadedDurationMs, volume)
         val reply = request(MEDIA, transport()) { put("type", "GET_STATUS") }
         val status = (reply["status"] as? JsonArray)?.firstOrNull() as? JsonObject
         if (status == null) {
@@ -345,12 +402,16 @@ internal class ChromecastSession private constructor(
                 when {
                     message.namespace == HEARTBEAT && payload.string("type") == "PING" ->
                         send(HEARTBEAT, message.source, buildJsonObject { put("type", "PONG") })
-                    message.namespace == CONNECTION && payload.string("type") == "CLOSE" && message.source == transportId ->
+                    message.namespace == CONNECTION && payload.string("type") == "CLOSE" && message.source == transportId && !switching ->
                         closedReason = "the receiver closed the connection"
+                    message.namespace == MDX && payload.string("type") == "mdxSessionStatus" ->
+                        ((payload["data"] as? JsonObject)?.string("screenId"))?.let { screenIdWaiter?.complete(it) }
                     message.namespace == RECEIVER_NS && payload.string("type") == "RECEIVER_STATUS" -> {
                         val status = payload["status"] as? JsonObject
                         (status?.get("volume") as? JsonObject)?.double("level")?.let { volume = it.toFloat() }
-                        if (transportId != null && payload.app() == null) closedReason = "the media receiver was stopped on the device"
+                        if (!switching && transportId != null && payload.app(appId) == null) {
+                            closedReason = "the receiver app was stopped on the device"
+                        }
                     }
                 }
                 payload.int("requestId")?.takeIf { it != 0 }?.let { pending[it]?.complete(payload) }
@@ -368,11 +429,14 @@ internal class ChromecastSession private constructor(
         }
     }
 
-    private fun JsonObject.app(): JsonObject? = ((this["status"] as? JsonObject)?.get("applications") as? JsonArray)
-        ?.mapNotNull { it as? JsonObject }?.firstOrNull { it.string("appId") == APP_ID }
+    private fun JsonObject.app(id: String?): JsonObject? = ((this["status"] as? JsonObject)?.get("applications") as? JsonArray)
+        ?.mapNotNull { it as? JsonObject }?.firstOrNull { it.string("appId") == id }
 
     companion object {
-        private const val APP_ID = "CC1AD845"
+        private const val MEDIA_APP_ID = "CC1AD845"
+        private const val YOUTUBE_APP_ID = "233637DE"
+        private const val MDX = "urn:x-cast:com.google.youtube.mdx"
+        private const val PAUSE_TRIES = 20
         private const val SENDER = "sender-sonora"
         private const val RECEIVER = "receiver-0"
         private const val CONNECTION = "urn:x-cast:com.google.cast.tp.connection"
@@ -402,6 +466,73 @@ internal class ChromecastSession private constructor(
             return session
         }
     }
+}
+
+/**
+ * The YouTube app's remote-control ("lounge") API, as YouTube's own senders use it: trade the TV's screen id for a
+ * lounge token, bind a remote session, then set its playlist to one video.
+ */
+internal object YoutubeLounge {
+    private const val BASE = "https://www.youtube.com/api/lounge"
+
+    fun play(screenId: String, videoId: String, startMs: Long) {
+        val token = post("$BASE/pairing/get_lounge_token_batch", mapOf("screen_ids" to screenId), loungeToken = null)
+            .let { Json.parseToJsonElement(it) as? JsonObject }
+            ?.let { (it["screens"] as? JsonArray)?.firstOrNull() as? JsonObject }
+            ?.string("loungeToken")
+            ?: throw TechnicalException("E96008", "YouTube gave no lounge token for the cast device")
+        val rid = AtomicInteger(Random.nextInt(10_000, 80_000))
+        val bound = post(
+            "$BASE/bc/bind?" + query(mapOf("RID" to rid.getAndIncrement().toString(), "VER" to "8", "CVER" to "1")),
+            mapOf(
+                "device" to "REMOTE_CONTROL",
+                "id" to UUID.randomUUID().toString(),
+                "name" to "Sonora",
+                "mdx-version" to "3",
+                "pairing_type" to "cast",
+                "app" to "android-phone-13.14.55",
+            ),
+            token,
+        )
+        val sid = Regex(""""c","(.*?)",""").find(bound)?.groupValues?.get(1)
+        val gsession = Regex(""""S","(.*?)"]""").find(bound)?.groupValues?.get(1)
+        if (sid == null || gsession == null) throw TechnicalException("E96009", "YouTube's lounge bind gave no session")
+        post(
+            "$BASE/bc/bind?" + query(mapOf("SID" to sid, "gsessionid" to gsession, "RID" to rid.getAndIncrement().toString(), "VER" to "8", "CVER" to "1")),
+            mapOf(
+                "count" to "1",
+                "req0__sc" to "setPlaylist",
+                "req0_videoId" to videoId,
+                "req0_listId" to "",
+                "req0_currentTime" to (startMs / 1000).toString(),
+                "req0_currentIndex" to "-1",
+                "req0_audioOnly" to "false",
+            ),
+            token,
+        )
+    }
+
+    private fun post(url: String, form: Map<String, String>, loungeToken: String?): String {
+        val c = URI(url).toURL().openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"
+            c.connectTimeout = 10_000
+            c.readTimeout = 15_000
+            c.doOutput = true
+            c.setRequestProperty("Origin", "https://www.youtube.com")
+            c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            loungeToken?.let { c.setRequestProperty("X-YouTube-LoungeId-Token", it) }
+            c.outputStream.use { it.write(query(form).toByteArray()) }
+            val status = c.responseCode
+            if (status !in 200..299) throw TechnicalException("E96010", "YouTube's lounge answered HTTP $status")
+            return c.inputStream.use { String(it.readBytes()) }
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun query(params: Map<String, String>) =
+        params.entries.joinToString("&") { (k, v) -> URLEncoder.encode(k, "UTF-8") + "=" + URLEncoder.encode(v, "UTF-8") }
 }
 
 private object TrustAnyCertificate : X509TrustManager {

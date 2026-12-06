@@ -847,7 +847,7 @@
     <string name="cast_connecting">Connessione…</string>
     <string name="cast_casting_to">In trasmissione su %1$s</string>
     <string name="cast_stop">Interrompi trasmissione</string>
-    <string name="cast_unsupported">Questo elemento non si può trasmettere. Si possono trasmettere i brani del tuo server, i podcast e i file locali.</string>
+    <string name="cast_unsupported">Questo elemento non si può trasmettere qui. I video YouTube richiedono un Chromecast; i brani del tuo server, i podcast e i file locali vanno su qualsiasi dispositivo.</string>
     <string name="cast_lost">Connessione al dispositivo persa.</string>
     <string name="podcast_opml">Importa ed esporta</string>
     <string name="podcast_opml_import">Importa da OPML</string>

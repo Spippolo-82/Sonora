@@ -51,7 +51,7 @@ class CastController(
     private val _status = MutableStateFlow<CastStatus?>(null)
     val status: StateFlow<CastStatus?> = _status.asStateFlow()
 
-    /** The current item cannot be cast (a YouTube video, or a file the platform cannot serve). */
+    /** The current item cannot be cast (a YouTube video on a DLNA renderer, or a file the platform cannot serve). */
     private val _unsupported = MutableStateFlow(false)
     val unsupported: StateFlow<Boolean> = _unsupported.asStateFlow()
 
@@ -139,20 +139,24 @@ class CastController(
         launch {
             var first = true
             player.queue.map { it.currentItem }.distinctUntilChanged().collectLatest { item ->
-                val media = item?.let { media(it, session.device) }
-                _unsupported.value = item != null && media == null
-                if (media != null) {
-                    try {
-                        session.load(media, if (first) startMs else 0L, if (first) startPlaying else true)
-                        loaded++
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        log?.log(Logger.Level.WARN, "loading an item on the cast device failed", e)
-                        _failures.tryEmit(e)
-                    }
-                }
+                val from = if (first) startMs else 0L
+                val play = if (first) startPlaying else true
                 first = false
+                if (item == null) return@collectLatest
+                try {
+                    val started = if (item is PlayableItem.YtMedia) {
+                        session.loadYoutube(item.videoId, from, play, item.durationMs)
+                    } else {
+                        media(item, session.device)?.let { session.load(it, from, play) } != null
+                    }
+                    _unsupported.value = !started
+                    if (started) loaded++
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log?.log(Logger.Level.WARN, "loading an item on the cast device failed", e)
+                    _failures.tryEmit(e)
+                }
             }
         }
         launch {
