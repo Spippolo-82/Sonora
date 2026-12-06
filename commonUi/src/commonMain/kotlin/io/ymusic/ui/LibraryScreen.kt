@@ -38,8 +38,10 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MusicNote
@@ -104,6 +106,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.playhistory.LocalPlayStat
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
 import io.ymusic.ui.resources.Res
@@ -171,6 +174,9 @@ import io.ymusic.ui.resources.playlist_top_tracks_desc
 import io.ymusic.ui.resources.queue_last
 import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.shuffle_all
+import io.ymusic.ui.resources.smart_desc
+import io.ymusic.ui.resources.smart_edit
+import io.ymusic.ui.resources.smart_new
 import io.ymusic.ui.resources.sort_date_added
 import io.ymusic.ui.resources.sort_date_created
 import io.ymusic.ui.resources.sort_last_added
@@ -197,6 +203,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
 import projectcommon.error.errorCode
+import kotlin.time.Clock
 
 /** [key] is what a restart resumes by: fixed, shared with the Rust app, never renamed. */
 private enum class LibraryTab(val key: String, val label: StringResource) {
@@ -1145,6 +1152,10 @@ private data class UserEntry(val playlist: Playlist, val count: Int, val artUrl:
     override val id get() = playlist.id
 }
 
+private data class RuleEntry(val smart: SmartPlaylist) : PlaylistEntry {
+    override val id get() = smart.id
+}
+
 /** The system playlists, pinned above the user playlists in this fixed order. (No "Last added" —
  *  the Songs tab's "Date added" sort already covers it.) */
 private val smartPlaylists = listOf(
@@ -1193,6 +1204,8 @@ private fun PlaylistsTab(
     // so opening a playlist doesn't jump. This mirrors how the Folders tab reuses one list root→subfolder.
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
+    val rulePlaylists by remember(graph) { SmartPlaylistStore.flow(graph.settings) }.collectAsStateWithLifecycle(emptyList())
+    val openRule = selected?.first?.let { id -> rulePlaylists.firstOrNull { it.id == id } }
 
     LaunchedEffect(content, refreshTick) {
         val loaded = store.playlists().map { it to store.playlistItemDetails(it.id) }
@@ -1205,8 +1218,21 @@ private fun PlaylistsTab(
     // a user playlist reads its live membership so add/remove/reorder reflect at once. We DON'T clear
     // the previous list first — it stays until the new one lands (Folders-style), so drilling in
     // doesn't flash empty then reflow.
-    LaunchedEffect(selected?.first, content, playHistory) {
+    LaunchedEffect(selected?.first, content, playHistory, openRule) {
         val id = selected?.first ?: return@LaunchedEffect
+        if (id <= SmartPlaylist.FIRST_ID) {
+            val rule = openRule
+            val history = playHistory
+            fun evaluate(stats: Map<String, LocalPlayStat>) = rule?.songs(content.songs, stats, Clock.System.now().toEpochMilliseconds()).orEmpty()
+            when {
+                rule == null -> systemSongs = emptyList()
+                history == null -> systemSongs = evaluate(emptyMap())
+                // A random order is drawn once: following every play would reshuffle the list under the listener.
+                rule.sort == SmartSort.Random -> systemSongs = evaluate(history.localStats())
+                else -> history.changes.onStart { emit(Unit) }.collect { systemSongs = evaluate(history.localStats()) }
+            }
+            return@LaunchedEffect
+        }
         if (id > 0) {
             // Item changes too: a member queued by video id resolves (appears) once its download lands.
             merge(store.playlistChanges(id).map { }, store.itemsChanges()).collect { userItems = store.playlistItemDetails(id) }
@@ -1237,6 +1263,35 @@ private fun PlaylistsTab(
     var renaming by remember { mutableStateOf<Playlist?>(null) }
     var deleting by remember { mutableStateOf<Playlist?>(null) }
     var arranging by remember { mutableStateOf(false) }
+    // The rule playlist being edited; an id of 0 is a new one.
+    var editingRule by remember { mutableStateOf<SmartPlaylist?>(null) }
+    var deletingRule by remember { mutableStateOf<SmartPlaylist?>(null) }
+    editingRule?.let { rule ->
+        var stats by remember { mutableStateOf<Map<String, LocalPlayStat>>(emptyMap()) }
+        LaunchedEffect(playHistory) { stats = playHistory?.localStats().orEmpty() }
+        SmartPlaylistEditor(
+            initial = rule.takeIf { it.id != 0L },
+            library = content.songs,
+            stats = stats,
+            onDismiss = { editingRule = null },
+            onSave = { saved ->
+                editingRule = null
+                scope.launch { SmartPlaylistStore.save(graph.settings, saved) }
+                if (selected?.first == saved.id) selected = saved.id to saved.name
+            },
+        )
+    }
+    deletingRule?.let { rule ->
+        DeletePlaylistDialog(
+            rule.name,
+            onDismiss = { deletingRule = null },
+            delete = {
+                SmartPlaylistStore.delete(graph.settings, rule.id)
+                if (selected?.first == rule.id) selected = null
+            },
+        )
+    }
+    val newRule = { editingRule = SmartPlaylist(0L, "", emptyList(), true, SmartSort.Random, 0) }
     if (showCreate) {
         PlaylistNameDialog(
             title = stringResource(Res.string.playlist_create_title),
@@ -1284,7 +1339,7 @@ private fun PlaylistsTab(
         if (open != null) {
             emptyList()
         } else {
-            smartPlaylists + (userLists?.let { sort.sort(it, playlistSortOptions).map { p -> UserEntry(p.first, p.second, userArt[p.first.id]) } } ?: emptyList())
+            smartPlaylists + rulePlaylists.map(::RuleEntry) + (userLists?.let { sort.sort(it, playlistSortOptions).map { p -> UserEntry(p.first, p.second, userArt[p.first.id]) } } ?: emptyList())
         }
     val songs: List<MediaStoreItem> = when {
         open == null -> emptyList()
@@ -1296,13 +1351,16 @@ private fun PlaylistsTab(
     // sort control at the same end position as the list-level toolbar's (system playlists carry none).
     val header: @Composable () -> Unit = {
         if (open == null) {
-            PlaylistsToolbar(sort, transferMenu) { showCreate = true }
+            PlaylistsToolbar(sort, transferMenu, onCreateSmart = newRule) { showCreate = true }
         } else {
             DrillDownHeader(
                 open.second,
                 onBack = { selected = null },
                 trailing = {
                     if (songs.isNotEmpty()) ShuffleAllButton(songs, coordinator)
+                    openRule?.let { rule ->
+                        ActionIcon(Icons.Default.Edit, stringResource(Res.string.smart_edit), tint = DesignColors.InkSoft) { editingRule = rule }
+                    }
                     if (isUser) {
                         SortControl(
                             playlistSongSortOptions.map { it.label },
@@ -1413,7 +1471,7 @@ private fun PlaylistsTab(
                     item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.bleedGridPadding()) { header() } }
                     if (open == null) {
                         items(entries, key = { it.id }) { entry ->
-                            PlaylistCard(entry, onOpen = { selected = it }, onRename = { renaming = it }, onDelete = { deleting = it })
+                            PlaylistCard(entry, onOpen = { selected = it }, onRename = { renaming = it }, onDelete = { deleting = it }, onEditRule = { editingRule = it }, onDeleteRule = { deletingRule = it })
                         }
                         if (showEmptyHint) item("empty", span = { GridItemSpan(maxLineSpan) }) { NoPlaylistsHint(transfer) }
                     } else {
@@ -1435,7 +1493,7 @@ private fun PlaylistsTab(
                     item { header() }
                     if (open == null) {
                         items(entries, key = { it.id }) { entry ->
-                            PlaylistRow(entry, onOpen = { selected = it }, onRename = { renaming = it }, onDelete = { deleting = it })
+                            PlaylistRow(entry, onOpen = { selected = it }, onRename = { renaming = it }, onDelete = { deleting = it }, onEditRule = { editingRule = it }, onDeleteRule = { deletingRule = it })
                         }
                         if (showEmptyHint) item("empty") { NoPlaylistsHint(transfer) }
                     } else {
@@ -1477,11 +1535,11 @@ private fun PlaylistRow(
     onOpen: (Pair<Long, String>) -> Unit,
     onRename: (Playlist) -> Unit,
     onDelete: (Playlist) -> Unit,
+    onEditRule: (SmartPlaylist) -> Unit,
+    onDeleteRule: (SmartPlaylist) -> Unit,
 ) {
     val (title, sub, icon) = playlistDisplay(entry)
-    val actions = (entry as? UserEntry)?.let {
-        playlistActions(it.playlist, onRename = { onRename(it.playlist) }, onDelete = { onDelete(it.playlist) })
-    }
+    val actions = entryActions(entry, onRename, onDelete, onEditRule, onDeleteRule)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1511,11 +1569,11 @@ private fun PlaylistCard(
     onOpen: (Pair<Long, String>) -> Unit,
     onRename: (Playlist) -> Unit,
     onDelete: (Playlist) -> Unit,
+    onEditRule: (SmartPlaylist) -> Unit,
+    onDeleteRule: (SmartPlaylist) -> Unit,
 ) {
     val (title, sub, icon) = playlistDisplay(entry)
-    val actions = (entry as? UserEntry)?.let {
-        playlistActions(it.playlist, onRename = { onRename(it.playlist) }, onDelete = { onDelete(it.playlist) })
-    }?.takeIf { it.entries.isNotEmpty() }
+    val actions = entryActions(entry, onRename, onDelete, onEditRule, onDeleteRule)?.takeIf { it.entries.isNotEmpty() }
     LibraryGridCard(icon = icon, artUrl = (entry as? UserEntry)?.artUrl, title = title, subtitle = sub, menu = actions) { onOpen(entry.id to title) }
 }
 
@@ -1524,11 +1582,30 @@ private fun PlaylistCard(
 @Composable
 private fun playlistDisplay(entry: PlaylistEntry): Triple<String, String, ImageVector> = when (entry) {
     is SmartEntry -> Triple(stringResource(entry.labelRes), stringResource(entry.descRes), entry.icon)
+    is RuleEntry -> Triple(entry.smart.name, stringResource(Res.string.smart_desc), Icons.Default.AutoAwesome)
     is UserEntry -> Triple(
         entry.playlist.name,
         pluralText(Res.plurals.n_songs, entry.count, entry.count),
         Icons.AutoMirrored.Filled.PlaylistPlay,
     )
+}
+
+@Composable
+private fun entryActions(
+    entry: PlaylistEntry,
+    onRename: (Playlist) -> Unit,
+    onDelete: (Playlist) -> Unit,
+    onEditRule: (SmartPlaylist) -> Unit,
+    onDeleteRule: (SmartPlaylist) -> Unit,
+): ItemActions? = when (entry) {
+    is UserEntry -> playlistActions(entry.playlist, onRename = { onRename(entry.playlist) }, onDelete = { onDelete(entry.playlist) })
+    is RuleEntry -> ItemActions(
+        listOf(
+            stringResource(Res.string.smart_edit) to { onEditRule(entry.smart) },
+            stringResource(Res.string.menu_delete_playlist) to { onDeleteRule(entry.smart) },
+        ),
+    )
+    is SmartEntry -> null
 }
 
 /** The user-playlist overflow menu — rename / delete. Empty for a system playlist (no menu shown). */
@@ -1541,13 +1618,14 @@ private fun playlistActions(playlist: Playlist, onRename: () -> Unit, onDelete: 
 
 /** The Playlists toolbar: the "+ New playlist" pill on the left, the sort control and [menu] on the right. */
 @Composable
-private fun PlaylistsToolbar(sort: SortState, menu: ItemActions?, onCreate: () -> Unit) {
+private fun PlaylistsToolbar(sort: SortState, menu: ItemActions?, onCreateSmart: () -> Unit, onCreate: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().height(LibrarySubToolbarHeight).padding(start = 16.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LibraryChip(stringResource(Res.string.playlist_new), selected = false, onClick = onCreate)
+        LibraryChip(stringResource(Res.string.smart_new), selected = false, onClick = onCreateSmart)
         Spacer(Modifier.weight(1f))
         SortControl(playlistSortOptions.map { it.label }, sort)
         if (menu != null) MoreMenu(menu, inFocusableItem = false)

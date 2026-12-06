@@ -1,0 +1,244 @@
+package io.ymusic.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.playhistory.LocalPlayStat
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.smart_add_rule
+import io.ymusic.ui.resources.smart_days
+import io.ymusic.ui.resources.smart_field_added
+import io.ymusic.ui.resources.smart_field_listened
+import io.ymusic.ui.resources.smart_field_played
+import io.ymusic.ui.resources.smart_limit
+import io.ymusic.ui.resources.smart_match_all
+import io.ymusic.ui.resources.smart_match_any
+import io.ymusic.ui.resources.smart_matches
+import io.ymusic.ui.resources.smart_minutes
+import io.ymusic.ui.resources.smart_name
+import io.ymusic.ui.resources.smart_no_limit
+import io.ymusic.ui.resources.smart_op_at_least
+import io.ymusic.ui.resources.smart_op_at_most
+import io.ymusic.ui.resources.smart_op_contains
+import io.ymusic.ui.resources.smart_op_in_last
+import io.ymusic.ui.resources.smart_op_is
+import io.ymusic.ui.resources.smart_op_not_contains
+import io.ymusic.ui.resources.smart_op_not_in_last
+import io.ymusic.ui.resources.smart_remove_rule
+import io.ymusic.ui.resources.smart_save
+import io.ymusic.ui.resources.smart_sort
+import io.ymusic.ui.resources.smart_sort_added
+import io.ymusic.ui.resources.smart_sort_album
+import io.ymusic.ui.resources.smart_sort_artist
+import io.ymusic.ui.resources.smart_sort_most_played
+import io.ymusic.ui.resources.smart_sort_random
+import io.ymusic.ui.resources.smart_sort_recently_played
+import io.ymusic.ui.resources.smart_sort_title
+import io.ymusic.ui.resources.smart_sort_year
+import io.ymusic.ui.resources.smart_title_edit
+import io.ymusic.ui.resources.smart_title_new
+import io.ymusic.ui.resources.smart_value
+import io.ymusic.ui.resources.tag_album
+import io.ymusic.ui.resources.tag_artist
+import io.ymusic.ui.resources.tag_genre
+import io.ymusic.ui.resources.tag_title
+import io.ymusic.ui.resources.tag_year
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+
+private val SMART_LIMITS = listOf(0, 25, 50, 100, 250)
+
+internal val SmartField.label: StringResource
+    get() = when (this) {
+        SmartField.Title -> Res.string.tag_title
+        SmartField.Artist -> Res.string.tag_artist
+        SmartField.Album -> Res.string.tag_album
+        SmartField.Genre -> Res.string.tag_genre
+        SmartField.Year -> Res.string.tag_year
+        SmartField.Added -> Res.string.smart_field_added
+        SmartField.Played -> Res.string.smart_field_played
+        SmartField.Listened -> Res.string.smart_field_listened
+    }
+
+private val SmartOp.label: StringResource
+    get() = when (this) {
+        SmartOp.Contains -> Res.string.smart_op_contains
+        SmartOp.NotContains -> Res.string.smart_op_not_contains
+        SmartOp.Is -> Res.string.smart_op_is
+        SmartOp.AtLeast -> Res.string.smart_op_at_least
+        SmartOp.AtMost -> Res.string.smart_op_at_most
+        SmartOp.InLast -> Res.string.smart_op_in_last
+        SmartOp.NotInLast -> Res.string.smart_op_not_in_last
+    }
+
+private val SmartSort.label: StringResource
+    get() = when (this) {
+        SmartSort.Random -> Res.string.smart_sort_random
+        SmartSort.Title -> Res.string.smart_sort_title
+        SmartSort.Artist -> Res.string.smart_sort_artist
+        SmartSort.Album -> Res.string.smart_sort_album
+        SmartSort.Year -> Res.string.smart_sort_year
+        SmartSort.Added -> Res.string.smart_sort_added
+        SmartSort.MostPlayed -> Res.string.smart_sort_most_played
+        SmartSort.RecentlyPlayed -> Res.string.smart_sort_recently_played
+    }
+
+/**
+ * The smart playlist editor, a bottom sheet: name, rules (all or any), order and limit, with how many of [library]'s
+ * songs match as the rules change. [initial] null makes a new one.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun SmartPlaylistEditor(
+    initial: SmartPlaylist?,
+    library: List<MediaStoreItem>,
+    stats: Map<String, LocalPlayStat>,
+    onDismiss: () -> Unit,
+    onSave: (SmartPlaylist) -> Unit,
+) {
+    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    val rules = remember { mutableStateListOf<SmartRule>().apply { addAll(initial?.rules ?: listOf(SmartRule(SmartField.Artist, SmartOp.Contains, ""))) } }
+    var matchAll by remember { mutableStateOf(initial?.matchAll ?: true) }
+    var sort by remember { mutableStateOf(initial?.sort ?: SmartSort.Random) }
+    var limit by remember { mutableStateOf(initial?.limit ?: 0) }
+    val draft = SmartPlaylist(initial?.id ?: 0L, name.trim(), rules.toList(), matchAll, sort, limit)
+    val now = remember { Clock.System.now().toEpochMilliseconds() }
+    val matching = remember(draft.rules, draft.matchAll, draft.limit, library, stats) { draft.copy(sort = SmartSort.Title).songs(library, stats, now).size }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DesignColors.Surface,
+    ) {
+        Column(
+            Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(if (initial == null) Res.string.smart_title_new else Res.string.smart_title_edit),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            AppTextField(name, { name = it }, stringResource(Res.string.smart_name), Modifier.fillMaxWidth())
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LibraryChip(stringResource(Res.string.smart_match_all), selected = matchAll) { matchAll = true }
+                LibraryChip(stringResource(Res.string.smart_match_any), selected = !matchAll) { matchAll = false }
+            }
+            rules.forEachIndexed { index, rule ->
+                RuleRow(rule, canRemove = rules.size > 1, onChange = { rules[index] = it }, onRemove = { rules.removeAt(index) })
+            }
+            TextButton(onClick = { rules.add(SmartRule(SmartField.Artist, SmartOp.Contains, "")) }) {
+                Icon(Icons.Default.Add, null)
+                Text(stringResource(Res.string.smart_add_rule), Modifier.padding(start = 8.dp))
+            }
+            HorizontalDivider(color = DesignColors.Divider)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.smart_sort), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
+                Picker(stringResource(sort.label), SmartSort.entries.map { stringResource(it.label) to { sort = it } })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.smart_limit), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SMART_LIMITS.forEach { n ->
+                        LibraryChip(if (n == 0) stringResource(Res.string.smart_no_limit) else n.toString(), selected = limit == n) { limit = n }
+                    }
+                }
+            }
+            Text(pluralStringResource(Res.plurals.smart_matches, matching, matching), color = DesignColors.InkSoft)
+            Button(
+                onClick = { onSave(draft.copy(id = initial?.id ?: SmartPlaylist.newId())) },
+                enabled = draft.name.isNotEmpty() && draft.rules.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(Res.string.smart_save)) }
+        }
+    }
+}
+
+@Composable
+private fun RuleRow(rule: SmartRule, canRemove: Boolean, onChange: (SmartRule) -> Unit, onRemove: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Picker(
+                stringResource(rule.field.label),
+                SmartField.entries.map { field ->
+                    stringResource(field.label) to {
+                        onChange(if (field.kind == rule.field.kind) rule.copy(field = field) else SmartRule(field, field.ops.first(), ""))
+                    }
+                },
+            )
+            Picker(stringResource(rule.op.label), rule.field.ops.map { op -> stringResource(op.label) to { onChange(rule.copy(op = op)) } })
+            Box(Modifier.weight(1f))
+            if (canRemove) {
+                IconButton(onClick = onRemove) { Icon(Icons.Default.Close, stringResource(Res.string.smart_remove_rule), tint = DesignColors.InkSoft) }
+            }
+        }
+        val numeric = rule.field.kind != SmartFieldKind.Text
+        AppTextField(
+            rule.value,
+            { onChange(rule.copy(value = if (numeric) it.filter(Char::isDigit) else it)) },
+            stringResource(Res.string.smart_value),
+            Modifier.fillMaxWidth(),
+            suffix = when (rule.field.kind) {
+                SmartFieldKind.Days -> stringResource(Res.string.smart_days)
+                SmartFieldKind.Minutes -> stringResource(Res.string.smart_minutes)
+                else -> null
+            },
+            keyboardOptions = if (numeric) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+        )
+    }
+}
+
+/** A chip naming the current choice; a tap lists the others. */
+@Composable
+private fun Picker(current: String, choices: List<Pair<String, () -> Unit>>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        LibraryChip("$current ▾", selected = false) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            choices.forEach { (label, pick) ->
+                DropdownMenuItem(text = { Text(label) }, onClick = {
+                    pick()
+                    open = false
+                })
+            }
+        }
+    }
+}
