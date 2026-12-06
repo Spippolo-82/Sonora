@@ -47,7 +47,7 @@ Nuove, sul modello di Rufin:
 | Connect tramite internet, tra dispositivi su reti diverse (relay ntfy cifrato, codice di collegamento) e coda salvata sul server | fatto |
 | Download e ascolto offline dai server | fatto |
 | Gapless, crossfade, ReplayGain, timer di spegnimento | fatto |
-| Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | da fare |
+| Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | fatto |
 | Testi parola per parola, karaoke, traduzioni | fatto |
 | Cast su Chromecast e DLNA/UPnP, anche dei file locali | fatto |
 | Ascolto di gruppo (stanze con codice, in sincrono) | fatto |

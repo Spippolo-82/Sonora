@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.outlined.Delete
@@ -155,8 +156,12 @@ import io.ymusic.ui.resources.playlist_delete_title
 import io.ymusic.ui.resources.playlist_name_exists
 import io.ymusic.ui.resources.playlist_name_hint
 import io.ymusic.ui.resources.playlist_new
+import io.ymusic.ui.resources.playlist_random_mix
+import io.ymusic.ui.resources.playlist_random_mix_desc
 import io.ymusic.ui.resources.playlist_recent_play
 import io.ymusic.ui.resources.playlist_recent_play_desc
+import io.ymusic.ui.resources.playlist_rediscover
+import io.ymusic.ui.resources.playlist_rediscover_desc
 import io.ymusic.ui.resources.playlist_remove_selected_message
 import io.ymusic.ui.resources.playlist_remove_selected_title
 import io.ymusic.ui.resources.playlist_rename_confirm
@@ -1112,6 +1117,9 @@ internal fun DeleteFromDiskDialog(
 // never collide with.
 private const val SMART_RECENT_PLAY = -1L
 private const val SMART_TOP_TRACKS = -3L
+private const val SMART_REDISCOVER = -4L
+private const val SMART_RANDOM_MIX = -5L
+private const val RANDOM_MIX_SIZE = 100
 
 /** One row in the Playlists list: either a computed system playlist or a user-created one. */
 private sealed interface PlaylistEntry {
@@ -1134,6 +1142,8 @@ private data class UserEntry(val playlist: Playlist, val count: Int, val artUrl:
 private val smartPlaylists = listOf(
     SmartEntry(SMART_RECENT_PLAY, Res.string.playlist_recent_play, Res.string.playlist_recent_play_desc, Icons.Default.History),
     SmartEntry(SMART_TOP_TRACKS, Res.string.playlist_top_tracks, Res.string.playlist_top_tracks_desc, Icons.Default.Whatshot),
+    SmartEntry(SMART_REDISCOVER, Res.string.playlist_rediscover, Res.string.playlist_rediscover_desc, Icons.Default.Restore),
+    SmartEntry(SMART_RANDOM_MIX, Res.string.playlist_random_mix, Res.string.playlist_random_mix_desc, Icons.Default.Shuffle),
 )
 
 @Composable
@@ -1186,6 +1196,10 @@ private fun PlaylistsTab(
             merge(store.playlistChanges(id).map { }, store.itemsChanges()).collect { userItems = store.playlistItemDetails(id) }
             return@LaunchedEffect
         }
+        if (id == SMART_RANDOM_MIX) {
+            systemSongs = content.songs.shuffled().take(RANDOM_MIX_SIZE)
+            return@LaunchedEffect
+        }
         val history = playHistory
         if (history == null) {
             systemSongs = emptyList()
@@ -1195,6 +1209,7 @@ private fun PlaylistsTab(
             val codes = when (id) {
                 SMART_RECENT_PLAY -> history.localRecent()
                 SMART_TOP_TRACKS -> history.localTopChart()
+                SMART_REDISCOVER -> history.localRediscover()
                 else -> emptyList()
             }
             systemSongs = mediaItemsByPlayHistoryCodes(content.songs, codes)

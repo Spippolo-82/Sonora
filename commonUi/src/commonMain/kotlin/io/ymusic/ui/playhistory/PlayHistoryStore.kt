@@ -157,6 +157,23 @@ class PlayHistoryStore(
         )
     }
 
+    /** Songs listened to the most that have not played for [idleDays] days. */
+    suspend fun localRediscover(idleDays: Int = 30, limit: Int = 100): List<String> = withContext(io) {
+        driver.executeQuery(
+            null,
+            "SELECT code FROM local_play_history WHERE tracked_at < ? ORDER BY watch_time DESC LIMIT ?",
+            { cursor ->
+                val out = mutableListOf<String>()
+                while (cursor.next().value) out += cursor.getString(0)!!
+                QueryResult.Value(out)
+            },
+            2,
+        ) {
+            bindLong(0, now() - idleDays * 86_400_000L)
+            bindLong(1, limit.toLong())
+        }.value
+    }
+
     suspend fun deleteLocal(code: String) {
         if (code.isEmpty()) return
         withContext(io) {
