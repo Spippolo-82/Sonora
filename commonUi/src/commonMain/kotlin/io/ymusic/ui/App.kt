@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.StarBorder
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Podcasts
+import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -144,6 +146,7 @@ import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
+import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.search_videos
 import io.ymusic.ui.resources.search_youtube
 import io.ymusic.ui.resources.section_catalogue
@@ -160,6 +163,7 @@ import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_telegram
 import io.ymusic.ui.resources.section_yt_music
 import io.ymusic.ui.resources.shell_more
+import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.tab_account_library
 import io.ymusic.ui.resources.tab_home
@@ -1869,10 +1873,39 @@ private fun DiscoverFeed(
                 } else {
                     null
                 },
+                topContent = if (tab == DiscoverTab.Home || tab == DiscoverTab.Music) {
+                    { YtShowcase(session.pager, coordinator, onOpen) }
+                } else {
+                    null
+                },
                 listState = session.listState,
                 onDeeplink = onDeeplink,
             )
         }
+    }
+}
+
+/** The feed's [Showcase]: its first videos, Play keeping them as the queue, Radio starting the video's Mix. */
+@Composable
+private fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, onOpen: ((YtFeedItem) -> Unit)?) {
+    val state by pager.state.collectAsStateWithLifecycle()
+    val ready = state as? Pager.State.Ready ?: return
+    val videos = remember(ready.sections) {
+        ready.sections.flatMap { it.items }.filter { it.kind == YtFeedItem.KIND_VIDEO }.distinctBy { it.id }.take(10)
+    }
+    Showcase(videos, busy = false) { video ->
+        val byline = video.channelTitle ?: video.subtitleLine1
+        ShowcaseSlide(
+            title = video.title,
+            subtitle = byline,
+            facts = listOfNotNull(video.subtitleLine1.takeIf { it != byline }, video.subtitleLine2, video.duration).joinToString(" · "),
+            onOpen = { onOpen?.invoke(video) ?: coordinator.playNow(video) },
+            primary = ShowcaseAction(Icons.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = {
+                coordinator.playAll(videos, videos.indexOf(video))
+            }),
+            secondary = ShowcaseAction(Icons.Outlined.Radio, stringResource(Res.string.showcase_radio), onClick = { coordinator.playNow(video) }),
+            wide = true,
+        ) { ThumbImage(video.thumbs, ShowcaseCoverShape) { ThumbPlaceholder(Icons.Outlined.OndemandVideo, 48.dp) } }
     }
 }
 

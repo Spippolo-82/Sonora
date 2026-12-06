@@ -26,7 +26,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.player.PlayableItem
@@ -70,6 +73,10 @@ import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PodcastTab
+import io.ymusic.ui.Showcase
+import io.ymusic.ui.ShowcaseAction
+import io.ymusic.ui.ShowcaseCoverShape
+import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.errorText
 import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.load
@@ -98,6 +105,8 @@ import io.ymusic.ui.resources.podcast_subscribe
 import io.ymusic.ui.resources.podcast_subscribed
 import io.ymusic.ui.resources.podcast_subscriptions
 import io.ymusic.ui.resources.podcast_unsubscribe
+import io.ymusic.ui.resources.showcase_episodes
+import io.ymusic.ui.resources.showcase_latest_episode
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -206,6 +215,15 @@ private fun PodcastOverview(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (showLatest && !latest.isNullOrEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "showcase") {
+                PodcastShowcase(coordinator, latest, Modifier.bleed(16.dp).layout { measurable, constraints ->
+                    val top = 8.dp.roundToPx()
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height - top) { placeable.place(0, -top) }
+                }, onOpen)
+            }
+        }
         if (showLatest && subscriptions.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
@@ -214,12 +232,7 @@ private fun PodcastOverview(
                         latest == null -> Box(Modifier.fillMaxWidth().height(EPISODE_CARD + 72.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                         latest.isEmpty() -> Hint(failed ?: stringResource(Res.string.podcast_no_results), inset = false)
                         else -> LazyRow(
-                            // The grid's own padding would clip the row's cards at the screen's edges.
-                            modifier = Modifier.layout { measurable, constraints ->
-                                val bleed = 16.dp.roundToPx()
-                                val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + 2 * bleed, minWidth = constraints.minWidth + 2 * bleed))
-                                layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
-                            },
+                            modifier = Modifier.bleed(16.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -280,6 +293,39 @@ private fun SectionTitle(text: String) {
 private val EPISODE_CARD = 150.dp
 
 /** A latest episode: its picture (else the podcast's), how far it was listened to, its title, podcast and date. */
+/** The grid's own padding would clip a full-width child at the screen's edges. */
+private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
+    val bleed = by.roundToPx()
+    val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + 2 * bleed, minWidth = constraints.minWidth + 2 * bleed))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
+}
+
+/** Home's [Showcase]: a subscription per page with its newest episode, which Play starts. */
+@Composable
+private fun PodcastShowcase(coordinator: PlaybackCoordinator, latest: List<Pair<Podcast, Episode>>, modifier: Modifier, onOpen: (Podcast) -> Unit) {
+    val newest = remember(latest) { latest.distinctBy { it.first.feedUrl }.shuffled().take(10) }
+    Box(modifier) {
+        Showcase(newest, busy = false) { (podcast, episode) ->
+            ShowcaseSlide(
+                title = podcast.title,
+                subtitle = episode.title,
+                facts = listOfNotNull(episode.publishedMs?.let { formatShortDate(it) }, episode.durationMs?.let { minutes(it) }, podcast.author.takeIf { it.isNotBlank() }).joinToString(" · "),
+                onOpen = { onOpen(podcast) },
+                primary = ShowcaseAction(Icons.Default.PlayArrow, stringResource(Res.string.showcase_latest_episode), onClick = {
+                    val queue = listOf(episode.toPlayable(podcast))
+                    coordinator.podcastProgress.track(queue.map { it.uri })
+                    coordinator.playServer(queue, 0)
+                }),
+                secondary = ShowcaseAction(Icons.AutoMirrored.Outlined.List, stringResource(Res.string.showcase_episodes), onClick = { onOpen(podcast) }),
+            ) {
+                ArtImage(podcast.imageUrl ?: episode.imageUrl, ShowcaseCoverShape) {
+                    Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun EpisodeCard(
     podcast: Podcast,

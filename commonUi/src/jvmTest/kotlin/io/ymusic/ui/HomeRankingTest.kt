@@ -1,10 +1,11 @@
 package io.ymusic.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.embeddedEngineJsSource
@@ -39,16 +40,18 @@ class HomeRankingTest {
         val engines = DynamicEngineManager(client, appVersion = 1, jsSource = embeddedEngineJsSource())
         runBlocking { engines.start() }
         try {
-            runComposeUiTest {
+            // Tall enough that the feed under the showcase reaches the vlog.
+            runDesktopComposeUiTest(width = 1024, height = 2000) {
                 val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {})
                 setContent { App(graph) }
                 onNodeWithActionLabel("Home").performClick()
 
                 waitUntilAtLeastOneExists(hasText("Mock Text 010", substring = true), 20_000)
-                val mix = onNodeWithText("Mock Text 036", substring = true).fetchSemanticsNode()
-                val musicVid = onNodeWithText("Mock Text 010", substring = true).fetchSemanticsNode()
-                val vlog = onNodeWithText("Mock Text 003", substring = true).fetchSemanticsNode()
-                val artistTrack = onNodeWithText("Mock Text 015", substring = true).fetchSemanticsNode()
+                fun inFeed(text: String) = onNode(hasText(text, substring = true) and !hasAnyAncestor(hasTestTag(SHOWCASE_TAG))).fetchSemanticsNode()
+                val mix = inFeed("Mock Text 036")
+                val musicVid = inFeed("Mock Text 010")
+                val vlog = inFeed("Mock Text 003")
+                val artistTrack = inFeed("Mock Text 015")
                 // Grid cells in the same row share y — compare reading order (row, then column).
                 fun order(n: androidx.compose.ui.semantics.SemanticsNode) =
                     n.positionInRoot.y * 100_000 + n.positionInRoot.x

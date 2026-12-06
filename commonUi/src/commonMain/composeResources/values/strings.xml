@@ -1073,4 +1073,6 @@
     <string name="showcase_radio">Radio</string>
     <string name="podcast_subscriptions">Your subscriptions</string>
     <string name="podcast_add">Add podcast</string>
+    <string name="showcase_latest_episode">Latest episode</string>
+    <string name="showcase_episodes">Episodes</string>
 </resources>
