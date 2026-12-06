@@ -1176,4 +1176,6 @@
     <string name="settings_auto_voice_hint">In this order: the first that finds it plays</string>
     <string name="cd_move_up">Move up</string>
     <string name="cd_move_down">Move down</string>
+    <string name="cd_maximize">Maximize</string>
+    <string name="cd_restore_window">Restore</string>
 </resources>

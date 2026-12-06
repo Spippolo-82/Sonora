@@ -1035,4 +1035,6 @@
     <string name="settings_auto_voice_hint">In quest'ordine: suona la prima fonte che lo trova</string>
     <string name="cd_move_up">Sposta su</string>
     <string name="cd_move_down">Sposta giù</string>
+    <string name="cd_maximize">Ingrandisci</string>
+    <string name="cd_restore_window">Ripristina</string>
 </resources>
