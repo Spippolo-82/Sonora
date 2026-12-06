@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.2.6
+
+### NEW
+- Material You theme: colors from the album art of the song playing, in light and dark ([7c5c8d2](https://github.com/Spippolo-82/Sonora/commit/7c5c8d2b6a37c65f9e7720e6147a11763cd96fb8))
+- Tap the artist or album in the player to see its songs and albums in a sheet, without leaving the player ([7c5c8d2](https://github.com/Spippolo-82/Sonora/commit/7c5c8d2b6a37c65f9e7720e6147a11763cd96fb8))
+
+### FIXED
+- Some texts showed a backslash before apostrophes ([7c5c8d2](https://github.com/Spippolo-82/Sonora/commit/7c5c8d2b6a37c65f9e7720e6147a11763cd96fb8))
+
+### IMPROVED
+- Phones: every menu opens as a sheet from the bottom ([7c5c8d2](https://github.com/Spippolo-82/Sonora/commit/7c5c8d2b6a37c65f9e7720e6147a11763cd96fb8))
+- Download badges, smart mix tiles and the equalizer follow the theme colors ([7c5c8d2](https://github.com/Spippolo-82/Sonora/commit/7c5c8d2b6a37c65f9e7720e6147a11763cd96fb8))
+
 ## 1.2.5
 
 ### NEW
