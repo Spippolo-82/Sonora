@@ -48,6 +48,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -313,6 +314,7 @@ internal fun <T : Any> UnderlineTabRow(
                                 this.selected = active
                                 role = Role.Tab
                             }
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable { onSelect(t) },
                     ) { label(t, active) }
                 }
@@ -335,14 +337,17 @@ private fun <T : Any> UnderlineTabIndicator(selected: T?, entries: List<T>, boun
     val frac = abs(drag) * TabIndicatorDragTravel
     val targetX = if (cur != null && neighbor != null) lerp(cur.first, neighbor.first, frac) else cur?.first ?: 0.dp
     val targetWidth = if (cur != null && neighbor != null) lerp(cur.second, neighbor.second, frac) else cur?.second ?: 0.dp
-    val indicatorX by animateDpAsState(targetX, label = "tabIndicatorX")
-    val indicatorWidth by animateDpAsState(targetWidth, label = "tabIndicatorWidth")
+    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val indicatorX by animateDpAsState(targetX, spec, label = "tabIndicatorX")
+    val indicatorWidth by animateDpAsState(targetWidth, spec, label = "tabIndicatorWidth")
+    // M3's primary tab indicator: 3dp, round-topped, as wide as the label rather than the tab.
+    val inset = (indicatorWidth / 2 - 12.dp).coerceIn(0.dp, 8.dp)
     Box(
         Modifier
-            .offset(x = indicatorX)
-            .width(indicatorWidth)
-            .height(2.dp)
-            .background(DesignColors.Accent),
+            .offset(x = indicatorX + inset)
+            .width(indicatorWidth - inset * 2)
+            .height(3.dp)
+            .background(DesignColors.Accent, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
     )
 }
 
