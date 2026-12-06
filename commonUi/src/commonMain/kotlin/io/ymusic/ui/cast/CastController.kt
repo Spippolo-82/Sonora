@@ -114,7 +114,11 @@ class CastController(
         _status.value = s.status()
     }
 
-    fun setVolume(level: Float) = command { it.setVolume(level.coerceIn(0f, 1f)) }
+    fun setVolume(level: Float) = command { s ->
+        val clamped = level.coerceIn(0f, 1f)
+        s.setVolume(clamped)
+        _status.value = _status.value?.copy(volume = clamped)
+    }
 
     private fun command(block: suspend (CastSession) -> Unit) {
         val s = _session.value ?: return
