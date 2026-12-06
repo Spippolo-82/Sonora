@@ -234,6 +234,8 @@ class AppGraph(
     /** Opens the donation screen; null where there is none (only Android has one) — the drawer's
      *  Donate item then hides. */
     val openDonation: (() -> Unit)? = null,
+    /** The system's Material You accent (Android 12+: from the wallpaper or the chosen palette); null where there is none. */
+    val systemAccent: (() -> androidx.compose.ui.graphics.Color)? = null,
     /**
      * Anonymous usage stats — `stats?.record("play")` from any screen. The consent gate and the
      * no-service case are its own business ([StatUsage.record] returns before doing any work);

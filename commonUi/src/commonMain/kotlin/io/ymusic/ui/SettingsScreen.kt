@@ -90,6 +90,8 @@ import io.ymusic.ui.resources.settings_stats_hint
 import io.ymusic.ui.resources.settings_terms
 import io.ymusic.ui.resources.settings_theme_artwork
 import io.ymusic.ui.resources.settings_theme_artwork_hint
+import io.ymusic.ui.resources.settings_theme_wallpaper
+import io.ymusic.ui.resources.settings_theme_wallpaper_hint
 import io.ymusic.ui.resources.settings_versions
 import io.ymusic.ui.resources.settings_versions_app
 import io.ymusic.ui.resources.settings_versions_engine
@@ -157,9 +159,11 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                 },
             )
             val preset = themePresetOf(theme)
+            val fromWallpaper by remember(graph) { graph.settings.flow(AppSettings.themeFromWallpaper) }.collectAsStateWithLifecycle()
+            val wallpaperBase = theme == MaterialYouTheme && fromWallpaper && graph.systemAccent != null
             if (preset != null) {
                 PresetAccentRow(preset, presetAccent) { hex -> scope.launch { graph.settings.put(AppSettings.themePresetAccent, hex) } }
-            } else {
+            } else if (!wallpaperBase) {
                 AccentRow(
                     current = accentColorOf(accent),
                     onPick = { color ->
@@ -169,6 +173,9 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                 )
             }
             if (theme == MaterialYouTheme) {
+                if (graph.systemAccent != null) {
+                    ToggleRow(graph, AppSettings.themeFromWallpaper, Res.string.settings_theme_wallpaper, Res.string.settings_theme_wallpaper_hint)
+                }
                 ToggleRow(graph, AppSettings.themeFromArtwork, Res.string.settings_theme_artwork, Res.string.settings_theme_artwork_hint)
             }
             LanguageRow(

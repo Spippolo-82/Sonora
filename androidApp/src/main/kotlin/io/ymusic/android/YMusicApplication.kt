@@ -836,6 +836,11 @@ class YMusicApplication : Application() {
                     }
                 }
             },
+            systemAccent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                { androidx.compose.ui.graphics.Color(getColor(android.R.color.system_accent1_500)) }
+            } else {
+                null
+            },
             openDocument = { mimeTypes ->
                 documentOpener?.invoke(mimeTypes)?.let { uri ->
                     withContext(Dispatchers.IO) {
