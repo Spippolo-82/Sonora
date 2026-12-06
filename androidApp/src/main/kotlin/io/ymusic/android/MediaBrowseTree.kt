@@ -3,8 +3,10 @@ package io.ymusic.android
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
@@ -26,6 +28,11 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.MusicBrowsePrefix
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
+import io.ymusic.ui.podcast.Episode
+import io.ymusic.ui.podcast.Podcast
+import io.ymusic.ui.podcast.PodcastDirectory
+import io.ymusic.ui.podcast.PodcastStore
+import io.ymusic.ui.podcast.toPlayable
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.account_liked_videos
 import io.ymusic.ui.resources.account_subscriptions
@@ -43,8 +50,10 @@ import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.playlist_recent_play
 import io.ymusic.ui.resources.playlist_top_tracks
+import io.ymusic.ui.resources.podcast_latest
 import io.ymusic.ui.resources.section_discover
 import io.ymusic.ui.resources.section_library
+import io.ymusic.ui.resources.section_podcasts
 import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_yt_music
 import io.ymusic.ui.resources.tab_account_library
@@ -63,6 +72,7 @@ import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.toLocalMedia
 import io.ymusic.ui.toYtMedia
 import io.ymusic.ui.youtubeThumbUrl
+import kmpcommon.log.Logger
 import org.jetbrains.compose.resources.getString
 
 /**
@@ -72,10 +82,12 @@ import org.jetbrains.compose.resources.getString
  *  - **Home** → shelves of the music server's albums (recently added, most played, random) and the local
  *    Recent-play list, each tagged with its shelf title; without a server, the YT Music home feed.
  *  - **Music server** (when signed in) → Albums / Artists / Playlists / Favorites, browsed live from the server.
+ *  - **Podcasts** → Latest episodes, then one folder per subscription; episodes resume where they were left.
  *  - **YT Music** → Home / Explore / New releases / Charts, then Discover's Trending / Home and the signed-in
  *    account library.
  *  - **Library** → Songs / Playlists (incl. the computed Recent-play & Top-tracks lists), straight
- *    from the local media store: always available, offline and logged-out.
+ *    from the local media store: always available, offline and logged-out. When the tabs outnumber the host's
+ *    root limit, YT Music moves in here.
  *
  * Feed shelves flatten into ONE list per folder, each item tagged with its shelf title via the
  * group-title content style, so playable content sits one level down instead of two. Engine
@@ -104,6 +116,13 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<ServerSong>>?) = size > SERVER_LISTS_MAX
     }
 
+    private val podcasts = PodcastStore(graph.settings)
+
+    private val podcastLists = object : LinkedHashMap<String, List<Pair<Podcast, Episode>>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Pair<Podcast, Episode>>>?) =
+            size > SERVER_LISTS_MAX
+    }
+
     fun rootItem(): MediaItem = ROOT_ITEM
 
     /** The remembered feed item behind a "yt:" playable id, for queue building. */
@@ -128,19 +147,29 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         graph.engines.extractPlaylistDetail(url)
     }
 
-    suspend fun children(parentId: String, page: Int, pageSize: Int): List<MediaItem> {
+    /** [rootLimit] is the most root children the host shows as tabs (the root hints' children limit). */
+    suspend fun children(parentId: String, page: Int, pageSize: Int, rootLimit: Int): List<MediaItem> {
         val all = when {
-            parentId == ROOT -> buildList {
-                add(browsable(TAB_HOME, getString(Res.string.tab_home), style = GRID, playableStyle = LIST))
-                if (server() != null) add(browsable(TAB_SERVER, getString(Res.string.section_server)))
-                add(browsable(TAB_YTMUSIC, getString(Res.string.section_yt_music)))
-                add(browsable(TAB_LIBRARY, getString(Res.string.section_library)))
+            parentId == ROOT -> rootTabs(rootLimit).map { tab ->
+                when (tab) {
+                    TAB_HOME -> browsable(TAB_HOME, getString(Res.string.tab_home), style = GRID, playableStyle = LIST)
+                    TAB_SERVER -> browsable(TAB_SERVER, getString(Res.string.section_server))
+                    TAB_PODCASTS -> browsable(TAB_PODCASTS, getString(Res.string.section_podcasts), style = LIST, playableStyle = LIST)
+                    TAB_YTMUSIC -> browsable(TAB_YTMUSIC, getString(Res.string.section_yt_music))
+                    else -> browsable(TAB_LIBRARY, getString(Res.string.section_library))
+                }
             }
             parentId == TAB_HOME -> homeChildren()
-            parentId == TAB_LIBRARY -> listOf(
-                browsable(LIB_SONGS, getString(Res.string.library_tab_songs)),
-                browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)),
-            )
+            parentId == TAB_LIBRARY -> buildList {
+                add(browsable(LIB_SONGS, getString(Res.string.library_tab_songs)))
+                add(browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)))
+                if (TAB_YTMUSIC !in rootTabs(rootLimit)) add(browsable(TAB_YTMUSIC, getString(Res.string.section_yt_music)))
+            }
+            parentId == TAB_PODCASTS -> podcastChildren()
+            parentId == POD_LATEST || parentId.startsWith(POD_FEED_PREFIX) ->
+                podcastEpisodes(parentId, fresh = true).map { (podcast, episode) ->
+                    episodeItem(parentId, podcast, episode, showPodcast = parentId == POD_LATEST)
+                }
             parentId == TAB_SERVER -> listOf(
                 browsable(SRV_ALBUMS, getString(Res.string.nd_tab_albums), style = GRID),
                 browsable(SRV_ARTISTS, getString(Res.string.nd_tab_artists), style = GRID),
@@ -234,12 +263,17 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             val server = server() ?: return null
             serverSongs(container, fresh = false).firstOrNull { it.id == songId }?.let { serverSongItem(server, container, it, null) }
         }
+        mediaId.startsWith(POD_EPISODE_PREFIX) -> {
+            val (container, audioUrl) = parseEpisodeId(mediaId) ?: return null
+            podcastEpisodes(container, fresh = false).firstOrNull { it.second.audioUrl == audioUrl }
+                ?.let { (podcast, episode) -> episodeItem(container, podcast, episode, showPodcast = container == POD_LATEST) }
+        }
         else -> null
     }
 
     /** The Auto search surface: the music server's songs, albums and artists first, grouped like Rufin's, then
      *  the engine's playable videos with their shelf titles as groups. */
-    suspend fun searchItems(query: String): List<MediaItem> = serverSearchItems(query) +
+    suspend fun searchItems(query: String): List<MediaItem> = serverSearchItems(query) + podcastSearchItems(query) +
         feedChildren(graph.engines.search(query = query))
 
     /** A controller-supplied [MediaItem] (one this tree built — mediaIds round-trip) back as a
@@ -272,8 +306,118 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 val server = server() ?: return null
                 serverSongs(container, fresh = false).firstOrNull { it.id == songId }?.let { server.playable(listOf(it)).single() }
             }
+            id.startsWith(POD_EPISODE_PREFIX) -> {
+                val (container, audioUrl) = parseEpisodeId(id) ?: return null
+                podcastEpisodes(container, fresh = false).firstOrNull { it.second.audioUrl == audioUrl }
+                    ?.let { (podcast, episode) -> episode.toPlayable(podcast) }
+            }
             else -> null
         }
+    }
+
+    /** The root tabs in order: YT Music folds into Library when they outnumber [limit]. */
+    private fun rootTabs(limit: Int): List<String> {
+        val all = listOfNotNull(TAB_HOME, TAB_SERVER.takeIf { server() != null }, TAB_PODCASTS, TAB_YTMUSIC, TAB_LIBRARY)
+        return if (all.size <= limit) all else all - TAB_YTMUSIC
+    }
+
+    fun rootChildCount(limit: Int): Int = rootTabs(limit).size
+
+    // ---- podcasts ----
+
+    fun podcastChildCount(): Int = podcasts.subscriptionsNow().size.let { if (it == 0) 0 else it + 1 }
+
+    private suspend fun podcastChildren(): List<MediaItem> {
+        val subscriptions = podcasts.subscriptionsNow()
+        if (subscriptions.isEmpty()) return emptyList()
+        val group = getString(Res.string.section_podcasts)
+        return listOf(browsable(POD_LATEST, getString(Res.string.podcast_latest), style = LIST, playableStyle = LIST)) +
+            subscriptions.map { podcastItem(it, group) }
+    }
+
+    private suspend fun podcastSearchItems(query: String): List<MediaItem> {
+        val words = query.trim()
+        if (words.isEmpty()) return emptyList()
+        val group = getString(Res.string.section_podcasts)
+        return podcasts.subscriptionsNow()
+            .filter { it.title.contains(words, ignoreCase = true) || it.author.contains(words, ignoreCase = true) }
+            .map { podcastItem(it, group) }
+    }
+
+    private fun podcastItem(podcast: Podcast, group: String?): MediaItem = browsable(
+        POD_FEED_PREFIX + podcast.feedUrl,
+        podcast.title,
+        subtitle = podcast.author.ifEmpty { null },
+        artUrl = podcast.imageUrl,
+        group = group,
+        style = LIST,
+        playableStyle = LIST,
+        mediaType = MediaMetadata.MEDIA_TYPE_PODCAST,
+    )
+
+    /** The episodes of a subscription or of Latest ([container]), from the last time it was browsed unless
+     *  [fresh] or it is no longer remembered. */
+    private suspend fun podcastEpisodes(container: String, fresh: Boolean): List<Pair<Podcast, Episode>> {
+        if (!fresh) synchronized(this) { podcastLists[container] }?.let { return it }
+        val episodes = if (container == POD_LATEST) {
+            PodcastDirectory.latest(podcasts.subscriptionsNow(), PODCAST_LATEST_PER_FEED, PODCAST_QUEUE_MAX) { e ->
+                graph.logger?.fork("auto-podcasts")?.log(Logger.Level.WARN, "loading a podcast feed for the latest episodes failed", e)
+            }
+        } else {
+            val feed = PodcastDirectory.fetch(container.removePrefix(POD_FEED_PREFIX))
+            feed.episodes.take(PODCAST_FEED_MAX).map { feed.podcast to it }
+        }
+        synchronized(this) { podcastLists[container] = episodes }
+        return episodes
+    }
+
+    /** The queue a tap on [audioUrl] in [container] plays — that episode and the older ones after it, like the
+     *  phone's podcast screen — or null when it is no longer in the list. */
+    suspend fun podcastQueue(container: String, audioUrl: String): List<PlayableItem.LocalMedia>? {
+        val episodes = podcastEpisodes(container, fresh = false)
+        val index = episodes.indexOfFirst { it.second.audioUrl == audioUrl }.takeIf { it >= 0 } ?: return null
+        return episodes.drop(index).take(PODCAST_QUEUE_MAX).map { (podcast, episode) -> episode.toPlayable(podcast) }
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun episodeItem(container: String, podcast: Podcast, episode: Episode, showPodcast: Boolean): MediaItem {
+        val state = podcasts.stateOf(episode.audioUrl)
+        val duration = episode.durationMs
+        val extras = styleExtras(group = null, style = null).apply {
+            when {
+                state?.played == true -> putInt(MediaConstants.EXTRAS_KEY_COMPLETION_STATUS, MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_FULLY_PLAYED)
+                state != null && state.positionMs > 0 -> {
+                    putInt(MediaConstants.EXTRAS_KEY_COMPLETION_STATUS, MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_PARTIALLY_PLAYED)
+                    if (duration != null && duration > 0) {
+                        putDouble(MediaConstants.EXTRAS_KEY_COMPLETION_PERCENTAGE, (state.positionMs.toDouble() / duration).coerceIn(0.0, 1.0))
+                    }
+                }
+                else -> putInt(MediaConstants.EXTRAS_KEY_COMPLETION_STATUS, MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_NOT_PLAYED)
+            }
+        }
+        val metadata = MediaMetadata.Builder()
+            .setTitle(episode.title)
+            .setArtist(if (showPodcast) podcast.title else podcast.author.ifEmpty { podcast.title })
+            .setAlbumTitle(podcast.title)
+            .setDurationMs(duration)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setExtras(extras)
+        (episode.imageUrl ?: podcast.imageUrl)?.let { metadata.setArtworkUri(artworkContentUri(context, it)) }
+        return MediaItem.Builder()
+            .setMediaId(POD_EPISODE_PREFIX + Uri.encode(container) + "/" + Uri.encode(episode.audioUrl))
+            .setMediaMetadata(metadata.build())
+            .build()
+    }
+
+    /** "pep:<container>/<audioUrl>", both parts encoded → container + episode audio url; the container is the
+     *  play context. */
+    fun parseEpisodeId(mediaId: String): Pair<String, String>? {
+        val body = mediaId.removePrefix(POD_EPISODE_PREFIX)
+        val slash = body.indexOf('/')
+        if (slash <= 0) return null
+        return Uri.decode(body.substring(0, slash)) to Uri.decode(body.substring(slash + 1))
     }
 
     // ---- music server ----
@@ -511,10 +655,12 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         group: String? = null,
         style: Int? = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_CATEGORY_LIST_ITEM,
         playableStyle: Int? = null,
+        mediaType: Int? = null,
     ): MediaItem {
         val metadata = MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(subtitle)
+            .setMediaType(mediaType)
             .setIsBrowsable(true)
             .setIsPlayable(false)
             .setExtras(styleExtras(group, style, playableStyle))
@@ -552,6 +698,17 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         const val TAB_LIBRARY = "tab_library"
         const val TAB_DISCOVER = "tab_discover"
         const val TAB_YTMUSIC = "tab_ytmusic"
+        const val TAB_PODCASTS = "tab_podcasts"
+        const val POD_LATEST = "pod_latest"
+
+        /** Most root children Android Auto shows as tabs when the root hints don't say. */
+        const val DEFAULT_ROOT_LIMIT = 4
+
+        /** Browsable subscribed podcast: `pod:<feed url, verbatim>`. */
+        const val POD_FEED_PREFIX = "pod:"
+
+        /** Playable podcast episode: `pep:<container>/<audio url>`, both encoded — the container is the play context. */
+        const val POD_EPISODE_PREFIX = "pep:"
         const val LIB_SONGS = "lib_songs"
         const val LIB_PLAYLISTS = "lib_playlists"
         const val DISC_TRENDING = "disc_trending"
@@ -603,6 +760,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         private const val SERVER_LISTS_MAX = 8
         private const val SERVER_PAGE_MAX = 500
         private const val HOME_SHELF_SIZE = 12
+        private const val PODCAST_LATEST_PER_FEED = 10
+        private const val PODCAST_QUEUE_MAX = 50
+        private const val PODCAST_FEED_MAX = 200
         private const val ART_SIZE = 512
         private const val GRID = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM
         private const val LIST = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM

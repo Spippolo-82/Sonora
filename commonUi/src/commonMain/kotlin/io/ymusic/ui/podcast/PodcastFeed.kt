@@ -1,13 +1,20 @@
 package io.ymusic.ui.podcast
 
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.server.serverHttp
 import io.ymusic.ui.server.serverJson
 import kmphttp.HttpStatusException
 import kmphttp.RequestBuilder
 import kmphttp.toHttpUrlOrNull
 import kmphttp.utf8String
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import okio.use
@@ -29,6 +36,15 @@ data class Episode(
 )
 
 class PodcastFeed(val podcast: Podcast, val description: String, val episodes: List<Episode>)
+
+fun Episode.toPlayable(podcast: Podcast) = PlayableItem.LocalMedia(
+    uri = audioUrl,
+    title = title,
+    artist = podcast.title,
+    album = podcast.author.ifEmpty { null },
+    thumbnailUrl = imageUrl ?: podcast.imageUrl,
+    durationMs = durationMs,
+)
 
 /** The feed is not RSS, or has no playable episode. */
 class NotAFeedException(message: String) : Exception(message)
@@ -64,6 +80,36 @@ object PodcastDirectory {
         }.sortedByDescending { it.publishedMs ?: 0L }
         if (episodes.isEmpty()) throw NotAFeedException("no playable episode in $feedUrl")
         return PodcastFeed(podcast, plainText(channel.childText("description").orEmpty()), episodes)
+    }
+
+    /** The newest episodes across [subscriptions], [perPodcast] from each, newest first. A feed that fails to load
+     *  is left out and handed to [onFeedError]. */
+    suspend fun latest(
+        subscriptions: List<Podcast>,
+        perPodcast: Int,
+        max: Int,
+        onFeedError: suspend (Exception) -> Unit,
+    ): List<Pair<Podcast, Episode>> {
+        val gate = Semaphore(4)
+        val feeds = coroutineScope {
+            subscriptions.map { podcast ->
+                async {
+                    gate.withPermit {
+                        try {
+                            fetch(podcast.feedUrl)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            onFeedError(e)
+                            null
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+        return feeds.filterNotNull().flatMap { feed -> feed.episodes.take(perPodcast).map { feed.podcast to it } }
+            .sortedByDescending { it.second.publishedMs ?: 0L }
+            .take(max)
     }
 
     /** Apple's podcast directory, which AntennaPod searches too. */

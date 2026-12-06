@@ -30,6 +30,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
@@ -60,6 +61,7 @@ import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
 import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.nd_sort_starred
+import io.ymusic.ui.server.ServerSettings
 import io.ymusic.ui.youtubeThumbUrl
 import kmpcommon.log.Logger
 import kmpcommon.log.debug
@@ -77,6 +79,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -138,6 +141,9 @@ class PlaybackService : MediaLibraryService() {
             CoroutineExceptionHandler { _, e -> log?.fork("uncaught")?.captureError(e) },
     )
     private val searchResults = HashMap<String, List<MediaItem>>() // guarded by itself
+
+    /** The most root children the last browser (Android Auto) shows as tabs, from its root hints. */
+    @Volatile private var rootChildrenLimit = MediaBrowseTree.DEFAULT_ROOT_LIMIT
 
     override fun onCreate() {
         super.onCreate()
@@ -228,6 +234,19 @@ class PlaybackService : MediaLibraryService() {
             combine(player.status, player.queue) { status, queue ->
                 isPlaying(status, queue) to queue.currentItem
             }.distinctUntilChanged().collect { updateNotification() }
+        }
+        // Auto caches what it browsed: a server sign-in or a new subscription shows only once it is told.
+        serviceScope.launch {
+            ServerSettings.accountFlow(graph.settings).map { it != null }.distinctUntilChanged().drop(1).collect {
+                val tree = tree ?: return@collect
+                session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
+            }
+        }
+        serviceScope.launch {
+            graph.playback.podcasts.subscriptions.distinctUntilChanged().drop(1).collect {
+                val tree = tree ?: return@collect
+                session?.notifyChildrenChanged(MediaBrowseTree.TAB_PODCASTS, tree.podcastChildCount(), null)
+            }
         }
         holdLocksWhilePlaying(player)
         ready.complete(Unit)
@@ -406,6 +425,21 @@ class PlaybackService : MediaLibraryService() {
                     if (index >= 0) coordinator.playLocal(songs, index)
                 }
             }
+            id.startsWith(MediaBrowseTree.POD_EPISODE_PREFIX) -> {
+                val (container, audioUrl) = tree.parseEpisodeId(id) ?: return
+                serviceScope.launch {
+                    val queue = try {
+                        tree.podcastQueue(container, audioUrl)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log?.fork("auto-podcast", mapOf("episode" to audioUrl))?.captureUnlessEnvironmental(e, "podcast episodes failed to load for Auto")
+                        null
+                    } ?: return@launch
+                    coordinator.podcastProgress.track(queue.map { it.uri })
+                    coordinator.playServer(queue, 0)
+                }
+            }
             id.startsWith(MediaBrowseTree.SERVER_SONG_PREFIX) -> {
                 val (container, songId) = tree.parseServerSongId(id) ?: return
                 serviceScope.launch {
@@ -557,6 +591,7 @@ class PlaybackService : MediaLibraryService() {
             return super.onMediaButtonEvent(session, controllerInfo, intent)
         }
 
+        @OptIn(UnstableApi::class)
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -564,7 +599,9 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<MediaItem>> =
             // Must be already done: the legacy onGetRoot blocks the main thread until this resolves,
             // and its completion callback is posted to that same main thread — a pending future deadlocks.
-            Futures.immediateFuture(LibraryResult.ofItem(MediaBrowseTree.ROOT_ITEM, params))
+            Futures.immediateFuture(LibraryResult.ofItem(MediaBrowseTree.ROOT_ITEM, params)).also {
+                params?.extras?.getInt(MediaConstants.EXTRAS_KEY_ROOT_CHILDREN_LIMIT, 0)?.takeIf { it > 0 }?.let { rootChildrenLimit = it }
+            }
 
         override fun onGetChildren(
             session: MediaLibrarySession,
@@ -575,7 +612,7 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = future {
             val tree = browseTree() ?: return@future LibraryResult.ofError(LibraryResult.RESULT_ERROR_UNKNOWN)
-            LibraryResult.ofItemList(ImmutableList.copyOf(tree.children(parentId, page, pageSize)), params)
+            LibraryResult.ofItemList(ImmutableList.copyOf(tree.children(parentId, page, pageSize, rootChildrenLimit)), params)
         }
 
         override fun onGetItem(
