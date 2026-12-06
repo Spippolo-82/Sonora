@@ -932,10 +932,17 @@
     <string name="podcast_add">Aggiungi podcast</string>
     <string name="showcase_latest_episode">Ultimo episodio</string>
     <string name="showcase_episodes">Episodi</string>
-    <string name="signin_linked_title">Accedi dal telefono</string>
-    <string name="signin_linked_hint">Sul telefono apri Sonora → Impostazioni → Collega dispositivi e invia l\'accesso a questo computer. Prima collega i due dispositivi in Dispositivi.</string>
-    <string name="device_link_intro_connect">Invia il tuo accesso YouTube a un dispositivo collegato in Dispositivi. Su quel dispositivo apri prima Accedi.</string>
-    <string name="device_link_send_to">Invia a %1$s</string>
-    <string name="device_link_no_peers">Nessun dispositivo collegato. Collega prima questo telefono e il computer in Dispositivi.</string>
+    <string name="signin_linked_title">Scansiona con Sonora sul telefono</string>
+    <string name="signin_linked_hint">Sul telefono apri Sonora → Impostazioni → Collega dispositivi → Scansiona codice, poi scegli gli account da portare qui. I due dispositivi devono essere sulla stessa rete.</string>
+    <string name="device_link_intro_connect">Scansiona il codice che Sonora mostra sul computer, poi scegli gli account da inviare. I due dispositivi devono essere sulla stessa rete.</string>
     <string name="device_link_refused">Quel dispositivo non sta aspettando un accesso. Apri Accedi lì e riprova.</string>
+    <string name="signin_linked_no_network">Collega questo computer a una rete Wi-Fi o via cavo per mostrare il codice.</string>
+    <string name="signin_linked_received">Account aggiunti dal telefono</string>
+    <string name="device_link_pick_title">Account da inviare a %1$s</string>
+    <string name="device_link_pick_youtube">YouTube</string>
+    <string name="device_link_pick_podcasts">Iscrizioni ai podcast (%1$d)</string>
+    <string name="device_link_send_selected">Invia</string>
+    <string name="device_link_scan">Scansiona codice</string>
+    <string name="device_link_sent">Inviati. Gli account ora sono su %1$s.</string>
+    <string name="device_link_bad_code">Questo non è un codice di Sonora. Scansiona quello nella schermata Accedi del computer.</string>
 </resources>

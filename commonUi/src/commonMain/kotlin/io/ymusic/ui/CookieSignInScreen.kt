@@ -51,16 +51,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.remoteconfig.ApiService
+import io.ymusic.ui.connect.AccountInbox
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
 import io.ymusic.ui.resources.cd_device_link_qr
 import io.ymusic.ui.resources.device_link_error_generic
-import io.ymusic.ui.resources.device_link_error_network
-import io.ymusic.ui.resources.device_link_error_payload
-import io.ymusic.ui.resources.device_link_error_timeout
 import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.signin_cookies_rejected
 import io.ymusic.ui.resources.signin_linked_hint
+import io.ymusic.ui.resources.signin_linked_no_network
+import io.ymusic.ui.resources.signin_linked_received
 import io.ymusic.ui.resources.signin_linked_title
 import io.ymusic.ui.resources.signin_or_paste
 import io.ymusic.ui.resources.signin_paste_empty
@@ -141,13 +141,29 @@ fun CookieSignInScreen(
     }
 
     val connect = LocalDeviceConnect.current
+    var invite by remember { mutableStateOf<String?>(null) }
+    var inviteMissing by remember { mutableStateOf(false) }
+    var received by remember { mutableStateOf(false) }
     if (api == null && connect != null) {
         DisposableEffect(connect) {
-            connect.accountReceiver = { cookies ->
-                finish(cookies)
-                finished
-            }
-            onDispose { connect.accountReceiver = null }
+            connect.accountInbox = AccountInbox(
+                youtube = { cookies ->
+                    finish(cookies)
+                    finished
+                },
+                received = { accounts ->
+                    received = !accounts.copy(youtube = emptyList()).isEmpty()
+                    qrAttempt++
+                },
+            )
+            onDispose { connect.accountInbox = null }
+        }
+        LaunchedEffect(connect, qrAttempt) {
+            invite = null
+            inviteMissing = false
+            if (!connect.transport.enabled.value) connect.transport.setEnabled(true)
+            invite = connect.transport.newQrInvite()
+            inviteMissing = invite == null
         }
     }
 
@@ -255,7 +271,13 @@ fun CookieSignInScreen(
                         )
                     } else {
                         if (api == null) {
-                            LinkedDeviceSignIn(available = connect != null, waiting = !finished && !importing, error = pasteError)
+                            LinkedDeviceSignIn(
+                                invite = invite.takeUnless { finished },
+                                missing = connect == null || inviteMissing,
+                                received = received,
+                                error = pasteError,
+                                onRetry = { qrAttempt++ },
+                            )
                         } else {
                             Text(
                                 stringResource(Res.string.signin_qr_title),
@@ -413,9 +435,9 @@ fun CookieSignInScreen(
     }
 }
 
-/** No QR relay in this build: the phone sends the account over a Connect link instead. */
+/** No QR relay in this build: the phone scans a Connect invite on the same network, then sends the accounts it picks. */
 @Composable
-private fun LinkedDeviceSignIn(available: Boolean, waiting: Boolean, error: String?) {
+private fun LinkedDeviceSignIn(invite: String?, missing: Boolean, received: Boolean, error: String?, onRetry: () -> Unit) {
     Text(
         stringResource(Res.string.signin_linked_title),
         style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
@@ -428,30 +450,31 @@ private fun LinkedDeviceSignIn(available: Boolean, waiting: Boolean, error: Stri
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
-    when {
-        error != null -> Text(
-            error,
-            style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
-        )
-        available && waiting -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
-            CircularProgressIndicator(Modifier.size(16.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
-            Text(
-                stringResource(Res.string.signin_qr_waiting),
-                style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+    val qrCd = stringResource(Res.string.cd_device_link_qr)
+    Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
+        when {
+            invite != null -> DeviceLinkQrCode(invite, Modifier.size(220.dp).padding(DesignSpacing.Space8).semantics { contentDescription = qrCd })
+            missing -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    stringResource(Res.string.signin_linked_no_network),
+                    style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error),
+                    textAlign = TextAlign.Center,
+                )
+                TextButton(onClick = onRetry) { Text(stringResource(Res.string.retry), color = DesignColors.Accent) }
+            }
+            else -> CircularProgressIndicator(Modifier.size(28.dp), color = DesignColors.Accent)
         }
+    }
+    val note = error ?: if (received) stringResource(Res.string.signin_linked_received) else null
+    note?.let {
+        Text(
+            it,
+            style = TextStyle(fontSize = 13.sp, color = if (error != null) MaterialTheme.colorScheme.error else DesignColors.Accent),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
 /** The Connect link a sign-in screen without a QR relay waits on. */
 internal val LocalDeviceConnect = staticCompositionLocalOf<io.ymusic.ui.connect.DeviceConnect?> { null }
-
-private suspend fun deviceLinkErrorText(t: Throwable): String = when (t.message) {
-    "network" -> getString(Res.string.device_link_error_network)
-    "timeout" -> getString(Res.string.device_link_error_timeout)
-    "bad-payload" -> getString(Res.string.device_link_error_payload)
-    else -> getString(Res.string.device_link_error_generic)
-}
