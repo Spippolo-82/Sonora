@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -45,6 +48,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -136,6 +140,9 @@ import io.ymusic.ui.resources.server_kind
 import io.ymusic.ui.resources.server_login_title
 import io.ymusic.ui.resources.server_plex_hint
 import io.ymusic.ui.resources.server_see_all
+import io.ymusic.ui.resources.tag_album
+import io.ymusic.ui.resources.tag_artist
+import io.ymusic.ui.resources.tag_title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -531,18 +538,25 @@ private fun BackBar(onBack: () -> Unit) {
 
 /** Play, Shuffle and Download under a page's header. */
 @Composable
-private fun PlayActions(songs: () -> List<ServerSong>?, onPlay: (List<ServerSong>, Int, Boolean?) -> Unit, onDownload: ((List<ServerSong>) -> Unit)?) {
+private fun PlayActions(
+    songs: () -> List<ServerSong>?,
+    onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
+    onDownload: ((List<ServerSong>) -> Unit)?,
+    /** Buttons at their own width from the start, as in a page's wide header. */
+    inline: Boolean = false,
+) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        if (inline) Modifier.padding(top = 20.dp) else Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, if (inline) Alignment.Start else Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Button(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, 0, false) } }, modifier = Modifier.weight(1f)) {
+        val grow = if (inline) Modifier else Modifier.weight(1f)
+        Button(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, 0, false) } }, modifier = grow) {
             Icon(Icons.Default.PlayArrow, null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(Res.string.nd_play_all))
         }
-        OutlinedButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, it.indices.random(), true) } }, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, it.indices.random(), true) } }, modifier = grow) {
             Icon(Icons.Default.Shuffle, null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(Res.string.nd_shuffle))
@@ -576,53 +590,142 @@ private fun SongsDetail(
     val state = rememberLoad(key, load)
     val songs = state.result?.getOrNull()
     val cover = rememberCover(server, coverId ?: songs?.firstOrNull()?.coverId)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
-        item { BackBar(onBack) }
-        item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(12.dp))) {
-                    ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
+    val meta = songs?.let {
+        val minutes = (it.sumOf { song -> song.durationMs ?: 0L } / 60_000L).toInt()
+        listOfNotNull(
+            year?.toString(),
+            stringResource(Res.string.nd_song_count, it.size),
+            stringResource(Res.string.detail_minutes, minutes).takeIf { minutes > 0 },
+        ).joinToString(" · ")
+    }
+    val subtitleModifier = Modifier.clip(RoundedCornerShape(6.dp))
+        .then(if (onSubtitle != null) Modifier.clickable(onClick = onSubtitle) else Modifier)
+        .padding(horizontal = 6.dp, vertical = 2.dp)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= WIDE_DETAIL
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+            item { BackBar(onBack) }
+            if (wide) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(28.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(12.dp))) {
+                            ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(title, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (subtitle != null) {
+                                Text(
+                                    subtitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 8.dp).offset(x = (-6).dp).then(subtitleModifier),
+                                )
+                            }
+                            if (meta != null) {
+                                Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                            }
+                            PlayActions({ songs }, onPlay, onDownload, inline = true)
+                        }
+                    }
                 }
-                Spacer(Modifier.height(16.dp))
-                Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp))
-                            .then(if (onSubtitle != null) Modifier.clickable(onClick = onSubtitle) else Modifier)
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
+                item { TrackTableHeader(showArtists) }
+            } else {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(12.dp))) {
+                            ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (subtitle != null) {
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 4.dp).then(subtitleModifier),
+                            )
+                        }
+                        if (meta != null) {
+                            Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
                 }
-                if (songs != null) {
-                    val minutes = (songs.sumOf { it.durationMs ?: 0L } / 60_000L).toInt()
-                    Text(
-                        listOfNotNull(
-                            year?.toString(),
-                            stringResource(Res.string.nd_song_count, songs.size),
-                            stringResource(Res.string.detail_minutes, minutes).takeIf { minutes > 0 },
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                item { PlayActions({ songs }, onPlay, onDownload) }
+            }
+            when {
+                state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                songs == null -> item { ErrorBox(errorText(state.result.exceptionOrNull()!!), state.retry) }
+                songs.isEmpty() -> item { Empty() }
+                else -> itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
+                    val number = if (showArtists) index + 1 else song.track ?: (index + 1)
+                    if (wide) {
+                        TableTrackRow(song, number, showArtists, downloaded = song.id in offline) { onPlay(songs, index, null) }
+                    } else {
+                        TrackRow(song, number = number, showArtist = showArtists, downloaded = song.id in offline) { onPlay(songs, index, null) }
+                    }
                 }
             }
         }
-        item { PlayActions({ songs }, onPlay, onDownload) }
-        when {
-            state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            songs == null -> item { ErrorBox(errorText(state.result.exceptionOrNull()!!), state.retry) }
-            songs.isEmpty() -> item { Empty() }
-            else -> itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
-                TrackRow(song, number = if (showArtists) index + 1 else song.track ?: (index + 1), showArtist = showArtists, downloaded = song.id in offline) {
-                    onPlay(songs, index, null)
-                }
+    }
+}
+
+private val WIDE_DETAIL = 720.dp
+
+/** The columns over a wide page's songs: number, title, then artist and album for a playlist, and the length. */
+@Composable
+private fun TrackTableHeader(showArtists: Boolean) {
+    val style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("#", style = style, textAlign = TextAlign.Center, modifier = Modifier.width(32.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(Res.string.tag_title), style = style, modifier = Modifier.weight(2f))
+            if (showArtists) {
+                Text(stringResource(Res.string.tag_artist), style = style, modifier = Modifier.weight(1.2f).padding(start = 12.dp))
+                Text(stringResource(Res.string.tag_album), style = style, modifier = Modifier.weight(1.2f).padding(start = 12.dp))
+            }
+            Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Schedule, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+@Composable
+private fun TableTrackRow(song: ServerSong, number: Int, showArtists: Boolean, downloaded: Boolean, onClick: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(number.toString(), style = MaterialTheme.typography.bodyMedium, color = muted, textAlign = TextAlign.Center, modifier = Modifier.width(32.dp))
+        Spacer(Modifier.width(8.dp))
+        Row(Modifier.weight(2f), verticalAlignment = Alignment.CenterVertically) {
+            Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (downloaded) {
+                Icon(Icons.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded), Modifier.padding(start = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (showArtists) {
+            Text(song.artist.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1.2f).padding(start = 12.dp))
+            Text(song.album.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1.2f).padding(start = 12.dp))
+        }
+        Text(
+            song.durationMs?.let(::formatDuration).orEmpty(),
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(56.dp),
+        )
     }
 }
 
