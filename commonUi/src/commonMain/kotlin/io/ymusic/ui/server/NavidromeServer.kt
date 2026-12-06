@@ -42,6 +42,7 @@ private data class NavidromeSession(val token: String, val subsonicSalt: String,
 class NavidromeServer(
     override val account: ServerAccount,
     private val http: KmpHttpClient = serverHttp,
+    private val streamKbps: () -> Int = { 0 },
 ) : MusicServer {
     private val base: String = account.baseUrl.trimEnd('/')
     private val mutex = Mutex()
@@ -320,15 +321,19 @@ class NavidromeServer(
 
     override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> {
         val session = login()
+        val quality = subsonicQuality(streamKbps())
         return songs.map { song ->
             PlayableItem.LocalMedia(
-                uri = subsonic("stream", session, mapOf("id" to song.id)),
+                uri = subsonic("stream", session, mapOf("id" to song.id) + quality),
                 title = song.title,
                 artist = song.artist,
                 album = song.album,
                 thumbnailUrl = song.coverId?.let { subsonic("getCoverArt", session, mapOf("id" to it, "size" to "600")) },
                 durationMs = song.durationMs,
                 loudnessGainDb = song.gainDb,
+                albumGainDb = song.albumGainDb,
+                trackPeak = song.trackPeak,
+                albumPeak = song.albumPeak,
             )
         }
     }
@@ -371,6 +376,9 @@ class NavidromeServer(
                 disc = o.intOrNull("discNumber"),
                 coverId = albumId?.let { "al-$it" } ?: id,
                 gainDb = o.doubleOrNull("rgTrackGain")?.takeIf { it != 0.0 },
+                albumGainDb = o.doubleOrNull("rgAlbumGain")?.takeIf { it != 0.0 },
+                trackPeak = o.doubleOrNull("rgTrackPeak")?.takeIf { it > 0.0 },
+                albumPeak = o.doubleOrNull("rgAlbumPeak")?.takeIf { it > 0.0 },
                 artistId = o.stringOrNull("artistId"),
             )
         }

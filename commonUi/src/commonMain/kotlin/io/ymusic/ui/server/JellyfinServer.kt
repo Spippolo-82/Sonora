@@ -40,6 +40,7 @@ class JellyfinServer(
     override val account: ServerAccount,
     private val http: KmpHttpClient = serverHttp,
     private val deviceId: suspend () -> String,
+    private val streamKbps: () -> Int = { 0 },
 ) : MusicServer {
     private val base: String = account.baseUrl.trimEnd('/')
     private val mutex = Mutex()
@@ -303,6 +304,7 @@ class JellyfinServer(
 
     override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> {
         val current = login()
+        val kbps = streamKbps()
         return songs.map { song ->
             val stream = url("Audio", song.id, "universal")
                 .addQueryParameter("UserId", current.userId)
@@ -312,7 +314,7 @@ class JellyfinServer(
                 .addQueryParameter("TranscodingContainer", "mp4")
                 .addQueryParameter("TranscodingProtocol", "http")
                 .addQueryParameter("AudioCodec", "aac")
-                .addQueryParameter("MaxStreamingBitrate", "320000000")
+                .addQueryParameter("MaxStreamingBitrate", if (kbps > 0) "${kbps * 1000}" else "320000000")
                 .build().toString()
             PlayableItem.LocalMedia(
                 uri = stream,
@@ -322,6 +324,9 @@ class JellyfinServer(
                 thumbnailUrl = song.coverId?.let { coverUrl(it, 600) },
                 durationMs = song.durationMs,
                 loudnessGainDb = song.gainDb,
+                albumGainDb = song.albumGainDb,
+                trackPeak = song.trackPeak,
+                albumPeak = song.albumPeak,
             )
         }
     }

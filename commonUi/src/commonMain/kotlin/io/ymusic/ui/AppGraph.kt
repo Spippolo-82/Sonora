@@ -8,6 +8,8 @@ import io.ymusic.dynamicengine.yt.handleWebViewPlayNext
 import io.ymusic.imageloader.ImageLoader
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.player.LoopMode
+import io.ymusic.player.Normalization
+import io.ymusic.player.NormalizationMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
 import io.ymusic.player.VideoQualityState
@@ -354,6 +356,17 @@ class AppGraph(
         bindings.launch { pip.pictureHidden.collect { player.setVideoHidden(it) } }
         bindings.launch { settings.flow(AppSettings.stableVolume).collect { player.setStableVolume(it) } }
         bindings.launch { settings.flow(AppSettings.crossfadeSeconds).collect { player.setCrossfade(it * 1000L) } }
+        bindings.launch { settings.flow(AppSettings.crossfadeSameAlbum).collect { player.setCrossfadeSameAlbum(it) } }
+        bindings.launch { settings.flow(AppSettings.fadeOnPause).collect { player.setFadeOnPause(it) } }
+        bindings.launch {
+            combine(
+                settings.flow(AppSettings.normalization),
+                settings.flow(AppSettings.normalizationPreamp),
+                settings.flow(AppSettings.preventClipping),
+            ) { mode, preamp, preventClipping ->
+                Normalization(normalizationModeOf(mode), preamp.coerceIn(-12f, 12f), preventClipping)
+            }.collect { player.setNormalization(it) }
+        }
         bindPlayerCacheLimit(bindings)
         SponsorBlockCoordinator(this, bindings)
         bindings.launch {
@@ -466,4 +479,11 @@ interface FileRenaming {
 
     /** Renames the file to [newName] (extension included) and returns its new uri. Throws on failure. */
     fun rename(uri: String, newName: String): String
+}
+
+/** The stored [AppSettings.normalization] value as a mode; anything unknown is the default, per track. */
+internal fun normalizationModeOf(stored: String): NormalizationMode = when (stored) {
+    "off" -> NormalizationMode.Off
+    "album" -> NormalizationMode.Album
+    else -> NormalizationMode.Track
 }

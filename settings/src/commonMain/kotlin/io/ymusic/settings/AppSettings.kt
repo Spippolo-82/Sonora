@@ -239,6 +239,35 @@ object AppSettings {
     /** Seconds the end of a song overlaps the next one, fading; 0 = off (gapless). Local and server songs only. */
     val crossfadeSeconds = IntSetting("playback.crossfadeSeconds", 0)
 
+    /** Songs of one album follow each other with the crossfade too; false plays them gapless. */
+    val crossfadeSameAlbum = BoolSetting("playback.crossfadeSameAlbum", true)
+
+    /** Pausing and resuming fade the sound instead of cutting it. */
+    val fadeOnPause = BoolSetting("playback.fadeOnPause", true)
+
+    /** ReplayGain levelling of local and server songs: "off", "track" or "album". */
+    val normalization = StringSetting("playback.normalization", "track")
+
+    /** dB added to every song ReplayGain levels, −12..+12. */
+    val normalizationPreamp = FloatSetting("playback.normalizationPreamp", 0f)
+
+    /** Never raise a song past its peak. */
+    val preventClipping = BoolSetting("playback.preventClipping", true)
+
+    /** A song that cannot play is skipped instead of stopping the queue. */
+    val skipUnplayable = BoolSetting("playback.skipUnplayable", true)
+
+    /** Server streams' bitrate in kbps on Wi-Fi and on mobile data; 0 = the original file. */
+    val streamKbps = IntSetting("server.streamKbps", 0)
+    val streamKbpsMobile = IntSetting("server.streamKbpsMobile", 0)
+
+    /** Auto DJ: a queue that would end gets songs like its last one. */
+    val autoDj = BoolSetting("autodj.enabled", false)
+
+    /** Auto DJ adds songs when fewer than [autoDjThreshold] are left after the current one, [autoDjCount] at a time. */
+    val autoDjThreshold = IntSetting("autodj.threshold", 2)
+    val autoDjCount = IntSetting("autodj.count", 10)
+
     /** Report what plays from a music server back to it: now playing, and play counts. */
     val serverScrobble = BoolSetting("server.scrobble", true)
 

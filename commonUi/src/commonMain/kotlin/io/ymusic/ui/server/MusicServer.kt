@@ -66,6 +66,10 @@ data class ServerSong(
     /** The track's ReplayGain in dB, when the server has measured it. */
     val gainDb: Double? = null,
     val artistId: String? = null,
+    /** The album's ReplayGain in dB and the track's and album's peaks (1.0 = full scale), when the server has them. */
+    val albumGainDb: Double? = null,
+    val trackPeak: Double? = null,
+    val albumPeak: Double? = null,
 )
 
 /** The queue a server keeps for its user across clients: [positionMs] into [currentId], saved by [changedBy]. */
@@ -169,9 +173,9 @@ interface MusicServer {
         const val PAGE = 60
 
         fun create(account: ServerAccount, settings: SettingsStore): MusicServer = when (account.kind) {
-            ServerKind.Navidrome -> NavidromeServer(account)
-            ServerKind.Subsonic -> SubsonicServer(account)
-            ServerKind.Jellyfin -> JellyfinServer(account) { ServerSettings.deviceId(settings) }
+            ServerKind.Navidrome -> NavidromeServer(account, streamKbps = { streamKbps(settings) })
+            ServerKind.Subsonic -> SubsonicServer(account, streamKbps = { streamKbps(settings) })
+            ServerKind.Jellyfin -> JellyfinServer(account, deviceId = { ServerSettings.deviceId(settings) }, streamKbps = { streamKbps(settings) })
             ServerKind.Plex -> PlexServer(account) { ServerSettings.deviceId(settings) }
         }
     }

@@ -278,6 +278,9 @@ class PlexServer(
             thumbnailUrl = song.coverId?.let { coverUrl(it, 600) },
             durationMs = song.durationMs,
             loudnessGainDb = song.gainDb,
+            albumGainDb = song.albumGainDb,
+            trackPeak = song.trackPeak,
+            albumPeak = song.albumPeak,
         )
     }
 

@@ -99,6 +99,9 @@ object ServerOffline {
                     album = song.album,
                     durationMs = song.durationMs,
                     loudnessGainDb = song.gainDb,
+                    albumGainDb = song.albumGainDb,
+                    trackPeak = song.trackPeak,
+                    albumPeak = song.albumPeak,
                 )
                 else -> null
             }
