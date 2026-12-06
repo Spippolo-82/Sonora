@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -147,8 +149,9 @@ private fun BarNowPlaying(
             item,
             surface,
             onExpand,
-            Modifier.size(DesignSpacing.Space48).clip(BarArtShape),
-            coverOnly = true,
+            Modifier.height(DesignSpacing.Space48)
+                .aspectRatio(if (showsVideoIn(coordinator, surface)) 16f / 9f else 1f)
+                .clip(BarArtShape),
         )
         Column(Modifier.weight(1f)) {
             Text(

@@ -414,7 +414,6 @@ private fun ColumnScope.RailMiniCollapsed(
             surface,
             onExpand,
             Modifier.size(RailCollapsedTile).clip(RailThumbnailShape),
-            coverOnly = true,
         )
         MiniProgress({ progress }, Modifier.fillMaxWidth().padding(top = DesignSpacing.Space4).height(DesignSpacing.Space2))
     }
@@ -435,7 +434,7 @@ private fun RailMiniExpanded(
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().clickable(onClick = onExpand)) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RailThumbnailShape)) {
-                MiniArtTile(coordinator, item, surface, onExpand, Modifier.fillMaxSize(), coverOnly = true)
+                MiniArtTile(coordinator, item, surface, onExpand, Modifier.fillMaxSize())
                 Icon(
                     Icons.Default.ArrowOutward,
                     null,
