@@ -30,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
@@ -54,8 +53,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -117,8 +114,6 @@ import io.ymusic.ui.resources.nd_server_url
 import io.ymusic.ui.resources.nd_server_url_hint
 import io.ymusic.ui.resources.nd_shuffle
 import io.ymusic.ui.resources.nd_sign_in
-import io.ymusic.ui.resources.nd_sign_out
-import io.ymusic.ui.resources.nd_signed_in_as
 import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.resources.nd_songs
 import io.ymusic.ui.resources.nd_sort_artist
@@ -131,7 +126,6 @@ import io.ymusic.ui.resources.nd_sort_year
 import io.ymusic.ui.resources.nd_tab_albums
 import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
-import io.ymusic.ui.resources.nd_tab_search
 import io.ymusic.ui.resources.nd_username
 import io.ymusic.ui.resources.server_add_cancel
 import io.ymusic.ui.resources.server_home_most_played
@@ -164,13 +158,6 @@ private sealed interface ServerRoute {
     data class Playlist(val playlist: ServerPlaylist) : ServerRoute
 }
 
-private enum class ServerTab(val label: StringResource) {
-    Albums(Res.string.nd_tab_albums),
-    Artists(Res.string.nd_tab_artists),
-    Playlists(Res.string.nd_tab_playlists),
-    Search(Res.string.nd_tab_search),
-}
-
 private val sortLabels = mapOf(
     AlbumSort.Recent to Res.string.nd_sort_recent,
     AlbumSort.Name to Res.string.nd_sort_name,
@@ -189,7 +176,7 @@ internal fun errorText(error: Throwable): StringResource =
 fun ServerScreen(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
-    page: ServerPage? = null,
+    page: ServerPage = ServerPage.Home,
     /** Shows the sign-in form for another server, over the active one. */
     adding: Boolean = false,
     onAddFinished: () -> Unit = {},
@@ -214,7 +201,6 @@ fun ServerScreen(
         server = server,
         coordinator = coordinator,
         page = page,
-        onSignOut = { scope.launch { ServerSettings.signOut(settings) } },
     )
 }
 
@@ -319,11 +305,9 @@ private fun ServerBrowser(
     graph: AppGraph,
     server: MusicServer,
     coordinator: PlaybackCoordinator,
-    page: ServerPage?,
-    onSignOut: () -> Unit,
+    page: ServerPage,
 ) {
     val stack = remember(server, page) { mutableStateListOf<ServerRoute>() }
-    var tab by remember(server) { mutableStateOf(ServerTab.Albums) }
     NestedBackHandler(enabled = stack.isNotEmpty()) { stack.removeAt(stack.lastIndex) }
     val reveal by coordinator.serverReveal.collectAsState()
     LaunchedEffect(reveal, stack) {
@@ -430,8 +414,8 @@ private fun ServerBrowser(
         val route = stack.lastOrNull()
         PageSlide(route, stack.size, Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize()) {
-                if (route == null && page != null) {
-                    when (page) {
+                when (route) {
+                    null -> when (page) {
                         ServerPage.Home -> ServerHome(
                             server,
                             showcase = {
@@ -443,33 +427,6 @@ private fun ServerBrowser(
                         )
                         ServerPage.Library -> ServerLibrary(server) { stack.add(it) }
                         ServerPage.Search -> search()
-                    }
-                } else when (route) {
-                    null -> {
-                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(Res.string.nd_signed_in_as, server.account.username, server.account.baseUrl.substringAfter("://")),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(onClick = onSignOut) {
-                                Icon(Icons.AutoMirrored.Filled.Logout, stringResource(Res.string.nd_sign_out))
-                            }
-                        }
-                        PrimaryTabRow(selectedTabIndex = tab.ordinal) {
-                            ServerTab.entries.forEach { t ->
-                                Tab(selected = tab == t, onClick = { tab = t }, text = { Text(stringResource(t.label)) })
-                            }
-                        }
-                        if (tab == ServerTab.Albums) MixShelf(server, radioSeed != null, mixing, playMix)
-                        when (tab) {
-                            ServerTab.Albums -> AlbumsTab(server) { stack.add(ServerRoute.Album(it)) }
-                            ServerTab.Artists -> ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
-                            ServerTab.Playlists -> PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
-                            ServerTab.Search -> search()
-                        }
                     }
                     is ServerRoute.Albums -> {
                         DetailHeader(stringResource(route.sort?.let(sortLabels::getValue) ?: Res.string.nd_tab_albums), null) { stack.removeAt(stack.lastIndex) }
