@@ -148,6 +148,7 @@ import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_not_found
+import io.ymusic.ui.resources.podcast_search_hint
 import io.ymusic.ui.resources.search_videos
 import io.ymusic.ui.resources.search_youtube
 import io.ymusic.ui.resources.section_catalogue
@@ -163,6 +164,7 @@ import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_telegram
 import io.ymusic.ui.resources.section_yt_music
+import io.ymusic.ui.resources.server_search_hint
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
@@ -172,7 +174,6 @@ import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.resources.tab_recommended
 import io.ymusic.ui.resources.tab_top_tracks
 import io.ymusic.ui.resources.yt_playlist_sign_in
-import io.ymusic.ui.resources.ytmusic_search_hint
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -734,14 +735,6 @@ private fun AppRoot(
                 }
             }
         }
-        // Each section's own search flow, for the app bar's search icon and the Ctrl/Cmd+F hotkey
-        // alike: YouTube on Discover, music on YT Music, local files on Library, none elsewhere.
-        val sectionSearch: (() -> Unit)? = when {
-            section == AppSection.Discover -> openSearch
-            section == AppSection.YtMusic -> openMusicSearch
-            section == AppSection.Library && graph.mediaStore != null -> openLibrarySearch
-            else -> null
-        }
         val phoneShell = !usesRail
         val sourceSearch: (() -> Unit)? = when (source) {
             AppSource.YouTube -> openSearch
@@ -771,44 +764,6 @@ private fun AppRoot(
             section == sourceHome -> ShellTab.Home
             section == librarySection(source) -> ShellTab.Library
             else -> ShellTab.More
-        }
-        // The hotkey lands in the input even over submitted results (the results bar takes no typing).
-        val hotkeySearch: () -> Unit = {
-            if (sectionSearch != null) {
-                graph.pip.nowPlayingOpen.value = false
-                nowPlayingPeeking = false
-                sectionSearch()
-                (layers.lastOrNull() as? AppLayer.Search)?.session?.editing = true
-            }
-        }
-        // YT Music keeps its own search; every other section hands voice to Discover's YouTube search.
-        val voiceSearch: () -> Unit = {
-            graph.pip.nowPlayingOpen.value = false
-            nowPlayingPeeking = false
-            val target = if (section == AppSection.YtMusic) AppSection.YtMusic else AppSection.Discover
-            onSection(target)
-            val stack = sectionLayers.getOrPut(target) { mutableStateListOf() }
-            val existing = stack.indexOfFirst { it is AppLayer.Search }
-            val layer = if (existing >= 0) {
-                stack.removeAt(existing) as AppLayer.Search
-            } else if (target == AppSection.YtMusic) {
-                AppLayer.Search(SearchSession.music(graph, scope))
-            } else {
-                AppLayer.Search(SearchSession.youtube(graph, scope))
-            }
-            layer.session.editing = true
-            layer.session.voicePending = true
-            stack.add(layer)
-        }
-        val latestHotkeySearch by rememberUpdatedState(hotkeySearch)
-        val latestVoiceSearch by rememberUpdatedState(voiceSearch)
-        DisposableEffect(Unit) {
-            GlobalShortcutActions.openSearch = { latestHotkeySearch() }
-            GlobalShortcutActions.voiceSearch = { latestVoiceSearch() }
-            onDispose {
-                GlobalShortcutActions.openSearch = {}
-                GlobalShortcutActions.voiceSearch = {}
-            }
         }
         // The "Search "q" online" hand-off: jump to Discover and run q as a YouTube search there,
         // reusing Discover's single search layer (its stack, not Library's).
@@ -962,6 +917,42 @@ private fun AppRoot(
             scope.launch { graph.settings.put(AppSettings.source, picked.key) }
             openTab(if (highlightedTab == ShellTab.Library) ShellTab.Library else ShellTab.Home, picked)
         }
+        // The hotkey lands in the input even over submitted results (the results bar takes no typing).
+        val hotkeySearch: () -> Unit = {
+            graph.pip.nowPlayingOpen.value = false
+            nowPlayingPeeking = false
+            openTab(ShellTab.Search, source)
+            (layers.lastOrNull() as? AppLayer.Search)?.session?.editing = true
+        }
+        // YT Music keeps its own search; every other section hands voice to Discover's YouTube search.
+        val voiceSearch: () -> Unit = {
+            graph.pip.nowPlayingOpen.value = false
+            nowPlayingPeeking = false
+            val target = if (section == AppSection.YtMusic) AppSection.YtMusic else AppSection.Discover
+            onSection(target)
+            val stack = sectionLayers.getOrPut(target) { mutableStateListOf() }
+            val existing = stack.indexOfFirst { it is AppLayer.Search }
+            val layer = if (existing >= 0) {
+                stack.removeAt(existing) as AppLayer.Search
+            } else if (target == AppSection.YtMusic) {
+                AppLayer.Search(SearchSession.music(graph, scope))
+            } else {
+                AppLayer.Search(SearchSession.youtube(graph, scope))
+            }
+            layer.session.editing = true
+            layer.session.voicePending = true
+            stack.add(layer)
+        }
+        val latestHotkeySearch by rememberUpdatedState(hotkeySearch)
+        val latestVoiceSearch by rememberUpdatedState(voiceSearch)
+        DisposableEffect(Unit) {
+            GlobalShortcutActions.openSearch = { latestHotkeySearch() }
+            GlobalShortcutActions.voiceSearch = { latestVoiceSearch() }
+            onDispose {
+                GlobalShortcutActions.openSearch = {}
+                GlobalShortcutActions.voiceSearch = {}
+            }
+        }
         // The song menus' cross-screen jumps land on the Library's root, over Now Playing and any search layer.
         fun openLibraryRoot() {
             graph.pip.nowPlayingOpen.value = false
@@ -1020,10 +1011,8 @@ private fun AppRoot(
                         coordinator.serverReveal.value = reveal
                         graph.pip.nowPlayingOpen.value = false
                         nowPlayingPeeking = false
-                        if (phoneShell) {
-                            graph.settings.put(AppSettings.source, AppSource.Server.key)
-                            if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
-                        }
+                        graph.settings.put(AppSettings.source, AppSource.Server.key)
+                        if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
                         sectionLayers[AppSection.Server]?.clear()
                         openSection(AppSection.Server)
                     }
@@ -1039,9 +1028,9 @@ private fun AppRoot(
         // steps back to Discover — which restores its own retained stack — and only from Discover's
         // root is back left to the OS to exit the app.
         val nestedBack = remember { NestedBackStack() }
-        val rootSection = if (phoneShell) sourceHome else AppSection.Discover
-        val atServerSubPage = phoneShell && section == AppSection.Server && serverPage != ServerPage.Home
-        val atPodcastSubPage = phoneShell && section == AppSection.Podcasts && source == AppSource.Podcasts && podcastPage != PodcastTab.Home
+        val rootSection = sourceHome
+        val atServerSubPage = section == AppSection.Server && serverPage != ServerPage.Home
+        val atPodcastSubPage = section == AppSection.Podcasts && source == AppSource.Podcasts && podcastPage != PodcastTab.Home
         val backEnabled = drawer.isOpen || nowPlayingOpen || layers.isNotEmpty() || nestedBack.active ||
             section != rootSection || atServerSubPage || atPodcastSubPage
         val onBack: () -> Unit = {
@@ -1152,13 +1141,22 @@ private fun AppRoot(
                             AppRail(
                                 rail = RailContent(
                                     section = section,
-                                    sections = listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
+                                    sections = moreSections(
+                                        listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
+                                    ),
                                     appVersion = graph.appVersion,
                                     premium = premium,
                                     updateWaiting = graph.updates?.status?.collectAsStateWithLifecycle()?.value is AppUpdateStatus.Offered,
                                     onCheckUpdate = onCheckUpdate,
                                     websiteUrl = AppLinks(config).website,
                                     onSelect = selectSection,
+                                    source = RailSource(
+                                        icon = source.icon,
+                                        title = sourceTitle(source, serverAccount, servers),
+                                        onPick = { pickingSource = true },
+                                        tab = highlightedTab.takeIf { it != ShellTab.More },
+                                        onTab = { openTab(it, source) },
+                                    ),
                                 ),
                                 expanded = railExpanded,
                                 tvRailFocused = tvRailFocused,
@@ -1324,18 +1322,18 @@ private fun AppRoot(
                                                         if (section == AppSection.Discover) discoverTab.label else section.label,
                                                     ),
                                                     onMenu = null,
-                                                    onSearch = if (phoneShell) null else sectionSearch,
+                                                    onSearch = if (phoneShell || highlightedTab == ShellTab.More) null else ({ openTab(ShellTab.Search, source) }),
                                                     searchHint = if (platformUsesTouch) {
                                                         null
                                                     } else {
-                                                        when (section) {
-                                                            AppSection.Discover -> stringResource(Res.string.search_youtube)
-                                                            AppSection.YtMusic -> stringResource(Res.string.ytmusic_search_hint)
-                                                            AppSection.Library -> stringResource(Res.string.library_search_hint)
-                                                            else -> null
+                                                        when (source) {
+                                                            AppSource.YouTube -> stringResource(Res.string.search_youtube)
+                                                            AppSource.Local -> stringResource(Res.string.library_search_hint)
+                                                            AppSource.Server -> stringResource(Res.string.server_search_hint)
+                                                            AppSource.Podcasts -> stringResource(Res.string.podcast_search_hint)
                                                         }
                                                     },
-                                                    titleContent = if (phoneShell && highlightedTab != ShellTab.More) {
+                                                    titleContent = if (highlightedTab != ShellTab.More) {
                                                         { SourceTitle(source, serverAccount, servers) { pickingSource = true } }
                                                     } else {
                                                         null
@@ -1494,7 +1492,7 @@ private fun AppRoot(
                                                     AppSection.Server -> io.ymusic.ui.server.ServerScreen(
                                                         graph,
                                                         coordinator,
-                                                        page = if (phoneShell) serverPage else null,
+                                                        page = serverPage,
                                                         adding = addingServer,
                                                         onAddFinished = { addingServer = false },
                                                     )
@@ -1508,7 +1506,7 @@ private fun AppRoot(
                                                     AppSection.Podcasts -> io.ymusic.ui.podcast.PodcastScreen(
                                                         graph,
                                                         coordinator,
-                                                        page = if (phoneShell && source == AppSource.Podcasts) podcastPage else null,
+                                                        page = if (source == AppSource.Podcasts) podcastPage else null,
                                                     )
                                                     AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)

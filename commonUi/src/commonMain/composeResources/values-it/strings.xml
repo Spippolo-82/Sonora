@@ -738,6 +738,7 @@
     <string name="nd_tab_playlists">Playlist</string>
     <string name="nd_tab_search">Cerca</string>
     <string name="nd_search_hint">Cerca brani, album e artisti</string>
+    <string name="server_search_hint">Cerca nel server</string>
     <string name="nd_songs">Brani</string>
     <string name="nd_play_all">Riproduci</string>
     <string name="nd_shuffle">Casuale</string>
