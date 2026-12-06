@@ -157,6 +157,27 @@ class NavidromeServer(
             song(json).let { s -> json.stringOrNull("mediaFileId")?.let { s.copy(id = it) } ?: s }
         }
 
+    override suspend fun createPlaylist(name: String, songIds: List<String>): ServerPlaylist =
+        subsonicCall("createPlaylist", mapOf("name" to name), songIds.map { "songId" to it }).objectOrNull("playlist")?.let { o ->
+            ServerPlaylist(o.stringOrNull("id").orEmpty(), o.stringOrNull("name") ?: name, o.intOrNull("songCount") ?: songIds.size, null)
+        } ?: playlists().last { it.name == name }
+
+    override suspend fun renamePlaylist(playlistId: String, name: String) {
+        subsonicCall("updatePlaylist", mapOf("playlistId" to playlistId, "name" to name))
+    }
+
+    override suspend fun deletePlaylist(playlistId: String) {
+        subsonicCall("deletePlaylist", mapOf("id" to playlistId))
+    }
+
+    override suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {
+        subsonicCall("updatePlaylist", mapOf("playlistId" to playlistId), songIds.map { "songIdToAdd" to it })
+    }
+
+    override suspend fun removeFromPlaylist(playlistId: String, positions: List<Int>) {
+        subsonicCall("updatePlaylist", mapOf("playlistId" to playlistId), positions.map { "songIndexToRemove" to it.toString() })
+    }
+
     override suspend fun search(text: String): ServerSearchResults = ServerSearchResults(
         songs = get("song", query = page(0, 50, "title", "ASC") + ("title" to text)).objects().map(::song),
         albums = get("album", query = page(0, 30, "name", "ASC") + ("name" to text)).objects().map(::album),

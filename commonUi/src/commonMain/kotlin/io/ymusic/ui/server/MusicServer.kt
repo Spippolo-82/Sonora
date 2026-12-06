@@ -105,6 +105,17 @@ interface MusicServer {
 
     suspend fun playlistSongs(playlistId: String): List<ServerSong>
 
+    suspend fun createPlaylist(name: String, songIds: List<String> = emptyList()): ServerPlaylist
+
+    suspend fun renamePlaylist(playlistId: String, name: String)
+
+    suspend fun deletePlaylist(playlistId: String)
+
+    suspend fun addToPlaylist(playlistId: String, songIds: List<String>)
+
+    /** Takes out the songs at [positions] of [playlistSongs]' list. */
+    suspend fun removeFromPlaylist(playlistId: String, positions: List<Int>)
+
     suspend fun search(text: String): ServerSearchResults
 
     suspend fun coverUrl(coverId: String, size: Int): String

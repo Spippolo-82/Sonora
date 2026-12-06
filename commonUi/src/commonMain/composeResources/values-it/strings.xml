@@ -967,4 +967,6 @@
     <string name="yt_library_youtube">YouTube</string>
     <string name="yt_library_guest">La tua libreria YouTube richiede un account YouTube</string>
     <string name="home_playlists">Le tue playlist</string>
+    <string name="server_playlist_added">Aggiunto a %1$s</string>
+    <string name="server_playlist_delete_message">“%1$s” verrà eliminata dal server.</string>
 </resources>

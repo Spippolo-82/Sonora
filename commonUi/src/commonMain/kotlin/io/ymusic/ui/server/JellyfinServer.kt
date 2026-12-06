@@ -111,26 +111,32 @@ class JellyfinServer(
         }
     }
 
-    /** A body-less [method] call; signs in again once on a 401. */
-    private suspend fun send(method: String, vararg segments: String) {
+    /** A [method] call with an optional JSON [body]; its JSON answer, if any. Signs in again once on a 401. */
+    private suspend fun send(
+        method: String,
+        vararg segments: String,
+        query: Map<String, String?> = emptyMap(),
+        body: String? = null,
+    ): JsonObject? {
         var retried = false
         while (true) {
             val current = login()
             val builder = url(*segments.map { if (it == USER) current.userId else it }.toTypedArray())
+            query.forEach { (k, v) -> if (v != null) builder.addQueryParameter(k, v) }
             val request = RequestBuilder().url(builder.build())
                 .header("Authorization", authHeader(current.deviceId, current.token))
                 .header("X-Emby-Authorization", authHeader(current.deviceId, current.token))
                 .header("X-Emby-Token", current.token)
-                .method(method, if (method == "POST") "".toRequestBody("application/json".toMediaType()) else null)
+                .method(method, if (method == "POST") (body ?: "").toRequestBody("application/json".toMediaType()) else null)
                 .build()
-            val code = withContext(Dispatchers.IO) { http.execute(request).use { it.code } }
+            val (code, text) = withContext(Dispatchers.IO) { http.execute(request).use { it.code to it.body.utf8String() } }
             if (code == 401 && !retried) {
                 retried = true
                 mutex.withLock { if (session == current) session = null }
                 continue
             }
             if (code !in 200..299) throw HttpStatusException(code)
-            return
+            return text.takeIf { it.isNotBlank() }?.let { serverJson.parseToJsonElement(it) as? JsonObject }
         }
     }
 
@@ -179,6 +185,37 @@ class JellyfinServer(
     override suspend fun playlistSongs(playlistId: String): List<ServerSong> =
         get("Playlists", playlistId, "Items", query = mapOf("UserId" to login().userId, "Fields" to FIELDS))
             ?.objects("Items").orEmpty().filter { it.stringOrNull("Type") == "Audio" }.map(::song)
+
+    override suspend fun createPlaylist(name: String, songIds: List<String>): ServerPlaylist {
+        val body = buildJsonObject {
+            put("Name", name)
+            put("UserId", login().userId)
+            put("MediaType", "Audio")
+            put("Ids", JsonArray(songIds.map(::JsonPrimitive)))
+        }.toString()
+        val id = send("POST", "Playlists", body = body)?.stringOrNull("Id") ?: error("jellyfin createPlaylist: no Id")
+        return ServerPlaylist(id, name, songIds.size, null)
+    }
+
+    /** Jellyfin 10.9's playlist update; older servers answer an HTTP error. */
+    override suspend fun renamePlaylist(playlistId: String, name: String) {
+        send("POST", "Playlists", playlistId, body = buildJsonObject { put("Name", name) }.toString())
+    }
+
+    override suspend fun deletePlaylist(playlistId: String) {
+        send("DELETE", "Items", playlistId)
+    }
+
+    override suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {
+        send("POST", "Playlists", playlistId, "Items", query = mapOf("Ids" to songIds.joinToString(","), "UserId" to login().userId))
+    }
+
+    override suspend fun removeFromPlaylist(playlistId: String, positions: List<Int>) {
+        val entries = get("Playlists", playlistId, "Items", query = mapOf("UserId" to login().userId))
+            ?.objects("Items").orEmpty().filter { it.stringOrNull("Type") == "Audio" }
+        val ids = positions.mapNotNull { entries.getOrNull(it)?.stringOrNull("PlaylistItemId") }
+        if (ids.isNotEmpty()) send("DELETE", "Playlists", playlistId, "Items", query = mapOf("EntryIds" to ids.joinToString(",")))
+    }
 
     override suspend fun search(text: String): ServerSearchResults = ServerSearchResults(
         songs = items(mapOf("SearchTerm" to text, "IncludeItemTypes" to "Audio", "Limit" to "50")).map(::song),

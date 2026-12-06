@@ -1110,4 +1110,6 @@
     <string name="yt_library_youtube">YouTube</string>
     <string name="yt_library_guest">Your YouTube library needs a YouTube account</string>
     <string name="home_playlists">Your playlists</string>
+    <string name="server_playlist_added">Added to %1$s</string>
+    <string name="server_playlist_delete_message">“%1$s” will be deleted from the server.</string>
 </resources>

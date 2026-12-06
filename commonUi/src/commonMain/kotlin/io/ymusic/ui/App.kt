@@ -390,6 +390,7 @@ private fun AppRoot(
         val libraryReveal = remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
         val libraryGroupReveal = remember { androidx.compose.runtime.mutableStateOf<LibraryGroupReveal?>(null) }
         val libraryPlaylistReveal = remember { androidx.compose.runtime.mutableStateOf<Pair<Long, String>?>(null) }
+        val serverPlaylists = remember(graph) { io.ymusic.ui.server.ServerPlaylists(graph.logger?.fork("server-playlists")) }
         // Signed-in state, derived from the engine's cookie gate. Bumps loginEpoch on sign-in/out.
         val accountController = graph.account
         val signedIn by accountController.signedIn.collectAsStateWithLifecycle()
@@ -1289,6 +1290,7 @@ private fun AppRoot(
                             LocalLibraryFolderReveal provides libraryReveal,
                             LocalLibraryGroupReveal provides libraryGroupReveal,
                             LocalLibraryPlaylistReveal provides libraryPlaylistReveal,
+                            io.ymusic.ui.server.LocalServerPlaylists provides serverPlaylists,
                             *songActions.provided(),
                             LocalCaptchaResolver provides captchaResolver,
                             LocalSignInResolver provides signInResolver,
@@ -1648,6 +1650,7 @@ private fun AppRoot(
                     )
                 }
                 songActions.Dialogs()
+                io.ymusic.ui.server.ServerAddToPlaylistHost(serverPlaylists)
                 DownloadDialogHost(graph, pendingDownload) { pendingDownload = null }
                 QuickDownloadHost(graph, pendingQuickDownload) { pendingQuickDownload = null }
                 QuickDownloadHost(graph, pendingFormatDownload?.first, pendingFormatDownload?.second) { pendingFormatDownload = null }

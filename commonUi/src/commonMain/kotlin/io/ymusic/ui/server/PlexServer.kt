@@ -148,6 +148,38 @@ class PlexServer(
     override suspend fun playlistSongs(playlistId: String): List<ServerSong> =
         metadata("playlists/$playlistId/items").filter { it.stringOrNull("type") == "track" }.map(::song)
 
+    /** A playlist item uri: `server://{machine}/…/library/metadata/{ids}`. */
+    private suspend fun itemsUri(songIds: List<String>): String {
+        val machine = get("identity")?.container()?.stringOrNull("machineIdentifier") ?: error("plex identity: no machineIdentifier")
+        return "server://$machine/com.plexapp.plugins.library/library/metadata/${songIds.joinToString(",")}"
+    }
+
+    override suspend fun createPlaylist(name: String, songIds: List<String>): ServerPlaylist {
+        val query = mapOf("type" to "audio", "title" to name, "smart" to "0", "uri" to if (songIds.isEmpty()) null else itemsUri(songIds))
+        val created = get("playlists", query, method = "POST")?.container()?.objects("Metadata")?.firstOrNull()
+        val id = created?.stringOrNull("ratingKey") ?: error("plex createPlaylist: no ratingKey")
+        return ServerPlaylist(id, name, songIds.size, null)
+    }
+
+    override suspend fun renamePlaylist(playlistId: String, name: String) {
+        get("playlists/$playlistId", mapOf("title" to name), method = "PUT")
+    }
+
+    override suspend fun deletePlaylist(playlistId: String) {
+        get("playlists/$playlistId", method = "DELETE")
+    }
+
+    override suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {
+        get("playlists/$playlistId/items", mapOf("uri" to itemsUri(songIds)), method = "PUT")
+    }
+
+    override suspend fun removeFromPlaylist(playlistId: String, positions: List<Int>) {
+        val entries = metadata("playlists/$playlistId/items").filter { it.stringOrNull("type") == "track" }
+        positions.mapNotNull { entries.getOrNull(it)?.stringOrNull("playlistItemID") }.forEach { entry ->
+            get("playlists/$playlistId/items/$entry", method = "DELETE")
+        }
+    }
+
     override suspend fun search(text: String): ServerSearchResults {
         val hubs = get("hubs/search", mapOf("query" to text, "limit" to "30", "sectionId" to login().sectionId))
             ?.container()?.objects("Hub").orEmpty()
