@@ -41,6 +41,7 @@ import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.LocalSnackbar
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.errorText
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
@@ -141,7 +142,7 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
         },
     ) {
         if (read == null) {
-            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
             return@ElevatedBarDialog
         }
         Column(Modifier.verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

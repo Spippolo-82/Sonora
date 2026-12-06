@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaylistNameDialog
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -133,7 +133,7 @@ internal fun ServerAddToPlaylistHost(playlists: ServerPlaylists) {
             SheetRow(Symbols.Default.Add, stringResource(Res.string.add_to_playlist_new), null, accent = true) { creating = true }
             val list = result?.getOrNull()
             when {
-                result == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                result == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
                 list == null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
                     TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
                 }

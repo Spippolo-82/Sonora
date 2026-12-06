@@ -72,6 +72,7 @@ import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.NestedBackHandler
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ServerPage
@@ -704,7 +705,7 @@ private fun SongsDetail(
                 item { PlayActions({ songs }, onPlay, onDownload) }
             }
             when {
-                state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
                 songs == null -> item { ErrorBox(errorText(state.result.exceptionOrNull()!!), state.retry) }
                 songs.isEmpty() -> item { Empty() }
                 else -> itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
@@ -915,7 +916,7 @@ private fun ArtistDetail(
             }
             item { SectionHeading(Res.string.nd_tab_albums) }
             when {
-                albumsState.result == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                albumsState.result == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
                 albums == null -> item { ErrorBox(errorText(albumsState.result.exceptionOrNull()!!), albumsState.retry) }
                 albums.isEmpty() -> item { Empty() }
                 else -> items(albums.chunked(columns)) { row ->
@@ -1052,7 +1053,7 @@ private fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResour
         TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
     }
     when {
-        result == null -> Box(Modifier.fillMaxWidth().height(SHELF_HEIGHT), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        result == null -> Box(Modifier.fillMaxWidth().height(SHELF_HEIGHT), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
         albums == null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
             TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
         }
@@ -1084,7 +1085,7 @@ private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew
         TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
     }
     when {
-        result == null -> Box(Modifier.fillMaxWidth().height(SHELF_HEIGHT), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        result == null -> Box(Modifier.fillMaxWidth().height(SHELF_HEIGHT), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
         playlists == null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
             TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
         }
@@ -1182,7 +1183,7 @@ private fun <T> Loaded(key: Any, load: suspend () -> T, content: @Composable (T)
     }
     val current = result
     when {
-        current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
         current.isFailure -> ErrorBox(errorText(current.exceptionOrNull()!!)) { attempt++ }
         else -> content(current.getOrThrow())
     }
@@ -1238,7 +1239,7 @@ private fun AlbumsTab(server: MusicServer, initialSort: AlbumSort? = null, onOpe
             item {
                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                     when {
-                        loading -> CircularProgressIndicator()
+                        loading -> PageLoadingIndicator()
                         error != null -> TextButton(onClick = { page++ }) { Text(stringResource(Res.string.nd_retry)) }
                         albums.isEmpty() -> Text(stringResource(Res.string.nd_empty))
                         !end -> TextButton(onClick = { page++ }) { Text(stringResource(Res.string.nd_load_more)) }

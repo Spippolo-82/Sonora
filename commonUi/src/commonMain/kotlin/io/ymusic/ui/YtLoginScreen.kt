@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -318,7 +317,7 @@ internal fun YtLoginScreen(
             browser == null -> CenteredBox {
                 Text(stringResource(Res.string.signin_unavailable), color = DesignColors.InkMuted)
             }
-            url == null -> CenteredBox { CircularProgressIndicator(color = DesignColors.Accent) }
+            url == null -> CenteredBox { PageLoadingIndicator() }
             else -> browser(url, null, state, { pageChanged.trySend(Unit) }, Modifier.fillMaxWidth().weight(1f))
         }
     }
@@ -366,7 +365,7 @@ internal fun YtVerifyScreen(graph: AppGraph, state: LoginWebViewState, onDone: (
                 Text(stringResource(Res.string.signin_unavailable), color = DesignColors.InkMuted)
             }
             failed != null -> CenteredBox { Text(errorMessage(failed), color = MaterialTheme.colorScheme.error) }
-            verify == null -> CenteredBox { CircularProgressIndicator(color = DesignColors.Accent) }
+            verify == null -> CenteredBox { PageLoadingIndicator() }
             else -> browser(verify.url, verify.userAgent, state, {}, Modifier.fillMaxWidth().weight(1f))
         }
     }

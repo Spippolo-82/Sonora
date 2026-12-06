@@ -61,6 +61,7 @@ import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.NestedBackHandler
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PodcastTab
@@ -202,7 +203,7 @@ private fun PodcastOverview(
                 Column {
                     SectionTitle(stringResource(Res.string.podcast_latest))
                     when {
-                        latest == null -> Box(Modifier.fillMaxWidth().height(EPISODE_CARD + 72.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        latest == null -> Box(Modifier.fillMaxWidth().height(EPISODE_CARD + 72.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
                         latest.isEmpty() -> Hint(failed ?: stringResource(Res.string.podcast_no_results), inset = false)
                         else -> LazyRow(
                             modifier = Modifier.bleed(16.dp),
@@ -517,7 +518,7 @@ private fun PodcastPage(graph: AppGraph, coordinator: PlaybackCoordinator, podca
             }
             when {
                 error != null -> Hint(error!!)
-                feed == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                feed == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
                 else -> Text(
                     stringResource(Res.string.podcast_episodes, episodes.size),
                     style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),

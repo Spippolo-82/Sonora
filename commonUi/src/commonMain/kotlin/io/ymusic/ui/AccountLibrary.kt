@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -64,7 +63,7 @@ internal fun AccountLibraryScreen(
 ) {
     val feedState by session.pager.state.collectAsStateWithLifecycle()
     if (feedState is Pager.State.Loading) {
-        CenteredBox { CircularProgressIndicator() }
+        CenteredBox { PageLoadingIndicator() }
         return
     }
     FeedList(
