@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,6 +134,26 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
             verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
         ) {
+            item(key = "showcase", span = { GridItemSpan(maxLineSpan) }) {
+                Box(
+                    Modifier.layout { measurable, constraints ->
+                        val side = DesignSpacing.Space16.roundToPx()
+                        val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + 2 * side, minWidth = constraints.minWidth + 2 * side))
+                        layout(constraints.maxWidth, placeable.height - side) { placeable.place(-side, -side) }
+                    },
+                ) {
+                    Showcase(list.take(5), busy = false) { session ->
+                        ShowcaseSlide(
+                            title = session.title,
+                            subtitle = session.subtitle,
+                            facts = sessionLine(session.copy(subtitle = null), formatProgressClock(session.positionMs)),
+                            onOpen = { restore(session, fromBeginning = false) },
+                            primary = ShowcaseAction(Icons.Default.PlayArrow, stringResource(Res.string.play_again_resume), onClick = { restore(session, fromBeginning = false) }),
+                            secondary = ShowcaseAction(Icons.Default.Replay, stringResource(Res.string.menu_play_from_beginning), onClick = { restore(session, fromBeginning = true) }),
+                        ) { ArtImage(session.thumbnailUrl, ShowcaseCoverShape) { ThumbPlaceholder(Icons.Default.MusicNote, 48.dp) } }
+                    }
+                }
+            }
             items(list, key = { it.queueId }) { session ->
                 PlayAgainCard(
                     session,

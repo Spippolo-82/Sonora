@@ -1,0 +1,166 @@
+package io.ymusic.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+internal const val SHOWCASE_TAG = "showcase"
+
+internal val ShowcaseCoverShape = RoundedCornerShape(10.dp)
+
+internal class ShowcaseAction(
+    val icon: ImageVector,
+    val label: String,
+    val onClick: () -> Unit,
+    val onLongClick: (() -> Unit)? = null,
+)
+
+/** One page of a [Showcase]: [cover] fills the cover box, clipped to [ShowcaseCoverShape]. */
+internal class ShowcaseSlide(
+    val title: String,
+    val subtitle: String?,
+    val facts: String?,
+    val onOpen: () -> Unit,
+    val primary: ShowcaseAction,
+    val secondary: ShowcaseAction?,
+    val wide: Boolean = false,
+    val cover: @Composable BoxScope.() -> Unit,
+)
+
+/**
+ * The top of every source's home, as in Rufin: one item full width on a band in the accent, its cover beside the
+ * title, subtitle and facts, two actions under them. A swipe brings the next item; a tap on the cover opens it.
+ */
+@Composable
+internal fun <T> Showcase(items: List<T>, busy: Boolean, slide: @Composable (T) -> ShowcaseSlide) {
+    if (items.isEmpty()) return
+    val pager = rememberPagerState { items.size }
+    HorizontalPager(pager, Modifier.fillMaxWidth().testTag(SHOWCASE_TAG), key = { it }) { page ->
+        ShowcasePage(slide(items[page]), busy)
+    }
+}
+
+@Composable
+private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
+    val accent = DesignColors.Accent
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val coverHeight = ((maxWidth - 32.dp) * 0.3f).coerceIn(112.dp, 196.dp)
+        val coverWidth: Dp = if (slide.wide) coverHeight * 16f / 9f else coverHeight
+        val textStart = 16.dp + coverWidth.coerceAtMost(maxWidth * 0.4f) + 16.dp
+        val coverShown = if (slide.wide) coverWidth.coerceAtMost(maxWidth * 0.4f) else coverWidth
+        val compact = maxWidth - textStart < 300.dp
+        val coverShownHeight = if (slide.wide) coverShown * 9f / 16f else coverHeight
+        Column(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.75f).compositeOver(Color.Black))))
+                    .padding(start = textStart, end = 16.dp, top = 24.dp, bottom = 12.dp)
+                    .heightIn(min = coverShownHeight * 0.9f - 20.dp),
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                Column {
+                    Text(
+                        slide.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    slide.subtitle?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    slide.facts?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.8f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                }
+            }
+            Row(
+                Modifier.padding(start = textStart, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ShowcasePill(slide.primary, primary = true, enabled = !busy, Modifier.weight(1f, fill = false))
+                slide.secondary?.let { ShowcasePill(it, primary = false, enabled = !busy, iconOnly = compact) }
+                if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+        }
+        Box(
+            Modifier.padding(start = 16.dp, top = 24.dp).size(coverShown, coverShownHeight)
+                .shadow(14.dp, ShowcaseCoverShape)
+                .clip(ShowcaseCoverShape)
+                .clickable(onClick = slide.onOpen),
+            contentAlignment = Alignment.Center,
+        ) {
+            slide.cover(this)
+        }
+    }
+}
+
+/** The primary action in the accent, the other in a tonal fill. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShowcasePill(action: ShowcaseAction, primary: Boolean, enabled: Boolean, modifier: Modifier = Modifier, iconOnly: Boolean = false) {
+    val container = if (primary) DesignColors.Accent else DesignColors.Ink.copy(alpha = 0.11f)
+    val content = if (primary) Color.White else DesignColors.Ink
+    Row(
+        modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(container)
+            .combinedClickable(enabled = enabled, onClick = action.onClick, onLongClick = action.onLongClick)
+            .then(if (iconOnly) Modifier.a11yActionLabel(action.label).padding(horizontal = 11.dp) else Modifier.padding(start = 14.dp, end = 18.dp)),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(action.icon, null, Modifier.size(18.dp), tint = content)
+        if (!iconOnly) {
+            Text(action.label, color = content, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
