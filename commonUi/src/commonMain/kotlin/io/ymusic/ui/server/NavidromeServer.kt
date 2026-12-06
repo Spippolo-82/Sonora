@@ -228,11 +228,17 @@ class NavidromeServer(
         SubsonicServer.artistInfo(subsonicCall("getArtistInfo2", mapOf("id" to artistId, "count" to "${SubsonicServer.SIMILAR_ARTISTS}")))
 
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
-        val similar = SubsonicServer.songs(subsonicCall("getSimilarSongs2", mapOf("id" to songId, "count" to "$count")), "similarSongs2")
-            .filter { it.id != songId }
+        val similar = SubsonicServer.similarSongs(songId, count, artistOf = { song(it)?.artistId }) { endpoint, query ->
+            subsonicCall(endpoint, query)
+        }
         if (similar.isNotEmpty()) return similar
         return SubsonicServer.songs(subsonicCall("getRandomSongs", mapOf("size" to "$count")), "randomSongs")
             .filter { it.id != songId }
+    }
+
+    override suspend fun transcodedStream(songId: String): String {
+        mutex.withLock { session = null }
+        return subsonic("stream", login(), mapOf("id" to songId) + SubsonicServer.TRANSCODE)
     }
 
     private suspend fun subsonicCall(
@@ -247,7 +253,11 @@ class NavidromeServer(
         val (code, text) = exchange(request) { c, t -> c to t }
         if (code !in 200..299) throw HttpStatusException(code)
         val response = (serverJson.parseToJsonElement(text) as? JsonObject)?.objectOrNull("subsonic-response")
-        if (response?.stringOrNull("status") != "ok") error("navidrome $endpoint: ${response?.objectOrNull("error")?.stringOrNull("message")}")
+        if (response == null) error("navidrome $endpoint: no subsonic-response")
+        if (response.stringOrNull("status") != "ok") {
+            val err = response.objectOrNull("error")
+            throw SubsonicException(err?.intOrNull("code"), err?.stringOrNull("message"))
+        }
         return response
     }
 
