@@ -1162,4 +1162,16 @@
     <string name="settings_theme_you">Material You</string>
     <string name="settings_theme_artwork">Colors from the album art</string>
     <string name="settings_theme_artwork_hint">The app takes its colors from the cover of the song playing</string>
+    <string name="auto_tab_smart">Mixes and smart playlists</string>
+    <string name="auto_smart_playlists">Smart playlists</string>
+    <string name="auto_home_for_you">For you on YouTube</string>
+    <string name="auto_home_ytm">YouTube Music home</string>
+    <string name="settings_section_auto">Android Auto</string>
+    <string name="settings_auto_tabs">Tabs</string>
+    <string name="settings_auto_tabs_hint">The car shows up to four tabs: the rest go under More</string>
+    <string name="settings_auto_home">On the Home tab</string>
+    <string name="settings_auto_voice">“Play…” by voice looks in</string>
+    <string name="settings_auto_voice_hint">In this order: the first that finds it plays</string>
+    <string name="cd_move_up">Move up</string>
+    <string name="cd_move_down">Move down</string>
 </resources>
