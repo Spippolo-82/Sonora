@@ -691,7 +691,7 @@ private fun SongsDetail(
             stringResource(Res.string.detail_minutes, minutes).takeIf { minutes > 0 },
         ).joinToString(" · ")
     }
-    val subtitleModifier = Modifier.clip(RoundedCornerShape(6.dp))
+    val subtitleModifier = Modifier.clip(RoundedCornerShape(10.dp))
         .then(if (onSubtitle != null) Modifier.clickable(onClick = onSubtitle) else Modifier)
         .padding(horizontal = 6.dp, vertical = 2.dp)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -711,8 +711,8 @@ private fun SongsDetail(
                         horizontalArrangement = Arrangement.spacedBy(28.dp),
                         verticalAlignment = Alignment.Bottom,
                     ) {
-                        Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(12.dp))) {
-                            ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
+                        Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(20.dp))) {
+                            ArtImage(cover, RoundedCornerShape(20.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
                         }
                         Column(Modifier.weight(1f)) {
                             Text(title, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -737,8 +737,8 @@ private fun SongsDetail(
             } else {
                 item {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(12.dp))) {
-                            ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
+                        Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(20.dp))) {
+                            ArtImage(cover, RoundedCornerShape(20.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
                         }
                         Spacer(Modifier.height(16.dp))
                         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -988,7 +988,7 @@ private fun ArtistDetail(
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         items(similar, key = { it.id.ifEmpty { it.name } }) { other ->
                             Column(
-                                Modifier.width(96.dp).clip(RoundedCornerShape(8.dp)).clickable(enabled = other.id.isNotEmpty()) { onArtist(other) },
+                                Modifier.width(96.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = other.id.isNotEmpty()) { onArtist(other) },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 val otherCover = rememberCover(server, other.coverId)
@@ -1022,7 +1022,7 @@ private fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .clickable { expanded = !expanded }
             .padding(16.dp),
@@ -1052,9 +1052,9 @@ private fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
 @Composable
 private fun GridAlbum(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
     val cover = rememberCover(server, album.coverId)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))) {
-            ArtImage(cover, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
+            ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
         }
         Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         album.year?.let { Text(it.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -1147,18 +1147,18 @@ private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew
         else -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (onNew != null) {
                 item(key = "new") {
-                    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(8.dp)).clickable(onClick = onNew)) {
-                        Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(8.dp))) {
-                            ArtImage(null, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.Default.Add, 40.dp) }
+                    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable(onClick = onNew)) {
+                        Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(12.dp))) {
+                            ArtImage(null, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Default.Add, 40.dp) }
                         }
                         Text(stringResource(Res.string.playlist_create_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
             }
             items(playlists, key = { it.id }) { playlist ->
-                Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(8.dp)).clickable { onOpen(playlist) }) {
-                    Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(8.dp))) {
-                        ArtImage(null, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 40.dp) }
+                Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable { onOpen(playlist) }) {
+                    Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(12.dp))) {
+                        ArtImage(null, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 40.dp) }
                     }
                     Text(playlist.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                     Text(stringResource(Res.string.nd_song_count, playlist.songCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -1171,9 +1171,9 @@ private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew
 @Composable
 private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
     val cover = rememberCover(server, album.coverId)
-    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
-        Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(8.dp))) {
-            ArtImage(cover, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
+    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(12.dp))) {
+            ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
         }
         Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         album.artist?.let {
@@ -1427,7 +1427,7 @@ private fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Uni
     ListRow(
         title = album.name,
         subtitle = listOfNotNull(album.artist, album.year?.toString()).joinToString(" · "),
-        art = { ArtImage(cover, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } },
+        art = { ArtImage(cover, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } },
         onClick = onClick,
     )
 }
@@ -1449,7 +1449,7 @@ private fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, dow
         title = song.title,
         subtitle = listOfNotNull(song.artist, song.durationMs?.let(::formatDuration)).joinToString(" · "),
         art = if (showArt) {
-            { ArtImage(cover, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } }
+            { ArtImage(cover, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } }
         } else {
             null
         },

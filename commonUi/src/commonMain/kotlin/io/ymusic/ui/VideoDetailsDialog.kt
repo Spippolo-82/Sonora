@@ -456,7 +456,7 @@ private fun DetailsHeader(state: VideoDetailsState, details: YtVideoDetails, onO
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .then(if (url != null) Modifier.clickable { onOpenChannel(url, name) } else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
                 verticalAlignment = Alignment.CenterVertically,
@@ -549,7 +549,7 @@ private fun Description(text: String) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(DesignColors.SurfaceDim)
             .padding(DesignSpacing.Space16),
     ) {

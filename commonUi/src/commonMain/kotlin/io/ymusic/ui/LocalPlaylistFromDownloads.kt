@@ -170,8 +170,8 @@ private fun CompactVideoRow(video: YtFeedItem) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
     ) {
-        Box(Modifier.size(width = 64.dp, height = 36.dp).clip(RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
-            ThumbImage(video.thumbs, RoundedCornerShape(4.dp)) { ThumbPlaceholder(Symbols.Outlined.Image, 16.dp) }
+        Box(Modifier.size(width = 64.dp, height = 36.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+            ThumbImage(video.thumbs, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.Outlined.Image, 16.dp) }
         }
         Column(Modifier.weight(1f)) {
             Text(video.title, style = TextStyle(fontSize = 14.sp, color = DesignColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -44,9 +44,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -281,19 +283,21 @@ fun MiniPlayer(
         },
         modifier = modifier.fillMaxWidth(),
         commitFractionOfHeight = 1f / 3f,
-        restingShadow = true,
         enabled = platformUsesTouch && !desktopLayoutHole,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .shadow(6.dp, MiniPlayerShape)
+                .clip(MiniPlayerShape)
+                .background(DesignColors.SurfaceDim)
                 .clickable(onClick = onExpand),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MiniArtTile(coordinator, item, surface, onExpand, Modifier.height(tileH).aspectRatio(16f / 9f))
             Column(
                 Modifier.weight(1f)
-                    .background(DesignColors.SurfaceDim)
                     .onSizeChanged { colH = it.height },
             ) {
                 MiniProgress({ progress }, Modifier.fillMaxWidth().height(4.dp))
@@ -317,29 +321,37 @@ fun MiniPlayer(
                             )
                         }
                     }
-                    IconButton(
+                    val corner by animateFloatAsState(
+                        if (status.showsPause()) 30f else 50f,
+                        MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        label = "miniPlayShape",
+                    )
+                    FilledIconButton(
                         onClick = { coordinator.player.togglePlay() },
+                        shape = RoundedCornerShape(CornerSize(corner)),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = DesignColors.Accent,
+                            contentColor = DesignColors.OnAccent,
+                        ),
                         modifier = Modifier.a11yActionLabel(
                             stringResource(if (status.showsPause()) Res.string.cd_pause else Res.string.cd_play),
                         ),
                     ) {
-                        Icon(
-                            if (status.showsPause()) Symbols.Default.Pause else Symbols.Default.PlayArrow,
-                            null,
-                            tint = DesignColors.InkMuted,
-                        )
+                        Icon(if (status.showsPause()) Symbols.Default.Pause else Symbols.Default.PlayArrow, null)
                     }
                     IconButton(
                         onClick = { coordinator.player.skipNext() },
                         modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_next)),
                     ) {
-                        Icon(Symbols.Default.SkipNext, null, tint = DesignColors.InkMuted)
+                        Icon(Symbols.Default.SkipNext, null, tint = DesignColors.Accent)
                     }
                 }
             }
         }
     }
 }
+
+private val MiniPlayerShape = RoundedCornerShape(16.dp)
 
 /** The mini player's picture: the shared video [surface] while one is passed, else the cover. */
 @Composable
@@ -1207,6 +1219,7 @@ private fun BoxScope.VideoOverlayChrome(
             iconTint = Color.White,
             playBackground = Color.Black.copy(alpha = 0.42f),
             playForeground = Color.White,
+            skipContainer = null,
             playSize = 58.dp * scale,
             scale = scale,
         )
@@ -1573,7 +1586,7 @@ private fun BoxScope.PlaybackErrorText(
     Column(
         Modifier.align(Alignment.BottomCenter)
             .padding(start = 16.dp, end = 16.dp, bottom = controlsInset)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(Color.Black.copy(alpha = 0.8f))
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1596,7 +1609,7 @@ private fun BoxScope.PlaybackErrorText(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable(onClick = onClick)
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
@@ -1768,8 +1781,8 @@ internal fun QualityChip(
             label,
             style = TextStyle(fontSize = 11.sp * scale, fontWeight = FontWeight.Bold, color = ink),
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .border(1.dp, outline, RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(10.dp))
+                .border(1.dp, outline, RoundedCornerShape(10.dp))
                 .clickable { open = true }
                 .a11yActionLabel("$qualityDescription, $label")
                 .clearAndSetSemantics { role = Role.DropdownList }
@@ -2143,13 +2156,13 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     }
 }
 
-/** 3dp track, orange fill, 13dp orange thumb; the m:ss / h:mm:ss labels underneath. */
+/** The Material 3 Expressive seek bar in the theme's color; the m:ss / h:mm:ss labels underneath. */
 @Composable
 private fun SeekBar(player: io.ymusic.player.Player, progress: Progress) {
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     val labelProgress = scrubMs?.let { progress.copy(positionMs = it) } ?: progress
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp)) {
-        SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it })
+        SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it }, expressive = true)
         MediaLtr {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val timeStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary)
@@ -2193,7 +2206,10 @@ internal fun SeekSlider(
     bufferedColor: Color = DesignColors.Accent.copy(alpha = 0.35f),
     onScrubMs: ((Long?) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    expressive: Boolean = false,
 ) {
+    val status by player.status.collectAsStateWithLifecycle()
+    val playing = (status.state as? PlaybackState.Prepared)?.let { it.playWhenReady && !it.buffering && !it.ended } == true
     val durationMs = progress.durationMs
     val skipSegments by player.skipSegments.collectAsStateWithLifecycle()
     val queue by player.queue.collectAsStateWithLifecycle()
@@ -2211,6 +2227,9 @@ internal fun SeekSlider(
             skipFractions = skipFractions,
             modifier = modifier.fillMaxWidth(),
             a11y = seekBarA11y(progress),
+            expressive = expressive,
+            playing = playing,
+            barHeight = if (expressive) 28.dp else 20.dp,
         )
     }
 }
@@ -2232,21 +2251,22 @@ fun seekBarA11y(progress: Progress): SliderA11y {
 
 private const val SEEK_KEY_STEP_MS = 5_000L
 
-/** rewind · prev · [play circle] · next · forward. Dark-on-white by default; the video overlay
- *  passes white glyphs on a translucent play circle. */
+/** rewind · prev · [play] · next · forward, in the theme's color: a filled play button, tonal skip buttons.
+ *  The video overlay passes white glyphs on a translucent play circle and no skip containers. */
 @Composable
 private fun TransportRow(
     coordinator: PlaybackCoordinator,
     playing: Boolean,
-    iconTint: Color = DesignColors.InkStrong,
-    playBackground: Color = DesignColors.InkStrong,
-    playForeground: Color = DesignColors.OnInk,
+    iconTint: Color = DesignColors.Accent,
+    playBackground: Color = DesignColors.Accent,
+    playForeground: Color = DesignColors.OnAccent,
+    skipContainer: Color? = DesignColors.Accent.copy(alpha = 0.14f),
     playSize: Dp = 64.dp,
     scale: Float = 1f,
 ) {
     val player = coordinator.player
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        MediaLtr { TransportButtons(player, playing, iconTint, playBackground, playForeground, playSize, scale) }
+        MediaLtr { TransportButtons(player, playing, iconTint, playBackground, playForeground, skipContainer, playSize, scale) }
     }
 }
 
@@ -2272,11 +2292,14 @@ private fun TransportButtons(
     iconTint: Color,
     playBackground: Color,
     playForeground: Color,
+    skipContainer: Color?,
     playSize: Dp,
     scale: Float,
 ) {
     val iconSize = (24.dp * scale).evenPx()
     val hitSize = (40.dp * scale).evenPx()
+    val skipModifier = skipContainer?.let { Modifier.clip(RoundedCornerShape(16.dp * scale)).background(it) } ?: Modifier
+    val skipHit = if (skipContainer != null) (52.dp * scale).evenPx() else hitSize
     val circle = playSize.evenPx()
     Row(
         // SpaceEvenly inside a capped width: the gaps grow with the window (≈ the mockup's 26dp
@@ -2299,8 +2322,9 @@ private fun TransportButtons(
         ActionIcon(
             Symbols.Default.SkipPrevious,
             stringResource(Res.string.cd_previous),
+            modifier = skipModifier,
             iconSize = iconSize,
-            hitSize = hitSize,
+            hitSize = skipHit,
             tint = iconTint,
             onClick = { player.skipPrev() },
         )
@@ -2323,8 +2347,9 @@ private fun TransportButtons(
         ActionIcon(
             Symbols.Default.SkipNext,
             stringResource(Res.string.cd_next),
+            modifier = skipModifier,
             iconSize = iconSize,
-            hitSize = hitSize,
+            hitSize = skipHit,
             tint = iconTint,
             onClick = { player.skipNext() },
         )
@@ -2568,10 +2593,10 @@ private fun QueueRowContent(
             tint = if (current) DesignColors.Accent else DesignColors.Outline,
         )
         Box(
-            Modifier.size(if (large) 60.dp else 48.dp).clip(RoundedCornerShape(6.dp)).a11ySilent(),
+            Modifier.size(if (large) 60.dp else 48.dp).clip(RoundedCornerShape(10.dp)).a11ySilent(),
             contentAlignment = Alignment.Center,
         ) {
-            ArtImage(item.displayThumbnailUrl, RoundedCornerShape(6.dp)) {
+            ArtImage(item.displayThumbnailUrl, RoundedCornerShape(10.dp)) {
                 ThumbPlaceholder(Symbols.Outlined.Image, 18.dp)
             }
             if (offline) AvailableOfflineMark(Modifier.align(Alignment.TopStart))

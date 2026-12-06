@@ -210,8 +210,8 @@ internal fun DownloadSheet(
 @Composable
 private fun SheetHeader(state: DownloadOptionsState, onRename: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16), verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-            ThumbImage(state.video.thumbs, RoundedCornerShape(8.dp)) {
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            ThumbImage(state.video.thumbs, RoundedCornerShape(12.dp)) {
                 ThumbPlaceholder(Symbols.Outlined.MusicNote, 24.dp)
             }
             Badges(state.badgeItem, Modifier.align(Alignment.BottomEnd).padding(DesignSpacing.Space4), textSize = 10, iconSize = 12.dp)
@@ -286,7 +286,7 @@ private fun TypeSegments(state: DownloadOptionsState) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(DesignColors.SurfaceDim)
             .padding(DesignSpacing.Space4),
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space4),
@@ -305,7 +305,7 @@ private fun Segment(icon: ImageVector, label: String, selected: Boolean, modifie
     Row(
         modifier
             .height(40.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(if (selected) DesignColors.Surface else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8, Alignment.CenterHorizontally),
@@ -377,11 +377,11 @@ private fun Tile(label: String, size: String, selected: Boolean, modifier: Modif
     Column(
         modifier
             .height(60.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(if (selected) DesignColors.Accent.copy(alpha = 0.12f) else DesignColors.Surface)
             .border(
                 if (selected) BorderStroke(2.dp, DesignColors.Accent) else BorderStroke(1.dp, DesignColors.OutlineSoft),
-                RoundedCornerShape(12.dp),
+                RoundedCornerShape(20.dp),
             )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -397,7 +397,7 @@ private fun MoreTile(label: String, detail: String?, modifier: Modifier, onClick
     Column(
         modifier
             .height(60.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(DesignColors.SurfaceDim)
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -417,11 +417,11 @@ private fun AudioFormats(state: DownloadOptionsState, audio: List<AudioOption>) 
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(if (selected) DesignColors.Accent.copy(alpha = 0.12f) else DesignColors.Surface)
                     .border(
                         if (selected) BorderStroke(2.dp, DesignColors.Accent) else BorderStroke(1.dp, DesignColors.OutlineSoft),
-                        RoundedCornerShape(12.dp),
+                        RoundedCornerShape(20.dp),
                     )
                     .selectable(selected = selected, role = Role.RadioButton) { state.audioFormat = option.format }
                     .padding(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space8),
@@ -600,7 +600,7 @@ internal fun SaveAsQuickCheckbox(state: DownloadOptionsState) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .toggleable(value = state.saveAsQuick, role = Role.Checkbox) { state.saveAsQuick = it },
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
         verticalAlignment = Alignment.CenterVertically,
@@ -617,8 +617,8 @@ private fun DownloadButton(state: DownloadOptionsState, onDownload: () -> Unit) 
     Button(
         onClick = onDownload,
         enabled = state.options != null && !state.isLive,
-        modifier = Modifier.fillMaxWidth().height(52.dp).focusRing(RoundedCornerShape(14.dp)),
-        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().height(52.dp).focusRing(RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
         colors = ButtonDefaults.buttonColors(containerColor = downloadPrimary, contentColor = Color.White),
     ) {
         Text(

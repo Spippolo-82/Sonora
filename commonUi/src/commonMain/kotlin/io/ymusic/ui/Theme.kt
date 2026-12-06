@@ -1,6 +1,7 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
@@ -255,7 +256,7 @@ object DesignSpacing {
 
     /** Settings section card: its margin from the screen edge, corner, and the gap above each header. */
     val SettingsCardInset = Space16
-    val SettingsCardCorner = 12.dp
+    val SettingsCardCorner = 24.dp
     val SettingsSectionGap = Space24
 
     /** Row insets inside the elevated-bar picker dialog ([ElevatedBarDialog]) — the choice rows align
@@ -313,6 +314,14 @@ private fun schemeFor(c: DesignPalette) = c.material ?: with(c) {
     )
 }
 
+private val ExpressiveShapes = androidx.compose.material3.Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
+
 @Composable
 fun YMusicTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
     YMusicTheme(if (dark) DarkDesignColors else LightDesignColors, content)
@@ -323,7 +332,7 @@ fun YMusicTheme(palette: DesignPalette, content: @Composable () -> Unit) {
     val scheme = remember(palette) { schemeFor(palette) }
     CompositionLocalProvider(LocalDesignColors provides palette) {
         SyncSystemBars(palette.isDark)
-        MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive()) {
+        MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), shapes = ExpressiveShapes) {
             // No root Surface sets it, so an uncolored Text would fall back to black in dark theme.
             CompositionLocalProvider(LocalContentColor provides palette.Ink) {
                 AccentRipple(palette.Accent) { TvFocus(palette, content) }

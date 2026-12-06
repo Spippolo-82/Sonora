@@ -170,7 +170,7 @@ private fun CaptionStyleDialog(graph: AppGraph, saved: CaptionLook, onDismiss: (
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = captionTwoRowHeight(MAX_SCALE) + DesignSpacing.Space16 * 2)
-                    .background(Color(0xFF6B7B8C), RoundedCornerShape(8.dp))
+                    .background(Color(0xFF6B7B8C), RoundedCornerShape(12.dp))
                     .padding(DesignSpacing.Space16),
                 contentAlignment = Alignment.BottomCenter,
             ) {

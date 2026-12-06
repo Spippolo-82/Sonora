@@ -238,7 +238,7 @@ private fun CatalogueList() {
                     Box(
                         Modifier
                             .size(width = 92.dp, height = 52.dp)
-                            .background(DesignColors.Placeholder, RoundedCornerShape(10.dp)),
+                            .background(DesignColors.Placeholder, RoundedCornerShape(16.dp)),
                     ) {
                         Badges(
                             item,
@@ -501,8 +501,8 @@ private fun ColorSwatch(name: String, color: Color) {
         Box(
             Modifier
                 .size(width = 64.dp, height = 40.dp)
-                .background(color, RoundedCornerShape(6.dp))
-                .border(1.dp, DesignColors.Divider, RoundedCornerShape(6.dp)),
+                .background(color, RoundedCornerShape(10.dp))
+                .border(1.dp, DesignColors.Divider, RoundedCornerShape(10.dp)),
         )
         Text(
             name,

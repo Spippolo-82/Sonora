@@ -449,7 +449,7 @@ private fun PairedPeerCard(connect: DeviceConnect, peer: ConnectPeer, act: (susp
                 now == null -> Text(stringResource(Res.string.connect_idle), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp)) {
-                        ArtImage(now.thumbnailUrl, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 20.dp) }
+                        ArtImage(now.thumbnailUrl, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 20.dp) }
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {

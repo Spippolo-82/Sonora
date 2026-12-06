@@ -170,8 +170,8 @@ internal fun AudioOnlyArtWave(
             Box(
                 Modifier
                     .size(side)
-                    .shadow(10.dp, RoundedCornerShape(8.dp))
-                    .clip(RoundedCornerShape(8.dp)),
+                    .shadow(10.dp, RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(12.dp)),
             ) {
                 ArtSquare(art)
             }

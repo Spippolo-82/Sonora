@@ -246,7 +246,7 @@ internal fun EqualizerFxSheet(graph: AppGraph, onDismiss: () -> Unit) {
 private fun PresetMenu(bands: List<Float>, onSelect: (List<Float>) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val match = EQ_PRESETS.firstOrNull { bandsMatch(bands, it.bands) }
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box {
         Row(
             Modifier

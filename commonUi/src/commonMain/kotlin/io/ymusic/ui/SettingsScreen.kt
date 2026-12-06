@@ -17,7 +17,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +47,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.BoolSetting
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.settings_audio_focus
@@ -580,7 +583,16 @@ private fun LocalePickerDialog(
  *  scale() shrinks the visual only (the layout slot stays M3's), which is fine in a text-tall row. */
 @Composable
 internal fun CompactSwitch(checked: Boolean) {
-    Switch(checked = checked, onCheckedChange = null, modifier = Modifier.scale(0.8f))
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        modifier = Modifier.scale(0.85f),
+        thumbContent = if (checked) {
+            { Icon(Symbols.Default.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
+        } else {
+            null
+        },
+    )
 }
 
 /** ONE language, always a concrete pick (the first launch seeded it) — no "system" entry. */

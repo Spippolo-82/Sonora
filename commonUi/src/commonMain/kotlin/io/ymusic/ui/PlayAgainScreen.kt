@@ -244,7 +244,7 @@ private fun QueueStrip(session: PlayAgainSession, modifier: Modifier) {
         val shown = session.stripThumbs.drop(first).take(fit)
         val more = session.queueSize - session.stripStart - first - shown.size
         Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-            val tileShape = RoundedCornerShape(6.dp)
+            val tileShape = RoundedCornerShape(10.dp)
             shown.forEachIndexed { offset, url ->
                 val index = session.stripStart + first + offset
                 Box(

@@ -137,8 +137,8 @@ private fun LeftPane(state: DownloadOptionsState, locationName: String?, onPickL
         Modifier.width(272.dp).fillMaxHeight().background(DesignColors.SurfaceDim).padding(DesignSpacing.Space24),
         verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-            ThumbImage(state.video.thumbs, RoundedCornerShape(10.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            ThumbImage(state.video.thumbs, RoundedCornerShape(16.dp)) {
                 ThumbPlaceholder(Symbols.Outlined.Image, 26.dp)
             }
             Badges(state.badgeItem, Modifier.align(Alignment.BottomEnd).padding(DesignSpacing.Space8), textSize = 11, iconSize = 14.dp)
@@ -152,7 +152,7 @@ private fun LeftPane(state: DownloadOptionsState, locationName: String?, onPickL
             OutlinedButton(
                 onClick = onPickLocation,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, DesignColors.Outline),
             ) {
                 Icon(Symbols.Outlined.Folder, null, Modifier.size(16.dp), tint = DesignColors.InkSoft)
@@ -244,7 +244,7 @@ private fun TrackRow(icon: ImageVector, title: String, alignTop: Boolean = false
         verticalAlignment = if (alignTop) Alignment.Top else Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(DesignColors.SurfaceDim),
+            Modifier.size(34.dp).clip(RoundedCornerShape(14.dp)).background(DesignColors.SurfaceDim),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, Modifier.size(18.dp), tint = DesignColors.InkSoft) }
         Text(
@@ -308,8 +308,8 @@ internal fun DropdownField(value: String, menu: @Composable ColumnScope.(close: 
             Modifier
                 .fillMaxWidth()
                 .height(36.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .border(1.dp, DesignColors.Outline, RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .border(1.dp, DesignColors.Outline, RoundedCornerShape(14.dp))
                 .clickable(role = Role.DropdownList) { open = true }
                 .padding(horizontal = DesignSpacing.Space8),
             verticalAlignment = Alignment.CenterVertically,
@@ -326,7 +326,7 @@ internal fun DropdownField(value: String, menu: @Composable ColumnScope.(close: 
 @Composable
 private fun ContainerToggle(state: DownloadOptionsState) {
     Row(
-        Modifier.clip(RoundedCornerShape(9.dp)).background(DesignColors.SurfaceDim).padding(DesignSpacing.Space2),
+        Modifier.clip(RoundedCornerShape(14.dp)).background(DesignColors.SurfaceDim).padding(DesignSpacing.Space2),
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space2),
     ) {
         state.containers.forEach { container ->

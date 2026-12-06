@@ -197,7 +197,7 @@ internal fun BarTransport(coordinator: PlaybackCoordinator, modifier: Modifier) 
                 val shown = scrubMs?.let { progress.copy(positionMs = it) } ?: progress
                 Text(shown.progressLabel.orEmpty(), style = timeStyle, modifier = Modifier.a11ySilent())
                 Box(Modifier.weight(1f)) {
-                    SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it })
+                    SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it }, expressive = true)
                 }
                 DurationLabel(player, progress, timeStyle)
             }
@@ -209,12 +209,12 @@ internal fun BarTransport(coordinator: PlaybackCoordinator, modifier: Modifier) 
 private fun BarPlayPause(coordinator: PlaybackCoordinator, status: PlaybackStatus) {
     val pause = status.showsPause()
     Box(
-        Modifier.size(BarPlaySize).clip(CircleShape).background(DesignColors.InkStrong)
+        Modifier.size(BarPlaySize).clip(CircleShape).background(DesignColors.Accent)
             .clickable(role = Role.Button) { coordinator.player.togglePlay() }
             .a11yActionLabel(stringResource(if (pause) Res.string.cd_pause else Res.string.cd_play)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(if (pause) Symbols.Default.Pause else Symbols.Default.PlayArrow, null, Modifier.size(BarSmallIcon), tint = DesignColors.OnInk)
+        Icon(if (pause) Symbols.Default.Pause else Symbols.Default.PlayArrow, null, Modifier.size(BarSmallIcon), tint = DesignColors.OnAccent)
     }
 }
 

@@ -174,7 +174,7 @@ private fun HueBar(hue: Float, onChange: (Float) -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(24.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .pointerInput(Unit) { detectTapGestures { pick(it.x, size.width) } }
             .pointerInput(Unit) {
                 detectDragGestures(onDragStart = { pick(it.x, size.width) }) { change, _ -> pick(change.position.x, size.width) }

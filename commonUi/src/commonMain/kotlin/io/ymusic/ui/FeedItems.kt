@@ -314,7 +314,7 @@ fun FeedGridCard(
     // around the content (grid callers shave the inset off their gaps to keep the visual metrics).
     Column(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .a11yRowLabel(feedItemLabel(item))
             .padding(inset),
@@ -337,10 +337,10 @@ fun FeedGridCard(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(5.dp)),
+                    .clip(RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                ThumbImage(item.thumbs, RoundedCornerShape(5.dp)) {
+                ThumbImage(item.thumbs, RoundedCornerShape(8.dp)) {
                     ThumbPlaceholder(Symbols.Outlined.Image, 22.dp)
                 }
                 WatchedBar(item, Modifier.align(Alignment.BottomCenter))
@@ -387,7 +387,7 @@ private fun ChannelGridCard(
 ) {
     Box(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .a11yRowLabel(feedItemLabel(item))
             .padding(inset),
@@ -468,7 +468,7 @@ internal fun ChannelCarousel(items: List<YtFeedItem>, onOpen: ((YtFeedItem) -> U
             Column(
                 Modifier
                     .width(CAROUSEL_CELL_WIDTH)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .then(itemModifier(i))
                     .then(if (onOpen != null) Modifier.clickable { onOpen(item) } else Modifier)
                     .padding(DesignSpacing.Space4),
@@ -686,10 +686,10 @@ private fun RectThumb(
         modifier
             .size(width = width, height = height)
             .then(if (stacked) Modifier.drawBehind { drawPlaylistStack(stackFar, stackNear) } else Modifier)
-            .clip(RoundedCornerShape(6.dp)),
+            .clip(RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        ThumbImage(item.thumbs, RoundedCornerShape(6.dp)) {
+        ThumbImage(item.thumbs, RoundedCornerShape(10.dp)) {
             ThumbPlaceholder(Symbols.Outlined.Image, if (height < 80.dp) 21.dp else 30.dp)
         }
         WatchedBar(item, Modifier.align(Alignment.BottomCenter))

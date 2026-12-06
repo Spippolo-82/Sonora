@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
@@ -136,7 +135,7 @@ internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {
 @Composable
 internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: List<ServerAccount>, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.DropdownList, onClick = onClick)
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.DropdownList, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -282,18 +281,21 @@ private fun SheetRow(
 /** More: every page that isn't a source's, as a plain list. */
 @Composable
 internal fun MoreScreen(sections: List<AppSection>, onSelect: (AppSection) -> Unit, onCheckUpdate: (() -> Unit)?) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
-        var group = sections.firstOrNull()?.group
-        sections.forEach { section ->
-            if (section.group != group) {
-                group = section.group
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = DesignColors.Divider)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = DesignSpacing.Space16, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
+    ) {
+        sections.groupBy { it.group }.values.forEach { group ->
+            SegmentedList {
+                group.forEach { section ->
+                    SheetRow(section.icon, stringResource(section.label), null, selected = false, onClick = { onSelect(section) })
+                }
             }
-            SheetRow(section.icon, stringResource(section.label), null, selected = false, onClick = { onSelect(section) })
         }
         if (onCheckUpdate != null) {
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = DesignColors.Divider)
-            SheetRow(Symbols.Outlined.SystemUpdate, stringResource(Res.string.update_check), null, selected = false, onClick = onCheckUpdate)
+            SegmentedList {
+                SheetRow(Symbols.Outlined.SystemUpdate, stringResource(Res.string.update_check), null, selected = false, onClick = onCheckUpdate)
+            }
         }
         Spacer(Modifier.padding(bottom = LocalMiniPlayerInset.current))
     }
