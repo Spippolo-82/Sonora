@@ -382,7 +382,7 @@ fun main(args: Array<String>) {
     }
     // Whether this launch is dark, decided before any window exists: it drives both the OS window
     // decorations and the colour the frame wears before Compose has drawn a thing.
-    val darkChrome = settings.flow(AppSettings.theme).value != "light"
+    val darkChrome = isDarkTheme(settings.flow(AppSettings.theme).value, systemDark = true)
     applyWindowChrome(darkChrome)
     // Crash reporting is consent-gated and LIVE: init runs once (crash handlers install and
     // stay), but nothing leaves the process unless the Settings toggle says yes (default off).
@@ -559,7 +559,8 @@ fun main(args: Array<String>) {
             val themePref by settings.flow(AppSettings.theme).collectAsState()
             val darkBar = isDarkTheme(themePref, isSystemInDarkTheme())
             val accentPref by settings.flow(AppSettings.themeAccent).collectAsState()
-            val palette = designPaletteFor(themePref, isSystemInDarkTheme(), accentPref)
+            val presetAccentPref by settings.flow(AppSettings.themePresetAccent).collectAsState()
+            val palette = designPaletteFor(themePref, isSystemInDarkTheme(), accentPref, presetAccentPref)
             val frameBorder =
                 if (darkBar) Color.White.copy(alpha = 0.14f) else palette.OutlineSoft
             CompositionLocalProvider(LocalAppWindow provides window) {

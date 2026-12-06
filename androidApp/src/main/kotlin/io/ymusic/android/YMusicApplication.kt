@@ -305,10 +305,10 @@ class YMusicApplication : Application() {
             scope.launch {
                 settings.flow(AppSettings.theme).collect { theme ->
                     uiModes.setApplicationNightMode(
-                        when (theme) {
-                            "light" -> UiModeManager.MODE_NIGHT_NO
-                            "dark", "amoled" -> UiModeManager.MODE_NIGHT_YES
-                            else -> UiModeManager.MODE_NIGHT_AUTO
+                        when {
+                            theme.isEmpty() -> UiModeManager.MODE_NIGHT_AUTO
+                            io.ymusic.ui.isDarkTheme(theme, systemDark = false) -> UiModeManager.MODE_NIGHT_YES
+                            else -> UiModeManager.MODE_NIGHT_NO
                         },
                     )
                 }

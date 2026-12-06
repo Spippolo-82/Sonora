@@ -1048,7 +1048,8 @@ private fun AppThemed(content: @androidx.compose.runtime.Composable () -> Unit) 
     val settings = remember { PrefsSettingsStore.open(context) }
     val theme by settings.flow(AppSettings.theme).collectAsStateWithLifecycle()
     val accent by settings.flow(AppSettings.themeAccent).collectAsStateWithLifecycle()
-    YMusicTheme(designPaletteFor(theme, androidx.compose.foundation.isSystemInDarkTheme(), accent), content)
+    val presetAccent by settings.flow(AppSettings.themePresetAccent).collectAsStateWithLifecycle()
+    YMusicTheme(designPaletteFor(theme, androidx.compose.foundation.isSystemInDarkTheme(), accent, presetAccent), content)
 }
 
 @androidx.compose.runtime.Composable

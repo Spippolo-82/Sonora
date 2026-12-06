@@ -89,11 +89,6 @@ import io.ymusic.ui.resources.settings_stable_volume_hint
 import io.ymusic.ui.resources.settings_stats
 import io.ymusic.ui.resources.settings_stats_hint
 import io.ymusic.ui.resources.settings_terms
-import io.ymusic.ui.resources.settings_theme
-import io.ymusic.ui.resources.settings_theme_amoled
-import io.ymusic.ui.resources.settings_theme_dark
-import io.ymusic.ui.resources.settings_theme_light
-import io.ymusic.ui.resources.settings_theme_system
 import io.ymusic.ui.resources.settings_versions
 import io.ymusic.ui.resources.settings_versions_app
 import io.ymusic.ui.resources.settings_versions_engine
@@ -117,6 +112,7 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
     val uiLanguage by remember(graph) { graph.settings.flow(AppSettings.uiLanguage) }.collectAsStateWithLifecycle()
     val theme by remember(graph) { graph.settings.flow(AppSettings.theme) }.collectAsStateWithLifecycle()
     val accent by remember(graph) { graph.settings.flow(AppSettings.themeAccent) }.collectAsStateWithLifecycle()
+    val presetAccent by remember(graph) { graph.settings.flow(AppSettings.themePresetAccent) }.collectAsStateWithLifecycle()
     // The content locale LIVES in the engine; this screen has exactly two jobs: ask the engine for
     // the region menu + the current pick (one call, when the screen opens and again after a pick),
     // and report picks with applyYtLocale. There is ONE language: the app language doubles as the
@@ -151,15 +147,26 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
         SettingsSection(Res.string.settings_section_appearance) {
             ThemeRow(
                 current = theme,
-                onSelect = { value -> scope.launch { graph.settings.put(AppSettings.theme, value) } },
-            )
-            AccentRow(
-                current = accentColorOf(accent),
-                onPick = { color ->
-                    val hex = accentHexOf(color).takeIf { it != accentHexOf(DefaultAccent) }.orEmpty()
-                    scope.launch { graph.settings.put(AppSettings.themeAccent, hex) }
+                accentHex = accent,
+                onSelect = { value ->
+                    scope.launch {
+                        if (value != theme) graph.settings.put(AppSettings.themePresetAccent, "")
+                        graph.settings.put(AppSettings.theme, value)
+                    }
                 },
             )
+            val preset = themePresetOf(theme)
+            if (preset != null) {
+                PresetAccentRow(preset, presetAccent) { hex -> scope.launch { graph.settings.put(AppSettings.themePresetAccent, hex) } }
+            } else {
+                AccentRow(
+                    current = accentColorOf(accent),
+                    onPick = { color ->
+                        val hex = accentHexOf(color).takeIf { it != accentHexOf(DefaultAccent) }.orEmpty()
+                        scope.launch { graph.settings.put(AppSettings.themeAccent, hex) }
+                    },
+                )
+            }
             LanguageRow(
                 current = uiLanguage.ifBlank { defaultUiLanguageTag() },
                 onSelect = { tag ->
@@ -607,46 +614,6 @@ private fun LocalePickerDialog(
 @Composable
 internal fun CompactSwitch(checked: Boolean) {
     Switch(checked = checked, onCheckedChange = null, modifier = Modifier.scale(0.8f))
-}
-
-/** "" = follow system, per [AppSettings.theme]. */
-private val ThemeOptions: List<Pair<String, StringResource>> = listOf(
-    "" to Res.string.settings_theme_system,
-    "light" to Res.string.settings_theme_light,
-    "dark" to Res.string.settings_theme_dark,
-    "amoled" to Res.string.settings_theme_amoled,
-)
-
-@Composable
-private fun ThemeRow(current: String, onSelect: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { open = true }
-            .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(Res.string.settings_theme),
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
-            modifier = Modifier.weight(1f),
-        )
-        // The menu anchors to the value text, so it drops on the right under the current choice —
-        // anchored to the row it would open at the far-away left edge of the screen.
-        Box {
-            Text(
-                stringResource((ThemeOptions.firstOrNull { it.first == current } ?: ThemeOptions.first()).second),
-                style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
-            )
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                ThemeOptions.forEach { (value, label) ->
-                    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { onSelect(value); open = false })
-                }
-            }
-        }
-    }
 }
 
 /** ONE language, always a concrete pick (the first launch seeded it) — no "system" entry. */

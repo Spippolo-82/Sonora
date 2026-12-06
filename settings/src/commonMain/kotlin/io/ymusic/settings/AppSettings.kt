@@ -80,6 +80,9 @@ object AppSettings {
     /** The accent color as `RRGGBB`; empty = the default orange. */
     val themeAccent = StringSetting("theme.accent", "")
 
+    /** The accent of a named palette as `RRGGBB`; empty = the palette's first. Kept apart from [themeAccent], which a basic theme keeps. */
+    val themePresetAccent = StringSetting("theme.presetAccent", "")
+
     /**
      * Whether the media SESSION metadata carries artwork — what the lock screen / system media
      * controls show (the app's own notification always carries the art). The v4 form of legacy's
