@@ -149,7 +149,7 @@ val AmoledDesignColors = DarkDesignColors.copy(
 fun isDarkTheme(theme: String, systemDark: Boolean): Boolean = when (theme) {
     "light" -> false
     "dark", "amoled" -> true
-    else -> systemDark
+    else -> themePresetOf(theme)?.dark ?: systemDark
 }
 
 /** [AppSettings.themeAccent] value (`RRGGBB`) → its color; blank or malformed is [DefaultAccent]. */
@@ -178,8 +178,9 @@ fun accentHexOf(color: Color): String {
     return (channel(color.red) + channel(color.green) + channel(color.blue)).uppercase()
 }
 
-/** The palette for [AppSettings.theme] and [AppSettings.themeAccent]. */
-fun designPaletteFor(theme: String, systemDark: Boolean, accentHex: String = ""): DesignPalette {
+/** The palette for [AppSettings.theme] and its accent: [AppSettings.themeAccent], or [AppSettings.themePresetAccent] for a named palette. */
+fun designPaletteFor(theme: String, systemDark: Boolean, accentHex: String = "", presetAccentHex: String = ""): DesignPalette {
+    themePresetOf(theme)?.let { return it.palette(presetAccentHex) }
     val base = when {
         theme == "amoled" -> AmoledDesignColors
         isDarkTheme(theme, systemDark) -> DarkDesignColors
@@ -291,7 +292,7 @@ private fun schemeFor(c: DesignPalette) = with(c) {
         onSurfaceVariant = InkSecondary,
         primaryContainer = lerp(Surface, Accent, if (isDark) 0.3f else 0.15f),
         onPrimaryContainer = if (isDark) lerp(Accent, Color.White, 0.35f) else lerp(Accent, Color.Black, 0.4f),
-        secondaryContainer = if (isDark) Color(0xFF3F3F3F) else Color(0xFFF0F1F0),
+        secondaryContainer = FieldPill,
         onSecondaryContainer = Ink,
         surfaceContainer = SurfaceDim,
         surfaceContainerLow = SurfaceDim,

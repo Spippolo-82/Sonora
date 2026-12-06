@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -86,7 +87,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
         Column(Modifier.fillMaxWidth()) {
             Box(
                 Modifier.fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.75f).compositeOver(Color.Black))))
+                    .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = if (DesignColors.OnAccent.luminance() > 0.5f) 0.75f else 0.88f).compositeOver(Color.Black))))
                     .padding(start = textStart, end = 16.dp, top = 24.dp, bottom = 12.dp)
                     .heightIn(min = coverShownHeight * 0.9f - 20.dp),
                 contentAlignment = Alignment.BottomStart,
@@ -96,7 +97,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
                         slide.title,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
+                        color = DesignColors.OnAccent,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -105,7 +106,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
                             it,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.9f),
+                            color = DesignColors.OnAccent.copy(alpha = 0.9f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 2.dp),
@@ -115,7 +116,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
                         Text(
                             it,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.8f),
+                            color = DesignColors.OnAccent.copy(alpha = 0.8f),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 6.dp),
@@ -150,7 +151,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
 @Composable
 private fun ShowcasePill(action: ShowcaseAction, primary: Boolean, enabled: Boolean, modifier: Modifier = Modifier, iconOnly: Boolean = false) {
     val container = if (primary) DesignColors.Accent else DesignColors.Ink.copy(alpha = 0.11f)
-    val content = if (primary) Color.White else DesignColors.Ink
+    val content = if (primary) DesignColors.OnAccent else DesignColors.Ink
     Row(
         modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(container)
             .combinedClickable(enabled = enabled, onClick = action.onClick, onLongClick = action.onLongClick)
