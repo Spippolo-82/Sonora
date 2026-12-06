@@ -58,6 +58,7 @@ import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.PodcastTab
 import io.ymusic.ui.errorText
 import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.load
@@ -66,6 +67,7 @@ import io.ymusic.ui.resources.nd_back
 import io.ymusic.ui.resources.podcast_add_feed
 import io.ymusic.ui.resources.podcast_empty
 import io.ymusic.ui.resources.podcast_episodes
+import io.ymusic.ui.resources.podcast_latest
 import io.ymusic.ui.resources.podcast_left
 import io.ymusic.ui.resources.podcast_mark_played
 import io.ymusic.ui.resources.podcast_mark_unplayed
@@ -87,6 +89,8 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -99,21 +103,107 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.errorCode
 
+/** Podcasts as a source picks [page]; null (the wide layout) shows search and subscriptions together. */
 @Composable
-fun PodcastScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
+fun PodcastScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: PodcastTab? = null) {
     val store = coordinator.podcasts
     val subscriptions by store.subscriptions.collectAsState(store.subscriptionsNow())
-    var open by remember { mutableStateOf<Podcast?>(null) }
+    var open by remember(page) { mutableStateOf<Podcast?>(null) }
     val shown = open
-    if (shown != null) {
-        PodcastPage(graph, coordinator, shown, subscribed = subscriptions.any { it.feedUrl == shown.feedUrl }, onBack = { open = null })
-    } else {
-        PodcastHome(graph, coordinator, subscriptions, onOpen = { open = it })
+    when {
+        shown != null -> PodcastPage(graph, coordinator, shown, subscribed = subscriptions.any { it.feedUrl == shown.feedUrl }, onBack = { open = null })
+        page == PodcastTab.Home -> LatestEpisodes(graph, coordinator, subscriptions, onOpen = { open = it })
+        else -> PodcastHome(
+            graph,
+            coordinator,
+            subscriptions,
+            searching = page != PodcastTab.Library,
+            listing = page != PodcastTab.Search,
+            onOpen = { open = it },
+        )
+    }
+}
+
+/** The newest episodes of every subscription, newest first. */
+@Composable
+private fun LatestEpisodes(graph: AppGraph, coordinator: PlaybackCoordinator, subscriptions: List<Podcast>, onOpen: (Podcast) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val progress by coordinator.podcasts.progress.collectAsState(emptyMap())
+    var latest by remember(subscriptions) { mutableStateOf<List<Pair<Podcast, Episode>>?>(null) }
+    var failed by remember(subscriptions) { mutableStateOf<String?>(null) }
+    LaunchedEffect(subscriptions) {
+        if (subscriptions.isEmpty()) {
+            latest = emptyList()
+            return@LaunchedEffect
+        }
+        val gate = Semaphore(4)
+        val feeds = coroutineScope {
+            subscriptions.map { podcast ->
+                async {
+                    gate.withPermit {
+                        try {
+                            PodcastDirectory.fetch(podcast.feedUrl)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            failed = loadError(graph, e, "E95002", "loading a podcast feed for the latest episodes failed")
+                            null
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+        latest = feeds.filterNotNull().flatMap { feed -> feed.episodes.take(PER_PODCAST).map { feed.podcast to it } }
+            .sortedByDescending { it.second.publishedMs ?: 0L }
+            .take(MAX_QUEUE)
+    }
+    val episodes = latest
+    androidx.compose.foundation.lazy.LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp + LocalMiniPlayerInset.current),
+    ) {
+        item {
+            Text(
+                stringResource(Res.string.podcast_latest),
+                style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            when {
+                subscriptions.isEmpty() -> Hint(stringResource(Res.string.podcast_empty))
+                episodes == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                episodes.isEmpty() -> Hint(failed ?: stringResource(Res.string.podcast_no_results))
+            }
+        }
+        val list = episodes.orEmpty()
+        items(list.size, key = { list[it].second.audioUrl }) { index ->
+            val (podcast, episode) = list[index]
+            EpisodeRow(
+                episode = episode,
+                state = progress[episode.audioUrl],
+                podcastTitle = podcast.title,
+                onOpenPodcast = { onOpen(podcast) },
+                onPlay = {
+                    val queue = list.drop(index).map { (p, e) -> e.toPlayable(p) }
+                    coordinator.podcastProgress.track(queue.map { it.uri })
+                    coordinator.playServer(queue, 0)
+                },
+                onTogglePlayed = { played ->
+                    scope.launch { coordinator.podcasts.setState(episode.audioUrl, if (played) EpisodeState(0, true) else null) }
+                },
+            )
+        }
     }
 }
 
 @Composable
-private fun PodcastHome(graph: AppGraph, coordinator: PlaybackCoordinator, subscriptions: List<Podcast>, onOpen: (Podcast) -> Unit) {
+private fun PodcastHome(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    subscriptions: List<Podcast>,
+    searching: Boolean,
+    listing: Boolean,
+    onOpen: (Podcast) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Podcast>?>(null) }
@@ -156,21 +246,25 @@ private fun PodcastHome(graph: AppGraph, coordinator: PlaybackCoordinator, subsc
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                AppTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = stringResource(Res.string.podcast_search_hint),
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),
-                )
+                if (searching) {
+                    AppTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = stringResource(Res.string.podcast_search_hint),
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = query.isNotBlank() && !busy, onClick = ::submit) {
-                        Text(stringResource(if (isUrl) Res.string.podcast_add_feed else Res.string.podcast_search), color = DesignColors.Accent)
+                    if (searching) {
+                        TextButton(enabled = query.isNotBlank() && !busy, onClick = ::submit) {
+                            Text(stringResource(if (isUrl) Res.string.podcast_add_feed else Res.string.podcast_search), color = DesignColors.Accent)
+                        }
                     }
                     if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.weight(1f))
-                    OpmlButtons(graph, coordinator, subscriptions)
+                    if (listing) OpmlButtons(graph, coordinator, subscriptions)
                 }
                 error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary)) }
             }
@@ -183,10 +277,10 @@ private fun PodcastHome(graph: AppGraph, coordinator: PlaybackCoordinator, subsc
             items(found, key = { "r" + it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
             item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(8.dp)) }
         }
-        if (subscriptions.isEmpty() && found == null) {
+        if (listing && subscriptions.isEmpty() && found == null) {
             item(span = { GridItemSpan(maxLineSpan) }) { Hint(stringResource(Res.string.podcast_empty)) }
         }
-        if (found == null) items(subscriptions, key = { it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
+        if (listing && found == null) items(subscriptions, key = { it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
     }
 }
 
@@ -276,7 +370,14 @@ private fun PodcastPage(graph: AppGraph, coordinator: PlaybackCoordinator, podca
 }
 
 @Composable
-private fun EpisodeRow(episode: Episode, state: EpisodeState?, onPlay: () -> Unit, onTogglePlayed: (Boolean) -> Unit) {
+private fun EpisodeRow(
+    episode: Episode,
+    state: EpisodeState?,
+    onPlay: () -> Unit,
+    onTogglePlayed: (Boolean) -> Unit,
+    podcastTitle: String? = null,
+    onOpenPodcast: (() -> Unit)? = null,
+) {
     val played = state?.played == true
     Row(Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -286,6 +387,15 @@ private fun EpisodeRow(episode: Episode, state: EpisodeState?, onPlay: () -> Uni
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (podcastTitle != null) {
+                Text(
+                    podcastTitle,
+                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Accent),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (onOpenPodcast != null) Modifier.clickable(onClick = onOpenPodcast) else Modifier,
+                )
+            }
             val duration = episode.durationMs
             val position = state?.positionMs?.takeIf { !played && it > 0 }
             val meta = listOfNotNull(
@@ -343,6 +453,7 @@ private suspend fun loadError(graph: AppGraph, e: Exception, fallbackCode: Strin
 }
 
 private const val MAX_QUEUE = 50
+private const val PER_PODCAST = 10
 
 /** Import and export of subscriptions as OPML, where the platform can open and create files. */
 @Composable

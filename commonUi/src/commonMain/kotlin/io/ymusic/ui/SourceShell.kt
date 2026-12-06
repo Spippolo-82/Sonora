@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +58,7 @@ import io.ymusic.ui.resources.shell_tab_search
 import io.ymusic.ui.resources.source_add_server
 import io.ymusic.ui.resources.source_local
 import io.ymusic.ui.resources.source_pick
+import io.ymusic.ui.resources.source_podcasts
 import io.ymusic.ui.resources.source_remove_server
 import io.ymusic.ui.resources.source_server
 import io.ymusic.ui.resources.source_youtube
@@ -70,6 +72,7 @@ enum class AppSource(val key: String, val label: StringResource, val icon: Image
     YouTube("youtube", Res.string.source_youtube, Icons.Outlined.OndemandVideo),
     Local("local", Res.string.source_local, Icons.Outlined.PhoneAndroid),
     Server("server", Res.string.source_server, Icons.Outlined.CloudQueue),
+    Podcasts("podcasts", Res.string.source_podcasts, Icons.Outlined.Podcasts),
     ;
 
     companion object {
@@ -88,22 +91,27 @@ enum class ShellTab(val label: StringResource, val icon: ImageVector) {
 /** A server source's page; the server section shows the one its tab picked. */
 enum class ServerPage { Home, Library, Search }
 
+/** The podcasts source's page: the latest episodes, the subscriptions, or the directory search. */
+enum class PodcastTab { Home, Library, Search }
+
 /** The sections a source's Home and Library open. */
 internal fun homeSection(source: AppSource, guest: Boolean): AppSection = when (source) {
     AppSource.YouTube -> AppSection.Discover
     AppSource.Local -> if (guest) AppSection.Library else AppSection.PlayAgain
     AppSource.Server -> AppSection.Server
+    AppSource.Podcasts -> AppSection.Podcasts
 }
 
 internal fun librarySection(source: AppSource): AppSection = when (source) {
     AppSource.YouTube -> AppSection.YtMusic
     AppSource.Local -> AppSection.Library
     AppSource.Server -> AppSection.Server
+    AppSource.Podcasts -> AppSection.Podcasts
 }
 
 /** The sections More lists: everything but the ones the sources' pages open. */
 internal fun moreSections(listed: List<AppSection>): List<AppSection> =
-    listed.filter { it != AppSection.Discover && it != AppSection.YtMusic && it != AppSection.Library && it != AppSection.Server && it != AppSection.More }
+    listed.filter { it != AppSection.Discover && it != AppSection.YtMusic && it != AppSection.Library && it != AppSection.Server && it != AppSection.Podcasts && it != AppSection.More }
 
 @Composable
 internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {
@@ -173,6 +181,7 @@ internal fun SourcePickerSheet(
             if (showLocal) {
                 SheetRow(AppSource.Local.icon, stringResource(AppSource.Local.label), null, current == AppSource.Local, { onPick(AppSource.Local) })
             }
+            SheetRow(AppSource.Podcasts.icon, stringResource(AppSource.Podcasts.label), null, current == AppSource.Podcasts, { onPick(AppSource.Podcasts) })
             servers.forEach { server ->
                 SheetRow(
                     icon = AppSource.Server.icon,

@@ -1030,4 +1030,6 @@
     <string name="connect_room_close">Close the room</string>
     <string name="connect_room_leave">Leave the room</string>
     <string name="connect_room_closed">The host closed the room</string>
+    <string name="source_podcasts">Podcasts</string>
+    <string name="podcast_latest">Latest episodes</string>
 </resources>

@@ -396,6 +396,7 @@ private fun AppRoot(
         val source = AppSource.of(sourceKey)?.takeIf { it != AppSource.Local || graph.mediaStore != null }
             ?: if (serverAccount != null) AppSource.Server else AppSource.YouTube
         var serverPage by rememberSaveable { mutableStateOf(ServerPage.Home) }
+        var podcastPage by rememberSaveable { mutableStateOf(PodcastTab.Home) }
         var pickingSource by remember { mutableStateOf(false) }
         var pendingSearch by remember { mutableStateOf(false) }
         // App-level so a scan started in Library keeps running (and still notifies) across sections.
@@ -733,7 +734,7 @@ private fun AppRoot(
         val sourceSearch: (() -> Unit)? = when (source) {
             AppSource.YouTube -> openSearch
             AppSource.Local -> if (graph.mediaStore != null) openLibrarySearch else null
-            AppSource.Server -> null
+            AppSource.Server, AppSource.Podcasts -> null
         }
         val latestSourceSearch by rememberUpdatedState(sourceSearch)
         LaunchedEffect(pendingSearch, section) {
@@ -749,6 +750,11 @@ private fun AppRoot(
                 ServerPage.Home -> ShellTab.Home
                 ServerPage.Library -> ShellTab.Library
                 ServerPage.Search -> ShellTab.Search
+            }
+            section == AppSection.Podcasts && source == AppSource.Podcasts -> when (podcastPage) {
+                PodcastTab.Home -> ShellTab.Home
+                PodcastTab.Library -> ShellTab.Library
+                PodcastTab.Search -> ShellTab.Search
             }
             section == sourceHome -> ShellTab.Home
             section == librarySection(source) -> ShellTab.Library
@@ -914,6 +920,7 @@ private fun AppRoot(
                 ShellTab.Home, ShellTab.Library -> {
                     val target = if (tab == ShellTab.Home) homeSection(from, graph.guest) else librarySection(from)
                     if (from == AppSource.Server) serverPage = if (tab == ShellTab.Home) ServerPage.Home else ServerPage.Library
+                    if (from == AppSource.Podcasts) podcastPage = if (tab == ShellTab.Home) PodcastTab.Home else PodcastTab.Library
                     if (target == section && highlightedTab == tab) sectionLayers[target]?.clear()
                     openSection(target)
                 }
@@ -929,6 +936,10 @@ private fun AppRoot(
                     AppSource.Local -> {
                         openSection(AppSection.Library)
                         pendingSearch = true
+                    }
+                    AppSource.Podcasts -> {
+                        podcastPage = PodcastTab.Search
+                        openSection(AppSection.Podcasts)
                     }
                 }
                 ShellTab.More -> openSection(AppSection.More)
@@ -973,8 +984,9 @@ private fun AppRoot(
         val nestedBack = remember { NestedBackStack() }
         val rootSection = if (phoneShell) sourceHome else AppSection.Discover
         val atServerSubPage = phoneShell && section == AppSection.Server && serverPage != ServerPage.Home
+        val atPodcastSubPage = phoneShell && section == AppSection.Podcasts && source == AppSource.Podcasts && podcastPage != PodcastTab.Home
         val backEnabled = drawer.isOpen || nowPlayingOpen || layers.isNotEmpty() || nestedBack.active ||
-            section != rootSection || atServerSubPage
+            section != rootSection || atServerSubPage || atPodcastSubPage
         val onBack: () -> Unit = {
             val top = layers.lastOrNull()
             when {
@@ -989,6 +1001,7 @@ private fun AppRoot(
                 layers.isNotEmpty() -> popLayer()
                 nestedBack.active -> nestedBack.back()
                 atServerSubPage -> serverPage = ServerPage.Home
+                atPodcastSubPage -> podcastPage = PodcastTab.Home
                 phoneShell && highlightedTab == ShellTab.More && section != AppSection.More -> onSection(AppSection.More)
                 else -> onSection(rootSection)
             }
@@ -1398,7 +1411,11 @@ private fun AppRoot(
                                                     onSelect = selectSection,
                                                     onCheckUpdate = onCheckUpdate,
                                                 )
-                                                AppSection.Podcasts -> io.ymusic.ui.podcast.PodcastScreen(graph, coordinator)
+                                                AppSection.Podcasts -> io.ymusic.ui.podcast.PodcastScreen(
+                                                    graph,
+                                                    coordinator,
+                                                    page = if (phoneShell && source == AppSource.Podcasts) podcastPage else null,
+                                                )
                                                 AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                 AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                 AppSection.Downloads -> DownloadsScreen(graph, coordinator)
