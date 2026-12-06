@@ -122,6 +122,107 @@ Java_io_ymusic_mse_FileAvNative_open(JNIEnv *env, jclass cls, jlong handle, jstr
     return r;
 }
 
+typedef struct {
+    JavaVM *jvm;
+    jobject src;
+    jmethodID read;
+    jmethodID seek;
+    jbyteArray buf;
+    int cap;
+} JniIo;
+
+static JNIEnv *io_env(JniIo *io)
+{
+    JNIEnv *env = NULL;
+    (*io->jvm)->GetEnv(io->jvm, (void **)&env, JNI_VERSION_1_6);
+    if (!env)
+        (*io->jvm)->AttachCurrentThread(io->jvm, (void **)&env, NULL);
+    return env;
+}
+
+static int io_read(void *opaque, uint8_t *dst, int size)
+{
+    JniIo *io = opaque;
+    JNIEnv *env = io_env(io);
+    jint n;
+    if (!env)
+        return -1;
+    if (size > io->cap) {
+        jbyteArray local = (*env)->NewByteArray(env, size);
+        if (!local)
+            return -1;
+        if (io->buf)
+            (*env)->DeleteGlobalRef(env, io->buf);
+        io->buf = (*env)->NewGlobalRef(env, local);
+        (*env)->DeleteLocalRef(env, local);
+        io->cap = io->buf ? size : 0;
+        if (!io->buf)
+            return -1;
+    }
+    n = (*env)->CallIntMethod(env, io->src, io->read, io->buf, (jint)size);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        return -1;
+    }
+    if (n > 0)
+        (*env)->GetByteArrayRegion(env, io->buf, 0, n, (jbyte *)dst);
+    return n;
+}
+
+static int64_t io_seek(void *opaque, int64_t pos, int whence)
+{
+    JniIo *io = opaque;
+    JNIEnv *env = io_env(io);
+    jlong r;
+    if (!env)
+        return -1;
+    r = (*env)->CallLongMethod(env, io->src, io->seek, (jlong)pos, (jint)whence);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        return -1;
+    }
+    return r;
+}
+
+static void io_free(void *opaque)
+{
+    JniIo *io = opaque;
+    JNIEnv *env = io_env(io);
+    if (env) {
+        if (io->src)
+            (*env)->DeleteGlobalRef(env, io->src);
+        if (io->buf)
+            (*env)->DeleteGlobalRef(env, io->buf);
+    }
+    free(io);
+}
+
+JNIEXPORT jint JNICALL
+Java_io_ymusic_mse_FileAvNative_openSource(JNIEnv *env, jclass cls, jlong handle, jobject source)
+{
+    FileAv *p = (FileAv *)(intptr_t)handle;
+    JniIo *io;
+    jclass sc;
+    (void)cls;
+    if (!p || !source)
+        return -1;
+    io = calloc(1, sizeof(*io));
+    if (!io)
+        return -1;
+    sc = (*env)->GetObjectClass(env, source);
+    io->read = (*env)->GetMethodID(env, sc, "read", "([BI)I");
+    io->seek = (*env)->GetMethodID(env, sc, "seek", "(JI)J");
+    (*env)->DeleteLocalRef(env, sc);
+    if (!io->read || !io->seek || (*env)->GetJavaVM(env, &io->jvm) != 0) {
+        if ((*env)->ExceptionCheck(env))
+            (*env)->ExceptionClear(env);
+        free(io);
+        return -1;
+    }
+    io->src = (*env)->NewGlobalRef(env, source);
+    return file_av_open_io(p, io_read, io_seek, io_free, io);
+}
+
 JNIEXPORT void JNICALL
 Java_io_ymusic_mse_FileAvNative_close(JNIEnv *env, jclass cls, jlong handle)
 {

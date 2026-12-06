@@ -75,6 +75,9 @@ internal class JvmLocalPlayer(
 
     @Volatile private var loadedPath: String? = null
 
+    /** The stream `file_av` reads when [loadedPath] is an http(s) url. */
+    @Volatile private var httpSource: HttpStreamSource? = null
+
     /** The stream index handed to `setAudioIndex`; the native plays it, or the first audio stream when absent. */
     @Volatile private var audioIndex = -1
 
@@ -184,6 +187,7 @@ internal class JvmLocalPlayer(
         appliedConfig = config
         applyConfigFlags(config)
         val path = parseLocalUri(source.uri).toFilePath()
+        httpSource?.cancel()
         val gen = loadGen.incrementAndGet()
         uiEpoch.incrementAndGet()
         pendingSeekMs.set(-1)
@@ -204,7 +208,7 @@ internal class JvmLocalPlayer(
             FileAvNative.setBass(handle, config.bassBoostDb)
             FileAvNative.setVirtualizer(handle, config.virtualizer)
             FileAvNative.setPreamp(handle, config.preampDb)
-            val opened = FileAvNative.open(handle, path) == 0
+            val opened = openNative(path)
             if (gen != loadGen.get()) return@dispatch
             if (!opened) {
                 failOpen(path)
@@ -296,6 +300,7 @@ internal class JvmLocalPlayer(
         uiEpoch.incrementAndGet()
         pendingSeekMs.set(-1)
         loadedPath = null
+        httpSource?.cancel()
         streams = emptyList()
         sidecarTracks = emptyList()
         sidecarCues = emptyList()
@@ -404,6 +409,7 @@ internal class JvmLocalPlayer(
 
     override fun release() {
         if (released) return
+        httpSource?.cancel()
         cmds.offer {
             pumping = false
             if (handle != 0L) {
@@ -482,6 +488,10 @@ internal class JvmLocalPlayer(
             return
         }
         if (!ended) return
+        httpSource?.failure?.let { e ->
+            fail(PlayerError("network", "the stream broke off: ${e.message}", cause = e))
+            return
+        }
         if (loop && loadedPath != null) {
             dispatch {
                 if (handle == 0L) return@dispatch
@@ -516,7 +526,7 @@ internal class JvmLocalPlayer(
         val file = path ?: return
         if (handle == 0L) return
         val pos = FileAvNative.position(handle)
-        if (FileAvNative.open(handle, file) != 0) {
+        if (!openNative(file)) {
             failOpen(file)
             return
         }
@@ -677,10 +687,27 @@ internal class JvmLocalPlayer(
         dispatch { if (handle != 0L) FileAvNative.pause(handle) }
     }
 
+    /** Player thread. */
+    private fun openNative(path: String): Boolean {
+        httpSource?.cancel()
+        if (!HttpStreamSource.handles(path)) {
+            httpSource = null
+            return FileAvNative.open(handle, path) == 0
+        }
+        val source = HttpStreamSource(path)
+        httpSource = source
+        return FileAvNative.openSource(handle, source) == 0
+    }
+
     /** ffmpeg's error is the OS's strerror, in the system language: only the file itself tells it is gone. */
     private fun failOpen(path: String) {
         val detail = FileAvNative.lastError(handle).ifBlank { "open failed" }
-        if (!path.contains("://") && !File(path).exists()) {
+        val streamFailure = httpSource?.failure
+        if (streamFailure is HttpStatusException) {
+            fail(PlayerError("E60068", "$detail: ${streamFailure.message}", cause = streamFailure))
+        } else if (streamFailure != null) {
+            fail(PlayerError("network", "$detail: ${streamFailure.message}", cause = streamFailure))
+        } else if (!path.contains("://") && !File(path).exists()) {
             fail(PlayerError(PlayerError.FILE_MISSING, detail, canRetry = false))
         } else {
             fail(detail)
