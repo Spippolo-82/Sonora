@@ -139,11 +139,13 @@ import io.ymusic.ui.resources.discover_no_anonymous_home
 import io.ymusic.ui.resources.discover_no_recommendations
 import io.ymusic.ui.resources.discover_no_top_tracks
 import io.ymusic.ui.resources.discover_no_trending
+import io.ymusic.ui.resources.library_search_hint
 import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
 import io.ymusic.ui.resources.search_videos
+import io.ymusic.ui.resources.search_youtube
 import io.ymusic.ui.resources.section_catalogue
 import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.section_discover
@@ -165,6 +167,7 @@ import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.resources.tab_recommended
 import io.ymusic.ui.resources.tab_top_tracks
 import io.ymusic.ui.resources.yt_playlist_sign_in
+import io.ymusic.ui.resources.ytmusic_search_hint
 import kmpcommon.log.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -1270,6 +1273,16 @@ private fun AppRoot(
                                                     ),
                                                     onMenu = null,
                                                     onSearch = if (phoneShell) null else sectionSearch,
+                                                    searchHint = if (platformUsesTouch) {
+                                                        null
+                                                    } else {
+                                                        when (section) {
+                                                            AppSection.Discover -> stringResource(Res.string.search_youtube)
+                                                            AppSection.YtMusic -> stringResource(Res.string.ytmusic_search_hint)
+                                                            AppSection.Library -> stringResource(Res.string.library_search_hint)
+                                                            else -> null
+                                                        }
+                                                    },
                                                     titleContent = if (phoneShell && highlightedTab != ShellTab.More) {
                                                         { SourceTitle(source, serverAccount, servers) { pickingSource = true } }
                                                     } else {

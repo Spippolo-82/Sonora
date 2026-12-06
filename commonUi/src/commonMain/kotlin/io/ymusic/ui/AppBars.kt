@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -422,6 +423,8 @@ internal fun DesignAppBar(
     inlineContent: (@Composable () -> Unit)? = null,
     /** Stands in for [title], e.g. the source picker. */
     titleContent: (@Composable () -> Unit)? = null,
+    /** Shows search as a field in the middle of the bar, saying this, instead of the icon. */
+    searchHint: String? = null,
 ) {
     AppBarRow {
         if (onMenu != null) {
@@ -430,14 +433,37 @@ internal fun DesignAppBar(
             Spacer(Modifier.width(DesignSpacing.Space8))
         }
         if (titleContent != null) titleContent() else AppBarTitle(title, fill = false, reserveWidthOf = titleReserveWidthOf)
+        val pill = onSearch != null && searchHint != null
         if (inlineContent != null) {
             Box(Modifier.weight(1f).padding(start = 16.dp)) { inlineContent() }
+            if (pill) SearchPill(searchHint, onSearch, Modifier.padding(end = 8.dp).width(260.dp))
+        } else if (pill) {
+            Box(Modifier.weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                SearchPill(searchHint, onSearch, Modifier.widthIn(max = 480.dp).fillMaxWidth())
+            }
         } else {
             Box(Modifier.weight(1f))
         }
-        if (onSearch != null) {
+        if (onSearch != null && !pill) {
             ActionIcon(Icons.Default.Search, stringResource(Res.string.cd_search), onClick = onSearch)
         }
+    }
+}
+
+/** A field-shaped button that opens the section's search. */
+@Composable
+private fun SearchPill(hint: String, onClick: () -> Unit, modifier: Modifier) {
+    Row(
+        modifier.height(36.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(DesignColors.FieldPill)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.cd_search), onClick = onClick)
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = DesignColors.InkMuted)
+        Text(hint, style = TextStyle(fontSize = 14.sp, color = DesignColors.InkFaint), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
