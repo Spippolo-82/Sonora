@@ -420,6 +420,9 @@ private fun ServerBrowser(
                     when (page) {
                         ServerPage.Home -> ServerHome(
                             server,
+                            showcase = {
+                                ServerShowcase(server, graph.logger?.fork("server-home"), onAlbum = { stack.add(ServerRoute.Album(it)) }, onPlay = play)
+                            },
                             mixes = { MixShelf(server, radioSeed != null, mixing, playMix) },
                             onAlbum = { stack.add(ServerRoute.Album(it)) },
                             onSeeAll = { stack.add(ServerRoute.Albums(it)) },
@@ -970,14 +973,21 @@ private val ARTIST_PICTURE = 180.dp
 
 /** A server's Home: shelves of its albums, newest, most played, random and favorites, as far as it can sort. */
 @Composable
-private fun ServerHome(server: MusicServer, mixes: @Composable () -> Unit, onAlbum: (ServerAlbum) -> Unit, onSeeAll: (AlbumSort) -> Unit) {
+private fun ServerHome(
+    server: MusicServer,
+    showcase: @Composable () -> Unit,
+    mixes: @Composable () -> Unit,
+    onAlbum: (ServerAlbum) -> Unit,
+    onSeeAll: (AlbumSort) -> Unit,
+) {
     val shelves = listOf(
         AlbumSort.Recent to Res.string.server_home_recent,
         AlbumSort.MostPlayed to Res.string.server_home_most_played,
         AlbumSort.Random to Res.string.server_home_random,
         AlbumSort.Starred to Res.string.server_home_starred,
     ).filter { it.first in server.albumSorts }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = LocalMiniPlayerInset.current + 16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+        showcase()
         mixes()
         shelves.forEach { (sort, title) -> AlbumShelf(server, sort, title, onAlbum) { onSeeAll(sort) } }
     }
@@ -1279,7 +1289,7 @@ private fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, dow
 }
 
 @Composable
-private fun rememberCover(server: MusicServer, id: String?): String? {
+internal fun rememberCover(server: MusicServer, id: String?): String? {
     var url by remember(server, id) { mutableStateOf<String?>(null) }
     LaunchedEffect(server, id) {
         if (id == null) return@LaunchedEffect
