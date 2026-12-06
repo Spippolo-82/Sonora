@@ -84,6 +84,7 @@ import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.NestedBackHandler
+import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.ThumbPlaceholder
@@ -413,98 +414,102 @@ private fun ServerBrowser(
             )
         }
         val route = stack.lastOrNull()
-        if (route == null && page != null) {
-            when (page) {
-                ServerPage.Home -> ServerHome(
-                    server,
-                    mixes = { MixShelf(server, radioSeed != null, mixing, playMix) },
-                    onAlbum = { stack.add(ServerRoute.Album(it)) },
-                    onSeeAll = { stack.add(ServerRoute.Albums(it)) },
-                )
-                ServerPage.Library -> ServerLibrary(server) { stack.add(it) }
-                ServerPage.Search -> search()
-            }
-        } else when (route) {
-            null -> {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(Res.string.nd_signed_in_as, server.account.username, server.account.baseUrl.substringAfter("://")),
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+        PageSlide(route, stack.size, Modifier.weight(1f)) {
+            Column(Modifier.fillMaxSize()) {
+                if (route == null && page != null) {
+                    when (page) {
+                        ServerPage.Home -> ServerHome(
+                            server,
+                            mixes = { MixShelf(server, radioSeed != null, mixing, playMix) },
+                            onAlbum = { stack.add(ServerRoute.Album(it)) },
+                            onSeeAll = { stack.add(ServerRoute.Albums(it)) },
+                        )
+                        ServerPage.Library -> ServerLibrary(server) { stack.add(it) }
+                        ServerPage.Search -> search()
+                    }
+                } else when (route) {
+                    null -> {
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(Res.string.nd_signed_in_as, server.account.username, server.account.baseUrl.substringAfter("://")),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = onSignOut) {
+                                Icon(Icons.AutoMirrored.Filled.Logout, stringResource(Res.string.nd_sign_out))
+                            }
+                        }
+                        PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+                            ServerTab.entries.forEach { t ->
+                                Tab(selected = tab == t, onClick = { tab = t }, text = { Text(stringResource(t.label)) })
+                            }
+                        }
+                        if (tab == ServerTab.Albums) MixShelf(server, radioSeed != null, mixing, playMix)
+                        when (tab) {
+                            ServerTab.Albums -> AlbumsTab(server) { stack.add(ServerRoute.Album(it)) }
+                            ServerTab.Artists -> ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
+                            ServerTab.Playlists -> PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
+                            ServerTab.Search -> search()
+                        }
+                    }
+                    is ServerRoute.Albums -> {
+                        DetailHeader(stringResource(route.sort?.let(sortLabels::getValue) ?: Res.string.nd_tab_albums), null) { stack.removeAt(stack.lastIndex) }
+                        AlbumsTab(server, initialSort = route.sort) { stack.add(ServerRoute.Album(it)) }
+                    }
+                    ServerRoute.Artists -> {
+                        DetailHeader(stringResource(Res.string.nd_tab_artists), null) { stack.removeAt(stack.lastIndex) }
+                        ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
+                    }
+                    ServerRoute.Playlists -> {
+                        DetailHeader(stringResource(Res.string.nd_tab_playlists), null) { stack.removeAt(stack.lastIndex) }
+                        PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
+                    }
+                    is ServerRoute.Album -> SongsDetail(
+                        server,
+                        key = route.album.id,
+                        load = { server.albumSongs(route.album.id) },
+                        title = route.album.name,
+                        subtitle = route.album.artist,
+                        onSubtitle = route.album.artistId?.let { id ->
+                            { stack.add(ServerRoute.Artist(ServerArtist(id, route.album.artist.orEmpty(), null))) }
+                        },
+                        year = route.album.year,
+                        coverId = route.album.coverId,
+                        placeholder = Icons.Outlined.Album,
+                        showArtists = false,
+                        onPlay = play,
+                        offline = offline,
+                        onDownload = download,
+                        onBack = { stack.removeAt(stack.lastIndex) },
                     )
-                    IconButton(onClick = onSignOut) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, stringResource(Res.string.nd_sign_out))
-                    }
+                    is ServerRoute.Playlist -> SongsDetail(
+                        server,
+                        key = route.playlist.id,
+                        load = { server.playlistSongs(route.playlist.id) },
+                        title = route.playlist.name,
+                        subtitle = null,
+                        onSubtitle = null,
+                        year = null,
+                        coverId = null,
+                        placeholder = Icons.AutoMirrored.Outlined.QueueMusic,
+                        showArtists = true,
+                        onPlay = play,
+                        offline = offline,
+                        onDownload = download,
+                        onBack = { stack.removeAt(stack.lastIndex) },
+                    )
+                    is ServerRoute.Artist -> ArtistDetail(
+                        server,
+                        route.artist,
+                        onAlbum = { stack.add(ServerRoute.Album(it)) },
+                        onArtist = { stack.add(ServerRoute.Artist(it)) },
+                        onPlay = play,
+                        onBack = { stack.removeAt(stack.lastIndex) },
+                    )
                 }
-                PrimaryTabRow(selectedTabIndex = tab.ordinal) {
-                    ServerTab.entries.forEach { t ->
-                        Tab(selected = tab == t, onClick = { tab = t }, text = { Text(stringResource(t.label)) })
-                    }
-                }
-                if (tab == ServerTab.Albums) MixShelf(server, radioSeed != null, mixing, playMix)
-                when (tab) {
-                    ServerTab.Albums -> AlbumsTab(server) { stack.add(ServerRoute.Album(it)) }
-                    ServerTab.Artists -> ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
-                    ServerTab.Playlists -> PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
-                    ServerTab.Search -> search()
-                }
             }
-            is ServerRoute.Albums -> {
-                DetailHeader(stringResource(route.sort?.let(sortLabels::getValue) ?: Res.string.nd_tab_albums), null) { stack.removeAt(stack.lastIndex) }
-                AlbumsTab(server, initialSort = route.sort) { stack.add(ServerRoute.Album(it)) }
-            }
-            ServerRoute.Artists -> {
-                DetailHeader(stringResource(Res.string.nd_tab_artists), null) { stack.removeAt(stack.lastIndex) }
-                ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
-            }
-            ServerRoute.Playlists -> {
-                DetailHeader(stringResource(Res.string.nd_tab_playlists), null) { stack.removeAt(stack.lastIndex) }
-                PlaylistsTab(server) { stack.add(ServerRoute.Playlist(it)) }
-            }
-            is ServerRoute.Album -> SongsDetail(
-                server,
-                key = route.album.id,
-                load = { server.albumSongs(route.album.id) },
-                title = route.album.name,
-                subtitle = route.album.artist,
-                onSubtitle = route.album.artistId?.let { id ->
-                    { stack.add(ServerRoute.Artist(ServerArtist(id, route.album.artist.orEmpty(), null))) }
-                },
-                year = route.album.year,
-                coverId = route.album.coverId,
-                placeholder = Icons.Outlined.Album,
-                showArtists = false,
-                onPlay = play,
-                offline = offline,
-                onDownload = download,
-                onBack = { stack.removeAt(stack.lastIndex) },
-            )
-            is ServerRoute.Playlist -> SongsDetail(
-                server,
-                key = route.playlist.id,
-                load = { server.playlistSongs(route.playlist.id) },
-                title = route.playlist.name,
-                subtitle = null,
-                onSubtitle = null,
-                year = null,
-                coverId = null,
-                placeholder = Icons.AutoMirrored.Outlined.QueueMusic,
-                showArtists = true,
-                onPlay = play,
-                offline = offline,
-                onDownload = download,
-                onBack = { stack.removeAt(stack.lastIndex) },
-            )
-            is ServerRoute.Artist -> ArtistDetail(
-                server,
-                route.artist,
-                onAlbum = { stack.add(ServerRoute.Album(it)) },
-                onArtist = { stack.add(ServerRoute.Artist(it)) },
-                onPlay = play,
-                onBack = { stack.removeAt(stack.lastIndex) },
-            )
         }
     }
 }
