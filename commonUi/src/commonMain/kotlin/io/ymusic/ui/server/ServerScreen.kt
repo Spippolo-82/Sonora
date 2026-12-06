@@ -678,6 +678,7 @@ private fun SongsDetail(
 }
 
 private val WIDE_DETAIL = 720.dp
+private val WIDE_ALBUM_TILE = 190.dp
 
 /** The columns over a wide page's songs: number, title, then artist and album for a playlist, and the length. */
 @Composable
@@ -802,74 +803,99 @@ private fun ArtistDetail(
             }
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
-        item { BackBar(onBack) }
-        item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(ARTIST_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)) {
-                    ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 64.dp) }
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(artist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                albums?.let {
-                    Text(
-                        stringResource(Res.string.nd_album_count, it.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
+    val albumCount = albums?.let { stringResource(Res.string.nd_album_count, it.size) }
+
+    @Composable
+    fun PlayButtons(inline: Boolean) {
+        Row(
+            if (inline) Modifier.padding(top = 20.dp) else Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val grow = if (inline) Modifier else Modifier.weight(1f)
+            Button(onClick = { playAll(false) }, enabled = albums != null && !playing, modifier = grow) {
+                Icon(Icons.Default.PlayArrow, null)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.nd_play_all))
+            }
+            OutlinedButton(onClick = { playAll(true) }, enabled = albums != null && !playing, modifier = grow) {
+                Icon(Icons.Default.Shuffle, null)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.nd_shuffle))
             }
         }
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Button(onClick = { playAll(false) }, enabled = albums != null && !playing, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.PlayArrow, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(Res.string.nd_play_all))
-                }
-                OutlinedButton(onClick = { playAll(true) }, enabled = albums != null && !playing, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Shuffle, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(Res.string.nd_shuffle))
-                }
-            }
-        }
-        playFailed?.let { item { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) } }
-        val biography = info?.biography ?: wiki?.extract
-        if (biography != null) {
-            item { Biography(biography, fromWikipedia = info?.biography == null, pageUrl = wiki?.pageUrl) }
-        }
-        item { SectionHeading(Res.string.nd_tab_albums) }
-        when {
-            albumsState.result == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            albums == null -> item { ErrorBox(errorText(albumsState.result.exceptionOrNull()!!), albumsState.retry) }
-            albums.isEmpty() -> item { Empty() }
-            else -> items(albums.chunked(2)) { pair ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { album -> Box(Modifier.weight(1f)) { GridAlbum(server, album) { onAlbum(album) } } }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-        }
-        val similar = info?.similar.orEmpty()
-        if (similar.isNotEmpty()) {
-            item { SectionHeading(Res.string.artist_similar) }
-            item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(similar, key = { it.id.ifEmpty { it.name } }) { other ->
-                        Column(
-                            Modifier.width(96.dp).clip(RoundedCornerShape(8.dp)).clickable(enabled = other.id.isNotEmpty()) { onArtist(other) },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            val otherCover = rememberCover(server, other.coverId)
-                            Box(Modifier.size(84.dp).clip(androidx.compose.foundation.shape.CircleShape)) {
-                                ArtImage(otherCover, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 32.dp) }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= WIDE_DETAIL
+        val columns = if (wide) ((maxWidth - 32.dp) / WIDE_ALBUM_TILE).toInt().coerceAtLeast(3) else 2
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+            item { BackBar(onBack) }
+            if (wide) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(28.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(ARTIST_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)) {
+                            ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 64.dp) }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(artist.name, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            albumCount?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                             }
-                            Text(other.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                            PlayButtons(inline = true)
+                        }
+                    }
+                }
+            } else {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(ARTIST_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)) {
+                            ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 64.dp) }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text(artist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        albumCount?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+                item { PlayButtons(inline = false) }
+            }
+            playFailed?.let { item { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) } }
+            val biography = info?.biography ?: wiki?.extract
+            if (biography != null) {
+                item { Biography(biography, fromWikipedia = info?.biography == null, pageUrl = wiki?.pageUrl) }
+            }
+            item { SectionHeading(Res.string.nd_tab_albums) }
+            when {
+                albumsState.result == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                albums == null -> item { ErrorBox(errorText(albumsState.result.exceptionOrNull()!!), albumsState.retry) }
+                albums.isEmpty() -> item { Empty() }
+                else -> items(albums.chunked(columns)) { row ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { album -> Box(Modifier.weight(1f)) { GridAlbum(server, album) { onAlbum(album) } } }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            val similar = info?.similar.orEmpty()
+            if (similar.isNotEmpty()) {
+                item { SectionHeading(Res.string.artist_similar) }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        items(similar, key = { it.id.ifEmpty { it.name } }) { other ->
+                            Column(
+                                Modifier.width(96.dp).clip(RoundedCornerShape(8.dp)).clickable(enabled = other.id.isNotEmpty()) { onArtist(other) },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                val otherCover = rememberCover(server, other.coverId)
+                                Box(Modifier.size(84.dp).clip(androidx.compose.foundation.shape.CircleShape)) {
+                                    ArtImage(otherCover, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 32.dp) }
+                                }
+                                Text(other.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                            }
                         }
                     }
                 }
