@@ -1157,29 +1157,42 @@ private fun AppRoot(
                     // Desktop docks the player as a bar under the rail and the content, on the rail's plane.
                     val shellFrame: @Composable (@Composable () -> Unit) -> Unit = if (playerBar) {
                         { shell ->
-                            Column(Modifier.fillMaxSize()) {
-                                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                                    val panel = sidePanelOf(graph.settings)
-                                    val panelScope = rememberCoroutineScope()
-                                    val panelFits = maxWidth >= SidePanelFrom
-                                    Row(Modifier.fillMaxSize()) {
-                                        Box(Modifier.weight(1f).fillMaxHeight()) { navFrame(shell) }
-                                        if (queue.currentItem != null && panel != SidePanel.Off && panelFits) {
-                                            VerticalDivider(color = DesignColors.Divider)
-                                            DesktopSidePanel(coordinator, panel, onSelect = { next ->
-                                                panelScope.launch { graph.settings.setSidePanel(next) }
-                                            })
+                            BoxWithConstraints(Modifier.fillMaxSize()) {
+                                val miniMode = if (queue.currentItem != null) MiniPlayer.of(maxWidth, maxHeight) else MiniPlayer.Off
+                                val playerSurface = if (needsSurface && !nowPlayingOpen) graph.playerSurface else null
+                                Column(Modifier.fillMaxSize()) {
+                                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                                        val panel = sidePanelOf(graph.settings)
+                                        val panelScope = rememberCoroutineScope()
+                                        val panelFits = maxWidth >= SidePanelFrom
+                                        Row(Modifier.fillMaxSize()) {
+                                            Box(Modifier.weight(1f).fillMaxHeight()) { navFrame(shell) }
+                                            if (queue.currentItem != null && panel != SidePanel.Off && panelFits) {
+                                                VerticalDivider(color = DesignColors.Divider)
+                                                DesktopSidePanel(coordinator, panel, onSelect = { next ->
+                                                    panelScope.launch { graph.settings.setSidePanel(next) }
+                                                })
+                                            }
                                         }
                                     }
+                                    if (queue.currentItem != null && miniMode == MiniPlayer.Off) {
+                                        DisposableEffect(Unit) { onDispose { miniHeightPx = 0 } }
+                                        DesktopPlayerBar(
+                                            coordinator,
+                                            surface = playerSurface,
+                                            background = chromeTone(scrollHost.scrolled),
+                                            onExpand = { graph.pip.nowPlayingOpen.value = true },
+                                            modifier = Modifier.onSizeChanged { miniHeightPx = it.height },
+                                        )
+                                    }
                                 }
-                                if (queue.currentItem != null) {
-                                    DisposableEffect(Unit) { onDispose { miniHeightPx = 0 } }
-                                    DesktopPlayerBar(
+                                // The pages stay composed underneath, so they come back as they were.
+                                if (miniMode != MiniPlayer.Off) {
+                                    DesktopMiniPlayer(
                                         coordinator,
-                                        surface = if (needsSurface && !nowPlayingOpen) graph.playerSurface else null,
-                                        background = chromeTone(scrollHost.scrolled),
+                                        miniMode,
+                                        surface = playerSurface,
                                         onExpand = { graph.pip.nowPlayingOpen.value = true },
-                                        modifier = Modifier.onSizeChanged { miniHeightPx = it.height },
                                     )
                                 }
                             }

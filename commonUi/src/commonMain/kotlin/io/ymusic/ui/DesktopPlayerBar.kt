@@ -171,7 +171,7 @@ private fun BarNowPlaying(
 
 /** shuffle · prev · [play circle] · next · repeat over the seek bar with its times. */
 @Composable
-private fun BarTransport(coordinator: PlaybackCoordinator, modifier: Modifier) {
+internal fun BarTransport(coordinator: PlaybackCoordinator, modifier: Modifier) {
     val player = coordinator.player
     val status by player.status.collectAsStateWithLifecycle()
     val progress by player.progress.collectAsStateWithLifecycle()
