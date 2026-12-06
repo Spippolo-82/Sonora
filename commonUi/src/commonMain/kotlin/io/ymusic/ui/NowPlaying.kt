@@ -1920,7 +1920,7 @@ private fun Modifier.menuChoice(selected: Boolean) = semantics {
     role = Role.RadioButton
 }
 
-private fun selectedCheck(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
+internal fun selectedCheck(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
     { Icon(Symbols.Default.Check, contentDescription = null, tint = DesignColors.Accent) }
 } else {
     null

@@ -1,0 +1,182 @@
+package io.ymusic.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
+import io.ymusic.settings.put
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.settings_autodj
+import io.ymusic.ui.resources.settings_autodj_count
+import io.ymusic.ui.resources.settings_autodj_count_value
+import io.ymusic.ui.resources.settings_autodj_hint
+import io.ymusic.ui.resources.settings_autodj_threshold
+import io.ymusic.ui.resources.settings_autodj_threshold_value
+import io.ymusic.ui.resources.settings_crossfade
+import io.ymusic.ui.resources.settings_crossfade_off
+import io.ymusic.ui.resources.settings_crossfade_same_album
+import io.ymusic.ui.resources.settings_crossfade_same_album_hint
+import io.ymusic.ui.resources.settings_crossfade_seconds
+import io.ymusic.ui.resources.settings_fade_on_pause
+import io.ymusic.ui.resources.settings_fade_on_pause_hint
+import io.ymusic.ui.resources.settings_normalization
+import io.ymusic.ui.resources.settings_normalization_album
+import io.ymusic.ui.resources.settings_normalization_off
+import io.ymusic.ui.resources.settings_normalization_preamp
+import io.ymusic.ui.resources.settings_normalization_track
+import io.ymusic.ui.resources.settings_prevent_clipping
+import io.ymusic.ui.resources.settings_prevent_clipping_hint
+import io.ymusic.ui.resources.settings_section_autodj
+import io.ymusic.ui.resources.settings_section_normalization
+import io.ymusic.ui.resources.settings_section_queue
+import io.ymusic.ui.resources.settings_section_streaming
+import io.ymusic.ui.resources.settings_section_transitions
+import io.ymusic.ui.resources.settings_skip_unplayable
+import io.ymusic.ui.resources.settings_skip_unplayable_hint
+import io.ymusic.ui.resources.settings_stream_kbps
+import io.ymusic.ui.resources.settings_stream_mobile
+import io.ymusic.ui.resources.settings_stream_original
+import io.ymusic.ui.resources.settings_stream_wifi
+import io.ymusic.ui.resources.settings_yt_stable_volume
+import io.ymusic.ui.resources.settings_yt_stable_volume_hint
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The playback sections Rufin has too: Auto DJ, volume normalization, transitions, streaming quality, the queue. */
+@Composable
+internal fun PlaybackSettingsSections(graph: AppGraph) {
+    val settings = graph.settings
+    val scope = rememberCoroutineScope()
+
+    SettingsSection(Res.string.settings_section_autodj) {
+        ToggleRow(graph, AppSettings.autoDj, Res.string.settings_autodj, Res.string.settings_autodj_hint)
+        val threshold by remember(graph) { settings.flow(AppSettings.autoDjThreshold) }.collectAsStateWithLifecycle()
+        ChoiceRow(
+            Res.string.settings_autodj_threshold,
+            current = threshold,
+            options = (1..10).toList(),
+            label = { stringResource(Res.string.settings_autodj_threshold_value, it) },
+        ) { scope.launch { settings.put(AppSettings.autoDjThreshold, it) } }
+        val count by remember(graph) { settings.flow(AppSettings.autoDjCount) }.collectAsStateWithLifecycle()
+        ChoiceRow(
+            Res.string.settings_autodj_count,
+            current = count,
+            options = listOf(1, 3, 5, 10, 15, 20),
+            label = { stringResource(Res.string.settings_autodj_count_value, it) },
+        ) { scope.launch { settings.put(AppSettings.autoDjCount, it) } }
+    }
+
+    SettingsSection(Res.string.settings_section_normalization) {
+        val mode by remember(graph) { settings.flow(AppSettings.normalization) }.collectAsStateWithLifecycle()
+        ChoiceRow(
+            Res.string.settings_normalization,
+            current = mode.takeIf { it in NormalizationLabels } ?: "track",
+            options = NormalizationLabels.keys.toList(),
+            label = { stringResource(NormalizationLabels.getValue(it)) },
+        ) { scope.launch { settings.put(AppSettings.normalization, it) } }
+        val preamp by remember(graph) { settings.flow(AppSettings.normalizationPreamp) }.collectAsStateWithLifecycle()
+        ChoiceRow(
+            Res.string.settings_normalization_preamp,
+            current = preamp.toInt(),
+            options = (-12..12 step 2).toList(),
+            label = { (if (it > 0) "+$it" else "$it") + " dB" },
+        ) { scope.launch { settings.put(AppSettings.normalizationPreamp, it.toFloat()) } }
+        ToggleRow(graph, AppSettings.preventClipping, Res.string.settings_prevent_clipping, Res.string.settings_prevent_clipping_hint)
+        ToggleRow(graph, AppSettings.stableVolume, Res.string.settings_yt_stable_volume, Res.string.settings_yt_stable_volume_hint)
+    }
+
+    SettingsSection(Res.string.settings_section_transitions) {
+        val seconds by remember(graph) { settings.flow(AppSettings.crossfadeSeconds) }.collectAsStateWithLifecycle()
+        ChoiceRow(
+            Res.string.settings_crossfade,
+            current = seconds,
+            options = listOf(0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30),
+            label = {
+                if (it <= 0) stringResource(Res.string.settings_crossfade_off) else stringResource(Res.string.settings_crossfade_seconds, it)
+            },
+        ) { scope.launch { settings.put(AppSettings.crossfadeSeconds, it) } }
+        ToggleRow(graph, AppSettings.crossfadeSameAlbum, Res.string.settings_crossfade_same_album, Res.string.settings_crossfade_same_album_hint)
+        ToggleRow(graph, AppSettings.fadeOnPause, Res.string.settings_fade_on_pause, Res.string.settings_fade_on_pause_hint)
+    }
+
+    SettingsSection(Res.string.settings_section_streaming) {
+        for ((title, setting) in listOf(
+            Res.string.settings_stream_wifi to AppSettings.streamKbps,
+            Res.string.settings_stream_mobile to AppSettings.streamKbpsMobile,
+        )) {
+            val kbps by remember(graph, setting) { settings.flow(setting) }.collectAsStateWithLifecycle()
+            ChoiceRow(
+                title,
+                current = kbps,
+                options = listOf(0, 320, 256, 192, 128, 96),
+                label = { if (it <= 0) stringResource(Res.string.settings_stream_original) else stringResource(Res.string.settings_stream_kbps, it) },
+            ) { scope.launch { settings.put(setting, it) } }
+        }
+    }
+
+    SettingsSection(Res.string.settings_section_queue) {
+        ToggleRow(graph, AppSettings.skipUnplayable, Res.string.settings_skip_unplayable, Res.string.settings_skip_unplayable_hint)
+    }
+}
+
+private val NormalizationLabels = linkedMapOf(
+    "off" to Res.string.settings_normalization_off,
+    "track" to Res.string.settings_normalization_track,
+    "album" to Res.string.settings_normalization_album,
+)
+
+/** A setting with a few values: the title over the current value, a menu of the others on tap. */
+@Composable
+private fun <T> ChoiceRow(
+    title: StringResource,
+    current: T,
+    options: List<T>,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable { open = true }
+                .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
+        ) {
+            Text(stringResource(title), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+            Text(
+                label(current),
+                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                modifier = Modifier.padding(top = DesignSpacing.Space2),
+            )
+        }
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { value ->
+                DropdownMenuItem(
+                    text = { Text(label(value)) },
+                    trailingIcon = selectedCheck(value == current),
+                    onClick = {
+                        open = false
+                        onSelect(value)
+                    },
+                )
+            }
+        }
+    }
+}
