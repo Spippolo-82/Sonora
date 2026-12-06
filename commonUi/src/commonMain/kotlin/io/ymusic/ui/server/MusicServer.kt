@@ -31,13 +31,14 @@ enum class ServerKind(val key: String, val label: String) {
 }
 
 /** A music server the user signed in to. [password] is kept so an expired session signs in again; [id] tells
- *  servers apart once added (empty until then). */
+ *  servers apart once added (empty until then); [name] is the user's own, empty to show the address instead. */
 data class ServerAccount(
     val kind: ServerKind,
     val baseUrl: String,
     val username: String,
     val password: String,
     val id: String = "",
+    val name: String = "",
 )
 
 /** [coverId] is what [MusicServer.coverUrl] takes; null when the server has no art for it. */
@@ -228,12 +229,17 @@ object ServerSettings {
     suspend fun save(settings: SettingsStore, account: ServerAccount) {
         val existing = accounts(settings)
         val same = existing.firstOrNull { it.kind == account.kind && it.baseUrl == account.baseUrl && it.username == account.username }
-        val saved = account.copy(id = same?.id ?: account.id.ifEmpty { newId() })
+        val saved = account.copy(id = same?.id ?: account.id.ifEmpty { newId() }, name = account.name.ifBlank { same?.name.orEmpty() })
         val list = existing.map { if (it.id == saved.id) saved else it }.let { if (same == null) it + saved else it }
         store(settings, list)
         settings.putString(ACTIVE, saved.id)
         settings.putString(LAST_KIND, saved.kind.key)
         settings.putString(LAST_USER, saved.username)
+    }
+
+    /** Names server [id] as the user wants it shown; a blank [name] shows its address again. */
+    suspend fun rename(settings: SettingsStore, id: String, name: String) {
+        store(settings, accounts(settings).map { if (it.id == id) it.copy(name = name.trim()) else it })
     }
 
     suspend fun setActive(settings: SettingsStore, id: String) {
@@ -270,6 +276,7 @@ object ServerSettings {
                         put("url", a.baseUrl)
                         put("user", a.username)
                         put("password", a.password)
+                        if (a.name.isNotEmpty()) put("name", a.name)
                     }
                 },
             ).toString(),
@@ -286,6 +293,7 @@ object ServerSettings {
                 username = o.stringOrNull("user") ?: return@mapNotNull null,
                 password = o.stringOrNull("password").orEmpty(),
                 id = o.stringOrNull("id") ?: return@mapNotNull null,
+                name = o.stringOrNull("name").orEmpty(),
             )
         }
 

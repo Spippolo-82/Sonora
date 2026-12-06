@@ -34,6 +34,7 @@ data class SharedAccounts(
                     put("url", s.baseUrl)
                     put("user", s.username)
                     put("password", s.password)
+                    if (s.name.isNotEmpty()) put("name", s.name)
                 }
             }
         }
@@ -69,6 +70,7 @@ data class SharedAccounts(
                     s.stringOrNull("url") ?: return@mapNotNull null,
                     s.stringOrNull("user").orEmpty(),
                     s.stringOrNull("password").orEmpty(),
+                    name = s.stringOrNull("name").orEmpty(),
                 )
             },
             scrobbles = o.objects("scrobbles").mapNotNull { a ->

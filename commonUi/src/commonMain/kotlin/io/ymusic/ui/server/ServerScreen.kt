@@ -133,6 +133,7 @@ import io.ymusic.ui.resources.server_home_recent
 import io.ymusic.ui.resources.server_home_starred
 import io.ymusic.ui.resources.server_kind
 import io.ymusic.ui.resources.server_login_title
+import io.ymusic.ui.resources.server_name_optional
 import io.ymusic.ui.resources.server_plex_hint
 import io.ymusic.ui.resources.server_see_all
 import io.ymusic.ui.resources.smart_edit
@@ -215,6 +216,7 @@ private fun ServerLogin(settings: SettingsStore, onCancel: (() -> Unit)?, onSign
     var url by remember { mutableStateOf(last.second) }
     var user by remember { mutableStateOf(last.third) }
     var password by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<StringResource?>(null) }
     val scope = rememberCoroutineScope()
@@ -274,13 +276,20 @@ private fun ServerLogin(settings: SettingsStore, onCancel: (() -> Unit)?, onSign
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
         )
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text(stringResource(Res.string.server_name_optional)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
         error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
         Button(
             enabled = !busy && url.isNotEmpty() && user.isNotEmpty() && password.isNotEmpty(),
             onClick = {
                 busy = true
                 error = null
-                val account = ServerAccount(kind, normalizeBaseUrl(url), user, password)
+                val account = ServerAccount(kind, normalizeBaseUrl(url), user, password, name = name.trim())
                 scope.launch {
                     try {
                         MusicServer.create(account, settings).signIn()

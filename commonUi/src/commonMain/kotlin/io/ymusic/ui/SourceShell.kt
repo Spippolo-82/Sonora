@@ -22,8 +22,14 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +44,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.dialog_cancel
+import io.ymusic.ui.resources.dialog_save
+import io.ymusic.ui.resources.server_name
+import io.ymusic.ui.resources.server_name_hint
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_library
@@ -47,6 +57,7 @@ import io.ymusic.ui.resources.source_local
 import io.ymusic.ui.resources.source_pick
 import io.ymusic.ui.resources.source_podcasts
 import io.ymusic.ui.resources.source_remove_server
+import io.ymusic.ui.resources.source_rename_server
 import io.ymusic.ui.resources.source_server
 import io.ymusic.ui.resources.source_youtube
 import io.ymusic.ui.resources.update_check
@@ -140,13 +151,14 @@ internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: Lis
     }
 }
 
-/** What the source is called in the title and the rail: the server's host for a server, else its name. */
+/** What the source is called in the title and the rail: a server's own name or host, else the source's name. */
 @Composable
 internal fun sourceTitle(source: AppSource, server: ServerAccount?, servers: List<ServerAccount>): String =
     if (source == AppSource.Server && server != null) serverName(server, servers) else stringResource(source.label)
 
-/** The server's host, with its port and path only where another added server shares the host. */
+/** The name the user gave the server, else its host, with its port and path only where another server shares it. */
 private fun serverName(server: ServerAccount, servers: List<ServerAccount>): String {
+    if (server.name.isNotBlank()) return server.name
     val address = server.baseUrl.substringAfter("://").trimEnd('/')
     val host = address.substringBefore('/').substringBefore(':')
     return if (servers.count { it.baseUrl.substringAfter("://").substringBefore('/').substringBefore(':') == host } > 1) address else host
@@ -163,8 +175,16 @@ internal fun SourcePickerSheet(
     onPickServer: (ServerAccount) -> Unit,
     onAddServer: () -> Unit,
     onRemoveServer: (ServerAccount) -> Unit,
+    onRenameServer: (ServerAccount, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var renaming by remember { mutableStateOf<ServerAccount?>(null) }
+    renaming?.let { server ->
+        ServerNameDialog(server, onDismiss = { renaming = null }) { name ->
+            renaming = null
+            onRenameServer(server, name)
+        }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(
@@ -181,10 +201,17 @@ internal fun SourcePickerSheet(
                 SheetRow(
                     icon = AppSource.Server.icon,
                     title = serverName(server, servers),
-                    subtitle = "${server.kind.label} · ${server.username}",
+                    subtitle = listOfNotNull(
+                        server.kind.label,
+                        server.username,
+                        server.baseUrl.substringAfter("://").trimEnd('/').takeIf { server.name.isNotBlank() },
+                    ).joinToString(" · "),
                     selected = current == AppSource.Server && server.id == activeServer?.id,
                     onClick = { onPickServer(server) },
                     trailing = {
+                        IconButton(onClick = { renaming = server }) {
+                            Icon(Symbols.Outlined.Edit, stringResource(Res.string.source_rename_server), tint = DesignColors.InkSecondary)
+                        }
                         IconButton(onClick = { onRemoveServer(server) }) {
                             Icon(Symbols.Outlined.DeleteOutline, stringResource(Res.string.source_remove_server), tint = DesignColors.InkSecondary)
                         }
@@ -194,6 +221,31 @@ internal fun SourcePickerSheet(
             SheetRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), null, selected = false, onClick = onAddServer)
         }
     }
+}
+
+/** Names a server; an empty name shows its address again. */
+@Composable
+private fun ServerNameDialog(server: ServerAccount, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember(server.id) { mutableStateOf(server.name) }
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { onSave(name.trim()) }) { Text(stringResource(Res.string.dialog_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) } },
+        title = { Text(stringResource(Res.string.source_rename_server)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(Res.string.server_name)) },
+                    placeholder = { Text(server.baseUrl.substringAfter("://").trimEnd('/')) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(Res.string.server_name_hint), style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
+            }
+        },
+    )
 }
 
 @Composable

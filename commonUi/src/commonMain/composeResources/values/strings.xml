@@ -1201,4 +1201,8 @@
     <string name="smart_server_new">New smart playlist</string>
     <string name="smart_server_hint">The server keeps it up to date: it shows in every app connected to it.</string>
     <string name="smart_server_foreign">This playlist\'s rules were made in another app: edit them there.</string>
+    <string name="source_rename_server">Rename server</string>
+    <string name="server_name">Name</string>
+    <string name="server_name_optional">Name (optional)</string>
+    <string name="server_name_hint">Shown when you pick a source. Leave it empty to show the server address.</string>
 </resources>
