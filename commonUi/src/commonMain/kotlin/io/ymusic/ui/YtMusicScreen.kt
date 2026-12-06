@@ -319,11 +319,11 @@ internal fun PlayAllBar(onPlayAll: () -> Unit, onShuffleAll: () -> Unit) {
 @Composable
 internal fun PlayPill(icon: ImageVector, label: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(999.dp)
-    val content = if (filled) DesignColors.OnInk else DesignColors.Ink
+    val content = if (filled) DesignColors.OnAccent else DesignColors.Ink
     Row(
         modifier
             .clip(shape)
-            .then(if (filled) Modifier.background(DesignColors.InkStrong) else Modifier.border(1.dp, DesignColors.OutlineSoft, shape))
+            .then(if (filled) Modifier.background(DesignColors.Accent) else Modifier.border(1.dp, DesignColors.OutlineSoft, shape))
             .clickable(onClick = onClick)
             .padding(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space8),
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space4),

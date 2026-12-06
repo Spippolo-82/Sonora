@@ -337,10 +337,10 @@ fun FeedGridCard(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(5.dp)),
+                    .clip(RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                ThumbImage(item.thumbs, RoundedCornerShape(5.dp)) {
+                ThumbImage(item.thumbs, RoundedCornerShape(8.dp)) {
                     ThumbPlaceholder(Symbols.Outlined.Image, 22.dp)
                 }
                 WatchedBar(item, Modifier.align(Alignment.BottomCenter))

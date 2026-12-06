@@ -291,12 +291,12 @@ internal fun PlaylistHeader(
             if (onCreateLocal != null) ActionIcon(Symbols.Outlined.LibraryAdd, stringResource(Res.string.local_playlist_create), onClick = onCreateLocal)
             Box(Modifier.weight(1f))
             Box(
-                Modifier.size(46.dp).clip(CircleShape).background(DesignColors.InkStrong)
+                Modifier.size(46.dp).clip(CircleShape).background(DesignColors.Accent)
                     .clickable(enabled = onShuffle != null, role = Role.Button, onClick = { onShuffle?.invoke() })
                     .a11yActionLabel(stringResource(Res.string.cd_shuffle)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Symbols.Default.Shuffle, null, Modifier.size(20.dp), tint = DesignColors.OnInk)
+                Icon(Symbols.Default.Shuffle, null, Modifier.size(20.dp), tint = DesignColors.OnAccent)
             }
         }
         // 8dp under the divider + the first row's own 8dp = the list's 16dp item rhythm; without
@@ -582,7 +582,7 @@ private fun SubscribePill(subscribed: Boolean?, subscribing: Boolean, onToggle: 
     val snackbar = LocalSnackbar.current
     val signIn = stringResource(Res.string.channel_sign_in_to_subscribe)
     val shape = RoundedCornerShape(999.dp)
-    val contentColor = if (subscribed == true) DesignColors.InkSecondary else DesignColors.OnInk
+    val contentColor = if (subscribed == true) DesignColors.InkSecondary else DesignColors.OnAccent
     Box(
         Modifier
             .clip(shape)
@@ -590,7 +590,7 @@ private fun SubscribePill(subscribed: Boolean?, subscribing: Boolean, onToggle: 
                 if (subscribed == true) {
                     Modifier.border(1.dp, DesignColors.OutlineSoft, shape)
                 } else {
-                    Modifier.background(DesignColors.InkStrong)
+                    Modifier.background(DesignColors.Accent)
                 },
             )
             .clickable(enabled = !subscribing) { if (subscribed == null) snackbar(signIn) else onToggle() }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,7 +23,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -152,9 +155,17 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
 private fun ShowcasePill(action: ShowcaseAction, primary: Boolean, enabled: Boolean, modifier: Modifier = Modifier, iconOnly: Boolean = false) {
     val container = if (primary) DesignColors.Accent else DesignColors.Ink.copy(alpha = 0.11f)
     val content = if (primary) DesignColors.OnAccent else DesignColors.Ink
+    val interaction = remember { MutableInteractionSource() }
+    val shape = expressivePressShape(interaction, rest = 20.dp, pressed = 10.dp)
     Row(
-        modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(container)
-            .combinedClickable(enabled = enabled, onClick = action.onClick, onLongClick = action.onLongClick)
+        modifier.height(40.dp).clip(shape).background(container)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = ripple(),
+                enabled = enabled,
+                onClick = action.onClick,
+                onLongClick = action.onLongClick,
+            )
             .then(if (iconOnly) Modifier.a11yActionLabel(action.label).padding(horizontal = 11.dp) else Modifier.padding(start = 14.dp, end = 18.dp)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
