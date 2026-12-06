@@ -44,9 +44,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -281,19 +283,21 @@ fun MiniPlayer(
         },
         modifier = modifier.fillMaxWidth(),
         commitFractionOfHeight = 1f / 3f,
-        restingShadow = true,
         enabled = platformUsesTouch && !desktopLayoutHole,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .shadow(6.dp, MiniPlayerShape)
+                .clip(MiniPlayerShape)
+                .background(DesignColors.SurfaceDim)
                 .clickable(onClick = onExpand),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MiniArtTile(coordinator, item, surface, onExpand, Modifier.height(tileH).aspectRatio(16f / 9f))
             Column(
                 Modifier.weight(1f)
-                    .background(DesignColors.SurfaceDim)
                     .onSizeChanged { colH = it.height },
             ) {
                 MiniProgress({ progress }, Modifier.fillMaxWidth().height(4.dp))
@@ -317,17 +321,23 @@ fun MiniPlayer(
                             )
                         }
                     }
-                    IconButton(
+                    val corner by animateFloatAsState(
+                        if (status.showsPause()) 30f else 50f,
+                        MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        label = "miniPlayShape",
+                    )
+                    FilledIconButton(
                         onClick = { coordinator.player.togglePlay() },
+                        shape = RoundedCornerShape(CornerSize(corner)),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = DesignColors.Accent,
+                            contentColor = DesignColors.OnAccent,
+                        ),
                         modifier = Modifier.a11yActionLabel(
                             stringResource(if (status.showsPause()) Res.string.cd_pause else Res.string.cd_play),
                         ),
                     ) {
-                        Icon(
-                            if (status.showsPause()) Symbols.Default.Pause else Symbols.Default.PlayArrow,
-                            null,
-                            tint = DesignColors.Accent,
-                        )
+                        Icon(if (status.showsPause()) Symbols.Default.Pause else Symbols.Default.PlayArrow, null)
                     }
                     IconButton(
                         onClick = { coordinator.player.skipNext() },
@@ -340,6 +350,8 @@ fun MiniPlayer(
         }
     }
 }
+
+private val MiniPlayerShape = RoundedCornerShape(16.dp)
 
 /** The mini player's picture: the shared video [surface] while one is passed, else the cover. */
 @Composable
