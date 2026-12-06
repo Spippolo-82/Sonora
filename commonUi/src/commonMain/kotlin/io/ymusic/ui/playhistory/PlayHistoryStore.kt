@@ -157,6 +157,20 @@ class PlayHistoryStore(
         )
     }
 
+    /** Every local song's listening time and last play, by [MediaStoreItem.playlistCode]. */
+    suspend fun localStats(): Map<String, LocalPlayStat> = withContext(io) {
+        driver.executeQuery(
+            null,
+            "SELECT code, watch_time, tracked_at FROM local_play_history",
+            { cursor ->
+                val out = HashMap<String, LocalPlayStat>()
+                while (cursor.next().value) out[cursor.getString(0)!!] = LocalPlayStat(cursor.getLong(1) ?: 0L, cursor.getLong(2) ?: 0L)
+                QueryResult.Value(out)
+            },
+            0,
+        ).value
+    }
+
     /** Songs listened to the most that have not played for [idleDays] days. */
     suspend fun localRediscover(idleDays: Int = 30, limit: Int = 100): List<String> = withContext(io) {
         driver.executeQuery(
@@ -294,6 +308,9 @@ class PlayHistoryStore(
         private const val METADATA_CLEANUP_EVERY = 10
     }
 }
+
+/** One local song's total listening time and when it last played (epoch millis). */
+class LocalPlayStat(val watchTimeMs: Long, val lastPlayedAt: Long)
 
 /** [codes] order (chart / recency) mapped onto the current library; missing files drop out. */
 fun mediaItemsByPlayHistoryCodes(
