@@ -6,7 +6,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ### NEW
 - Named themes: Catppuccin, Dracula, Nord, Gruvbox, Tokyo Night and more, picked from previews, each with its own accents ([3edd2f3](https://github.com/Spippolo-82/Sonora/commit/3edd2f3b1b78089f85029ad428d84ade686b7448)), ([2d76e20](https://github.com/Spippolo-82/Sonora/commit/2d76e2098298a6ad4ca5364f5963dc8d1650ad19))
-- Tap the song title in the player to go to its album, artist or YouTube channel; tap the artist to open it right away ([5a8ea6e](https://github.com/Spippolo-82/Sonora/commit/5a8ea6e5867918a77946f26e66217bfd9b6b4da7)), ([fd4078f](https://github.com/Spippolo-82/Sonora/commit/fd4078f6b416e26be62b19840750768abdb0c307))
+- Tap the song title in the player to go to its album, artist or YouTube channel; the artist and the album, now on its own line, open right away ([5a8ea6e](https://github.com/Spippolo-82/Sonora/commit/5a8ea6e5867918a77946f26e66217bfd9b6b4da7)), ([fd4078f](https://github.com/Spippolo-82/Sonora/commit/fd4078f6b416e26be62b19840750768abdb0c307)), ([3963dae](https://github.com/Spippolo-82/Sonora/commit/3963dae54b161f25374c630bdf99d378060a745e))
 
 ### IMPROVED
 - Android: songs start playing sooner ([114c9b1](https://github.com/Spippolo-82/Sonora/commit/114c9b1faabf136dd754555e9687fedabf72c58c)), ([8875c06](https://github.com/Spippolo-82/Sonora/commit/8875c060e57955d3af55dff8eecfecace4c74407))
