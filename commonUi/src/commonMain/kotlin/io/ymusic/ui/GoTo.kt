@@ -71,6 +71,7 @@ internal class GoToTargets(
     val artist: (() -> Unit)?,
     val artistName: String?,
     val album: (() -> Unit)?,
+    val albumName: String?,
     val channel: (() -> Unit)?,
     val channelName: String?,
 ) {
@@ -108,8 +109,10 @@ internal fun GoToArtistLine(
     status: PlaybackStatus,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    /** Leaves a local file's album out, for a [GoToAlbumLine] beneath. */
+    artistOnly: Boolean = false,
 ) {
-    val text = artistText(current, status) ?: return
+    val text = (if (artistOnly) artistOnlyText(current, status) else artistText(current, status)) ?: return
     val targets = goToTargets(coordinator, current, status)
     val open = targets.artist ?: targets.channel
     Text(
@@ -118,6 +121,29 @@ internal fun GoToArtistLine(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.then(if (open != null) Modifier.clickable(onClick = open) else Modifier),
+    )
+}
+
+private fun artistOnlyText(current: PlayableItem?, status: PlaybackStatus): String? =
+    if (current is PlayableItem.LocalMedia) current.artist?.takeIf { it.isNotBlank() } else artistText(current, status)
+
+/** The album line under the artist: a tap goes straight to the album; nothing for an item without one. */
+@Composable
+internal fun GoToAlbumLine(
+    coordinator: PlaybackCoordinator,
+    current: PlayableItem?,
+    status: PlaybackStatus,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    val targets = goToTargets(coordinator, current, status)
+    val text = targets.albumName ?: (current as? PlayableItem.LocalMedia)?.album?.takeIf { it.isNotBlank() } ?: return
+    Text(
+        text,
+        style = style,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.then(targets.album?.let { Modifier.clickable(onClick = it) } ?: Modifier),
     )
 }
 
@@ -159,7 +185,7 @@ private fun GoToSheet(current: PlayableItem, status: PlaybackStatus, targets: Go
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val subtitle = listOfNotNull(artistText(current, status), (current as? PlayableItem.LocalMedia)?.album)
+                    val subtitle = listOfNotNull(artistOnlyText(current, status), targets.albumName ?: (current as? PlayableItem.LocalMedia)?.album)
                         .filter { it.isNotBlank() }.joinToString(" · ")
                     if (subtitle.isNotEmpty()) {
                         Text(
@@ -218,6 +244,7 @@ private fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem?
             artist = { emit(GoToRequest.ServerSong(serverSongId, artist = true)) },
             artistName = local.artist?.takeIf { it.isNotBlank() },
             album = { emit(GoToRequest.ServerSong(serverSongId, artist = false)) },
+            albumName = local.album?.takeIf { it.isNotBlank() },
             channel = null,
             channelName = null,
         )
@@ -225,10 +252,11 @@ private fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem?
             artist = librarySong.artist?.takeIf { it.isNotBlank() }?.let { { emit(GoToRequest.LibraryGroup(LibraryGroupKind.Artist, librarySong)) } },
             artistName = librarySong.artist?.takeIf { it.isNotBlank() },
             album = librarySong.album?.takeIf { it.isNotBlank() }?.let { { emit(GoToRequest.LibraryGroup(LibraryGroupKind.Album, librarySong)) } },
+            albumName = librarySong.album?.takeIf { it.isNotBlank() },
             channel = null,
             channelName = null,
         )
-        else -> GoToTargets(artist = null, artistName = null, album = null, channel = channel, channelName = channelName)
+        else -> GoToTargets(artist = null, artistName = null, album = null, albumName = null, channel = channel, channelName = channelName)
     }
 }
 

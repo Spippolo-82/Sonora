@@ -803,6 +803,14 @@ private fun PortraitNowPlaying(
                             status,
                             TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
                             Modifier.padding(top = 5.dp),
+                            artistOnly = true,
+                        )
+                        GoToAlbumLine(
+                            coordinator,
+                            current,
+                            status,
+                            TextStyle(fontSize = 12.sp, color = DesignColors.InkFaint),
+                            Modifier.padding(top = 2.dp),
                         )
                     }
                     SeekBar(player, progress)
