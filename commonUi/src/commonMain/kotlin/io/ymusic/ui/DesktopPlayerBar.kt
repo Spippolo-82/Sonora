@@ -107,6 +107,7 @@ internal fun DesktopPlayerBar(
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val side = maxWidth >= BarSideMinWidth
             val sleep = maxWidth >= BarSleepMinWidth
+            val panel = maxWidth >= SidePanelFrom
             val infoWidth = maxOf(BarInfoMinWidth, maxWidth * BAR_INFO_SHARE)
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space8),
@@ -121,7 +122,7 @@ internal fun DesktopPlayerBar(
                     modifier = Modifier.width(infoWidth),
                 )
                 BarTransport(coordinator, Modifier.weight(1f))
-                if (side) BarSideControls(coordinator, sleep)
+                if (side) BarSideControls(coordinator, sleep, panel)
             }
         }
     }
@@ -235,7 +236,7 @@ private fun BarPlayPause(coordinator: PlaybackCoordinator, status: PlaybackStatu
 
 /** equalizer · speed and pitch · [sleep timer] · cast · volume. */
 @Composable
-private fun BarSideControls(coordinator: PlaybackCoordinator, sleep: Boolean) {
+private fun BarSideControls(coordinator: PlaybackCoordinator, sleep: Boolean, panel: Boolean) {
     val player = coordinator.player
     val config by player.config.collectAsStateWithLifecycle()
     var eqOpen by remember { mutableStateOf(false) }
@@ -252,6 +253,7 @@ private fun BarSideControls(coordinator: PlaybackCoordinator, sleep: Boolean) {
         if (sleep) PlayerSleepTimerButton(coordinator)
         io.ymusic.ui.cast.CastButton(coordinator, iconSize = BarSmallIcon)
         io.ymusic.ui.connect.HandoffButton(coordinator, iconSize = BarSmallIcon)
+        if (panel) SidePanelToggles(coordinator.graph.settings, BarSmallIcon)
         val volume = config.volume
         Icon(
             when {

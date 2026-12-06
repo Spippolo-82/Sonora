@@ -764,6 +764,7 @@
     <string name="connect_take">Ascolta qui</string>
     <string name="connect_send">Ascolta lì</string>
     <string name="connect_handoff_title">Ascolta su un altro dispositivo</string>
+    <string name="side_panel_queue">Coda</string>
     <string name="connect_pairing_title">Collega %1$s</string>
     <string name="connect_pairing_hint">Controlla che %1$s mostri gli stessi simboli, poi conferma su entrambi i dispositivi.</string>
     <string name="connect_pairing_waiting">In attesa dell'altro dispositivo…</string>

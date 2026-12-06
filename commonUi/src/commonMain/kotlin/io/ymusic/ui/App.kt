@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,6 +60,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -1156,7 +1158,20 @@ private fun AppRoot(
                     val shellFrame: @Composable (@Composable () -> Unit) -> Unit = if (playerBar) {
                         { shell ->
                             Column(Modifier.fillMaxSize()) {
-                                Box(Modifier.weight(1f).fillMaxWidth()) { navFrame(shell) }
+                                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                                    val panel = sidePanelOf(graph.settings)
+                                    val panelScope = rememberCoroutineScope()
+                                    val panelFits = maxWidth >= SidePanelFrom
+                                    Row(Modifier.fillMaxSize()) {
+                                        Box(Modifier.weight(1f).fillMaxHeight()) { navFrame(shell) }
+                                        if (queue.currentItem != null && panel != SidePanel.Off && panelFits) {
+                                            VerticalDivider(color = DesignColors.Divider)
+                                            DesktopSidePanel(coordinator, panel, onSelect = { next ->
+                                                panelScope.launch { graph.settings.setSidePanel(next) }
+                                            })
+                                        }
+                                    }
+                                }
                                 if (queue.currentItem != null) {
                                     DisposableEffect(Unit) { onDispose { miniHeightPx = 0 } }
                                     DesktopPlayerBar(
