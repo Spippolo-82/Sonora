@@ -2661,6 +2661,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             }
             add(removeFromQueue to { player.removeAt(index) })
         },
+        title = item.displayTitle,
     )
 }
 
