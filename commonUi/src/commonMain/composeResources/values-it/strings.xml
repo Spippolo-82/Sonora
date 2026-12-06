@@ -769,7 +769,7 @@
     <string name="connect_pairing_hint">Controlla che %1$s mostri gli stessi simboli, poi conferma su entrambi i dispositivi.</string>
     <string name="connect_pairing_waiting">In attesa dell'altro dispositivo…</string>
     <string name="connect_confirm">Coincidono</string>
-    <string name="connect_error_offline">Il dispositivo non è raggiungibile. Sonora è aperta lì?</string>
+    <string name="connect_error_offline">Il dispositivo non è raggiungibile. Sonora è aperta lì, sulla stessa rete? Se è un computer Windows, consenti Sonora nel firewall.</string>
     <string name="connect_error_nothing">Niente di quello che c'è qui si può ascoltare sull'altro dispositivo.</string>
     <string name="connect_error_refused">L'altro dispositivo non ha confermato.</string>
     <string name="connect_internet">Tramite internet</string>
@@ -945,4 +945,6 @@
     <string name="device_link_scan">Scansiona codice</string>
     <string name="device_link_sent">Inviati. Gli account ora sono su %1$s.</string>
     <string name="device_link_bad_code">Questo non è un codice di Sonora. Scansiona quello nella schermata Accedi del computer.</string>
+    <string name="signin_linked_optional">Facoltativo: serve Sonora anche sul telefono e attiva Sonora Connect qui. Puoi anche incollare i cookie da un browser.</string>
+    <string name="signin_linked_use_phone">Usa il telefono</string>
 </resources>

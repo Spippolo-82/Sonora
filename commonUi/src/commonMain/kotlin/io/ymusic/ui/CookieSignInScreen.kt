@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,8 +61,10 @@ import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.signin_cookies_rejected
 import io.ymusic.ui.resources.signin_linked_hint
 import io.ymusic.ui.resources.signin_linked_no_network
+import io.ymusic.ui.resources.signin_linked_optional
 import io.ymusic.ui.resources.signin_linked_received
 import io.ymusic.ui.resources.signin_linked_title
+import io.ymusic.ui.resources.signin_linked_use_phone
 import io.ymusic.ui.resources.signin_or_paste
 import io.ymusic.ui.resources.signin_paste_empty
 import io.ymusic.ui.resources.signin_paste_label
@@ -158,10 +161,11 @@ fun CookieSignInScreen(
             )
             onDispose { connect.accountInbox = null }
         }
-        LaunchedEffect(connect, qrAttempt) {
+        val connectOn by connect.transport.enabled.collectAsState()
+        LaunchedEffect(connect, connectOn, qrAttempt) {
             invite = null
             inviteMissing = false
-            if (!connect.transport.enabled.value) connect.transport.setEnabled(true)
+            if (!connectOn) return@LaunchedEffect
             invite = connect.transport.newQrInvite()
             inviteMissing = invite == null
         }
@@ -272,6 +276,8 @@ fun CookieSignInScreen(
                     } else {
                         if (api == null) {
                             LinkedDeviceSignIn(
+                                connectOff = connect != null && !connect.transport.enabled.collectAsState().value,
+                                onUsePhone = { scope.launch { connect?.transport?.setEnabled(true) } },
                                 invite = invite.takeUnless { finished },
                                 missing = connect == null || inviteMissing,
                                 received = received,
@@ -437,7 +443,15 @@ fun CookieSignInScreen(
 
 /** No QR relay in this build: the phone scans a Connect invite on the same network, then sends the accounts it picks. */
 @Composable
-private fun LinkedDeviceSignIn(invite: String?, missing: Boolean, received: Boolean, error: String?, onRetry: () -> Unit) {
+private fun LinkedDeviceSignIn(
+    connectOff: Boolean,
+    onUsePhone: () -> Unit,
+    invite: String?,
+    missing: Boolean,
+    received: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
+) {
     Text(
         stringResource(Res.string.signin_linked_title),
         style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
@@ -450,6 +464,16 @@ private fun LinkedDeviceSignIn(invite: String?, missing: Boolean, received: Bool
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
+    if (connectOff) {
+        Text(
+            stringResource(Res.string.signin_linked_optional),
+            style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        AccentButton(stringResource(Res.string.signin_linked_use_phone), enabled = true, onClick = onUsePhone)
+        return
+    }
     val qrCd = stringResource(Res.string.cd_device_link_qr)
     Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
         when {
