@@ -1311,7 +1311,11 @@ private fun AppRoot(
                                             ) {
                                                 DesignAppBar(
                                                     title = stringResource(
-                                                        if (section == AppSection.Discover) discoverTab.label else section.label,
+                                                        when {
+                                                            railWindow && highlightedTab != ShellTab.More -> highlightedTab.label
+                                                            section == AppSection.Discover -> discoverTab.label
+                                                            else -> section.label
+                                                        },
                                                     ),
                                                     onMenu = null,
                                                     onSearch = if (phoneShell || highlightedTab == ShellTab.More) null else ({ openTab(ShellTab.Search, source) }),
@@ -1325,7 +1329,8 @@ private fun AppRoot(
                                                             AppSource.Podcasts -> stringResource(Res.string.podcast_search_hint)
                                                         }
                                                     },
-                                                    titleContent = if (highlightedTab != ShellTab.More) {
+                                                    // With a rail the source picker sits in it.
+                                                    titleContent = if (highlightedTab != ShellTab.More && !railWindow) {
                                                         { SourceTitle(source, serverAccount, servers) { pickingSource = true } }
                                                     } else {
                                                         null
