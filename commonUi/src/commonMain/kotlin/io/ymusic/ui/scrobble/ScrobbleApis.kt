@@ -38,7 +38,13 @@ internal val scrobbleHttp: KmpHttpClient by lazy { KmpHttpClient.create { defaul
 internal class AudioscrobblerApi(private val endpoint: String, private val apiKey: String, private val secret: String) {
     /** The account's name and a session key that does not expire. */
     suspend fun signIn(username: String, password: String): Pair<String, String> {
-        val answer = call(mapOf("method" to "auth.getMobileSession", "username" to username, "password" to password))
+        val credential = if (endpoint == LIBREFM) {
+            // Libre.fm (GNU FM) refuses a plain password: it takes md5(username + md5(password)).
+            "authToken" to (username + password.encodeUtf8().md5().hex()).encodeUtf8().md5().hex()
+        } else {
+            "password" to password
+        }
+        val answer = call(mapOf("method" to "auth.getMobileSession", "username" to username, credential))
         val session = answer.objectOrNull("session") ?: throw ScrobbleRejectedException(0, "no session in the answer")
         val key = session.stringOrNull("key") ?: throw ScrobbleRejectedException(0, "no session key in the answer")
         return (session.stringOrNull("name") ?: username) to key
