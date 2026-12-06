@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,9 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +53,6 @@ import io.ymusic.ui.resources.settings_theme_high_contrast_light
 import io.ymusic.ui.resources.settings_theme_light
 import io.ymusic.ui.resources.settings_theme_palettes
 import io.ymusic.ui.resources.settings_theme_system
-import io.ymusic.ui.resources.sound_ok
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,7 +80,7 @@ internal fun ThemeRow(current: String, accentHex: String, onSelect: (String) -> 
     var open by remember { mutableStateOf(false) }
     SettingsValueRow(stringResource(Res.string.settings_theme), themeName(current)) { open = true }
     if (open) {
-        ThemePickerDialog(current, accentHex, onDismiss = { open = false }, onSelect = { onSelect(it); open = false })
+        ThemePickerSheet(current, accentHex, onDismiss = { open = false }, onSelect = { onSelect(it); open = false })
     }
 }
 
@@ -119,22 +121,25 @@ private fun SettingsValueRow(title: String, value: String, onClick: () -> Unit) 
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun ThemePickerDialog(current: String, accentHex: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
+private fun ThemePickerSheet(current: String, accentHex: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
     val systemDark = isSystemInDarkTheme()
-    val scroll = rememberScrollState()
-    ElevatedBarDialog(
-        title = stringResource(Res.string.settings_theme),
-        onDismiss = onDismiss,
-        canScrollBackward = scroll.canScrollBackward,
-        canScrollForward = scroll.canScrollForward,
-        buttons = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.sound_ok)) } },
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DesignColors.Surface,
     ) {
         Column(
-            Modifier.verticalScroll(scroll).padding(horizontal = DesignSpacing.DialogRowHorizontal, vertical = DesignSpacing.Space16),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = DesignSpacing.Space16),
             verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
         ) {
+            Text(
+                stringResource(Res.string.settings_theme),
+                style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkStrong),
+                modifier = Modifier.padding(bottom = DesignSpacing.Space8),
+            )
             ThemeGroupTitle(stringResource(Res.string.settings_theme_basic))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BasicThemes.forEach { (value, _) ->
