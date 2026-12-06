@@ -97,12 +97,6 @@ private fun CatalogueList() {
         item { DesignAppBar("Home", onMenu = {}, onSearch = {}) }
         item { BarGap() }
         item {
-            DesignAppBar("Home", onMenu = {}, onSearch = {}, inlineContent = {
-                DiscoverTabRow(DiscoverTab.Home, inline = true) {}
-            })
-        }
-        item { BarGap() }
-        item {
             var field by remember { mutableStateOf(TextFieldValue("bảo anh")) }
             SearchInputBar(field, onValue = { field = it }, onSubmit = {}, onBack = {}, autoFocus = false)
         }
@@ -184,12 +178,11 @@ private fun CatalogueList() {
             }
         }
 
-        item { CatLabel("DiscoverTabRow — standalone · inline (app-bar) form") }
+        item { CatLabel("DiscoverTabRow — the Home chips") }
         item {
             var tab by remember { mutableStateOf(DiscoverTab.Home) }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DiscoverTabRow(tab) { tab = it }
-                DiscoverTabRow(tab, inline = true) { tab = it }
             }
         }
 

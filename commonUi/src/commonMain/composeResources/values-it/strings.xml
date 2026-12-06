@@ -962,4 +962,8 @@
     <string name="local_home_recent">Aggiunti di recente</string>
     <string name="local_home_most_played">I più ascoltati</string>
     <string name="local_home_browse">Sfoglia la libreria</string>
+    <string name="discover_for_you">Per te</string>
+    <string name="discover_yt_music">YouTube Music</string>
+    <string name="yt_library_youtube">YouTube</string>
+    <string name="yt_library_guest">La tua libreria YouTube richiede un account YouTube</string>
 </resources>

@@ -1105,4 +1105,8 @@
     <string name="local_home_recent">Recently added</string>
     <string name="local_home_most_played">Most played</string>
     <string name="local_home_browse">Browse the library</string>
+    <string name="discover_for_you">For you</string>
+    <string name="discover_yt_music">YouTube Music</string>
+    <string name="yt_library_youtube">YouTube</string>
+    <string name="yt_library_guest">Your YouTube library needs a YouTube account</string>
 </resources>
