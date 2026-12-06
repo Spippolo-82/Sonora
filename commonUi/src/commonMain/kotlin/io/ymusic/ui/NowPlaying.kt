@@ -326,14 +326,14 @@ fun MiniPlayer(
                         Icon(
                             if (status.showsPause()) Symbols.Default.Pause else Symbols.Default.PlayArrow,
                             null,
-                            tint = DesignColors.InkMuted,
+                            tint = DesignColors.Accent,
                         )
                     }
                     IconButton(
                         onClick = { coordinator.player.skipNext() },
                         modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_next)),
                     ) {
-                        Icon(Symbols.Default.SkipNext, null, tint = DesignColors.InkMuted)
+                        Icon(Symbols.Default.SkipNext, null, tint = DesignColors.Accent)
                     }
                 }
             }
@@ -1207,6 +1207,7 @@ private fun BoxScope.VideoOverlayChrome(
             iconTint = Color.White,
             playBackground = Color.Black.copy(alpha = 0.42f),
             playForeground = Color.White,
+            skipContainer = null,
             playSize = 58.dp * scale,
             scale = scale,
         )
@@ -2143,13 +2144,13 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     }
 }
 
-/** 3dp track, orange fill, 13dp orange thumb; the m:ss / h:mm:ss labels underneath. */
+/** The Material 3 Expressive seek bar in the theme's color; the m:ss / h:mm:ss labels underneath. */
 @Composable
 private fun SeekBar(player: io.ymusic.player.Player, progress: Progress) {
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     val labelProgress = scrubMs?.let { progress.copy(positionMs = it) } ?: progress
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp)) {
-        SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it })
+        SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it }, expressive = true)
         MediaLtr {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val timeStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary)
@@ -2193,7 +2194,10 @@ internal fun SeekSlider(
     bufferedColor: Color = DesignColors.Accent.copy(alpha = 0.35f),
     onScrubMs: ((Long?) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    expressive: Boolean = false,
 ) {
+    val status by player.status.collectAsStateWithLifecycle()
+    val playing = (status.state as? PlaybackState.Prepared)?.let { it.playWhenReady && !it.buffering && !it.ended } == true
     val durationMs = progress.durationMs
     val skipSegments by player.skipSegments.collectAsStateWithLifecycle()
     val queue by player.queue.collectAsStateWithLifecycle()
@@ -2211,6 +2215,9 @@ internal fun SeekSlider(
             skipFractions = skipFractions,
             modifier = modifier.fillMaxWidth(),
             a11y = seekBarA11y(progress),
+            expressive = expressive,
+            playing = playing,
+            barHeight = if (expressive) 28.dp else 20.dp,
         )
     }
 }
@@ -2232,21 +2239,22 @@ fun seekBarA11y(progress: Progress): SliderA11y {
 
 private const val SEEK_KEY_STEP_MS = 5_000L
 
-/** rewind · prev · [play circle] · next · forward. Dark-on-white by default; the video overlay
- *  passes white glyphs on a translucent play circle. */
+/** rewind · prev · [play] · next · forward, in the theme's color: a filled play button, tonal skip buttons.
+ *  The video overlay passes white glyphs on a translucent play circle and no skip containers. */
 @Composable
 private fun TransportRow(
     coordinator: PlaybackCoordinator,
     playing: Boolean,
-    iconTint: Color = DesignColors.InkStrong,
-    playBackground: Color = DesignColors.InkStrong,
-    playForeground: Color = DesignColors.OnInk,
+    iconTint: Color = DesignColors.Accent,
+    playBackground: Color = DesignColors.Accent,
+    playForeground: Color = DesignColors.OnAccent,
+    skipContainer: Color? = DesignColors.Accent.copy(alpha = 0.14f),
     playSize: Dp = 64.dp,
     scale: Float = 1f,
 ) {
     val player = coordinator.player
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        MediaLtr { TransportButtons(player, playing, iconTint, playBackground, playForeground, playSize, scale) }
+        MediaLtr { TransportButtons(player, playing, iconTint, playBackground, playForeground, skipContainer, playSize, scale) }
     }
 }
 
@@ -2272,11 +2280,14 @@ private fun TransportButtons(
     iconTint: Color,
     playBackground: Color,
     playForeground: Color,
+    skipContainer: Color?,
     playSize: Dp,
     scale: Float,
 ) {
     val iconSize = (24.dp * scale).evenPx()
     val hitSize = (40.dp * scale).evenPx()
+    val skipModifier = skipContainer?.let { Modifier.clip(RoundedCornerShape(16.dp * scale)).background(it) } ?: Modifier
+    val skipHit = if (skipContainer != null) (52.dp * scale).evenPx() else hitSize
     val circle = playSize.evenPx()
     Row(
         // SpaceEvenly inside a capped width: the gaps grow with the window (≈ the mockup's 26dp
@@ -2299,8 +2310,9 @@ private fun TransportButtons(
         ActionIcon(
             Symbols.Default.SkipPrevious,
             stringResource(Res.string.cd_previous),
+            modifier = skipModifier,
             iconSize = iconSize,
-            hitSize = hitSize,
+            hitSize = skipHit,
             tint = iconTint,
             onClick = { player.skipPrev() },
         )
@@ -2323,8 +2335,9 @@ private fun TransportButtons(
         ActionIcon(
             Symbols.Default.SkipNext,
             stringResource(Res.string.cd_next),
+            modifier = skipModifier,
             iconSize = iconSize,
-            hitSize = hitSize,
+            hitSize = skipHit,
             tint = iconTint,
             onClick = { player.skipNext() },
         )
