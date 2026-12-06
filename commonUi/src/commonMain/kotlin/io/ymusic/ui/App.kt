@@ -1312,163 +1312,165 @@ private fun AppRoot(
                                 },
                             ) { padding ->
                                 val screens = @Composable {
-                                    when (val top = layers.lastOrNull()) {
-                                        is AppLayer.Search -> key(top) {
-                                            SearchScreen(
-                                                graph,
-                                                coordinator,
-                                                onBack = popLayer,
-                                                onOpen = openItem,
-                                                session = top.session,
-                                                onDeeplink = openDeeplink,
-                                            )
-                                        }
-                                        is AppLayer.LibrarySearch -> key(top) {
-                                            LibrarySearchScreen(
-                                                top.session,
-                                                coordinator,
-                                                onBack = popLayer,
-                                                onSearchOnline = searchOnline,
-                                            )
-                                        }
-                                        is AppLayer.Playlist -> key(top) {
-                                            PlaylistDetailScreen(
-                                                coordinator,
-                                                top.session,
-                                                onBack = popLayer,
-                                                onSearch = openSearch,
-                                                onDownload = openPlaylistDownload,
-                                            )
-                                        }
-                                        is AppLayer.PlaylistDownload -> key(top) {
-                                            PlaylistDownloadScreen(graph, top.session, onBack = popLayer)
-                                        }
-                                        is AppLayer.Channel -> key(top) {
-                                            ChannelDetailScreen(
-                                                coordinator,
-                                                top.session,
-                                                onBack = popLayer,
-                                                // A music artist page's search is music search, not YouTube.
-                                                onSearch = if (top.session.url.startsWith(MusicBrowsePrefix)) openMusicSearch else openSearch,
-                                                onOpen = openItem,
-                                                onDeeplink = openDeeplink,
-                                            )
-                                        }
-                                        is AppLayer.Feed -> key(top) {
-                                            FeedDetailScreen(
-                                                coordinator,
-                                                top.session,
-                                                onBack = popLayer,
-                                                onSearch = openSearch,
-                                                onOpen = openItem,
-                                                onDeeplink = openDeeplink,
-                                            )
-                                        }
-                                        is AppLayer.MusicBrowse -> key(top) {
-                                            MusicDetailScreen(
-                                                coordinator,
-                                                top.session,
-                                                onBack = popLayer,
-                                                onSearch = openMusicSearch,
-                                                onOpen = openItem,
-                                                onDeeplink = openDeeplink,
-                                                onDownload = openPlaylistDownload,
-                                            )
-                                        }
-                                        is AppLayer.Login -> key(top) {
-                                            YtLoginScreen(
-                                                graph,
-                                                top.state,
-                                                onBack = popLayer,
-                                                // Gate passed: drop the browser, then let the controller pull
-                                                // the account card, reload feeds, and stale the player page.
-                                                // (The switcher never fires this — popLayer is its signal.)
-                                                onComplete = {
-                                                    val resume = afterSignIn
-                                                    popLayer()
-                                                    accountController.onLoginComplete(resume)
-                                                },
-                                                switchAccount = top.switchAccount,
-                                            )
-                                        }
-                                        is AppLayer.Verify -> key(top) {
-                                            YtVerifyScreen(graph, top.state, onDone = popLayer)
-                                        }
-                                        // Saveable state (tab picks, folder crumbs, scroll positions) is
-                                        // kept per section while its content is out of composition —
-                                        // Library must come back on the tab and folder it was left on.
-                                        null -> sectionStateHolder.SaveableStateProvider(section.name) {
-                                            when (section) {
-                                                AppSection.Discover -> SwipeTabSwitcher(
-                                                    discoverTab,
-                                                    discoverTabs,
-                                                    onSelect = { discoverTab = it },
-                                                    onDragProgress = { discoverDrag = it },
-                                                    leadingEdgeReserve = NavDrawerEdgeReserve,
-                                                    onLeadingEdgeSwipe = null,
-                                                ) { current ->
-                                                    DiscoverFeed(
-                                                        graph,
-                                                        coordinator,
-                                                        current,
-                                                        localeEpoch,
-                                                        loginEpoch,
-                                                        discoverSessions,
-                                                        scope,
-                                                        signedIn = signedIn,
-                                                        profileReady = profileReady,
-                                                        account = account,
-                                                        onLogin = openLogin,
-                                                        onSignOut = { accountController.signOut() },
-                                                        onSwitchAccount = openSwitchAccount,
-                                                        onOpen = openItem,
-                                                        onDeeplink = openDeeplink,
-                                                        onSearch = openSearch,
-                                                    )
-                                                }
-                                                AppSection.YtMusic -> YtMusicScreen(
+                                    PageSlide(layers.lastOrNull(), layers.size) {
+                                        when (val top = layers.lastOrNull()) {
+                                            is AppLayer.Search -> key(top) {
+                                                SearchScreen(
                                                     graph,
                                                     coordinator,
-                                                    ytMusicSessions,
-                                                    localeEpoch + loginEpoch,
-                                                    scope,
-                                                    signedIn = signedIn,
-                                                    onLogin = openLogin,
+                                                    onBack = popLayer,
+                                                    onOpen = openItem,
+                                                    session = top.session,
+                                                    onDeeplink = openDeeplink,
+                                                )
+                                            }
+                                            is AppLayer.LibrarySearch -> key(top) {
+                                                LibrarySearchScreen(
+                                                    top.session,
+                                                    coordinator,
+                                                    onBack = popLayer,
+                                                    onSearchOnline = searchOnline,
+                                                )
+                                            }
+                                            is AppLayer.Playlist -> key(top) {
+                                                PlaylistDetailScreen(
+                                                    coordinator,
+                                                    top.session,
+                                                    onBack = popLayer,
+                                                    onSearch = openSearch,
+                                                    onDownload = openPlaylistDownload,
+                                                )
+                                            }
+                                            is AppLayer.PlaylistDownload -> key(top) {
+                                                PlaylistDownloadScreen(graph, top.session, onBack = popLayer)
+                                            }
+                                            is AppLayer.Channel -> key(top) {
+                                                ChannelDetailScreen(
+                                                    coordinator,
+                                                    top.session,
+                                                    onBack = popLayer,
+                                                    // A music artist page's search is music search, not YouTube.
+                                                    onSearch = if (top.session.url.startsWith(MusicBrowsePrefix)) openMusicSearch else openSearch,
                                                     onOpen = openItem,
                                                     onDeeplink = openDeeplink,
                                                 )
-                                                AppSection.Library -> LibraryScreen(graph, coordinator)
-                                                AppSection.Server -> io.ymusic.ui.server.ServerScreen(
-                                                    graph,
+                                            }
+                                            is AppLayer.Feed -> key(top) {
+                                                FeedDetailScreen(
                                                     coordinator,
-                                                    page = if (phoneShell) serverPage else null,
-                                                    adding = addingServer,
-                                                    onAddFinished = { addingServer = false },
+                                                    top.session,
+                                                    onBack = popLayer,
+                                                    onSearch = openSearch,
+                                                    onOpen = openItem,
+                                                    onDeeplink = openDeeplink,
                                                 )
-                                                AppSection.More -> MoreScreen(
-                                                    moreSections(
-                                                        listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
-                                                    ),
-                                                    onSelect = selectSection,
-                                                    onCheckUpdate = onCheckUpdate,
-                                                )
-                                                AppSection.Podcasts -> io.ymusic.ui.podcast.PodcastScreen(
-                                                    graph,
+                                            }
+                                            is AppLayer.MusicBrowse -> key(top) {
+                                                MusicDetailScreen(
                                                     coordinator,
-                                                    page = if (phoneShell && source == AppSource.Podcasts) podcastPage else null,
+                                                    top.session,
+                                                    onBack = popLayer,
+                                                    onSearch = openMusicSearch,
+                                                    onOpen = openItem,
+                                                    onDeeplink = openDeeplink,
+                                                    onDownload = openPlaylistDownload,
                                                 )
-                                                AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
-                                                AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
-                                                AppSection.Downloads -> DownloadsScreen(graph, coordinator)
-                                                AppSection.Settings -> SettingsScreen(
+                                            }
+                                            is AppLayer.Login -> key(top) {
+                                                YtLoginScreen(
                                                     graph,
-                                                    signedIn = signedIn,
-                                                    onLogin = openLogin,
+                                                    top.state,
+                                                    onBack = popLayer,
+                                                    // Gate passed: drop the browser, then let the controller pull
+                                                    // the account card, reload feeds, and stale the player page.
+                                                    // (The switcher never fires this — popLayer is its signal.)
+                                                    onComplete = {
+                                                        val resume = afterSignIn
+                                                        popLayer()
+                                                        accountController.onLoginComplete(resume)
+                                                    },
+                                                    switchAccount = top.switchAccount,
                                                 )
-                                                AppSection.Feedback -> FeedbackScreen(graph, onDismiss = { onSection(AppSection.Discover) })
-                                                AppSection.Catalogue ->
-                                                    if (catalogue != null) catalogue() else ComingSoon(section)
-                                                else -> ComingSoon(section)
+                                            }
+                                            is AppLayer.Verify -> key(top) {
+                                                YtVerifyScreen(graph, top.state, onDone = popLayer)
+                                            }
+                                            // Saveable state (tab picks, folder crumbs, scroll positions) is
+                                            // kept per section while its content is out of composition —
+                                            // Library must come back on the tab and folder it was left on.
+                                            null -> sectionStateHolder.SaveableStateProvider(section.name) {
+                                                when (section) {
+                                                    AppSection.Discover -> SwipeTabSwitcher(
+                                                        discoverTab,
+                                                        discoverTabs,
+                                                        onSelect = { discoverTab = it },
+                                                        onDragProgress = { discoverDrag = it },
+                                                        leadingEdgeReserve = NavDrawerEdgeReserve,
+                                                        onLeadingEdgeSwipe = null,
+                                                    ) { current ->
+                                                        DiscoverFeed(
+                                                            graph,
+                                                            coordinator,
+                                                            current,
+                                                            localeEpoch,
+                                                            loginEpoch,
+                                                            discoverSessions,
+                                                            scope,
+                                                            signedIn = signedIn,
+                                                            profileReady = profileReady,
+                                                            account = account,
+                                                            onLogin = openLogin,
+                                                            onSignOut = { accountController.signOut() },
+                                                            onSwitchAccount = openSwitchAccount,
+                                                            onOpen = openItem,
+                                                            onDeeplink = openDeeplink,
+                                                            onSearch = openSearch,
+                                                        )
+                                                    }
+                                                    AppSection.YtMusic -> YtMusicScreen(
+                                                        graph,
+                                                        coordinator,
+                                                        ytMusicSessions,
+                                                        localeEpoch + loginEpoch,
+                                                        scope,
+                                                        signedIn = signedIn,
+                                                        onLogin = openLogin,
+                                                        onOpen = openItem,
+                                                        onDeeplink = openDeeplink,
+                                                    )
+                                                    AppSection.Library -> LibraryScreen(graph, coordinator)
+                                                    AppSection.Server -> io.ymusic.ui.server.ServerScreen(
+                                                        graph,
+                                                        coordinator,
+                                                        page = if (phoneShell) serverPage else null,
+                                                        adding = addingServer,
+                                                        onAddFinished = { addingServer = false },
+                                                    )
+                                                    AppSection.More -> MoreScreen(
+                                                        moreSections(
+                                                            listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
+                                                        ),
+                                                        onSelect = selectSection,
+                                                        onCheckUpdate = onCheckUpdate,
+                                                    )
+                                                    AppSection.Podcasts -> io.ymusic.ui.podcast.PodcastScreen(
+                                                        graph,
+                                                        coordinator,
+                                                        page = if (phoneShell && source == AppSource.Podcasts) podcastPage else null,
+                                                    )
+                                                    AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
+                                                    AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
+                                                    AppSection.Downloads -> DownloadsScreen(graph, coordinator)
+                                                    AppSection.Settings -> SettingsScreen(
+                                                        graph,
+                                                        signedIn = signedIn,
+                                                        onLogin = openLogin,
+                                                    )
+                                                    AppSection.Feedback -> FeedbackScreen(graph, onDismiss = { onSection(AppSection.Discover) })
+                                                    AppSection.Catalogue ->
+                                                        if (catalogue != null) catalogue() else ComingSoon(section)
+                                                    else -> ComingSoon(section)
+                                                }
                                             }
                                         }
                                     }
