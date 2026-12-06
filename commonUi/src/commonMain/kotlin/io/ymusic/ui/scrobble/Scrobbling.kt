@@ -300,11 +300,11 @@ internal fun scrobbleMetadata(item: PlayableItem): Pair<String, String>? = when 
     }
 }
 
-private val DASHES = listOf(" - ", " – ", " — ")
+internal val DASHES = listOf(" - ", " – ", " — ")
 
 private val VIDEO_TAG = Regex(
     """\s*[(\[][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|4k|mv|m/v|testo|videoclip|clip)\b[^)\]]*[)\]]""",
     RegexOption.IGNORE_CASE,
 )
 
-private fun cleanTitle(title: String): String = title.replace(VIDEO_TAG, "").substringBefore(" | ").trim().trim('"', '“', '”')
+internal fun cleanTitle(title: String): String = title.replace(VIDEO_TAG, "").substringBefore(" | ").trim().trim('"', '“', '”')

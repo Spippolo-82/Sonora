@@ -817,6 +817,7 @@
     <string name="tag_genre">Genere</string>
     <string name="tag_lookup">Cerca online</string>
     <string name="tag_lookup_none">Nessun risultato su MusicBrainz</string>
+    <string name="tag_lookup_busy">MusicBrainz è occupato in questo momento: riprova tra un minuto</string>
     <string name="tag_lookup_hint">Tocca un risultato per usarne i dati e la copertina</string>
     <string name="tag_cover_pick">Scegli immagine</string>
     <string name="tag_cover_remove">Rimuovi copertina</string>

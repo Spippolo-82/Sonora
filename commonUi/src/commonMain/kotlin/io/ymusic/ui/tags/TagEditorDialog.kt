@@ -59,6 +59,7 @@ import io.ymusic.ui.resources.tag_cover_unsupported
 import io.ymusic.ui.resources.tag_edit
 import io.ymusic.ui.resources.tag_genre
 import io.ymusic.ui.resources.tag_lookup
+import io.ymusic.ui.resources.tag_lookup_busy
 import io.ymusic.ui.resources.tag_lookup_hint
 import io.ymusic.ui.resources.tag_lookup_none
 import io.ymusic.ui.resources.tag_network
@@ -68,6 +69,7 @@ import io.ymusic.ui.resources.tag_track
 import io.ymusic.ui.resources.tag_year
 import kmpcommon.log.Logger
 import kmpcommon.uri.fileUri
+import kmphttp.HttpStatusException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import okio.IOException
@@ -196,13 +198,19 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
             TextButton(enabled = !busy && !searching, onClick = {
                 searching = true
                 error = null
+                matches = null
                 scope.launch {
                     try {
                         matches = MetadataLookup.search(tags.title, tags.artist, tags.album)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        error = failure(e, "E94005", "MusicBrainz lookup failed")
+                        error = if (e is HttpStatusException && e.code == 503) {
+                            log?.log(Logger.Level.WARN, "MusicBrainz stayed busy", e)
+                            getString(Res.string.tag_lookup_busy)
+                        } else {
+                            failure(e, "E94005", "MusicBrainz lookup failed")
+                        }
                     } finally {
                         searching = false
                     }
