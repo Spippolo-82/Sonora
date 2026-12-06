@@ -247,8 +247,7 @@ private fun BarSideControls(coordinator: PlaybackCoordinator, sleep: Boolean, pa
             onClick = { speedOpen = true },
         )
         if (sleep) PlayerSleepTimerButton(coordinator)
-        io.ymusic.ui.cast.CastButton(coordinator, iconSize = BarSmallIcon)
-        io.ymusic.ui.connect.HandoffButton(coordinator, iconSize = BarSmallIcon)
+        io.ymusic.ui.connect.DevicesButton(coordinator, iconSize = BarSmallIcon)
         if (panel) SidePanelToggles(coordinator.graph.settings, BarSmallIcon)
         val volume = config.volume
         Icon(

@@ -12,8 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Speaker
@@ -34,13 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.ymusic.ui.ActionIcon
-import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.errorText
@@ -50,40 +44,15 @@ import io.ymusic.ui.resources.cast_casting_to
 import io.ymusic.ui.resources.cast_connecting
 import io.ymusic.ui.resources.cast_hint
 import io.ymusic.ui.resources.cast_lost
-import io.ymusic.ui.resources.cast_pick
 import io.ymusic.ui.resources.cast_searching
 import io.ymusic.ui.resources.cast_stop
-import io.ymusic.ui.resources.cast_title
 import io.ymusic.ui.resources.cast_unsupported
-import io.ymusic.ui.resources.cd_close
 import io.ymusic.ui.resources.cd_pause
 import io.ymusic.ui.resources.cd_play
 import okio.IOException
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.errorCode
-
-/** Opens the device picker, or the remote controls while casting; hidden where the platform cannot cast. */
-@Composable
-internal fun CastButton(
-    coordinator: PlaybackCoordinator,
-    offTint: Color = DesignColors.InkMuted,
-    iconSize: Dp = 24.dp,
-    hitSize: Dp = 40.dp,
-) {
-    val cast = coordinator.cast ?: return
-    val session by cast.session.collectAsStateWithLifecycle()
-    var open by remember { mutableStateOf(false) }
-    ActionIcon(
-        if (session != null) Icons.Default.CastConnected else Icons.Default.Cast,
-        stringResource(Res.string.cast_title),
-        iconSize = iconSize,
-        hitSize = hitSize,
-        tint = if (session != null) DesignColors.Accent else offTint,
-        onClick = { open = true },
-    )
-    if (open) CastDialog(coordinator, cast) { open = false }
-}
 
 /** Shows cast failures once, app-wide. */
 @Composable
@@ -101,40 +70,34 @@ internal fun CastFailureReporter(coordinator: PlaybackCoordinator, showSnackbar:
     }
 }
 
+/** The cast part of the Devices sheet: the network's devices, or the remote controls while casting. */
 @Composable
-private fun CastDialog(coordinator: PlaybackCoordinator, cast: CastController, onDismiss: () -> Unit) {
+internal fun CastPanel(coordinator: PlaybackCoordinator, cast: CastController) {
     val session by cast.session.collectAsStateWithLifecycle()
     val connecting by cast.connecting.collectAsStateWithLifecycle()
     val current = session
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                when {
-                    current != null -> stringResource(Res.string.cast_casting_to, current.device.name)
-                    else -> stringResource(Res.string.cast_pick)
-                },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        text = {
-            when {
-                current != null -> RemoteControls(coordinator, cast)
-                connecting != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    Text(stringResource(Res.string.cast_connecting), Modifier.padding(start = 16.dp))
-                }
-                else -> DeviceList(cast)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            current != null -> {
+                Text(
+                    stringResource(Res.string.cast_casting_to, current.device.name),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = DesignColors.Accent,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                RemoteControls(coordinator, cast)
             }
-        },
-        confirmButton = {
-            if (current != null || connecting != null) {
-                TextButton(onClick = { cast.stop() }) { Text(stringResource(Res.string.cast_stop)) }
+            connecting != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                Text(stringResource(Res.string.cast_connecting), Modifier.padding(start = 16.dp))
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cd_close)) } },
-    )
+            else -> DeviceList(cast)
+        }
+        if (current != null || connecting != null) {
+            TextButton(onClick = { cast.stop() }) { Text(stringResource(Res.string.cast_stop)) }
+        }
+    }
 }
 
 @Composable

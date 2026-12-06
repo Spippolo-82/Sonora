@@ -1640,7 +1640,7 @@ private fun BoxScope.PlaybackErrorText(
     }
 }
 
-/** chevron-down · [right:] download · cast · device hand-off · sponsorblock · sleep timer · quality chip · ⋮ (reload + tracks). */
+/** chevron-down · [right:] download · devices · sponsorblock · sleep timer · quality chip · ⋮ (reload + tracks). */
 @Composable
 private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) {
     val player = coordinator.player
@@ -1663,8 +1663,7 @@ private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) 
                 ) {
                     io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = hit)
                     DownloadAction(coordinator, hitSize = hit)
-                    io.ymusic.ui.cast.CastButton(coordinator, hitSize = hit)
-                    io.ymusic.ui.connect.HandoffButton(coordinator, hitSize = hit)
+                    io.ymusic.ui.connect.DevicesButton(coordinator, hitSize = hit)
                     SponsorBlockToggle(coordinator, rememberSponsorBlockState(coordinator), hitSize = hit)
                     PlayerSleepTimerButton(coordinator, hitSize = hit)
                     qualityChoices(player)?.let { choices ->
