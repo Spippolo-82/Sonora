@@ -61,6 +61,7 @@ import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
 import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.nd_sort_starred
+import io.ymusic.ui.server.ServerSettings
 import io.ymusic.ui.youtubeThumbUrl
 import kmpcommon.log.Logger
 import kmpcommon.log.debug
@@ -78,6 +79,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -232,6 +234,19 @@ class PlaybackService : MediaLibraryService() {
             combine(player.status, player.queue) { status, queue ->
                 isPlaying(status, queue) to queue.currentItem
             }.distinctUntilChanged().collect { updateNotification() }
+        }
+        // Auto caches what it browsed: a server sign-in or a new subscription shows only once it is told.
+        serviceScope.launch {
+            ServerSettings.accountFlow(graph.settings).map { it != null }.distinctUntilChanged().drop(1).collect {
+                val tree = tree ?: return@collect
+                session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
+            }
+        }
+        serviceScope.launch {
+            graph.playback.podcasts.subscriptions.distinctUntilChanged().drop(1).collect {
+                val tree = tree ?: return@collect
+                session?.notifyChildrenChanged(MediaBrowseTree.TAB_PODCASTS, tree.podcastChildCount(), null)
+            }
         }
         holdLocksWhilePlaying(player)
         ready.complete(Unit)
@@ -576,6 +591,7 @@ class PlaybackService : MediaLibraryService() {
             return super.onMediaButtonEvent(session, controllerInfo, intent)
         }
 
+        @OptIn(UnstableApi::class)
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,

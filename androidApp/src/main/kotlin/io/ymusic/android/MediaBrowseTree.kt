@@ -3,8 +3,10 @@ package io.ymusic.android
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
@@ -319,7 +321,11 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         return if (all.size <= limit) all else all - TAB_YTMUSIC
     }
 
+    fun rootChildCount(limit: Int): Int = rootTabs(limit).size
+
     // ---- podcasts ----
+
+    fun podcastChildCount(): Int = podcasts.subscriptionsNow().size.let { if (it == 0) 0 else it + 1 }
 
     private suspend fun podcastChildren(): List<MediaItem> {
         val subscriptions = podcasts.subscriptionsNow()
@@ -373,6 +379,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         return episodes.drop(index).take(PODCAST_QUEUE_MAX).map { (podcast, episode) -> episode.toPlayable(podcast) }
     }
 
+    @OptIn(UnstableApi::class)
     private fun episodeItem(container: String, podcast: Podcast, episode: Episode, showPodcast: Boolean): MediaItem {
         val state = podcasts.stateOf(episode.audioUrl)
         val duration = episode.durationMs
