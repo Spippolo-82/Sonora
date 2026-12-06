@@ -302,7 +302,6 @@ kotlin {
                 implementation(project(":media-scanner"))
                 implementation(compose.desktop.currentOs)
                 implementation(compose.material3)
-                implementation(compose.materialIconsExtended)
                 implementation(compose.components.resources)
                 implementation(Libs.Jna.core)
                 implementation(Libs.NavigationEvent.compose) // Esc as a back event, after popups'
@@ -366,8 +365,7 @@ compose.desktop {
             "-Djdk.lang.Process.launchMechanism=FORK",
         )
         // Release packaging (packageReleaseDmg etc.) runs ProGuard SHRINK-ONLY: no obfuscation, no
-        // optimization — dead-code removal is the point (material-icons-extended alone is 37MB of
-        // mostly-unused icon classes). Reflection/JNI/ServiceLoader keeps: proguard-rules.pro.
+        // optimization — dead-code removal is the point. Reflection/JNI/ServiceLoader keeps: proguard-rules.pro.
         buildTypes.release.proguard {
             version.set("7.7.0")
             optimize.set(false)

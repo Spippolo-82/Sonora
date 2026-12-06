@@ -11,11 +11,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackStatus
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.menu_go_to_album
 import io.ymusic.ui.resources.menu_go_to_artist
@@ -173,13 +169,13 @@ private fun GoToSheet(current: PlayableItem, status: PlaybackStatus, targets: Go
         targets.artist?.let {
             val label = targets.artistName?.let { name -> stringResource(Res.string.menu_go_to_named, name) }
                 ?: stringResource(Res.string.menu_go_to_artist)
-            add(Triple(Icons.Outlined.Person, label, it))
+            add(Triple(Symbols.Outlined.Person, label, it))
         }
-        targets.album?.let { add(Triple(Icons.Outlined.Album, stringResource(Res.string.menu_go_to_album), it)) }
+        targets.album?.let { add(Triple(Symbols.Outlined.Album, stringResource(Res.string.menu_go_to_album), it)) }
         targets.channel?.let {
             val label = targets.channelName?.let { name -> stringResource(Res.string.menu_go_to_named, name) }
                 ?: stringResource(Res.string.menu_go_to_channel)
-            add(Triple(Icons.Outlined.AccountCircle, label, it))
+            add(Triple(Symbols.Outlined.AccountCircle, label, it))
         }
     }
     ModalBottomSheet(
@@ -194,7 +190,7 @@ private fun GoToSheet(current: PlayableItem, status: PlaybackStatus, targets: Go
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    ArtImage(current.displayThumbnailUrl, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Icons.Outlined.MusicNote, 22.dp) }
+                    ArtImage(current.displayThumbnailUrl, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 22.dp) }
                 }
                 Column(Modifier.weight(1f)) {
                     Text(

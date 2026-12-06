@@ -14,20 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CloudQueue
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.OndemandVideo
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Podcasts
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
@@ -69,10 +56,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Where Home, Library and Search draw from, picked in the app bar's title. [key] is persisted. */
 enum class AppSource(val key: String, val label: StringResource, val icon: ImageVector) {
-    YouTube("youtube", Res.string.source_youtube, Icons.Outlined.OndemandVideo),
-    Local("local", Res.string.source_local, Icons.Outlined.PhoneAndroid),
-    Server("server", Res.string.source_server, Icons.Outlined.CloudQueue),
-    Podcasts("podcasts", Res.string.source_podcasts, Icons.Outlined.Podcasts),
+    YouTube("youtube", Res.string.source_youtube, Symbols.Outlined.OndemandVideo),
+    Local("local", Res.string.source_local, Symbols.Outlined.PhoneAndroid),
+    Server("server", Res.string.source_server, Symbols.Outlined.CloudQueue),
+    Podcasts("podcasts", Res.string.source_podcasts, Symbols.Outlined.Podcasts),
     ;
 
     companion object {
@@ -82,10 +69,10 @@ enum class AppSource(val key: String, val label: StringResource, val icon: Image
 
 /** The phone's bottom bar: the source's pages, then everything else under More. */
 enum class ShellTab(val label: StringResource, val icon: ImageVector) {
-    Home(Res.string.shell_tab_home, Icons.Outlined.Home),
-    Library(Res.string.shell_tab_library, Icons.Outlined.LibraryMusic),
-    Search(Res.string.shell_tab_search, Icons.Outlined.Search),
-    More(Res.string.shell_more, Icons.Outlined.MoreHoriz),
+    Home(Res.string.shell_tab_home, Symbols.Outlined.Home),
+    Library(Res.string.shell_tab_library, Symbols.Outlined.LibraryMusic),
+    Search(Res.string.shell_tab_search, Symbols.Outlined.Search),
+    More(Res.string.shell_more, Symbols.Outlined.MoreHoriz),
 }
 
 /** A server source's page; the server section shows the one its tab picked. */
@@ -149,7 +136,7 @@ internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: Lis
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() },
         )
-        Icon(Icons.Default.KeyboardArrowDown, stringResource(Res.string.source_pick), tint = DesignColors.InkSecondary)
+        Icon(Symbols.Default.KeyboardArrowDown, stringResource(Res.string.source_pick), tint = DesignColors.InkSecondary)
     }
 }
 
@@ -199,12 +186,12 @@ internal fun SourcePickerSheet(
                     onClick = { onPickServer(server) },
                     trailing = {
                         IconButton(onClick = { onRemoveServer(server) }) {
-                            Icon(Icons.Outlined.DeleteOutline, stringResource(Res.string.source_remove_server), tint = DesignColors.InkSecondary)
+                            Icon(Symbols.Outlined.DeleteOutline, stringResource(Res.string.source_remove_server), tint = DesignColors.InkSecondary)
                         }
                     },
                 )
             }
-            SheetRow(Icons.Outlined.Add, stringResource(Res.string.source_add_server), null, selected = false, onClick = onAddServer)
+            SheetRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), null, selected = false, onClick = onAddServer)
         }
     }
 }
@@ -235,7 +222,7 @@ private fun SheetRow(
                 Text(subtitle, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (selected) Icon(Icons.Default.Check, null, tint = DesignColors.Accent, modifier = Modifier.size(20.dp))
+        if (selected) Icon(Symbols.Default.Check, null, tint = DesignColors.Accent, modifier = Modifier.size(20.dp))
         trailing?.invoke() ?: Spacer(Modifier.width(12.dp))
     }
 }
@@ -254,7 +241,7 @@ internal fun MoreScreen(sections: List<AppSection>, onSelect: (AppSection) -> Un
         }
         if (onCheckUpdate != null) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = DesignColors.Divider)
-            SheetRow(Icons.Outlined.SystemUpdate, stringResource(Res.string.update_check), null, selected = false, onClick = onCheckUpdate)
+            SheetRow(Symbols.Outlined.SystemUpdate, stringResource(Res.string.update_check), null, selected = false, onClick = onCheckUpdate)
         }
         Spacer(Modifier.padding(bottom = LocalMiniPlayerInset.current))
     }

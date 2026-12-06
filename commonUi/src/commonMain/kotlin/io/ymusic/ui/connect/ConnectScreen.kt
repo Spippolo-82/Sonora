@@ -14,12 +14,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -52,6 +46,7 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_next
 import io.ymusic.ui.resources.cd_pause
@@ -454,7 +449,7 @@ private fun PairedPeerCard(connect: DeviceConnect, peer: ConnectPeer, act: (susp
                 now == null -> Text(stringResource(Res.string.connect_idle), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp)) {
-                        ArtImage(now.thumbnailUrl, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Icons.Outlined.MusicNote, 20.dp) }
+                        ArtImage(now.thumbnailUrl, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 20.dp) }
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -464,17 +459,17 @@ private fun PairedPeerCard(connect: DeviceConnect, peer: ConnectPeer, act: (susp
                         }
                     }
                     IconButton(onClick = { then { connect.control(peer.id, RemoteControl.Previous) } }) {
-                        Icon(Icons.Default.SkipPrevious, stringResource(Res.string.cd_previous))
+                        Icon(Symbols.Default.SkipPrevious, stringResource(Res.string.cd_previous))
                     }
                     IconButton(onClick = { then { connect.control(peer.id, RemoteControl.Toggle) } }) {
                         if (now.playing) {
-                            Icon(Icons.Default.Pause, stringResource(Res.string.cd_pause))
+                            Icon(Symbols.Default.Pause, stringResource(Res.string.cd_pause))
                         } else {
-                            Icon(Icons.Default.PlayArrow, stringResource(Res.string.cd_play))
+                            Icon(Symbols.Default.PlayArrow, stringResource(Res.string.cd_play))
                         }
                     }
                     IconButton(onClick = { then { connect.control(peer.id, RemoteControl.Next) } }) {
-                        Icon(Icons.Default.SkipNext, stringResource(Res.string.cd_next))
+                        Icon(Symbols.Default.SkipNext, stringResource(Res.string.cd_next))
                     }
                 }
             }

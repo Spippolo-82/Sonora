@@ -15,14 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -51,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
 import io.ymusic.ui.resources.ctx_albums
@@ -143,12 +136,12 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (loaded.canPlay) {
-                            SheetAction(Icons.Default.PlayArrow, stringResource(Res.string.nd_play_all)) { onDismiss(); loaded.play(0, false) }
-                            SheetAction(Icons.Default.Shuffle, stringResource(Res.string.ctx_shuffle)) { onDismiss(); loaded.play(0, true) }
+                            SheetAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all)) { onDismiss(); loaded.play(0, false) }
+                            SheetAction(Symbols.Default.Shuffle, stringResource(Res.string.ctx_shuffle)) { onDismiss(); loaded.play(0, true) }
                         }
                         val onServer = server
                         if (showingArtist && subject is ContextSubject.Server && onServer != null) {
-                            SheetAction(Icons.Outlined.Radio, stringResource(Res.string.showcase_radio)) {
+                            SheetAction(Symbols.Outlined.Radio, stringResource(Res.string.showcase_radio)) {
                                 onDismiss()
                                 scope.launch {
                                     try {
@@ -181,7 +174,7 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = DesignColors.InkSecondary)
+                            Icon(Symbols.AutoMirrored.Filled.OpenInNew, null, tint = DesignColors.InkSecondary)
                             Text(stringResource(label), color = DesignColors.Ink)
                         }
                     }
@@ -199,11 +192,11 @@ private fun Header(page: ContextPage, artist: Boolean, onBack: (() -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back)) }
+            IconButton(onClick = onBack) { Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back)) }
         }
         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
             val shape = if (artist) RoundedCornerShape(32.dp) else RoundedCornerShape(8.dp)
-            ArtImage(page.art, shape) { ThumbPlaceholder(if (artist) Icons.Outlined.Person else Icons.Outlined.Album, 28.dp) }
+            ArtImage(page.art, shape) { ThumbPlaceholder(if (artist) Symbols.Outlined.Person else Symbols.Outlined.Album, 28.dp) }
         }
         Column(Modifier.weight(1f)) {
             Text(page.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -228,7 +221,7 @@ private fun AlbumRow(album: ContextAlbum, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            ArtImage(album.art, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Icons.Outlined.Album, 22.dp) }
+            ArtImage(album.art, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 22.dp) }
         }
         Column(Modifier.weight(1f)) {
             Text(album.name, color = DesignColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

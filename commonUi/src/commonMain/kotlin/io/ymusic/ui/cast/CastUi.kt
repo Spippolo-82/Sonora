@@ -10,12 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Speaker
-import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -38,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.errorText
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cast_casting_to
@@ -117,7 +112,7 @@ private fun DeviceList(cast: CastController) {
                     Modifier.fillMaxWidth().clickable { cast.start(device) }.padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(if (device.kind == CastKind.Chromecast) Icons.Outlined.Tv else Icons.Outlined.Speaker, null)
+                    Icon(if (device.kind == CastKind.Chromecast) Symbols.Outlined.Tv else Symbols.Outlined.Speaker, null)
                     Column(Modifier.padding(start = 16.dp)) {
                         Text(device.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
@@ -163,14 +158,14 @@ private fun RemoteControls(coordinator: PlaybackCoordinator, cast: CastControlle
             val playing = s?.state == CastState.Playing || s?.state == CastState.Buffering
             FilledIconButton(onClick = { cast.togglePlay() }) {
                 Icon(
-                    if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    if (playing) Symbols.Default.Pause else Symbols.Default.PlayArrow,
                     stringResource(if (playing) Res.string.cd_pause else Res.string.cd_play),
                 )
             }
         }
         s?.volume?.let { level ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = DesignColors.InkMuted)
+                Icon(Symbols.AutoMirrored.Filled.VolumeUp, null, tint = DesignColors.InkMuted)
                 Slider(
                     value = volume ?: level,
                     onValueChange = { volume = it },

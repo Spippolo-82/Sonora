@@ -25,18 +25,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -79,6 +67,7 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtSectionHeader
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_downloaded
 import io.ymusic.ui.resources.a11y_kind_album
@@ -194,7 +183,7 @@ fun SectionHeader(
                 contentAlignment = Alignment.Center,
             ) {
                 ThumbImage(header.iconThumbs, CircleShape) {
-                    ThumbPlaceholder(Icons.Outlined.MusicNote, 14.dp, DesignColors.PlaceholderDim)
+                    ThumbPlaceholder(Symbols.Outlined.MusicNote, 14.dp, DesignColors.PlaceholderDim)
                 }
             }
         }
@@ -214,7 +203,7 @@ fun SectionHeader(
             // A navigable CTA owns the header slot even on a collapsible section — the collapse
             // toggle also lives in the Show-more pill under the rows, the View-all link only here.
             onToggle != null && header?.ctaDeeplink == null && header?.ctaAction == null -> ActionIcon(
-                Icons.Default.KeyboardArrowDown,
+                Symbols.Default.KeyboardArrowDown,
                 stringResource(if (collapsed == false) Res.string.cd_collapse else Res.string.cd_expand),
                 Modifier.rotate(if (collapsed == false) 180f else 0f),
                 iconSize = 20.dp,
@@ -239,14 +228,14 @@ fun SectionHeader(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (playAll) {
-                            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp), tint = DesignColors.InkSoft)
+                            Icon(Symbols.Default.PlayArrow, null, Modifier.size(18.dp), tint = DesignColors.InkSoft)
                         }
                         // A tappable CTA always says what it does — the engine's label when it sent
                         // one, the app's localized text otherwise (shelf endpoints carry no text).
                         val text = if (header.ctaText != null || cta != null) label else null
                         text?.let { Text(it, style = TextStyle(fontSize = 13.5.sp, color = DesignColors.InkSoft)) }
                         if (!playAll) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = DesignColors.InkSoft)
+                            Icon(Symbols.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = DesignColors.InkSoft)
                         }
                     }
                 }
@@ -352,7 +341,7 @@ fun FeedGridCard(
                 contentAlignment = Alignment.Center,
             ) {
                 ThumbImage(item.thumbs, RoundedCornerShape(5.dp)) {
-                    ThumbPlaceholder(Icons.Outlined.Image, 22.dp)
+                    ThumbPlaceholder(Symbols.Outlined.Image, 22.dp)
                 }
                 WatchedBar(item, Modifier.align(Alignment.BottomCenter))
                 Badges(item, Modifier.align(Alignment.BottomEnd).padding(4.dp), textSize = 11, iconSize = 14.dp)
@@ -441,7 +430,7 @@ fun ShowMoreButton(label: String, expanded: Boolean, onClick: () -> Unit, modifi
         ) {
             Text(label, style = TextStyle(fontSize = ChipTextSize, fontWeight = FontWeight.SemiBold, color = DesignColors.InkMuted))
             Icon(
-                Icons.Default.KeyboardArrowDown,
+                Symbols.Default.KeyboardArrowDown,
                 null,
                 Modifier.size(15.dp).rotate(if (expanded) 180f else 0f),
                 tint = DesignColors.InkMuted,
@@ -560,7 +549,7 @@ internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(label, style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink), modifier = Modifier.weight(1f))
-                    if (label in actions.checked) Icon(Icons.Default.Check, null, tint = DesignColors.Accent)
+                    if (label in actions.checked) Icon(Symbols.Default.Check, null, tint = DesignColors.Accent)
                 }
             }
         }
@@ -602,7 +591,7 @@ internal fun MoreMenu(
     }
     Box(modifier.then(itemMenu)) {
         ActionIcon(
-            Icons.Default.MoreVert,
+            Symbols.Default.MoreVert,
             moreLabel,
             modifier = if (inFocusableItem) {
                 Modifier.focusProperties { canFocus = platformIsTelevision }.tvExitSideways()
@@ -627,7 +616,7 @@ internal fun MoreMenu(
                 DropdownMenuItem(
                     text = { Text(label) },
                     trailingIcon = if (label in actions.checked) {
-                        { Icon(Icons.Default.Check, contentDescription = null, tint = DesignColors.Accent) }
+                        { Icon(Symbols.Default.Check, contentDescription = null, tint = DesignColors.Accent) }
                     } else {
                         null
                     },
@@ -677,7 +666,7 @@ private fun CircleThumb(item: YtFeedItem, size: androidx.compose.ui.unit.Dp, mod
         contentAlignment = Alignment.Center,
     ) {
         ThumbImage(item.thumbs, CircleShape) {
-            ThumbPlaceholder(Icons.Outlined.Person, 28.dp)
+            ThumbPlaceholder(Symbols.Outlined.Person, 28.dp)
         }
     }
 }
@@ -701,7 +690,7 @@ private fun RectThumb(
         contentAlignment = Alignment.Center,
     ) {
         ThumbImage(item.thumbs, RoundedCornerShape(6.dp)) {
-            ThumbPlaceholder(Icons.Outlined.Image, if (height < 80.dp) 21.dp else 30.dp)
+            ThumbPlaceholder(Symbols.Outlined.Image, if (height < 80.dp) 21.dp else 30.dp)
         }
         WatchedBar(item, Modifier.align(Alignment.BottomCenter))
         Badges(item, Modifier.align(Alignment.BottomEnd).padding(4.dp), textSize = 11, iconSize = 14.dp)
@@ -755,9 +744,9 @@ internal fun Badges(item: YtFeedItem, modifier: Modifier, textSize: Int, iconSiz
         ) {
             Icon(
                 when {
-                    item.id.startsWith("RD") -> Icons.Default.AllInclusive
-                    item.album -> Icons.Outlined.Album
-                    else -> Icons.AutoMirrored.Filled.PlaylistPlay
+                    item.id.startsWith("RD") -> Symbols.Default.AllInclusive
+                    item.album -> Symbols.Outlined.Album
+                    else -> Symbols.AutoMirrored.Filled.PlaylistPlay
                 },
                 null,
                 Modifier.size(iconSize),
@@ -778,12 +767,12 @@ internal fun Badges(item: YtFeedItem, modifier: Modifier, textSize: Int, iconSiz
         ) {
             // YouTube's music-video mark: the note glyph ahead of the duration.
             if (item.musicVideo) {
-                Icon(Icons.Outlined.MusicNote, null, Modifier.size(iconSize), tint = Color.White)
+                Icon(Symbols.Outlined.MusicNote, null, Modifier.size(iconSize), tint = Color.White)
             }
             Text(item.duration!!, style = badgeText)
         }
         item.musicVideo -> Icon(
-            Icons.Outlined.MusicNote,
+            Symbols.Outlined.MusicNote,
             null,
             modifier
                 .background(DesignColors.BadgeInk, RoundedCornerShape(3.dp))
@@ -793,7 +782,7 @@ internal fun Badges(item: YtFeedItem, modifier: Modifier, textSize: Int, iconSiz
             tint = Color.White,
         )
         item.album -> Icon(
-            Icons.Outlined.Album,
+            Symbols.Outlined.Album,
             null,
             modifier
                 .background(DesignColors.BadgeScrim, RoundedCornerShape(3.dp))

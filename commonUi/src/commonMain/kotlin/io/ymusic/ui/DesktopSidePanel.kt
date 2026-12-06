@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Lyrics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.settings.SettingsStore
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.lyrics.LyricsPane
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_close
@@ -73,7 +70,7 @@ internal fun DesktopSidePanel(coordinator: PlaybackCoordinator, panel: SidePanel
             PanelTab(Res.string.side_panel_queue, panel == SidePanel.Queue) { onSelect(SidePanel.Queue) }
             PanelTab(Res.string.lyrics_title, panel == SidePanel.Lyrics) { onSelect(SidePanel.Lyrics) }
             Spacer(Modifier.weight(1f))
-            ActionIcon(Icons.Outlined.Close, stringResource(Res.string.cd_close), iconSize = 20.dp, hitSize = 36.dp) { onSelect(SidePanel.Off) }
+            ActionIcon(Symbols.Outlined.Close, stringResource(Res.string.cd_close), iconSize = 20.dp, hitSize = 36.dp) { onSelect(SidePanel.Off) }
         }
         when (panel) {
             SidePanel.Lyrics -> LyricsPane(coordinator, showTitle = false, Modifier.weight(1f).fillMaxWidth())
@@ -110,13 +107,13 @@ internal fun SidePanelToggles(settings: SettingsStore, iconSize: Dp) {
         scope.launch { settings.setSidePanel(if (panel == target) SidePanel.Off else target) }
     }
     ActionIcon(
-        Icons.Outlined.Lyrics,
+        Symbols.Outlined.Lyrics,
         stringResource(Res.string.lyrics_title),
         iconSize = iconSize,
         tint = if (panel == SidePanel.Lyrics) DesignColors.Accent else DesignColors.InkMuted,
     ) { toggle(SidePanel.Lyrics) }
     ActionIcon(
-        Icons.AutoMirrored.Outlined.QueueMusic,
+        Symbols.AutoMirrored.Outlined.QueueMusic,
         stringResource(Res.string.side_panel_queue),
         iconSize = iconSize,
         tint = if (panel == SidePanel.Queue) DesignColors.Accent else DesignColors.InkMuted,

@@ -21,12 +21,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,6 +57,7 @@ import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtSection
 import io.ymusic.dynamicengine.yt.YtSectionHeader
 import io.ymusic.dynamicengine.yt.subscribeChannel
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.cd_share
@@ -462,7 +457,7 @@ internal fun EmptyState(
     CenteredBox(modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(
-                Icons.Outlined.Inbox,
+                Symbols.Outlined.Inbox,
                 null,
                 Modifier.size(56.dp).padding(bottom = 4.dp),
                 tint = DesignColors.PlaceholderIcon,
@@ -492,7 +487,7 @@ internal fun EmptyState(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = DesignColors.Ink),
                         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                     ) {
-                        Icon(Icons.Default.Refresh, null, Modifier.size(ButtonDefaults.IconSize))
+                        Icon(Symbols.Default.Refresh, null, Modifier.size(ButtonDefaults.IconSize))
                         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                         Text(stringResource(Res.string.reload))
                     }
@@ -533,7 +528,7 @@ internal fun ErrorState(code: String, modifier: Modifier = Modifier, onRetry: ()
     CenteredBox(modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(
-                Icons.Outlined.CloudOff,
+                Symbols.Outlined.CloudOff,
                 null,
                 Modifier.size(56.dp).padding(bottom = 4.dp),
                 tint = DesignColors.PlaceholderIcon,
@@ -995,7 +990,7 @@ private fun FeedSortMenu(options: List<YtChip>, modifier: Modifier = Modifier, o
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.Sort,
+                    Symbols.AutoMirrored.Filled.Sort,
                     null,
                     Modifier.size(16.dp).spokenAs(stringResource(Res.string.cd_sort)),
                     tint = DesignColors.InkSoft,
@@ -1013,7 +1008,7 @@ private fun FeedSortMenu(options: List<YtChip>, modifier: Modifier = Modifier, o
                     text = { Text(option.title) },
                     leadingIcon = {
                         if (option.selected) {
-                            Icon(Icons.Default.Check, null, Modifier.size(18.dp), tint = DesignColors.Accent)
+                            Icon(Symbols.Default.Check, null, Modifier.size(18.dp), tint = DesignColors.Accent)
                         }
                     },
                     onClick = {

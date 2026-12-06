@@ -1,8 +1,5 @@
 package io.ymusic.ui.server
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +15,7 @@ import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.favorite_add
 import io.ymusic.ui.resources.favorite_remove
@@ -56,7 +54,7 @@ internal fun FavoriteButton(coordinator: PlaybackCoordinator, iconSize: Dp = 24.
     }
     val on = starred ?: return
     ActionIcon(
-        if (on) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+        if (on) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
         stringResource(if (on) Res.string.favorite_remove else Res.string.favorite_add),
         iconSize = iconSize,
         hitSize = hitSize,

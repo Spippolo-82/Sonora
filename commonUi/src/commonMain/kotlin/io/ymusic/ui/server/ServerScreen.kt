@@ -27,19 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.DownloadDone
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -90,6 +77,7 @@ import io.ymusic.ui.ServerPage
 import io.ymusic.ui.ServerReveal
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.pickDownloadFolder
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.artist_about
@@ -496,7 +484,7 @@ private fun ServerBrowser(
                         },
                         year = route.album.year,
                         coverId = route.album.coverId,
-                        placeholder = Icons.Outlined.Album,
+                        placeholder = Symbols.Outlined.Album,
                         showArtists = false,
                         onPlay = play,
                         offline = offline,
@@ -513,7 +501,7 @@ private fun ServerBrowser(
                         onSubtitle = null,
                         year = null,
                         coverId = null,
-                        placeholder = Icons.AutoMirrored.Outlined.QueueMusic,
+                        placeholder = Symbols.AutoMirrored.Outlined.QueueMusic,
                         showArtists = true,
                         onPlay = play,
                         offline = offline,
@@ -578,7 +566,7 @@ private fun <T> rememberLoad(key: Any, load: suspend () -> T): LoadState<T> {
 @Composable
 private fun BackBar(onBack: () -> Unit) {
     IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
+        Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
     }
 }
 
@@ -598,18 +586,18 @@ private fun PlayActions(
     ) {
         val grow = if (inline) Modifier else Modifier.weight(1f)
         Button(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, 0, false) } }, modifier = grow) {
-            Icon(Icons.Default.PlayArrow, null)
+            Icon(Symbols.Default.PlayArrow, null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(Res.string.nd_play_all))
         }
         OutlinedButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, it.indices.random(), true) } }, modifier = grow) {
-            Icon(Icons.Default.Shuffle, null)
+            Icon(Symbols.Default.Shuffle, null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(Res.string.nd_shuffle))
         }
         if (onDownload != null) {
             IconButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let(onDownload) }) {
-                Icon(Icons.Outlined.Download, stringResource(Res.string.nd_download))
+                Icon(Symbols.Outlined.Download, stringResource(Res.string.nd_download))
             }
         }
     }
@@ -748,7 +736,7 @@ private fun TrackTableHeader(showArtists: Boolean) {
                 Text(stringResource(Res.string.tag_album), style = style, modifier = Modifier.weight(1.2f).padding(start = 12.dp))
             }
             Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Schedule, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Symbols.Outlined.Schedule, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
@@ -767,7 +755,7 @@ private fun TableTrackRow(song: ServerSong, number: Int, showArtists: Boolean, d
         Row(Modifier.weight(2f), verticalAlignment = Alignment.CenterVertically) {
             Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (downloaded) {
-                Icon(Icons.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded), Modifier.padding(start = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded), Modifier.padding(start = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
         if (showArtists) {
@@ -806,7 +794,7 @@ private fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downloa
             }
         }
         if (downloaded) {
-            Icon(Icons.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded), Modifier.padding(horizontal = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded), Modifier.padding(horizontal = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
         }
         song.durationMs?.let {
             Text(formatDuration(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
@@ -869,12 +857,12 @@ private fun ArtistDetail(
         ) {
             val grow = if (inline) Modifier else Modifier.weight(1f)
             Button(onClick = { playAll(false) }, enabled = albums != null && !playing, modifier = grow) {
-                Icon(Icons.Default.PlayArrow, null)
+                Icon(Symbols.Default.PlayArrow, null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(Res.string.nd_play_all))
             }
             OutlinedButton(onClick = { playAll(true) }, enabled = albums != null && !playing, modifier = grow) {
-                Icon(Icons.Default.Shuffle, null)
+                Icon(Symbols.Default.Shuffle, null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(Res.string.nd_shuffle))
             }
@@ -893,7 +881,7 @@ private fun ArtistDetail(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(ARTIST_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)) {
-                            ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 64.dp) }
+                            ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Symbols.Outlined.Person, 64.dp) }
                         }
                         Column(Modifier.weight(1f)) {
                             Text(artist.name, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -908,7 +896,7 @@ private fun ArtistDetail(
                 item {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(ARTIST_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)) {
-                            ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 64.dp) }
+                            ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Symbols.Outlined.Person, 64.dp) }
                         }
                         Spacer(Modifier.height(16.dp))
                         Text(artist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -948,7 +936,7 @@ private fun ArtistDetail(
                             ) {
                                 val otherCover = rememberCover(server, other.coverId)
                                 Box(Modifier.size(84.dp).clip(androidx.compose.foundation.shape.CircleShape)) {
-                                    ArtImage(otherCover, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Icons.Outlined.Person, 32.dp) }
+                                    ArtImage(otherCover, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Symbols.Outlined.Person, 32.dp) }
                                 }
                                 Text(other.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                             }
@@ -1009,7 +997,7 @@ private fun GridAlbum(server: MusicServer, album: ServerAlbum, onClick: () -> Un
     val cover = rememberCover(server, album.coverId)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))) {
-            ArtImage(cover, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Icons.Outlined.Album, 40.dp) }
+            ArtImage(cover, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
         }
         Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         album.year?.let { Text(it.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -1104,7 +1092,7 @@ private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew
                 item(key = "new") {
                     Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(8.dp)).clickable(onClick = onNew)) {
                         Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(8.dp))) {
-                            ArtImage(null, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Icons.Default.Add, 40.dp) }
+                            ArtImage(null, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.Default.Add, 40.dp) }
                         }
                         Text(stringResource(Res.string.playlist_create_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
                     }
@@ -1113,7 +1101,7 @@ private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew
             items(playlists, key = { it.id }) { playlist ->
                 Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(8.dp)).clickable { onOpen(playlist) }) {
                     Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(8.dp))) {
-                        ArtImage(null, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Icons.AutoMirrored.Outlined.QueueMusic, 40.dp) }
+                        ArtImage(null, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 40.dp) }
                     }
                     Text(playlist.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                     Text(stringResource(Res.string.nd_song_count, playlist.songCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -1128,7 +1116,7 @@ private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Un
     val cover = rememberCover(server, album.coverId)
     Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
         Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(8.dp))) {
-            ArtImage(cover, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Icons.Outlined.Album, 40.dp) }
+            ArtImage(cover, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
         }
         Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         album.artist?.let {
@@ -1141,10 +1129,10 @@ private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Un
 @Composable
 private fun ServerLibrary(server: MusicServer, onOpen: (ServerRoute) -> Unit) {
     val entries = buildList {
-        add(Triple(Icons.Outlined.Album, Res.string.nd_tab_albums, ServerRoute.Albums(null)))
-        add(Triple(Icons.Outlined.Person, Res.string.nd_tab_artists, ServerRoute.Artists))
-        add(Triple(Icons.AutoMirrored.Outlined.QueueMusic, Res.string.nd_tab_playlists, ServerRoute.Playlists))
-        if (AlbumSort.Starred in server.albumSorts) add(Triple(Icons.Outlined.FavoriteBorder, Res.string.server_home_starred, ServerRoute.Albums(AlbumSort.Starred)))
+        add(Triple(Symbols.Outlined.Album, Res.string.nd_tab_albums, ServerRoute.Albums(null)))
+        add(Triple(Symbols.Outlined.Person, Res.string.nd_tab_artists, ServerRoute.Artists))
+        add(Triple(Symbols.AutoMirrored.Outlined.QueueMusic, Res.string.nd_tab_playlists, ServerRoute.Playlists))
+        if (AlbumSort.Starred in server.albumSorts) add(Triple(Symbols.Outlined.FavoriteBorder, Res.string.server_home_starred, ServerRoute.Albums(AlbumSort.Starred)))
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = LocalMiniPlayerInset.current)) {
         items(entries) { (icon, label, route) ->
@@ -1155,7 +1143,7 @@ private fun ServerLibrary(server: MusicServer, onOpen: (ServerRoute) -> Unit) {
             ) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Symbols.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -1168,7 +1156,7 @@ private val SHELF_HEIGHT = 190.dp
 @Composable
 private fun DetailHeader(title: String, subtitle: String?, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back)) }
+        IconButton(onClick = onBack) { Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back)) }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -1285,7 +1273,7 @@ private fun PlaylistsTab(server: MusicServer, version: Int, onNew: (() -> Unit)?
                         ListRow(
                             title = stringResource(Res.string.playlist_create_title),
                             subtitle = "",
-                            art = { ThumbPlaceholder(Icons.Default.Add, 24.dp) },
+                            art = { ThumbPlaceholder(Symbols.Default.Add, 24.dp) },
                             onClick = onNew,
                         )
                     }
@@ -1294,7 +1282,7 @@ private fun PlaylistsTab(server: MusicServer, version: Int, onNew: (() -> Unit)?
                     ListRow(
                         title = playlist.name,
                         subtitle = stringResource(Res.string.nd_song_count, playlist.songCount),
-                        art = { ThumbPlaceholder(Icons.AutoMirrored.Outlined.QueueMusic, 24.dp) },
+                        art = { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 24.dp) },
                         onClick = { onOpen(playlist) },
                     )
                 }
@@ -1366,7 +1354,7 @@ private fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Uni
     ListRow(
         title = album.name,
         subtitle = listOfNotNull(album.artist, album.year?.toString()).joinToString(" · "),
-        art = { ArtImage(cover, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Icons.Outlined.Album, 24.dp) } },
+        art = { ArtImage(cover, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } },
         onClick = onClick,
     )
 }
@@ -1376,7 +1364,7 @@ private fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
     ListRow(
         title = artist.name,
         subtitle = artist.albumCount?.let { stringResource(Res.string.nd_album_count, it) }.orEmpty(),
-        art = { ThumbPlaceholder(Icons.Outlined.Person, 24.dp) },
+        art = { ThumbPlaceholder(Symbols.Outlined.Person, 24.dp) },
         onClick = onClick,
     )
 }
@@ -1388,7 +1376,7 @@ private fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, dow
         title = song.title,
         subtitle = listOfNotNull(song.artist, song.durationMs?.let(::formatDuration)).joinToString(" · "),
         art = if (showArt) {
-            { ArtImage(cover, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Icons.Outlined.Album, 24.dp) } }
+            { ArtImage(cover, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } }
         } else {
             null
         },
@@ -1446,7 +1434,7 @@ private fun ListRow(
         }
         if (downloaded) {
             Icon(
-                Icons.Outlined.DownloadDone,
+                Symbols.Outlined.DownloadDone,
                 stringResource(Res.string.nd_downloaded),
                 Modifier.padding(start = 8.dp).size(18.dp),
                 tint = MaterialTheme.colorScheme.primary,

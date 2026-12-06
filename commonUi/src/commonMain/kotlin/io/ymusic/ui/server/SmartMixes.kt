@@ -12,13 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.Radio
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.hueTints
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mix_favorites
 import io.ymusic.ui.resources.mix_most_played
@@ -56,12 +50,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** A ready-made queue drawn from the server's own play counts, favorites and additions; [Radio] grows from one song. */
 enum class SmartMix(val title: StringResource, val icon: ImageVector, val needs: AlbumSort?) {
-    Radio(Res.string.mix_radio, Icons.Outlined.Radio, null),
-    Random(Res.string.mix_random, Icons.Outlined.Shuffle, AlbumSort.Random),
-    MostPlayed(Res.string.mix_most_played, Icons.Outlined.TrendingUp, AlbumSort.MostPlayed),
-    Rediscover(Res.string.mix_rediscover, Icons.Outlined.History, AlbumSort.MostPlayed),
-    Favorites(Res.string.mix_favorites, Icons.Outlined.FavoriteBorder, AlbumSort.Starred),
-    RecentlyAdded(Res.string.mix_recent, Icons.Outlined.NewReleases, AlbumSort.Recent),
+    Radio(Res.string.mix_radio, Symbols.Outlined.Radio, null),
+    Random(Res.string.mix_random, Symbols.Outlined.Shuffle, AlbumSort.Random),
+    MostPlayed(Res.string.mix_most_played, Symbols.Outlined.TrendingUp, AlbumSort.MostPlayed),
+    Rediscover(Res.string.mix_rediscover, Symbols.Outlined.History, AlbumSort.MostPlayed),
+    Favorites(Res.string.mix_favorites, Symbols.Outlined.FavoriteBorder, AlbumSort.Starred),
+    RecentlyAdded(Res.string.mix_recent, Symbols.Outlined.NewReleases, AlbumSort.Recent),
 }
 
 /**

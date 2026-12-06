@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.LocalPlayStat
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.smart_add_rule
@@ -165,7 +163,7 @@ internal fun SmartPlaylistEditor(
                 RuleRow(rule, canRemove = rules.size > 1, onChange = { rules[index] = it }, onRemove = { rules.removeAt(index) })
             }
             TextButton(onClick = { rules.add(SmartRule(SmartField.Artist, SmartOp.Contains, "")) }) {
-                Icon(Icons.Default.Add, null)
+                Icon(Symbols.Default.Add, null)
                 Text(stringResource(Res.string.smart_add_rule), Modifier.padding(start = 8.dp))
             }
             HorizontalDivider(color = DesignColors.Divider)
@@ -206,7 +204,7 @@ private fun RuleRow(rule: SmartRule, canRemove: Boolean, onChange: (SmartRule) -
             Picker(stringResource(rule.op.label), rule.field.ops.map { op -> stringResource(op.label) to { onChange(rule.copy(op = op)) } })
             Box(Modifier.weight(1f))
             if (canRemove) {
-                IconButton(onClick = onRemove) { Icon(Icons.Default.Close, stringResource(Res.string.smart_remove_rule), tint = DesignColors.InkSoft) }
+                IconButton(onClick = onRemove) { Icon(Symbols.Default.Close, stringResource(Res.string.smart_remove_rule), tint = DesignColors.InkSoft) }
             }
         }
         val numeric = rule.field.kind != SmartFieldKind.Text

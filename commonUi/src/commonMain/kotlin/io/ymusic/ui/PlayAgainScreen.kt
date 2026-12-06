@@ -18,10 +18,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.player.formatProgressClock
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.PlayAgainSession
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.menu_play_from_beginning
@@ -148,9 +145,9 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                             subtitle = session.subtitle,
                             facts = sessionLine(session.copy(subtitle = null), formatProgressClock(session.positionMs)),
                             onOpen = { restore(session, fromBeginning = false) },
-                            primary = ShowcaseAction(Icons.Default.PlayArrow, stringResource(Res.string.play_again_resume), onClick = { restore(session, fromBeginning = false) }),
-                            secondary = ShowcaseAction(Icons.Default.Replay, stringResource(Res.string.menu_play_from_beginning), onClick = { restore(session, fromBeginning = true) }),
-                        ) { ArtImage(session.thumbnailUrl, ShowcaseCoverShape) { ThumbPlaceholder(Icons.Default.MusicNote, 48.dp) } }
+                            primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.play_again_resume), onClick = { restore(session, fromBeginning = false) }),
+                            secondary = ShowcaseAction(Symbols.Default.Replay, stringResource(Res.string.menu_play_from_beginning), onClick = { restore(session, fromBeginning = true) }),
+                        ) { ArtImage(session.thumbnailUrl, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Default.MusicNote, 48.dp) } }
                     }
                 }
             }
@@ -207,7 +204,7 @@ private fun PlayAgainCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(top = DesignSpacing.Space8),
         ) {
-            LibraryThumb(Icons.Default.MusicNote, badge = null, artUrl = session.thumbnailUrl)
+            LibraryThumb(Symbols.Default.MusicNote, badge = null, artUrl = session.thumbnailUrl)
             Column(Modifier.weight(1f)) {
                 Text(
                     session.title,
@@ -232,7 +229,7 @@ private fun PlayAgainCard(
             modifier = Modifier.padding(end = DesignSpacing.Space8),
         ) {
             QueueStrip(session, Modifier.weight(1f).a11ySilent())
-            PlayPill(Icons.Default.PlayArrow, stringResource(Res.string.play_again_resume), filled = false, onClick = onPlay)
+            PlayPill(Symbols.Default.PlayArrow, stringResource(Res.string.play_again_resume), filled = false, onClick = onPlay)
         }
     }
 }
@@ -262,7 +259,7 @@ private fun QueueStrip(session: PlayAgainSession, modifier: Modifier) {
                         .clip(tileShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    ArtImage(url, tileShape) { ThumbPlaceholder(Icons.Default.MusicNote, 14.dp) }
+                    ArtImage(url, tileShape) { ThumbPlaceholder(Symbols.Default.MusicNote, 14.dp) }
                 }
             }
             if (more > 0) {

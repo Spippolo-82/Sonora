@@ -24,14 +24,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Podcasts
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -78,6 +70,7 @@ import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.errorText
 import io.ymusic.ui.formatShortDate
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_back
@@ -242,7 +235,7 @@ private fun PodcastOverview(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { SectionTitle(stringResource(Res.string.podcast_subscriptions)) }
                 OpmlButtons(graph, coordinator, subscriptions)
-                ActionIcon(Icons.Default.Add, stringResource(Res.string.podcast_add), tint = DesignColors.Accent, onClick = onAdd)
+                ActionIcon(Symbols.Default.Add, stringResource(Res.string.podcast_add), tint = DesignColors.Accent, onClick = onAdd)
             }
         }
         if (subscriptions.isEmpty()) {
@@ -250,7 +243,7 @@ private fun PodcastOverview(
                 Column(horizontalAlignment = Alignment.Start) {
                     Hint(stringResource(Res.string.podcast_empty), inset = false)
                     Button(onClick = onAdd) {
-                        Icon(Icons.Default.Add, null)
+                        Icon(Symbols.Default.Add, null)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(Res.string.podcast_add))
                     }
@@ -291,15 +284,15 @@ private fun PodcastShowcase(coordinator: PlaybackCoordinator, latest: List<Pair<
                 subtitle = episode.title,
                 facts = listOfNotNull(episode.publishedMs?.let { formatShortDate(it) }, episode.durationMs?.let { minutes(it) }, podcast.author.takeIf { it.isNotBlank() }).joinToString(" · "),
                 onOpen = { onOpen(podcast) },
-                primary = ShowcaseAction(Icons.Default.PlayArrow, stringResource(Res.string.showcase_latest_episode), onClick = {
+                primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.showcase_latest_episode), onClick = {
                     val queue = listOf(episode.toPlayable(podcast))
                     coordinator.podcastProgress.track(queue.map { it.uri })
                     coordinator.playServer(queue, 0)
                 }),
-                secondary = ShowcaseAction(Icons.AutoMirrored.Outlined.List, stringResource(Res.string.showcase_episodes), onClick = { onOpen(podcast) }),
+                secondary = ShowcaseAction(Symbols.AutoMirrored.Outlined.List, stringResource(Res.string.showcase_episodes), onClick = { onOpen(podcast) }),
             ) {
                 ArtImage(podcast.imageUrl ?: episode.imageUrl, ShowcaseCoverShape) {
-                    Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp))
+                    Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp))
                 }
             }
         }
@@ -321,7 +314,7 @@ private fun EpisodeCard(
     Column(Modifier.width(EPISODE_CARD).clip(RoundedCornerShape(12.dp)).clickable(onClick = onPlay)) {
         Box(Modifier.size(EPISODE_CARD).clip(RoundedCornerShape(12.dp))) {
             ArtImage(episode.imageUrl ?: podcast.imageUrl, RoundedCornerShape(12.dp)) {
-                Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp))
+                Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp))
             }
             if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
             if (position != null && duration != null && duration > 0) {
@@ -359,7 +352,7 @@ private fun EpisodeCard(
             ).joinToString(" · ")
             Text(meta, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             ActionIcon(
-                if (played) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                if (played) Symbols.Outlined.CheckCircle else Symbols.Outlined.RadioButtonUnchecked,
                 stringResource(if (played) Res.string.podcast_mark_unplayed else Res.string.podcast_mark_played),
                 iconSize = 18.dp,
                 hitSize = 32.dp,
@@ -423,7 +416,7 @@ private fun PodcastHome(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onBack != null) {
                     IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
+                        Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
                     }
                 }
                 if (searching) {
@@ -469,7 +462,7 @@ private fun PodcastHome(
 private fun PodcastTile(podcast: Podcast, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            ArtImage(podcast.imageUrl, RoundedCornerShape(12.dp)) { Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp)) }
+            ArtImage(podcast.imageUrl, RoundedCornerShape(12.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp)) }
         }
         Text(podcast.title, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         if (podcast.author.isNotEmpty()) {
@@ -502,11 +495,11 @@ private fun PodcastPage(graph: AppGraph, coordinator: PlaybackCoordinator, podca
     ) {
         item {
             IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
+                Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
             }
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(120.dp)) {
-                    ArtImage(podcast.imageUrl, RoundedCornerShape(12.dp)) { Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
+                    ArtImage(podcast.imageUrl, RoundedCornerShape(12.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
                 }
                 Column(Modifier.weight(1f)) {
                     Text(podcast.title, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink), maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -565,7 +558,7 @@ private fun EpisodeRow(
     Row(Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (imageUrl != null) {
             Box(Modifier.padding(end = 12.dp).size(56.dp).clip(RoundedCornerShape(8.dp))) {
-                ArtImage(imageUrl, RoundedCornerShape(8.dp)) { Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
+                ArtImage(imageUrl, RoundedCornerShape(8.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
                 if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
             }
         }
@@ -607,7 +600,7 @@ private fun EpisodeRow(
         }
         IconButton(onClick = { onTogglePlayed(!played) }) {
             Icon(
-                if (played) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                if (played) Symbols.Outlined.CheckCircle else Symbols.Outlined.RadioButtonUnchecked,
                 stringResource(if (played) Res.string.podcast_mark_unplayed else Res.string.podcast_mark_played),
                 tint = if (played) DesignColors.Accent else DesignColors.InkSecondary,
             )

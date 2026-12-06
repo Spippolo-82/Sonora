@@ -1,10 +1,5 @@
 package io.ymusic.desktop
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import io.ymusic.ui.DefaultAccent
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.tray_pause
 import io.ymusic.ui.resources.tray_quit
@@ -94,10 +90,10 @@ internal fun JumpListTasks(exe: String, playing: Boolean, hasQueue: Boolean, log
     val stopLabel = stringResource(Res.string.tray_stop)
     val quitLabel = stringResource(Res.string.tray_quit)
     val glyphs = mapOf(
-        "toggle-true" to rememberVectorPainter(Icons.Default.Pause),
-        "toggle-false" to rememberVectorPainter(Icons.Default.PlayArrow),
-        "stop" to rememberVectorPainter(Icons.Default.Stop),
-        "quit" to rememberVectorPainter(Icons.AutoMirrored.Filled.ExitToApp),
+        "toggle-true" to rememberVectorPainter(Symbols.Default.Pause),
+        "toggle-false" to rememberVectorPainter(Symbols.Default.PlayArrow),
+        "stop" to rememberVectorPainter(Symbols.Default.Stop),
+        "quit" to rememberVectorPainter(Symbols.AutoMirrored.Filled.ExitToApp),
     )
     var icons by remember { mutableStateOf<Map<String, File>?>(null) }
     LaunchedEffect(Unit) {

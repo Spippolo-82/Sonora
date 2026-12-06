@@ -17,8 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +47,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.FloatSetting
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.caption_background
 import io.ymusic.ui.resources.caption_background_opacity
@@ -277,7 +276,7 @@ private fun Swatches(colors: List<String>, selected: String, onPick: (String) ->
             ) {
                 if (isSelected) {
                     Icon(
-                        Icons.Default.Check,
+                        Symbols.Default.Check,
                         null,
                         Modifier.size(DesignSpacing.Space16),
                         tint = if (color.luminance() > 0.5f) Color.Black else Color.White,

@@ -12,8 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +42,7 @@ import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.errorText
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.resources.Res
@@ -154,7 +153,7 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
                         is CoverChange.Replace -> fileUri(c.path.toString()).toString()
                     }
                     ArtImage(url, RoundedCornerShape(8.dp)) {
-                        Icon(Icons.Outlined.Album, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(40.dp))
+                        Icon(Symbols.Outlined.Album, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(40.dp))
                     }
                 }
                 Column(Modifier.weight(1f)) {

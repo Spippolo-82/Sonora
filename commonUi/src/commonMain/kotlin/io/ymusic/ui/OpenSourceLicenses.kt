@@ -24,10 +24,11 @@ internal val OssComponents: List<OssComponent> = listOf(
     OssComponent("kotlinx-datetime", "Apache-2.0", "https://github.com/Kotlin/kotlinx-datetime"),
     OssComponent("kotlinx-atomicfu", "Apache-2.0", "https://github.com/Kotlin/kotlinx-atomicfu"),
     OssComponent(
-        "Compose Multiplatform / Jetpack Compose (incl. Material 3, Material Icons)",
+        "Compose Multiplatform / Jetpack Compose (incl. Material 3)",
         "Apache-2.0",
         "https://github.com/JetBrains/compose-multiplatform",
     ),
+    OssComponent("Material Symbols", "Apache-2.0", "https://github.com/google/material-design-icons"),
     OssComponent("Okio", "Apache-2.0", "https://github.com/square/okio"),
     OssComponent("OkHttp (and kmpHttp's port of it)", "Apache-2.0", "https://github.com/square/okhttp"),
     OssComponent("SQLDelight", "Apache-2.0", "https://github.com/sqldelight/sqldelight"),
