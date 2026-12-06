@@ -14,6 +14,9 @@
   <img alt="Built with Kotlin Multiplatform" src="https://img.shields.io/badge/built%20with-Kotlin%20Multiplatform-b35900">
 </p>
 
+> [!NOTE]
+> Sonora è un progetto personale ancora in sviluppo: cambia spesso e non è ancora pensato per essere usato da altri.
+
 ## Da dove parte
 
 Sonora usa come base di partenza il codice di **[YMusic V4](https://github.com/ymusic-io/YMusicV4)**
