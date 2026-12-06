@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -328,7 +327,7 @@ private fun CrossfadeRow(graph: AppGraph) {
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             CrossfadeOptions.forEach { value ->
                 DropdownMenuItem(
                     text = { Text(crossfadeLabel(value)) },
@@ -373,7 +372,7 @@ private fun AudioFocusRow(graph: AppGraph) {
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             AudioFocusOptions.forEach { (value, label) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },

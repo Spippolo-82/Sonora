@@ -38,7 +38,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -472,7 +471,7 @@ internal fun AudioOption.detail(): String = when (format) {
 private fun DropdownOptionRow(icon: ImageVector, title: String, value: String, choices: List<Choice>) {
     var open by remember { mutableStateOf(false) }
     OptionRow(icon, title, value, onClick = { open = true }) {
-        DropdownMenu(
+        AppDropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
             containerColor = DesignColors.Surface,

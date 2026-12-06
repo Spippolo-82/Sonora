@@ -38,7 +38,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -796,7 +795,7 @@ private fun OwnCommentMenu(state: VideoDetailsState, comment: YtComment) {
     var open by remember { mutableStateOf(false) }
     Box {
         ActionIcon(Icons.Default.MoreVert, stringResource(Res.string.cd_more), tint = DesignColors.InkSecondary) { open = true }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (comment.editToken != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.video_details_edit)) },

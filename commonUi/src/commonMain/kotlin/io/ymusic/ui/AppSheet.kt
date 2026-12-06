@@ -7,8 +7,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
@@ -21,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -121,5 +126,33 @@ internal fun AppAlertDialog(
                 }
             }
         }
+    }
+}
+
+/** An anchored [DropdownMenu] on pointer platforms and TV; on touch screens its items in a sheet from the bottom. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AppDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (!sheetMenus) {
+        if (containerColor != null) {
+            DropdownMenu(expanded, onDismissRequest, modifier, containerColor = containerColor, content = content)
+        } else {
+            DropdownMenu(expanded, onDismissRequest, modifier, content = content)
+        }
+        return
+    }
+    if (!expanded) return
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DesignColors.Surface,
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 8.dp), content = content)
     }
 }
