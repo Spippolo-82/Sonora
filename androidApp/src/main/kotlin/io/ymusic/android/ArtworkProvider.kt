@@ -29,7 +29,8 @@ import java.security.SecureRandom
  * (HMAC-SHA256, [artworkSignature]); a request whose signature doesn't verify 404s before anything
  * is fetched. Another app can relay a uri it saw (that's the point — the car host does exactly
  * that) but can never compose its own. The target must additionally pass [isAllowedArtworkTarget]
- * — our own `art://pic/<id>` or an https image on a YouTube cdn host — defense in depth should the
+ * — our own `art://pic/<id>`, an https image on a YouTube cdn host, or an http(s) image on a host this
+ * process minted a uri for (the music server, podcast feeds' image hosts) — defense in depth should the
  * salt ever leak with a backup.
  *
  * The served file IS the shared app ImageLoader's scaled disk cache entry
@@ -106,14 +107,20 @@ fun artworkAuthority(context: Context): String = "${context.packageName}.artwork
 
 /** [url] (an https thumb or `art://` uri) wrapped as a signed content uri Android Auto can
  *  resolve — [ArtworkProvider] serves only uris carrying this install's [artworkSignature]. */
-fun artworkContentUri(context: Context, url: String): Uri =
-    Uri.Builder()
+fun artworkContentUri(context: Context, url: String): Uri {
+    val parsed = Uri.parse(url)
+    if (parsed.scheme == "http" || parsed.scheme == "https") parsed.host?.let { mintedHosts += it.lowercase() }
+    return Uri.Builder()
         .scheme("content")
         .authority(artworkAuthority(context))
         .path("art")
         .appendQueryParameter(ARTWORK_URI_PARAM, url)
         .appendQueryParameter(ARTWORK_SIG_PARAM, artworkSignature(context, url))
         .build()
+}
+
+/** Hosts of the http(s) artwork this process has published; a fresh process re-mints as Auto browses again. */
+private val mintedHosts: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
 /** HMAC-SHA256 of [target] under this install's secret salt — the mint mark on every exposed uri. */
 internal fun artworkSignature(context: Context, target: String): String =
@@ -146,17 +153,17 @@ private fun artworkSalt(context: Context): ByteString {
 private val saltLock = Any()
 private const val SALT_KEY = "salt"
 
-/** True for targets the exported provider serves: our own `art://pic/<media-id>` uris, or https
- *  images on YouTube's cdns (video thumbs / music covers / channel avatars). Everything else —
- *  arbitrary hosts, other schemes, other apps' content — is refused; an exported provider must
- *  not be an open image proxy. */
+/** True for targets the exported provider serves: our own `art://pic/<media-id>` uris, https
+ *  images on YouTube's cdns (video thumbs / music covers / channel avatars), or http(s) images on a
+ *  host [artworkContentUri] published in this process. Everything else — other hosts, other schemes,
+ *  other apps' content — is refused; an exported provider must not be an open image proxy. */
 internal fun isAllowedArtworkTarget(target: String): Boolean {
     val uri = Uri.parse(target)
     return when (uri.scheme) {
         "art" -> uri.authority == "pic" && uri.lastPathSegment?.toLongOrNull() != null
-        "https" -> {
-            val host = uri.host ?: return false
-            ALLOWED_IMAGE_HOSTS.any { host == it || host.endsWith(".$it") }
+        "https", "http" -> {
+            val host = uri.host?.lowercase() ?: return false
+            host in mintedHosts || (uri.scheme == "https" && ALLOWED_IMAGE_HOSTS.any { host == it || host.endsWith(".$it") })
         }
         else -> false
     }
