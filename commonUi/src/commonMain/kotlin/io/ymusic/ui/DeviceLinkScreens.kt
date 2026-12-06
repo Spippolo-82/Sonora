@@ -16,6 +16,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,9 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.dynamicengine.yt.ytLoginStatus
+import io.ymusic.ui.connect.ConnectException
+import io.ymusic.ui.connect.ConnectPeer
+import io.ymusic.ui.connect.errorText
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.device_link_done
 import io.ymusic.ui.resources.device_link_empty_cookies
@@ -45,12 +49,16 @@ import io.ymusic.ui.resources.device_link_error_no_lock
 import io.ymusic.ui.resources.device_link_error_payload
 import io.ymusic.ui.resources.device_link_error_timeout
 import io.ymusic.ui.resources.device_link_intro
+import io.ymusic.ui.resources.device_link_intro_connect
 import io.ymusic.ui.resources.device_link_need_login
 import io.ymusic.ui.resources.device_link_need_login_action
+import io.ymusic.ui.resources.device_link_no_peers
 import io.ymusic.ui.resources.device_link_not_signed_in
 import io.ymusic.ui.resources.device_link_open_camera
+import io.ymusic.ui.resources.device_link_refused
 import io.ymusic.ui.resources.device_link_sas_hint
 import io.ymusic.ui.resources.device_link_send
+import io.ymusic.ui.resources.device_link_send_to
 import io.ymusic.ui.resources.device_link_sending
 import io.ymusic.ui.resources.device_link_title
 import io.ymusic.ui.resources.device_link_unlock_hint
@@ -172,6 +180,44 @@ private fun LinkDevicesDialog(
         }
     }
 
+    val connect = graph.deviceConnect.takeIf { graph.api == null }
+    val linked = connect?.transport?.peers?.collectAsState()?.value.orEmpty().filter { it.paired }
+
+    suspend fun sendOverConnect(peer: ConnectPeer) {
+        val target = connect ?: return
+        error = null
+        busy = true
+        try {
+            val unlock = graph.confirmDeviceOwner ?: error("no-lock")
+            if (!unlock(getString(Res.string.device_link_unlock_title), getString(Res.string.device_link_unlock_hint))) return
+            if (!graph.engines.ytLoginStatus()) {
+                error = getString(Res.string.device_link_not_signed_in)
+                return
+            }
+            val cookies = graph.exportSessionCookies!!()
+            if (!cookies.looksSignedIn()) {
+                error = getString(Res.string.device_link_empty_cookies)
+                return
+            }
+            target.sendYoutubeAccount(peer.id, cookies)
+            done = true
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: ConnectException) {
+            log?.log(Logger.Level.WARN, "sending the YouTube sign-in over Connect failed", e)
+            error = if (e.reason == ConnectException.Reason.Refused) getString(Res.string.device_link_refused) else errorText(e)
+        } catch (t: Throwable) {
+            if (t.message == "no-lock") {
+                log?.log(Logger.Level.WARN, "device-link send stopped: no screen lock", t)
+            } else {
+                log?.captureUnlessEnvironmental(t, "device-link send failed")
+            }
+            error = deviceLinkErrorText(t)
+        } finally {
+            if (!done) busy = false
+        }
+    }
+
     ElevatedBarDialog(
         title = stringResource(Res.string.device_link_title),
         onDismiss = onDismiss,
@@ -189,7 +235,7 @@ private fun LinkDevicesDialog(
             verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
         ) {
             Text(
-                stringResource(Res.string.device_link_intro),
+                stringResource(if (connect != null) Res.string.device_link_intro_connect else Res.string.device_link_intro),
                 style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
             )
             when {
@@ -217,6 +263,19 @@ private fun LinkDevicesDialog(
                         enabled = true,
                         onClick = { scope.launch { sendPending() } },
                     )
+                }
+                connect != null -> {
+                    if (!signedIn) DeviceLinkNeedLogin(onLogin)
+                    if (linked.isEmpty()) {
+                        Text(stringResource(Res.string.device_link_no_peers), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted))
+                    }
+                    linked.forEach { peer ->
+                        AccentButton(
+                            text = stringResource(Res.string.device_link_send_to, peer.name),
+                            enabled = signedIn && peer.online,
+                            onClick = { scope.launch { sendOverConnect(peer) } },
+                        )
+                    }
                 }
                 else -> {
                     if (!signedIn) DeviceLinkNeedLogin(onLogin)

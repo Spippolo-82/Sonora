@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -58,6 +60,8 @@ import io.ymusic.ui.resources.device_link_error_payload
 import io.ymusic.ui.resources.device_link_error_timeout
 import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.signin_cookies_rejected
+import io.ymusic.ui.resources.signin_linked_hint
+import io.ymusic.ui.resources.signin_linked_title
 import io.ymusic.ui.resources.signin_or_paste
 import io.ymusic.ui.resources.signin_paste_empty
 import io.ymusic.ui.resources.signin_paste_label
@@ -136,7 +140,19 @@ fun CookieSignInScreen(
         }
     }
 
+    val connect = LocalDeviceConnect.current
+    if (api == null && connect != null) {
+        DisposableEffect(connect) {
+            connect.accountReceiver = { cookies ->
+                finish(cookies)
+                finished
+            }
+            onDispose { connect.accountReceiver = null }
+        }
+    }
+
     LaunchedEffect(qrAttempt) {
+        if (api == null) return@LaunchedEffect
         var minted: DeviceLinkOffer? = null
         offer = null
         offerError = null
@@ -238,119 +254,123 @@ fun CookieSignInScreen(
                             },
                         )
                     } else {
-                        Text(
-                            stringResource(Res.string.signin_qr_title),
-                            style = TextStyle(
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DesignColors.Ink,
-                            ),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            stringResource(Res.string.signin_qr_hint),
-                            style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        val qrCd = stringResource(Res.string.cd_device_link_qr)
-                        Box(
-                            Modifier.fillMaxWidth().height(220.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val payload = offer?.qrPayload
-                            if (payload != null && !finished && !qrEnded) {
-                                DeviceLinkQrCode(
-                                    payload,
-                                    Modifier
-                                        .size(220.dp)
-                                        .padding(DesignSpacing.Space8)
-                                        .semantics { contentDescription = qrCd },
-                                )
-                            } else if (!qrEnded && !finished) {
-                                CircularProgressIndicator(Modifier.size(28.dp), color = DesignColors.Accent)
-                            }
-                        }
-                        val sas = offer?.takeUnless { qrEnded }?.let { deviceLinkSas(it.key) }
-                        val sasHint = stringResource(Res.string.signin_qr_sas_hint)
-                        Column(
-                            Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-                        ) {
+                        if (api == null) {
+                            LinkedDeviceSignIn(available = connect != null, waiting = !finished && !importing, error = pasteError)
+                        } else {
                             Text(
-                                sas ?: "000\u00a0000",
+                                stringResource(Res.string.signin_qr_title),
                                 style = TextStyle(
-                                    fontSize = 28.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
-                                    letterSpacing = 2.sp,
-                                    color = if (sas != null) DesignColors.Ink else Color.Transparent,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = DesignColors.Ink,
                                 ),
                                 textAlign = TextAlign.Center,
-                                // Announced with its hint when it appears; the blank placeholder only holds the room.
-                                modifier = if (sas != null) {
-                                    Modifier.semantics {
-                                        contentDescription = "$sas. $sasHint"
-                                        liveRegion = LiveRegionMode.Polite
-                                    }
-                                } else {
-                                    Modifier.clearAndSetSemantics {}
-                                },
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             Text(
-                                sasHint,
+                                stringResource(Res.string.signin_qr_hint),
                                 style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
                                 textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                        }
-                        Column(
-                            Modifier.fillMaxWidth().heightIn(min = 20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            when {
-                                offerError != null -> Text(
-                                    offerError!!,
-                                    style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error),
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
-                                )
-                                pasteError != null -> Text(
-                                    pasteError!!,
-                                    style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error),
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
-                                )
-                                !finished && !importing -> Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-                                ) {
-                                    CircularProgressIndicator(
-                                        Modifier.size(16.dp),
-                                        color = DesignColors.Accent,
-                                        strokeWidth = 2.dp,
+                            val qrCd = stringResource(Res.string.cd_device_link_qr)
+                            Box(
+                                Modifier.fillMaxWidth().height(220.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val payload = offer?.qrPayload
+                                if (payload != null && !finished && !qrEnded) {
+                                    DeviceLinkQrCode(
+                                        payload,
+                                        Modifier
+                                            .size(220.dp)
+                                            .padding(DesignSpacing.Space8)
+                                            .semantics { contentDescription = qrCd },
                                     )
-                                    Text(
-                                        stringResource(Res.string.signin_qr_waiting),
-                                        style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
-                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                    )
+                                } else if (!qrEnded && !finished) {
+                                    CircularProgressIndicator(Modifier.size(28.dp), color = DesignColors.Accent)
                                 }
                             }
-                            if (qrEnded && !finished && !importing) {
-                                TextButton(onClick = { qrAttempt++ }) {
-                                    Icon(
-                                        Icons.Default.Refresh,
-                                        contentDescription = null,
-                                        tint = DesignColors.Accent,
-                                        modifier = Modifier.size(18.dp),
+                            val sas = offer?.takeUnless { qrEnded }?.let { deviceLinkSas(it.key) }
+                            val sasHint = stringResource(Res.string.signin_qr_sas_hint)
+                            Column(
+                                Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
+                            ) {
+                                Text(
+                                    sas ?: "000\u00a0000",
+                                    style = TextStyle(
+                                        fontSize = 28.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        letterSpacing = 2.sp,
+                                        color = if (sas != null) DesignColors.Ink else Color.Transparent,
+                                    ),
+                                    textAlign = TextAlign.Center,
+                                    // Announced with its hint when it appears; the blank placeholder only holds the room.
+                                    modifier = if (sas != null) {
+                                        Modifier.semantics {
+                                            contentDescription = "$sas. $sasHint"
+                                            liveRegion = LiveRegionMode.Polite
+                                        }
+                                    } else {
+                                        Modifier.clearAndSetSemantics {}
+                                    },
+                                )
+                                Text(
+                                    sasHint,
+                                    style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            Column(
+                                Modifier.fillMaxWidth().heightIn(min = 20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                when {
+                                    offerError != null -> Text(
+                                        offerError!!,
+                                        style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error),
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
                                     )
-                                    Text(
-                                        stringResource(Res.string.retry),
-                                        color = DesignColors.Accent,
-                                        modifier = Modifier.padding(start = DesignSpacing.Space8),
+                                    pasteError != null -> Text(
+                                        pasteError!!,
+                                        style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error),
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
                                     )
+                                    !finished && !importing -> Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
+                                    ) {
+                                        CircularProgressIndicator(
+                                            Modifier.size(16.dp),
+                                            color = DesignColors.Accent,
+                                            strokeWidth = 2.dp,
+                                        )
+                                        Text(
+                                            stringResource(Res.string.signin_qr_waiting),
+                                            style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                        )
+                                    }
+                                }
+                                if (qrEnded && !finished && !importing) {
+                                    TextButton(onClick = { qrAttempt++ }) {
+                                        Icon(
+                                            Icons.Default.Refresh,
+                                            contentDescription = null,
+                                            tint = DesignColors.Accent,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Text(
+                                            stringResource(Res.string.retry),
+                                            color = DesignColors.Accent,
+                                            modifier = Modifier.padding(start = DesignSpacing.Space8),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -392,6 +412,42 @@ fun CookieSignInScreen(
         }
     }
 }
+
+/** No QR relay in this build: the phone sends the account over a Connect link instead. */
+@Composable
+private fun LinkedDeviceSignIn(available: Boolean, waiting: Boolean, error: String?) {
+    Text(
+        stringResource(Res.string.signin_linked_title),
+        style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        stringResource(Res.string.signin_linked_hint),
+        style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    when {
+        error != null -> Text(
+            error,
+            style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
+        )
+        available && waiting -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
+            CircularProgressIndicator(Modifier.size(16.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
+            Text(
+                stringResource(Res.string.signin_qr_waiting),
+                style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+/** The Connect link a sign-in screen without a QR relay waits on. */
+internal val LocalDeviceConnect = staticCompositionLocalOf<io.ymusic.ui.connect.DeviceConnect?> { null }
 
 private suspend fun deviceLinkErrorText(t: Throwable): String = when (t.message) {
     "network" -> getString(Res.string.device_link_error_network)

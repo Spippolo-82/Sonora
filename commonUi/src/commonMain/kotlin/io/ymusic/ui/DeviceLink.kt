@@ -226,7 +226,7 @@ private fun macEquals(a: ByteArray, b: ByteArray): Boolean {
 
 private const val FIELD = '\u001f'
 
-private fun encodeCookies(cookies: List<SessionCookie>): ByteArray {
+internal fun encodeCookies(cookies: List<SessionCookie>): ByteArray {
     val sb = StringBuilder()
     for (c in cookies) {
         sb.append(c.name).append(FIELD)
@@ -241,7 +241,7 @@ private fun encodeCookies(cookies: List<SessionCookie>): ByteArray {
     return sb.toString().encodeToByteArray()
 }
 
-private fun decodeCookies(bytes: ByteArray): List<SessionCookie> =
+internal fun decodeCookies(bytes: ByteArray): List<SessionCookie> =
     bytes.decodeToString().split('\n').mapNotNull { line ->
         if (line.isEmpty()) return@mapNotNull null
         val p = line.split(FIELD)

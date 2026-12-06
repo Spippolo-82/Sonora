@@ -288,7 +288,7 @@ internal fun YtLoginScreen(
     val browser = graph.loginBrowser
     val cookieSignIn = graph.cookieSignIn
     if (!switchAccount && cookieSignIn != null) {
-        cookieSignIn(onComplete, onBack)
+        androidx.compose.runtime.CompositionLocalProvider(LocalDeviceConnect provides graph.deviceConnect) { cookieSignIn(onComplete, onBack) }
         return
     }
     // Poll the cookie gate while the user signs in. Cookie-only, so polling costs nothing and never
