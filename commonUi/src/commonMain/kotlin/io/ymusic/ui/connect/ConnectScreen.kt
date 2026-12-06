@@ -110,6 +110,7 @@ import io.ymusic.ui.resources.connect_this_device
 import io.ymusic.ui.resources.connect_via_internet
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.error_generic
+import io.ymusic.ui.resources.video_details_edit
 import io.ymusic.ui.server.ServerPlayQueue
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -155,6 +156,7 @@ fun ConnectScreen(graph: AppGraph) {
                 Text(stringResource(Res.string.connect_intro), style = MaterialTheme.typography.bodyMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.connect_enable), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.width(12.dp))
                     Switch(checked = enabled, onCheckedChange = { on -> scope.launch { transport.setEnabled(on) } })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -175,7 +177,7 @@ fun ConnectScreen(graph: AppGraph) {
                             Text(stringResource(Res.string.connect_relay), style = MaterialTheme.typography.labelMedium)
                             Text(relayServer, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        TextButton(onClick = { editingRelay = true }) { Text(stringResource(Res.string.connect_rename)) }
+                        TextButton(onClick = { editingRelay = true }) { Text(stringResource(Res.string.video_details_edit)) }
                     }
                     OutlinedButton(onClick = { linking = true }) { Text(stringResource(Res.string.connect_link_code)) }
                 }
