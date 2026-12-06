@@ -26,7 +26,7 @@ android {
 dependencies {
     implementation(project(":playground"))
     implementation(Libs.AndroidX.activityCompose)
-    implementation(compose.material3)
+    implementation(Libs.Material3.material3)
     implementation(compose.foundation)
     implementation(compose.ui)
 }
