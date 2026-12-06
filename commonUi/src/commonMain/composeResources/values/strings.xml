@@ -960,6 +960,7 @@
     <string name="tag_genre">Genre</string>
     <string name="tag_lookup">Search online</string>
     <string name="tag_lookup_none">No matches on MusicBrainz</string>
+    <string name="tag_lookup_busy">MusicBrainz is busy right now: try again in a minute</string>
     <string name="tag_lookup_hint">Tap a match to use its details and cover</string>
     <string name="tag_cover_pick">Choose image</string>
     <string name="tag_cover_remove">Remove cover</string>

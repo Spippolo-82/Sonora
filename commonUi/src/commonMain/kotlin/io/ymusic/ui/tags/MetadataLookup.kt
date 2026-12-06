@@ -1,5 +1,7 @@
 package io.ymusic.ui.tags
 
+import io.ymusic.ui.scrobble.DASHES
+import io.ymusic.ui.scrobble.cleanTitle
 import io.ymusic.ui.server.serverHttp
 import io.ymusic.ui.server.serverJson
 import kmphttp.HttpStatusException
@@ -35,16 +37,53 @@ object MetadataLookup {
     private val gate = Mutex()
     private var lastCall: TimeSource.Monotonic.ValueTimeMark? = null
 
+    /**
+     * Tries the fields as they are, then as a video title gives them ("Artist - Title", a "…VEVO" or "… - Topic"
+     * channel as artist), then looser word searches: the first query with a result wins.
+     */
     suspend fun search(title: String, artist: String, album: String): List<LookupMatch> {
-        val terms = buildList {
-            if (title.isNotBlank()) add("recording:${quote(title)}")
-            if (artist.isNotBlank()) add("artist:${quote(artist)}")
-            if (album.isNotBlank()) add("release:${quote(album)}")
+        for (query in queries(title.trim(), artist.trim(), album.trim())) {
+            val json = get("https://musicbrainz.org/ws/2/recording", mapOf("query" to query, "fmt" to "json", "limit" to "15"))
+            val found = json.objects("recordings").flatMap { recording -> matches(recording) }.distinctBy { it.tags to it.releaseGroupId }.take(20)
+            if (found.isNotEmpty()) return found
         }
-        if (terms.isEmpty()) return emptyList()
-        val json = get("https://musicbrainz.org/ws/2/recording", mapOf("query" to terms.joinToString(" AND "), "fmt" to "json", "limit" to "15"))
-        return json.objects("recordings").flatMap { recording -> matches(recording) }.distinctBy { it.tags to it.releaseGroupId }.take(20)
+        return emptyList()
     }
+
+    internal fun queries(title: String, artist: String, album: String): List<String> {
+        val channel = artist.removeSuffix(" - Topic").removeSuffix("VEVO").removeSuffix(" - Official").removeSuffix(" Official").trim()
+        val dash = DASHES.mapNotNull { d -> title.indexOf(d).takeIf { it > 0 }?.let { it to d.length } }.minByOrNull { it.first }
+        val pairs = buildList {
+            add(cleanTitle(title) to channel)
+            if (dash != null) add(cleanTitle(title.substring(dash.first + dash.second)) to title.substring(0, dash.first))
+        }.map { (t, a) -> unquote(t) to unquote(a) }.filter { it.first.isNotEmpty() }.distinct()
+        return buildList {
+            if (title.isNotBlank() || artist.isNotBlank()) add(phrases(title, artist, album))
+            pairs.forEach { (t, a) -> add(phrases(t, a, album)) }
+            pairs.forEach { (t, a) -> add(phrases(t, a, "")) }
+            pairs.forEach { (t, a) -> add(words(t, a)) }
+        }.filter { it.isNotEmpty() }.distinct()
+    }
+
+    private fun unquote(text: String) = text.filterNot { it == '"' || it == '“' || it == '”' }.trim()
+
+    private fun phrases(title: String, artist: String, album: String) = buildList {
+        if (title.isNotBlank()) add("recording:${quote(title)}")
+        if (artist.isNotBlank()) add("artist:${quote(artist)}")
+        if (album.isNotBlank()) add("release:${quote(album)}")
+    }.joinToString(" AND ")
+
+    /** Every word of the title must be there, and the artist's words count towards the score. */
+    private fun words(title: String, artist: String): String {
+        val titleWords = searchWords(title)
+        if (titleWords.isEmpty()) return ""
+        val artistWords = searchWords(artist)
+        return titleWords.joinToString(" AND ", "recording:(", ")") +
+            if (artistWords.isEmpty()) "" else artistWords.joinToString(" ", " artist:(", ")")
+    }
+
+    private fun searchWords(text: String): List<String> =
+        text.lowercase().split(Regex("""[\s!-/:-@\[-`{-~“”‘’«»–—]+""")).filter { it.length > 1 || it.firstOrNull()?.isDigit() == true }
 
     private fun matches(recording: JsonObject): List<LookupMatch> {
         val title = recording.stringOrNull("title").orEmpty()
@@ -116,19 +155,25 @@ object MetadataLookup {
             .get()
             .build()
         // MusicBrainz allows one request a second per client.
-        val (code, text) = gate.withLock {
-            lastCall?.elapsedNow()?.inWholeMilliseconds?.let { since -> if (since < 1100) delay(1100 - since) }
-            try {
-                withContext(Dispatchers.IO) { serverHttp.execute(request).use { it.code to it.body.utf8String() } }
-            } finally {
-                lastCall = TimeSource.Monotonic.markNow()
+        var attempt = 0
+        while (true) {
+            val (code, text) = gate.withLock {
+                lastCall?.elapsedNow()?.inWholeMilliseconds?.let { since -> if (since < 1100) delay(1100 - since) }
+                try {
+                    withContext(Dispatchers.IO) { serverHttp.execute(request).use { it.code to it.body.utf8String() } }
+                } finally {
+                    lastCall = TimeSource.Monotonic.markNow()
+                }
             }
+            if (code in 200..299) return serverJson.parseToJsonElement(text) as? JsonObject ?: JsonObject(emptyMap())
+            // 503 is MusicBrainz turning away requests over its rate, its own or all clients' together.
+            if (code != 503 || ++attempt >= BUSY_RETRIES) throw HttpStatusException(code)
+            delay(1500L * attempt)
         }
-        if (code !in 200..299) throw HttpStatusException(code)
-        return serverJson.parseToJsonElement(text) as? JsonObject ?: JsonObject(emptyMap())
     }
 
     private fun quote(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
     private const val MAX_REDIRECTS = 5
+    private const val BUSY_RETRIES = 4
 }
