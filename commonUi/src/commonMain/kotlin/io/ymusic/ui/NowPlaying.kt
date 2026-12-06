@@ -1666,6 +1666,7 @@ private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) 
                     horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = hit)
                     DownloadAction(coordinator, hitSize = hit)
                     io.ymusic.ui.cast.CastButton(coordinator, hitSize = hit)
                     io.ymusic.ui.connect.HandoffButton(coordinator, hitSize = hit)
