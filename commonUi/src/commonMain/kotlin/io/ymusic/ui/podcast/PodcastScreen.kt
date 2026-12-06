@@ -59,7 +59,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppTextField
@@ -111,8 +110,6 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -171,26 +168,9 @@ private fun rememberLatestEpisodes(graph: AppGraph, subscriptions: List<Podcast>
             latest = emptyList()
             return@LaunchedEffect
         }
-        val gate = Semaphore(4)
-        val feeds = coroutineScope {
-            subscriptions.map { podcast ->
-                async {
-                    gate.withPermit {
-                        try {
-                            PodcastDirectory.fetch(podcast.feedUrl)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            failed = loadError(graph, e, "E95002", "loading a podcast feed for the latest episodes failed")
-                            null
-                        }
-                    }
-                }
-            }.awaitAll()
+        latest = PodcastDirectory.latest(subscriptions, PER_PODCAST, MAX_QUEUE) { e ->
+            failed = loadError(graph, e, "E95002", "loading a podcast feed for the latest episodes failed")
         }
-        latest = feeds.filterNotNull().flatMap { feed -> feed.episodes.take(PER_PODCAST).map { feed.podcast to it } }
-            .sortedByDescending { it.second.publishedMs ?: 0L }
-            .take(MAX_QUEUE)
     }
     return latest to failed
 }
@@ -648,15 +628,6 @@ private fun minutes(ms: Long): String {
     val total = (ms / 60_000).coerceAtLeast(1)
     return if (total >= 60) "${total / 60} h ${total % 60} min" else "$total min"
 }
-
-private fun Episode.toPlayable(podcast: Podcast) = PlayableItem.LocalMedia(
-    uri = audioUrl,
-    title = title,
-    artist = podcast.title,
-    album = podcast.author.ifEmpty { null },
-    thumbnailUrl = imageUrl ?: podcast.imageUrl,
-    durationMs = durationMs,
-)
 
 private suspend fun loadError(graph: AppGraph, e: Exception, fallbackCode: String, what: String): String {
     graph.logger?.fork("podcasts")?.log(Logger.Level.WARN, what, e)
