@@ -28,6 +28,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -68,6 +70,11 @@ class PlaybackCoordinator(
     val podcastProgress = io.ymusic.ui.podcast.PodcastProgress(player, podcasts, scope, log)
 
     val scrobbling = io.ymusic.ui.scrobble.Scrobbling(player, graph.settings, scope, log) { podcastProgress.isEpisode(it) }
+
+    internal val goTo = MutableSharedFlow<GoToRequest>(extraBufferCapacity = 1)
+
+    /** Set by the shell, consumed by the server page. */
+    internal val serverReveal = MutableStateFlow<ServerReveal?>(null)
 
     init {
         graph.deviceConnect?.accountImporter = ::importAccounts

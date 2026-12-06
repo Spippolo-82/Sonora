@@ -649,6 +649,7 @@
     <string name="upgraded_view_changelog">Vedi le novità</string>
     <string name="menu_go_to_artist">Vai all'artista</string>
     <string name="menu_go_to_album">Vai all'album</string>
+    <string name="menu_go_to_channel">Vai al canale</string>
     <string name="link_copied">Link copiato</string>
     <string name="download_other_format">Scarica in un altro formato</string>
     <string name="unsubscribe">Annulla iscrizione</string>
@@ -729,6 +730,7 @@
     <string name="nd_signed_in_as">%1$s su %2$s</string>
     <string name="nd_bad_credentials">Nome utente o password errati</string>
     <string name="nd_connection_error">Impossibile raggiungere il server</string>
+    <string name="nd_song_not_found">Il server non ha più questo brano</string>
     <string name="nd_tab_albums">Album</string>
     <string name="nd_tab_artists">Artisti</string>
     <string name="nd_tab_playlists">Playlist</string>

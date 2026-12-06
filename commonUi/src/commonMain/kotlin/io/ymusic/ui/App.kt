@@ -147,6 +147,7 @@ import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
 import io.ymusic.ui.resources.nd_play_all
+import io.ymusic.ui.resources.nd_song_not_found
 import io.ymusic.ui.resources.search_videos
 import io.ymusic.ui.resources.search_youtube
 import io.ymusic.ui.resources.section_catalogue
@@ -173,6 +174,7 @@ import io.ymusic.ui.resources.tab_top_tracks
 import io.ymusic.ui.resources.yt_playlist_sign_in
 import io.ymusic.ui.resources.ytmusic_search_hint
 import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
@@ -967,6 +969,14 @@ private fun AppRoot(
             sectionLayers[AppSection.Library]?.clear()
             openSection(AppSection.Library)
         }
+        fun goToLibraryGroup(kind: LibraryGroupKind, song: io.ymusic.mediastore.model.MediaStoreItem) {
+            val name = when (kind) {
+                LibraryGroupKind.Artist -> song.artist
+                LibraryGroupKind.Album -> song.album
+            }
+            libraryGroupReveal.value = LibraryGroupReveal(kind, name.orEmpty())
+            openLibraryRoot()
+        }
         val songActions = rememberSongActions(
             graph,
             showSnackbar,
@@ -974,15 +984,52 @@ private fun AppRoot(
                 libraryReveal.value = song.bucketId
                 openLibraryRoot()
             },
-            goToGroup = { kind, song ->
-                val name = when (kind) {
-                    LibraryGroupKind.Artist -> song.artist
-                    LibraryGroupKind.Album -> song.album
-                }
-                libraryGroupReveal.value = LibraryGroupReveal(kind, name.orEmpty())
-                openLibraryRoot()
-            },
+            goToGroup = ::goToLibraryGroup,
         )
+        LaunchedEffect(coordinator) {
+            coordinator.goTo.collect { request ->
+                when (request) {
+                    is GoToRequest.LibraryGroup -> goToLibraryGroup(request.kind, request.song)
+                    is GoToRequest.Channel -> {
+                        graph.pip.nowPlayingOpen.value = false
+                        nowPlayingPeeking = false
+                        openItem(
+                            io.ymusic.dynamicengine.yt.YtFeedItem(
+                                kind = io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL,
+                                id = request.url,
+                                title = request.title,
+                                channelId = request.url,
+                                url = request.url,
+                            ),
+                        )
+                    }
+                    is GoToRequest.ServerSong -> scope.launch {
+                        val reveal = try {
+                            serverReveal(coordinator, request)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            graph.logger?.fork("go-to")?.log(Logger.Level.WARN, "server song lookup failed", e)
+                            showSnackbar(getString(io.ymusic.ui.server.errorText(e)))
+                            return@launch
+                        }
+                        if (reveal == null) {
+                            showSnackbar(getString(Res.string.nd_song_not_found))
+                            return@launch
+                        }
+                        coordinator.serverReveal.value = reveal
+                        graph.pip.nowPlayingOpen.value = false
+                        nowPlayingPeeking = false
+                        if (phoneShell) {
+                            graph.settings.put(AppSettings.source, AppSource.Server.key)
+                            if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
+                        }
+                        sectionLayers[AppSection.Server]?.clear()
+                        openSection(AppSection.Server)
+                    }
+                }
+            }
+        }
         val premium by graph.premium.collectAsStateWithLifecycle()
         var updateRecheck by remember { mutableStateOf(0) }
         // The system back gesture/button walks the same path as the in-app back arrows: overlays
