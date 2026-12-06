@@ -67,6 +67,8 @@ class PlaybackCoordinator(
     val podcasts = io.ymusic.ui.podcast.PodcastStore(graph.settings)
     val podcastProgress = io.ymusic.ui.podcast.PodcastProgress(player, podcasts, scope, log)
 
+    val scrobbling = io.ymusic.ui.scrobble.Scrobbling(player, graph.settings, scope, log) { podcastProgress.isEpisode(it) }
+
     val rooms = graph.connectTransport?.let {
         io.ymusic.ui.connect.ListeningRooms(it, player, graph.settings, autoDj.server, ::findOnYoutube, scope, log)
     }

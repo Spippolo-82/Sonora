@@ -1032,4 +1032,24 @@
     <string name="connect_room_closed">The host closed the room</string>
     <string name="source_podcasts">Podcasts</string>
     <string name="podcast_latest">Latest episodes</string>
+    <string name="settings_section_scrobbling">Scrobbling</string>
+    <string name="scrobble_not_connected">Not connected</string>
+    <string name="scrobble_connected">Connected as %1$s</string>
+    <string name="scrobble_waiting">%1$d listens waiting to be sent</string>
+    <string name="scrobble_expired">Signed out: connect again</string>
+    <string name="scrobble_connect">Connect</string>
+    <string name="scrobble_disconnect">Disconnect</string>
+    <string name="scrobble_username">Username</string>
+    <string name="scrobble_password">Password</string>
+    <string name="scrobble_api_key">API key</string>
+    <string name="scrobble_api_secret">Shared secret</string>
+    <string name="scrobble_lastfm_key_hint">Last.fm needs an API account of your own: create one for free, then paste its API key and shared secret here.</string>
+    <string name="scrobble_lastfm_key_link">Create a Last.fm API account</string>
+    <string name="scrobble_token">User token</string>
+    <string name="scrobble_token_hint">Copy your user token from your ListenBrainz settings.</string>
+    <string name="scrobble_token_link">Open ListenBrainz settings</string>
+    <string name="scrobble_wrong_credentials">The service didn’t accept these details.</string>
+    <string name="scrobble_network">Couldn’t reach the service. Check your connection and try again.</string>
+    <string name="scrobble_youtube">Scrobble YouTube videos</string>
+    <string name="scrobble_youtube_hint">Artist and title come from the video’s name and channel. Podcasts are never scrobbled.</string>
 </resources>
