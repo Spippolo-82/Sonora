@@ -41,7 +41,6 @@ Nuove, sul modello di Rufin:
 | Testi delle canzoni nell'app, sincronizzati: dal server, poi da LRCLIB | fatto |
 | Sorgenti: Subsonic/OpenSubsonic, Jellyfin/Emby | fatto |
 | Sorgenti: Plex | fatto |
-| Sorgenti: WebDAV/Nextcloud, Samba | da fare |
 | Android Auto come in Rufin: schede, ricerca per gruppi, preferiti, Auto DJ | fatto |
 | Auto DJ: la coda continua con i brani simili del server | fatto |
 | Connect sulla stessa rete Wi-Fi: abbinamento con emoji, passare l'ascolto tra dispositivi, telecomando | fatto |
