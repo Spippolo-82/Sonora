@@ -141,6 +141,26 @@ class SubsonicServer(
     override suspend fun playlistSongs(playlistId: String): List<ServerSong> =
         call("getPlaylist", mapOf("id" to playlistId)).objectOrNull("playlist").list("entry").map(::song)
 
+    override suspend fun createPlaylist(name: String, songIds: List<String>): ServerPlaylist =
+        call("createPlaylist", mapOf("name" to name), songIds.map { "songId" to it }).objectOrNull("playlist")?.let(::playlist)
+            ?: playlists().last { it.name == name }
+
+    override suspend fun renamePlaylist(playlistId: String, name: String) {
+        call("updatePlaylist", mapOf("playlistId" to playlistId, "name" to name))
+    }
+
+    override suspend fun deletePlaylist(playlistId: String) {
+        call("deletePlaylist", mapOf("id" to playlistId))
+    }
+
+    override suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {
+        call("updatePlaylist", mapOf("playlistId" to playlistId), songIds.map { "songIdToAdd" to it })
+    }
+
+    override suspend fun removeFromPlaylist(playlistId: String, positions: List<Int>) {
+        call("updatePlaylist", mapOf("playlistId" to playlistId), positions.map { "songIndexToRemove" to it.toString() })
+    }
+
     override suspend fun search(text: String): ServerSearchResults {
         val result = call(
             "search3",
