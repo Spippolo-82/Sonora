@@ -1162,4 +1162,6 @@
     <string name="settings_theme_you">Material You</string>
     <string name="settings_theme_artwork">Colors from the album art</string>
     <string name="settings_theme_artwork_hint">The app takes its colors from the cover of the song playing</string>
+    <string name="settings_theme_wallpaper">Colors from the wallpaper</string>
+    <string name="settings_theme_wallpaper_hint">The app uses your phone's colors, like the system apps</string>
 </resources>

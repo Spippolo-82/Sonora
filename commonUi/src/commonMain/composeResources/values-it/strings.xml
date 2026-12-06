@@ -1021,4 +1021,6 @@
     <string name="settings_theme_you">Material You</string>
     <string name="settings_theme_artwork">Colori dalla copertina</string>
     <string name="settings_theme_artwork_hint">L'app prende i colori dalla copertina del brano in ascolto</string>
+    <string name="settings_theme_wallpaper">Colori dallo sfondo</string>
+    <string name="settings_theme_wallpaper_hint">L'app usa i colori del telefono, come le app di sistema</string>
 </resources>

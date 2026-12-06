@@ -86,6 +86,9 @@ object AppSettings {
     /** With the Material You theme: its colors come from the cover of the song playing instead of [themeAccent]. */
     val themeFromArtwork = BoolSetting("theme.fromArtwork", true)
 
+    /** With the Material You theme, where the system has wallpaper colors: they replace [themeAccent] as its base. */
+    val themeFromWallpaper = BoolSetting("theme.fromWallpaper", true)
+
     /**
      * Whether the media SESSION metadata carries artwork — what the lock screen / system media
      * controls show (the app's own notification always carries the art). The v4 form of legacy's
