@@ -1060,4 +1060,8 @@
     <string name="smart_server_new">Nuova playlist smart</string>
     <string name="smart_server_hint">La aggiorna il server da solo: la vedi in tutte le app collegate.</string>
     <string name="smart_server_foreign">Le regole di questa playlist sono state fatte con un'altra app: modificale lì.</string>
+    <string name="source_rename_server">Rinomina server</string>
+    <string name="server_name">Nome</string>
+    <string name="server_name_optional">Nome (facoltativo)</string>
+    <string name="server_name_hint">Si vede quando scegli la fonte. Lascialo vuoto per mostrare l'indirizzo del server.</string>
 </resources>

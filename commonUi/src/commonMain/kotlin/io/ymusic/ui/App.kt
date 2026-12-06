@@ -1592,6 +1592,9 @@ private fun AppRoot(
                         onRemoveServer = { removed ->
                             scope.launch { io.ymusic.ui.server.ServerSettings.remove(graph.settings, removed.id) }
                         },
+                        onRenameServer = { renamed, name ->
+                            scope.launch { io.ymusic.ui.server.ServerSettings.rename(graph.settings, renamed.id, name) }
+                        },
                         onDismiss = { pickingSource = false },
                     )
                 }
