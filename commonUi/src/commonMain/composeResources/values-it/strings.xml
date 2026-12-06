@@ -889,4 +889,24 @@
     <string name="connect_room_closed">Chi ospitava ha chiuso la stanza</string>
     <string name="source_podcasts">Podcast</string>
     <string name="podcast_latest">Ultimi episodi</string>
+    <string name="settings_section_scrobbling">Scrobbling</string>
+    <string name="scrobble_not_connected">Non collegato</string>
+    <string name="scrobble_connected">Collegato come %1$s</string>
+    <string name="scrobble_waiting">%1$d ascolti in attesa di invio</string>
+    <string name="scrobble_expired">Accesso scaduto: collegati di nuovo</string>
+    <string name="scrobble_connect">Collega</string>
+    <string name="scrobble_disconnect">Scollega</string>
+    <string name="scrobble_username">Nome utente</string>
+    <string name="scrobble_password">Password</string>
+    <string name="scrobble_api_key">Chiave API</string>
+    <string name="scrobble_api_secret">Segreto condiviso</string>
+    <string name="scrobble_lastfm_key_hint">Last.fm richiede un tuo account API: crealo gratis, poi incolla qui la chiave API e il segreto condiviso.</string>
+    <string name="scrobble_lastfm_key_link">Crea un account API Last.fm</string>
+    <string name="scrobble_token">Token utente</string>
+    <string name="scrobble_token_hint">Copia il token utente dalle impostazioni di ListenBrainz.</string>
+    <string name="scrobble_token_link">Apri le impostazioni di ListenBrainz</string>
+    <string name="scrobble_wrong_credentials">Il servizio non ha accettato questi dati.</string>
+    <string name="scrobble_network">Impossibile raggiungere il servizio. Controlla la connessione e riprova.</string>
+    <string name="scrobble_youtube">Invia anche i video di YouTube</string>
+    <string name="scrobble_youtube_hint">Artista e titolo vengono presi dal nome del video e dal canale. I podcast non vengono mai inviati.</string>
 </resources>

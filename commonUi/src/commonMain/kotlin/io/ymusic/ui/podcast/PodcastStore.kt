@@ -119,6 +119,8 @@ class PodcastProgress(
         queued += urls
     }
 
+    fun isEpisode(uri: String): Boolean = uri in queued || store.stateOf(uri) != null
+
     init {
         scope.launch {
             player.queue.map { (it.currentItem as? PlayableItem.LocalMedia)?.uri }.distinctUntilChanged().collectLatest { uri ->

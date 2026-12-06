@@ -75,6 +75,7 @@ import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_section_downloads
 import io.ymusic.ui.resources.settings_section_playback
 import io.ymusic.ui.resources.settings_section_privacy
+import io.ymusic.ui.resources.settings_section_scrobbling
 import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_show_fps
@@ -200,6 +201,9 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
             CrossfadeRow(graph)
             ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
             PlayerCacheRow(graph)
+        }
+        SettingsSection(Res.string.settings_section_scrobbling) {
+            io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
         }
         if (graph.downloads != null) {
             SettingsSection(Res.string.settings_section_downloads) { DownloadSettingsRows(graph) }
