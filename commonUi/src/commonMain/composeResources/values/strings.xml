@@ -1109,4 +1109,5 @@
     <string name="discover_yt_music">YouTube Music</string>
     <string name="yt_library_youtube">YouTube</string>
     <string name="yt_library_guest">Your YouTube library needs a YouTube account</string>
+    <string name="home_playlists">Your playlists</string>
 </resources>

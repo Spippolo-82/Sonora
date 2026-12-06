@@ -389,6 +389,7 @@ private fun AppRoot(
         // Library once it composes. Lives here so it survives the section switch.
         val libraryReveal = remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
         val libraryGroupReveal = remember { androidx.compose.runtime.mutableStateOf<LibraryGroupReveal?>(null) }
+        val libraryPlaylistReveal = remember { androidx.compose.runtime.mutableStateOf<Pair<Long, String>?>(null) }
         // Signed-in state, derived from the engine's cookie gate. Bumps loginEpoch on sign-in/out.
         val accountController = graph.account
         val signedIn by accountController.signedIn.collectAsStateWithLifecycle()
@@ -1287,6 +1288,7 @@ private fun AppRoot(
                             LocalNavigateToSection provides { openSection(it) },
                             LocalLibraryFolderReveal provides libraryReveal,
                             LocalLibraryGroupReveal provides libraryGroupReveal,
+                            LocalLibraryPlaylistReveal provides libraryPlaylistReveal,
                             *songActions.provided(),
                             LocalCaptchaResolver provides captchaResolver,
                             LocalSignInResolver provides signInResolver,
