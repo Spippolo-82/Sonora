@@ -19,6 +19,7 @@ tools
 /tools/*
 !/tools/dev-data.sh
 !/tools/dev-worktree.sh
+!/tools/material-symbols.py
 test-cache
 ymusic-android
 # desktopRust ships its packaging scripts and vendored docs; the rules above are for private root folders.

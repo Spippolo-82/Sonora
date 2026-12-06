@@ -13,10 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -42,6 +38,7 @@ import io.ymusic.dynamicengine.yt.YtPlaylistTarget
 import io.ymusic.dynamicengine.yt.addToPlaylist
 import io.ymusic.dynamicengine.yt.createPlaylist
 import io.ymusic.dynamicengine.yt.playlistTargets
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.add_to_playlist_new
 import io.ymusic.ui.resources.cd_add_to_playlist
@@ -157,13 +154,13 @@ private fun AddToYtPlaylistDialog(
             }
             else -> LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
                 item("new") {
-                    YtPlaylistRow(Icons.Default.Add, stringResource(Res.string.add_to_playlist_new), DesignColors.Accent, busy = false) {
+                    YtPlaylistRow(Symbols.Default.Add, stringResource(Res.string.add_to_playlist_new), DesignColors.Accent, busy = false) {
                         if (adding == null) onCreate()
                     }
                 }
                 items(loaded, key = { it.playlistId }) { target ->
                     YtPlaylistRow(
-                        if (target.containsVideo) Icons.Default.Check else Icons.AutoMirrored.Filled.PlaylistPlay,
+                        if (target.containsVideo) Symbols.Default.Check else Symbols.AutoMirrored.Filled.PlaylistPlay,
                         target.title,
                         if (target.containsVideo) DesignColors.InkFaint else DesignColors.Ink,
                         busy = adding == target.playlistId,

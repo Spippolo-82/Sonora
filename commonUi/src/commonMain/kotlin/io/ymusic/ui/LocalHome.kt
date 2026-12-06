@@ -16,13 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.PlayAgainSession
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
 import io.ymusic.ui.resources.Res
@@ -173,9 +167,9 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
                 subtitle = album.artist,
                 facts = listOfNotNull(album.year?.toString(), pluralStringResource(Res.plurals.n_songs, album.songs.size, album.songs.size)).joinToString(" · "),
                 onOpen = { openAlbum(album) },
-                primary = ShowcaseAction(Icons.Default.PlayArrow, stringResource(Res.string.cd_play), onClick = { coordinator.playLocal(album.songs, 0, shuffle = false) }),
-                secondary = ShowcaseAction(Icons.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { coordinator.playLocal(album.songs, album.songs.indices.random(), shuffle = true) }),
-            ) { ArtImage(localArtUrl(album.songs.first()), ShowcaseCoverShape) { ThumbPlaceholder(Icons.Outlined.Album, 48.dp) } }
+                primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.cd_play), onClick = { coordinator.playLocal(album.songs, 0, shuffle = false) }),
+                secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { coordinator.playLocal(album.songs, album.songs.indices.random(), shuffle = true) }),
+            ) { ArtImage(localArtUrl(album.songs.first()), ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
         }
         if (data.sessions.isNotEmpty()) ResumeShelf(graph, coordinator, data.sessions) { navigate(AppSection.PlayAgain) }
         PlaylistShelf(graph, data.playlists, onPlaylistsChanged)
@@ -198,7 +192,7 @@ private fun AlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (LocalA
     ShelfTitle(title, onSeeAll)
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(albums, key = { it.name }) { album ->
-            ShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Icons.Outlined.Album) { onAlbum(album) }
+            ShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Symbols.Outlined.Album) { onAlbum(album) }
         }
     }
 }
@@ -219,7 +213,7 @@ private fun ResumeShelf(graph: AppGraph, coordinator: PlaybackCoordinator, sessi
     ShelfTitle(stringResource(Res.string.local_home_resume), onSeeAll)
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(sessions.take(LOCAL_SHELF_SIZE), key = { it.queueId }) { session ->
-            ShelfCard(session.thumbnailUrl, session.title, session.subtitle, Icons.Default.MusicNote) {
+            ShelfCard(session.thumbnailUrl, session.title, session.subtitle, Symbols.Default.MusicNote) {
                 scope.launch {
                     try {
                         if (!coordinator.playAgain(session)) failed = true
@@ -273,10 +267,10 @@ private fun PlaylistShelf(graph: AppGraph, playlists: List<LocalPlaylist>, onCha
     ShelfTitle(stringResource(Res.string.home_playlists)) { navigate(AppSection.Library) }
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "new") {
-            ShelfCard(null, stringResource(Res.string.playlist_create_title), null, Icons.Default.Add) { creating = true }
+            ShelfCard(null, stringResource(Res.string.playlist_create_title), null, Symbols.Default.Add) { creating = true }
         }
         items(playlists, key = { it.id }) { playlist ->
-            ShelfCard(playlist.art, playlist.name, pluralStringResource(Res.plurals.n_songs, playlist.size, playlist.size), Icons.AutoMirrored.Outlined.QueueMusic) {
+            ShelfCard(playlist.art, playlist.name, pluralStringResource(Res.plurals.n_songs, playlist.size, playlist.size), Symbols.AutoMirrored.Outlined.QueueMusic) {
                 open(playlist.id, playlist.name)
             }
         }

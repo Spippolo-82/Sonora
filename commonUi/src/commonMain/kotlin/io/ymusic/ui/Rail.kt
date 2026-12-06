@@ -28,14 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowOutward
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.app_name
 import io.ymusic.ui.resources.cd_collapse
@@ -397,7 +390,7 @@ private fun RailToggle(rail: RailContent, expanded: Boolean, onToggle: () -> Uni
             onClick = onToggle,
             modifier = Modifier.a11yActionLabel(stringResource(if (expanded) Res.string.cd_collapse else Res.string.cd_expand)),
         ) {
-            Icon(Icons.Default.Menu, null, tint = DesignColors.InkMuted)
+            Icon(Symbols.Default.Menu, null, tint = DesignColors.InkMuted)
         }
         if (rail.updateWaiting && !expanded) {
             Box(
@@ -451,7 +444,7 @@ private fun RailMiniExpanded(
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RailThumbnailShape)) {
                 MiniArtTile(coordinator, item, surface, onExpand, Modifier.fillMaxSize())
                 Icon(
-                    Icons.Default.ArrowOutward,
+                    Symbols.Default.ArrowOutward,
                     null,
                     Modifier.align(Alignment.TopEnd).padding(DesignSpacing.Space4).size(RailOpenHintSize)
                         .background(RailOpenHintFill, CircleShape).padding(DesignSpacing.Space4),
@@ -487,7 +480,7 @@ private fun RailMiniExpanded(
                 onClick = { coordinator.player.skipNext() },
                 modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_next)),
             ) {
-                Icon(Icons.Default.SkipNext, null, tint = DesignColors.InkMuted)
+                Icon(Symbols.Default.SkipNext, null, tint = DesignColors.InkMuted)
             }
             Spacer(Modifier.weight(1f))
             IconButton(
@@ -497,7 +490,7 @@ private fun RailMiniExpanded(
                 },
                 modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_stop_dismiss)),
             ) {
-                Icon(Icons.Default.Close, null, tint = DesignColors.InkMuted)
+                Icon(Symbols.Default.Close, null, tint = DesignColors.InkMuted)
             }
         }
     }
@@ -509,7 +502,7 @@ private fun RailPlayPause(coordinator: PlaybackCoordinator, showsPause: Boolean,
         onClick = { coordinator.player.togglePlay() },
         modifier = modifier.a11yActionLabel(stringResource(if (showsPause) Res.string.cd_pause else Res.string.cd_play)),
     ) {
-        Icon(if (showsPause) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = DesignColors.InkMuted)
+        Icon(if (showsPause) Symbols.Default.Pause else Symbols.Default.PlayArrow, null, tint = DesignColors.InkMuted)
     }
 }
 
@@ -616,7 +609,7 @@ private fun SourcePickerRow(source: RailSource) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Icon(Icons.Default.KeyboardArrowDown, stringResource(Res.string.source_pick), tint = DesignColors.InkSecondary)
+        Icon(Symbols.Default.KeyboardArrowDown, stringResource(Res.string.source_pick), tint = DesignColors.InkSecondary)
     }
 }
 

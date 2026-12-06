@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.remoteconfig.ApiService
 import io.ymusic.ui.connect.AccountInbox
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
 import io.ymusic.ui.resources.cd_device_link_qr
@@ -207,7 +205,7 @@ fun CookieSignInScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ActionIcon(
-                Icons.AutoMirrored.Filled.ArrowBack,
+                Symbols.AutoMirrored.Filled.ArrowBack,
                 stringResource(Res.string.cd_back),
                 modifier = Modifier.focusRequester(backFocus),
                 onClick = {
@@ -388,7 +386,7 @@ fun CookieSignInScreen(
                                 if (qrEnded && !finished && !importing) {
                                     TextButton(onClick = { qrAttempt++ }) {
                                         Icon(
-                                            Icons.Default.Refresh,
+                                            Symbols.Default.Refresh,
                                             contentDescription = null,
                                             tint = DesignColors.Accent,
                                             modifier = Modifier.size(18.dp),

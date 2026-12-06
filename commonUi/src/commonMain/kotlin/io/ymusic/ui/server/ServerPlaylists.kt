@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaylistNameDialog
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.add_to_playlist_new
 import io.ymusic.ui.resources.menu_add_to_playlist
@@ -132,7 +130,7 @@ internal fun ServerAddToPlaylistHost(playlists: ServerPlaylists) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
-            SheetRow(Icons.Default.Add, stringResource(Res.string.add_to_playlist_new), null, accent = true) { creating = true }
+            SheetRow(Symbols.Default.Add, stringResource(Res.string.add_to_playlist_new), null, accent = true) { creating = true }
             val list = result?.getOrNull()
             when {
                 result == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -141,7 +139,7 @@ internal fun ServerAddToPlaylistHost(playlists: ServerPlaylists) {
                 }
                 else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(list, key = { it.id }) { playlist ->
-                        SheetRow(Icons.AutoMirrored.Outlined.QueueMusic, playlist.name, stringResource(Res.string.nd_song_count, playlist.songCount)) {
+                        SheetRow(Symbols.AutoMirrored.Outlined.QueueMusic, playlist.name, stringResource(Res.string.nd_song_count, playlist.songCount)) {
                             playlists.dismiss()
                             scope.launch {
                                 if (playlists.run("add", fail) { server.addToPlaylist(playlist.id, songIds) }) added(playlist.name)

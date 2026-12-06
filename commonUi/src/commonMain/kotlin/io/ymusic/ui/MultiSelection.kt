@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +38,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_close
 import io.ymusic.ui.resources.delete_from_disk_confirm
@@ -249,10 +247,10 @@ internal fun SelectionBar(
     actions: @Composable RowScope.() -> Unit,
 ) {
     AppBarRow {
-        ActionIcon(Icons.Default.Close, stringResource(Res.string.cd_close), onClick = onClose)
+        ActionIcon(Symbols.Default.Close, stringResource(Res.string.cd_close), onClick = onClose)
         AppBarTitle(pluralText(Res.plurals.downloads_selected_count, count, count))
         ToggleActionIcon(
-            Icons.Default.SelectAll,
+            Symbols.Default.SelectAll,
             stringResource(Res.string.select_all),
             checked = allSelected,
             tint = if (allSelected) DesignColors.Accent else DesignColors.InkMuted,

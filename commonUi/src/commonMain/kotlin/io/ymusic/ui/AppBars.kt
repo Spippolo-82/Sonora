@@ -47,15 +47,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -118,6 +109,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.ymusic.dynamicengine.yt.YtPageTab
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
 import io.ymusic.ui.resources.cd_clear
@@ -428,7 +420,7 @@ internal fun DesignAppBar(
 ) {
     AppBarRow {
         if (onMenu != null) {
-            ActionIcon(Icons.Default.Menu, stringResource(Res.string.cd_menu), onClick = onMenu)
+            ActionIcon(Symbols.Default.Menu, stringResource(Res.string.cd_menu), onClick = onMenu)
         } else {
             Spacer(Modifier.width(DesignSpacing.Space8))
         }
@@ -445,7 +437,7 @@ internal fun DesignAppBar(
             Box(Modifier.weight(1f))
         }
         if (onSearch != null && !pill) {
-            ActionIcon(Icons.Default.Search, stringResource(Res.string.cd_search), onClick = onSearch)
+            ActionIcon(Symbols.Default.Search, stringResource(Res.string.cd_search), onClick = onSearch)
         }
     }
 }
@@ -463,7 +455,7 @@ private fun SearchPill(hint: String, onClick: () -> Unit, modifier: Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = DesignColors.InkMuted)
+        Icon(Symbols.Default.Search, null, Modifier.size(18.dp), tint = DesignColors.InkMuted)
         Text(hint, style = TextStyle(fontSize = 14.sp, color = DesignColors.InkFaint), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -490,7 +482,7 @@ internal fun SearchInputBar(
     val leadingMic = voiceFirst && onVoice != null
     val inlineMic = onVoice.takeUnless { leadingMic }
     AppBarRow {
-        ActionIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onClick = onBack)
+        ActionIcon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onClick = onBack)
         if (leadingMic) {
             VoiceMicButton(
                 listening = voiceListening,
@@ -535,14 +527,14 @@ internal fun SearchInputBar(
             )
             if (value.text.isNotEmpty()) {
                 ActionIcon(
-                    Icons.Default.Close,
+                    Symbols.Default.Close,
                     stringResource(Res.string.cd_clear),
                     tint = DesignColors.InkSecondary,
                     onClick = { onValue(TextFieldValue("")) },
                 )
             } else if (inlineMic != null) {
                 ActionIcon(
-                    Icons.Default.Mic,
+                    Symbols.Default.Mic,
                     stringResource(Res.string.cd_voice_search),
                     tint = if (voiceListening) DesignColors.Accent else DesignColors.InkSecondary,
                     onClick = inlineMic,
@@ -572,12 +564,12 @@ internal fun SearchResultsBar(
     onSearch: () -> Unit,
 ) = ElevatedBarColumn {
     AppBarRow {
-        ActionIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onClick = onBack)
+        ActionIcon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onClick = onBack)
         AppBarTitle(title)
         if (showFilter) {
-            ActionIcon(Icons.Outlined.FilterAlt, stringResource(Res.string.cd_filter), onClick = onFilter)
+            ActionIcon(Symbols.Outlined.FilterAlt, stringResource(Res.string.cd_filter), onClick = onFilter)
         }
-        ActionIcon(Icons.Default.Search, stringResource(Res.string.cd_search), onClick = onSearch)
+        ActionIcon(Symbols.Default.Search, stringResource(Res.string.cd_search), onClick = onSearch)
     }
 }
 
@@ -591,9 +583,9 @@ internal fun DetailAppBar(
     bottomContent: (@Composable () -> Unit)? = null,
 ) = ElevatedBarColumn {
     AppBarRow {
-        ActionIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onClick = onBack)
+        ActionIcon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onClick = onBack)
         AppBarTitle(title)
-        ActionIcon(Icons.Default.Search, stringResource(Res.string.cd_search), onClick = onSearch)
+        ActionIcon(Symbols.Default.Search, stringResource(Res.string.cd_search), onClick = onSearch)
     }
     bottomContent?.invoke()
 }
@@ -1029,7 +1021,7 @@ private fun TabOverflowHint(towardStart: Boolean, modifier: Modifier, onClick: (
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            if (towardStart) Icons.Default.ChevronLeft else Icons.Default.ChevronRight,
+            if (towardStart) Symbols.Default.ChevronLeft else Symbols.Default.ChevronRight,
             null,
             Modifier.size(20.dp),
             tint = DesignColors.InkSoft,

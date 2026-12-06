@@ -11,13 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CastConnected
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +43,7 @@ import io.ymusic.ui.DesignColors
 import io.ymusic.ui.GoToRequest
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.cast.CastPanel
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.connect_offline
 import io.ymusic.ui.resources.connect_paired
@@ -83,7 +77,7 @@ internal fun DevicesButton(
     val casting = cast?.session?.collectAsStateWithLifecycle()?.value != null
     var open by remember { mutableStateOf(false) }
     ActionIcon(
-        if (casting) Icons.Default.CastConnected else Icons.Outlined.Devices,
+        if (casting) Symbols.Default.CastConnected else Symbols.Outlined.Devices,
         stringResource(Res.string.section_connect),
         iconSize = iconSize,
         hitSize = hitSize,
@@ -113,12 +107,12 @@ private fun DevicesSheet(coordinator: PlaybackCoordinator, casting: Boolean, onD
                 style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkStrong),
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
             )
-            SheetRow(Icons.Outlined.PhoneAndroid, stringResource(Res.string.connect_this_device), null, selected = !casting, onClick = null)
+            SheetRow(Symbols.Outlined.PhoneAndroid, stringResource(Res.string.connect_this_device), null, selected = !casting, onClick = null)
             if (connect != null) {
                 val peers by connect.transport.peers.collectAsState()
                 val linked = peers.filter { it.paired }
                 if (linked.isEmpty()) {
-                    SheetRow(Icons.Outlined.Link, stringResource(Res.string.devices_link), stringResource(Res.string.devices_link_hint), onClick = openDevices)
+                    SheetRow(Symbols.Outlined.Link, stringResource(Res.string.devices_link), stringResource(Res.string.devices_link_hint), onClick = openDevices)
                 } else {
                     Heading(stringResource(Res.string.connect_paired))
                     LinkedDevices(connect, linked, onDismiss)
@@ -130,7 +124,7 @@ private fun DevicesSheet(coordinator: PlaybackCoordinator, casting: Boolean, onD
             }
             if (connect != null) {
                 HorizontalDivider(color = DesignColors.Divider, modifier = Modifier.padding(top = 8.dp))
-                SheetRow(Icons.Outlined.Groups, stringResource(Res.string.devices_together), stringResource(Res.string.devices_together_hint), onClick = openDevices)
+                SheetRow(Symbols.Outlined.Groups, stringResource(Res.string.devices_together), stringResource(Res.string.devices_together_hint), onClick = openDevices)
             }
         }
     }
@@ -159,7 +153,7 @@ private fun SheetRow(icon: ImageVector, title: String, subtitle: String?, select
             Text(title, style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             subtitle?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary)) }
         }
-        if (selected) Icon(Icons.Default.Check, null, tint = DesignColors.Accent)
+        if (selected) Icon(Symbols.Default.Check, null, tint = DesignColors.Accent)
     }
 }
 
@@ -189,7 +183,7 @@ private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onD
         linked.forEach { peer ->
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Devices, null, tint = DesignColors.InkSecondary)
+                    Icon(Symbols.Outlined.Devices, null, tint = DesignColors.InkSecondary)
                     Column(Modifier.weight(1f).padding(start = 16.dp)) {
                         Text(peer.name, style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val note = when {

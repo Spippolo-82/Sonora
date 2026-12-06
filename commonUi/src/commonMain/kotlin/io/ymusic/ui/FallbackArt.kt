@@ -1,7 +1,5 @@
 package io.ymusic.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -18,6 +16,7 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import io.ymusic.ui.icons.Symbols
 
 /** Deep enough that the white note reads on each, in light and dark themes alike. */
 private val FALLBACK_ART_PALETTE = longArrayOf(
@@ -36,7 +35,7 @@ fun fallbackArtBitmap(key: String, width: Int, height: Int): ImageBitmap {
         drawRect(Brush.verticalGradient(listOf(color, lerp(color, Color.Black, 0.35f))))
         val side = size.minDimension * 0.6f
         translate(left = (size.width - side) / 2f, top = (size.height - side) / 2f) {
-            scale(side / Icons.Default.MusicNote.viewportWidth, pivot = Offset.Zero) {
+            scale(side / Symbols.Default.MusicNote.viewportWidth, pivot = Offset.Zero) {
                 drawPath(musicNotePath(), Color.White.copy(alpha = 0.85f))
             }
         }
@@ -55,6 +54,6 @@ private fun musicNotePath(): Path {
             }
         }
     }
-    add(Icons.Default.MusicNote.root)
+    add(Symbols.Default.MusicNote.root)
     return path
 }

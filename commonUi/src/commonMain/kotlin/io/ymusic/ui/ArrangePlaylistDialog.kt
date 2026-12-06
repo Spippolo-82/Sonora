@@ -18,12 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.VerticalAlignTop
-import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.PlaylistItemDetail
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.arrange_songs
 import io.ymusic.ui.resources.arrange_stacking
@@ -216,7 +211,7 @@ private fun StackingChip(size: Int, onReset: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = DesignColors.Accent), modifier = Modifier.a11ySilent())
-        Icon(Icons.Default.Close, null, Modifier.size(14.dp), tint = DesignColors.Accent)
+        Icon(Symbols.Default.Close, null, Modifier.size(14.dp), tint = DesignColors.Accent)
     }
 }
 
@@ -276,11 +271,11 @@ private fun ArrangeRow(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.DragHandle, stringResource(Res.string.cd_drag_to_reorder), Modifier.size(20.dp), tint = DesignColors.Outline)
+            Icon(Symbols.Default.DragHandle, stringResource(Res.string.cd_drag_to_reorder), Modifier.size(20.dp), tint = DesignColors.Outline)
         }
         Box {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                ArtImage(localArtUrl(song), RoundedCornerShape(6.dp)) { ThumbPlaceholder(Icons.Default.MusicNote, 18.dp) }
+                ArtImage(localArtUrl(song), RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Default.MusicNote, 18.dp) }
             }
             if (stacked) {
                 Box(
@@ -299,14 +294,14 @@ private fun ArrangeRow(
             }
         }
         ActionIcon(
-            Icons.Default.VerticalAlignTop,
+            Symbols.Default.VerticalAlignTop,
             stringResource(Res.string.cd_move_to_top),
             iconSize = 22.dp,
             tint = if (stacked) DesignColors.Outline else DesignColors.InkSoft,
             enabled = !stacked,
         ) { arrange.moveToTop(currentIndex) }
         ActionIcon(
-            Icons.Outlined.RemoveCircleOutline,
+            Symbols.Outlined.RemoveCircleOutline,
             stringResource(Res.string.menu_remove_from_playlist),
             iconSize = 22.dp,
             tint = DesignColors.InkSoft,

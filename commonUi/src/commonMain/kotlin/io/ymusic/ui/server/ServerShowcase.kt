@@ -1,9 +1,5 @@
 package io.ymusic.ui.server
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +15,7 @@ import io.ymusic.ui.ShowcaseAction
 import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_count
@@ -89,18 +86,18 @@ internal fun ServerShowcase(
             facts = listOfNotNull(album.year?.toString(), stringResource(Res.string.nd_song_count, album.songCount)).joinToString(" · "),
             onOpen = { onAlbum(album) },
             primary = ShowcaseAction(
-                Icons.Default.PlayArrow,
+                Symbols.Default.PlayArrow,
                 stringResource(Res.string.nd_play_all),
                 onClick = { play(album, shuffle = false) },
                 onLongClick = { play(album, shuffle = true) },
             ),
-            secondary = ShowcaseAction(Icons.Outlined.Radio, stringResource(Res.string.showcase_radio), onClick = {
+            secondary = ShowcaseAction(Symbols.Outlined.Radio, stringResource(Res.string.showcase_radio), onClick = {
                 run("radio", album) {
                     val seed = server.albumSongs(album.id).firstOrNull() ?: return@run
                     val songs = listOf(seed) + server.similarSongs(seed.id, 50).filter { it.id != seed.id }
                     onPlay(songs, 0, false)
                 }
             }),
-        ) { ArtImage(cover, ShowcaseCoverShape) { ThumbPlaceholder(Icons.Outlined.Album, 48.dp) } }
+        ) { ArtImage(cover, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
     }
 }

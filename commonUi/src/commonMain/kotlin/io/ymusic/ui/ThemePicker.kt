@@ -22,8 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -42,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.settings_accent_color
 import io.ymusic.ui.resources.settings_theme
@@ -101,7 +100,7 @@ internal fun PresetAccentRow(preset: ThemePreset, currentHex: String, onPick: (S
                         .clickable { onPick(if (accent == preset.accents.first()) "" else accentHexOf(accent.color)) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (accent == selected) Icon(Icons.Default.Check, accent.name, tint = accent.onColor, modifier = Modifier.size(18.dp))
+                    if (accent == selected) Icon(Symbols.Default.Check, accent.name, tint = accent.onColor, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -184,7 +183,7 @@ private fun ThemeTile(name: String, palette: DesignPalette, selected: Boolean, o
             }
             if (selected) {
                 Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(16.dp).clip(CircleShape).background(DesignColors.Accent), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Check, null, tint = DesignColors.OnAccent, modifier = Modifier.size(12.dp))
+                    Icon(Symbols.Default.Check, null, tint = DesignColors.OnAccent, modifier = Modifier.size(12.dp))
                 }
             }
         }

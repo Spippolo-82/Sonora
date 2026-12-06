@@ -31,27 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlaylistRemove
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.Whatshot
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -106,6 +85,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.LocalPlayStat
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
@@ -496,7 +476,7 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                                             selection = songSelection,
                                             header = {
                                                 SortBar(songSortOptions.map { it.label }, songsSort) {
-                                                    LibraryChip(stringResource(Res.string.shuffle_all), selected = false, icon = Icons.Default.Shuffle) {
+                                                    LibraryChip(stringResource(Res.string.shuffle_all), selected = false, icon = Symbols.Default.Shuffle) {
                                                         coordinator.playLocal(songs, songs.indices.random(), shuffle = true)
                                                     }
                                                 }
@@ -508,7 +488,7 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                                     } else {
                                         GroupedList(
                                             loaded.songs,
-                                            Icons.Default.Person,
+                                            Symbols.Default.Person,
                                             stringResource(Res.string.unknown_artist),
                                             coordinator,
                                             sortId = "artists",
@@ -522,7 +502,7 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                                     } else {
                                         GroupedList(
                                             loaded.songs,
-                                            Icons.Default.Album,
+                                            Symbols.Default.Album,
                                             stringResource(Res.string.unknown_album),
                                             coordinator,
                                             sortId = "albums",
@@ -536,7 +516,7 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                                     } else {
                                         GroupedList(
                                             loaded.songs,
-                                            Icons.Default.Category,
+                                            Symbols.Default.Category,
                                             stringResource(Res.string.unknown_genre),
                                             coordinator,
                                             sortId = "genres",
@@ -784,7 +764,7 @@ private fun FoldersTab(
                         item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.bleedGridPadding()) { header() } }
                         items(sortedFolders, key = { "b${it.id}" }) { bucket ->
                             LibraryGridCard(
-                                icon = Icons.Default.Folder,
+                                icon = Symbols.Default.Folder,
                                 artUrl = null,
                                 title = bucket.displayName,
                                 subtitle = stringResource(Res.string.library_folder),
@@ -957,7 +937,7 @@ internal fun Breadcrumb(
         CrumbText(stringResource(Res.string.library_crumb_root), last = path.isEmpty()) { onNavigate(0) }
         path.forEachIndexed { i, name ->
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                Symbols.AutoMirrored.Filled.KeyboardArrowRight,
                 null,
                 Modifier.size(16.dp),
                 tint = DesignColors.InkFaint,
@@ -1001,14 +981,14 @@ private fun FolderRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.alpha(contentAlpha)) { LibraryThumb(Icons.Default.Folder, badge = null) }
+        Box(Modifier.alpha(contentAlpha)) { LibraryThumb(Symbols.Default.Folder, badge = null) }
         Column(Modifier.weight(1f).alpha(contentAlpha)) {
             Text(bucket.displayName, style = ListTitleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(stringResource(Res.string.library_folder), style = ListSubStyle, modifier = Modifier.padding(top = 4.dp))
         }
         if (isDownloadLocation) {
             Icon(
-                Icons.Default.Download,
+                Symbols.Default.Download,
                 contentDescription = null,
                 tint = DesignColors.Accent,
                 modifier = Modifier.padding(top = 10.dp).size(18.dp).spokenAs(stringResource(Res.string.menu_download_location)),
@@ -1159,10 +1139,10 @@ private data class RuleEntry(val smart: SmartPlaylist) : PlaylistEntry {
 /** The system playlists, pinned above the user playlists in this fixed order. (No "Last added" —
  *  the Songs tab's "Date added" sort already covers it.) */
 private val smartPlaylists = listOf(
-    SmartEntry(SMART_RECENT_PLAY, Res.string.playlist_recent_play, Res.string.playlist_recent_play_desc, Icons.Default.History),
-    SmartEntry(SMART_TOP_TRACKS, Res.string.playlist_top_tracks, Res.string.playlist_top_tracks_desc, Icons.Default.Whatshot),
-    SmartEntry(SMART_REDISCOVER, Res.string.playlist_rediscover, Res.string.playlist_rediscover_desc, Icons.Default.Restore),
-    SmartEntry(SMART_RANDOM_MIX, Res.string.playlist_random_mix, Res.string.playlist_random_mix_desc, Icons.Default.Shuffle),
+    SmartEntry(SMART_RECENT_PLAY, Res.string.playlist_recent_play, Res.string.playlist_recent_play_desc, Symbols.Default.History),
+    SmartEntry(SMART_TOP_TRACKS, Res.string.playlist_top_tracks, Res.string.playlist_top_tracks_desc, Symbols.Default.Whatshot),
+    SmartEntry(SMART_REDISCOVER, Res.string.playlist_rediscover, Res.string.playlist_rediscover_desc, Symbols.Default.Restore),
+    SmartEntry(SMART_RANDOM_MIX, Res.string.playlist_random_mix, Res.string.playlist_random_mix_desc, Symbols.Default.Shuffle),
 )
 
 @Composable
@@ -1359,7 +1339,7 @@ private fun PlaylistsTab(
                 trailing = {
                     if (songs.isNotEmpty()) ShuffleAllButton(songs, coordinator)
                     openRule?.let { rule ->
-                        ActionIcon(Icons.Default.Edit, stringResource(Res.string.smart_edit), tint = DesignColors.InkSoft) { editingRule = rule }
+                        ActionIcon(Symbols.Default.Edit, stringResource(Res.string.smart_edit), tint = DesignColors.InkSoft) { editingRule = rule }
                     }
                     if (isUser) {
                         SortControl(
@@ -1582,11 +1562,11 @@ private fun PlaylistCard(
 @Composable
 private fun playlistDisplay(entry: PlaylistEntry): Triple<String, String, ImageVector> = when (entry) {
     is SmartEntry -> Triple(stringResource(entry.labelRes), stringResource(entry.descRes), entry.icon)
-    is RuleEntry -> Triple(entry.smart.name, stringResource(Res.string.smart_desc), Icons.Default.AutoAwesome)
+    is RuleEntry -> Triple(entry.smart.name, stringResource(Res.string.smart_desc), Symbols.Default.AutoAwesome)
     is UserEntry -> Triple(
         entry.playlist.name,
         pluralText(Res.plurals.n_songs, entry.count, entry.count),
-        Icons.AutoMirrored.Filled.PlaylistPlay,
+        Symbols.AutoMirrored.Filled.PlaylistPlay,
     )
 }
 
@@ -1774,10 +1754,10 @@ internal fun AddToPlaylistDialog(
         } else {
             LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
                 item("new") {
-                    PlaylistPickRow(Icons.Default.Add, stringResource(Res.string.add_to_playlist_new), DesignColors.Accent) { creating = true }
+                    PlaylistPickRow(Symbols.Default.Add, stringResource(Res.string.add_to_playlist_new), DesignColors.Accent) { creating = true }
                 }
                 items(loaded, key = { it.id }) { pl ->
-                    PlaylistPickRow(Icons.AutoMirrored.Filled.PlaylistPlay, pl.name, DesignColors.Ink) {
+                    PlaylistPickRow(Symbols.AutoMirrored.Filled.PlaylistPlay, pl.name, DesignColors.Ink) {
                         scope.launch {
                             store.addToPlaylist(pl.id, songs)
                             onAdded()
@@ -1891,7 +1871,7 @@ private fun FoldersToolbar(
 @Composable
 private fun RescanButton(rescan: ScanAction, controller: ScanController) {
     ActionIcon(
-        Icons.Default.Refresh,
+        Symbols.Default.Refresh,
         stringResource(Res.string.library_rescan),
         tint = DesignColors.InkSoft,
         enabled = !controller.running,
@@ -1996,7 +1976,7 @@ internal fun SongRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        LibraryThumb(Icons.Default.MusicNote, formatDuration(song.durationMs), artUrl = localArtUrl(song), modifier = Modifier.a11ySilent())
+        LibraryThumb(Symbols.Default.MusicNote, formatDuration(song.durationMs), artUrl = localArtUrl(song), modifier = Modifier.a11ySilent())
         Column(Modifier.weight(1f).a11ySilent()) {
             Text(song.title, style = ListTitleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (sub.isNotEmpty()) {
@@ -2045,9 +2025,9 @@ private fun SongSelectionBar(
     val selected = songs.filter { it.id in selection.selected }
     val ids = songs.map { it.id }
     SelectionBar(selected.size, selection.allSelected(ids), selection::end, { selection.toggleAll(ids) }) {
-        ActionIcon(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(Res.string.cd_add_to_playlist)) { onAddToPlaylist(selected) }
+        ActionIcon(Symbols.AutoMirrored.Filled.PlaylistAdd, stringResource(Res.string.cd_add_to_playlist)) { onAddToPlaylist(selected) }
         onDelete?.let { delete ->
-            ActionIcon(Icons.Outlined.Delete, stringResource(Res.string.menu_remove_from_disk)) { delete(selected) }
+            ActionIcon(Symbols.Outlined.Delete, stringResource(Res.string.menu_remove_from_disk)) { delete(selected) }
         }
         SelectionPlayMenu(selection, selected, coordinator)
     }
@@ -2070,11 +2050,11 @@ private fun PlaylistSelectionBar(
     val selected = songs.filter { it.id in selection.selected }
     val ids = songs.map { it.id }
     SelectionBar(selected.size, selection.allSelected(ids), selection::end, { selection.toggleAll(ids) }) {
-        ActionIcon(Icons.Default.PlaylistRemove, stringResource(Res.string.menu_remove_from_playlist)) { onRemoveFromPlaylist(selected) }
+        ActionIcon(Symbols.Default.PlaylistRemove, stringResource(Res.string.menu_remove_from_playlist)) { onRemoveFromPlaylist(selected) }
         onDelete?.let { delete ->
-            ActionIcon(Icons.Outlined.Delete, stringResource(Res.string.menu_remove_from_disk)) { delete(selected) }
+            ActionIcon(Symbols.Outlined.Delete, stringResource(Res.string.menu_remove_from_disk)) { delete(selected) }
         }
-        ActionIcon(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(Res.string.cd_add_to_playlist)) { onAddToPlaylist(selected) }
+        ActionIcon(Symbols.AutoMirrored.Filled.PlaylistAdd, stringResource(Res.string.cd_add_to_playlist)) { onAddToPlaylist(selected) }
         SelectionPlayMenu(selection, selected, coordinator)
     }
 }
@@ -2359,7 +2339,7 @@ private fun LibraryGridCard(
             }
             if (marked) {
                 Icon(
-                    Icons.Default.Download,
+                    Symbols.Default.Download,
                     contentDescription = null,
                     tint = DesignColors.Accent,
                     modifier = Modifier.align(Alignment.TopStart).padding(6.dp).size(18.dp)
@@ -2391,7 +2371,7 @@ internal fun DrillDownHeader(title: String, onBack: () -> Unit, trailing: (@Comp
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), hitSize = 32.dp, tint = DesignColors.InkSoft, onClick = onBack)
+        ActionIcon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), hitSize = 32.dp, tint = DesignColors.InkSoft, onClick = onBack)
         Text(
             title,
             style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
@@ -2408,7 +2388,7 @@ internal fun DrillDownHeader(title: String, onBack: () -> Unit, trailing: (@Comp
 /** Plays [songs] shuffled from a random one — the icon-only twin of the Songs tab's Shuffle all chip. */
 @Composable
 private fun ShuffleAllButton(songs: List<MediaStoreItem>, coordinator: PlaybackCoordinator) {
-    ActionIcon(Icons.Default.Shuffle, stringResource(Res.string.shuffle_all), tint = DesignColors.InkSoft) {
+    ActionIcon(Symbols.Default.Shuffle, stringResource(Res.string.shuffle_all), tint = DesignColors.InkSoft) {
         coordinator.playLocal(songs, songs.indices.random(), shuffle = true)
     }
 }

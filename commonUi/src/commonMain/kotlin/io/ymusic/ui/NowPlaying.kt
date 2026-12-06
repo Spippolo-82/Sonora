@@ -40,46 +40,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ClosedCaption
-import androidx.compose.material.icons.filled.CropFree
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FitScreen
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.GpsFixed
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.StayCurrentLandscape
-import androidx.compose.material.icons.filled.StayCurrentPortrait
-import androidx.compose.material.icons.outlined.ClosedCaptionOff
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Equalizer
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lyrics
-import androidx.compose.material.icons.outlined.Radio
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -166,6 +126,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.lyrics.LyricsSheet
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_behind_live
@@ -360,7 +321,7 @@ fun MiniPlayer(
                         ),
                     ) {
                         Icon(
-                            if (status.showsPause()) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            if (status.showsPause()) Symbols.Default.Pause else Symbols.Default.PlayArrow,
                             null,
                             tint = DesignColors.InkMuted,
                         )
@@ -369,7 +330,7 @@ fun MiniPlayer(
                         onClick = { coordinator.player.skipNext() },
                         modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_next)),
                     ) {
-                        Icon(Icons.Default.SkipNext, null, tint = DesignColors.InkMuted)
+                        Icon(Symbols.Default.SkipNext, null, tint = DesignColors.InkMuted)
                     }
                 }
             }
@@ -769,7 +730,7 @@ private fun PortraitNowPlaying(
                     ) {
                         CaptionToggle(player, graph.settings, offTint = Color(0xFFDCDCDC))
                         ActionIcon(
-                            Icons.Default.Fullscreen,
+                            Symbols.Default.Fullscreen,
                             stringResource(Res.string.cd_fullscreen),
                             tint = Color(0xFFDCDCDC),
                             onClick = onFullscreen,
@@ -1159,7 +1120,7 @@ private fun BoxScope.VideoOnlyControls(
             if (onShowQueue != null) QueueToggle(shown = false, iconSize, hitSize, onShowQueue)
             if (!showsAudioOnly(player)) {
                 ActionIcon(
-                    if (fillScreen) Icons.Default.FitScreen else Icons.Default.CropFree,
+                    if (fillScreen) Symbols.Default.FitScreen else Symbols.Default.CropFree,
                     stringResource(if (fillScreen) Res.string.cd_fit_video else Res.string.cd_fill_video),
                     iconSize = iconSize,
                     hitSize = hitSize,
@@ -1211,7 +1172,7 @@ private fun BoxScope.VideoOverlayChrome(
     ) {
         if (onClose != null) {
             ActionIcon(
-                Icons.Default.KeyboardArrowDown,
+                Symbols.Default.KeyboardArrowDown,
                 stringResource(Res.string.cd_close),
                 iconSize = 24.dp * scale,
                 hitSize = 40.dp * scale,
@@ -1252,7 +1213,7 @@ private fun BoxScope.VideoOverlayChrome(
 @Composable
 private fun QueueToggle(shown: Boolean, iconSize: Dp, hitSize: Dp, onClick: () -> Unit) {
     ActionIcon(
-        Icons.AutoMirrored.Outlined.QueueMusic,
+        Symbols.AutoMirrored.Outlined.QueueMusic,
         stringResource(if (shown) Res.string.cd_hide_queue else Res.string.cd_show_queue),
         iconSize = iconSize,
         hitSize = hitSize,
@@ -1264,7 +1225,7 @@ private fun QueueToggle(shown: Boolean, iconSize: Dp, hitSize: Dp, onClick: () -
 @Composable
 private fun FullscreenToggle(fullscreen: Boolean, iconSize: Dp, hitSize: Dp, onClick: () -> Unit) {
     ActionIcon(
-        if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+        if (fullscreen) Symbols.Default.FullscreenExit else Symbols.Default.Fullscreen,
         stringResource(if (fullscreen) Res.string.cd_exit_fullscreen else Res.string.cd_fullscreen),
         iconSize = iconSize,
         hitSize = hitSize,
@@ -1313,9 +1274,9 @@ private fun RotationMenuButton(rotation: VideoRotation, onSelect: (VideoRotation
 
 private val VideoRotation.icon: ImageVector
     get() = when (this) {
-        VideoRotation.Free -> Icons.Default.ScreenRotation
-        VideoRotation.Landscape -> Icons.Default.StayCurrentLandscape
-        VideoRotation.Portrait -> Icons.Default.StayCurrentPortrait
+        VideoRotation.Free -> Symbols.Default.ScreenRotation
+        VideoRotation.Landscape -> Symbols.Default.StayCurrentLandscape
+        VideoRotation.Portrait -> Symbols.Default.StayCurrentPortrait
     }
 
 private val VideoRotation.label: StringResource
@@ -1474,7 +1435,7 @@ private fun CaptionToggle(
     val captionState = onTrack?.displayName ?: stringResource(Res.string.captions_off)
     Box {
         ActionIcon(
-            if (config.captionVisible) Icons.Default.ClosedCaption else Icons.Outlined.ClosedCaptionOff,
+            if (config.captionVisible) Symbols.Default.ClosedCaption else Symbols.Outlined.ClosedCaptionOff,
             "${stringResource(Res.string.cd_captions)}, $captionState",
             iconSize = iconSize,
             hitSize = hitSize,
@@ -1656,7 +1617,7 @@ private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) 
             horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ActionIcon(Icons.Default.KeyboardArrowDown, stringResource(Res.string.cd_close), hitSize = hit, onClick = onClose)
+            ActionIcon(Symbols.Default.KeyboardArrowDown, stringResource(Res.string.cd_close), hitSize = hit, onClick = onClose)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
@@ -1692,7 +1653,7 @@ private fun DownloadAction(
     val downloadLauncher = LocalDownloadLauncher.current ?: return
     val downloadable = coordinator.downloadable(queue.currentItem) ?: return
     ActionIcon(
-        Icons.Outlined.FileDownload,
+        Symbols.Outlined.FileDownload,
         stringResource(Res.string.cd_download),
         iconSize = iconSize,
         hitSize = hitSize,
@@ -1872,7 +1833,7 @@ private fun VideoDetailsAction(coordinator: PlaybackCoordinator, current: Playab
     var detailsOpen by remember { mutableStateOf(false) }
     HoldVideoOverlay(detailsOpen)
     ActionIcon(
-        Icons.Outlined.Info,
+        Symbols.Outlined.Info,
         stringResource(Res.string.menu_details_comments),
         iconSize = iconSize,
         hitSize = hitSize,
@@ -1890,7 +1851,7 @@ private fun SpeedAction(player: io.ymusic.player.Player, tint: Color, iconSize: 
     val speed = player.config.collectAsStateWithLifecycle().value.speed
     val speedValue = if (speed != 1f) "${trimFloat(speed)}×" else null
     ActionIcon(
-        Icons.Outlined.Speed,
+        Symbols.Outlined.Speed,
         listOfNotNull(stringResource(Res.string.menu_speed_pitch), speedValue).joinToString(", "),
         iconSize = iconSize,
         hitSize = hitSize,
@@ -1915,7 +1876,7 @@ private fun EqualizerAction(coordinator: PlaybackCoordinator, tint: Color, iconS
     val config by coordinator.player.config.collectAsStateWithLifecycle()
     val preset = if (config.inAppAudioFx) stringResource(eqPresetLabel(config.eqBands)) else null
     ActionIcon(
-        Icons.Outlined.Equalizer,
+        Symbols.Outlined.Equalizer,
         listOfNotNull(stringResource(Res.string.sound_eq), preset).joinToString(", "),
         iconSize = iconSize,
         hitSize = hitSize,
@@ -1931,7 +1892,7 @@ private fun ShareAction(current: PlayableItem?, tint: Color, iconSize: Dp, hitSi
     val shareYoutube = LocalShareYoutube.current ?: return
     val videoId = current?.videoId ?: return
     ActionIcon(
-        Icons.Outlined.Share,
+        Symbols.Outlined.Share,
         stringResource(Res.string.cd_share),
         iconSize = iconSize,
         hitSize = hitSize,
@@ -1957,7 +1918,7 @@ private fun Modifier.menuChoice(selected: Boolean) = semantics {
 }
 
 private fun selectedCheck(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
-    { Icon(Icons.Default.Check, contentDescription = null, tint = DesignColors.Accent) }
+    { Icon(Symbols.Default.Check, contentDescription = null, tint = DesignColors.Accent) }
 } else {
     null
 }
@@ -1992,7 +1953,7 @@ private fun MoreMenuItem(
                     }
                     if (submenu) {
                         Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            Symbols.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
                             Modifier.size(18.dp),
                             tint = DesignColors.InkSecondary,
@@ -2040,15 +2001,15 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || detailsOpen || lyricsOpen)
 
     Box {
-        ActionIcon(Icons.Default.MoreVert, stringResource(Res.string.cd_more), onClick = { open = true })
+        ActionIcon(Symbols.Default.MoreVert, stringResource(Res.string.cd_more), onClick = { open = true })
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.width(MoreMenuWidth)) {
             if (video != null) {
-                MoreMenuItem(Icons.Outlined.Info, stringResource(Res.string.menu_details_comments)) {
+                MoreMenuItem(Symbols.Outlined.Info, stringResource(Res.string.menu_details_comments)) {
                     detailsOpen = true
                     open = false
                 }
                 if (ytPlaylists != null) {
-                    MoreMenuItem(Icons.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.menu_add_to_playlist)) {
+                    MoreMenuItem(Symbols.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.menu_add_to_playlist)) {
                         ytPlaylists.addToPlaylist(video.videoId)
                         open = false
                     }
@@ -2057,13 +2018,13 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
             val onServer = server
             val songId = serverSongId
             if (serverPlaylists != null && onServer != null && songId != null) {
-                MoreMenuItem(Icons.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.menu_add_to_playlist)) {
+                MoreMenuItem(Symbols.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.menu_add_to_playlist)) {
                     serverPlaylists.open(onServer, listOf(songId))
                     open = false
                 }
             }
             if (onServer != null && songId != null) {
-                MoreMenuItem(Icons.Outlined.Radio, stringResource(Res.string.menu_start_radio)) {
+                MoreMenuItem(Symbols.Outlined.Radio, stringResource(Res.string.menu_start_radio)) {
                     open = false
                     scope.launch {
                         try {
@@ -2078,13 +2039,13 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
             }
             val shareId = shareVideoId
             if (shareYoutube != null && shareId != null) {
-                MoreMenuItem(Icons.Outlined.Share, stringResource(Res.string.cd_share)) {
+                MoreMenuItem(Symbols.Outlined.Share, stringResource(Res.string.cd_share)) {
                     shareYoutube(YtFeedItem.KIND_VIDEO, shareId)
                     open = false
                 }
             }
             if (ytPlaylists != null) {
-                MoreMenuItem(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.queue_save_as_yt_playlist)) {
+                MoreMenuItem(Symbols.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.queue_save_as_yt_playlist)) {
                     open = false
                     scope.launch {
                         val videoIds = player.queue.value.items.mapNotNull { it.videoId }.distinct()
@@ -2093,7 +2054,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                 }
             }
             if (current != null) {
-                MoreMenuItem(Icons.Outlined.Lyrics, stringResource(Res.string.lyrics_title)) {
+                MoreMenuItem(Symbols.Outlined.Lyrics, stringResource(Res.string.lyrics_title)) {
                     lyricsOpen = true
                     open = false
                 }
@@ -2101,7 +2062,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
             if (autoDjAvailable) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.auto_dj)) },
-                    leadingIcon = { Icon(Icons.Outlined.Radio, contentDescription = null, Modifier.size(20.dp), tint = DesignColors.InkMuted) },
+                    leadingIcon = { Icon(Symbols.Outlined.Radio, contentDescription = null, Modifier.size(20.dp), tint = DesignColors.InkMuted) },
                     trailingIcon = selectedCheck(autoDjOn),
                     onClick = {
                         open = false
@@ -2115,7 +2076,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
             }
             if (ytPlaylists != null || current != null) MoreMenuDivider()
             MoreMenuItem(
-                Icons.Outlined.Speed,
+                Symbols.Outlined.Speed,
                 stringResource(Res.string.menu_speed_pitch),
                 value = "${trimFloat(config.speed)}×",
             ) {
@@ -2123,7 +2084,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                 open = false
             }
             MoreMenuItem(
-                Icons.Outlined.Equalizer,
+                Symbols.Outlined.Equalizer,
                 stringResource(Res.string.sound_eq),
                 value = if (config.inAppAudioFx) stringResource(eqPresetLabel(config.eqBands)) else null,
             ) {
@@ -2132,7 +2093,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
             }
             if (audioTracks.tracks.size > 1) {
                 MoreMenuItem(
-                    Icons.Outlined.GraphicEq,
+                    Symbols.Outlined.GraphicEq,
                     stringResource(Res.string.download_audio_track),
                     value = audioTracks.tracks.firstOrNull { it.id == audioTracks.selectedId }?.displayName,
                     submenu = true,
@@ -2142,7 +2103,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                 }
             }
             MoreMenuDivider()
-            MoreMenuItem(Icons.Outlined.Refresh, stringResource(Res.string.menu_reload_player)) {
+            MoreMenuItem(Symbols.Outlined.Refresh, stringResource(Res.string.menu_reload_player)) {
                 player.reload()
                 open = false
             }
@@ -2324,7 +2285,7 @@ private fun TransportButtons(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ActionIcon(
-            Icons.Default.FastRewind,
+            Symbols.Default.FastRewind,
             stringResource(Res.string.cd_rewind10),
             iconSize = iconSize,
             hitSize = hitSize,
@@ -2332,7 +2293,7 @@ private fun TransportButtons(
             onClick = { player.seekTo((player.progress.value.positionMs - 10_000).coerceAtLeast(0)) },
         )
         ActionIcon(
-            Icons.Default.SkipPrevious,
+            Symbols.Default.SkipPrevious,
             stringResource(Res.string.cd_previous),
             iconSize = iconSize,
             hitSize = hitSize,
@@ -2347,14 +2308,14 @@ private fun TransportButtons(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                if (playing) Symbols.Default.Pause else Symbols.Default.PlayArrow,
                 null,
                 Modifier.size((26.dp * scale).evenPx()),
                 tint = playForeground,
             )
         }
         ActionIcon(
-            Icons.Default.SkipNext,
+            Symbols.Default.SkipNext,
             stringResource(Res.string.cd_next),
             iconSize = iconSize,
             hitSize = hitSize,
@@ -2362,7 +2323,7 @@ private fun TransportButtons(
             onClick = { player.skipNext() },
         )
         ActionIcon(
-            Icons.Default.FastForward,
+            Symbols.Default.FastForward,
             stringResource(Res.string.cd_forward10),
             iconSize = iconSize,
             hitSize = hitSize,
@@ -2417,11 +2378,11 @@ private fun QueueMoreRow(player: Player, more: QueueMore, count: Int, focus: Loa
                     textAlign = TextAlign.Center,
                 )
                 Box(Modifier.padding(top = DesignSpacing.Space4)) {
-                    PlayPill(Icons.Default.Refresh, stringResource(Res.string.retry), filled = false, modifier = focus.control, onClick = loadMore)
+                    PlayPill(Symbols.Default.Refresh, stringResource(Res.string.retry), filled = false, modifier = focus.control, onClick = loadMore)
                 }
             }
             more.hasMore -> PlayPill(
-                Icons.Default.ExpandMore,
+                Symbols.Default.ExpandMore,
                 stringResource(Res.string.queue_load_more),
                 filled = false,
                 modifier = focus.control,
@@ -2459,7 +2420,7 @@ private fun QueueHeader(
         )
         if (onLocateCurrent != null) {
             ActionIcon(
-                Icons.Default.GpsFixed,
+                Symbols.Default.GpsFixed,
                 stringResource(Res.string.cd_scroll_to_now_playing),
                 tint = DesignColors.InkSoft,
                 onClick = onLocateCurrent,
@@ -2467,13 +2428,13 @@ private fun QueueHeader(
         }
         Box(Modifier.weight(1f))
         ActionIcon(
-            if (loopMode == LoopMode.One) Icons.Default.RepeatOne else Icons.Default.Repeat,
+            if (loopMode == LoopMode.One) Symbols.Default.RepeatOne else Symbols.Default.Repeat,
             stringResource(loopMode.label()),
             tint = if (loopMode != LoopMode.None) DesignColors.Accent else DesignColors.InkSoft,
             onClick = { player.setLoopMode(loopMode.cycled()) },
         )
         ToggleActionIcon(
-            Icons.Default.Shuffle,
+            Symbols.Default.Shuffle,
             stringResource(Res.string.cd_shuffle),
             checked = shuffle,
             tint = if (shuffle) DesignColors.Accent else DesignColors.InkSoft,
@@ -2524,7 +2485,7 @@ private fun QueueRow(
                     Modifier.fillMaxSize().background(DesignColors.SurfaceDim).padding(horizontal = 16.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Icon(Icons.Outlined.Delete, null, Modifier.size(20.dp), tint = DesignColors.InkSecondary)
+                    Icon(Symbols.Outlined.Delete, null, Modifier.size(20.dp), tint = DesignColors.InkSecondary)
                 }
             }
         },
@@ -2583,7 +2544,7 @@ private fun QueueRowContent(
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
-            Icons.Default.DragHandle,
+            Symbols.Default.DragHandle,
             null,
             Modifier
                 .align(Alignment.CenterVertically)
@@ -2605,7 +2566,7 @@ private fun QueueRowContent(
             contentAlignment = Alignment.Center,
         ) {
             ArtImage(item.displayThumbnailUrl, RoundedCornerShape(6.dp)) {
-                ThumbPlaceholder(Icons.Outlined.Image, 18.dp)
+                ThumbPlaceholder(Symbols.Outlined.Image, 18.dp)
             }
             if (offline) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
         }

@@ -19,12 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +48,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.anonymousDeviceId
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.feedback_app
@@ -197,7 +192,7 @@ internal fun FeedbackScreen(graph: AppGraph, onDismiss: () -> Unit) {
                 })
                 val uriHandler = LocalUriHandler.current
                 ContactRow(
-                    icon = Icons.Outlined.Public,
+                    icon = Symbols.Outlined.Public,
                     title = stringResource(Res.string.feedback_github_title),
                     hint = stringResource(Res.string.feedback_github_hint),
                     onClick = {
@@ -208,7 +203,7 @@ internal fun FeedbackScreen(graph: AppGraph, onDismiss: () -> Unit) {
                 if (links.feedbackEmail.isNotEmpty()) {
                     val subject = stringResource(Res.string.feedback_email_subject)
                     ContactRow(
-                        icon = Icons.Outlined.Email,
+                        icon = Symbols.Outlined.Email,
                         title = stringResource(Res.string.feedback_email_title, links.feedbackEmail),
                         hint = stringResource(Res.string.feedback_email_hint),
                         onClick = {
@@ -340,7 +335,7 @@ private fun InfoCard(info: FeedbackInfo, copied: Boolean, onCopy: () -> Unit) {
             )
             TextButton(onClick = onCopy) {
                 Icon(
-                    if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                    if (copied) Symbols.Outlined.Check else Symbols.Outlined.ContentCopy,
                     contentDescription = null,
                     tint = DesignColors.Accent,
                     modifier = Modifier.size(18.dp),
@@ -407,7 +402,7 @@ private fun ContactRow(icon: ImageVector, title: String, hint: String, onClick: 
             Text(title, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkStrong))
             Text(hint, style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, color = DesignColors.InkSoft))
         }
-        Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = DesignColors.InkSoft, modifier = Modifier.size(18.dp))
+        Icon(Symbols.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = DesignColors.InkSoft, modifier = Modifier.size(18.dp))
     }
 }
 

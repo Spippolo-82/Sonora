@@ -24,25 +24,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlayCircleOutline
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.CloudQueue
-import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.OndemandVideo
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Podcasts
-import androidx.compose.material.icons.outlined.Radio
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -119,6 +100,7 @@ import io.ymusic.player.showsVideo
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.captcha_verify
 import io.ymusic.ui.resources.coming_soon
@@ -182,29 +164,29 @@ import kotlin.math.roundToInt
 /** [id] is persisted (the section a restart resumes): stable, never reused, independent of entry order. */
 /** [key] is what a restart resumes by: fixed, shared with the Rust app, never renamed. */
 enum class AppSection(val key: String, val label: StringResource, val icon: ImageVector, val group: Int) {
-    Discover("discover", Res.string.section_discover, Icons.Outlined.OndemandVideo, 0),
-    YtMusic("ytmusic", Res.string.section_yt_music, Icons.Default.PlayCircleOutline, 0),
+    Discover("discover", Res.string.section_discover, Symbols.Outlined.OndemandVideo, 0),
+    YtMusic("ytmusic", Res.string.section_yt_music, Symbols.Default.PlayCircleOutline, 0),
 
     /** The YouTube source's Library: the account's playlists, likes and history. */
-    YtLibrary("yt_library", Res.string.tab_account_library, Icons.Outlined.VideoLibrary, 0),
-    Library("library", Res.string.section_library, Icons.Outlined.LibraryMusic, 0),
+    YtLibrary("yt_library", Res.string.tab_account_library, Symbols.Outlined.VideoLibrary, 0),
+    Library("library", Res.string.section_library, Symbols.Outlined.LibraryMusic, 0),
 
     /** The local source's Home; only the source's Home tab opens it, so no list shows it. */
-    LocalHome("local_home", Res.string.shell_tab_home, Icons.Outlined.Home, 0),
+    LocalHome("local_home", Res.string.shell_tab_home, Symbols.Outlined.Home, 0),
     // "navidrome": the key a restart resumes from, saved before the section took every server kind.
-    Server("navidrome", Res.string.section_server, Icons.Outlined.CloudQueue, 0),
-    Podcasts("podcasts", Res.string.section_podcasts, Icons.Outlined.Podcasts, 0),
-    Connect("connect", Res.string.section_connect, Icons.Outlined.Devices, 0),
-    PlayAgain("play_again", Res.string.section_play_again, Icons.Outlined.History, 1),
-    Downloads("downloads", Res.string.section_downloads, Icons.Outlined.FileDownload, 1),
-    Settings("settings", Res.string.section_settings, Icons.Outlined.Settings, 1),
-    Catalogue("catalogue", Res.string.section_catalogue, Icons.Outlined.Palette, 1),
-    Donate("donate", Res.string.section_donate, Icons.Outlined.FavoriteBorder, 2),
+    Server("navidrome", Res.string.section_server, Symbols.Outlined.CloudQueue, 0),
+    Podcasts("podcasts", Res.string.section_podcasts, Symbols.Outlined.Podcasts, 0),
+    Connect("connect", Res.string.section_connect, Symbols.Outlined.Devices, 0),
+    PlayAgain("play_again", Res.string.section_play_again, Symbols.Outlined.History, 1),
+    Downloads("downloads", Res.string.section_downloads, Symbols.Outlined.FileDownload, 1),
+    Settings("settings", Res.string.section_settings, Symbols.Outlined.Settings, 1),
+    Catalogue("catalogue", Res.string.section_catalogue, Symbols.Outlined.Palette, 1),
+    Donate("donate", Res.string.section_donate, Symbols.Outlined.FavoriteBorder, 2),
     Telegram("telegram", Res.string.section_telegram, TelegramIcon, 2),
-    Feedback("feedback", Res.string.section_feedback, Icons.AutoMirrored.Outlined.Chat, 2),
+    Feedback("feedback", Res.string.section_feedback, Symbols.AutoMirrored.Outlined.Chat, 2),
 
     /** The phone's More tab: the list of every section a source's pages don't open. */
-    More("more", Res.string.shell_more, Icons.Outlined.MoreHoriz, 3),
+    More("more", Res.string.shell_more, Symbols.Outlined.MoreHoriz, 3),
 }
 
 /** Switch the top-level section from within a screen (e.g. Downloads → "Reveal in Library"); no-op
@@ -1872,12 +1854,12 @@ private fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, onOpen: (
             subtitle = byline,
             facts = listOfNotNull(video.subtitleLine1.takeIf { it != byline }, video.subtitleLine2, video.duration).joinToString(" · "),
             onOpen = { onOpen?.invoke(video) ?: coordinator.playNow(video) },
-            primary = ShowcaseAction(Icons.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = {
+            primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = {
                 coordinator.playAll(videos, videos.indexOf(video))
             }),
-            secondary = ShowcaseAction(Icons.Outlined.Radio, stringResource(Res.string.showcase_radio), onClick = { coordinator.playNow(video) }),
+            secondary = ShowcaseAction(Symbols.Outlined.Radio, stringResource(Res.string.showcase_radio), onClick = { coordinator.playNow(video) }),
             wide = true,
-        ) { ThumbImage(video.thumbs, ShowcaseCoverShape) { ThumbPlaceholder(Icons.Outlined.OndemandVideo, 48.dp) } }
+        ) { ThumbImage(video.thumbs, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.OndemandVideo, 48.dp) } }
     }
 }
 

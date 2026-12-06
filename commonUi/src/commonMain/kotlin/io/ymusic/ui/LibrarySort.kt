@@ -9,12 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -35,6 +29,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.arrange_songs
 import io.ymusic.ui.resources.cd_sort
@@ -125,7 +120,7 @@ internal fun SortControl(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.Sort,
+                        Symbols.AutoMirrored.Filled.Sort,
                         null,
                         Modifier.size(16.dp).spokenAs(stringResource(Res.string.cd_sort)),
                         tint = DesignColors.InkSoft,
@@ -144,7 +139,7 @@ internal fun SortControl(
                             null
                         } else {
                             {
-                                if (i == state.index) Icon(Icons.Default.Check, null, Modifier.size(18.dp), tint = DesignColors.Accent)
+                                if (i == state.index) Icon(Symbols.Default.Check, null, Modifier.size(18.dp), tint = DesignColors.Accent)
                             }
                         },
                         onClick = {
@@ -167,10 +162,10 @@ internal fun SortControl(
             }
         }
         if (manual) {
-            ActionIcon(Icons.Outlined.Edit, stringResource(Res.string.arrange_songs), tint = DesignColors.InkSoft) { onArrange?.invoke() }
+            ActionIcon(Symbols.Outlined.Edit, stringResource(Res.string.arrange_songs), tint = DesignColors.InkSoft) { onArrange?.invoke() }
         } else {
             ActionIcon(
-                if (state.descending) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                if (state.descending) Symbols.Default.ArrowDownward else Symbols.Default.ArrowUpward,
                 stringResource(if (state.descending) Res.string.cd_sort_descending else Res.string.cd_sort_ascending),
                 tint = DesignColors.InkSoft,
             ) { state.descending = !state.descending }
