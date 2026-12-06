@@ -77,6 +77,9 @@ internal class GoToTargets(
     val albumName: String?,
     val channel: (() -> Unit)?,
     val channelName: String?,
+    /** What the artist and album lines open in a sheet, staying in the player. */
+    val artistSubject: ContextSubject? = null,
+    val albumSubject: ContextSubject? = null,
 ) {
     val isEmpty: Boolean get() = artist == null && album == null && channel == null
 }
@@ -104,7 +107,7 @@ internal fun GoToTitle(
     if (open && current != null) GoToSheet(current, status, targets) { open = false }
 }
 
-/** The artist line under the title: a tap goes straight to the artist, or a video's channel. */
+/** The artist line under the title: a tap slides up the artist's sheet, or a video's Go to sheet. */
 @Composable
 internal fun GoToArtistLine(
     coordinator: PlaybackCoordinator,
@@ -117,20 +120,29 @@ internal fun GoToArtistLine(
 ) {
     val text = (if (artistOnly) artistOnlyText(current, status) else artistText(current, status)) ?: return
     val targets = goToTargets(coordinator, current, status)
-    val open = targets.artist ?: targets.channel
+    var sheet by remember { mutableStateOf(false) }
+    val opens = targets.artistSubject != null || targets.channel != null
     Text(
         text,
         style = style,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.then(if (open != null) Modifier.clickable(onClick = open) else Modifier),
+        modifier = modifier.then(if (opens) Modifier.clickable { sheet = true } else Modifier),
     )
+    if (sheet && current != null) {
+        val subject = targets.artistSubject
+        if (subject != null) {
+            ContextSheet(coordinator, subject, onOpenPage = { targets.artist?.invoke() }) { sheet = false }
+        } else {
+            GoToSheet(current, status, targets) { sheet = false }
+        }
+    }
 }
 
 private fun artistOnlyText(current: PlayableItem?, status: PlaybackStatus): String? =
     if (current is PlayableItem.LocalMedia) current.artist?.takeIf { it.isNotBlank() } else artistText(current, status)
 
-/** The album line under the artist: a tap goes straight to the album; nothing for an item without one. */
+/** The album line under the artist: a tap slides up the album's sheet; nothing for an item without one. */
 @Composable
 internal fun GoToAlbumLine(
     coordinator: PlaybackCoordinator,
@@ -141,13 +153,16 @@ internal fun GoToAlbumLine(
 ) {
     val targets = goToTargets(coordinator, current, status)
     val text = targets.albumName ?: (current as? PlayableItem.LocalMedia)?.album?.takeIf { it.isNotBlank() } ?: return
+    var sheet by remember { mutableStateOf(false) }
+    val subject = targets.albumSubject
     Text(
         text,
         style = style,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.then(targets.album?.let { Modifier.clickable(onClick = it) } ?: Modifier),
+        modifier = modifier.then(if (subject != null) Modifier.clickable { sheet = true } else Modifier),
     )
+    if (sheet && subject != null) ContextSheet(coordinator, subject, onOpenPage = { targets.album?.invoke() }) { sheet = false }
 }
 
 /** Go to as Rufin lays it out: the item's cover, title and subtitle, then one row per page it leads to. */
@@ -235,7 +250,7 @@ private fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem?
         value = coordinator.graph.mediaStore?.findItem(mediaId)
     }
     val emit: (GoToRequest) -> Unit = { coordinator.goTo.tryEmit(it) }
-    val serverSongId = local?.uri?.let { server?.songIdOf(it) }
+    val serverSongId = io.ymusic.ui.server.rememberServerSongId(server, local, coordinator.graph.downloads).value
     val librarySong = song
     val video = current as? PlayableItem.YtMedia
     val details = status.details?.takeIf { video != null && it.videoId == video.videoId }
@@ -245,11 +260,13 @@ private fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem?
     return when {
         serverSongId != null -> GoToTargets(
             artist = { emit(GoToRequest.ServerSong(serverSongId, artist = true)) },
-            artistName = local.artist?.takeIf { it.isNotBlank() },
+            artistName = local?.artist?.takeIf { it.isNotBlank() },
             album = { emit(GoToRequest.ServerSong(serverSongId, artist = false)) },
-            albumName = local.album?.takeIf { it.isNotBlank() },
+            albumName = local?.album?.takeIf { it.isNotBlank() },
             channel = null,
             channelName = null,
+            artistSubject = ContextSubject.Server(serverSongId, artist = true),
+            albumSubject = ContextSubject.Server(serverSongId, artist = false),
         )
         librarySong != null -> GoToTargets(
             artist = librarySong.artist?.takeIf { it.isNotBlank() }?.let { { emit(GoToRequest.LibraryGroup(LibraryGroupKind.Artist, librarySong)) } },
@@ -258,6 +275,8 @@ private fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem?
             albumName = librarySong.album?.takeIf { it.isNotBlank() },
             channel = null,
             channelName = null,
+            artistSubject = librarySong.artist?.takeIf { it.isNotBlank() }?.let { ContextSubject.Library(librarySong, artist = true) },
+            albumSubject = librarySong.album?.takeIf { it.isNotBlank() }?.let { ContextSubject.Library(librarySong, artist = false) },
         )
         else -> GoToTargets(artist = null, artistName = null, album = null, albumName = null, channel = channel, channelName = channelName)
     }

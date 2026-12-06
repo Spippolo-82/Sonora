@@ -1152,4 +1152,11 @@
         <item quantity="one">%1$d song matches</item>
         <item quantity="other">%1$d songs match</item>
     </plurals>
+    <string name="ctx_open_album">Open album page</string>
+    <string name="ctx_open_artist">Open artist page</string>
+    <string name="ctx_shuffle">Shuffle</string>
+    <plurals name="ctx_albums">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
 </resources>
