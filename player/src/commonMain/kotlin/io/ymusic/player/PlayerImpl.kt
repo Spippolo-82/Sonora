@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.pow
 import kotlin.random.Random
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -106,12 +107,17 @@ internal class PlayerImpl(
     private var voiceDucked = false
     private var videoHidden = false
 
-    /** [PlayableItem.loudnessScale] of the item last handed to an engine. */
-    private var loudnessScale = 1f
+    /** The item last handed to an engine, whose normalization gain and album the engine config follows. */
+    private var loadedItem: PlayableItem? = null
 
-    /** What the engines apply: [currentConfig] with the audio effects flattened while they are off
-     *  and the volume lowered while [ducked] or [voiceDucked] and scaled by [loudnessScale] under
-     *  [PlaybackConfig.stableVolume], plus [videoHidden]. */
+    /** 0..1 while a pause or resume fades the sound ([PlaybackConfig.fadeOnPause]). */
+    private var pauseFade = 1f
+    private var pauseFadeJob: Job? = null
+
+    /** What the engines apply: [currentConfig] with the audio effects flattened while they are off, the volume
+     *  lowered while [ducked] or [voiceDucked] or fading, the [loadedItem]'s normalization gain (a cut lowers the
+     *  volume, a boost goes into the in-app preamp, when it is on), no crossfade into the same album when
+     *  [PlaybackConfig.crossfadeSameAlbum] is off, plus [videoHidden]. */
     private val engineConfig: PlaybackConfig
         get() = currentConfig.let {
             if (it.inAppAudioFx) {
@@ -121,9 +127,23 @@ internal class PlayerImpl(
             }
         }.let {
             val duck = minOf(if (ducked) DUCK_VOLUME else 1f, if (voiceDucked) VOICE_DUCK_VOLUME else 1f)
-            it.copy(volume = it.volume * duck)
+            val gainDb = loadedItem?.normalizationGainDb(it.normalization) ?: 0f
+            val cut = 10f.pow(minOf(gainDb, 0f) / 20f)
+            val boost = if (it.inAppAudioFx) maxOf(gainDb, 0f) else 0f
+            it.copy(
+                volume = (it.volume * duck * cut * pauseFade).coerceIn(0f, 1f),
+                preampDb = (it.preampDb + boost).coerceAtMost(MAX_PREAMP_DB),
+                crossfadeMs = if (!it.crossfadeSameAlbum && nextIsSameAlbum()) 0L else it.crossfadeMs,
+                videoHidden = videoHidden,
+            )
         }
-            .let { it.copy(volume = it.volume * (if (it.stableVolume) loudnessScale else 1f), videoHidden = videoHidden) }
+
+    private fun nextIsSameAlbum(): Boolean {
+        val current = loadedItem as? PlayableItem.LocalMedia ?: return false
+        val next = prepareNextIndex?.let { controller.state.items.getOrNull(it) } as? PlayableItem.LocalMedia ?: return false
+        val album = current.album?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
+        return next.album?.trim()?.lowercase() == album
+    }
 
     /** The engine bound to the current item — internal routing state; not exposed (the UI hands one
      *  video container to the engines and each owns its own surface, so it never needs this). */
@@ -257,7 +277,16 @@ internal class PlayerImpl(
         // load path, which initializes/resets the selected engine when required.
         val s = _status.value
         when (val state = s.state) {
-            is PlaybackState.Prepared -> _currentEngine.value?.play()
+            is PlaybackState.Prepared -> {
+                val engine = _currentEngine.value
+                if (fadesPause(engine) && !state.playWhenReady) {
+                    fadePause(from = 0f, to = 1f) {}
+                    engine?.play()
+                } else {
+                    cancelPauseFade()
+                    engine?.play()
+                }
+            }
             is PlaybackState.Error -> if (state.error.canRetry && controller.state.currentItem != null) {
                 loadCurrent(_progress.value.positionMs)
             }
@@ -270,7 +299,44 @@ internal class PlayerImpl(
     override fun pause() {
         if (released) return
         setPlayWhenReadyIntent(false)
-        _currentEngine.value?.pause()
+        val engine = _currentEngine.value
+        if (fadesPause(engine) && (_status.value.state as? PlaybackState.Prepared)?.playWhenReady == true) {
+            fadePause(from = pauseFade, to = 0f) {
+                if (!playWhenReadyIntent && _currentEngine.value === engine) engine?.pause()
+                pauseFade = 1f
+                _currentEngine.value?.setConfig(engineConfig)
+            }
+        } else {
+            cancelPauseFade()
+            engine?.pause()
+        }
+    }
+
+    /** Only the local engine fades: a config push to it is cheap, unlike the YouTube engine's. */
+    private fun fadesPause(engine: MediaEngine<*>?): Boolean = currentConfig.fadeOnPause && engine is LocalPlayer
+
+    private fun fadePause(from: Float, to: Float, done: () -> Unit) {
+        pauseFadeJob?.cancel()
+        pauseFade = from
+        _currentEngine.value?.setConfig(engineConfig)
+        pauseFadeJob = scope.launch {
+            for (step in 1..PAUSE_FADE_STEPS) {
+                delay(PAUSE_FADE_MS / PAUSE_FADE_STEPS)
+                pauseFade = from + (to - from) * step / PAUSE_FADE_STEPS
+                _currentEngine.value?.setConfig(engineConfig)
+            }
+            pauseFadeJob = null
+            done()
+        }
+    }
+
+    private fun cancelPauseFade() {
+        pauseFadeJob?.cancel()
+        pauseFadeJob = null
+        if (pauseFade != 1f) {
+            pauseFade = 1f
+            _currentEngine.value?.setConfig(engineConfig)
+        }
     }
 
     override fun togglePlay() {
@@ -404,6 +470,12 @@ internal class PlayerImpl(
     override fun setStableVolume(enabled: Boolean) = pushConfig(currentConfig.copy(stableVolume = enabled))
 
     override fun setCrossfade(ms: Long) = pushConfig(currentConfig.copy(crossfadeMs = ms.coerceIn(0L, MAX_CROSSFADE_MS)))
+
+    override fun setNormalization(normalization: Normalization) = pushConfig(currentConfig.copy(normalization = normalization))
+
+    override fun setCrossfadeSameAlbum(enabled: Boolean) = pushConfig(currentConfig.copy(crossfadeSameAlbum = enabled))
+
+    override fun setFadeOnPause(enabled: Boolean) = pushConfig(currentConfig.copy(fadeOnPause = enabled))
 
     override fun setAudioOnly(audioOnly: Boolean) {
         pushConfig(currentConfig.copy(audioOnly = audioOnly))
@@ -653,6 +725,7 @@ internal class PlayerImpl(
         }
         if (nextEngine.status.value.state.readyToLoad) {
             preloadOn(nextEngine, nextItem)
+            if (!currentConfig.crossfadeSameAlbum) _currentEngine.value?.setConfig(engineConfig)
             val currentEngine = _currentEngine.value
             if (currentEngine != null && currentEngine !== nextEngine) {
                 preloadOn(currentEngine, null)
@@ -758,7 +831,8 @@ internal class PlayerImpl(
     }
 
     private fun loadOn(engine: MediaEngine<*>, item: PlayableItem, startPositionMs: Long) {
-        loudnessScale = item.loudnessScale
+        loadedItem = item
+        cancelPauseFade()
         when (item) {
             is PlayableItem.LocalMedia ->
                 (engine as LocalPlayer).load(item, startPositionMs, playWhenReadyIntent, engineConfig)
@@ -998,7 +1072,10 @@ internal class PlayerImpl(
 
     private companion object {
         const val DUCK_VOLUME = 0.3f
-        const val MAX_CROSSFADE_MS = 12_000L
+        const val MAX_CROSSFADE_MS = 30_000L
+        const val MAX_PREAMP_DB = 12f
+        const val PAUSE_FADE_MS = 300L
+        const val PAUSE_FADE_STEPS = 6
 
         /** Low enough that music doesn't drown out the speaker's voice in the remote's mic. */
         const val VOICE_DUCK_VOLUME = 0.1f

@@ -76,8 +76,14 @@ data class PlaybackConfig(
     val preampDb: Float = 0f,
     /** False bypasses the equalizer/bass/virtualizer/preamp (system audio effects take over); the values are kept. */
     val inAppAudioFx: Boolean = true,
-    /** False: no loudness gain ([PlayableItem.loudnessScale], YouTube's), and no YouTube stable-volume track. */
+    /** False: no YouTube loudness gain and no YouTube stable-volume track. */
     val stableVolume: Boolean = true,
+    /** How local and server songs are levelled by their ReplayGain. */
+    val normalization: Normalization = Normalization(),
+    /** False: songs of the same album follow each other gaplessly even with [crossfadeMs] set. */
+    val crossfadeSameAlbum: Boolean = true,
+    /** Pausing and resuming fade the sound out and in instead of cutting it. */
+    val fadeOnPause: Boolean = false,
     val loop: Boolean = false,
     /** How long the end of an item overlaps the next one, fading; 0 = none. Engines without it play gapless. */
     val crossfadeMs: Long = 0L,
