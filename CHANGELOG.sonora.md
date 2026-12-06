@@ -2,6 +2,21 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.2.1
+
+### NEW
+- Every source's Home opens on a showcase: YouTube videos, recent queues, server albums, podcasts ([17f8e05](https://github.com/Spippolo-82/Sonora/commit/17f8e05d4a675b368dd28c4b75c373d5a967e93a))
+- Podcasts: latest episodes as picture cards, your subscriptions with + to add ([78b2c8e](https://github.com/Spippolo-82/Sonora/commit/78b2c8e3fb8bc0ce8ae8ec0e641b8b009fccd661))
+- Bring accounts from your phone to the computer by scanning a QR on the same network: YouTube, music servers, scrobbling, podcasts ([2403c66](https://github.com/Spippolo-82/Sonora/commit/2403c667775aa98043d6142bb77ecb1d1ecb16f1)), ([c72b0cd](https://github.com/Spippolo-82/Sonora/commit/c72b0cd7b54629c44f90e05dff61627563b546a3))
+- Cast YouTube videos to a Chromecast ([6951603](https://github.com/Spippolo-82/Sonora/commit/6951603d06e3257c8a4b9f241560052bae517c88))
+
+### FIXED
+- Desktop: YouTube sign-in showed no QR code ([2403c66](https://github.com/Spippolo-82/Sonora/commit/2403c667775aa98043d6142bb77ecb1d1ecb16f1))
+- Windows: a phone couldn't send music to the computer ([03d46e4](https://github.com/Spippolo-82/Sonora/commit/03d46e4cdf86f530d12f95c21ea57e118c6427f6))
+
+### IMPROVED
+- Desktop sign-in works without a phone: using one is an option ([03d46e4](https://github.com/Spippolo-82/Sonora/commit/03d46e4cdf86f530d12f95c21ea57e118c6427f6))
+
 ## 1.2.0
 
 ### NEW
