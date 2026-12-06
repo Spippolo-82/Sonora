@@ -234,21 +234,14 @@ internal fun DrawerRow(
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val focusMod = if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier
     Box(
-        Modifier.fillMaxWidth().then(focusMod)
+        Modifier.fillMaxWidth().padding(horizontal = DrawerItemInset).then(focusMod)
+            .clip(CircleShape)
             .clickable(onClick = onClick)
             .semantics { selected = active }
             .background(if (active) scheme.primaryContainer else Color.Transparent),
     ) {
-        if (active) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .size(width = 3.dp, height = 33.dp)
-                    .background(DesignColors.Accent, RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)),
-            )
-        }
         Row(
-            Modifier.fillMaxWidth().padding(start = iconStart, end = DrawerIconStart, top = 11.dp, bottom = 11.dp),
+            Modifier.fillMaxWidth().padding(start = iconStart - DrawerItemInset, end = DrawerIconStart - DrawerItemInset, top = 14.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -270,3 +263,4 @@ internal fun DrawerRow(
 private val DrawerSheetWidth = 300.dp
 internal val DrawerIconSize = DesignSpacing.Space24
 private val DrawerIconStart = 20.dp
+private val DrawerItemInset = 12.dp

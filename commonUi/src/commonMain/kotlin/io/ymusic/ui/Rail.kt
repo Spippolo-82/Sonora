@@ -90,7 +90,7 @@ private val RailMinWindowWidth = 750.dp
 private val RailMinWindowHeight = 480.dp
 private val RailOpenWindowWidth = 1200.dp
 
-private val RailItemShape = RoundedCornerShape(DesignSpacing.Space8)
+private val RailItemShape = RoundedCornerShape(50)
 private val RailThumbnailShape = RoundedCornerShape(DesignSpacing.Space8)
 
 private val RailCollapsedTile = DesignSpacing.RailCollapsedWidth - DesignSpacing.Space16
