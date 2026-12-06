@@ -28,7 +28,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -249,7 +248,7 @@ private fun LoadedHeader(
                 IconButton(onClick = { menuOpen = true }, modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_more))) {
                     Icon(Icons.Default.MoreVert, null, tint = DesignColors.InkSoft)
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = DesignColors.Surface) {
+                AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = DesignColors.Surface) {
                     val pickable = videos.filter { !it.live }
                     fun pick(label: String, apply: () -> Unit) = Choice(label, selected = false, pick = apply)
                     ChoiceMenuItems(

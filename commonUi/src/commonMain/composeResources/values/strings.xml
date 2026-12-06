@@ -1134,7 +1134,7 @@
     <string name="smart_field_played">Last played</string>
     <string name="smart_field_listened">Listening time</string>
     <string name="smart_op_contains">contains</string>
-    <string name="smart_op_not_contains">doesn\'t contain</string>
+    <string name="smart_op_not_contains">doesn't contain</string>
     <string name="smart_op_is">is</string>
     <string name="smart_op_at_least">at least</string>
     <string name="smart_op_at_most">at most</string>
@@ -1152,4 +1152,14 @@
         <item quantity="one">%1$d song matches</item>
         <item quantity="other">%1$d songs match</item>
     </plurals>
+    <string name="ctx_open_album">Open album page</string>
+    <string name="ctx_open_artist">Open artist page</string>
+    <string name="ctx_shuffle">Shuffle</string>
+    <plurals name="ctx_albums">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <string name="settings_theme_you">Material You</string>
+    <string name="settings_theme_artwork">Colors from the album art</string>
+    <string name="settings_theme_artwork_hint">The app takes its colors from the cover of the song playing</string>
 </resources>

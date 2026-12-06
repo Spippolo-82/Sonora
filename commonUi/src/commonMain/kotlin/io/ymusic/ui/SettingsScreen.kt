@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -89,6 +88,8 @@ import io.ymusic.ui.resources.settings_stable_volume_hint
 import io.ymusic.ui.resources.settings_stats
 import io.ymusic.ui.resources.settings_stats_hint
 import io.ymusic.ui.resources.settings_terms
+import io.ymusic.ui.resources.settings_theme_artwork
+import io.ymusic.ui.resources.settings_theme_artwork_hint
 import io.ymusic.ui.resources.settings_versions
 import io.ymusic.ui.resources.settings_versions_app
 import io.ymusic.ui.resources.settings_versions_engine
@@ -166,6 +167,9 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                         scope.launch { graph.settings.put(AppSettings.themeAccent, hex) }
                     },
                 )
+            }
+            if (theme == MaterialYouTheme) {
+                ToggleRow(graph, AppSettings.themeFromArtwork, Res.string.settings_theme_artwork, Res.string.settings_theme_artwork_hint)
             }
             LanguageRow(
                 current = uiLanguage.ifBlank { defaultUiLanguageTag() },
@@ -328,7 +332,7 @@ private fun CrossfadeRow(graph: AppGraph) {
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             CrossfadeOptions.forEach { value ->
                 DropdownMenuItem(
                     text = { Text(crossfadeLabel(value)) },
@@ -373,7 +377,7 @@ private fun AudioFocusRow(graph: AppGraph) {
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             AudioFocusOptions.forEach { (value, label) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },

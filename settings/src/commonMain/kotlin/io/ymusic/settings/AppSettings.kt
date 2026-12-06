@@ -83,6 +83,9 @@ object AppSettings {
     /** The accent of a named palette as `RRGGBB`; empty = the palette's first. Kept apart from [themeAccent], which a basic theme keeps. */
     val themePresetAccent = StringSetting("theme.presetAccent", "")
 
+    /** With the Material You theme: its colors come from the cover of the song playing instead of [themeAccent]. */
+    val themeFromArtwork = BoolSetting("theme.fromArtwork", true)
+
     /**
      * Whether the media SESSION metadata carries artwork — what the lock screen / system media
      * controls show (the app's own notification always carries the art). The v4 form of legacy's

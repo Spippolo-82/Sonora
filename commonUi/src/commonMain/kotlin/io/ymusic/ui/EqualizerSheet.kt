@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -273,7 +272,7 @@ private fun PresetMenu(bands: List<Float>, onSelect: (List<Float>) -> Unit) {
                 drawPath(path, chevron, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             EQ_PRESETS.forEach { preset ->
                 val selected = preset == match
                 DropdownMenuItem(
@@ -324,7 +323,7 @@ private fun FaderBank(
 ) {
     val accent = DesignColors.Accent
     val master = DesignColors.Ink
-    val track = if (DesignColors.isDark) Color(0xFF1A1A1A) else Color(0xFFD4D4D4)
+    val track = DesignColors.Surface.atTone(if (DesignColors.isDark) 6.0 else 84.0)
     val rule = DesignColors.OutlineSoft
     val idleMark = DesignColors.InkFaint
     val masterCapBorder = DesignColors.InkFaint

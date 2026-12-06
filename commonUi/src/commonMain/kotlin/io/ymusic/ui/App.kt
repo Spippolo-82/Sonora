@@ -260,7 +260,9 @@ fun App(
     val themePref by remember(graph) { graph.settings.flow(AppSettings.theme) }.collectAsStateWithLifecycle()
     val accentPref by remember(graph) { graph.settings.flow(AppSettings.themeAccent) }.collectAsStateWithLifecycle()
     val presetAccentPref by remember(graph) { graph.settings.flow(AppSettings.themePresetAccent) }.collectAsStateWithLifecycle()
-    val palette = designPaletteFor(themePref, androidx.compose.foundation.isSystemInDarkTheme(), accentPref, presetAccentPref)
+    val fromArtwork by remember(graph) { graph.settings.flow(AppSettings.themeFromArtwork) }.collectAsStateWithLifecycle()
+    val artworkSeed by rememberArtworkSeed(graph.player, graph.imageLoader, themePref == MaterialYouTheme && fromArtwork, graph.logger?.fork("theme"))
+    val palette = animatedPalette(designPaletteFor(themePref, androidx.compose.foundation.isSystemInDarkTheme(), accentPref, presetAccentPref, artworkSeed))
     var section by sectionState
     LaunchedEffect(graph.settings) {
         snapshotFlow { sectionState.value }

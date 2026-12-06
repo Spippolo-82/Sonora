@@ -59,6 +59,7 @@ kotlin {
                 implementation(Libs.Kotlinx.coroutinesCore)
                 implementation(Libs.Kotlinx.atomicfu) // SynchronizedObject for GlobalShortcutActions
                 implementation(Libs.Kotlinx.dateTime)
+                implementation(Libs.MaterialKolor.colorUtilities)
                 implementation(project(":kmpHttp:core"))
                 implementation(project(":kmpHttp:json"))
             }

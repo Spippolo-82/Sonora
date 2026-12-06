@@ -953,7 +953,7 @@ private fun FormatBadge(format: DownloadFormat) {
         style = MaterialTheme.typography.labelSmall,
         color = Color.White,
         modifier = Modifier
-            .background(format.badgeColor(), RoundedCornerShape(BadgeCorner))
+            .background(format.badgeColor(DesignColors.Accent), RoundedCornerShape(BadgeCorner))
             .padding(horizontal = DesignSpacing.Space4, vertical = DesignSpacing.Space2),
     )
 }
@@ -967,8 +967,10 @@ private fun DownloadFormat.badge(): String = when (this) {
     DownloadFormat.SERVER_FILE -> "SERVER"
 }
 
-/** A distinct badge tint per format so the type reads at a glance (white text sits on all of them). */
-private fun DownloadFormat.badgeColor(): Color = when (this) {
+/** A distinct badge tint per format so the type reads at a glance (white text sits on all of them), harmonized with [accent]. */
+private fun DownloadFormat.badgeColor(accent: Color): Color = harmonized(baseBadgeColor(), accent)
+
+private fun DownloadFormat.baseBadgeColor(): Color = when (this) {
     DownloadFormat.MP3 -> Color(0xFF2E7D32) // green
     DownloadFormat.M4A -> Color(0xFF1565C0) // blue
     DownloadFormat.AUDIO_WEBM -> Color(0xFF00695C) // teal
@@ -1019,8 +1021,8 @@ private class DownloadColors(
 @Composable
 private fun downloadColors(): DownloadColors {
     val d = DesignColors
-    val amber = if (d.isDark) Color(0xFFE3A63E) else Color(0xFFB5720F)
-    val green = if (d.isDark) Color(0xFF57C983) else Color(0xFF288A50)
+    val amber = harmonized(Color(0xFFB5720F), d.Accent).atTone(if (d.isDark) 75.0 else 50.0)
+    val green = harmonized(Color(0xFF288A50), d.Accent).atTone(if (d.isDark) 75.0 else 50.0)
     return DownloadColors(
         surface = d.SurfaceDim, // subtle lift from the screen surface — not the high-contrast elevated tone
         border = d.Divider,

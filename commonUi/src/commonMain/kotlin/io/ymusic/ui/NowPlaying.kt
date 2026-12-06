@@ -81,7 +81,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -1288,7 +1287,7 @@ private fun RotationMenuButton(rotation: VideoRotation, onSelect: (VideoRotation
             tint = OverlayInk,
             onClick = { menuOpen = true },
         )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             listOf(VideoRotation.Landscape, VideoRotation.Portrait, VideoRotation.Free).forEach { option ->
                 val selected = option == rotation
                 DropdownMenuItem(
@@ -1483,7 +1482,7 @@ private fun CaptionToggle(
             onClick = { open = true },
         )
         if (open) {
-            DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
+            AppDropdownMenu(expanded = true, onDismissRequest = { open = false }) {
                 val off = !config.captionVisible
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.captions_off)) },
@@ -1516,7 +1515,7 @@ private fun CaptionToggle(
         }
         // ~150 languages: a lazy list, so opening it does not compose every row.
         if (translateOpen) {
-            DropdownMenu(expanded = true, onDismissRequest = { translateOpen = false }) {
+            AppDropdownMenu(expanded = true, onDismissRequest = { translateOpen = false }) {
                 val recent = translations.inRecentCaptionLanguages(recentLanguages) { it.languageCode }
                 LazyColumn(Modifier.size(width = 240.dp, height = 360.dp)) {
                     if (recent.isNotEmpty()) {
@@ -1847,7 +1846,7 @@ private fun QualityMenu(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    AppDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         options.forEach { (id, text) ->
             val selected = id == selectedId
             DropdownMenuItem(
@@ -2042,7 +2041,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
 
     Box {
         ActionIcon(Icons.Default.MoreVert, stringResource(Res.string.cd_more), onClick = { open = true })
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.width(MoreMenuWidth)) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.width(MoreMenuWidth)) {
             if (video != null) {
                 MoreMenuItem(Icons.Outlined.Info, stringResource(Res.string.menu_details_comments)) {
                     detailsOpen = true
@@ -2148,7 +2147,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                 open = false
             }
         }
-        DropdownMenu(expanded = tracksOpen, onDismissRequest = { tracksOpen = false }, modifier = Modifier.width(MoreMenuWidth)) {
+        AppDropdownMenu(expanded = tracksOpen, onDismissRequest = { tracksOpen = false }, modifier = Modifier.width(MoreMenuWidth)) {
             audioTracks.tracks.forEach { track ->
                 val selected = track.id == audioTracks.selectedId
                 DropdownMenuItem(

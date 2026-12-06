@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +83,7 @@ internal fun PlayerCacheRow(graph: AppGraph) {
         // Anchored to the value text — see ThemeRow.
         Box {
             Text(maxLabel(maxMb), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 PlayerCacheSizesMb.forEach { mb ->
                     DropdownMenuItem(
                         text = { Text(maxLabel(mb)) },

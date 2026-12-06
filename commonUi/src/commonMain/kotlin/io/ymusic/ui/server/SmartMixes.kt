@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.hueTints
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mix_favorites
 import io.ymusic.ui.resources.mix_most_played
@@ -105,7 +106,7 @@ internal fun MixShelf(server: MusicServer, radioSeed: Boolean, busy: SmartMix?, 
 @Composable
 private fun MixTile(mix: SmartMix, busy: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val accent = DesignColors.Accent
-    val hue = remember(mix) { TILE_TINTS[mix.ordinal % TILE_TINTS.size] }
+    val hue = remember(mix, accent) { hueTints(accent, SmartMix.entries.size)[mix.ordinal] }
     Column(
         Modifier.size(TILE).clip(RoundedCornerShape(12.dp))
             .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), hue.copy(alpha = 0.85f))))
@@ -133,4 +134,3 @@ private fun MixTile(mix: SmartMix, busy: Boolean, enabled: Boolean, onClick: () 
 }
 
 private val TILE = 132.dp
-private val TILE_TINTS = listOf(Color(0xFF3949AB), Color(0xFF00897B), Color(0xFF8E24AA), Color(0xFFF4511E), Color(0xFF6D4C41), Color(0xFF1E88E5))
