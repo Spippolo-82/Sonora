@@ -457,7 +457,8 @@ private fun SearchPill(hint: String, onClick: () -> Unit, modifier: Modifier) {
         modifier.height(36.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(DesignColors.FieldPill)
-            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.cd_search), onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .a11yActionLabel(stringResource(Res.string.cd_search))
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
