@@ -1037,4 +1037,27 @@
     <string name="cd_move_down">Sposta giù</string>
     <string name="cd_maximize">Ingrandisci</string>
     <string name="cd_restore_window">Ripristina</string>
+    <string name="smart_nd_album_artist">Artista dell'album</string>
+    <string name="smart_nd_comment">Commento</string>
+    <string name="smart_nd_rating">Voto</string>
+    <string name="smart_nd_play_count">Numero di ascolti</string>
+    <string name="smart_nd_duration">Durata (secondi)</string>
+    <string name="smart_nd_bpm">BPM</string>
+    <string name="smart_nd_loved">Preferito</string>
+    <string name="smart_nd_compilation">Compilation</string>
+    <string name="smart_nd_date_loved">Aggiunto ai preferiti</string>
+    <string name="smart_op_is_not">non è</string>
+    <string name="smart_op_starts_with">inizia con</string>
+    <string name="smart_op_ends_with">finisce con</string>
+    <string name="smart_op_more_than">più di</string>
+    <string name="smart_op_less_than">meno di</string>
+    <string name="smart_op_before">prima del</string>
+    <string name="smart_op_after">dopo il</string>
+    <string name="smart_bool_yes">sì</string>
+    <string name="smart_bool_no">no</string>
+    <string name="smart_sort_rating">Voto più alto</string>
+    <string name="smart_date_hint">AAAA-MM-GG</string>
+    <string name="smart_server_new">Nuova playlist smart</string>
+    <string name="smart_server_hint">La aggiorna il server da solo: la vedi in tutte le app collegate.</string>
+    <string name="smart_server_foreign">Le regole di questa playlist sono state fatte con un'altra app: modificale lì.</string>
 </resources>

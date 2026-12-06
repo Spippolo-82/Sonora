@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okio.use
@@ -76,15 +77,18 @@ class NavidromeServer(
         )
     }
 
-    private suspend fun get(vararg path: String, query: Map<String, String?> = emptyMap()): JsonElement {
+    private suspend fun get(vararg path: String, query: Map<String, String?> = emptyMap()): JsonElement =
+        call("GET", path.toList(), query, body = null)
+
+    private suspend fun call(method: String, path: List<String>, query: Map<String, String?>, body: JsonObject?): JsonElement {
         var retried = false
         while (true) {
             val current = login()
-            val builder = url("api", *path)
+            val builder = url("api", *path.toTypedArray())
             query.forEach { (k, v) -> if (v != null) builder.addQueryParameter(k, v) }
             val request = RequestBuilder().url(builder.build())
                 .header(AUTH_HEADER, "Bearer ${current.token}")
-                .get()
+                .method(method, body?.toString()?.toRequestBody("application/json".toMediaType()))
                 .build()
             val result = exchange(request) { code, text -> code to text }
             if (result.first == 401 && !retried) {
@@ -151,6 +155,29 @@ class NavidromeServer(
 
     override suspend fun playlists(): List<ServerPlaylist> =
         get("playlist", query = page(0, 500, "name", "ASC")).objects().map(::playlist)
+
+    override val smartPlaylists: ServerSmartPlaylists = object : ServerSmartPlaylists {
+        override suspend fun rules(playlistId: String): JsonObject? =
+            (get("playlist", playlistId) as? JsonObject)?.get("rules") as? JsonObject
+
+        override suspend fun save(playlistId: String?, name: String, rules: JsonObject): ServerPlaylist {
+            val id = if (playlistId == null) {
+                val body = buildJsonObject {
+                    put("name", name)
+                    put("rules", rules)
+                    put("public", false)
+                }
+                (call("POST", listOf("playlist"), emptyMap(), body) as? JsonObject)?.stringOrNull("id")
+                    ?: error("navidrome: no id for the new smart playlist")
+            } else {
+                // The update rewrites every field it is sent: send the playlist back whole with the two changed.
+                val current = get("playlist", playlistId) as? JsonObject ?: error("navidrome: playlist $playlistId not found")
+                call("PUT", listOf("playlist", playlistId), emptyMap(), JsonObject(current + mapOf("name" to JsonPrimitive(name), "rules" to rules)))
+                playlistId
+            }
+            return (get("playlist", id) as? JsonObject)?.let(::playlist) ?: ServerPlaylist(id, name, 0, null, smart = true)
+        }
+    }
 
     override suspend fun playlistSongs(playlistId: String): List<ServerSong> =
         get("playlist", playlistId, "tracks", query = page(0, 5000, "id", "ASC")).objects().map { json ->
@@ -353,6 +380,7 @@ class NavidromeServer(
             name = o.stringOrNull("name").orEmpty(),
             songCount = o.intOrNull("songCount") ?: 0,
             durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
+            smart = o["rules"] is JsonObject,
         )
     }
 }

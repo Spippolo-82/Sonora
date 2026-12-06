@@ -71,7 +71,8 @@ data class ServerSong(
 /** The queue a server keeps for its user across clients: [positionMs] into [currentId], saved by [changedBy]. */
 data class ServerPlayQueue(val songs: List<ServerSong>, val currentId: String?, val positionMs: Long, val changedBy: String?)
 
-data class ServerPlaylist(val id: String, val name: String, val songCount: Int, val durationMs: Long?)
+/** [smart]: filled by the server from rules, so its songs cannot be added or removed by hand. */
+data class ServerPlaylist(val id: String, val name: String, val songCount: Int, val durationMs: Long?, val smart: Boolean = false)
 
 /** What the server knows about an artist: a biography (plain text), a picture, artists like it. */
 data class ArtistInfo(val biography: String?, val imageUrl: String?, val similar: List<ServerArtist>)
@@ -102,6 +103,9 @@ interface MusicServer {
     suspend fun albumSongs(albumId: String): List<ServerSong>
 
     suspend fun playlists(): List<ServerPlaylist>
+
+    /** Rule-based playlists the server keeps itself; null when it has none. */
+    val smartPlaylists: ServerSmartPlaylists? get() = null
 
     suspend fun playlistSongs(playlistId: String): List<ServerSong>
 
