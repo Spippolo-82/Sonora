@@ -807,11 +807,11 @@ private fun PortraitNowPlaying(
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(
-                            current?.displayTitle.orEmpty(),
-                            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        GoToTitle(
+                            coordinator,
+                            current,
+                            status,
+                            TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong),
                             textAlign = TextAlign.Center,
                         )
                         ArtistLine(
@@ -1226,11 +1226,11 @@ private fun BoxScope.VideoOverlayChrome(
             )
         }
         Column {
-            Text(
-                current?.displayTitle.orEmpty(),
-                style = TextStyle(fontSize = 13.5.sp * scale, fontWeight = FontWeight.Bold, color = Color.White),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            GoToTitle(
+                coordinator,
+                current,
+                status,
+                TextStyle(fontSize = 13.5.sp * scale, fontWeight = FontWeight.Bold, color = Color.White),
             )
             ArtistLine(
                 current,

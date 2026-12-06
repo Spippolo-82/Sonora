@@ -190,6 +190,8 @@ class NavidromeServer(
         return uri.toHttpUrlOrNull()?.queryParameter("id")
     }
 
+    override suspend fun song(songId: String): ServerSong? = (get("song", songId) as? JsonObject)?.let(::song)
+
     override suspend fun isStarred(songId: String): Boolean =
         (get("song", songId) as? JsonObject)?.boolOrNull("starred") == true
 
@@ -311,6 +313,7 @@ class NavidromeServer(
                 disc = o.intOrNull("discNumber"),
                 coverId = albumId?.let { "al-$it" } ?: id,
                 gainDb = o.doubleOrNull("rgTrackGain")?.takeIf { it != 0.0 },
+                artistId = o.stringOrNull("artistId"),
             )
         }
 

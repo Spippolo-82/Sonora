@@ -213,6 +213,8 @@ class SubsonicServer(
         return ServerFile(url("download", mapOf("id" to songId)))
     }
 
+    override suspend fun song(songId: String): ServerSong? = call("getSong", mapOf("id" to songId)).objectOrNull("song")?.let(::song)
+
     override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> {
         signIn()
         return songs.map { song ->
@@ -302,6 +304,7 @@ class SubsonicServer(
             disc = o.intOrNull("discNumber"),
             coverId = o.stringOrNull("coverArt"),
             gainDb = o.objectOrNull("replayGain")?.doubleOrNull("trackGain"),
+            artistId = o.stringOrNull("artistId"),
         )
 
         private fun playlist(o: JsonObject) = ServerPlaylist(

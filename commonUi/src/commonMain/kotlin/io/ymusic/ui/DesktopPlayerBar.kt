@@ -154,11 +154,11 @@ private fun BarNowPlaying(
                 .clip(BarArtShape),
         )
         Column(Modifier.weight(1f)) {
-            Text(
-                item.displayTitle,
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            GoToTitle(
+                coordinator,
+                item,
+                status,
+                TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
             )
             artistText(item, status)?.let {
                 Text(

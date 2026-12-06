@@ -87,6 +87,7 @@ import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ServerPage
+import io.ymusic.ui.ServerReveal
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.pickDownloadFolder
@@ -324,6 +325,16 @@ private fun ServerBrowser(
     val stack = remember(server, page) { mutableStateListOf<ServerRoute>() }
     var tab by remember(server) { mutableStateOf(ServerTab.Albums) }
     NestedBackHandler(enabled = stack.isNotEmpty()) { stack.removeAt(stack.lastIndex) }
+    val reveal by coordinator.serverReveal.collectAsState()
+    LaunchedEffect(reveal, stack) {
+        val route = when (val target = reveal ?: return@LaunchedEffect) {
+            is ServerReveal.Album -> ServerRoute.Album(target.album)
+            is ServerReveal.Artist -> ServerRoute.Artist(target.artist)
+        }
+        coordinator.serverReveal.value = null
+        stack.clear()
+        stack.add(route)
+    }
 
     val scope = rememberCoroutineScope()
     var playError by remember(server) { mutableStateOf<StringResource?>(null) }

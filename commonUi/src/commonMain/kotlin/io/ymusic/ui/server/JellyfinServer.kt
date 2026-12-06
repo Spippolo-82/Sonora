@@ -206,6 +206,8 @@ class JellyfinServer(
         return uri.removePrefix("$base/Audio/").substringBefore('/').takeIf { it.isNotEmpty() }
     }
 
+    override suspend fun song(songId: String): ServerSong? = get("Users", USER, "Items", songId)?.let(::song)
+
     override suspend fun isStarred(songId: String): Boolean =
         get("Users", USER, "Items", songId)?.objectOrNull("UserData")?.boolOrNull("IsFavorite") == true
 
@@ -318,6 +320,8 @@ class JellyfinServer(
                 albumId = albumId,
                 durationMs = o.longOrNull("RunTimeTicks")?.let { it / TICKS_PER_MS },
                 gainDb = o.doubleOrNull("NormalizationGain"),
+                artistId = ((o["ArtistItems"] as? JsonArray)?.firstOrNull() as? JsonObject)?.stringOrNull("Id")
+                    ?: ((o["AlbumArtists"] as? JsonArray)?.firstOrNull() as? JsonObject)?.stringOrNull("Id"),
                 track = o.intOrNull("IndexNumber"),
                 disc = o.intOrNull("ParentIndexNumber"),
                 coverId = when {
