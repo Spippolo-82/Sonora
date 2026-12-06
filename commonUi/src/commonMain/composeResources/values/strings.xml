@@ -1134,7 +1134,7 @@
     <string name="smart_field_played">Last played</string>
     <string name="smart_field_listened">Listening time</string>
     <string name="smart_op_contains">contains</string>
-    <string name="smart_op_not_contains">doesn\'t contain</string>
+    <string name="smart_op_not_contains">doesn't contain</string>
     <string name="smart_op_is">is</string>
     <string name="smart_op_at_least">at least</string>
     <string name="smart_op_at_most">at most</string>
