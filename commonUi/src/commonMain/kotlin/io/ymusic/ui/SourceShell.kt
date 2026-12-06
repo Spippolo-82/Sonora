@@ -153,9 +153,12 @@ internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: Lis
     }
 }
 
-/** The server's kind, or its address where another added server is of the same kind. */
-private fun serverName(server: ServerAccount, servers: List<ServerAccount>): String =
-    if (servers.count { it.kind == server.kind } > 1) server.baseUrl.substringAfter("://") else server.kind.label
+/** The server's host, with its port and path only where another added server shares the host. */
+private fun serverName(server: ServerAccount, servers: List<ServerAccount>): String {
+    val address = server.baseUrl.substringAfter("://").trimEnd('/')
+    val host = address.substringBefore('/').substringBefore(':')
+    return if (servers.count { it.baseUrl.substringAfter("://").substringBefore('/').substringBefore(':') == host } > 1) address else host
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -186,7 +189,7 @@ internal fun SourcePickerSheet(
                 SheetRow(
                     icon = AppSource.Server.icon,
                     title = serverName(server, servers),
-                    subtitle = "${server.kind.label} · ${server.username} · ${server.baseUrl.substringAfter("://")}",
+                    subtitle = "${server.kind.label} · ${server.username}",
                     selected = current == AppSource.Server && server.id == activeServer?.id,
                     onClick = { onPickServer(server) },
                     trailing = {

@@ -200,12 +200,12 @@ import projectcommon.error.errorCode
 
 /** [key] is what a restart resumes by: fixed, shared with the Rust app, never renamed. */
 private enum class LibraryTab(val key: String, val label: StringResource) {
-    Folders("folders", Res.string.library_tab_folders),
-    Playlists("playlists", Res.string.library_tab_playlists),
-    Songs("songs", Res.string.library_tab_songs),
-    Artists("artists", Res.string.library_tab_artists),
     Albums("albums", Res.string.library_tab_albums),
+    Artists("artists", Res.string.library_tab_artists),
+    Songs("songs", Res.string.library_tab_songs),
+    Playlists("playlists", Res.string.library_tab_playlists),
     Genres("genres", Res.string.library_tab_genres),
+    Folders("folders", Res.string.library_tab_folders),
 }
 
 /** Everything the tabs render from, reloaded on any items/buckets change. Identity doubles as the
@@ -317,7 +317,7 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             }
             var tab by rememberSaveable {
                 val saved = graph.settings.flow(AppSettings.lastLibraryTab).value
-                mutableStateOf(LibraryTab.entries.firstOrNull { it.key == saved } ?: LibraryTab.Folders)
+                mutableStateOf(LibraryTab.entries.firstOrNull { it.key == saved } ?: LibraryTab.Albums)
             }
             LaunchedEffect(tab) { graph.settings.put(AppSettings.lastLibraryTab, tab.key) }
             // A multi-select (the Songs tab's, an opened playlist's or folder's) holds the Library on its tab until it ends.

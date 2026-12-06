@@ -793,6 +793,7 @@
     <string name="dialog_save">Save</string>
     <string name="upgraded_message">Sonora updated to %1$s</string>
     <string name="upgraded_view_changelog">View changelog</string>
+    <string name="sonora_on_github">Sonora on GitHub</string>
     <string name="menu_go_to_artist">Go to artist</string>
     <string name="menu_go_to_album">Go to album</string>
     <string name="menu_go_to_named">Go to %1$s</string>
