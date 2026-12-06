@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import okio.Buffer
 import okio.Source
@@ -44,7 +45,11 @@ object MetadataLookup {
     suspend fun search(title: String, artist: String, album: String): List<LookupMatch> {
         for (query in queries(title.trim(), artist.trim(), album.trim())) {
             val json = get("https://musicbrainz.org/ws/2/recording", mapOf("query" to query, "fmt" to "json", "limit" to "15"))
-            val found = json.objects("recordings").flatMap { recording -> matches(recording) }.distinctBy { it.tags to it.releaseGroupId }.take(20)
+            val found = json.objects("recordings").flatMap { recording -> matches(recording) }
+                .sortedWith(compareBy({ -it.first.score / 10 }, { it.second }, { it.first.tags.year.ifEmpty { "9999" } }))
+                .map { it.first }
+                .distinctBy { listOf(it.tags.title, it.tags.artist, it.tags.album, it.tags.year) }
+                .take(20)
             if (found.isNotEmpty()) return found
         }
         return emptyList()
@@ -85,17 +90,19 @@ object MetadataLookup {
     private fun searchWords(text: String): List<String> =
         text.lowercase().split(Regex("""[\s!-/:-@\[-`{-~“”‘’«»–—]+""")).filter { it.length > 1 || it.firstOrNull()?.isDigit() == true }
 
-    private fun matches(recording: JsonObject): List<LookupMatch> {
+    /** Every release of [recording], with how much it looks like the song's original album: lower is better. */
+    private fun matches(recording: JsonObject): List<Pair<LookupMatch, Int>> {
         val title = recording.stringOrNull("title").orEmpty()
         val artist = credit(recording)
         val score = recording["score"]?.toString()?.trim('"')?.toIntOrNull() ?: 0
         val genre = recording.objects("tags").maxByOrNull { it["count"]?.toString()?.toIntOrNull() ?: 0 }?.stringOrNull("name").orEmpty()
+        val video = recording["video"]?.toString() == "true"
         val releases = recording.objects("releases")
-        if (releases.isEmpty()) return listOf(LookupMatch(TrackTags(title = title, artist = artist, genre = genre), null, null, score))
-        return releases.take(3).map { release ->
+        if (releases.isEmpty()) return listOf(LookupMatch(TrackTags(title = title, artist = artist, genre = genre), null, null, score) to 50)
+        return releases.map { release ->
             val group = release["release-group"] as? JsonObject
             val track = release.objects("media").firstOrNull()?.objects("track")?.firstOrNull()?.stringOrNull("number").orEmpty()
-            LookupMatch(
+            val match = LookupMatch(
                 tags = TrackTags(
                     title = title,
                     artist = artist,
@@ -109,7 +116,26 @@ object MetadataLookup {
                 releaseGroupId = group?.stringOrNull("id"),
                 score = score,
             )
+            match to originality(release, group, video)
         }
+    }
+
+    private fun originality(release: JsonObject, group: JsonObject?, video: Boolean): Int {
+        val status = when (release.stringOrNull("status")) {
+            "Official" -> 0
+            null -> 4
+            "Bootleg" -> 30
+            else -> 8
+        }
+        val type = when (group?.stringOrNull("primary-type")) {
+            "Album" -> 0
+            "Single", "EP" -> 3
+            null -> 6
+            else -> 9
+        }
+        val secondary = (group?.get("secondary-types") as? JsonArray).orEmpty()
+            .sumOf { if (it.toString().trim('"') == "Live") 15 else 10 }
+        return status + type + secondary + if (video) 10 else 0
     }
 
     private fun credit(entity: JsonObject): String = entity.objects("artist-credit").joinToString("") { part ->
