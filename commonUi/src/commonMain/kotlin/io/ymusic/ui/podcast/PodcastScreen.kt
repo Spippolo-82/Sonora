@@ -252,6 +252,7 @@ private fun PodcastHome(
                         onValueChange = { query = it },
                         label = stringResource(Res.string.podcast_search_hint),
                         modifier = Modifier.fillMaxWidth(),
+                        autoFocus = results == null && query.isEmpty(),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),
                     )
@@ -272,13 +273,13 @@ private fun PodcastHome(
         val found = results
         if (found != null) {
             if (found.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { Hint(stringResource(Res.string.podcast_no_results)) }
+                item(span = { GridItemSpan(maxLineSpan) }) { Hint(stringResource(Res.string.podcast_no_results), inset = false) }
             }
             items(found, key = { "r" + it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
             item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(8.dp)) }
         }
         if (listing && subscriptions.isEmpty() && found == null) {
-            item(span = { GridItemSpan(maxLineSpan) }) { Hint(stringResource(Res.string.podcast_empty)) }
+            item(span = { GridItemSpan(maxLineSpan) }) { Hint(stringResource(Res.string.podcast_empty), inset = false) }
         }
         if (listing && found == null) items(subscriptions, key = { it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
     }
@@ -427,8 +428,12 @@ private fun EpisodeRow(
 }
 
 @Composable
-private fun Hint(text: String) {
-    Text(text, style = TextStyle(fontSize = 14.sp, color = DesignColors.InkSecondary), modifier = Modifier.padding(16.dp))
+private fun Hint(text: String, inset: Boolean = true) {
+    Text(
+        text,
+        style = TextStyle(fontSize = 14.sp, color = DesignColors.InkSecondary),
+        modifier = Modifier.padding(horizontal = if (inset) 16.dp else 0.dp, vertical = 16.dp),
+    )
 }
 
 private fun minutes(ms: Long): String {
