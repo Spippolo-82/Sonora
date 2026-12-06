@@ -55,7 +55,7 @@ private val MiniMaxWidth = 360.dp
 private val MiniMaxHeight = 240.dp
 private val MiniStripHeight = 88.dp
 private val MiniPaneMinHeight = 64.dp
-private val MiniArtShape = RoundedCornerShape(6.dp)
+private val MiniArtShape = RoundedCornerShape(10.dp)
 
 /** The whole window as the player, when it is too small for the pages; covers and blocks what is under it. */
 @Composable

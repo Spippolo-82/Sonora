@@ -280,7 +280,7 @@ private val ShelfCardSize = 140.dp
 
 @Composable
 private fun ShelfCard(art: String?, title: String, subtitle: String?, placeholder: ImageVector, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(12.dp)
     Column(Modifier.width(ShelfCardSize).clip(shape).clickable(onClick = onClick)) {
         Box(Modifier.size(ShelfCardSize).clip(shape)) {
             ArtImage(art, shape) { ThumbPlaceholder(placeholder, 40.dp) }

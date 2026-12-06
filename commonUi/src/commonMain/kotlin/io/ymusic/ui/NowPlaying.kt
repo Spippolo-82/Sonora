@@ -1574,7 +1574,7 @@ private fun BoxScope.PlaybackErrorText(
     Column(
         Modifier.align(Alignment.BottomCenter)
             .padding(start = 16.dp, end = 16.dp, bottom = controlsInset)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(Color.Black.copy(alpha = 0.8f))
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1597,7 +1597,7 @@ private fun BoxScope.PlaybackErrorText(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable(onClick = onClick)
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
@@ -1769,8 +1769,8 @@ internal fun QualityChip(
             label,
             style = TextStyle(fontSize = 11.sp * scale, fontWeight = FontWeight.Bold, color = ink),
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .border(1.dp, outline, RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(10.dp))
+                .border(1.dp, outline, RoundedCornerShape(10.dp))
                 .clickable { open = true }
                 .a11yActionLabel("$qualityDescription, $label")
                 .clearAndSetSemantics { role = Role.DropdownList }
@@ -2581,10 +2581,10 @@ private fun QueueRowContent(
             tint = if (current) DesignColors.Accent else DesignColors.Outline,
         )
         Box(
-            Modifier.size(if (large) 60.dp else 48.dp).clip(RoundedCornerShape(6.dp)).a11ySilent(),
+            Modifier.size(if (large) 60.dp else 48.dp).clip(RoundedCornerShape(10.dp)).a11ySilent(),
             contentAlignment = Alignment.Center,
         ) {
-            ArtImage(item.displayThumbnailUrl, RoundedCornerShape(6.dp)) {
+            ArtImage(item.displayThumbnailUrl, RoundedCornerShape(10.dp)) {
                 ThumbPlaceholder(Symbols.Outlined.Image, 18.dp)
             }
             if (offline) AvailableOfflineMark(Modifier.align(Alignment.TopStart))

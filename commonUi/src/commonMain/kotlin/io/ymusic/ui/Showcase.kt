@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 
 internal const val SHOWCASE_TAG = "showcase"
 
-internal val ShowcaseCoverShape = RoundedCornerShape(10.dp)
+internal val ShowcaseCoverShape = RoundedCornerShape(16.dp)
 
 internal class ShowcaseAction(
     val icon: ImageVector,

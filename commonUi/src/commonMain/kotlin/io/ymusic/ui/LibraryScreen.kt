@@ -958,7 +958,7 @@ private fun CrumbText(label: String, last: Boolean, onClick: () -> Unit) {
         ),
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = !last, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 4.dp),
     )
@@ -2317,7 +2317,7 @@ private fun LibraryGridCard(
     val contentAlpha = if (dimmed) 0.4f else 1f
     Column(
         Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = !dimmed, onClick = onClick)
             .padding(6.dp),
     ) {
@@ -2330,10 +2330,10 @@ private fun LibraryGridCard(
                 Modifier
                     .fillMaxSize()
                     .alpha(contentAlpha)
-                    .clip(RoundedCornerShape(10.dp)),
+                    .clip(RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                ArtImage(artUrl, RoundedCornerShape(10.dp)) {
+                ArtImage(artUrl, RoundedCornerShape(16.dp)) {
                     ThumbPlaceholder(icon, 28.dp)
                 }
             }

@@ -312,9 +312,9 @@ private fun EpisodeCard(
     val played = state?.played == true
     val duration = episode.durationMs
     val position = state?.positionMs?.takeIf { !played && it > 0 }
-    Column(Modifier.width(EPISODE_CARD).clip(RoundedCornerShape(12.dp)).clickable(onClick = onPlay)) {
-        Box(Modifier.size(EPISODE_CARD).clip(RoundedCornerShape(12.dp))) {
-            ArtImage(episode.imageUrl ?: podcast.imageUrl, RoundedCornerShape(12.dp)) {
+    Column(Modifier.width(EPISODE_CARD).clip(RoundedCornerShape(20.dp)).clickable(onClick = onPlay)) {
+        Box(Modifier.size(EPISODE_CARD).clip(RoundedCornerShape(20.dp))) {
+            ArtImage(episode.imageUrl ?: podcast.imageUrl, RoundedCornerShape(20.dp)) {
                 Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp))
             }
             if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
@@ -463,7 +463,7 @@ private fun PodcastHome(
 private fun PodcastTile(podcast: Podcast, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            ArtImage(podcast.imageUrl, RoundedCornerShape(12.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp)) }
+            ArtImage(podcast.imageUrl, RoundedCornerShape(20.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp)) }
         }
         Text(podcast.title, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         if (podcast.author.isNotEmpty()) {
@@ -500,7 +500,7 @@ private fun PodcastPage(graph: AppGraph, coordinator: PlaybackCoordinator, podca
             }
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(120.dp)) {
-                    ArtImage(podcast.imageUrl, RoundedCornerShape(12.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
+                    ArtImage(podcast.imageUrl, RoundedCornerShape(20.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
                 }
                 Column(Modifier.weight(1f)) {
                     Text(podcast.title, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink), maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -558,8 +558,8 @@ private fun EpisodeRow(
     val played = state?.played == true
     Row(Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (imageUrl != null) {
-            Box(Modifier.padding(end = 12.dp).size(56.dp).clip(RoundedCornerShape(8.dp))) {
-                ArtImage(imageUrl, RoundedCornerShape(8.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
+            Box(Modifier.padding(end = 12.dp).size(56.dp).clip(RoundedCornerShape(12.dp))) {
+                ArtImage(imageUrl, RoundedCornerShape(12.dp)) { Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
                 if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
             }
         }

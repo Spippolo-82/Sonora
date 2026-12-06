@@ -166,7 +166,7 @@ private fun ThemeGroupTitle(text: String) {
 /** A miniature of the app in [palette]: bar, a card with two lines of text and the accent's play pill. */
 @Composable
 private fun ThemeTile(name: String, palette: DesignPalette, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(20.dp)
     Column(Modifier.width(112.dp).clip(shape).clickable(onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().height(76.dp).clip(shape).background(palette.Surface)
@@ -174,7 +174,7 @@ private fun ThemeTile(name: String, palette: DesignPalette, selected: Boolean, o
         ) {
             Box(Modifier.fillMaxWidth().height(14.dp).background(palette.SurfaceElevated))
             Column(
-                Modifier.padding(start = 8.dp, top = 22.dp, end = 8.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(palette.SettingsCard).padding(6.dp),
+                Modifier.padding(start = 8.dp, top = 22.dp, end = 8.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(palette.SettingsCard).padding(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(Modifier.width(52.dp).height(5.dp).clip(CircleShape).background(palette.InkStrong))

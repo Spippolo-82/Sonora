@@ -147,13 +147,13 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
         }
         Column(Modifier.verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.size(96.dp).clip(RoundedCornerShape(8.dp))) {
+                Box(Modifier.size(96.dp).clip(RoundedCornerShape(12.dp))) {
                     val url = when (val c = cover) {
                         CoverChange.Keep -> if (read.hasCover) localArtUrl(item) else null
                         CoverChange.Remove -> null
                         is CoverChange.Replace -> fileUri(c.path.toString()).toString()
                     }
-                    ArtImage(url, RoundedCornerShape(8.dp)) {
+                    ArtImage(url, RoundedCornerShape(12.dp)) {
                         Icon(Symbols.Outlined.Album, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(40.dp))
                     }
                 }
@@ -271,7 +271,7 @@ private fun Field(
 @Composable
 private fun MatchRow(match: LookupMatch, enabled: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled, onClick = onClick)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         val t = match.tags

@@ -190,7 +190,7 @@ private fun GoToSheet(current: PlayableItem, status: PlaybackStatus, targets: Go
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    ArtImage(current.displayThumbnailUrl, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 22.dp) }
+                    ArtImage(current.displayThumbnailUrl, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 22.dp) }
                 }
                 Column(Modifier.weight(1f)) {
                     Text(

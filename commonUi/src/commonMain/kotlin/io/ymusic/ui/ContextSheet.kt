@@ -194,7 +194,7 @@ private fun Header(page: ContextPage, artist: Boolean, onBack: (() -> Unit)?) {
             IconButton(onClick = onBack) { Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back)) }
         }
         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-            val shape = if (artist) RoundedCornerShape(32.dp) else RoundedCornerShape(8.dp)
+            val shape = if (artist) RoundedCornerShape(32.dp) else RoundedCornerShape(12.dp)
             ArtImage(page.art, shape) { ThumbPlaceholder(if (artist) Symbols.Outlined.Person else Symbols.Outlined.Album, 28.dp) }
         }
         Column(Modifier.weight(1f)) {
@@ -220,7 +220,7 @@ private fun AlbumRow(album: ContextAlbum, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            ArtImage(album.art, RoundedCornerShape(6.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 22.dp) }
+            ArtImage(album.art, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 22.dp) }
         }
         Column(Modifier.weight(1f)) {
             Text(album.name, color = DesignColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -471,7 +471,7 @@ internal fun LoginPreface(onSignIn: () -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Box(
-                        Modifier.size(56.dp).background(Color(0xFFFF0000), RoundedCornerShape(14.dp)),
+                        Modifier.size(56.dp).background(Color(0xFFFF0000), RoundedCornerShape(24.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Symbols.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(34.dp))
@@ -509,8 +509,8 @@ internal fun LoginPreface(onSignIn: () -> Unit) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .background(DesignColors.Accent, RoundedCornerShape(8.dp))
-                        .focusRing(RoundedCornerShape(8.dp))
+                        .background(DesignColors.Accent, RoundedCornerShape(12.dp))
+                        .focusRing(RoundedCornerShape(12.dp))
                         .clickable(onClick = onSignIn)
                         .padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center,

@@ -529,10 +529,10 @@ private fun ChannelHeader(
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp)
                     .fillMaxWidth()
                     .height(96.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .clip(RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                ThumbImage(banner, RoundedCornerShape(12.dp)) {
+                ThumbImage(banner, RoundedCornerShape(20.dp)) {
                     ThumbPlaceholder(Symbols.Outlined.Image, 26.dp)
                 }
             }

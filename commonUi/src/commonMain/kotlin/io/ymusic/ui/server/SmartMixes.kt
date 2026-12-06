@@ -102,7 +102,7 @@ private fun MixTile(mix: SmartMix, busy: Boolean, enabled: Boolean, onClick: () 
     val accent = DesignColors.Accent
     val hue = remember(mix, accent) { hueTints(accent, SmartMix.entries.size)[mix.ordinal] }
     Column(
-        Modifier.size(TILE).clip(RoundedCornerShape(12.dp))
+        Modifier.size(TILE).clip(RoundedCornerShape(20.dp))
             .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), hue.copy(alpha = 0.85f))))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(12.dp),

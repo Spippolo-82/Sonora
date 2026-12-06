@@ -136,7 +136,7 @@ internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {
 @Composable
 internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: List<ServerAccount>, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.DropdownList, onClick = onClick)
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.DropdownList, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
