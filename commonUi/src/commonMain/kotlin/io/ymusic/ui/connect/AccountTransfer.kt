@@ -1,0 +1,94 @@
+package io.ymusic.ui.connect
+
+import io.ymusic.ui.SessionCookie
+import io.ymusic.ui.decodeCookies
+import io.ymusic.ui.encodeCookies
+import io.ymusic.ui.podcast.Podcast
+import io.ymusic.ui.scrobble.ScrobbleAccount
+import io.ymusic.ui.scrobble.ScrobbleService
+import io.ymusic.ui.server.ServerAccount
+import io.ymusic.ui.server.ServerKind
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import projectcommon.json.objects
+import projectcommon.json.stringOrNull
+
+/** The accounts one device hands another over a Connect link; the user picks which. */
+data class SharedAccounts(
+    val youtube: List<SessionCookie> = emptyList(),
+    val servers: List<ServerAccount> = emptyList(),
+    val scrobbles: List<ScrobbleAccount> = emptyList(),
+    val podcasts: List<Podcast> = emptyList(),
+) {
+    fun isEmpty() = youtube.isEmpty() && servers.isEmpty() && scrobbles.isEmpty() && podcasts.isEmpty()
+
+    fun toJson(): JsonObject = buildJsonObject {
+        if (youtube.isNotEmpty()) put("youtube", encodeCookies(youtube).decodeToString())
+        putJsonArray("servers") {
+            servers.forEach { s ->
+                addJsonObject {
+                    put("kind", s.kind.key)
+                    put("url", s.baseUrl)
+                    put("user", s.username)
+                    put("password", s.password)
+                }
+            }
+        }
+        putJsonArray("scrobbles") {
+            scrobbles.forEach { a ->
+                addJsonObject {
+                    put("service", a.service.id)
+                    put("user", a.user)
+                    put("secret", a.secret)
+                    a.apiKey?.let { put("apiKey", it) }
+                    a.apiSecret?.let { put("apiSecret", it) }
+                }
+            }
+        }
+        putJsonArray("podcasts") {
+            podcasts.forEach { p ->
+                addJsonObject {
+                    put("feed", p.feedUrl)
+                    put("title", p.title)
+                    put("author", p.author)
+                    p.imageUrl?.let { put("image", it) }
+                }
+            }
+        }
+    }
+
+    companion object {
+        fun parse(o: JsonObject) = SharedAccounts(
+            youtube = o.stringOrNull("youtube")?.let { decodeCookies(it.encodeToByteArray()) }.orEmpty(),
+            servers = o.objects("servers").mapNotNull { s ->
+                ServerAccount(
+                    ServerKind.of(s.stringOrNull("kind").orEmpty()) ?: return@mapNotNull null,
+                    s.stringOrNull("url") ?: return@mapNotNull null,
+                    s.stringOrNull("user").orEmpty(),
+                    s.stringOrNull("password").orEmpty(),
+                )
+            },
+            scrobbles = o.objects("scrobbles").mapNotNull { a ->
+                ScrobbleAccount(
+                    ScrobbleService.entries.firstOrNull { it.id == a.stringOrNull("service") } ?: return@mapNotNull null,
+                    a.stringOrNull("user").orEmpty(),
+                    a.stringOrNull("secret") ?: return@mapNotNull null,
+                    a.stringOrNull("apiKey"),
+                    a.stringOrNull("apiSecret"),
+                )
+            },
+            podcasts = o.objects("podcasts").mapNotNull { p ->
+                Podcast(p.stringOrNull("feed") ?: return@mapNotNull null, p.stringOrNull("title").orEmpty(), p.stringOrNull("author").orEmpty(), p.stringOrNull("image"))
+            },
+        )
+    }
+}
+
+/**
+ * Open while a screen of this device waits for a linked device's accounts. [youtube] signs in with the cookies and
+ * says whether that worked; [received] hears what came, once it is saved.
+ */
+class AccountInbox(val youtube: suspend (List<SessionCookie>) -> Boolean, val received: (SharedAccounts) -> Unit = {})

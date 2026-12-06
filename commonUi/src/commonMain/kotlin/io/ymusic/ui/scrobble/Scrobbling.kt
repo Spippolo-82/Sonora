@@ -107,6 +107,16 @@ class Scrobbling(
         scope.launch { flush(account) }
     }
 
+    /** Keeps an account another device already signed in with. */
+    suspend fun adopt(account: ScrobbleAccount) {
+        storeLock.withLock {
+            val all = parseAccounts(settings.string(ACCOUNTS, "").value) + (account.service to account)
+            settings.putString(ACCOUNTS, encodeAccounts(all))
+        }
+        expiredState.update { it - account.service }
+        scope.launch { flush(account) }
+    }
+
     suspend fun disconnect(service: ScrobbleService) {
         storeLock.withLock {
             settings.putString(ACCOUNTS, encodeAccounts(parseAccounts(settings.string(ACCOUNTS, "").value) - service))
@@ -203,8 +213,12 @@ class Scrobbling(
     private fun audioscrobbler(service: ScrobbleService, key: String, secret: String) =
         AudioscrobblerApi(if (service == ScrobbleService.LastFm) AudioscrobblerApi.LASTFM else AudioscrobblerApi.LIBREFM, key, secret)
 
-    private companion object {
-        const val ACCOUNTS = "scrobble.accounts"
+    internal companion object {
+        private const val ACCOUNTS = "scrobble.accounts"
+
+        /** The accounts kept now, for handing to another device. */
+        fun storedAccounts(settings: SettingsStore): Map<ScrobbleService, ScrobbleAccount> = parseAccounts(settings.string(ACCOUNTS, "").value)
+
         const val PENDING = "scrobble.pending."
         const val YOUTUBE = "scrobble.youtube"
         const val MAX_PENDING = 2_000

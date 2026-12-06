@@ -69,6 +69,20 @@ class PlaybackCoordinator(
 
     val scrobbling = io.ymusic.ui.scrobble.Scrobbling(player, graph.settings, scope, log) { podcastProgress.isEpisode(it) }
 
+    init {
+        graph.deviceConnect?.accountImporter = ::importAccounts
+    }
+
+    /** Saves accounts a linked device sent, leaving the active server as it was when there is one. */
+    private suspend fun importAccounts(accounts: io.ymusic.ui.connect.SharedAccounts) {
+        val settings = graph.settings
+        val active = io.ymusic.ui.server.ServerSettings.account(settings)
+        accounts.servers.forEach { io.ymusic.ui.server.ServerSettings.save(settings, it) }
+        active?.let { io.ymusic.ui.server.ServerSettings.setActive(settings, it.id) }
+        accounts.scrobbles.forEach { scrobbling.adopt(it) }
+        if (accounts.podcasts.isNotEmpty()) podcasts.subscribeAll(accounts.podcasts)
+    }
+
     val rooms = graph.connectTransport?.let {
         io.ymusic.ui.connect.ListeningRooms(it, player, graph.settings, autoDj.server, ::findOnYoutube, scope, log)
     }

@@ -126,6 +126,10 @@ class SonoraConnect(
 
     @Volatile private var pending: PendingPairing? = null
 
+    @Volatile private var tcpPort = 0
+
+    @Volatile private var qrToken: ByteArray? = null
+
     @Volatile private var handler: (suspend (String, JsonObject) -> JsonObject)? = null
 
     override val internet: StateFlow<Boolean> = settings.boolean(INTERNET, false)
@@ -208,6 +212,7 @@ class SonoraConnect(
                 return@launch
             }
             onLocalNetwork(true)
+            tcpPort = server.localPort
             launch { acceptLoop(server) }
             launch { listenLoop(udp, myId) }
             launch { beaconLoop(udp, myId, server.localPort) }
@@ -216,6 +221,8 @@ class SonoraConnect(
             awaitCancellation()
         } finally {
             loops.cancel()
+            tcpPort = 0
+            qrToken = null
             server.close()
             udp.close()
             onLocalNetwork(false)
@@ -404,7 +411,72 @@ class SonoraConnect(
             throw ConnectException(Reason.Offline, "pairing with $peerId: no connection", e)
         }
         socket.use { runPairing(SocketLink(it), theirHello = null) }
+        Unit
     }
+
+    override suspend fun newQrInvite(): String? {
+        if (!enabled.value) return null
+        val port = withTimeoutOrNull(QR_PORT_WAIT_MS) {
+            while (tcpPort == 0) delay(100)
+            tcpPort
+        } ?: return null
+        val addresses = withContext(Dispatchers.IO) { lanAddresses() }
+        if (addresses.isEmpty()) return null
+        val token = ByteArray(QR_TOKEN_BYTES).also(random::nextBytes)
+        qrToken = token
+        return listOf(QR_PREFIX + PROTOCOL, myId(), port.toString(), addresses.joinToString(","), b64(token)).joinToString("|")
+    }
+
+    override suspend fun pairWithQr(invite: String): String = withContext(Dispatchers.IO) {
+        val parts = invite.trim().split('|')
+        if (parts.size != 5 || parts[0] != QR_PREFIX + PROTOCOL) throw ConnectException(Reason.Failed, "not a Sonora pairing code")
+        val peerId = parts[1].takeIf(ID_PATTERN::matches) ?: throw ConnectException(Reason.Failed, "bad id in the pairing code")
+        val port = parts[2].toIntOrNull()?.takeIf { it in 1..65535 } ?: throw ConnectException(Reason.Failed, "bad port in the pairing code")
+        val token = unb64(parts[4]).takeIf { it.size == QR_TOKEN_BYTES } ?: throw ConnectException(Reason.Failed, "bad token in the pairing code")
+        val targets = listOfNotNull(seen.value[peerId]?.let { it.address to it.port }) +
+            parts[3].split(',').filter { it.isNotBlank() }.mapNotNull { host ->
+                try {
+                    InetAddress.getByName(host) to port
+                } catch (e: IOException) {
+                    log?.log(Logger.Level.INFO, "connect: unusable address in a pairing code", e)
+                    null
+                }
+            }
+        var lastError: IOException? = null
+        for ((address, p) in targets) {
+            val socket = try {
+                Socket().apply {
+                    connect(InetSocketAddress(address, p), CONNECT_TIMEOUT_MS)
+                    soTimeout = READ_TIMEOUT_MS
+                }
+            } catch (e: IOException) {
+                lastError = e
+                continue
+            }
+            val id = try {
+                socket.use { runPairing(SocketLink(it), theirHello = null, qr = token) }
+            } catch (e: IOException) {
+                throw ConnectException(Reason.Refused, "pairing by QR: the other device closed it", e)
+            }
+            if (id != peerId) throw ConnectException(Reason.Failed, "the code's device answered with another id")
+            val name = paired.value[id]?.name.orEmpty()
+            seen.update { it + (id to Seen(name, address, p, System.currentTimeMillis())) }
+            return@withContext id
+        }
+        throw ConnectException(Reason.Offline, "no address in the pairing code answered", lastError)
+    }
+
+    private fun lanAddresses(): List<String> = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+        .filter { it.isUp && !it.isLoopback && !it.isVirtual }
+        .flatMap { it.inetAddresses.toList() }
+        .filter { it is java.net.Inet4Address && !it.isLoopbackAddress && !it.isLinkLocalAddress }
+        .sortedByDescending { it.isSiteLocalAddress }
+        .map { it.hostAddress }
+        .distinct()
+        .take(QR_MAX_ADDRESSES)
+
+    private fun qrProof(token: ByteArray, key: ByteArray, deviceId: String): ByteArray =
+        Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(token, "HmacSHA256")) }.doFinal(key + QR_LABEL.toByteArray() + deviceId.toByteArray())
 
     override fun confirmPairing() {
         pairingState.update { it?.copy(confirmedHere = true) }
@@ -423,8 +495,12 @@ class SonoraConnect(
         runPairing(SocketLink(socket), hello)
     }
 
-    /** Both sides: swap keys, show the code, then swap the users' verdicts. [theirHello] is set on the answering side. */
-    private suspend fun runPairing(link: PairLink, theirHello: JsonObject?) {
+    /**
+     * Both sides: swap keys, show the code, then swap the users' verdicts. [theirHello] is set on the answering side.
+     * With a scanned QR's [qr] token, or a hello naming this device's open QR invite, each side proves it knows the
+     * token instead of the users comparing emoji. Returns the other device's id.
+     */
+    private suspend fun runPairing(link: PairLink, theirHello: JsonObject?, qr: ByteArray? = null): String {
         val myId = myId()
         val keys = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1"), random) }.generateKeyPair()
         val myHello = buildJsonObject {
@@ -433,6 +509,7 @@ class SonoraConnect(
             put("id", myId)
             put("name", deviceName.value)
             put("pub", b64(keys.public.encoded))
+            if (qr != null) put("qr", true)
         }
         link.send(myHello)
         val hello = theirHello ?: link.receive(READ_TIMEOUT_MS.toLong())
@@ -450,6 +527,19 @@ class SonoraConnect(
             update(secret)
             listOf(myId, peerId).sorted().forEach { update(it.toByteArray()) }
             digest()
+        }
+
+        val token = qr ?: if (hello.boolOrNull("qr") == true) qrToken ?: throw ConnectException(Reason.Refused, "no QR invite open") else null
+        if (token != null) {
+            if (qr == null) qrToken = null
+            link.send(buildJsonObject { put("t", "proof"); put("mac", b64(qrProof(token, key, myId))) })
+            val theirs = link.receive(READ_TIMEOUT_MS.toLong())
+            val proven = theirs.stringOrNull("t") == "proof" && MessageDigest.isEqual(unb64(theirs.stringOrNull("mac")), qrProof(token, key, peerId))
+            link.close()
+            if (!proven) throw ConnectException(Reason.Refused, "pairing with $peerId: the QR proof does not match")
+            paired.update { it + (peerId to Paired(peerId, peerName, key)) }
+            savePaired()
+            return peerId
         }
 
         val decision = CompletableDeferred<Boolean>()
@@ -473,6 +563,7 @@ class SonoraConnect(
             if (!accepted || !remote.await()) throw ConnectException(Reason.Refused, "pairing with $peerId not confirmed")
             paired.update { it + (peerId to Paired(peerId, peerName, key)) }
             savePaired()
+            return peerId
         } finally {
             pending = null
             pairingState.value = null
@@ -902,6 +993,11 @@ class SonoraConnect(
         const val RELAY_MAX_PARTS = 24
         const val RELAY_DONE_MAX = 500
         const val HERE_EVERY_MS = 60_000L
+        const val QR_PREFIX = "sonora-pair:"
+        const val QR_LABEL = "sonora-connect-qr"
+        const val QR_TOKEN_BYTES = 16
+        const val QR_PORT_WAIT_MS = 5_000L
+        const val QR_MAX_ADDRESSES = 4
 
         val EMOJI = listOf(
             "🐶", "🐱", "🦁", "🐎", "🦄", "🐷", "🐘", "🐰", "🐼", "🐓", "🐧", "🐢", "🐟", "🐙", "🦋", "🌷",

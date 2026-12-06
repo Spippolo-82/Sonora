@@ -1075,10 +1075,17 @@
     <string name="podcast_add">Add podcast</string>
     <string name="showcase_latest_episode">Latest episode</string>
     <string name="showcase_episodes">Episodes</string>
-    <string name="signin_linked_title">Sign in from your phone</string>
-    <string name="signin_linked_hint">On your phone open Sonora → Settings → Link devices and send your sign-in to this computer. Link the two devices in Devices first.</string>
-    <string name="device_link_intro_connect">Send your YouTube sign-in to a device linked in Devices. Open Sign in on that device first.</string>
-    <string name="device_link_send_to">Send to %1$s</string>
-    <string name="device_link_no_peers">No linked devices. Link this phone and the computer in Devices first.</string>
+    <string name="signin_linked_title">Scan with Sonora on your phone</string>
+    <string name="signin_linked_hint">On your phone open Sonora → Settings → Link devices → Scan code, then pick the accounts to bring here. Both devices must be on the same network.</string>
+    <string name="device_link_intro_connect">Scan the code Sonora shows on the computer, then pick the accounts to send. Both devices must be on the same network.</string>
     <string name="device_link_refused">That device isn’t waiting for a sign-in. Open Sign in there, then try again.</string>
+    <string name="signin_linked_no_network">Connect this computer to a Wi-Fi or wired network to show the code.</string>
+    <string name="signin_linked_received">Accounts added from your phone</string>
+    <string name="device_link_pick_title">Accounts to send to %1$s</string>
+    <string name="device_link_pick_youtube">YouTube</string>
+    <string name="device_link_pick_podcasts">Podcast subscriptions (%1$d)</string>
+    <string name="device_link_send_selected">Send</string>
+    <string name="device_link_scan">Scan code</string>
+    <string name="device_link_sent">Sent. The accounts are now on %1$s.</string>
+    <string name="device_link_bad_code">That isn’t a Sonora code. Scan the one on the computer’s Sign in screen.</string>
 </resources>

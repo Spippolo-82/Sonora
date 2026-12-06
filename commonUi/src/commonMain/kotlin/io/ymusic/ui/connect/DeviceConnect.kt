@@ -5,9 +5,6 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
 import io.ymusic.player.QueueOrigin
-import io.ymusic.ui.SessionCookie
-import io.ymusic.ui.decodeCookies
-import io.ymusic.ui.encodeCookies
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -44,12 +41,15 @@ class DeviceConnect(val transport: ConnectTransport, private val player: Player)
         transport.serve(::answer)
     }
 
-    /** Set while this device's sign-in screen waits for a linked device's YouTube account; true once signed in. */
-    var accountReceiver: (suspend (List<SessionCookie>) -> Boolean)? = null
+    /** Set while a screen of this device waits for a linked device's accounts. */
+    var accountInbox: AccountInbox? = null
 
-    /** Signs [peerId] in to YouTube with these cookies; refused unless its sign-in screen is open. */
-    suspend fun sendYoutubeAccount(peerId: String, cookies: List<SessionCookie>) {
-        transport.request(peerId, buildJsonObject { put("t", "yt-account"); put("cookies", encodeCookies(cookies).decodeToString()) })
+    /** Saves the accounts besides YouTube; the app sets it. */
+    var accountImporter: (suspend (SharedAccounts) -> Unit)? = null
+
+    /** Hands [peerId] the accounts the user picked; refused unless a screen there waits for them. */
+    suspend fun sendAccounts(peerId: String, accounts: SharedAccounts) {
+        transport.request(peerId, buildJsonObject { put("t", "accounts"); put("accounts", accounts.toJson()) })
     }
 
     suspend fun playback(peerId: String): RemotePlayback? {
@@ -89,10 +89,14 @@ class DeviceConnect(val transport: ConnectTransport, private val player: Player)
                 play(message["queue"] as? JsonObject ?: throw ConnectException(ConnectException.Reason.Failed, "play: no queue"))
                 JsonObject(emptyMap())
             }
-            "yt-account" -> {
-                val receiver = accountReceiver ?: throw ConnectException(ConnectException.Reason.Refused, "yt-account: no sign-in screen open")
-                val cookies = decodeCookies(message.stringOrNull("cookies").orEmpty().encodeToByteArray())
-                if (!receiver(cookies)) throw ConnectException(ConnectException.Reason.Refused, "yt-account: cookies rejected")
+            "accounts" -> {
+                val inbox = accountInbox ?: throw ConnectException(ConnectException.Reason.Refused, "accounts: no screen waits for them")
+                val accounts = SharedAccounts.parse(message["accounts"] as? JsonObject ?: JsonObject(emptyMap()))
+                accountImporter?.invoke(accounts.copy(youtube = emptyList()))
+                if (accounts.youtube.isNotEmpty() && !inbox.youtube(accounts.youtube)) {
+                    throw ConnectException(ConnectException.Reason.Refused, "accounts: the YouTube cookies were turned down")
+                }
+                inbox.received(accounts)
                 JsonObject(emptyMap())
             }
             "control" -> {
