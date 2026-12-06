@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.LocalSnackbar
@@ -500,10 +502,24 @@ fun ConnectPairingHost(graph: AppGraph) {
 private fun PairingDialog(pairing: ConnectPairing, transport: ConnectTransport) {
     AlertDialog(
         onDismissRequest = {},
+        modifier = Modifier.fillMaxWidth(0.94f).widthIn(max = 560.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(stringResource(Res.string.connect_pairing_title, pairing.peerName)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(pairing.code, Modifier.fillMaxWidth(), fontSize = 40.sp, textAlign = TextAlign.Center)
+                // Rows of three, each with its own line height: wrapped emoji at this size overlap the line above.
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pairing.code.split(' ').filter { it.isNotEmpty() }.chunked(3).forEach { row ->
+                        Text(
+                            row.joinToString("   "),
+                            Modifier.fillMaxWidth(),
+                            fontSize = 44.sp,
+                            lineHeight = 60.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
+                    }
+                }
                 Text(
                     stringResource(
                         if (pairing.confirmedHere) Res.string.connect_pairing_waiting else Res.string.connect_pairing_hint,
@@ -568,7 +584,7 @@ private fun LinkCodeDialog(transport: ConnectTransport, onDismiss: () -> Unit, o
                 }
                 if (showing) {
                     Text(stringResource(Res.string.connect_link_show_hint), style = MaterialTheme.typography.bodyMedium)
-                    Text(code, Modifier.fillMaxWidth(), fontSize = 32.sp, textAlign = TextAlign.Center, letterSpacing = 2.sp)
+                    Text(code, Modifier.fillMaxWidth(), fontSize = 32.sp, lineHeight = 44.sp, textAlign = TextAlign.Center, letterSpacing = 2.sp)
                     Text(
                         stringResource(Res.string.connect_pairing_waiting),
                         style = MaterialTheme.typography.bodySmall,
