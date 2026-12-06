@@ -2079,6 +2079,7 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
             if (requestDelete != null) add(removeFromDisk to { requestDelete(song) })
             if (onSelect != null) add(selectLabel to onSelect)
         },
+        title = song.title,
     )
 }
 

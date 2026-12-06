@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,8 +39,12 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,6 +126,8 @@ class ItemActions(
     val entries: List<Pair<String, () -> Unit>>,
     /** Labels drawn with a trailing check — toggle-state items (e.g. "Download location"). */
     val checked: Set<String> = emptySet(),
+    /** What the actions are about, heading their sheet. */
+    val title: String? = null,
 )
 
 /**
@@ -518,6 +526,47 @@ private fun TagPill(label: String, accent: String?, modifier: Modifier, onClick:
 
 internal val MoreMenuHitSize = 40.dp
 
+/** Touch screens open an item's actions as a sheet from the bottom, where the thumb is; pointers and TV keep the menu. */
+internal val sheetMenus: Boolean get() = platformUsesTouch && !platformIsTelevision
+
+/** An item's actions as a bottom sheet: one full-width row each, the checked ones marked. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DesignColors.Surface,
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
+            actions.title?.let {
+                Text(
+                    it,
+                    style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+                )
+                HorizontalDivider(color = DesignColors.Divider)
+            }
+            actions.entries.forEach { (label, action) ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        .clickable {
+                            onDismiss()
+                            action()
+                        }
+                        .padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink), modifier = Modifier.weight(1f))
+                    if (label in actions.checked) Icon(Icons.Default.Check, null, tint = DesignColors.Accent)
+                }
+            }
+        }
+    }
+}
+
 /**
  * A ⋮ menu. In a focusable item ([inFocusableItem]) it is not a focus stop, so Tab moves item to
  * item: the keyboard opens it with Shift+F10 or the context-menu key on its item (in an [itemList]),
@@ -567,6 +616,10 @@ internal fun MoreMenu(
         val dismiss = {
             open = false
             openedByKey = false
+        }
+        if (sheetMenus) {
+            if (open) ActionSheet(actions, onDismiss = dismiss)
+            return@Box
         }
         DropdownMenu(expanded = open, onDismissRequest = dismiss) {
             val firstEntry = remember { FocusRequester() }

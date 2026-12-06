@@ -905,7 +905,7 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     // so the row can skip.
     val labels = entries.map { it.first }
     return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, removeFromYtPlaylist, share, subscribe, labels) {
-        ItemActions(entries)
+        ItemActions(entries, title = item.title)
     }
 }
 
