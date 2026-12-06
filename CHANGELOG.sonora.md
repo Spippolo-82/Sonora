@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.2.8
+
+### FIXED
+- Android Auto: album covers from your music server and podcast artwork now show up ([1feb4ad](https://github.com/Spippolo-82/Sonora/commit/1feb4ad8d6e201f135a121685c148dce1bb987cf))
+
 ## 1.2.7
 
 ### NEW
