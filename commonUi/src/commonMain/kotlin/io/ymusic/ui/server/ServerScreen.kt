@@ -373,27 +373,22 @@ private fun ServerBrowser(
         }
     }
 
-    val currentUri by remember(coordinator) {
-        coordinator.player.queue.map { (it.currentItem as? PlayableItem.LocalMedia)?.uri }.distinctUntilChanged()
+    val currentItem by remember(coordinator) {
+        coordinator.player.queue.map { it.currentItem as? PlayableItem.LocalMedia }.distinctUntilChanged()
     }.collectAsState(null)
-    val radioSeed = currentUri?.let(server::songIdOf)
+    val radioSeed by rememberServerSongId(server, currentItem, graph.downloads)
     var mixing by remember(server) { mutableStateOf<SmartMix?>(null) }
     val playMix: (SmartMix) -> Unit = { mix ->
         scope.launch {
             mixing = mix
             playError = null
             try {
-                val songs = server.mixSongs(mix, radioSeed)
-                when {
-                    songs.isEmpty() -> playError = Res.string.mix_empty
-                    mix == SmartMix.Radio -> {
-                        val (items, _) = ServerOffline.queue(server, songs, 0, graph.downloads)
-                        val player = coordinator.player
-                        val queue = player.queue.value
-                        if (queue.currentIndex + 1 < queue.items.size) player.remove(queue.currentIndex + 1, queue.items.size)
-                        player.add(items, null)
-                    }
-                    else -> play(songs, 0, false)
+                val seed = radioSeed
+                if (mix == SmartMix.Radio && seed != null) {
+                    if (!startServerRadio(coordinator.player, server, seed, graph.downloads)) playError = Res.string.mix_empty
+                } else {
+                    val songs = server.mixSongs(mix, seed)
+                    if (songs.isEmpty()) playError = Res.string.mix_empty else play(songs, 0, false)
                 }
             } catch (e: CancellationException) {
                 throw e

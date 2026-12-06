@@ -217,6 +217,7 @@ import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_reload_player
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
+import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.play_again_track_of
 import io.ymusic.ui.resources.playback_add_folder_again
 import io.ymusic.ui.resources.playback_botguard_failed
@@ -246,10 +247,12 @@ import io.ymusic.ui.resources.up_next
 import io.ymusic.ui.resources.video_quality_auto
 import io.ymusic.ui.resources.yt_playlist_queue_empty
 import io.ymusic.ui.sponsorblock.SponsorBlockState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.Playability
@@ -2027,7 +2030,8 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val snackbar = LocalSnackbar.current
     val serverPlaylists = io.ymusic.ui.server.LocalServerPlaylists.current
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
-    val serverSongId = (current as? PlayableItem.LocalMedia)?.uri?.let { uri -> server?.songIdOf(uri) }
+    val serverSongId by io.ymusic.ui.server.rememberServerSongId(server, current, coordinator.graph.downloads)
+    val radioEmpty = stringResource(Res.string.mix_empty)
     val noVideos = stringResource(Res.string.yt_playlist_queue_empty)
     val scope = rememberCoroutineScope()
     var tracksOpen by remember { mutableStateOf(false) }
@@ -2052,10 +2056,25 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                 }
             }
             val onServer = server
-            if (serverPlaylists != null && onServer != null && serverSongId != null) {
+            val songId = serverSongId
+            if (serverPlaylists != null && onServer != null && songId != null) {
                 MoreMenuItem(Icons.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.menu_add_to_playlist)) {
-                    serverPlaylists.open(onServer, listOf(serverSongId))
+                    serverPlaylists.open(onServer, listOf(songId))
                     open = false
+                }
+            }
+            if (onServer != null && songId != null) {
+                MoreMenuItem(Icons.Outlined.Radio, stringResource(Res.string.menu_start_radio)) {
+                    open = false
+                    scope.launch {
+                        try {
+                            if (!io.ymusic.ui.server.startServerRadio(player, onServer, songId, coordinator.graph.downloads)) snackbar(radioEmpty)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            snackbar(getString(io.ymusic.ui.server.errorText(e)))
+                        }
+                    }
                 }
             }
             val shareId = shareVideoId
