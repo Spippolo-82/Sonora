@@ -201,6 +201,14 @@ internal class ChromecastSession private constructor(
     private suspend fun start() {
         scope.launch { readLoop() }
         send(CONNECTION, RECEIVER, connectPayload())
+        send(
+            RECEIVER_NS,
+            RECEIVER,
+            buildJsonObject {
+                put("type", "GET_STATUS")
+                put("requestId", requestIds.getAndIncrement())
+            },
+        )
         scope.launch {
             try {
                 while (true) {
@@ -338,7 +346,6 @@ internal class ChromecastSession private constructor(
             }
         }
         val duration = ((status["media"] as? JsonObject)?.get("duration") as? JsonPrimitive)?.doubleOrNull
-        (status["volume"] as? JsonObject)?.double("level")?.let { volume = it.toFloat() }
         return CastStatus(
             state,
             ((status.double("currentTime") ?: 0.0) * 1000).toLong(),
@@ -347,18 +354,51 @@ internal class ChromecastSession private constructor(
         )
     }
 
+    /** Stops the media, then the receiver app, then disconnects; each step is tried even if one before it fails. */
     override suspend fun close() {
         try {
-            val id = appSessionId
-            if (id != null && closedReason == null) {
-                request(RECEIVER_NS, RECEIVER) {
-                    put("type", "STOP")
-                    put("sessionId", id)
+            val transport = transportId
+            val media = mediaSessionId
+            if (transport != null && media != null) {
+                quietly("stopping the media") {
+                    send(
+                        MEDIA,
+                        transport,
+                        buildJsonObject {
+                            put("type", "STOP")
+                            put("mediaSessionId", media)
+                            put("requestId", requestIds.getAndIncrement())
+                        },
+                    )
                 }
             }
+            appSessionId?.let { id ->
+                quietly("stopping the receiver app") {
+                    withTimeout(STOP_TIMEOUT_MS) {
+                        request(RECEIVER_NS, RECEIVER) {
+                            put("type", "STOP")
+                            put("sessionId", id)
+                        }
+                    }
+                }
+            }
+            if (transport != null) quietly("closing the media channel") { send(CONNECTION, transport, buildJsonObject { put("type", "CLOSE") }) }
+            quietly("closing the connection") { send(CONNECTION, RECEIVER, buildJsonObject { put("type", "CLOSE") }) }
         } finally {
             scope.cancel()
             withContext(Dispatchers.IO) { socket.close() }
+        }
+    }
+
+    private suspend fun quietly(what: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: TimeoutCancellationException) {
+            log?.log(Logger.Level.INFO, "$what on close timed out", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log?.log(Logger.Level.INFO, "$what on close failed", e)
         }
     }
 
@@ -487,6 +527,7 @@ internal class ChromecastSession private constructor(
         private const val MEDIA = "urn:x-cast:com.google.cast.media"
         private const val REPLY_TIMEOUT_MS = 10_000L
         private const val LAUNCH_TIMEOUT_MS = 30_000L
+        private const val STOP_TIMEOUT_MS = 3_000L
         private const val MAX_FRAME = 1 shl 20
 
         suspend fun connect(device: CastDevice, log: Logger?): ChromecastSession {
