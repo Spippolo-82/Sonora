@@ -2,6 +2,16 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.3.1
+
+### FIXED
+- Desktop: maximizing the window no longer hides the close, minimize and maximize buttons ([f72642e](https://github.com/Spippolo-82/Sonora/commit/f72642e9fadb4666498b429d5e07c8e54c83db2e))
+- Desktop: the server picker shows once, in the side bar ([f72642e](https://github.com/Spippolo-82/Sonora/commit/f72642e9fadb4666498b429d5e07c8e54c83db2e))
+- Android widget: shows Sonora's name ([9674ec6](https://github.com/Spippolo-82/Sonora/commit/9674ec632870ebf0fe58315eb1a5d16f8a880d77))
+
+### IMPROVED
+- Desktop: the new Sonora icon for the installer, Start menu and taskbar ([936a358](https://github.com/Spippolo-82/Sonora/commit/936a35889ecc3d7ab739a812ce100680322cf8e8))
+
 ## 1.3.0
 
 ### NEW
