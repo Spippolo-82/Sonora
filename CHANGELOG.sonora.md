@@ -2,6 +2,20 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.2.3
+
+### NEW
+- One Devices button in the player for this device, linked Sonora devices, Chromecast and TV, and listening together ([5d6a0e9](https://github.com/Spippolo-82/Sonora/commit/5d6a0e91d71857ada9d2ed985e9b68810d7da0d3))
+- The local Home shows your music: random albums, queues to resume, recently added, most played ([9a30fda](https://github.com/Spippolo-82/Sonora/commit/9a30fda7b459cdbc39567e75bedeeca65b584877))
+- "Your playlists" on the local and server Home, with New playlist on the local one ([a55e4c1](https://github.com/Spippolo-82/Sonora/commit/a55e4c10e7f321eed77c4ecd041303119b050050))
+
+### IMPROVED
+- Desktop uses the phone's navigation: pick a source, then its Home, Library and Search ([153ecf1](https://github.com/Spippolo-82/Sonora/commit/153ecf15e7dc36f019afe9eeedbcd007c1208c03))
+- Desktop server Home matches the phone's: showcase, mixes and shelves ([153ecf1](https://github.com/Spippolo-82/Sonora/commit/153ecf15e7dc36f019afe9eeedbcd007c1208c03))
+- Search sits in the same place for every source and says what it searches ([153ecf1](https://github.com/Spippolo-82/Sonora/commit/153ecf15e7dc36f019afe9eeedbcd007c1208c03))
+- YouTube Home has named chips, YouTube Music feeds included; Library is your YouTube library ([7c599b1](https://github.com/Spippolo-82/Sonora/commit/7c599b18c73567799145ff5f3e5b46f8c8e00f89))
+- The local Library opens on Albums; the server source shows its address ([5e2e18c](https://github.com/Spippolo-82/Sonora/commit/5e2e18ce3d1e7fe13b3b0ba38560e2553451edda))
+
 ## 1.2.2
 
 ### NEW
