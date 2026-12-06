@@ -144,6 +144,7 @@ import io.ymusic.ui.resources.server_see_all
 import io.ymusic.ui.resources.tag_album
 import io.ymusic.ui.resources.tag_artist
 import io.ymusic.ui.resources.tag_title
+import kmpcommon.log.info
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -330,7 +331,9 @@ private fun ServerBrowser(
         scope.launch {
             playError = null
             try {
+                val tapped = kotlin.time.TimeSource.Monotonic.markNow()
                 val (items, start) = ServerOffline.queue(server, songs, index.coerceIn(0, songs.lastIndex), graph.downloads)
+                graph.logger?.fork("server-play")?.info("queue ready in ${tapped.elapsedNow().inWholeMilliseconds} ms")
                 coordinator.playServer(items, start, shuffle)
             } catch (e: CancellationException) {
                 throw e

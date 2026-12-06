@@ -20,6 +20,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
@@ -98,6 +99,16 @@ internal class AndroidLocalPlayer(
                         .build(),
                 ).also { fxTiming = it }
             },
+        )
+        .setLoadControl(
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                    DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
+                    DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
+                    START_BUFFER_MS,
+                    DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+                )
+                .build(),
         )
         .build()
 
@@ -675,6 +686,9 @@ internal class AndroidLocalPlayer(
 /** ExoPlayer needs a scheme; a bare path becomes `file://…`. */
 private fun String.toPlayableUri(): Uri =
     if (contains("://")) Uri.parse(this) else Uri.fromFile(java.io.File(this))
+
+/** Audio buffered before a start begins; ExoPlayer waits for 1 s by default, which a network stream feels on every tap. */
+private const val START_BUFFER_MS = 250
 
 /** The playlist slot [AndroidLocalPlayer.preload] fills with the next item. */
 private const val PRELOAD_INDEX = 1
