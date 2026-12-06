@@ -401,6 +401,14 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                 )
                 groupReveal.value = null
             }
+            val playlistReveal = LocalLibraryPlaylistReveal.current
+            var revealPlaylist by remember { mutableStateOf<Pair<Long, String>?>(null) }
+            LaunchedEffect(playlistReveal?.value) {
+                val request = playlistReveal?.value ?: return@LaunchedEffect
+                revealPlaylist = request
+                revealTab(LibraryTab.Playlists)
+                playlistReveal.value = null
+            }
             // Keeps each tab's saveable state (folder path, scroll) while another tab is showing.
             val tabStateHolder = rememberSaveableStateHolder()
             // Live swipe progress (−1..1) so the underline tracks the drag, not just the commit.
@@ -469,7 +477,7 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                                         )
                                     }
                                     LibraryTab.Playlists -> CompositionLocalProvider(LocalLibraryTabRowSlot provides tabRowSlot) {
-                                        PlaylistsTab(store, graph, loaded, coordinator, graph.playHistory) { songSelectionDialog = it }
+                                        PlaylistsTab(store, graph, loaded, coordinator, graph.playHistory, revealPlaylist, { revealPlaylist = null }) { songSelectionDialog = it }
                                     }
                                     LibraryTab.Songs -> if (loaded.songs.isEmpty()) {
                                         EmptyState(stringResource(Res.string.library_no_songs), onReload = null)
@@ -1153,11 +1161,19 @@ private fun PlaylistsTab(
     content: LibraryContent,
     coordinator: PlaybackCoordinator,
     playHistory: PlayHistoryStore?,
+    reveal: Pair<Long, String>?,
+    onRevealHandled: () -> Unit,
     openSelectionDialog: (SongSelectionDialog) -> Unit,
 ) {
     // (id, name) — saveable, so the opened playlist survives the tab leaving composition. Negative ids
     // are the system playlists; the name is the resolved display title.
     var selected by rememberSaveable(stateSaver = OpenPlaylistSaver) { mutableStateOf<Pair<Long, String>?>(null) }
+    LaunchedEffect(reveal) {
+        if (reveal != null) {
+            selected = reveal
+            onRevealHandled()
+        }
+    }
     NestedBackHandler(enabled = selected != null) { selected = null }
     val playlistSelection = remember(selected?.first) { MultiSelection<Long>() }
     var userLists by remember { mutableStateOf<List<Pair<Playlist, Int>>?>(null) }

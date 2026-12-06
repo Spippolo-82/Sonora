@@ -147,6 +147,7 @@ E60067 D files opened from the OS failed to reach the queue; the collector keeps
 E60068 D desktop http(s) stream (server song, podcast, Connect hand-off) answered an HTTP error status (player jvm JvmLocalPlayer)
 E60069 - local Home (albums, shelves) failed to load (commonUi LocalHomeScreen)
 E60070 - local Home "Resume" queue failed to restore (commonUi LocalHomeScreen)
+E60071 - local Home "New playlist" failed to create the playlist (commonUi LocalHomeScreen)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)

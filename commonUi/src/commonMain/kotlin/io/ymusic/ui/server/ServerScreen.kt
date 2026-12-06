@@ -95,6 +95,7 @@ import io.ymusic.ui.resources.artist_more
 import io.ymusic.ui.resources.artist_similar
 import io.ymusic.ui.resources.artist_wikipedia
 import io.ymusic.ui.resources.detail_minutes
+import io.ymusic.ui.resources.home_playlists
 import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.nd_album_count
 import io.ymusic.ui.resources.nd_back
@@ -139,6 +140,7 @@ import io.ymusic.ui.resources.server_see_all
 import io.ymusic.ui.resources.tag_album
 import io.ymusic.ui.resources.tag_artist
 import io.ymusic.ui.resources.tag_title
+import kmpcommon.log.Logger
 import kmpcommon.log.info
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -422,6 +424,11 @@ private fun ServerBrowser(
                                 ServerShowcase(server, graph.logger?.fork("server-home"), onAlbum = { stack.add(ServerRoute.Album(it)) }, onPlay = play)
                             },
                             mixes = { MixShelf(server, radioSeed != null, mixing, playMix) },
+                            playlists = {
+                                PlaylistShelf(server, graph.logger?.fork("server-home"), onSeeAll = { stack.add(ServerRoute.Playlists) }) {
+                                    stack.add(ServerRoute.Playlist(it))
+                                }
+                            },
                             onAlbum = { stack.add(ServerRoute.Album(it)) },
                             onSeeAll = { stack.add(ServerRoute.Albums(it)) },
                         )
@@ -948,6 +955,7 @@ private fun ServerHome(
     server: MusicServer,
     showcase: @Composable () -> Unit,
     mixes: @Composable () -> Unit,
+    playlists: @Composable () -> Unit,
     onAlbum: (ServerAlbum) -> Unit,
     onSeeAll: (AlbumSort) -> Unit,
 ) {
@@ -960,6 +968,7 @@ private fun ServerHome(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
         showcase()
         mixes()
+        playlists()
         shelves.forEach { (sort, title) -> AlbumShelf(server, sort, title, onAlbum) { onSeeAll(sort) } }
     }
 }
@@ -990,6 +999,46 @@ private fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResour
         }
         else -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(albums, key = { it.id }) { album -> AlbumCard(server, album) { onAlbum(album) } }
+        }
+    }
+}
+
+/** The server's playlists; hidden when it has none. */
+@Composable
+private fun PlaylistShelf(server: MusicServer, log: Logger?, onSeeAll: () -> Unit, onOpen: (ServerPlaylist) -> Unit) {
+    var attempt by remember(server) { mutableStateOf(0) }
+    var result by remember(server) { mutableStateOf<Result<List<ServerPlaylist>>?>(null) }
+    LaunchedEffect(server, attempt) {
+        result = try {
+            Result.success(server.playlists())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log?.log(Logger.Level.WARN, "server playlists shelf failed to load", e)
+            Result.failure(e)
+        }
+    }
+    val playlists = result?.getOrNull()
+    if (playlists != null && playlists.isEmpty()) return
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(Res.string.home_playlists), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
+    }
+    when {
+        result == null -> Box(Modifier.fillMaxWidth().height(SHELF_HEIGHT), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        playlists == null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
+            TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
+        }
+        else -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(playlists, key = { it.id }) { playlist ->
+                Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(8.dp)).clickable { onOpen(playlist) }) {
+                    Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(8.dp))) {
+                        ArtImage(null, RoundedCornerShape(8.dp)) { ThumbPlaceholder(Icons.AutoMirrored.Outlined.QueueMusic, 40.dp) }
+                    }
+                    Text(playlist.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                    Text(stringResource(Res.string.nd_song_count, playlist.songCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
         }
     }
 }

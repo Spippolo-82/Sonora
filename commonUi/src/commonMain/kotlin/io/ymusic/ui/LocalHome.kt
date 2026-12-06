@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
@@ -46,12 +48,15 @@ import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_shuffle
+import io.ymusic.ui.resources.home_playlists
 import io.ymusic.ui.resources.library_no_songs
 import io.ymusic.ui.resources.local_home_browse
 import io.ymusic.ui.resources.local_home_most_played
 import io.ymusic.ui.resources.local_home_recent
 import io.ymusic.ui.resources.local_home_resume
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.resources.playlist_create_confirm
+import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.server_see_all
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +83,10 @@ private class LocalHomeData(
     val recent: List<LocalAlbum>,
     val mostPlayed: List<LocalAlbum>,
     val sessions: List<PlayAgainSession>,
+    val playlists: List<LocalPlaylist>,
 )
+
+private class LocalPlaylist(val id: Long, val name: String, val size: Int, val art: String?)
 
 private const val LOCAL_SHELF_SIZE = 15
 
@@ -118,6 +126,11 @@ internal fun LocalHomeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) 
                             recent = albums.sortedByDescending { it.addedAt }.take(LOCAL_SHELF_SIZE),
                             mostPlayed = top.mapNotNull { it.album?.let(byName::get) }.distinct().take(LOCAL_SHELF_SIZE),
                             sessions = history?.playAgain?.sessions().orEmpty(),
+                            playlists = store.playlists().map { playlist ->
+                                val details = store.playlistItemDetails(playlist.id)
+                                val art = details.sortedByDescending { it.addedAt }.firstOrNull { hasArtSource(it.mediaItem) }?.let { localArtUrl(it.mediaItem) }
+                                LocalPlaylist(playlist.id, playlist.name, details.size, art)
+                            },
                         )
                     }
                     errorCode = null
@@ -142,12 +155,12 @@ internal fun LocalHomeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) 
                 onReload = { navigate(AppSection.Library) },
             )
         }
-        else -> LocalHomeContent(graph, coordinator, loaded)
+        else -> LocalHomeContent(graph, coordinator, loaded) { reloads++ }
     }
 }
 
 @Composable
-private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, data: LocalHomeData) {
+private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, data: LocalHomeData, onPlaylistsChanged: () -> Unit) {
     val goToGroup = LocalGoToLibraryGroup.current
     val navigate = LocalNavigateToSection.current
     val openAlbum: (LocalAlbum) -> Unit = { album -> goToGroup?.invoke(LibraryGroupKind.Album, album.songs.first()) }
@@ -165,6 +178,7 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
             ) { ArtImage(localArtUrl(album.songs.first()), ShowcaseCoverShape) { ThumbPlaceholder(Icons.Outlined.Album, 48.dp) } }
         }
         if (data.sessions.isNotEmpty()) ResumeShelf(graph, coordinator, data.sessions) { navigate(AppSection.PlayAgain) }
+        PlaylistShelf(graph, data.playlists, onPlaylistsChanged)
         AlbumShelf(stringResource(Res.string.local_home_recent), data.recent, openAlbum) { navigate(AppSection.Library) }
         AlbumShelf(stringResource(Res.string.local_home_most_played), data.mostPlayed, openAlbum, onSeeAll = null)
     }
@@ -216,6 +230,54 @@ private fun ResumeShelf(graph: AppGraph, coordinator: PlaybackCoordinator, sessi
                         failed = true
                     }
                 }
+            }
+        }
+    }
+}
+
+/** The user's playlists, a "New playlist" card first; a card opens its playlist in the Library. */
+@Composable
+private fun PlaylistShelf(graph: AppGraph, playlists: List<LocalPlaylist>, onChanged: () -> Unit) {
+    val store = graph.mediaStore ?: return
+    val navigate = LocalNavigateToSection.current
+    val reveal = LocalLibraryPlaylistReveal.current
+    val showSnackbar = LocalSnackbar.current
+    val log = remember { graph.logger?.fork("local-home") }
+    val failedMessage = errorMessage("E60071")
+    var creating by remember { mutableStateOf(false) }
+    val open: (Long, String) -> Unit = { id, name ->
+        reveal?.value = id to name
+        navigate(AppSection.Library)
+    }
+    if (creating) {
+        PlaylistNameDialog(
+            title = stringResource(Res.string.playlist_create_title),
+            confirmLabel = stringResource(Res.string.playlist_create_confirm),
+            initial = "",
+            existingNames = playlists.map { it.name },
+            onDismiss = { creating = false },
+            onConfirm = { name ->
+                try {
+                    val created = store.createPlaylist(name)
+                    onChanged()
+                    open(created.id, created.name)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log?.captureUnlessEnvironmental(TechnicalException("E60071", "local home playlist failed to create", cause = e))
+                    showSnackbar(failedMessage)
+                }
+            },
+        )
+    }
+    ShelfTitle(stringResource(Res.string.home_playlists)) { navigate(AppSection.Library) }
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "new") {
+            ShelfCard(null, stringResource(Res.string.playlist_create_title), null, Icons.Default.Add) { creating = true }
+        }
+        items(playlists, key = { it.id }) { playlist ->
+            ShelfCard(playlist.art, playlist.name, pluralStringResource(Res.plurals.n_songs, playlist.size, playlist.size), Icons.AutoMirrored.Outlined.QueueMusic) {
+                open(playlist.id, playlist.name)
             }
         }
     }

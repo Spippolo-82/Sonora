@@ -30,6 +30,9 @@ internal class LibraryGroupReveal(val kind: LibraryGroupKind, val name: String)
 
 internal val LocalLibraryGroupReveal = compositionLocalOf<MutableState<LibraryGroupReveal?>?> { null }
 
+/** A pending "open this playlist (id, name) in the Library", consumed like [LocalLibraryGroupReveal]. */
+internal val LocalLibraryPlaylistReveal = compositionLocalOf<MutableState<Pair<Long, String>?>?> { null }
+
 /** A local song's "Go to artist" / "Go to album"; null hides both. */
 internal val LocalGoToLibraryGroup = compositionLocalOf<((LibraryGroupKind, MediaStoreItem) -> Unit)?> { null }
 
