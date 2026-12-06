@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.3.3
+
+### FIXED
+- Chromecast: the volume bar stays where you set it ([b0c571a](https://github.com/Spippolo-82/Sonora/commit/b0c571a6032f01046d5f32c4ff175c9ee0467800))
+- Chromecast: disconnecting stops the music on the device ([b0c571a](https://github.com/Spippolo-82/Sonora/commit/b0c571a6032f01046d5f32c4ff175c9ee0467800))
+
 ## 1.3.2
 
 ### NEW
