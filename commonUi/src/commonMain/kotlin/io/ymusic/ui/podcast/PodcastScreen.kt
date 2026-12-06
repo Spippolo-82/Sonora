@@ -1,5 +1,6 @@
 package io.ymusic.ui.podcast
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +12,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -22,13 +26,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,6 +47,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -51,12 +57,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalSnackbar
+import io.ymusic.ui.MoreMenu
+import io.ymusic.ui.NestedBackHandler
+import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PodcastTab
 import io.ymusic.ui.errorText
@@ -64,6 +75,7 @@ import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_back
+import io.ymusic.ui.resources.podcast_add
 import io.ymusic.ui.resources.podcast_add_feed
 import io.ymusic.ui.resources.podcast_empty
 import io.ymusic.ui.resources.podcast_episodes
@@ -84,6 +96,7 @@ import io.ymusic.ui.resources.podcast_search
 import io.ymusic.ui.resources.podcast_search_hint
 import io.ymusic.ui.resources.podcast_subscribe
 import io.ymusic.ui.resources.podcast_subscribed
+import io.ymusic.ui.resources.podcast_subscriptions
 import io.ymusic.ui.resources.podcast_unsubscribe
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -103,32 +116,45 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.errorCode
 
-/** Podcasts as a source picks [page]; null (the wide layout) shows search and subscriptions together. */
+/**
+ * Podcasts as a source picks [page]: Home shows the latest episodes and the subscriptions, Library the
+ * subscriptions, Search the directory. A subscription opens on its episodes; + opens the search to add one.
+ */
 @Composable
 fun PodcastScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: PodcastTab? = null) {
     val store = coordinator.podcasts
     val subscriptions by store.subscriptions.collectAsState(store.subscriptionsNow())
     var open by remember(page) { mutableStateOf<Podcast?>(null) }
+    var adding by remember(page) { mutableStateOf(false) }
+    NestedBackHandler(enabled = open != null || adding) { if (open != null) open = null else adding = false }
     val shown = open
-    when {
-        shown != null -> PodcastPage(graph, coordinator, shown, subscribed = subscriptions.any { it.feedUrl == shown.feedUrl }, onBack = { open = null })
-        page == PodcastTab.Home -> LatestEpisodes(graph, coordinator, subscriptions, onOpen = { open = it })
-        else -> PodcastHome(
-            graph,
-            coordinator,
-            subscriptions,
-            searching = page != PodcastTab.Library,
-            listing = page != PodcastTab.Search,
-            onOpen = { open = it },
-        )
+    PageSlide(shown ?: adding, (if (adding) 1 else 0) + (if (shown != null) 1 else 0)) {
+        when {
+            shown != null -> PodcastPage(graph, coordinator, shown, subscribed = subscriptions.any { it.feedUrl == shown.feedUrl }, onBack = { open = null })
+            adding || page == PodcastTab.Search -> PodcastHome(
+                graph,
+                coordinator,
+                subscriptions,
+                searching = true,
+                listing = false,
+                onOpen = { open = it },
+                onBack = if (adding) ({ adding = false }) else null,
+            )
+            else -> PodcastOverview(
+                graph,
+                coordinator,
+                subscriptions,
+                showLatest = page != PodcastTab.Library,
+                onOpen = { open = it },
+                onAdd = { adding = true },
+            )
+        }
     }
 }
 
-/** The newest episodes of every subscription, newest first. */
+/** The newest episodes of every subscription, newest first: null while they load, and why the last feed failed. */
 @Composable
-private fun LatestEpisodes(graph: AppGraph, coordinator: PlaybackCoordinator, subscriptions: List<Podcast>, onOpen: (Podcast) -> Unit) {
-    val scope = rememberCoroutineScope()
-    val progress by coordinator.podcasts.progress.collectAsState(emptyMap())
+private fun rememberLatestEpisodes(graph: AppGraph, subscriptions: List<Podcast>): Pair<List<Pair<Podcast, Episode>>?, String?> {
     var latest by remember(subscriptions) { mutableStateOf<List<Pair<Podcast, Episode>>?>(null) }
     var failed by remember(subscriptions) { mutableStateOf<String?>(null) }
     LaunchedEffect(subscriptions) {
@@ -157,40 +183,162 @@ private fun LatestEpisodes(graph: AppGraph, coordinator: PlaybackCoordinator, su
             .sortedByDescending { it.second.publishedMs ?: 0L }
             .take(MAX_QUEUE)
     }
-    val episodes = latest
-    androidx.compose.foundation.lazy.LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp + LocalMiniPlayerInset.current),
+    return latest to failed
+}
+
+/** The latest episodes as a row of cards, then the subscriptions as a grid headed by + to add one. */
+@Composable
+private fun PodcastOverview(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    subscriptions: List<Podcast>,
+    showLatest: Boolean,
+    onOpen: (Podcast) -> Unit,
+    onAdd: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val progress by coordinator.podcasts.progress.collectAsState(emptyMap())
+    val (latest, failed) = if (showLatest) rememberLatestEpisodes(graph, subscriptions) else (emptyList<Pair<Podcast, Episode>>() to null)
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(140.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalMiniPlayerInset.current),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Text(
-                stringResource(Res.string.podcast_latest),
-                style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            when {
-                subscriptions.isEmpty() -> Hint(stringResource(Res.string.podcast_empty))
-                episodes == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                episodes.isEmpty() -> Hint(failed ?: stringResource(Res.string.podcast_no_results))
+        if (showLatest && subscriptions.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    SectionTitle(stringResource(Res.string.podcast_latest))
+                    when {
+                        latest == null -> Box(Modifier.fillMaxWidth().height(EPISODE_CARD + 72.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        latest.isEmpty() -> Hint(failed ?: stringResource(Res.string.podcast_no_results), inset = false)
+                        else -> LazyRow(
+                            // The grid's own padding would clip the row's cards at the screen's edges.
+                            modifier = Modifier.layout { measurable, constraints ->
+                                val bleed = 16.dp.roundToPx()
+                                val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + 2 * bleed, minWidth = constraints.minWidth + 2 * bleed))
+                                layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
+                            },
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(latest.size, key = { latest[it].second.audioUrl }) { index ->
+                                val (podcast, episode) = latest[index]
+                                EpisodeCard(
+                                    podcast,
+                                    episode,
+                                    progress[episode.audioUrl],
+                                    onPlay = {
+                                        val queue = latest.drop(index).map { (p, e) -> e.toPlayable(p) }
+                                        coordinator.podcastProgress.track(queue.map { it.uri })
+                                        coordinator.playServer(queue, 0)
+                                    },
+                                    onOpenPodcast = { onOpen(podcast) },
+                                    onTogglePlayed = { played ->
+                                        scope.launch { coordinator.podcasts.setState(episode.audioUrl, if (played) EpisodeState(0, true) else null) }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
-        val list = episodes.orEmpty()
-        items(list.size, key = { list[it].second.audioUrl }) { index ->
-            val (podcast, episode) = list[index]
-            EpisodeRow(
-                episode = episode,
-                state = progress[episode.audioUrl],
-                podcastTitle = podcast.title,
-                onOpenPodcast = { onOpen(podcast) },
-                onPlay = {
-                    val queue = list.drop(index).map { (p, e) -> e.toPlayable(p) }
-                    coordinator.podcastProgress.track(queue.map { it.uri })
-                    coordinator.playServer(queue, 0)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { SectionTitle(stringResource(Res.string.podcast_subscriptions)) }
+                OpmlButtons(graph, coordinator, subscriptions)
+                ActionIcon(Icons.Default.Add, stringResource(Res.string.podcast_add), tint = DesignColors.Accent, onClick = onAdd)
+            }
+        }
+        if (subscriptions.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(horizontalAlignment = Alignment.Start) {
+                    Hint(stringResource(Res.string.podcast_empty), inset = false)
+                    Button(onClick = onAdd) {
+                        Icon(Icons.Default.Add, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.podcast_add))
+                    }
+                }
+            }
+        }
+        items(subscriptions, key = { it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
+        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+    )
+}
+
+private val EPISODE_CARD = 150.dp
+
+/** A latest episode: its picture (else the podcast's), how far it was listened to, its title, podcast and date. */
+@Composable
+private fun EpisodeCard(
+    podcast: Podcast,
+    episode: Episode,
+    state: EpisodeState?,
+    onPlay: () -> Unit,
+    onOpenPodcast: () -> Unit,
+    onTogglePlayed: (Boolean) -> Unit,
+) {
+    val played = state?.played == true
+    val duration = episode.durationMs
+    val position = state?.positionMs?.takeIf { !played && it > 0 }
+    Column(Modifier.width(EPISODE_CARD).clip(RoundedCornerShape(12.dp)).clickable(onClick = onPlay)) {
+        Box(Modifier.size(EPISODE_CARD).clip(RoundedCornerShape(12.dp))) {
+            ArtImage(episode.imageUrl ?: podcast.imageUrl, RoundedCornerShape(12.dp)) {
+                Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp))
+            }
+            if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
+            if (position != null && duration != null && duration > 0) {
+                LinearProgressIndicator(
+                    progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp),
+                    color = DesignColors.Accent,
+                    trackColor = Color.Black.copy(alpha = 0.35f),
+                )
+            }
+        }
+        Text(
+            episode.title,
+            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (played) DesignColors.InkFaint else DesignColors.Ink),
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Text(
+            podcast.title,
+            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Accent),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clickable(onClick = onOpenPodcast),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val meta = listOfNotNull(
+                episode.publishedMs?.let { formatShortDate(it) },
+                when {
+                    position != null && duration != null -> stringResource(Res.string.podcast_left, minutes(duration - position))
+                    duration != null -> minutes(duration)
+                    else -> null
                 },
-                onTogglePlayed = { played ->
-                    scope.launch { coordinator.podcasts.setState(episode.audioUrl, if (played) EpisodeState(0, true) else null) }
-                },
-            )
+            ).joinToString(" · ")
+            Text(meta, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            ActionIcon(
+                if (played) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                stringResource(if (played) Res.string.podcast_mark_unplayed else Res.string.podcast_mark_played),
+                iconSize = 18.dp,
+                hitSize = 32.dp,
+                tint = if (played) DesignColors.Accent else DesignColors.InkSecondary,
+            ) { onTogglePlayed(!played) }
         }
     }
 }
@@ -203,6 +351,7 @@ private fun PodcastHome(
     searching: Boolean,
     listing: Boolean,
     onOpen: (Podcast) -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -246,6 +395,11 @@ private fun PodcastHome(
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
+                    }
+                }
                 if (searching) {
                     AppTextField(
                         value = query,
@@ -357,6 +511,7 @@ private fun PodcastPage(graph: AppGraph, coordinator: PlaybackCoordinator, podca
             EpisodeRow(
                 episode = episode,
                 state = progress[episode.audioUrl],
+                imageUrl = episode.imageUrl ?: podcast.imageUrl,
                 onPlay = {
                     val queue = episodes.drop(index).take(MAX_QUEUE).map { it.toPlayable(podcast) }
                     coordinator.podcastProgress.track(queue.map { it.uri })
@@ -378,9 +533,16 @@ private fun EpisodeRow(
     onTogglePlayed: (Boolean) -> Unit,
     podcastTitle: String? = null,
     onOpenPodcast: (() -> Unit)? = null,
+    imageUrl: String? = null,
 ) {
     val played = state?.played == true
     Row(Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (imageUrl != null) {
+            Box(Modifier.padding(end = 12.dp).size(56.dp).clip(RoundedCornerShape(8.dp))) {
+                ArtImage(imageUrl, RoundedCornerShape(8.dp)) { Icon(Icons.Outlined.Podcasts, null, tint = DesignColors.InkSecondary) }
+                if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 episode.title,
@@ -466,7 +628,6 @@ private fun OpmlButtons(graph: AppGraph, coordinator: PlaybackCoordinator, subsc
     val showSnackbar = LocalSnackbar.current
     val store = coordinator.podcasts
     val log = graph.logger?.fork("podcast-opml")
-    var menu by remember { mutableStateOf(false) }
     val open = graph.openDocument
     val create = graph.createDocument
     if (open == null && create == null) return
@@ -485,14 +646,13 @@ private fun OpmlButtons(graph: AppGraph, coordinator: PlaybackCoordinator, subsc
             message?.let(showSnackbar)
         }
     }
-    Box {
-        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(Res.string.podcast_opml)) }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+    val importLabel = stringResource(Res.string.podcast_opml_import)
+    val exportLabel = stringResource(Res.string.podcast_opml_export)
+    val actions = ItemActions(
+        buildList {
             if (open != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.podcast_opml_import)) },
-                    onClick = {
-                        menu = false
+                add(
+                    importLabel to {
                         job("E95003", "importing podcasts from OPML failed") {
                             val source = open(listOf("text/x-opml", "text/xml", "application/xml", "application/octet-stream", "text/plain"))
                                 ?: return@job null
@@ -505,12 +665,9 @@ private fun OpmlButtons(graph: AppGraph, coordinator: PlaybackCoordinator, subsc
                     },
                 )
             }
-            if (create != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.podcast_opml_export)) },
-                    enabled = subscriptions.isNotEmpty(),
-                    onClick = {
-                        menu = false
+            if (create != null && subscriptions.isNotEmpty()) {
+                add(
+                    exportLabel to {
                         job("E95004", "exporting podcasts to OPML failed") {
                             val sink = create("sonora-podcasts.opml", "text/x-opml") ?: return@job null
                             val list = store.subscriptionsNow()
@@ -520,8 +677,10 @@ private fun OpmlButtons(graph: AppGraph, coordinator: PlaybackCoordinator, subsc
                     },
                 )
             }
-        }
-    }
+        },
+        title = stringResource(Res.string.podcast_opml),
+    )
+    if (actions.entries.isNotEmpty()) MoreMenu(actions, inFocusableItem = false)
 }
 
 /** Fills in artwork and authors that an OPML file does not carry, a few feeds at a time. */
