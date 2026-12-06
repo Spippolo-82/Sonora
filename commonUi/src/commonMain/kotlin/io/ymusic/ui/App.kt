@@ -166,6 +166,7 @@ import io.ymusic.ui.resources.section_telegram
 import io.ymusic.ui.resources.section_yt_music
 import io.ymusic.ui.resources.server_search_hint
 import io.ymusic.ui.resources.shell_more
+import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.tab_account_library
@@ -194,6 +195,9 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     Discover("discover", Res.string.section_discover, Icons.Outlined.OndemandVideo, 0),
     YtMusic("ytmusic", Res.string.section_yt_music, Icons.Default.PlayCircleOutline, 0),
     Library("library", Res.string.section_library, Icons.Outlined.LibraryMusic, 0),
+
+    /** The local source's Home; only the source's Home tab opens it, so no list shows it. */
+    LocalHome("local_home", Res.string.shell_tab_home, Icons.Outlined.Home, 0),
     // "navidrome": the key a restart resumes from, saved before the section took every server kind.
     Server("navidrome", Res.string.section_server, Icons.Outlined.CloudQueue, 0),
     Podcasts("podcasts", Res.string.section_podcasts, Icons.Outlined.Podcasts, 0),
@@ -1515,6 +1519,7 @@ private fun AppRoot(
                                                     )
                                                     AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
+                                                    AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(
                                                         graph,
