@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -904,31 +905,38 @@ private fun LandscapeNowPlaying(
                     .background(DesignColors.Surface),
             ) {
                 PlayerTopBar(coordinator, onClose)
-                val queueListState = rememberLazyListState()
-                val locateCurrent = rememberLocateCurrent(queueListState, queue.currentIndex, indexOffset = 0)
-                QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent)
-                HorizontalDivider(color = DesignColors.Divider)
-                val dragState = rememberReorderDragState(queueListState, indexOffset = 0) { from, to -> player.move(from, to) }
-                FollowCurrentQueueItem(queueListState, queue.currentIndex)
-                // Keyboard entry lands on the playing row, as in portrait.
-                val currentRowFocus = remember { FocusRequester() }
-                if (!platformUsesTouch) {
-                    LaunchedEffect(Unit) {
-                        if (queue.currentIndex >= 0) currentRowFocus.focusListItem(queueListState, queue.currentIndex)
-                    }
-                }
-                val queueMoreFocus = remember { LoadMoreFocus() }
-                QueueMoreSettle(queueMoreFocus, queue)
-                LazyColumn(state = queueListState, modifier = Modifier.weight(1f).listKeyboardNavigation(items = true)) {
-                    itemsIndexed(queue.items) { index, item ->
-                        val current = index == queue.currentIndex
-                        QueueRow(coordinator, index, item, current = current, dragState, large = largeRows,
-                            focusRequester = if (current) currentRowFocus else null, modifier = queueMoreFocus.item(index))
-                    }
-                    queue.more?.let { more -> item { QueueMoreRow(player, more, queue.items.size, queueMoreFocus) } }
-                }
+                QueuePane(coordinator, largeRows, focusCurrent = true)
             }
         }
+    }
+}
+
+/** The queue's header and its reorderable rows; [focusCurrent] puts keyboard focus on the playing row. */
+@Composable
+internal fun ColumnScope.QueuePane(coordinator: PlaybackCoordinator, largeRows: Boolean, focusCurrent: Boolean) {
+    val player = coordinator.player
+    val queue by player.queue.collectAsStateWithLifecycle()
+    val queueListState = rememberLazyListState()
+    val locateCurrent = rememberLocateCurrent(queueListState, queue.currentIndex, indexOffset = 0)
+    QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent)
+    HorizontalDivider(color = DesignColors.Divider)
+    val dragState = rememberReorderDragState(queueListState, indexOffset = 0) { from, to -> player.move(from, to) }
+    FollowCurrentQueueItem(queueListState, queue.currentIndex)
+    val currentRowFocus = remember { FocusRequester() }
+    if (focusCurrent && !platformUsesTouch) {
+        LaunchedEffect(Unit) {
+            if (queue.currentIndex >= 0) currentRowFocus.focusListItem(queueListState, queue.currentIndex)
+        }
+    }
+    val queueMoreFocus = remember { LoadMoreFocus() }
+    QueueMoreSettle(queueMoreFocus, queue)
+    LazyColumn(state = queueListState, modifier = Modifier.weight(1f).listKeyboardNavigation(items = true)) {
+        itemsIndexed(queue.items) { index, item ->
+            val current = index == queue.currentIndex
+            QueueRow(coordinator, index, item, current = current, dragState, large = largeRows,
+                focusRequester = if (current) currentRowFocus else null, modifier = queueMoreFocus.item(index))
+        }
+        queue.more?.let { more -> item { QueueMoreRow(player, more, queue.items.size, queueMoreFocus) } }
     }
 }
 
