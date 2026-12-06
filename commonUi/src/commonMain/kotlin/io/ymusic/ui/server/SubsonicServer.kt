@@ -37,6 +37,7 @@ class SubsonicException(val code: Int?, message: String?) : Exception("subsonic 
 class SubsonicServer(
     override val account: ServerAccount,
     private val http: KmpHttpClient = serverHttp,
+    private val streamKbps: () -> Int = { 0 },
 ) : MusicServer {
     private val base: String = account.baseUrl.trimEnd('/')
     private val mutex = Mutex()
@@ -236,15 +237,19 @@ class SubsonicServer(
 
     override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> {
         signIn()
+        val quality = subsonicQuality(streamKbps())
         return songs.map { song ->
             PlayableItem.LocalMedia(
-                uri = url("stream", mapOf("id" to song.id)),
+                uri = url("stream", mapOf("id" to song.id) + quality),
                 title = song.title,
                 artist = song.artist,
                 album = song.album,
                 thumbnailUrl = song.coverId?.let { url("getCoverArt", mapOf("id" to it, "size" to "600")) },
                 durationMs = song.durationMs,
                 loudnessGainDb = song.gainDb,
+                albumGainDb = song.albumGainDb,
+                trackPeak = song.trackPeak,
+                albumPeak = song.albumPeak,
             )
         }
     }
@@ -352,6 +357,9 @@ class SubsonicServer(
             disc = o.intOrNull("discNumber"),
             coverId = o.stringOrNull("coverArt"),
             gainDb = o.objectOrNull("replayGain")?.doubleOrNull("trackGain"),
+            albumGainDb = o.objectOrNull("replayGain")?.doubleOrNull("albumGain"),
+            trackPeak = o.objectOrNull("replayGain")?.doubleOrNull("trackPeak")?.takeIf { it > 0.0 },
+            albumPeak = o.objectOrNull("replayGain")?.doubleOrNull("albumPeak")?.takeIf { it > 0.0 },
             artistId = o.stringOrNull("artistId"),
         )
 

@@ -715,6 +715,8 @@ class YMusicApplication : Application() {
         // Decided before the graph: a TV signs in through the phone (QR) rather than a WebView it cannot type into.
         AndroidInputMode.init(this)
         val television = AndroidInputMode.isTelevision
+        val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
+        io.ymusic.ui.server.NetworkMetering.metered = { connectivity?.isActiveNetworkMetered == true }
         return AppGraph(
             shared.engines,
             player,

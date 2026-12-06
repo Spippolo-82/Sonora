@@ -164,6 +164,15 @@ interface Player {
     /** Sets [PlaybackConfig.crossfadeMs]. */
     fun setCrossfade(ms: Long)
 
+    /** Sets [PlaybackConfig.normalization]. */
+    fun setNormalization(normalization: Normalization) {}
+
+    /** Sets [PlaybackConfig.crossfadeSameAlbum]. */
+    fun setCrossfadeSameAlbum(enabled: Boolean) {}
+
+    /** Sets [PlaybackConfig.fadeOnPause]. */
+    fun setFadeOnPause(enabled: Boolean) {}
+
     /** Sets [PlaybackConfig.audioOnly]. Quality is unchanged and restored when this is false. */
     fun setAudioOnly(audioOnly: Boolean)
 
