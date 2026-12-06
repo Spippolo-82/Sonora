@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.3.4
+
+### IMPROVED
+- Player: play, next and previous take the theme's color, with a Material 3 Expressive wavy seek bar ([5152c31](https://github.com/Spippolo-82/Sonora/commit/5152c31b196861ddbf5fd339b477f9c3d9f73ec2))
+- The whole app follows Material 3 Expressive: rounder shapes, segmented settings, pill navigation, a floating mini player ([5152c31](https://github.com/Spippolo-82/Sonora/commit/5152c31b196861ddbf5fd339b477f9c3d9f73ec2))
+
 ## 1.3.3
 
 ### FIXED
