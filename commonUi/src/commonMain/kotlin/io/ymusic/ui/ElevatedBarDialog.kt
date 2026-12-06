@@ -79,6 +79,10 @@ fun ElevatedBarDialog(
     keyboardNav: Boolean = false,
     body: @Composable () -> Unit,
 ) {
+    if (sheetMenus) {
+        AppSheet(title, onDismiss, buttons, titleAction, dismissible = dismissOnClickOutside) { body() }
+        return
+    }
     // The title/button bars sit a step above the body. On dark, the full SurfaceElevated lift (0x12 →
     // 0x1F) reads too strongly against the near-black body, so use the gentler SurfaceDim step there
     // (the divider + scroll shadow still delineate the bars); light keeps the usual elevated grey.

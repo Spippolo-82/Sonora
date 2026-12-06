@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material.icons.outlined.Tv
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -41,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.ui.ActionIcon
+import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.errorText
@@ -106,7 +106,7 @@ private fun CastDialog(coordinator: PlaybackCoordinator, cast: CastController, o
     val session by cast.session.collectAsStateWithLifecycle()
     val connecting by cast.connecting.collectAsStateWithLifecycle()
     val current = session
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(

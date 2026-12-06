@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.LocalSnackbar
@@ -314,7 +314,7 @@ private fun RoomsSection(graph: AppGraph) {
 @Composable
 private fun JoinRoomDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
     var entered by remember { mutableStateOf("") }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.connect_room_join)) },
         text = {
@@ -500,7 +500,7 @@ fun ConnectPairingHost(graph: AppGraph) {
 
 @Composable
 private fun PairingDialog(pairing: ConnectPairing, transport: ConnectTransport) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = {},
         modifier = Modifier.fillMaxWidth(0.94f).widthIn(max = 560.dp),
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -540,7 +540,7 @@ private fun PairingDialog(pairing: ConnectPairing, transport: ConnectTransport) 
 @Composable
 private fun RelayDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(current) }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.connect_relay)) },
         text = {
@@ -573,7 +573,7 @@ private fun LinkCodeDialog(transport: ConnectTransport, onDismiss: () -> Unit, o
             onDone(e)
         }
     }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.connect_link_code)) },
         text = {
@@ -617,7 +617,7 @@ private fun LinkCodeDialog(transport: ConnectTransport, onDismiss: () -> Unit, o
 @Composable
 private fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
     var text by remember { mutableStateOf(current) }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.connect_name_label)) },
         text = { OutlinedTextField(text, { text = it.take(40) }, singleLine = true) },
