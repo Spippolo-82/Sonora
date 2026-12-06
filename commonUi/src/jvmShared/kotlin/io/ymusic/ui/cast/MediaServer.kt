@@ -6,11 +6,13 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.DatagramSocket
+import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.net.URI
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -29,17 +31,18 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
     private val random = SecureRandom()
     private var server: ServerSocket? = null
 
-    private class Published(val uri: String, val mimeType: String)
+    private class Published(val source: LocalMediaSource, val mimeType: String)
 
-    /** Must run off the main thread: it may open the server socket. */
+    /** Must run off the main thread: it may open the server socket, and relaying an http(s) stream asks its server. */
     @Synchronized
     fun publish(uri: String, mimeType: String, deviceHost: String): String? {
-        opener(uri) ?: return null
+        val source = if (uri.startsWith("http://") || uri.startsWith("https://")) remoteSource(uri) else opener(uri)
+        source ?: return null
         val address = localAddressToward(deviceHost)
         val port = ensureStarted()
         val token = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
         if (published.size > MAX_PUBLISHED) published.clear()
-        published[token] = Published(uri, mimeType)
+        published[token] = Published(source, mimeType)
         val ext = uri.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").takeIf { it.length in 2..4 } ?: "bin"
         return "http://${address.hostAddress}:$port/m/$token/media.$ext"
     }
@@ -81,8 +84,8 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
             val entry = token?.let(published::get)
             val out = it.getOutputStream()
             if (method != "GET" && method != "HEAD") return@use respond(out, "405 Method Not Allowed")
-            val source = entry?.let { e -> opener(e.uri) } ?: return@use respond(out, "404 Not Found")
-            serveRange(out, method == "HEAD", source, source.mimeType ?: entry.mimeType, headers["range"])
+            entry ?: return@use respond(out, "404 Not Found")
+            serveRange(out, method == "HEAD", entry.source, entry.source.mimeType ?: entry.mimeType, headers["range"])
         } catch (e: SocketException) {
             // The device closing a connection mid-transfer (a seek, a stop) is normal.
             log?.log(Logger.Level.DEBUG, "a cast client went away", e)
@@ -152,6 +155,39 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
             sb.append(c.toChar())
         }
     }
+
+    /** An http(s) stream relayed by byte ranges, or null when its server gives no total length. */
+    private fun remoteSource(url: String): LocalMediaSource? {
+        val probe = rangeRequest(url, 0)
+        val (length, type) = try {
+            val total = probe.getHeaderField("Content-Range")?.substringAfterLast('/')?.trim()?.toLongOrNull()
+                ?: probe.contentLengthLong.takeIf { probe.responseCode == 200 && it >= 0 }
+            total to probe.contentType?.substringBefore(';')?.trim()
+        } finally {
+            probe.disconnect()
+        }
+        length ?: return null
+        return LocalMediaSource(length, type) { offset ->
+            val c = rangeRequest(url, offset)
+            if (offset > 0 && c.responseCode != 206) {
+                c.disconnect()
+                throw IOException("the server ignored a range request (HTTP ${c.responseCode})")
+            }
+            c.inputStream
+        }
+    }
+
+    private fun rangeRequest(url: String, offset: Long): HttpURLConnection =
+        (URI(url).toURL().openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 30_000
+            setRequestProperty("Range", "bytes=$offset-")
+            if (responseCode !in 200..299) {
+                val code = responseCode
+                disconnect()
+                throw IOException("the stream answered HTTP $code")
+            }
+        }
 
     private companion object {
         const val MAX_PUBLISHED = 500

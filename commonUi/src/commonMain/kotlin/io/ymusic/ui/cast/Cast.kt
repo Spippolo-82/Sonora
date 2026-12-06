@@ -17,7 +17,8 @@ data class CastMedia(
     val durationMs: Long?,
 )
 
-enum class CastState { Idle, Buffering, Playing, Paused, Ended }
+/** [Failed]: the device stopped the item because it could not fetch or decode it. */
+enum class CastState { Idle, Buffering, Playing, Paused, Ended, Failed }
 
 /** [volume] is 0..1, null when the device does not report it. */
 data class CastStatus(val state: CastState, val positionMs: Long, val durationMs: Long, val volume: Float?)
