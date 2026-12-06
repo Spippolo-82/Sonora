@@ -253,6 +253,8 @@ class AppGraph(
     val systemAudioEffects: Boolean = false,
     /** The shell honors [io.ymusic.settings.AppSettings.audioFocus] (Android); false hides the setting. */
     val audioFocusSetting: Boolean = false,
+    /** The shell serves Android Auto's browser, laid out by [io.ymusic.ui.auto.AutoConfig]; false hides its settings. */
+    val carBrowser: Boolean = false,
     /** The player cache, for its size limit and Settings' usage line; null hides the setting. */
     val playerCache: io.ymusic.ytmedia.cache.MediaCache? = null,
     /** Pairing and talking with other Sonora devices; null hides Connect. */

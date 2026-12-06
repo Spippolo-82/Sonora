@@ -3,8 +3,10 @@ package io.ymusic.ui
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.playhistory.LocalPlayStat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -15,6 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlin.random.Random
+import kotlin.time.Clock
 
 /** How a rule reads its song: text, the year, a moment (added, last played) or minutes listened. */
 internal enum class SmartFieldKind { Text, Number, Days, Minutes }
@@ -223,4 +226,19 @@ internal object SmartPlaylistStore {
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
     private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.jsonPrimitive?.longOrNull
+}
+
+/** The smart playlists' ids and names, for surfaces outside the Library (Android Auto). */
+fun smartPlaylistNames(settings: SettingsStore): List<Pair<Long, String>> = SmartPlaylistStore.all(settings).map { it.id to it.name }
+
+/** True for an id [smartPlaylistNames] gives: smart playlists sit below the system lists. */
+fun isSmartPlaylistId(id: Long): Boolean = id <= SmartPlaylist.FIRST_ID
+
+/** The songs of smart playlist [id] right now; empty when it is gone or there is no library. */
+suspend fun smartPlaylistSongs(graph: AppGraph, id: Long): List<MediaStoreItem> {
+    val playlist = SmartPlaylistStore.all(graph.settings).firstOrNull { it.id == id } ?: return emptyList()
+    val store = graph.mediaStore ?: return emptyList()
+    val stats = graph.playHistory?.localStats().orEmpty()
+    val library = store.allItems()
+    return withContext(Dispatchers.Default) { playlist.songs(library, stats, Clock.System.now().toEpochMilliseconds()) }
 }

@@ -723,6 +723,7 @@ class YMusicApplication : Application() {
             connectTransport = androidConnect(this, shared.settings, rootLogger),
             systemAudioEffects = true,
             audioFocusSetting = true,
+            carBrowser = true,
             stats = shared.stats,
             updates = shared.updates,
             openDonation = null,

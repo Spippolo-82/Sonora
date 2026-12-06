@@ -51,7 +51,8 @@ import io.ymusic.player.isPlaying
 import io.ymusic.player.media3.Media3PlayerAdapter
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.SearchFocus
-import io.ymusic.ui.playFromSearch
+import io.ymusic.ui.auto.AutoConfig
+import io.ymusic.ui.auto.playFromVoice
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
@@ -240,6 +241,14 @@ class PlaybackService : MediaLibraryService() {
             ServerSettings.accountFlow(graph.settings).map { it != null }.distinctUntilChanged().drop(1).collect {
                 val tree = tree ?: return@collect
                 session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
+            }
+        }
+        serviceScope.launch {
+            AutoConfig.changes(graph.settings).drop(1).collect {
+                val tree = tree ?: return@collect
+                session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
+                session?.notifyChildrenChanged(MediaBrowseTree.TAB_HOME, Int.MAX_VALUE, null)
+                session?.notifyChildrenChanged(MediaBrowseTree.TAB_MORE, Int.MAX_VALUE, null)
             }
         }
         serviceScope.launch {
@@ -457,15 +466,15 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** Gemini / Assistant "play [query] on YMusic" (Auto's play-from-search or [VoiceSearchActivity]);
-     *  a blank query ("play YMusic") resumes the last session. */
+    /** Gemini / Assistant "play [query] on YMusic" (Auto's play-from-search or [VoiceSearchActivity]), looked up in the
+     *  sources the Android Auto settings order; a blank query ("play YMusic") resumes the last session. */
     private fun playFromVoice(query: String?, extras: Bundle?) {
         if (query.isNullOrBlank()) return resumeWhenReady()
         serviceScope.launch {
             ready.await()
             val coordinator = coordinator ?: return@launch
             val voiceLog = log?.fork("voice-search", extras?.getString(MediaStore.EXTRA_MEDIA_FOCUS)?.let { mapOf("focus" to it) })
-            val played = runSuspendCatching { coordinator.playFromSearch(query, searchFocus(extras)) }
+            val played = runSuspendCatching { coordinator.playFromVoice(query, searchFocus(extras)) }
                 .onFailure { voiceLog?.log(Logger.Level.WARN, "voice search failed", it) }
                 .getOrDefault(false)
             if (!played) voiceLog?.log(Logger.Level.WARN, "voice search matched nothing playable")

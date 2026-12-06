@@ -1023,4 +1023,16 @@
     <string name="settings_theme_artwork_hint">L'app prende i colori dalla copertina del brano in ascolto</string>
     <string name="settings_theme_wallpaper">Colori dallo sfondo</string>
     <string name="settings_theme_wallpaper_hint">L'app usa i colori del telefono, come le app di sistema</string>
+    <string name="auto_tab_smart">Mix e playlist smart</string>
+    <string name="auto_smart_playlists">Playlist smart</string>
+    <string name="auto_home_for_you">Per te su YouTube</string>
+    <string name="auto_home_ytm">Home di YouTube Music</string>
+    <string name="settings_section_auto">Android Auto</string>
+    <string name="settings_auto_tabs">Schede</string>
+    <string name="settings_auto_tabs_hint">L'auto mostra al massimo quattro schede: le altre finiscono in Altro</string>
+    <string name="settings_auto_home">Nella scheda Home</string>
+    <string name="settings_auto_voice">“Riproduci…” a voce cerca in</string>
+    <string name="settings_auto_voice_hint">In quest'ordine: suona la prima fonte che lo trova</string>
+    <string name="cd_move_up">Sposta su</string>
+    <string name="cd_move_down">Sposta giù</string>
 </resources>

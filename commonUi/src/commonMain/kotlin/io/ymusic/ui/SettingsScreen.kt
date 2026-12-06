@@ -69,6 +69,7 @@ import io.ymusic.ui.resources.settings_licenses
 import io.ymusic.ui.resources.settings_licenses_intro
 import io.ymusic.ui.resources.settings_section_about
 import io.ymusic.ui.resources.settings_section_appearance
+import io.ymusic.ui.resources.settings_section_auto
 import io.ymusic.ui.resources.settings_section_content
 import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_section_downloads
@@ -219,6 +220,9 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
             CrossfadeRow(graph)
             ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
             PlayerCacheRow(graph)
+        }
+        if (graph.carBrowser) {
+            SettingsSection(Res.string.settings_section_auto) { io.ymusic.ui.auto.AutoSettingsRows(graph) }
         }
         SettingsSection(Res.string.settings_section_scrobbling) {
             io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
