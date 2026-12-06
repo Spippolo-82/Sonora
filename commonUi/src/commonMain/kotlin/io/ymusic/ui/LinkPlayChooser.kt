@@ -34,6 +34,7 @@ fun LinkPlayChooser(settings: SettingsStore, onPick: (LinkAction?) -> Unit) {
         settings.flow(AppSettings.theme).value,
         androidx.compose.foundation.isSystemInDarkTheme(),
         settings.flow(AppSettings.themeAccent).value,
+        settings.flow(AppSettings.themePresetAccent).value,
     )
     YMusicTheme(palette) {
         ElevatedBarDialog(

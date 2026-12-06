@@ -315,6 +315,10 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_amoled">Black (AMOLED)</string>
+    <string name="settings_theme_basic">Basic</string>
+    <string name="settings_theme_palettes">Palettes</string>
+    <string name="settings_theme_high_contrast_light">High contrast light</string>
+    <string name="settings_theme_high_contrast_dark">High contrast dark</string>
     <string name="settings_accent_color">Accent color</string>
     <string name="settings_debug">Debug</string>
     <string name="settings_show_fps">Show FPS</string>

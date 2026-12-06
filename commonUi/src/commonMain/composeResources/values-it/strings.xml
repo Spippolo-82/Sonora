@@ -261,6 +261,10 @@
     <string name="settings_theme_light">Chiaro</string>
     <string name="settings_theme_dark">Scuro</string>
     <string name="settings_theme_amoled">Nero (AMOLED)</string>
+    <string name="settings_theme_basic">Base</string>
+    <string name="settings_theme_palettes">Palette</string>
+    <string name="settings_theme_high_contrast_light">Alto contrasto chiaro</string>
+    <string name="settings_theme_high_contrast_dark">Alto contrasto scuro</string>
     <string name="settings_accent_color">Colore principale</string>
     <string name="settings_debug">Debug</string>
     <string name="settings_show_fps">Mostra FPS</string>
