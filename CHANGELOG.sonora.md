@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.2.4
+
+### NEW
+- Server playlists: create, rename and delete them, and add or remove songs from the song menu and the player ([d58922f](https://github.com/Spippolo-82/Sonora/commit/d58922fdd08e472e73920e1470a889c10b6fc63b))
+- Smart playlists: build local playlists from rules on artist, genre, year, plays and more, with order and limit ([9332e47](https://github.com/Spippolo-82/Sonora/commit/9332e474d403698d53ca8661e36f7fe7be1f6b8a))
+
 ## 1.2.3
 
 ### NEW
