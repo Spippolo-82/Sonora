@@ -72,6 +72,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
@@ -91,6 +92,7 @@ import io.ymusic.ui.resources.artist_more
 import io.ymusic.ui.resources.artist_similar
 import io.ymusic.ui.resources.artist_wikipedia
 import io.ymusic.ui.resources.detail_minutes
+import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.nd_album_count
 import io.ymusic.ui.resources.nd_back
 import io.ymusic.ui.resources.nd_bad_credentials
@@ -135,6 +137,8 @@ import io.ymusic.ui.resources.server_login_title
 import io.ymusic.ui.resources.server_plex_hint
 import io.ymusic.ui.resources.server_see_all
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -328,6 +332,38 @@ private fun ServerBrowser(
         }
     }
 
+    val currentUri by remember(coordinator) {
+        coordinator.player.queue.map { (it.currentItem as? PlayableItem.LocalMedia)?.uri }.distinctUntilChanged()
+    }.collectAsState(null)
+    val radioSeed = currentUri?.let(server::songIdOf)
+    var mixing by remember(server) { mutableStateOf<SmartMix?>(null) }
+    val playMix: (SmartMix) -> Unit = { mix ->
+        scope.launch {
+            mixing = mix
+            playError = null
+            try {
+                val songs = server.mixSongs(mix, radioSeed)
+                when {
+                    songs.isEmpty() -> playError = Res.string.mix_empty
+                    mix == SmartMix.Radio -> {
+                        val (items, _) = ServerOffline.queue(server, songs, 0, graph.downloads)
+                        val player = coordinator.player
+                        val queue = player.queue.value
+                        if (queue.currentIndex + 1 < queue.items.size) player.remove(queue.currentIndex + 1, queue.items.size)
+                        player.add(items, null)
+                    }
+                    else -> play(songs, 0, false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                playError = errorText(e)
+            } finally {
+                mixing = null
+            }
+        }
+    }
+
     val downloads = graph.downloads
     var offline by remember(server) { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(downloads) {
@@ -374,6 +410,7 @@ private fun ServerBrowser(
             when (page) {
                 ServerPage.Home -> ServerHome(
                     server,
+                    mixes = { MixShelf(server, radioSeed != null, mixing, playMix) },
                     onAlbum = { stack.add(ServerRoute.Album(it)) },
                     onSeeAll = { stack.add(ServerRoute.Albums(it)) },
                 )
@@ -399,6 +436,7 @@ private fun ServerBrowser(
                         Tab(selected = tab == t, onClick = { tab = t }, text = { Text(stringResource(t.label)) })
                     }
                 }
+                if (tab == ServerTab.Albums) MixShelf(server, radioSeed != null, mixing, playMix)
                 when (tab) {
                     ServerTab.Albums -> AlbumsTab(server) { stack.add(ServerRoute.Album(it)) }
                     ServerTab.Artists -> ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
@@ -798,7 +836,7 @@ private val ARTIST_PICTURE = 180.dp
 
 /** A server's Home: shelves of its albums, newest, most played, random and favorites, as far as it can sort. */
 @Composable
-private fun ServerHome(server: MusicServer, onAlbum: (ServerAlbum) -> Unit, onSeeAll: (AlbumSort) -> Unit) {
+private fun ServerHome(server: MusicServer, mixes: @Composable () -> Unit, onAlbum: (ServerAlbum) -> Unit, onSeeAll: (AlbumSort) -> Unit) {
     val shelves = listOf(
         AlbumSort.Recent to Res.string.server_home_recent,
         AlbumSort.MostPlayed to Res.string.server_home_most_played,
@@ -806,6 +844,7 @@ private fun ServerHome(server: MusicServer, onAlbum: (ServerAlbum) -> Unit, onSe
         AlbumSort.Starred to Res.string.server_home_starred,
     ).filter { it.first in server.albumSorts }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = LocalMiniPlayerInset.current + 16.dp)) {
+        mixes()
         shelves.forEach { (sort, title) -> AlbumShelf(server, sort, title, onAlbum) { onSeeAll(sort) } }
     }
 }

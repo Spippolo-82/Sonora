@@ -909,4 +909,16 @@
     <string name="scrobble_network">Impossibile raggiungere il servizio. Controlla la connessione e riprova.</string>
     <string name="scrobble_youtube">Invia anche i video di YouTube</string>
     <string name="scrobble_youtube_hint">Artista e titolo vengono presi dal nome del video e dal canale. I podcast non vengono mai inviati.</string>
+    <string name="server_mixes">Mix per te</string>
+    <string name="mix_radio">Radio dal brano in ascolto</string>
+    <string name="mix_random">Mix casuale</string>
+    <string name="mix_most_played">I tuoi più ascoltati</string>
+    <string name="mix_rediscover">Riscopri</string>
+    <string name="mix_favorites">Mix preferiti</string>
+    <string name="mix_recent">Aggiunti di recente</string>
+    <string name="mix_empty">Questo mix non ha ancora niente da ascoltare.</string>
+    <string name="playlist_rediscover">Riscopri</string>
+    <string name="playlist_rediscover_desc">Brani che ascoltavi spesso ma non senti da un mese</string>
+    <string name="playlist_random_mix">Mix casuale</string>
+    <string name="playlist_random_mix_desc">100 brani della tua libreria, diversi ogni volta</string>
 </resources>

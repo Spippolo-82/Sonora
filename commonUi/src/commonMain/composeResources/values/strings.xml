@@ -1052,4 +1052,16 @@
     <string name="scrobble_network">Couldn’t reach the service. Check your connection and try again.</string>
     <string name="scrobble_youtube">Scrobble YouTube videos</string>
     <string name="scrobble_youtube_hint">Artist and title come from the video’s name and channel. Podcasts are never scrobbled.</string>
+    <string name="server_mixes">Mixes for you</string>
+    <string name="mix_radio">Radio from this song</string>
+    <string name="mix_random">Random mix</string>
+    <string name="mix_most_played">Your top songs</string>
+    <string name="mix_rediscover">Rediscover</string>
+    <string name="mix_favorites">Favorites mix</string>
+    <string name="mix_recent">Recently added</string>
+    <string name="mix_empty">Nothing to play in this mix yet.</string>
+    <string name="playlist_rediscover">Rediscover</string>
+    <string name="playlist_rediscover_desc">Songs you played a lot but not in the last month</string>
+    <string name="playlist_random_mix">Random mix</string>
+    <string name="playlist_random_mix_desc">100 songs from your library, different each time</string>
 </resources>
