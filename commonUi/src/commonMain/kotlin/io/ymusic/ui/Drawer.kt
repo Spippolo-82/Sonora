@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.app_name
 import io.ymusic.ui.resources.badge_premium
+import io.ymusic.ui.resources.sonora_on_github
 import io.ymusic.ui.resources.update_check
 import io.ymusic.ui.resources.ymusic_logo_square
 import org.jetbrains.compose.resources.painterResource
@@ -192,7 +193,7 @@ internal fun DrawerLinks(onCheckUpdate: (() -> Unit)?, updateWaiting: Boolean, w
                 }
             }
         }
-        HeaderLink("ymusic.io") { uriHandler.openUri(websiteUrl) }
+        HeaderLink(stringResource(Res.string.sonora_on_github)) { uriHandler.openUri(websiteUrl) }
     }
 }
 
