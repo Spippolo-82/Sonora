@@ -2,6 +2,21 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.3.0
+
+### NEW
+- Android Auto: choose the car's tabs and their order in Settings; the ones that don't fit go under More ([32c156b](https://github.com/Spippolo-82/Sonora/commit/32c156bbb434cf1c3180d33947a8510b87e57310))
+- Android Auto: a YouTube tab with For you and trending music, and your account library when signed in ([32c156b](https://github.com/Spippolo-82/Sonora/commit/32c156bbb434cf1c3180d33947a8510b87e57310))
+- Android Auto: choose what the Home tab shows, YouTube's For you included ([32c156b](https://github.com/Spippolo-82/Sonora/commit/32c156bbb434cf1c3180d33947a8510b87e57310))
+- Android Auto: your music server's mixes and the phone's smart playlists ([32c156b](https://github.com/Spippolo-82/Sonora/commit/32c156bbb434cf1c3180d33947a8510b87e57310))
+- Android Auto: “Play…” by voice looks in your music server, your phone and your podcasts first, YouTube Music last, in the order you set ([32c156b](https://github.com/Spippolo-82/Sonora/commit/32c156bbb434cf1c3180d33947a8510b87e57310))
+- Theme: colors from the wallpaper on Android 12 and later ([4e91d0d](https://github.com/Spippolo-82/Sonora/commit/4e91d0d9b0a3ef6bf6e3401f2f1b91f11bb2fefe))
+- New app icon ([c0a8cdc](https://github.com/Spippolo-82/Sonora/commit/c0a8cdc94bdd64d332701f9efa6cae175f3cbf44))
+
+### IMPROVED
+- Material 3 Expressive look, with livelier motion and a new loading indicator ([a8f5548](https://github.com/Spippolo-82/Sonora/commit/a8f55485aafa868fd49ec4fa93ebe5af1860e060))
+- Material Symbols icons throughout the app ([4f9eff6](https://github.com/Spippolo-82/Sonora/commit/4f9eff6a67b00d7a2a1dd66f12becfbc649003d4))
+
 ## 1.2.8
 
 ### FIXED
