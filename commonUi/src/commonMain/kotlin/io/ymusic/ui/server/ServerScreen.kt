@@ -172,7 +172,7 @@ private val sortLabels = mapOf(
 )
 
 /** What went wrong, in the words the screen shows. */
-private fun errorText(error: Throwable): StringResource =
+internal fun errorText(error: Throwable): StringResource =
     if (error is ServerAuthException) Res.string.nd_bad_credentials else Res.string.nd_connection_error
 
 @Composable

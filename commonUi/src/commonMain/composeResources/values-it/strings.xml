@@ -925,4 +925,6 @@
     <string name="playlist_rediscover_desc">Brani che ascoltavi spesso ma non senti da un mese</string>
     <string name="playlist_random_mix">Mix casuale</string>
     <string name="playlist_random_mix_desc">100 brani della tua libreria, diversi ogni volta</string>
+    <string name="favorite_add">Aggiungi ai preferiti</string>
+    <string name="favorite_remove">Togli dai preferiti</string>
 </resources>

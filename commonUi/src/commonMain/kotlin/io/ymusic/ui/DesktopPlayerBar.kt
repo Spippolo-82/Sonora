@@ -166,6 +166,7 @@ private fun BarNowPlaying(
                 )
             }
         }
+        io.ymusic.ui.server.FavoriteButton(coordinator, iconSize = BarSmallIcon, hitSize = BarSmallHit)
     }
 }
 
