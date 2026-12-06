@@ -76,10 +76,22 @@ private sealed interface LyricsState {
     data class Done(val result: LyricsResult) : LyricsState
 }
 
-/** The current song's lyrics; synced ones follow playback, and a tap on a line seeks there. */
+/** The current song's lyrics in a sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsSheet(coordinator: PlaybackCoordinator, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DesignColors.Surface,
+    ) {
+        LyricsPane(coordinator, showTitle = true, Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding())
+    }
+}
+
+/** The current song's lyrics; synced ones follow playback, and a tap on a line seeks there. */
+@Composable
+fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: Modifier = Modifier) {
     val player = coordinator.player
     val queue by player.queue.collectAsStateWithLifecycle()
     val status by player.status.collectAsStateWithLifecycle()
@@ -115,77 +127,73 @@ fun LyricsSheet(coordinator: PlaybackCoordinator, onDismiss: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space24)) {
+    Column(modifier) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space24)) {
+            if (showTitle) {
                 Text(
                     stringResource(Res.string.lyrics_title),
                     style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong),
                 )
-                if (query != null) {
-                    Text(
-                        listOfNotNull(query.title, query.artist).joinToString(" · "),
-                        style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-                val shown = (state as? LyricsState.Done)?.result?.lyrics
-                if (shown != null) {
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (shown.synced) {
-                            FilterChip(
-                                selected = karaoke,
-                                onClick = { scope.launch { settings.putString(KARAOKE_KEY, if (karaoke) "off" else "on") } },
-                                label = { Text(stringResource(Res.string.lyrics_karaoke)) },
-                            )
-                        }
+            }
+            if (query != null) {
+                Text(
+                    listOfNotNull(query.title, query.artist).joinToString(" · "),
+                    style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            val shown = (state as? LyricsState.Done)?.result?.lyrics
+            if (shown != null) {
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (shown.synced) {
                         FilterChip(
-                            selected = translate,
-                            onClick = { scope.launch { settings.putString(TRANSLATE_KEY, if (translate) "off" else "on") } },
-                            label = { Text(stringResource(Res.string.lyrics_translate)) },
+                            selected = karaoke,
+                            onClick = { scope.launch { settings.putString(KARAOKE_KEY, if (karaoke) "off" else "on") } },
+                            label = { Text(stringResource(Res.string.lyrics_karaoke)) },
                         )
                     }
+                    FilterChip(
+                        selected = translate,
+                        onClick = { scope.launch { settings.putString(TRANSLATE_KEY, if (translate) "off" else "on") } },
+                        label = { Text(stringResource(Res.string.lyrics_translate)) },
+                    )
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (val s = state) {
-                    LyricsState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = DesignColors.Accent)
-                    is LyricsState.Done -> {
-                        val lyrics = s.result.lyrics
-                        if (lyrics != null) {
-                            LyricsLines(coordinator, lyrics, karaoke, (translation as? TranslationState.Done)?.translation)
-                        } else {
-                            NoLyrics(query, failed = s.result.failures.isNotEmpty())
-                        }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (val s = state) {
+                LyricsState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = DesignColors.Accent)
+                is LyricsState.Done -> {
+                    val lyrics = s.result.lyrics
+                    if (lyrics != null) {
+                        LyricsLines(coordinator, lyrics, karaoke, (translation as? TranslationState.Done)?.translation)
+                    } else {
+                        NoLyrics(query, failed = s.result.failures.isNotEmpty())
                     }
                 }
             }
-            val note = when (val t = translation) {
-                TranslationState.Loading -> stringResource(Res.string.lyrics_translating)
-                TranslationState.Failed -> stringResource(Res.string.lyrics_translate_failed)
-                is TranslationState.Done -> if (t.translation == null) stringResource(Res.string.lyrics_translate_same) else null
-                TranslationState.Off -> null
-            }
-            note?.let {
-                Text(
-                    it,
-                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                    modifier = Modifier.padding(horizontal = DesignSpacing.Space24),
-                )
-            }
-            (state as? LyricsState.Done)?.result?.lyrics?.let { lyrics ->
-                Text(
-                    stringResource(Res.string.lyrics_source, lyrics.source) +
-                        if ((translation as? TranslationState.Done)?.translation != null) " · Google Translate" else "",
-                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                    modifier = Modifier.padding(horizontal = DesignSpacing.Space24, vertical = DesignSpacing.Space8),
-                )
-            }
+        }
+        val note = when (val t = translation) {
+            TranslationState.Loading -> stringResource(Res.string.lyrics_translating)
+            TranslationState.Failed -> stringResource(Res.string.lyrics_translate_failed)
+            is TranslationState.Done -> if (t.translation == null) stringResource(Res.string.lyrics_translate_same) else null
+            TranslationState.Off -> null
+        }
+        note?.let {
+            Text(
+                it,
+                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                modifier = Modifier.padding(horizontal = DesignSpacing.Space24),
+            )
+        }
+        (state as? LyricsState.Done)?.result?.lyrics?.let { lyrics ->
+            Text(
+                stringResource(Res.string.lyrics_source, lyrics.source) +
+                    if ((translation as? TranslationState.Done)?.translation != null) " · Google Translate" else "",
+                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                modifier = Modifier.padding(horizontal = DesignSpacing.Space24, vertical = DesignSpacing.Space8),
+            )
         }
     }
 }

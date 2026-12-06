@@ -907,6 +907,7 @@
     <string name="connect_take">Play here</string>
     <string name="connect_send">Play there</string>
     <string name="connect_handoff_title">Play on another device</string>
+    <string name="side_panel_queue">Queue</string>
     <string name="connect_pairing_title">Link %1$s</string>
     <string name="connect_pairing_hint">Check that %1$s shows the same symbols, then confirm on both devices.</string>
     <string name="connect_pairing_waiting">Waiting for the other device…</string>
