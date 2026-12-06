@@ -105,6 +105,11 @@ struct FileAv {
     char err[256];
 
     AVFormatContext *fmt;
+    AVIOContext *io;
+    FileAvReadFn io_read;
+    FileAvSeekFn io_seek;
+    FileAvIoFreeFn io_free;
+    void *io_opaque;
     AVCodecContext *adec;
     AVCodecContext *sdec;
     int a_st, v_st, s_st;
@@ -1630,6 +1635,39 @@ void file_av_destroy(FileAv *p)
     free(p);
 }
 
+static int io_read_cb(void *opaque, uint8_t *buf, int size)
+{
+    FileAv *p = opaque;
+    int n = p->io_read(p->io_opaque, buf, size);
+    if (n == 0)
+        return AVERROR_EOF;
+    return n < 0 ? AVERROR(EIO) : n;
+}
+
+static int64_t io_seek_cb(void *opaque, int64_t pos, int whence)
+{
+    FileAv *p = opaque;
+    return p->io_seek(p->io_opaque, pos, whence & ~AVSEEK_FORCE);
+}
+
+static void close_input_locked(FileAv *p)
+{
+    if (p->fmt)
+        avformat_close_input(&p->fmt);
+    if (p->io) {
+        av_freep(&p->io->buffer);
+        avio_context_free(&p->io);
+    }
+    if (p->io_free)
+        p->io_free(p->io_opaque);
+    p->io_free = NULL;
+    p->io_opaque = NULL;
+    p->io_read = NULL;
+    p->io_seek = NULL;
+}
+
+static int open_locked(FileAv *p, const char *path);
+
 int file_av_open(FileAv *p, const char *path)
 {
     int r;
@@ -1637,6 +1675,50 @@ int file_av_open(FileAv *p, const char *path)
         return -1;
     file_av_close(p);
     pthread_mutex_lock(&p->mu);
+    r = open_locked(p, path);
+    pthread_mutex_unlock(&p->mu);
+    return r;
+}
+
+#define IO_BUF 65536
+
+int file_av_open_io(FileAv *p, FileAvReadFn rd, FileAvSeekFn sk, FileAvIoFreeFn io_free, void *opaque)
+{
+    uint8_t *buf;
+    int r;
+    if (!p || !rd || !sk) {
+        if (io_free)
+            io_free(opaque);
+        return -1;
+    }
+    file_av_close(p);
+    pthread_mutex_lock(&p->mu);
+    p->io_read = rd;
+    p->io_seek = sk;
+    p->io_free = io_free;
+    p->io_opaque = opaque;
+    buf = av_malloc(IO_BUF);
+    p->io = buf ? avio_alloc_context(buf, IO_BUF, 0, p, io_read_cb, NULL, io_seek_cb) : NULL;
+    p->fmt = p->io ? avformat_alloc_context() : NULL;
+    if (!p->fmt) {
+        if (!p->io)
+            av_free(buf);
+        set_err(p, "out of memory");
+        close_input_locked(p);
+        pthread_mutex_unlock(&p->mu);
+        return -1;
+    }
+    p->fmt->pb = p->io;
+    p->fmt->flags |= AVFMT_FLAG_CUSTOM_IO;
+    r = open_locked(p, "");
+    pthread_mutex_unlock(&p->mu);
+    return r;
+}
+
+/* p->fmt is NULL, or a context with custom io set. Closes it again on failure. */
+static int open_locked(FileAv *p, const char *path)
+{
+    int r;
     p->err[0] = 0;
     p->ended = 0;
     p->hold = 0;
@@ -1651,20 +1733,18 @@ int file_av_open(FileAv *p, const char *path)
     p->logged_drop = 0;
     p->fmt_eof = 0;
     p->dec_drain = 0;
-    p->fmt = NULL;
     vpipe_new_stream(p->vpipe);
     r = avformat_open_input(&p->fmt, path, NULL, NULL);
     if (r < 0) {
         char buf[128];
         av_strerror(r, buf, sizeof(buf));
         set_err(p, buf);
-        pthread_mutex_unlock(&p->mu);
+        close_input_locked(p);
         return -1;
     }
     if (avformat_find_stream_info(p->fmt, NULL) < 0) {
         set_err(p, "stream info");
-        avformat_close_input(&p->fmt);
-        pthread_mutex_unlock(&p->mu);
+        close_input_locked(p);
         return -1;
     }
     if (p->fmt->duration > 0)
@@ -1674,13 +1754,11 @@ int file_av_open(FileAv *p, const char *path)
     collect_streams(p);
     if (setup_decoders(p) < 0) {
         free_codecs(p);
-        avformat_close_input(&p->fmt);
-        pthread_mutex_unlock(&p->mu);
+        close_input_locked(p);
         return -1;
     }
     p->opened = 1;
     p->ended = 0;
-    pthread_mutex_unlock(&p->mu);
     return 0;
 }
 
@@ -1709,8 +1787,7 @@ void file_av_close(FileAv *p)
     free_codecs(p);
     if (p->fx)
         audio_fx_reset(p->fx);
-    if (p->fmt)
-        avformat_close_input(&p->fmt);
+    close_input_locked(p);
     free(p->streams);
     p->streams = NULL;
     p->nstreams = 0;

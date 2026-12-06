@@ -22,6 +22,14 @@ FileAv *file_av_create(void);
 void file_av_destroy(FileAv *p);
 
 int file_av_open(FileAv *p, const char *path);
+/* Bytes 0 at EOF, <0 on failure. */
+typedef int (*FileAvReadFn)(void *opaque, uint8_t *buf, int size);
+/* whence SEEK_SET/SEEK_CUR/SEEK_END, or AVSEEK_SIZE for the total size (<0 unknown). */
+typedef int64_t (*FileAvSeekFn)(void *opaque, int64_t pos, int whence);
+typedef void (*FileAvIoFreeFn)(void *opaque);
+/* Opens a stream whose bytes come from [rd]/[sk], for builds without network protocols. [io_free]
+   gets [opaque] back once the stream is closed, also when the open fails. */
+int file_av_open_io(FileAv *p, FileAvReadFn rd, FileAvSeekFn sk, FileAvIoFreeFn io_free, void *opaque);
 void file_av_close(FileAv *p);
 
 void file_av_play(FileAv *p);

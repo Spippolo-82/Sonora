@@ -12,6 +12,22 @@ interface FileAvSink {
 }
 
 /**
+ * The bytes of a stream `file_av` can't open by name: the desktop libav has no network protocols. Called on
+ * the player's native threads; blocking is expected there.
+ */
+interface FileAvSource {
+    /** Up to [len] bytes into [buf]; 0 at the end, -1 on failure. */
+    @Keep fun read(buf: ByteArray, len: Int): Int
+
+    /** The new position for [whence] 0/1/2 (set/current/end), the total size for [SIZE]; -1 if unknown or failed. */
+    @Keep fun seek(pos: Long, whence: Int): Long
+
+    companion object {
+        const val SIZE = 0x10000
+    }
+}
+
+/**
  * Desktop file playback in the same `libmseffmpegjni` as leftover MSE. Separate C state
  * (`file_av_*`): `avformat_open_input` + PTS clock, not append/seek leftover.
  */
@@ -25,6 +41,8 @@ object FileAvNative {
     @JvmStatic external fun destroy(handle: Long)
 
     @JvmStatic external fun open(handle: Long, path: String): Int
+
+    @JvmStatic external fun openSource(handle: Long, source: FileAvSource): Int
 
     @JvmStatic external fun close(handle: Long)
 
