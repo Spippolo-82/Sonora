@@ -31,5 +31,4 @@
     <string name="widget_square_name">Lejátszó · Négyzet</string>
     <string name="widget_description">Most szól, lejátszásvezérlőkkel</string>
     <string name="widget_nothing_playing">Nincs lejátszás</string>
-    <string name="widget_open_to_start">Nyissa meg a YMusicot a hallgatáshoz</string>
 </resources>
