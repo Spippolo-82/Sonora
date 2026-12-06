@@ -688,7 +688,7 @@ private fun String.toPlayableUri(): Uri =
     if (contains("://")) Uri.parse(this) else Uri.fromFile(java.io.File(this))
 
 /** Audio buffered before a start begins; ExoPlayer waits for 1 s by default, which a network stream feels on every tap. */
-private const val START_BUFFER_MS = 250
+private const val START_BUFFER_MS = 500
 
 /** The playlist slot [AndroidLocalPlayer.preload] fills with the next item. */
 private const val PRELOAD_INDEX = 1
