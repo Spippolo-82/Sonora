@@ -932,4 +932,10 @@
     <string name="podcast_add">Aggiungi podcast</string>
     <string name="showcase_latest_episode">Ultimo episodio</string>
     <string name="showcase_episodes">Episodi</string>
+    <string name="signin_linked_title">Accedi dal telefono</string>
+    <string name="signin_linked_hint">Sul telefono apri Sonora → Impostazioni → Collega dispositivi e invia l\'accesso a questo computer. Prima collega i due dispositivi in Dispositivi.</string>
+    <string name="device_link_intro_connect">Invia il tuo accesso YouTube a un dispositivo collegato in Dispositivi. Su quel dispositivo apri prima Accedi.</string>
+    <string name="device_link_send_to">Invia a %1$s</string>
+    <string name="device_link_no_peers">Nessun dispositivo collegato. Collega prima questo telefono e il computer in Dispositivi.</string>
+    <string name="device_link_refused">Quel dispositivo non sta aspettando un accesso. Apri Accedi lì e riprova.</string>
 </resources>

@@ -5,6 +5,9 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
 import io.ymusic.player.QueueOrigin
+import io.ymusic.ui.SessionCookie
+import io.ymusic.ui.decodeCookies
+import io.ymusic.ui.encodeCookies
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -39,6 +42,14 @@ enum class RemoteControl(val wire: String) { Toggle("toggle"), Next("next"), Pre
 class DeviceConnect(val transport: ConnectTransport, private val player: Player) {
     init {
         transport.serve(::answer)
+    }
+
+    /** Set while this device's sign-in screen waits for a linked device's YouTube account; true once signed in. */
+    var accountReceiver: (suspend (List<SessionCookie>) -> Boolean)? = null
+
+    /** Signs [peerId] in to YouTube with these cookies; refused unless its sign-in screen is open. */
+    suspend fun sendYoutubeAccount(peerId: String, cookies: List<SessionCookie>) {
+        transport.request(peerId, buildJsonObject { put("t", "yt-account"); put("cookies", encodeCookies(cookies).decodeToString()) })
     }
 
     suspend fun playback(peerId: String): RemotePlayback? {
@@ -76,6 +87,12 @@ class DeviceConnect(val transport: ConnectTransport, private val player: Player)
             "take" -> queue().also { player.pause() }
             "play" -> {
                 play(message["queue"] as? JsonObject ?: throw ConnectException(ConnectException.Reason.Failed, "play: no queue"))
+                JsonObject(emptyMap())
+            }
+            "yt-account" -> {
+                val receiver = accountReceiver ?: throw ConnectException(ConnectException.Reason.Refused, "yt-account: no sign-in screen open")
+                val cookies = decodeCookies(message.stringOrNull("cookies").orEmpty().encodeToByteArray())
+                if (!receiver(cookies)) throw ConnectException(ConnectException.Reason.Refused, "yt-account: cookies rejected")
                 JsonObject(emptyMap())
             }
             "control" -> {
