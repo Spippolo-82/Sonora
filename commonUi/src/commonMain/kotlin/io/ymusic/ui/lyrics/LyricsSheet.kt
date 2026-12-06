@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
@@ -49,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.player.PlaybackState
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.artistText
 import io.ymusic.ui.percentEncode
@@ -163,7 +163,7 @@ fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: M
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val s = state) {
-                LyricsState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = DesignColors.Accent)
+                LyricsState.Loading -> PageLoadingIndicator(Modifier.align(Alignment.Center))
                 is LyricsState.Done -> {
                     val lyrics = s.result.lyrics
                     if (lyrics != null) {

@@ -386,7 +386,7 @@ fun FeedList(
         when (val s = state) {
             is Pager.State.Loading -> Column(modifier) {
                 topContent?.invoke()
-                CenteredBox { CircularProgressIndicator() }
+                CenteredBox { PageLoadingIndicator() }
             }
             is Pager.State.Failed -> Column(modifier) {
                 topContent?.invoke()

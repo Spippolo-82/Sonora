@@ -167,7 +167,7 @@ dependencies {
     implementation(project(":log-store")) // the app log (logs.db)
     // androidx.media.app.NotificationCompat.MediaStyle for the playback notification.
     implementation("androidx.media:media:1.7.0")
-    implementation(compose.material3)
+    implementation(Libs.Material3.material3)
     implementation(compose.foundation)
     implementation(compose.components.resources)
     implementation(Libs.AndroidX.biometric)

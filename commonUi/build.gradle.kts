@@ -52,7 +52,7 @@ kotlin {
                 api(project(":download"))
                 implementation(compose.runtime)
                 implementation(compose.foundation)
-                implementation(compose.material3)
+                implementation(Libs.Material3.material3)
                 implementation(compose.ui)
                 implementation(compose.components.resources)
                 implementation(Libs.Kotlinx.coroutinesCore)

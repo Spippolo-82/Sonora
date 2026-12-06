@@ -279,7 +279,7 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
 
     val loaded = content
     when {
-        loaded == null -> CenteredBox { CircularProgressIndicator() }
+        loaded == null -> CenteredBox { PageLoadingIndicator() }
         loaded.isEmpty -> EmptyLibrary(graph.scanLibraryFolder, scanController)
         else -> {
             // Download location (a Library folder, root or nested) — the Folders tab marks it and its
@@ -630,7 +630,7 @@ private fun FoldersTab(
     Column(Modifier.fillMaxSize()) {
         val children = folders
         if (children == null) {
-            CenteredBox { CircularProgressIndicator() }
+            CenteredBox { PageLoadingIndicator() }
             return@Column
         }
         // Excluded folders show but don't open; the three-dot menu removes a root or excludes/includes
@@ -2198,7 +2198,7 @@ private fun GroupedList(
     val sort = rememberSortState(sortId, settings)
     val songSort = rememberSortState("$sortId.songs", settings)
     if (grouped == null) {
-        CenteredBox { CircularProgressIndicator() }
+        CenteredBox { PageLoadingIndicator() }
         return
     }
 

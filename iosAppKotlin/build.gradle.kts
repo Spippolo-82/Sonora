@@ -74,7 +74,7 @@ kotlin {
             implementation(project(":log-store")) // the app log (logs.db)
             implementation(compose.runtime)
             implementation(compose.foundation)
-            implementation(compose.material3)
+            implementation(Libs.Material3.material3)
             implementation(compose.ui)
         }
     }

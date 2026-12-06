@@ -301,7 +301,7 @@ kotlin {
                 implementation(project(":commonUi"))
                 implementation(project(":media-scanner"))
                 implementation(compose.desktop.currentOs)
-                implementation(compose.material3)
+                implementation(Libs.Material3.material3)
                 implementation(compose.components.resources)
                 implementation(Libs.Jna.core)
                 implementation(Libs.NavigationEvent.compose) // Esc as a back event, after popups'

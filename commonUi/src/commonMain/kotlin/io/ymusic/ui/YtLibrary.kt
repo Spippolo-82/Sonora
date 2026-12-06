@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +48,7 @@ internal fun YtLibraryScreen(
 ) {
     when {
         graph.guest -> EmptyState(stringResource(Res.string.yt_library_guest), onReload = null)
-        !profileReady -> CenteredBox { CircularProgressIndicator() }
+        !profileReady -> CenteredBox { PageLoadingIndicator() }
         !signedIn -> LoginPreface(onLogin)
         else -> {
             var music by rememberSaveable { mutableStateOf(false) }

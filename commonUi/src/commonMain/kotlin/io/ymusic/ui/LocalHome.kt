@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -140,7 +139,7 @@ internal fun LocalHomeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) 
     val loaded = data
     when {
         code != null -> ErrorState(code) { reloads++ }
-        loaded == null -> CenteredBox { CircularProgressIndicator() }
+        loaded == null -> CenteredBox { PageLoadingIndicator() }
         loaded.albums.isEmpty() && loaded.sessions.isEmpty() -> {
             val navigate = LocalNavigateToSection.current
             EmptyState(

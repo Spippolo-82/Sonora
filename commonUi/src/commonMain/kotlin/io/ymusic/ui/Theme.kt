@@ -2,8 +2,10 @@ package io.ymusic.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -315,12 +317,13 @@ private fun schemeFor(c: DesignPalette) = c.material ?: with(c) {
 fun YMusicTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
     YMusicTheme(if (dark) DarkDesignColors else LightDesignColors, content)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun YMusicTheme(palette: DesignPalette, content: @Composable () -> Unit) {
     val scheme = remember(palette) { schemeFor(palette) }
     CompositionLocalProvider(LocalDesignColors provides palette) {
         SyncSystemBars(palette.isDark)
-        MaterialTheme(colorScheme = scheme) {
+        MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive()) {
             // No root Surface sets it, so an uncolored Text would fall back to black in dark theme.
             CompositionLocalProvider(LocalContentColor provides palette.Ink) {
                 AccentRipple(palette.Accent) { TvFocus(palette, content) }
