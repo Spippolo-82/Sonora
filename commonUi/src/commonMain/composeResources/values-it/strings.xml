@@ -909,6 +909,7 @@
     <string name="scrobble_token_hint">Copia il token utente dalle impostazioni di ListenBrainz.</string>
     <string name="scrobble_token_link">Apri le impostazioni di ListenBrainz</string>
     <string name="scrobble_wrong_credentials">Il servizio non ha accettato questi dati.</string>
+    <string name="scrobble_bad_key">Last.fm non ha accettato la chiave API o il segreto condiviso: controllali nella pagina del tuo account API</string>
     <string name="scrobble_network">Impossibile raggiungere il servizio. Controlla la connessione e riprova.</string>
     <string name="scrobble_youtube">Invia anche i video di YouTube</string>
     <string name="scrobble_youtube_hint">Artista e titolo vengono presi dal nome del video e dal canale. I podcast non vengono mai inviati.</string>
