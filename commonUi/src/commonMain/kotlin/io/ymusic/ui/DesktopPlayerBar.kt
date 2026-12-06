@@ -47,7 +47,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -160,14 +159,7 @@ private fun BarNowPlaying(
                 status,
                 TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
             )
-            artistText(item, status)?.let {
-                Text(
-                    it,
-                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            GoToArtistLine(coordinator, item, status, TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
         }
         io.ymusic.ui.server.FavoriteButton(coordinator, iconSize = BarSmallIcon, hitSize = BarSmallHit)
     }

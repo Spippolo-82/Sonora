@@ -622,23 +622,6 @@ internal fun artistText(current: PlayableItem?, status: PlaybackStatus): String?
 private fun currentDetails(video: PlayableItem.YtMedia?, status: PlaybackStatus) =
     status.details?.takeIf { video != null && it.videoId == video.videoId }
 
-/** The current item's artist line. A YouTube video's opens its channel — from the queue item, or
- *  once the player response names it. */
-@Composable
-private fun ArtistLine(current: PlayableItem?, status: PlaybackStatus, style: TextStyle, modifier: Modifier) {
-    val text = artistText(current, status) ?: return
-    val video = current as? PlayableItem.YtMedia
-    val url = video?.channelUrl ?: currentDetails(video, status)?.channelUrl
-    val openChannel = LocalOpenChannel.current
-    Text(
-        text,
-        style = style,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.then(if (url != null) Modifier.clickable { openChannel(url, text) } else Modifier),
-    )
-}
-
 /**
  * The video alone, edge to edge, with the auto-hiding overlay: landscape with the queue hidden, and full screen in
  * portrait. [onShowQueue] null leaves out the queue toggle, [onClose] null the close button.
@@ -814,7 +797,8 @@ private fun PortraitNowPlaying(
                             TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong),
                             textAlign = TextAlign.Center,
                         )
-                        ArtistLine(
+                        GoToArtistLine(
+                            coordinator,
                             current,
                             status,
                             TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
@@ -1232,7 +1216,8 @@ private fun BoxScope.VideoOverlayChrome(
                 status,
                 TextStyle(fontSize = 13.5.sp * scale, fontWeight = FontWeight.Bold, color = Color.White),
             )
-            ArtistLine(
+            GoToArtistLine(
+                coordinator,
                 current,
                 status,
                 TextStyle(fontSize = 11.sp * scale, color = Color(0xFFDADADA)),
