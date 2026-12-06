@@ -928,4 +928,6 @@
     <string name="favorite_add">Aggiungi ai preferiti</string>
     <string name="favorite_remove">Togli dai preferiti</string>
     <string name="showcase_radio">Radio</string>
+    <string name="podcast_subscriptions">Le tue iscrizioni</string>
+    <string name="podcast_add">Aggiungi podcast</string>
 </resources>
