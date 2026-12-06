@@ -772,7 +772,11 @@
     <string name="connect_idle">Niente in riproduzione</string>
     <string name="connect_take">Ascolta qui</string>
     <string name="connect_send">Ascolta lì</string>
-    <string name="connect_handoff_title">Ascolta su un altro dispositivo</string>
+    <string name="devices_cast">Chromecast e TV</string>
+    <string name="devices_link">Collega un dispositivo</string>
+    <string name="devices_link_hint">Sposta la musica tra i tuoi telefoni e computer</string>
+    <string name="devices_together">Ascolta insieme</string>
+    <string name="devices_together_hint">Apri una stanza o entra in una</string>
     <string name="side_panel_queue">Coda</string>
     <string name="connect_pairing_title">Collega %1$s</string>
     <string name="connect_pairing_hint">Controlla che %1$s mostri gli stessi simboli, poi conferma su entrambi i dispositivi.</string>
@@ -849,8 +853,6 @@
     <string name="podcast_not_a_feed">Questo indirizzo non è un feed di podcast</string>
     <string name="podcast_network">Impossibile raggiungere il podcast. Controlla la connessione e riprova.</string>
     <string name="tag_network">Impossibile raggiungere MusicBrainz. Controlla la connessione e riprova.</string>
-    <string name="cast_title">Trasmetti</string>
-    <string name="cast_pick">Trasmetti a un dispositivo</string>
     <string name="cast_hint">Qui compaiono i dispositivi Chromecast e DLNA della tua rete Wi-Fi.</string>
     <string name="cast_searching">Ricerca dispositivi…</string>
     <string name="cast_connecting">Connessione…</string>

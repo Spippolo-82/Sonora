@@ -57,6 +57,9 @@ internal sealed interface GoToRequest {
     data class ServerSong(val songId: String, val artist: Boolean) : GoToRequest
 
     data class Channel(val url: String, val title: String) : GoToRequest
+
+    /** The Devices page: linking devices and listening rooms. */
+    data object Devices : GoToRequest
 }
 
 /** What the server page opens over its root, once it composes. */

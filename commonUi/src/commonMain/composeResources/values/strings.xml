@@ -915,7 +915,11 @@
     <string name="connect_idle">Nothing playing</string>
     <string name="connect_take">Play here</string>
     <string name="connect_send">Play there</string>
-    <string name="connect_handoff_title">Play on another device</string>
+    <string name="devices_cast">Chromecast and TVs</string>
+    <string name="devices_link">Link a device</string>
+    <string name="devices_link_hint">Move the music between your phones and computers</string>
+    <string name="devices_together">Listen together</string>
+    <string name="devices_together_hint">Open a room or join one</string>
     <string name="side_panel_queue">Queue</string>
     <string name="connect_pairing_title">Link %1$s</string>
     <string name="connect_pairing_hint">Check that %1$s shows the same symbols, then confirm on both devices.</string>
@@ -992,8 +996,6 @@
     <string name="podcast_not_a_feed">That address isn’t a podcast feed</string>
     <string name="podcast_network">Couldn’t reach the podcast. Check your connection and try again.</string>
     <string name="tag_network">Couldn’t reach MusicBrainz. Check your connection and try again.</string>
-    <string name="cast_title">Cast</string>
-    <string name="cast_pick">Cast to a device</string>
     <string name="cast_hint">Chromecast and DLNA devices on your Wi-Fi network show here.</string>
     <string name="cast_searching">Looking for devices…</string>
     <string name="cast_connecting">Connecting…</string>

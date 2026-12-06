@@ -981,6 +981,11 @@ private fun AppRoot(
             coordinator.goTo.collect { request ->
                 when (request) {
                     is GoToRequest.LibraryGroup -> goToLibraryGroup(request.kind, request.song)
+                    GoToRequest.Devices -> {
+                        graph.pip.nowPlayingOpen.value = false
+                        nowPlayingPeeking = false
+                        openSection(AppSection.Connect)
+                    }
                     is GoToRequest.Channel -> {
                         graph.pip.nowPlayingOpen.value = false
                         nowPlayingPeeking = false
