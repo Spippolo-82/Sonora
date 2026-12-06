@@ -1,12 +1,11 @@
 package io.ymusic.ui
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -26,14 +24,11 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -42,14 +37,12 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -75,10 +68,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -88,11 +79,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -100,30 +88,28 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.download.DownloadFormat
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.YtLinkTarget
 import io.ymusic.dynamicengine.yt.YtSection
-import io.ymusic.dynamicengine.yt.extractAccountLibrary
 import io.ymusic.dynamicengine.yt.extractHomeFeed
 import io.ymusic.dynamicengine.yt.extractMusicBrowse
+import io.ymusic.dynamicengine.yt.extractMusicCharts
+import io.ymusic.dynamicengine.yt.extractMusicExplore
+import io.ymusic.dynamicengine.yt.extractMusicHome
+import io.ymusic.dynamicengine.yt.extractMusicNewReleases
 import io.ymusic.dynamicengine.yt.extractTrendingMusicFeed
 import io.ymusic.dynamicengine.yt.getRecommendedFeed
 import io.ymusic.player.PlayableItem
@@ -136,11 +122,12 @@ import io.ymusic.settings.put
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.captcha_verify
 import io.ymusic.ui.resources.coming_soon
-import io.ymusic.ui.resources.discover_needs_account
+import io.ymusic.ui.resources.discover_for_you
 import io.ymusic.ui.resources.discover_no_anonymous_home
 import io.ymusic.ui.resources.discover_no_recommendations
 import io.ymusic.ui.resources.discover_no_top_tracks
 import io.ymusic.ui.resources.discover_no_trending
+import io.ymusic.ui.resources.discover_yt_music
 import io.ymusic.ui.resources.library_search_hint
 import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
@@ -170,11 +157,15 @@ import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.tab_account_library
-import io.ymusic.ui.resources.tab_home
 import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.resources.tab_recommended
 import io.ymusic.ui.resources.tab_top_tracks
 import io.ymusic.ui.resources.yt_playlist_sign_in
+import io.ymusic.ui.resources.ytmusic_explore_empty
+import io.ymusic.ui.resources.ytmusic_home_empty
+import io.ymusic.ui.resources.ytmusic_tab_charts
+import io.ymusic.ui.resources.ytmusic_tab_explore
+import io.ymusic.ui.resources.ytmusic_tab_new_releases
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -185,7 +176,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** App-level sections — the drawer's three groups (design/final/drawer.html). */
@@ -194,6 +184,9 @@ import kotlin.math.roundToInt
 enum class AppSection(val key: String, val label: StringResource, val icon: ImageVector, val group: Int) {
     Discover("discover", Res.string.section_discover, Icons.Outlined.OndemandVideo, 0),
     YtMusic("ytmusic", Res.string.section_yt_music, Icons.Default.PlayCircleOutline, 0),
+
+    /** The YouTube source's Library: the account's playlists, likes and history. */
+    YtLibrary("yt_library", Res.string.tab_account_library, Icons.Outlined.VideoLibrary, 0),
     Library("library", Res.string.section_library, Icons.Outlined.LibraryMusic, 0),
 
     /** The local source's Home; only the source's Home tab opens it, so no list shows it. */
@@ -243,7 +236,7 @@ private val QueueActions = setOf(LinkAction.QUEUE_NEXT, LinkAction.QUEUE_LAST)
 private val DownloadActions = setOf(LinkAction.DOWNLOAD, LinkAction.DOWNLOAD_M4A, LinkAction.DOWNLOAD_MP3)
 
 /** The sections a restart resumes; anything else (Settings, Downloads, …) resumes the last of these. */
-private val ResumableSections = setOf(AppSection.Discover, AppSection.Library, AppSection.YtMusic, AppSection.Server)
+private val ResumableSections = setOf(AppSection.Discover, AppSection.Library, AppSection.YtLibrary, AppSection.LocalHome, AppSection.Server)
 
 /** The section state a shell hands to [App]: starts on the last resumable section the user had open. */
 @Composable
@@ -437,8 +430,6 @@ private fun AppRoot(
             mutableStateOf(discoverTabs.firstOrNull { it.key == saved } ?: DiscoverTab.Music)
         }
         LaunchedEffect(discoverTab) { graph.settings.put(AppSettings.lastDiscoverTab, discoverTab.key) }
-        // Live swipe progress (−1..1) so the Discover underline tracks the drag, not just the commit.
-        var discoverDrag by remember { mutableFloatStateOf(0f) }
         val nowPlayingOpen by graph.pip.nowPlayingOpen.collectAsStateWithLifecycle()
         var nowPlayingPeeking by remember { mutableStateOf(false) }
         val snackbarHostState = remember { SnackbarHostState() }
@@ -1350,20 +1341,10 @@ private fun AppRoot(
                                                     // Inline tabs sit right after the title, so the slot
                                                     // reserves the widest tab label — the tabs must not
                                                     // shift when switching tabs re-titles the bar.
-                                                    titleReserveWidthOf = if (section == AppSection.Discover && wide) {
-                                                        discoverTabs.map { stringResource(it.label) }
-                                                    } else {
-                                                        emptyList()
-                                                    },
-                                                    inlineContent = if (section == AppSection.Discover && wide) {
-                                                        { DiscoverTabRow(discoverTab, inline = true, dragProgress = discoverDrag, tabs = discoverTabs) { discoverTab = it } }
-                                                    } else {
-                                                        null
-                                                    },
                                                 )
                                             }
-                                            if (section == AppSection.Discover && !wide) {
-                                                DiscoverTabRow(discoverTab, dragProgress = discoverDrag, tabs = discoverTabs) { discoverTab = it }
+                                            if (section == AppSection.Discover) {
+                                                DiscoverTabRow(discoverTab, tabs = discoverTabs) { discoverTab = it }
                                                 HorizontalDivider(color = DesignColors.Divider)
                                             }
                                         }
@@ -1463,7 +1444,6 @@ private fun AppRoot(
                                                         discoverTab,
                                                         discoverTabs,
                                                         onSelect = { discoverTab = it },
-                                                        onDragProgress = { discoverDrag = it },
                                                         leadingEdgeReserve = NavDrawerEdgeReserve,
                                                         onLeadingEdgeSwipe = null,
                                                     ) { current ->
@@ -1475,17 +1455,27 @@ private fun AppRoot(
                                                             loginEpoch,
                                                             discoverSessions,
                                                             scope,
-                                                            signedIn = signedIn,
-                                                            profileReady = profileReady,
-                                                            account = account,
-                                                            onLogin = openLogin,
-                                                            onSignOut = { accountController.signOut() },
-                                                            onSwitchAccount = openSwitchAccount,
                                                             onOpen = openItem,
                                                             onDeeplink = openDeeplink,
                                                             onSearch = openSearch,
                                                         )
                                                     }
+                                                    AppSection.YtLibrary -> YtLibraryScreen(
+                                                        graph,
+                                                        coordinator,
+                                                        discoverSessions,
+                                                        localeEpoch,
+                                                        loginEpoch,
+                                                        scope,
+                                                        signedIn = signedIn,
+                                                        profileReady = profileReady,
+                                                        account = account,
+                                                        onLogin = openLogin,
+                                                        onSignOut = { accountController.signOut() },
+                                                        onSwitchAccount = openSwitchAccount,
+                                                        onOpen = openItem,
+                                                        onDeeplink = openDeeplink,
+                                                    )
                                                     AppSection.YtMusic -> YtMusicScreen(
                                                         graph,
                                                         coordinator,
@@ -1685,104 +1675,47 @@ private fun SwipeableSnackbar(data: SnackbarData) {
     }
 }
 
-/** Discover's five feed tabs (design §1). Home and Music have anonymous backing feeds;
- *  Recommended and Top tracks are built from local play; Account is the signed-in library. [id] is
- *  persisted (the tab a restart resumes): stable, never reused, independent of entry order. */
-/** [key] is what a restart resumes by: fixed, shared with the Rust app, never renamed. */
-enum class DiscoverTab(val key: String, val label: StringResource, val icon: ImageVector, val hasFeed: Boolean) {
-    Home("home", Res.string.tab_home, Icons.Outlined.Home, hasFeed = true),
-    Music("music", Res.string.tab_music, Icons.Outlined.MusicNote, hasFeed = true),
-    Recommended("recommended", Res.string.tab_recommended, Icons.Default.StarBorder, hasFeed = true),
-    TopTracks("top_tracks", Res.string.tab_top_tracks, Icons.AutoMirrored.Outlined.TrendingUp, hasFeed = true),
-    Account("account", Res.string.tab_account_library, Icons.Outlined.Person, hasFeed = false),
+/** The YouTube source's Home chips: the YouTube and YouTube Music feeds, then Recommended and Top tracks, built
+ *  from local play. [key] is what a restart resumes by: fixed, shared with the Rust app, never renamed. */
+enum class DiscoverTab(val key: String, val label: StringResource) {
+    Home("home", Res.string.discover_for_you),
+    Music("music", Res.string.tab_music),
+    MusicHome("music_home", Res.string.discover_yt_music),
+    Explore("explore", Res.string.ytmusic_tab_explore),
+    NewReleases("new_releases", Res.string.ytmusic_tab_new_releases),
+    Charts("charts", Res.string.ytmusic_tab_charts),
+    Recommended("recommended", Res.string.tab_recommended),
+    TopTracks("top_tracks", Res.string.tab_top_tracks),
 }
 
-/** A guest has no account and keeps no YouTube play history: no Account, no Top tracks. */
+/** A guest keeps no YouTube play history: no Top tracks. */
 internal fun discoverTabsFor(graph: AppGraph): List<DiscoverTab> =
-    DiscoverTab.entries.filter { !graph.guest || (it != DiscoverTab.Account && it != DiscoverTab.TopTracks) }
+    DiscoverTab.entries.filter { !graph.guest || it != DiscoverTab.TopTracks }
 
-/** Icon tabs with the 2dp underline indicator spanning the tab; [inline] is the app-bar form (capped-width
- *  icon tabs), otherwise the tabs split the row's width evenly. A single
- *  indicator slides between tabs (and leans toward the neighbour by [dragProgress], −1..1, from the
- *  content swipe) instead of the underline snapping tab-to-tab. */
+/** The Home chips, scrolling sideways; the picked one scrolls into view. */
 @Composable
 internal fun DiscoverTabRow(
     selected: DiscoverTab,
-    inline: Boolean = false,
-    dragProgress: Float = 0f,
     tabs: List<DiscoverTab> = DiscoverTab.entries,
     onSelect: (DiscoverTab) -> Unit,
 ) {
-    val density = LocalDensity.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // Each tab's (centre, width) in the row's space so the indicator can slide between them.
-    val bounds = remember(rtl) { mutableStateMapOf<DiscoverTab, Pair<Dp, Dp>>() }
-    // When this tab row first composes (= user entered the section), focus the current tab so
-    // keyboard users can arrow-navigate immediately. Does not re-fire on mere tab clicks within
-    // the section because the DiscoverTabRow stays composed.
-    val activeTabFocus = remember { FocusRequester() }
-    BoxWithConstraints(if (inline) Modifier else Modifier.fillMaxWidth()) {
-        // In the subcomposition with the tabs, so the active tab carries the requester by now.
-        LaunchedEffect(Unit) {
-            if (selected in tabs) activeTabFocus.requestFocus()
-        }
-        // Inline: equal tabs tiling the row with no dead space, shrinking from the max when the bar is short.
-        val inlineTabWidth = (maxWidth / tabs.size.coerceAtLeast(1)).coerceAtMost(DiscoverInlineTabMaxWidth)
-        Column(if (inline) Modifier else Modifier.fillMaxWidth()) {
-            Row((if (inline) Modifier else Modifier.fillMaxWidth()).listKeyboardNavigation(ListOrientation.Horizontal)) {
-                tabs.forEach { t ->
-                    val active = t == selected
-                    val label = stringResource(t.label)
-                    Box(
-                        (if (inline) Modifier.width(inlineTabWidth) else Modifier.weight(1f))
-                            .onGloballyPositioned { c ->
-                                val parent = c.parentLayoutCoordinates
-                                val center = (parent?.localPositionOf(c)?.x ?: 0f) + c.size.width / 2f
-                                // Start-relative, as Modifier.offset mirrors in RTL.
-                                val x = if (rtl && parent != null) parent.size.width - center else center
-                                bounds[t] = with(density) { x.toDp() to c.size.width.toDp() }
-                            }
-                            .then(if (inline) Modifier.clip(RoundedCornerShape(10.dp)) else Modifier)
-                            .then(if (active) Modifier.focusRequester(activeTabFocus) else Modifier)
-                            .a11yActionLabel(label)
-                            .semantics {
-                                // this.selected disambiguates from the outer `selected: DiscoverTab`
-                                // function parameter that shadows the semantics setter.
-                                this.selected = active
-                                role = Role.Tab
-                            }
-                            .clickable { onSelect(t) }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            t.icon,
-                            null,
-                            Modifier.size(24.dp),
-                            tint = if (active) DesignColors.Accent else DesignColors.InkFaint,
-                        )
-                    }
-                }
-            }
-            val cur = bounds[selected]
-            val i = tabs.indexOf(selected)
-            val neighbor = tabs.getOrNull((i + if (dragProgress > 0f) 1 else -1).coerceIn(0, tabs.lastIndex))?.let { bounds[it] }
-            val frac = abs(dragProgress) * TabIndicatorDragTravel
-            val targetCenter = if (cur != null && neighbor != null) lerp(cur.first, neighbor.first, frac) else cur?.first ?: 0.dp
-            val center by animateDpAsState(targetCenter, label = "discoverIndicator")
-            val indicatorWidth = cur?.second ?: 0.dp
-            Box(
-                Modifier
-                    .offset(x = center - indicatorWidth / 2)
-                    .width(indicatorWidth)
-                    .height(2.dp)
-                    .background(DesignColors.Accent, RoundedCornerShape(2.dp)),
-            )
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(selected) {
+        val i = tabs.indexOf(selected)
+        if (i >= 0) listState.animateScrollToItem((i - 1).coerceAtLeast(0))
+    }
+    androidx.compose.foundation.lazy.LazyRow(
+        Modifier.fillMaxWidth().listKeyboardNavigation(ListOrientation.Horizontal),
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(tabs.size) { i ->
+            val t = tabs[i]
+            FeedChip(stringResource(t.label), selected = t == selected) { onSelect(t) }
         }
     }
 }
-
-private val DiscoverInlineTabMaxWidth = 88.dp
 
 @Composable
 private fun DiscoverFeed(
@@ -1793,51 +1726,11 @@ private fun DiscoverFeed(
     loginEpoch: Int,
     sessions: MutableMap<String, FeedSession>,
     scope: kotlinx.coroutines.CoroutineScope,
-    signedIn: Boolean,
-    profileReady: Boolean,
-    account: io.ymusic.dynamicengine.yt.YtAccountInfo?,
-    onLogin: () -> Unit,
-    onSignOut: () -> Unit,
-    onSwitchAccount: () -> Unit,
     onOpen: ((io.ymusic.dynamicengine.yt.YtFeedItem) -> Unit)? = null,
     onDeeplink: ((link: String, title: String?) -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
 ) {
-    if (tab == DiscoverTab.Account) {
-        // The user/library tab: spinner until the profile probe finishes, then the sign-in
-        // preface when logged out or the account library when in.
-        if (!profileReady) {
-            CenteredBox { CircularProgressIndicator() }
-        } else if (signedIn) {
-            // Cached like the other tabs (cleared with them on a locale/login epoch change).
-            val session = remember(tab, localeEpoch, loginEpoch) {
-                sessions.getOrPut(tab.name) {
-                    val log = graph.logger?.fork("AccountLibrary")
-                    FeedSession(scope, log) { continuation ->
-                        graph.engines.extractAccountLibrary(continuation = continuation, logger = log)
-                    }.also { it.pager.refresh() }
-                }
-            }
-            AccountLibraryScreen(
-                session,
-                coordinator,
-                account,
-                onSignOut = onSignOut,
-                onSwitchAccount = onSwitchAccount,
-                onOpen = onOpen,
-                onDeeplink = onDeeplink,
-            )
-        } else {
-            LoginPreface(onLogin)
-        }
-    } else if (!tab.hasFeed) {
-        CenteredBox {
-            Text(
-                stringResource(Res.string.discover_needs_account, stringResource(tab.label)),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    } else {
+    run {
         // Recommended and Top tracks cost no network and grow as the user plays, so they rebuild
         // on every visit on a scope that dies with the tab instead of freezing the first read.
         val localScope = rememberCoroutineScope()
@@ -1870,17 +1763,19 @@ private fun DiscoverFeed(
                         scope,
                         log,
                         reloadFetch = { continuation ->
-                            if (tab == DiscoverTab.Music) {
-                                graph.engines.extractTrendingMusicFeed(logger = log, refresh = true)
-                            } else {
-                                home(continuation, true)
+                            when (tab) {
+                                DiscoverTab.Music -> graph.engines.extractTrendingMusicFeed(logger = log, refresh = true)
+                                DiscoverTab.Home -> home(continuation, true)
+                                DiscoverTab.MusicHome -> graph.engines.extractMusicHome(continuation, log, refresh = true)
+                                else -> musicFeed(graph, tab, continuation, log)
                             }
                         },
                     ) { continuation ->
                         when (tab) {
                             // The region's music charts — one page, no continuation ever arrives.
                             DiscoverTab.Music -> graph.engines.extractTrendingMusicFeed(logger = log)
-                            else -> home(continuation, false)
+                            DiscoverTab.Home -> home(continuation, false)
+                            else -> musicFeed(graph, tab, continuation, log)
                         }
                     }.also { it.pager.refresh() }
                 }
@@ -1906,7 +1801,9 @@ private fun DiscoverFeed(
                         DiscoverTab.Music -> Res.string.discover_no_trending
                         DiscoverTab.Recommended -> Res.string.discover_no_recommendations
                         DiscoverTab.TopTracks -> Res.string.discover_no_top_tracks
-                        else -> Res.string.discover_no_anonymous_home
+                        DiscoverTab.Explore -> Res.string.ytmusic_explore_empty
+                        DiscoverTab.MusicHome, DiscoverTab.NewReleases, DiscoverTab.Charts -> Res.string.ytmusic_home_empty
+                        DiscoverTab.Home -> Res.string.discover_no_anonymous_home
                     },
                 ),
                 emptyAction = if (tab == DiscoverTab.Home && onSearch != null) {
@@ -1939,6 +1836,14 @@ private fun DiscoverFeed(
             )
         }
     }
+}
+
+/** A YouTube Music feed among the Home chips. */
+private suspend fun musicFeed(graph: AppGraph, tab: DiscoverTab, continuation: String?, log: kmpcommon.log.Logger?): YtFeedPage = when (tab) {
+    DiscoverTab.Explore -> graph.engines.extractMusicExplore(continuation, log)
+    DiscoverTab.NewReleases -> graph.engines.extractMusicNewReleases(continuation, log)
+    DiscoverTab.Charts -> graph.engines.extractMusicCharts(continuation, log)
+    else -> graph.engines.extractMusicHome(continuation, log)
 }
 
 /** The feed's [Showcase]: its first videos, Play keeping them as the queue, Radio starting the video's Mix. */

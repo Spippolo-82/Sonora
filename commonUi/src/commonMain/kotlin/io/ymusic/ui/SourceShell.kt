@@ -103,7 +103,7 @@ internal fun homeSection(source: AppSource, guest: Boolean): AppSection = when (
 }
 
 internal fun librarySection(source: AppSource): AppSection = when (source) {
-    AppSource.YouTube -> AppSection.YtMusic
+    AppSource.YouTube -> AppSection.YtLibrary
     AppSource.Local -> AppSection.Library
     AppSource.Server -> AppSection.Server
     AppSource.Podcasts -> AppSection.Podcasts
@@ -111,7 +111,7 @@ internal fun librarySection(source: AppSource): AppSection = when (source) {
 
 /** The sections More lists: everything but the ones the sources' pages open. */
 internal fun moreSections(listed: List<AppSection>): List<AppSection> =
-    listed.filter { it != AppSection.Discover && it != AppSection.YtMusic && it != AppSection.Library && it != AppSection.Server && it != AppSection.Podcasts && it != AppSection.More }
+    listed.filter { it != AppSection.Discover && it != AppSection.Library && it != AppSection.Server && it != AppSection.Podcasts && it != AppSection.More }
 
 @Composable
 internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {

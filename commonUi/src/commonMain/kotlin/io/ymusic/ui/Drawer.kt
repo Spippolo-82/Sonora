@@ -73,7 +73,7 @@ internal fun listedSections(showCatalogue: Boolean, guest: Boolean, showDonate: 
         .filter { it != AppSection.PlayAgain || !guest }
         .filter { it != AppSection.Donate || showDonate }
         .filter { it != AppSection.Connect || showConnect }
-        .filter { it != AppSection.More && it != AppSection.LocalHome }
+        .filter { it != AppSection.More && it != AppSection.LocalHome && it != AppSection.YtLibrary && it != AppSection.YtMusic }
         .filter { it != AppSection.Telegram }
 
 /** The navigation drawer (design/final/drawer.html): brand header + three nav sections. */
