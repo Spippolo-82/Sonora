@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.use
+import projectcommon.error.TechnicalException
+import projectcommon.error.errorCode
 
 /**
  * Plays the player's queue on a cast device. While casting, the local player stays paused and keeps the
@@ -136,18 +138,24 @@ class CastController(
         var loaded = 0
         var seenPlaying = -1
         var ended = -1
+        var failed = -1
+        /** The current item's streams not tried yet, for when the device cannot play the one it got. */
+        var fallback: Fallback? = null
         launch {
             var first = true
             player.queue.map { it.currentItem }.distinctUntilChanged().collectLatest { item ->
                 val from = if (first) startMs else 0L
                 val play = if (first) startPlaying else true
                 first = false
+                fallback = null
                 if (item == null) return@collectLatest
                 try {
                     val started = if (item is PlayableItem.YtMedia) {
                         session.loadYoutube(item.videoId, from, play, item.durationMs)
                     } else {
-                        media(item, session.device)?.let { session.load(it, from, play) } != null
+                        val streams = Fallback(item, from, play)
+                        fallback = streams
+                        loadNext(session, streams)
                     }
                     _unsupported.value = !started
                     if (started) loaded++
@@ -180,6 +188,22 @@ class CastController(
                 continue
             }
             _status.value = st
+            if (st.state == CastState.Failed && seenPlaying != loaded && failed != loaded) {
+                failed = loaded
+                val streams = fallback
+                try {
+                    if (streams != null && loadNext(session, streams)) {
+                        loaded++
+                    } else {
+                        throw TechnicalException("E96011", "the cast device could not play any stream of the item")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log?.log(Logger.Level.WARN, "no stream of the item played on the cast device", e)
+                    _failures.tryEmit(e)
+                }
+            }
             if (st.state == CastState.Playing) seenPlaying = loaded
             if (st.state == CastState.Ended && seenPlaying == loaded && ended != loaded) {
                 ended = loaded
@@ -189,11 +213,56 @@ class CastController(
         }
     }
 
-    private suspend fun media(item: PlayableItem, device: CastDevice): CastMedia? {
+    /** The streams of [item] to offer the device in order, and how many were offered. */
+    private class Fallback(val item: PlayableItem, val startMs: Long, val play: Boolean) {
+        var offered = 0
+    }
+
+    /** Loads the next stream of [streams] the device accepts; false when there is none to offer. */
+    private suspend fun loadNext(session: CastSession, streams: Fallback): Boolean {
+        var refused: Exception? = null
+        while (true) {
+            val media = media(streams.item, session.device, streams.offered++) ?: break
+            try {
+                session.load(media, streams.startMs, streams.play)
+                return true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e.errorCode() != LOAD_REFUSED) throw e
+                log?.log(Logger.Level.INFO, "the cast device refused a stream; trying the next", e)
+                refused = e
+            }
+        }
+        refused?.let { throw it }
+        return false
+    }
+
+    /**
+     * Stream [index] of [item] for [device], or null past the last. A server stream is offered as is, then transcoded
+     * to MP3 (for a codec the device lacks), then relayed through this device (for an address the device can't reach).
+     */
+    private suspend fun media(item: PlayableItem, device: CastDevice, index: Int): CastMedia? {
         val local = item as? PlayableItem.LocalMedia ?: return null
         val remote = local.uri.startsWith("http://") || local.uri.startsWith("https://")
-        val mime = if (remote) probeMime(local.uri) else mimeOf(local.uri)
-        val url = if (remote) local.uri else platform.publish(local.uri, mime, device) ?: return null
+        val kinds = if (remote) listOfNotNull(StreamKind.Direct, StreamKind.Transcoded.takeIf { transcoded(local.uri) != null }, StreamKind.Relayed) else listOf(StreamKind.Relayed)
+        val (url, mime) = when (kinds.getOrNull(index) ?: return null) {
+            StreamKind.Direct -> local.uri to probeMime(local.uri)
+            StreamKind.Transcoded -> transcoded(local.uri)!! to "audio/mpeg"
+            StreamKind.Relayed -> {
+                val mime = if (remote) probeMime(local.uri) else mimeOf(local.uri)
+                val relayed = try {
+                    platform.publish(local.uri, mime, device)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (!remote) throw e
+                    log?.log(Logger.Level.INFO, "relaying a server stream to the cast device failed", e)
+                    null
+                }
+                (relayed ?: return null) to mime
+            }
+        }
         return CastMedia(
             url = url,
             mimeType = mime,
@@ -203,6 +272,14 @@ class CastController(
             artUrl = local.thumbnailUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") },
             durationMs = local.durationMs,
         )
+    }
+
+    private enum class StreamKind { Direct, Transcoded, Relayed }
+
+    /** A Subsonic stream asking the server for MP3, or null when [url] is no untranscoded Subsonic stream. */
+    private fun transcoded(url: String): String? {
+        if (!url.contains("/rest/stream") || url.contains("format=")) return null
+        return url + (if ('?' in url) "&" else "?") + "format=mp3&maxBitRate=320"
     }
 
     /** A server stream's type as it answers, falling back to its address's extension. */
@@ -221,6 +298,7 @@ class CastController(
 
     private companion object {
         const val POLL_MS = 1_000L
+        const val LOAD_REFUSED = "E96003"
         const val MAX_MISSES = 3
     }
 }

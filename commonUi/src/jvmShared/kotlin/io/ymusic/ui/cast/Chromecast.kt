@@ -192,12 +192,15 @@ internal class ChromecastSession private constructor(
 
     @Volatile private var screenIdWaiter: CompletableDeferred<String>? = null
 
+    /** The app being launched and the deferred its first RECEIVER_STATUS listing it completes. */
+    @Volatile private var launchWaiter: Pair<String, CompletableDeferred<JsonObject>>? = null
+
     private var loadedDurationMs = 0L
     private var seenPlaying = false
 
     private suspend fun start() {
         scope.launch { readLoop() }
-        send(CONNECTION, RECEIVER, buildJsonObject { put("type", "CONNECT") })
+        send(CONNECTION, RECEIVER, connectPayload())
         scope.launch {
             try {
                 while (true) {
@@ -214,21 +217,33 @@ internal class ChromecastSession private constructor(
     private suspend fun ensureApp(id: String) = appLock.withLock {
         if (appId == id && transportId != null) return@withLock
         switching = true
+        val waiter = CompletableDeferred<JsonObject>()
+        launchWaiter = id to waiter
         try {
-            val launched = request(RECEIVER_NS, RECEIVER) {
-                put("type", "LAUNCH")
-                put("appId", id)
+            // Newer devices answer a LAUNCH with LAUNCH_STATUS first (and may ask the user on the TV): the app counts as
+            // started once a RECEIVER_STATUS lists it, whichever request that status answers.
+            send(
+                RECEIVER_NS,
+                RECEIVER,
+                buildJsonObject {
+                    put("type", "LAUNCH")
+                    put("appId", id)
+                    put("requestId", requestIds.getAndIncrement())
+                },
+            )
+            val app = try {
+                withTimeout(LAUNCH_TIMEOUT_MS) { waiter.await() }
+            } catch (e: TimeoutCancellationException) {
+                throw TechnicalException("E96002", "receiver $id did not start in time", cause = e)
             }
-            if (launched.string("type") != "RECEIVER_STATUS") {
-                throw TechnicalException("E96002", "the cast device refused to launch receiver $id: $launched")
-            }
-            val app = launched.app(id) ?: throw TechnicalException("E96002", "receiver $id did not start: $launched")
-            transportId = app.string("transportId")
+            val transport = app.string("transportId") ?: throw TechnicalException("E96002", "receiver $id has no transport: $app")
+            transportId = transport
             appSessionId = app.string("sessionId")
             appId = id
             mediaSessionId = null
-            send(CONNECTION, transportId!!, buildJsonObject { put("type", "CONNECT") })
+            send(CONNECTION, transport, connectPayload())
         } finally {
+            launchWaiter = null
             switching = false
         }
     }
@@ -316,7 +331,11 @@ internal class ChromecastSession private constructor(
             "PLAYING" -> CastState.Playing.also { seenPlaying = true }
             "BUFFERING", "LOADING" -> CastState.Buffering
             "PAUSED" -> CastState.Paused
-            else -> if (status.string("idleReason") == "FINISHED") CastState.Ended else CastState.Idle
+            else -> when (status.string("idleReason")) {
+                "FINISHED" -> CastState.Ended
+                "ERROR" -> CastState.Failed
+                else -> CastState.Idle
+            }
         }
         val duration = ((status["media"] as? JsonObject)?.get("duration") as? JsonPrimitive)?.doubleOrNull
         (status["volume"] as? JsonObject)?.double("level")?.let { volume = it.toFloat() }
@@ -406,9 +425,16 @@ internal class ChromecastSession private constructor(
                         closedReason = "the receiver closed the connection"
                     message.namespace == MDX && payload.string("type") == "mdxSessionStatus" ->
                         ((payload["data"] as? JsonObject)?.string("screenId"))?.let { screenIdWaiter?.complete(it) }
+                    message.namespace == RECEIVER_NS && payload.string("type") == "LAUNCH_ERROR" ->
+                        launchWaiter?.second?.completeExceptionally(
+                            TechnicalException("E96002", "the cast device refused to launch receiver ${launchWaiter?.first}: $payload"),
+                        )
                     message.namespace == RECEIVER_NS && payload.string("type") == "RECEIVER_STATUS" -> {
                         val status = payload["status"] as? JsonObject
                         (status?.get("volume") as? JsonObject)?.double("level")?.let { volume = it.toFloat() }
+                        launchWaiter?.let { (id, waiter) ->
+                            payload.app(id)?.takeIf { it.string("transportId") != null }?.let { waiter.complete(it) }
+                        }
                         if (!switching && transportId != null && payload.app(appId) == null) {
                             closedReason = "the receiver app was stopped on the device"
                         }
@@ -426,6 +452,22 @@ internal class ChromecastSession private constructor(
         } finally {
             val ended = IOException(closedReason ?: "the cast connection ended")
             pending.values.forEach { it.completeExceptionally(ended) }
+            launchWaiter?.second?.completeExceptionally(ended)
+        }
+    }
+
+    /** What Google's own senders send on CONNECT; some devices ignore a bare one. */
+    private fun connectPayload() = buildJsonObject {
+        put("type", "CONNECT")
+        putJsonObject("origin") {}
+        put("userAgent", "Sonora")
+        putJsonObject("senderInfo") {
+            put("sdkType", 2)
+            put("version", "15.605.1.3")
+            put("browserVersion", "44.0.2403.30")
+            put("platform", 4)
+            put("systemVersion", "Macintosh; Intel Mac OS X10_10_3")
+            put("connectionType", 1)
         }
     }
 
@@ -437,13 +479,14 @@ internal class ChromecastSession private constructor(
         private const val YOUTUBE_APP_ID = "233637DE"
         private const val MDX = "urn:x-cast:com.google.youtube.mdx"
         private const val PAUSE_TRIES = 20
-        private const val SENDER = "sender-sonora"
+        private const val SENDER = "sender-0"
         private const val RECEIVER = "receiver-0"
         private const val CONNECTION = "urn:x-cast:com.google.cast.tp.connection"
         private const val HEARTBEAT = "urn:x-cast:com.google.cast.tp.heartbeat"
         private const val RECEIVER_NS = "urn:x-cast:com.google.cast.receiver"
         private const val MEDIA = "urn:x-cast:com.google.cast.media"
         private const val REPLY_TIMEOUT_MS = 10_000L
+        private const val LAUNCH_TIMEOUT_MS = 30_000L
         private const val MAX_FRAME = 1 shl 20
 
         suspend fun connect(device: CastDevice, log: Logger?): ChromecastSession {

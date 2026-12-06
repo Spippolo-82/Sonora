@@ -229,6 +229,7 @@ E96007 D cast: the Chromecast's YouTube app gave no screen id (ChromecastSession
 E96008 D cast: YouTube gave no lounge token for the Chromecast's screen (YoutubeLounge)
 E96009 D cast: YouTube's lounge bind gave no session ids (YoutubeLounge)
 E96010 D cast: YouTube's lounge answered an HTTP error (YoutubeLounge)
+E96011 - cast: the Chromecast could not play any stream of the item, relayed and transcoded ones included (CastController)
 E95003 D podcasts: importing subscriptions from an OPML file failed (PodcastScreen)
 E95004 D podcasts: exporting subscriptions to an OPML file failed (PodcastScreen)
 E93002 D connect: resuming the play queue saved on the music server failed (ConnectScreen)
