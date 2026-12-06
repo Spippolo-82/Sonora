@@ -2025,6 +2025,9 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val ytPlaylists = LocalYtPlaylistActions.current
     val shareYoutube = LocalShareYoutube.current
     val snackbar = LocalSnackbar.current
+    val serverPlaylists = io.ymusic.ui.server.LocalServerPlaylists.current
+    val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
+    val serverSongId = (current as? PlayableItem.LocalMedia)?.uri?.let { uri -> server?.songIdOf(uri) }
     val noVideos = stringResource(Res.string.yt_playlist_queue_empty)
     val scope = rememberCoroutineScope()
     var tracksOpen by remember { mutableStateOf(false) }
@@ -2046,6 +2049,13 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                         ytPlaylists.addToPlaylist(video.videoId)
                         open = false
                     }
+                }
+            }
+            val onServer = server
+            if (serverPlaylists != null && onServer != null && serverSongId != null) {
+                MoreMenuItem(Icons.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.menu_add_to_playlist)) {
+                    serverPlaylists.open(onServer, listOf(serverSongId))
+                    open = false
                 }
             }
             val shareId = shareVideoId
@@ -2620,6 +2630,8 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
         value = coordinator.graph.mediaStore?.findItem(mediaId)
     }
     val addSongToPlaylist = LocalAddToPlaylist.current
+    val serverPlaylists = io.ymusic.ui.server.LocalServerPlaylists.current
+    val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val goToGroup = LocalGoToLibraryGroup.current
     val goToArtist = stringResource(Res.string.menu_go_to_artist)
     val goToAlbum = stringResource(Res.string.menu_go_to_album)
@@ -2636,6 +2648,16 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
                 add(
                     playNext to { player.moveToPlayNext(index) },
                 )
+            }
+            when (item) {
+                is PlayableItem.LocalMedia -> {
+                    val onServer = server
+                    val serverSongId = onServer?.songIdOf(item.uri)
+                    if (serverPlaylists != null && onServer != null && serverSongId != null) {
+                        add(addToPlaylistLabel to { serverPlaylists.open(onServer, listOf(serverSongId)) })
+                    }
+                }
+                is PlayableItem.YtMedia -> Unit
             }
             when (item) {
                 is PlayableItem.LocalMedia -> song?.let { local ->
