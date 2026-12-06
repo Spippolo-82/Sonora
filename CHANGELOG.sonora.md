@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.2.5
+
+### NEW
+- "Start radio" in the player menu for songs from your music server ([d7698a7](https://github.com/Spippolo-82/Sonora/commit/d7698a7d4bf41c3350142c74a4febaa1b92465c1))
+
+### FIXED
+- Playback no longer stops with E60012 on a server song the player can't read: it plays as MP3, or the queue moves on ([d7698a7](https://github.com/Spippolo-82/Sonora/commit/d7698a7d4bf41c3350142c74a4febaa1b92465c1))
+- Auto DJ, Radio and Radio from the playing song work again on Navidrome, and with downloaded server songs ([d7698a7](https://github.com/Spippolo-82/Sonora/commit/d7698a7d4bf41c3350142c74a4febaa1b92465c1))
+
 ## 1.2.4
 
 ### NEW
