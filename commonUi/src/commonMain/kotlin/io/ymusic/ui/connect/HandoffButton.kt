@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.ui.ActionIcon
+import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.resources.Res
@@ -88,7 +88,7 @@ private fun HandoffDialog(connect: DeviceConnect, linked: List<ConnectPeer>, onD
         }
     }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.connect_handoff_title)) },
         text = {

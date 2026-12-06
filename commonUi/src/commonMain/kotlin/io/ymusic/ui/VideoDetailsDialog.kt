@@ -37,7 +37,6 @@ import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -821,7 +820,7 @@ private fun DeleteCommentConfirm(state: VideoDetailsState) {
     val comment = state.pendingDelete ?: return
     val snackbar = LocalSnackbar.current
     val deleted = stringResource(Res.string.video_details_deleted)
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = { state.pendingDelete = null },
         title = { Text(stringResource(Res.string.video_details_delete_title)) },
         text = { Text(stringResource(Res.string.video_details_delete_message)) },

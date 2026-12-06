@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.CompactSwitch
@@ -161,7 +161,7 @@ private fun ConnectDialog(graph: AppGraph, scrobbling: Scrobbling, service: Scro
         }
     }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDone,
         title = { Text(service.label) },
         text = {
