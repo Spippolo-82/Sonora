@@ -1,5 +1,12 @@
 package io.ymusic.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -7,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -25,9 +33,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,7 +48,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.ymusic.player.SkipSegment
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** Amber marks on the seek track — contrast against the orange fill, like the legacy skip overlay. */
 val DefaultSkipSegmentColor = Color(0xFFFFC107)
@@ -89,6 +103,9 @@ fun SlimSeekBar(
     skipFractions: List<Pair<Float, Float>> = emptyList(),
     skipColor: Color = DefaultSkipSegmentColor,
     a11y: SliderA11y? = null,
+    /** Material 3 Expressive: a thick track, wavy up to the position while [playing], and a bar for a thumb. */
+    expressive: Boolean = false,
+    playing: Boolean = false,
 ) {
     var widthPx by remember { mutableStateOf(0) }
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -146,6 +163,10 @@ fun SlimSeekBar(
             },
         contentAlignment = Alignment.CenterStart,
     ) {
+        if (expressive) {
+            ExpressiveTrack(shown, buffered, playing && dragging == null, fillColor, skipFractions, skipColor, focused, rtl)
+            return@Box
+        }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -192,3 +213,94 @@ fun SlimSeekBar(
 }
 
 private val FocusRing = 5.dp
+
+/**
+ * The Material 3 Expressive seek track, drawn in one pass: the played part as a wave (flattening out while
+ * paused or dragged), a gap, an upright bar for the thumb, a gap, the rest as a tonal line ending in a stop dot.
+ */
+@Composable
+private fun ExpressiveTrack(
+    fraction: Float,
+    buffered: Float,
+    waving: Boolean,
+    color: Color,
+    skipFractions: List<Pair<Float, Float>>,
+    skipColor: Color,
+    focused: Boolean,
+    rtl: Boolean,
+) {
+    val amplitude by animateFloatAsState(if (waving) 1f else 0f, tween(WAVE_SETTLE_MS), label = "waveAmplitude")
+    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(WAVE_PERIOD_MS, easing = LinearEasing)),
+        label = "wavePhase",
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        val stroke = TrackStroke.toPx()
+        val thumbW = ThumbWidth.toPx()
+        val thumbH = minOf(ThumbHeight.toPx(), size.height)
+        val gap = ThumbGap.toPx()
+        val cy = size.height / 2
+        val usable = size.width - thumbW
+        val thumbStart = usable * fraction
+        fun x(px: Float) = if (rtl) size.width - px else px
+        val inactiveStart = thumbStart + thumbW + gap
+        val end = size.width - stroke / 2
+        val track = color.copy(alpha = TRACK_ALPHA)
+        if (inactiveStart < end) {
+            drawLine(track, Offset(x(inactiveStart), cy), Offset(x(end), cy), stroke, StrokeCap.Round)
+            val bufferedEnd = minOf(end, size.width * buffered)
+            if (bufferedEnd > inactiveStart) {
+                drawLine(color.copy(alpha = BUFFERED_ALPHA), Offset(x(inactiveStart), cy), Offset(x(bufferedEnd), cy), stroke, StrokeCap.Round)
+            }
+            drawCircle(color, stroke / 2, Offset(x(end), cy))
+        }
+        val activeEnd = thumbStart - gap
+        val start = stroke / 2
+        if (activeEnd > start) {
+            val amp = WaveAmplitude.toPx() * amplitude
+            if (amp < 0.5f) {
+                drawLine(color, Offset(x(start), cy), Offset(x(activeEnd), cy), stroke, StrokeCap.Round)
+            } else {
+                val wavelength = WaveLength.toPx()
+                val path = Path()
+                var px = start
+                while (true) {
+                    val y = cy + amp * sin(2 * PI.toFloat() * (px / wavelength - phase))
+                    if (px == start) path.moveTo(x(px), y) else path.lineTo(x(px), y)
+                    if (px >= activeEnd) break
+                    px = minOf(px + WAVE_STEP_PX, activeEnd)
+                }
+                drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round))
+            }
+        }
+        skipFractions.forEach { (begin, finish) ->
+            val left = size.width * begin.coerceIn(0f, 1f)
+            val right = size.width * finish.coerceIn(0f, 1f)
+            if (right > left) drawLine(skipColor, Offset(x(left), cy), Offset(x(right), cy), stroke)
+        }
+        val thumbLeft = if (rtl) size.width - thumbStart - thumbW else thumbStart
+        if (focused) {
+            drawRoundRect(
+                color.copy(alpha = 0.3f),
+                Offset(thumbLeft - FocusRing.toPx() / 2, cy - thumbH / 2 - FocusRing.toPx() / 2),
+                Size(thumbW + FocusRing.toPx(), thumbH + FocusRing.toPx()),
+                CornerRadius(thumbW),
+            )
+        }
+        drawRoundRect(color, Offset(thumbLeft, cy - thumbH / 2), Size(thumbW, thumbH), CornerRadius(thumbW / 2))
+    }
+}
+
+private val TrackStroke = 4.dp
+private val ThumbWidth = 4.dp
+private val ThumbHeight = 22.dp
+private val ThumbGap = 4.dp
+private val WaveAmplitude = 3.dp
+private val WaveLength = 30.dp
+private const val WAVE_STEP_PX = 2f
+private const val WAVE_PERIOD_MS = 1_600
+private const val WAVE_SETTLE_MS = 300
+private const val TRACK_ALPHA = 0.24f
+private const val BUFFERED_ALPHA = 0.42f
