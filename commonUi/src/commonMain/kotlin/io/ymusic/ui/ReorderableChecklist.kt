@@ -61,6 +61,8 @@ internal fun <T> ReorderableChecklist(
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null,
     details: (@Composable (T) -> Unit)? = null,
+    /** A row that always shows: it moves, but its check cannot be cleared. */
+    locked: (T) -> Boolean = { false },
     label: @Composable RowScope.(T) -> Unit,
 ) {
     var list by remember(entries) { mutableStateOf(entries) }
@@ -86,7 +88,7 @@ internal fun <T> ReorderableChecklist(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .toggleable(value = shown(entry), role = Role.Checkbox) { on ->
+                        .toggleable(value = shown(entry), enabled = !locked(entry), role = Role.Checkbox) { on ->
                             commit(list.toMutableList().also { it[index] = withShown(entry, on) })
                         },
                     verticalAlignment = Alignment.CenterVertically,
@@ -118,7 +120,7 @@ internal fun <T> ReorderableChecklist(
                             },
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Checkbox(checked = shown(entry), onCheckedChange = null)
+                    Checkbox(checked = shown(entry), onCheckedChange = null, enabled = !locked(entry))
                     label(entry)
                     IconButton(onClick = { commit(list.moved(index, index - 1)) }, enabled = index > 0) {
                         Icon(Symbols.Default.ArrowUpward, stringResource(Res.string.cd_move_up))

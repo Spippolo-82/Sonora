@@ -1334,4 +1334,9 @@
     <string name="player_seek_wavy">Wavy</string>
     <string name="player_seek_flat">Flat</string>
     <string name="player_seek_bars">Bars</string>
+    <string name="settings_section_menus">Menus</string>
+    <string name="settings_menu_song">Song menu</string>
+    <string name="settings_menu_song_hint">Choose and order the actions in a song's ⋮ menu</string>
+    <string name="settings_menu_drawer">Side menu</string>
+    <string name="settings_menu_drawer_hint">Choose and order what the side menu shows</string>
 </resources>

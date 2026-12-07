@@ -119,6 +119,8 @@ class ItemActions(
     val title: String? = null,
     /** The actions a swipe on the row can run, as the settings name them. */
     val swipe: Map<SwipeAction, () -> Unit> = emptyMap(),
+    /** The entries that are common song actions, by label: the song-menu setting hides and orders these. */
+    val kinds: Map<String, SwipeAction> = emptyMap(),
 )
 
 /**
@@ -543,7 +545,7 @@ internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
                 )
                 HorizontalDivider(color = DesignColors.Divider)
             }
-            actions.entries.forEach { (label, action) ->
+            actions.arranged().forEach { (label, action) ->
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 52.dp)
                         .clickable {
@@ -617,7 +619,7 @@ internal fun MoreMenu(
         }
         DropdownMenu(expanded = open, onDismissRequest = dismiss) {
             val firstEntry = remember { FocusRequester() }
-            actions.entries.forEachIndexed { index, (label, action) ->
+            actions.arranged().forEachIndexed { index, (label, action) ->
                 DropdownMenuItem(
                     text = { Text(label) },
                     trailingIcon = if (label in actions.checked) {

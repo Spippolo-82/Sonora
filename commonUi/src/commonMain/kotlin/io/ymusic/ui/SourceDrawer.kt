@@ -92,6 +92,8 @@ internal fun SourceDrawer(
     onAddServer: () -> Unit,
     playlists: List<DrawerPlaylist>,
     sections: List<AppSection>,
+    /** The blocks and pages in the order they show, by [drawerOrder]'s keys. */
+    order: List<String>,
     section: AppSection,
     onSection: (AppSection) -> Unit,
     onCheckUpdate: (() -> Unit)?,
@@ -106,20 +108,30 @@ internal fun SourceDrawer(
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(Res.string.app_name), style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = DesignColors.Ink))
             }
-            DrawerHeading(stringResource(Res.string.drawer_sources))
-            sources.forEach { source -> SourceRow(source, { onPick(source) }, { onToggle(source) }) }
-            DrawerLinkRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), onAddServer)
-            onManageServers?.let { DrawerLinkRow(Symbols.Outlined.Edit, stringResource(Res.string.drawer_manage_servers), it) }
-            if (playlists.isNotEmpty()) {
-                DrawerDivider()
-                DrawerHeading(stringResource(Res.string.drawer_playlists))
-                playlists.forEach { playlist ->
-                    PlaylistRow(playlist)
+            // A divider wherever a block starts after something, and where pages follow a block.
+            var previousWasPage: Boolean? = null
+            order.forEach { key ->
+                when (key) {
+                    DrawerSourcesKey -> {
+                        if (previousWasPage != null) DrawerDivider()
+                        DrawerHeading(stringResource(Res.string.drawer_sources))
+                        sources.forEach { source -> SourceRow(source, { onPick(source) }, { onToggle(source) }) }
+                        DrawerLinkRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), onAddServer)
+                        onManageServers?.let { DrawerLinkRow(Symbols.Outlined.Edit, stringResource(Res.string.drawer_manage_servers), it) }
+                        previousWasPage = false
+                    }
+                    DrawerPlaylistsKey -> if (playlists.isNotEmpty()) {
+                        if (previousWasPage != null) DrawerDivider()
+                        DrawerHeading(stringResource(Res.string.drawer_playlists))
+                        playlists.forEach { playlist -> PlaylistRow(playlist) }
+                        previousWasPage = false
+                    }
+                    else -> sections.firstOrNull { it.key == key }?.let { entry ->
+                        if (previousWasPage == false) DrawerDivider()
+                        DrawerItem(entry, active = entry == section) { onSection(entry) }
+                        previousWasPage = true
+                    }
                 }
-            }
-            DrawerDivider()
-            sections.forEach { entry ->
-                DrawerItem(entry, active = entry == section) { onSection(entry) }
             }
             onCheckUpdate?.let { DrawerRow(Symbols.Outlined.SystemUpdate, stringResource(Res.string.update_check), false, null, 20.dp, it) }
             Spacer(Modifier.height(LocalMiniPlayerInset.current))
