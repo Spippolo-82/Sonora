@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.9
+
+### IMPROVED
+- Devices: far less battery use in the background while looking for devices on Wi-Fi ([b714325](https://github.com/Spippolo-82/Sonora/commit/b7143256916e6c9dea38a1feea71a4a150dd2a66))
+
 ## 1.5.8
 
 ### FIXED
