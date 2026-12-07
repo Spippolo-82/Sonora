@@ -31,6 +31,7 @@ import kotlin.time.ExperimentalTime
  * [queueIndex] of [queueSize], [positionMs] into it — keyed by the queue's [io.ymusic.player.QueueState.queueId].
  * [stripThumbs] is the art of the queue window starting at [stripStart] (around the current item);
  * [sourceToken] is the queue's [io.ymusic.player.QueueSource.resumeToken] (where its playlist continues).
+ * [device] names the linked device the queue was played on, null for this one.
  */
 data class PlayAgainSession(
     val queueId: String,
@@ -44,6 +45,7 @@ data class PlayAgainSession(
     val stripStart: Int,
     val stripThumbs: List<String?>,
     val sourceToken: String? = null,
+    val device: String? = null,
 ) {
     /** Resuming mid-item only pays off for long content; anything with under [RESUME_MIN_REMAINING] left
      *  (every ordinary song) restarts. */
@@ -99,15 +101,7 @@ class PlayAgainStore(
                 bindString(11, itemsJson)
                 bindLong(12, now())
             }
-            driver.execute(
-                null,
-                """
-                DELETE FROM play_again WHERE queue_id IN (
-                    SELECT queue_id FROM play_again ORDER BY updated_at DESC LIMIT -1 OFFSET ?
-                )
-                """.trimIndent(),
-                1,
-            ) { bindLong(0, maxSessions.toLong()) }
+            trim()
             dropRepeats()
         }
         _changes.tryEmit(Unit)
@@ -167,6 +161,72 @@ class PlayAgainStore(
         return true
     }
 
+    /** This device's queues saved after [updatedAfter], oldest first, at most [limit]. */
+    suspend fun own(updatedAfter: Long, limit: Int): List<OwnSession> = withContext(io) {
+        driver.executeQuery(
+            null,
+            "SELECT $SESSION_COLUMNS, items, updated_at FROM play_again WHERE device_id IS NULL AND updated_at > ? ORDER BY updated_at LIMIT ?",
+            { cursor ->
+                val out = mutableListOf<OwnSession>()
+                while (cursor.next().value) out += OwnSession(cursor.toSession(), decodeItems(cursor.getString(12)!!), cursor.getLong(13)!!)
+                QueryResult.Value(out)
+            },
+            2,
+        ) {
+            bindLong(0, updatedAfter)
+            bindLong(1, limit.toLong())
+        }.value
+    }
+
+    /** Keeps [deviceId]'s queues beside this device's, each replacing the copy it sent before. */
+    suspend fun import(deviceId: String, deviceName: String, sessions: List<OwnSession>) {
+        if (sessions.isEmpty()) return
+        withContext(io) {
+            sessions.forEach { (session, items, updatedAt) ->
+                driver.execute(
+                    null,
+                    """
+                    INSERT OR REPLACE INTO play_again(
+                        queue_id, title, subtitle, thumbnail_url, queue_index, queue_size, position_ms, duration_ms,
+                        strip_start, strip_thumbs, source_token, items, updated_at, device_id, device_name
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
+                    """.trimIndent(),
+                    14,
+                ) {
+                    bindString(0, "$deviceId/${session.queueId}")
+                    bindString(1, session.title)
+                    bindString(2, session.subtitle)
+                    bindString(3, session.thumbnailUrl)
+                    bindLong(4, session.queueIndex.toLong())
+                    bindLong(5, items.size.toLong())
+                    bindLong(6, session.positionMs)
+                    bindLong(7, session.durationMs)
+                    bindLong(8, session.stripStart.toLong())
+                    bindString(9, encodeThumbs(session.stripThumbs))
+                    bindString(10, encodeItems(items))
+                    bindLong(11, updatedAt)
+                    bindString(12, deviceId)
+                    bindString(13, deviceName)
+                }
+            }
+            trim()
+            dropRepeats()
+        }
+        _changes.tryEmit(Unit)
+    }
+
+    private fun trim() {
+        driver.execute(
+            null,
+            """
+            DELETE FROM play_again WHERE queue_id IN (
+                SELECT queue_id FROM play_again ORDER BY updated_at DESC LIMIT -1 OFFSET ?
+            )
+            """.trimIndent(),
+            1,
+        ) { bindLong(0, maxSessions.toLong()) }
+    }
+
     suspend fun sessions(): List<PlayAgainSession> = withContext(io) {
         driver.executeQuery(
             null,
@@ -187,7 +247,7 @@ class PlayAgainStore(
             "SELECT $SESSION_COLUMNS, items FROM play_again WHERE queue_id = ?",
             { cursor ->
                 QueryResult.Value(
-                    if (cursor.next().value) cursor.toSession() to decodeItems(cursor.getString(11)!!) else null,
+                    if (cursor.next().value) cursor.toSession() to decodeItems(cursor.getString(12)!!) else null,
                 )
             },
             1,
@@ -208,7 +268,7 @@ class PlayAgainStore(
         const val MAX_SESSIONS = 50
         private const val SESSION_COLUMNS =
             "queue_id, title, subtitle, thumbnail_url, queue_index, queue_size, position_ms, duration_ms, " +
-                "strip_start, strip_thumbs, source_token"
+                "strip_start, strip_thumbs, source_token, device_name"
     }
 }
 
@@ -224,7 +284,11 @@ private fun SqlCursor.toSession() = PlayAgainSession(
     stripStart = getLong(8)!!.toInt(),
     stripThumbs = decodeThumbs(getString(9)!!),
     sourceToken = getString(10),
+    device = getString(11),
 )
+
+/** A queue of this device with its items and when it was last saved, for a linked device to copy. */
+data class OwnSession(val session: PlayAgainSession, val items: List<PlayableItem>, val updatedAt: Long)
 
 private fun encodeThumbs(thumbs: List<String?>): String = buildJsonArray { thumbs.forEach { add(JsonPrimitive(it)) } }.toString()
 
