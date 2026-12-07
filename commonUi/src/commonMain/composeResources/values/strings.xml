@@ -1303,4 +1303,8 @@
     <string name="np_from_downloads">Downloads</string>
     <string name="section_report_problem">Report a problem</string>
     <string name="devices_other">Other devices</string>
+    <string name="home_customize">Customize Home</string>
+    <string name="home_customize_hint">Choose which shelves the Home shows and in what order.</string>
+    <string name="home_block_showcase">Highlights</string>
+    <string name="home_block_yt_shortcuts">YouTube shortcuts</string>
 </resources>

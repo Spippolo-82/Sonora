@@ -1285,4 +1285,8 @@
     <string name="playlists_empty_title">Ancora nessuna playlist</string>
     <string name="playlists_empty_desc">Porta qui le playlist da un’altra app musicale, o ripristina un backup.</string>
     <string name="playlists_empty_restore">Ripristina backup</string>
+    <string name="home_customize">Personalizza Home</string>
+    <string name="home_customize_hint">Scegli quali file mostrare nella Home e in che ordine.</string>
+    <string name="home_block_showcase">In evidenza</string>
+    <string name="home_block_yt_shortcuts">Scorciatoie YouTube</string>
 </resources>
