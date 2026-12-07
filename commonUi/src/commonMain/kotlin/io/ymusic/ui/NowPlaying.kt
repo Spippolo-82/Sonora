@@ -905,14 +905,17 @@ private fun LandscapeNowPlaying(
     }
 }
 
-/** The queue's header and its reorderable rows; [focusCurrent] puts keyboard focus on the playing row. */
+/**
+ * The queue's header and its reorderable rows; [focusCurrent] puts keyboard focus on the playing row. [modes] shows
+ * shuffle and repeat in the header, for where no player bar beside it has them.
+ */
 @Composable
-internal fun ColumnScope.QueuePane(coordinator: PlaybackCoordinator, largeRows: Boolean, focusCurrent: Boolean) {
+internal fun ColumnScope.QueuePane(coordinator: PlaybackCoordinator, largeRows: Boolean, focusCurrent: Boolean, modes: Boolean = true) {
     val player = coordinator.player
     val queue by player.queue.collectAsStateWithLifecycle()
     val queueListState = rememberLazyListState()
     val locateCurrent = rememberLocateCurrent(queueListState, queue.currentIndex, indexOffset = 0)
-    QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent)
+    QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent, modes)
     HorizontalDivider(color = DesignColors.Divider)
     val dragState = rememberReorderDragState(queueListState, indexOffset = 0) { from, to -> player.move(from, to) }
     FollowCurrentQueueItem(queueListState, queue.currentIndex)
@@ -2572,6 +2575,7 @@ private fun QueueHeader(
     shuffle: Boolean,
     loopMode: LoopMode,
     onLocateCurrent: (() -> Unit)?,
+    modes: Boolean = true,
 ) {
     val player = coordinator.player
     Row(
@@ -2598,6 +2602,7 @@ private fun QueueHeader(
             )
         }
         Box(Modifier.weight(1f))
+        if (!modes) return@Row
         ActionIcon(
             if (loopMode == LoopMode.One) Symbols.Default.RepeatOne else Symbols.Default.Repeat,
             stringResource(loopMode.label()),

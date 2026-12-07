@@ -74,7 +74,7 @@ internal fun DesktopSidePanel(coordinator: PlaybackCoordinator, panel: SidePanel
         }
         when (panel) {
             SidePanel.Lyrics -> LyricsPane(coordinator, showTitle = false, Modifier.weight(1f).fillMaxWidth())
-            else -> QueuePane(coordinator, largeRows = false, focusCurrent = false)
+            else -> QueuePane(coordinator, largeRows = false, focusCurrent = false, modes = false)
         }
     }
 }
