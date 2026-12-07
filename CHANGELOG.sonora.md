@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.6.2
+
+### NEW
+- Home: "Customize Home" lets you choose its shelves and their order, several per source ([0a8a723](https://github.com/Spippolo-82/Sonora/commit/0a8a723c001ea855aa1a14d545c4d8d97b183bcc))
+
+### FIXED
+- Home: YouTube's section showed nothing; it now shows For you and trending music ([0a8a723](https://github.com/Spippolo-82/Sonora/commit/0a8a723c001ea855aa1a14d545c4d8d97b183bcc))
+
 ## 1.6.1
 
 ### NEW
