@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -372,14 +373,19 @@ internal class ChromecastSession private constructor(
                     )
                 }
             }
+            // Sent without waiting for a reply: a session the device already reported closed still has its app running.
             appSessionId?.let { id ->
                 quietly("stopping the receiver app") {
-                    withTimeout(STOP_TIMEOUT_MS) {
-                        request(RECEIVER_NS, RECEIVER) {
+                    send(
+                        RECEIVER_NS,
+                        RECEIVER,
+                        buildJsonObject {
                             put("type", "STOP")
                             put("sessionId", id)
-                        }
-                    }
+                            put("requestId", requestIds.getAndIncrement())
+                        },
+                    )
+                    withTimeoutOrNull(STOP_GRACE_MS) { while (closedReason == null) delay(100) }
                 }
             }
             if (transport != null) quietly("closing the media channel") { send(CONNECTION, transport, buildJsonObject { put("type", "CLOSE") }) }
@@ -527,7 +533,7 @@ internal class ChromecastSession private constructor(
         private const val MEDIA = "urn:x-cast:com.google.cast.media"
         private const val REPLY_TIMEOUT_MS = 10_000L
         private const val LAUNCH_TIMEOUT_MS = 30_000L
-        private const val STOP_TIMEOUT_MS = 3_000L
+        private const val STOP_GRACE_MS = 1_500L
         private const val MAX_FRAME = 1 shl 20
 
         suspend fun connect(device: CastDevice, log: Logger?): ChromecastSession {

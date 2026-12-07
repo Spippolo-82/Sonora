@@ -88,11 +88,15 @@ class CastController(
                 _unsupported.value = false
                 if (session != null) {
                     withContext(NonCancellable) {
-                        if (last != null && last.state != CastState.Ended) player.seekTo(last.positionMs)
                         try {
                             session.close()
                         } catch (e: Exception) {
                             log?.log(Logger.Level.WARN, "closing the cast session failed", e)
+                        }
+                        // The music comes back to this device where the cast device left it.
+                        if (last != null && last.state != CastState.Ended) {
+                            player.seekTo(last.positionMs)
+                            if (last.state == CastState.Playing || last.state == CastState.Buffering) player.play()
                         }
                     }
                 }
