@@ -8,6 +8,8 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Chromecast: stopping the cast stops the music on the device, and it plays on from the same point on this device ([cd986ef](https://github.com/Spippolo-82/Sonora/commit/cd986efbd743d90e4d18509ff33ea9010ae84d02))
 
 ### IMPROVED
+- Player: "Playing from" shows the playlist, album or artist's name ([bb9e18a](https://github.com/Spippolo-82/Sonora/commit/bb9e18a647bcbf36546dd07672f84b05f8541ff9))
+- Play again: one card per playlist, at where you left it, instead of one for every song played ([39d53c4](https://github.com/Spippolo-82/Sonora/commit/39d53c46a898744d3b9cd614c0a5f9028b72c57a))
 - Devices sheet: tap This device to end a cast ([cd986ef](https://github.com/Spippolo-82/Sonora/commit/cd986efbd743d90e4d18509ff33ea9010ae84d02))
 
 ## 1.5.6
