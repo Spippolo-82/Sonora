@@ -129,6 +129,9 @@ object AppSettings {
     /** Home shows every active source at once; picking one source in the menu or its chip turns it off. */
     val mergedHome = BoolSetting("nav.mergedHome", true)
 
+    /** The listening overview plays its top tracks on opening, unless something already plays. */
+    val overviewAutoPlay = BoolSetting("overview.autoPlay", true)
+
     /** The rail's state as the user last toggled it, `true` = expanded; blank = never toggled, the window width decides. */
     val railExpanded = StringSetting("nav.railExpanded", "")
 

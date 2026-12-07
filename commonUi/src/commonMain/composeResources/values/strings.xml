@@ -1254,4 +1254,42 @@
     <string name="search_kind_videos">Videos</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_youtube_more">All YouTube results for “%1$s”</string>
+    <string name="section_listening_overview">Listening overview</string>
+    <string name="overview_month">Month</string>
+    <string name="overview_year">Year</string>
+    <string name="overview_previous">Previous period</string>
+    <string name="overview_next">Next period</string>
+    <string name="overview_minutes">minutes of music</string>
+    <string name="overview_plays">plays</string>
+    <string name="overview_tracks">tracks</string>
+    <string name="overview_artists">artists</string>
+    <string name="overview_top_tracks">Top tracks</string>
+    <string name="overview_top_artists">Top artists</string>
+    <string name="overview_top_albums">Top albums</string>
+    <string name="overview_by_day">Day by day</string>
+    <string name="overview_by_month">Month by month</string>
+    <string name="overview_sources">Where you listen</string>
+    <string name="overview_peak_hour">You listen most around %1$s</string>
+    <string name="overview_play_top">Play top tracks</string>
+    <string name="overview_share">Share image</string>
+    <string name="overview_auto_play">Play automatically</string>
+    <string name="overview_empty">Nothing heard in this period. Sonora counts listens from version 1.5.3 on.</string>
+    <string-array name="month_names">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <plurals name="overview_n_plays">
+        <item quantity="one">%1$d play</item>
+        <item quantity="other">%1$d plays</item>
+    </plurals>
 </resources>

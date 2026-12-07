@@ -288,6 +288,14 @@ class PlaybackCoordinator(
         }
     }
 
+    /** Play [items], of any source, as the queue from the first. */
+    fun playItems(items: List<PlayableItem>) {
+        if (items.isEmpty()) return
+        startOnce(queueRequest(QueueOrigin.Playlist, items, 0, null)) {
+            player.setQueue(items, origin = QueueOrigin.Playlist)
+        }
+    }
+
     /** Play just [song] now (queue of one). */
     fun playLocalSingle(song: MediaStoreItem) {
         val items = listOf(song.toLocalMedia())

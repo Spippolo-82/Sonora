@@ -146,6 +146,8 @@ class AppGraph(
     val revealInFolderLabel: org.jetbrains.compose.resources.StringResource? = null,
     /** Opens the system share sheet with a text (a link). Null = the UI copies it to the clipboard instead. */
     val shareText: ((text: String) -> Unit)? = null,
+    /** Opens the system share sheet with a picture (the listening overview). Null hides the action. */
+    val shareImage: (suspend (image: androidx.compose.ui.graphics.ImageBitmap) -> Unit)? = null,
     /** Renames downloaded files in place (Downloads' "Rename"); null hides the action. */
     val fileRenaming: FileRenaming? = null,
     /** Rewrites a library file's tags and cover (the song menu's "Edit tags"); null hides the action. */
