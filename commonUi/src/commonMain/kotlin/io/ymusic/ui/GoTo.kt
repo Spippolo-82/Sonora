@@ -65,6 +65,9 @@ internal sealed interface ServerReveal {
     data class Artist(val artist: ServerArtist) : ServerReveal
 
     data class Playlist(val playlist: io.ymusic.ui.server.ServerPlaylist) : ServerReveal
+
+    /** The page's own root, as a second tap on its tab asks. */
+    data object Root : ServerReveal
 }
 
 /** Where the current item leads: its artist, album and channel pages, each null when it has none. */

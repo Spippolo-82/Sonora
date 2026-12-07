@@ -1097,4 +1097,12 @@
     <string name="drawer_sources">Fonti</string>
     <string name="drawer_manage_servers">Gestisci server</string>
     <string name="drawer_playlists">Playlist</string>
+    <string name="lib_genres">Generi</string>
+    <string name="lib_genre">Genere</string>
+    <string name="lib_album_artists">Artisti album</string>
+    <string name="lib_recently_played">Ascoltati di recente</string>
+    <string name="lib_sort_title">Titolo</string>
+    <string name="lib_view_grid">Griglia</string>
+    <string name="lib_view_list">Elenco</string>
+    <string name="lib_genre_counts">%1$d album · %2$d brani</string>
 </resources>

@@ -115,8 +115,11 @@ interface MusicServer {
 
     suspend fun artists(): List<ServerArtist>
 
-    /** The artists credited for whole albums; null where the server lists no others than [artists]. */
-    suspend fun albumArtists(): List<ServerArtist>? = null
+    /** The artists credited for whole albums. */
+    suspend fun albumArtists(): List<ServerArtist> = artists()
+
+    /** Whether [albumArtists] lists other artists than [artists]. */
+    val listsAlbumArtists: Boolean get() = false
 
     /** The song orders [songs] takes; empty where the server can't list its songs. */
     val songSorts: List<SongSort> get() = emptyList()

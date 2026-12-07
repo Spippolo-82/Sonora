@@ -1238,4 +1238,12 @@
     <string name="drawer_sources">Sources</string>
     <string name="drawer_manage_servers">Manage servers</string>
     <string name="drawer_playlists">Playlists</string>
+    <string name="lib_genres">Genres</string>
+    <string name="lib_genre">Genre</string>
+    <string name="lib_album_artists">Album artists</string>
+    <string name="lib_recently_played">Recently played</string>
+    <string name="lib_sort_title">Title</string>
+    <string name="lib_view_grid">Grid</string>
+    <string name="lib_view_list">List</string>
+    <string name="lib_genre_counts">%1$d albums · %2$d songs</string>
 </resources>

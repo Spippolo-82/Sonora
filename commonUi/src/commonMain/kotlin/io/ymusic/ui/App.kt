@@ -871,7 +871,10 @@ private fun AppRoot(
             when (tab) {
                 ShellTab.Home, ShellTab.Library -> {
                     val target = if (tab == ShellTab.Home) homeSection(from, graph.guest) else librarySection(from)
-                    if (from == AppSource.Server) serverPage = if (tab == ShellTab.Home) ServerPage.Home else ServerPage.Library
+                    if (from == AppSource.Server) {
+                        if (section == AppSection.Server && highlightedTab == tab) coordinator.serverReveal.value = ServerReveal.Root
+                        serverPage = if (tab == ShellTab.Home) ServerPage.Home else ServerPage.Library
+                    }
                     if (from == AppSource.Podcasts) podcastPage = if (tab == ShellTab.Home) PodcastTab.Home else PodcastTab.Library
                     if (target == section && highlightedTab == tab) sectionLayers[target]?.clear()
                     openSection(target)
