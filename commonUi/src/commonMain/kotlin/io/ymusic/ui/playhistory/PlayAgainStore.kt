@@ -108,8 +108,32 @@ class PlayAgainStore(
                 """.trimIndent(),
                 1,
             ) { bindLong(0, maxSessions.toLong()) }
+            dropRepeats()
         }
         _changes.tryEmit(Unit)
+    }
+
+    /**
+     * Keeps one session per list of songs: replaying a playlist from another song makes a new queue of the same
+     * songs, and an older queue whose songs a newer one all holds is that list's earlier state.
+     */
+    private fun dropRepeats() {
+        val rows = driver.executeQuery(
+            null,
+            "SELECT queue_id, items FROM play_again ORDER BY updated_at DESC",
+            { cursor ->
+                val out = mutableListOf<Pair<String, Set<String>>>()
+                while (cursor.next().value) out += cursor.getString(0)!! to itemKeys(cursor.getString(1)!!)
+                QueryResult.Value(out)
+            },
+            0,
+        ).value
+        val kept = mutableListOf<Set<String>>()
+        val repeats = mutableListOf<String>()
+        for ((id, keys) in rows) {
+            if (kept.any { it.containsAll(keys) }) repeats += id else kept += keys
+        }
+        repeats.forEach { id -> driver.execute(null, "DELETE FROM play_again WHERE queue_id = ?", 1) { bindString(0, id) } }
     }
 
     /** Update the play-head of an already saved queue whose items are unchanged; false when it isn't saved. */
@@ -244,6 +268,18 @@ internal fun encodeItems(items: List<PlayableItem>): String = buildJsonArray {
         )
     }
 }.toString()
+
+/** One key per song, the same however the queue reached it: a server stream's address changes per queue. */
+private fun itemKeys(json: String): Set<String> =
+    Json.parseToJsonElement(json).jsonArray.mapTo(HashSet()) { element ->
+        val obj = element as JsonObject
+        if (obj.string("type") == TYPE_YT) {
+            "yt:" + obj.string("videoId")
+        } else {
+            listOf(obj.stringOrNull("title"), obj.stringOrNull("artist"), obj.stringOrNull("album"), obj.longOrNull("durationMs"))
+                .joinToString("|", prefix = "local:")
+        }
+    }
 
 internal fun decodeItems(json: String): List<PlayableItem> =
     Json.parseToJsonElement(json).jsonArray.map { element ->
