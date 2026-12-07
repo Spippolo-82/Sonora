@@ -1309,4 +1309,15 @@
     <string name="home_block_yt_shortcuts">YouTube shortcuts</string>
     <string name="playlist_no_songs">This playlist is empty</string>
     <string name="auto_view_automatic">Automatic</string>
+    <string name="home_block_items">Items</string>
+    <string name="home_block_rows">Rows</string>
+    <string name="home_rows_auto">Auto</string>
+    <string name="home_size">Size</string>
+    <string name="home_size_compact">Compact</string>
+    <string name="home_size_default">Default</string>
+    <string name="home_size_comfortable">Comfortable</string>
+    <string name="home_size_large">Large</string>
+    <string name="home_spacing">Spacing</string>
+    <string name="home_spacing_small">Small</string>
+    <string name="home_spacing_wide">Wide</string>
 </resources>

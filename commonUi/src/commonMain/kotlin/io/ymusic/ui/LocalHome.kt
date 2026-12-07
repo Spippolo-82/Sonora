@@ -192,10 +192,8 @@ private fun ShelfTitle(title: String, onSeeAll: (() -> Unit)?) {
 internal fun LocalAlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (LocalAlbum) -> Unit, onSeeAll: (() -> Unit)?) {
     if (albums.isEmpty()) return
     ShelfTitle(title, onSeeAll)
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(albums, key = { it.name }) { album ->
-            ShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Symbols.Outlined.Album) { onAlbum(album) }
-        }
+    ShelfItems(albums, key = { it.name }) { album ->
+        ShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Symbols.Outlined.Album) { onAlbum(album) }
     }
 }
 
@@ -284,8 +282,9 @@ private val ShelfCardSize = 140.dp
 @Composable
 private fun ShelfCard(art: String?, title: String, subtitle: String?, placeholder: ImageVector, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
-    Column(Modifier.width(ShelfCardSize).clip(shape).clickable(onClick = onClick)) {
-        Box(Modifier.size(ShelfCardSize).clip(shape)) {
+    val size = ShelfCardSize * LocalShelfLayout.current.scale
+    Column(Modifier.width(size).clip(shape).clickable(onClick = onClick)) {
+        Box(Modifier.size(size).clip(shape)) {
             ArtImage(art, shape) { ThumbPlaceholder(placeholder, 40.dp) }
         }
         Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))

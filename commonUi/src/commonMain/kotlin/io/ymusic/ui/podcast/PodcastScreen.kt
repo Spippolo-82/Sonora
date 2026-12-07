@@ -58,6 +58,7 @@ import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalShelfLayout
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.NestedBackHandler
@@ -320,8 +321,9 @@ internal fun EpisodeCard(
     val played = state?.played == true
     val duration = episode.durationMs
     val position = state?.positionMs?.takeIf { !played && it > 0 }
-    Column(Modifier.width(EPISODE_CARD).clip(RoundedCornerShape(20.dp)).clickable(onClick = onPlay)) {
-        Box(Modifier.size(EPISODE_CARD).clip(RoundedCornerShape(20.dp))) {
+    val size = EPISODE_CARD * LocalShelfLayout.current.scale
+    Column(Modifier.width(size).clip(RoundedCornerShape(20.dp)).clickable(onClick = onPlay)) {
+        Box(Modifier.size(size).clip(RoundedCornerShape(20.dp))) {
             ArtImage(episode.imageUrl ?: podcast.imageUrl, RoundedCornerShape(20.dp)) {
                 Icon(Symbols.Outlined.Podcasts, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(48.dp))
             }

@@ -70,6 +70,7 @@ import io.ymusic.ui.ArtImage
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalScanController
+import io.ymusic.ui.LocalShelfLayout
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.NestedBackHandler
@@ -78,6 +79,7 @@ import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.ServerReveal
+import io.ymusic.ui.ShelfItems
 import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
@@ -1180,16 +1182,22 @@ private fun ServerHome(
 }
 
 @Composable
-internal fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResource, onAlbum: (ServerAlbum) -> Unit, onSeeAll: () -> Unit) =
-    AlbumShelf(server, sort, title, { server.albums(sort, start = 0, count = SHELF_SIZE) }, onAlbum, onSeeAll)
+internal fun AlbumShelf(
+    server: MusicServer,
+    sort: AlbumSort,
+    title: StringResource,
+    onAlbum: (ServerAlbum) -> Unit,
+    count: Int = SHELF_SIZE,
+    onSeeAll: () -> Unit,
+) = AlbumShelf(server, sort to count, title, { server.albums(sort, start = 0, count = count) }, onAlbum, onSeeAll)
 
 /** The albums of the songs played last, newest first; empty where the server keeps no play dates. */
-internal suspend fun recentlyPlayedAlbums(server: MusicServer): List<ServerAlbum> {
+internal suspend fun recentlyPlayedAlbums(server: MusicServer, count: Int = SHELF_SIZE): List<ServerAlbum> {
     if (SongSort.RecentlyPlayed !in server.songSorts) return emptyList()
-    return server.songs(SongSort.RecentlyPlayed, LibraryFilter(), start = 0, count = SHELF_SIZE * 5)
+    return server.songs(SongSort.RecentlyPlayed, LibraryFilter(), start = 0, count = count * 5)
         .filter { it.albumId != null }
         .distinctBy { it.albumId }
-        .take(SHELF_SIZE)
+        .take(count)
         .map { ServerAlbum(it.albumId!!, it.album ?: it.title, it.artist, it.artistId, year = null, songCount = 0, coverId = it.coverId) }
 }
 
@@ -1225,9 +1233,7 @@ internal fun AlbumShelf(
         albums == null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
             TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
         }
-        else -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(albums, key = { it.id }) { album -> AlbumCard(server, album) { onAlbum(album) } }
-        }
+        else -> ShelfItems(albums, key = { it.id }) { album -> AlbumCard(server, album) { onAlbum(album) } }
     }
 }
 
@@ -1305,8 +1311,9 @@ private fun NewPlaylistCard(icon: ImageVector, label: String, onClick: () -> Uni
 @Composable
 private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
     val cover = rememberCover(server, album.coverId)
-    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
-        Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(12.dp))) {
+    val size = CARD_SIZE * LocalShelfLayout.current.scale
+    Column(Modifier.width(size).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.size(size).clip(RoundedCornerShape(12.dp))) {
             ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
         }
         Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
