@@ -15,6 +15,8 @@ Spunta una voce (`[x]`) quando arriva in un rilascio.
 - [ ] Collegamento più semplice: "Tramite internet" proposto durante il collegamento
 - [ ] "Ascolta insieme" sincronizzato tra più stanze
 - [ ] Telecomando tra desktop e telefono, con coda condivisa
+- [ ] "Riascolta" sincronizzato tra i dispositivi
+- [ ] Panoramica d'ascolto sincronizzata tra i dispositivi: i minuti e le classifiche di tutti i dispositivi insieme
 
 ### Piattaforme
 - [ ] Layout per tablet e pieghevoli: due pannelli, player sempre visibile
