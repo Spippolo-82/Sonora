@@ -866,6 +866,7 @@ class MainActivity : FragmentActivity() {
 
     private fun sectionFor(intent: Intent?): AppSection? = when (intent?.action) {
         ACTION_OPEN_DOWNLOADS -> AppSection.Downloads
+        Intent.ACTION_APPLICATION_PREFERENCES -> AppSection.Settings
         else -> null
     }
 
