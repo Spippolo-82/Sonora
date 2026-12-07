@@ -1,68 +1,74 @@
 <p align="center">
-  <img src=".github/sonora-icon.png" alt="Sonora logo" width="112" height="112">
+  <img src=".github/sonora-icon.png" alt="Sonora logo" width="128" height="128">
 </p>
 
 <h1 align="center">Sonora</h1>
 
 <p align="center">
-  YouTube e YouTube Music come in YMusic, più la tua libreria dal tuo server: Navidrome, Subsonic, Jellyfin.
+  Un unico player per la tua musica: il tuo server personale, i file sul telefono, i podcast e YouTube Music,
+  su Android, Android Auto e desktop.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-2c7a2c"></a>
-  <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-3fc37c">
+  <img alt="Platform: Android, Android Auto, Linux, Windows" src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Auto%20%C2%B7%20Linux%20%C2%B7%20Windows-3fc37c">
   <img alt="Built with Kotlin Multiplatform" src="https://img.shields.io/badge/built%20with-Kotlin%20Multiplatform-b35900">
 </p>
 
 > [!NOTE]
-> Sonora è un progetto personale ancora in sviluppo: cambia spesso e non è ancora pensato per essere usato da altri.
+> Sonora è un progetto personale, in pieno sviluppo: cambia spesso e non è ancora pensato per essere usato da altri.
 
-## Da dove parte
+## Cosa fa oggi
 
-Sonora usa come base di partenza il codice di **[YMusic V4](https://github.com/ymusic-io/YMusicV4)**
-(GPL-3.0) e ne tiene tutte le funzioni: YouTube e YouTube Music, video, download di audio e video, libreria
-locale, equalizzatore. Il remote `upstream` tiene il fork allineato con le correzioni di YMusic. L'icona riprende
-gli anelli di YMusic, con la S di Sonora al centro.
+Sonora mette insieme in una sola app le sorgenti da cui ascolti musica, con un'interfaccia Material 3 Expressive
+uguale su telefono, auto e computer.
 
-Sopra a questo, Sonora vuole portare le funzioni di **[Rufin](https://github.com/rufin-app/rufin)**, il
-player per desktop e Android dedicato ai server musicali personali: più sorgenti, Connect tra dispositivi,
-scrobbling, testi avanzati, cast. Rufin (anch'esso GPL-3.0) è il modello di riferimento; le funzioni sono
-riscritte in Kotlin sull'architettura di YMusic, e dove un pezzo di codice di Rufin viene riusato, lo dice il
-commit che lo porta.
+- **Sorgenti**: server musicali personali (Navidrome, Subsonic/OpenSubsonic, Jellyfin/Emby, Plex, anche più
+  account insieme), la musica sul dispositivo, i podcast e YouTube / YouTube Music. Dal menu le accendi e le spegni;
+  la Home le mostra tutte insieme, oppure una alla volta.
+- **Libreria e ricerca**: preferiti, album, brani, artisti, generi e ascoltati di recente, con filtri e ordinamento;
+  una ricerca unica su tutte le sorgenti; playlist del server e locali, playlist intelligenti a regole (anche quelle di
+  Navidrome) e mix automatici.
+- **Riproduzione**: gapless, crossfade, ReplayGain, equalizzatore, velocità, timer di spegnimento, Auto DJ che
+  continua la coda con brani simili, qualità di streaming separata per Wi-Fi e rete mobile, download per l'ascolto offline.
+- **Testi**: sincronizzati dal server o da LRCLIB, parola per parola, in modalità karaoke e con traduzione.
+- **Dispositivi**: Connect tra i tuoi dispositivi Sonora sulla stessa rete o tramite internet (cifrato, con un codice di
+  collegamento), per passare l'ascolto o fare da telecomando; ascolto di gruppo in sincrono; Chromecast e DLNA/UPnP.
+- **Android Auto**: schede a scelta, Home personalizzabile, podcast, mix del server e ricerca vocale su tutte le sorgenti.
+- **Il resto**: panoramica d'ascolto per mese e anno, scrobbling su Last.fm, Libre.fm e ListenBrainz, editor dei tag con
+  MusicBrainz, temi con colori dalla copertina o dallo sfondo, aggiornamenti dall'app su Android, "Segnala un problema"
+  che apre una segnalazione su GitHub.
 
-## Funzioni
+Cosa viene dopo è nella [roadmap](ROADMAP.md); le novità di ogni versione sono nel [changelog](CHANGELOG.sonora.md).
 
-Da YMusic, già presenti: YouTube e YouTube Music (ricerca, feed, playlist, accesso all'account), video con
-sottotitoli e qualità a scelta, download di audio e video, libreria locale, coda, equalizzatore, velocità e
-tono, Android TV e Android Auto.
+## Grazie a
 
-Nuove, sul modello di Rufin:
+Sonora non nasce da zero: deve molto a due progetti open source.
 
-| Funzione | Stato |
-|---|---|
-| Navidrome (API nativa): accesso, album, artisti, playlist, ricerca, streaming | fatto |
-| Testi delle canzoni nell'app, sincronizzati: dal server, poi da LRCLIB | fatto |
-| Sorgenti: Subsonic/OpenSubsonic, Jellyfin/Emby | fatto |
-| Sorgenti: Plex | fatto |
-| Android Auto come in Rufin: schede, ricerca per gruppi, preferiti, Auto DJ | fatto |
-| Auto DJ: la coda continua con i brani simili del server | fatto |
-| Connect sulla stessa rete Wi-Fi: abbinamento con emoji, passare l'ascolto tra dispositivi, telecomando | fatto |
-| Connect tramite internet, tra dispositivi su reti diverse (relay ntfy cifrato, codice di collegamento) e coda salvata sul server | fatto |
-| Download e ascolto offline dai server | fatto |
-| Gapless, crossfade, ReplayGain, timer di spegnimento | fatto |
-| Scrobbling (Last.fm, Libre.fm, ListenBrainz), radio e playlist intelligenti | fatto |
-| Testi parola per parola, karaoke, traduzioni | fatto |
-| Cast su Chromecast e DLNA/UPnP, anche dei file locali | fatto |
-| Ascolto di gruppo (stanze con codice, in sincrono) | fatto |
-| Editor dei tag (ID3, FLAC, M4A) con dati e copertine da MusicBrainz | fatto |
-| Podcast: ricerca, iscrizioni, episodi, ripresa da dove eri rimasto | fatto |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3><a href="https://ymusic.io">YMusic</a></h3>
+      <p>Il codice di partenza. Sonora è un fork di <a href="https://github.com/ymusic-io/YMusicV4">YMusic V4</a>
+      (GPL-3.0) e ne tiene il motore: Kotlin Multiplatform, il player, YouTube e YouTube Music, i download, la libreria
+      locale. Il remote <code>upstream</code> tiene il fork allineato con le correzioni di YMusic.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3><a href="https://rufin.app">Rufin</a></h3>
+      <p>L'ispirazione per le funzioni e l'esperienza d'uso. Il player per i server musicali personali ha guidato le
+      sorgenti multiple, Connect, Android Auto, i testi, la libreria del server, il player e la panoramica d'ascolto.
+      Le funzioni sono riscritte in Kotlin sull'architettura di YMusic; dove un pezzo di codice di Rufin (GPL-3.0)
+      viene riusato, lo dice il commit che lo porta.</p>
+    </td>
+  </tr>
+</table>
 
 ## Download
 
-Ogni push su `main` o su un branch `feature/**` esegue il workflow
-[`sonora-android`](.github/workflows/sonora-android.yml): gli APK di prova sono nell'artifact `sonora-apks`
-del run, nella scheda Actions. L'ultima versione di prova di `main` è nella pagina
-[Releases](https://github.com/Spippolo-82/Sonora/releases):
+Le versioni sono nella pagina [Releases](https://github.com/Spippolo-82/Sonora/releases/latest); su Android,
+dopo la prima installazione, gli aggiornamenti arrivano dall'app. Ogni push su `main` o su un branch `feature/**`
+esegue il workflow [`sonora-android`](.github/workflows/sonora-android.yml), con gli APK di prova nell'artifact
+`sonora-apks` del run.
 
 - **Android**: l'APK `arm64-v8a` va bene per quasi tutti i telefoni. Serve Android 7.0 o successivo.
 - **Linux** (x86_64): l'AppImage, da rendere eseguibile (`chmod +x`) e avviare, oppure il pacchetto `.deb`.
