@@ -1,8 +1,6 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -30,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -181,18 +178,15 @@ private fun LabelValue(label: String, value: String) {
 
 @Composable
 private fun RateChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(999.dp)
     ChipTapArea(onClick, selected = selected) { indication ->
         Text(
             label,
             style = TextStyle(
                 fontSize = ChipTextSize,
-                color = if (selected) Color.White else DesignColors.InkSoft,
+                color = chipContentColor(selected, DesignColors.InkSoft),
             ),
             modifier = Modifier
-                .clip(shape)
-                .background(if (selected) DesignColors.Accent else Color.Transparent)
-                .border(1.dp, if (selected) DesignColors.Accent else DesignColors.Outline, shape)
+                .chipSurface(selected, DesignColors.Outline)
                 .then(indication)
                 .chipPadding(),
         )
