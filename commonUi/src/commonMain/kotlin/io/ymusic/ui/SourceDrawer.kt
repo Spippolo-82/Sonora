@@ -47,12 +47,13 @@ import io.ymusic.ui.resources.app_name
 import io.ymusic.ui.resources.drawer_manage_servers
 import io.ymusic.ui.resources.drawer_playlists
 import io.ymusic.ui.resources.drawer_sources
+import io.ymusic.ui.resources.merged_home_all
 import io.ymusic.ui.resources.source_add_server
 import io.ymusic.ui.resources.update_check
 import org.jetbrains.compose.resources.stringResource
 
 /** One source in the menu: [key] is what [AppSettings.activeSources] stores (youtube, local, podcasts, server:<id>). */
-internal class DrawerSource(
+internal data class DrawerSource(
     val key: String,
     val icon: ImageVector,
     val title: String,
@@ -272,11 +273,14 @@ internal fun rememberDrawerPlaylists(
 
 /** The active sources as chips under the bar: a tap shows that source's Home or Library. */
 @Composable
-internal fun ActiveSourceChips(sources: List<DrawerSource>, onPick: (DrawerSource) -> Unit) {
+internal fun ActiveSourceChips(sources: List<DrawerSource>, all: Boolean?, onAll: () -> Unit, onPick: (DrawerSource) -> Unit) {
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (all != null) {
+            item(key = "all") { AppChip(stringResource(Res.string.merged_home_all), selected = all, icon = Symbols.Outlined.Home, onClick = onAll) }
+        }
         items(sources.size, key = { sources[it].key }) { index ->
             val source = sources[index]
             AppChip(source.title, selected = source.current, icon = source.icon) { onPick(source) }

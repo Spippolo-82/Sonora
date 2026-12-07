@@ -1097,6 +1097,8 @@
     <string name="drawer_sources">Fonti</string>
     <string name="drawer_manage_servers">Gestisci server</string>
     <string name="drawer_playlists">Playlist</string>
+    <string name="merged_home_all">Tutte</string>
+    <string name="merged_home_open_source">Apri %1$s</string>
     <string name="lib_genres">Generi</string>
     <string name="lib_genre">Genere</string>
     <string name="lib_album_artists">Artisti album</string>
