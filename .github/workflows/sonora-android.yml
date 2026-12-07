@@ -426,6 +426,35 @@ jobs:
           RELEASE: ${{ inputs.release }}
         run: |
           shopt -s nullglob
+          # update.json: what the app's updater reads from releases/latest/download/update.json.
+          update_json() {
+            props=$(gh api "repos/$GITHUB_REPOSITORY/contents/gradle.properties?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw')
+            VERSION_CODE=$(sed -n 's/^ymusic.versionCode=//p' <<<"$props") VERSION_NAME="$1" NOTES_FILE="$2" python3 - <<'PY'
+          import hashlib, json, os, re, glob
+          repo, tag = os.environ["GITHUB_REPOSITORY"], os.environ["TAG"]
+          base = f"https://github.com/{repo}/releases/download/{tag}/"
+          android = {}
+          for path in sorted(glob.glob("apks/*.apk")):
+              m = re.search(r"-([a-z0-9_-]+)-release\.apk$", os.path.basename(path))
+              if not m:
+                  continue
+              data = open(path, "rb").read()
+              android[m.group(1)] = {"url": base + os.path.basename(path), "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          notes = []
+          for line in open(os.environ["NOTES_FILE"]).read().splitlines():
+              line = re.sub(r"\s*\(\[[0-9a-f]{7}\]\([^)]*\)\)", "", line).strip()
+              if line.startswith("- "):
+                  notes.append(line[2:])
+          json.dump({
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "versionName": os.environ["VERSION_NAME"],
+              "notes": "\n".join(notes),
+              "changelogUrl": f"https://github.com/{repo}/releases/tag/{tag}",
+              "downloadPage": f"https://github.com/{repo}/releases/latest",
+              "android": android,
+          }, open("update.json", "w"), indent=1)
+          PY
+          }
           if [ -n "$RELEASE" ]; then
             props=$(gh api "repos/$GITHUB_REPOSITORY/contents/gradle.properties?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw')
             built=$(sed -n 's/^ymusic.versionName=//p' <<<"$props")
@@ -435,15 +464,17 @@ jobs:
             fi
             gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.sonora.md?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw' |
               awk -v v="## $RELEASE" '$0 == v { on = 1; next } on && /^## / { exit } on' > notes.md
+            update_json "$RELEASE" notes.md
             printf '\nAndroid: most phones need the arm64-v8a APK (Android 7.0 or later). Linux: the AppImage (chmod +x, then run it) or the .deb. Windows: the Setup .exe, or the portable zip.\n' >> notes.md
-            gh release create "$TAG" apks/*.apk desktop/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            gh release create "$TAG" apks/*.apk desktop/* update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
               --title "Sonora $RELEASE" --notes-file notes.md
             exit 0
           fi
           if [[ "$TAG" == sonora-v* ]]; then
             sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)
             gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .message > notes.md
-            gh release create "$TAG" apks/*.apk desktop/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            update_json "${TAG#sonora-v}" notes.md
+            gh release create "$TAG" apks/*.apk desktop/* update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
               --title "Sonora ${TAG#sonora-v}" --notes-file notes.md
             exit 0
           fi

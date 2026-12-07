@@ -1,5 +1,7 @@
 package io.ymusic.ui
 
+import androidx.compose.ui.text.intl.Locale
+
 /**
  * What a user quotes when they contact us, with English keys whatever the UI language so every
  * report reads the same in triage. [text] (clipboard, GitHub) is fenced as a code block so GitHub
@@ -15,7 +17,7 @@ internal class FeedbackInfo(
 ) {
     private val lines: String
         get() = listOfNotNull(
-            "Device ID: $deviceId",
+            deviceId.takeIf { it.isNotEmpty() }?.let { "Device ID: $it" },
             "App: $app",
             engine?.let { "Engine: $it" },
             "Language: $language",
@@ -48,3 +50,18 @@ internal fun percentEncode(value: String): String = buildString {
 }
 
 private const val HEX = "0123456789ABCDEF"
+
+internal fun feedbackAppLine(graph: AppGraph): String = listOfNotNull(
+    "Sonora" + (graph.appVersionName?.let { name -> " $name" + (graph.appVersionCode?.let { " ($it)" } ?: "") } ?: ""),
+    graph.platformInfo,
+).joinToString(" · ")
+
+/** A new GitHub issue with the app version, the device and the language filled in; no logs, no ids. */
+internal fun reportProblemUrl(graph: AppGraph, issueUrl: String): String = FeedbackInfo(
+    deviceId = "",
+    app = feedbackAppLine(graph),
+    engine = null,
+    language = Locale.current.toLanguageTag(),
+    email = "",
+    issueUrl = issueUrl,
+).githubIssueUrl()

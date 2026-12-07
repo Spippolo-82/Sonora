@@ -1297,4 +1297,5 @@
     <string name="np_from_playlist">Playlist</string>
     <string name="np_from_radio">Radio</string>
     <string name="np_from_downloads">Downloads</string>
+    <string name="section_report_problem">Report a problem</string>
 </resources>

@@ -125,11 +125,11 @@ import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.section_discover
 import io.ymusic.ui.resources.section_donate
 import io.ymusic.ui.resources.section_downloads
-import io.ymusic.ui.resources.section_feedback
 import io.ymusic.ui.resources.section_library
 import io.ymusic.ui.resources.section_listening_overview
 import io.ymusic.ui.resources.section_play_again
 import io.ymusic.ui.resources.section_podcasts
+import io.ymusic.ui.resources.section_report_problem
 import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_telegram
@@ -186,7 +186,7 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     Catalogue("catalogue", Res.string.section_catalogue, Symbols.Outlined.Palette, 1),
     Donate("donate", Res.string.section_donate, Symbols.Outlined.FavoriteBorder, 2),
     Telegram("telegram", Res.string.section_telegram, TelegramIcon, 2),
-    Feedback("feedback", Res.string.section_feedback, Symbols.AutoMirrored.Outlined.Chat, 2),
+    Feedback("feedback", Res.string.section_report_problem, Symbols.AutoMirrored.Outlined.Chat, 2),
 
     /** The phone's More tab: the list of every section a source's pages don't open. */
     More("more", Res.string.shell_more, Symbols.Outlined.MoreHoriz, 3),
@@ -1218,10 +1218,11 @@ private fun AppRoot(
                         .then(if (nowPlayingOpen && !shellHidden) Modifier.clearAndSetSemantics {} else Modifier),
                 ) {
                     val selectSection: (AppSection) -> Unit = { selected ->
-                        // Donate and Telegram are actions, not screens.
+                        // Donate, Telegram and reporting a problem are actions, not screens.
                         when (selected) {
                             AppSection.Donate -> graph.openDonation?.invoke()
                             AppSection.Telegram -> uriHandler.openUri(AppLinks(config).telegram)
+                            AppSection.Feedback -> uriHandler.openUri(reportProblemUrl(graph, AppLinks(config).feedbackIssue))
                             else -> openSection(selected)
                         }
                         scope.launch { drawer.close() }

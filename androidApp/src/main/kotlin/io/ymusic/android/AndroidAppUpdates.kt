@@ -11,7 +11,6 @@ import android.os.Build
 import android.provider.Settings
 import io.ymusic.remoteconfig.AppUpdate
 import io.ymusic.remoteconfig.DownloadMismatchException
-import io.ymusic.remoteconfig.RemoteConfigData
 import io.ymusic.remoteconfig.downloadResumable
 import io.ymusic.ui.AppUpdateStatus
 import io.ymusic.ui.AppUpdates
@@ -51,7 +50,7 @@ import projectcommon.error.errorCode
 import java.io.File
 
 /**
- * Updates the app from the config service's `appUpdate`: download the APK, check it against the
+ * Updates the app from the release [configUpdates] offers: download the APK, check it against the
  * entry's size and sha256, hand it to [PackageInstaller]. The entry needs no signature of ours —
  * the session is pinned to our package, and Android installs an update only when it is signed with
  * the installed app's certificate and has a higher versionCode.
@@ -76,8 +75,8 @@ class AndroidAppUpdates(
     /** The sha256 of the release whose automatic download failed ("" for none), and its setter. */
     private val autoDownloadFailed: () -> String,
     private val rememberAutoDownloadFailed: suspend (sha256: String) -> Unit,
-    /** A freshly fetched config; null when none arrives in time. */
-    private val freshConfig: suspend () -> RemoteConfigData?,
+    /** Fetches the offered release now; throws when the check fails. */
+    private val fetchUpdate: suspend () -> AppUpdate?,
     /** The config's official download site, if it names one. */
     private val downloadSite: () -> String?,
     /** The config's update entry, every time the config changes. */
@@ -384,7 +383,15 @@ class AndroidAppUpdates(
     }
 
     override suspend fun checkNow(): UpdateCheck {
-        accept((freshConfig() ?: return UpdateCheck.Failed).appUpdate)
+        val fetched = try {
+            fetchUpdate()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            log?.log(Logger.Level.WARN, "update check failed", error)
+            return UpdateCheck.Failed
+        }
+        accept(fetched)
         return if (offer.value == null) UpdateCheck.UpToDate else UpdateCheck.Found
     }
 
