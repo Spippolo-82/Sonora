@@ -105,10 +105,7 @@ internal fun FeedbackScreen(graph: AppGraph, onDismiss: () -> Unit) {
     bundles?.playerFlow?.collectAsStateWithLifecycle()
     val info = FeedbackInfo(
         deviceId = deviceId,
-        app = listOfNotNull(
-            "Sonora" + (graph.appVersionName?.let { name -> " $name" + (graph.appVersionCode?.let { " ($it)" } ?: "") } ?: ""),
-            graph.platformInfo,
-        ).joinToString(" · "),
+        app = feedbackAppLine(graph),
         engine = bundles?.let { "engine ${it.reportedEngine ?: "-"} · player ${it.reportedPlayer ?: "-"}" },
         language = Locale.current.toLanguageTag(),
         email = links.feedbackEmail,
