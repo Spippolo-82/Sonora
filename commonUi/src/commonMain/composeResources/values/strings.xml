@@ -1307,4 +1307,5 @@
     <string name="home_customize_hint">Choose which shelves the Home shows and in what order.</string>
     <string name="home_block_showcase">Highlights</string>
     <string name="home_block_yt_shortcuts">YouTube shortcuts</string>
+    <string name="playlist_no_songs">This playlist is empty</string>
 </resources>
