@@ -465,6 +465,9 @@ private fun AppRoot(
                 if (result == SnackbarResult.ActionPerformed) undo()
             }
         }
+        val favoriteBadge by remember(graph) { graph.settings.boolean(COVER_FAVORITE_BADGE_KEY, true) }.collectAsStateWithLifecycle()
+        val ratingStars by remember(graph) { graph.settings.boolean(COVER_RATING_STARS_KEY, true) }.collectAsStateWithLifecycle()
+        val coverBadges = remember(favoriteBadge, ratingStars) { CoverBadges(favoriteBadge, ratingStars) }
         io.ymusic.ui.cast.CastFailureReporter(coordinator, showSnackbar)
         DisposableEffect(snackbarHostState) {
             GlobalShortcutActions.showMessage = showSnackbar
@@ -1450,6 +1453,7 @@ private fun AppRoot(
                             LocalAppBarSlot provides appBarSlot,
                             LocalSnackbar provides showSnackbar,
                             LocalUndoSnackbar provides showUndoSnackbar,
+                            LocalCoverBadges provides coverBadges,
                             LocalScanController provides scanController,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
@@ -1810,6 +1814,7 @@ private fun AppRoot(
             CompositionLocalProvider(
                 LocalSnackbar provides showSnackbar,
                 LocalUndoSnackbar provides showUndoSnackbar,
+                LocalCoverBadges provides coverBadges,
                 LocalScanController provides scanController,
                 LocalDownloadLauncher provides downloadLauncher,
                 LocalAvailableOffline provides availableOffline,

@@ -369,6 +369,8 @@ class SubsonicServer(
             year = o.intOrNull("year")?.takeIf { it > 0 },
             songCount = o.intOrNull("songCount") ?: 0,
             coverId = o.stringOrNull("coverArt"),
+            starred = o.stringOrNull("starred") != null,
+            rating = o.intOrNull("userRating")?.takeIf { it in 1..5 },
         )
 
         /** The songs under [key] of an API response, as `getSimilarSongs2` or `getRandomSongs` lists them. */
@@ -398,6 +400,8 @@ class SubsonicServer(
             albumPeak = o.objectOrNull("replayGain")?.doubleOrNull("albumPeak")?.takeIf { it > 0.0 },
             artistId = o.stringOrNull("artistId"),
             genre = o.stringOrNull("genre"),
+            starred = o.stringOrNull("starred") != null,
+            rating = o.intOrNull("userRating")?.takeIf { it in 1..5 },
         )
 
         private fun playlist(o: JsonObject) = ServerPlaylist(
