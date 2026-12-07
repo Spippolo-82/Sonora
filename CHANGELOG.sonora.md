@@ -5,6 +5,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## 1.3.5
 
 ### NEW
+- Server Home: a "New smart playlist" card next to "New playlist" ([20e1267](https://github.com/Spippolo-82/Sonora/commit/20e12676d875611386238522d9b535fcf4959d25))
 - Smart playlists: pick a rule's genre, artist, album artist or album from a list of what the library holds, or keep typing any value ([dc2d511](https://github.com/Spippolo-82/Sonora/commit/dc2d511b15fda21c172e9d648ab7711f9ad1cd21))
 
 ### IMPROVED
