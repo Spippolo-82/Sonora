@@ -9,7 +9,8 @@ Machine-local dev notes are imported when present: @~/.agents/AGENTS.md
 Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navidrome native API first, then Subsonic/Jellyfin), in-app lyrics and device connect.
 - Default branch is `main`; feature work goes on `feature/<topic>` branches. Pushing `main` and `feature/**` is allowed: it runs `.github/workflows/sonora-android.yml`, which builds the test APKs (artifact `sonora-apks`).
 - Android first. `desktopRust/` is not ported for now: commit messages say `Rust: n/a. Sonora is Android-first`.
-- No upstream secrets: no Sentry, no remote config, no app self-update. The app id is `io.sonora.android`.
+- No upstream secrets: no Sentry, no remote config. The app id is `io.sonora.android`.
+- Android updates itself from GitHub Releases: the release workflow attaches `update.json` (per-ABI APK url, size, sha256), read by `androidApp`'s `GitHubUpdateFeed`. Desktop has no self-update yet.
 - Sonora's own UI strings go in `values` (English) and `values-it` only; other locales fall back to English.
 - The UI follows the Material 3 Expressive style guide: build on the app's own Expressive pieces (`chipSurface`/`AppChip` chips, `SegmentedList`, `ExpressiveShapes`, `expressivePressShape`, `PageLoadingIndicator`, `ShelfTitleStyle`) rather than plain Material 3 defaults.
 - Upstream is the `upstream` remote (`ymusic-io/YMusicV4`); merge it into `main` to pick up YouTube fixes.
