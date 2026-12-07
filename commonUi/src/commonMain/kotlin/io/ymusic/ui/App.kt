@@ -869,26 +869,6 @@ private fun AppRoot(
         val uriHandler = LocalUriHandler.current
         val config by remember(graph) { graph.remoteConfig ?: emptyFlow() }.collectAsStateWithLifecycle(initialValue = null)
         var checkingUpdate by remember { mutableStateOf(false) }
-        // Feedback sends the app logs on arrival, so with anonymous reports off it stays closed
-        // until the user agrees in this dialog.
-        var askFeedbackConsent by remember { mutableStateOf(false) }
-        fun openSection(target: AppSection) {
-            val needsConsent = target == AppSection.Feedback && graph.captureFeedbackReport != null &&
-                !graph.settings.flow(AppSettings.crashReports).value
-            if (needsConsent) askFeedbackConsent = true else onSection(target)
-        }
-        if (askFeedbackConsent) {
-            ReportsOffDialog(
-                onContinue = {
-                    askFeedbackConsent = false
-                    scope.launch {
-                        graph.settings.put(AppSettings.crashReports, true)
-                        onSection(AppSection.Feedback)
-                    }
-                },
-                onCancel = { askFeedbackConsent = false },
-            )
-        }
         fun openTab(tab: ShellTab, from: AppSource, merged: Boolean = mergedHome) {
             when (tab) {
                 ShellTab.Home, ShellTab.Library -> {
@@ -903,10 +883,10 @@ private fun AppRoot(
                     }
                     if (from == AppSource.Podcasts) podcastPage = if (tab == ShellTab.Home) PodcastTab.Home else PodcastTab.Library
                     if (target == section && highlightedTab == tab) sectionLayers[target]?.clear()
-                    openSection(target)
+                    onSection(target)
                 }
-                ShellTab.Search -> openSection(AppSection.Search)
-                ShellTab.More -> openSection(AppSection.More)
+                ShellTab.Search -> onSection(AppSection.Search)
+                ShellTab.More -> onSection(AppSection.More)
             }
         }
         val pickSource: (AppSource) -> Unit = { picked ->
@@ -958,7 +938,7 @@ private fun AppRoot(
             graph.pip.nowPlayingOpen.value = false
             nowPlayingPeeking = false
             sectionLayers[AppSection.Library]?.clear()
-            openSection(AppSection.Library)
+            onSection(AppSection.Library)
         }
         fun goToLibraryGroup(kind: LibraryGroupKind, song: io.ymusic.mediastore.model.MediaStoreItem) {
             val name = when (kind) {
@@ -984,7 +964,7 @@ private fun AppRoot(
                     GoToRequest.Devices -> {
                         graph.pip.nowPlayingOpen.value = false
                         nowPlayingPeeking = false
-                        openSection(AppSection.Connect)
+                        onSection(AppSection.Connect)
                     }
                     is GoToRequest.Channel -> {
                         graph.pip.nowPlayingOpen.value = false
@@ -1019,7 +999,7 @@ private fun AppRoot(
                         graph.settings.put(AppSettings.source, AppSource.Server.key)
                         if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
                         sectionLayers[AppSection.Server]?.clear()
-                        openSection(AppSection.Server)
+                        onSection(AppSection.Server)
                     }
                 }
             }
@@ -1075,7 +1055,7 @@ private fun AppRoot(
                 libraryPlaylistReveal.value = id to name
                 scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
                 sectionLayers[AppSection.Library]?.clear()
-                openSection(AppSection.Library)
+                onSection(AppSection.Library)
             },
         )
         val searchServer = remember(serverAccount) { serverAccount?.let { io.ymusic.ui.server.MusicServer.create(it, graph.settings) } }
@@ -1088,13 +1068,13 @@ private fun AppRoot(
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Server.key) }
             if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
             sectionLayers[AppSection.Server]?.clear()
-            openSection(AppSection.Server)
+            onSection(AppSection.Server)
         }
         val revealPodcast: (io.ymusic.ui.podcast.Podcast) -> Unit = { podcast ->
             coordinator.podcastReveal.value = podcast
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Podcasts.key) }
             podcastPage = PodcastTab.Home
-            openSection(AppSection.Podcasts)
+            onSection(AppSection.Podcasts)
         }
         val searchSources = buildList {
             val server = searchServer
@@ -1223,7 +1203,7 @@ private fun AppRoot(
                             AppSection.Donate -> graph.openDonation?.invoke()
                             AppSection.Telegram -> uriHandler.openUri(AppLinks(config).telegram)
                             AppSection.Feedback -> uriHandler.openUri(reportProblemUrl(graph, AppLinks(config).feedbackIssue))
-                            else -> openSection(selected)
+                            else -> onSection(selected)
                         }
                         scope.launch { drawer.close() }
                     }
@@ -1411,7 +1391,7 @@ private fun AppRoot(
                             LocalDownloadLauncher provides downloadLauncher,
                             LocalYtPlaylistActions provides ytPlaylistActions,
                             LocalAvailableOffline provides availableOffline,
-                            LocalNavigateToSection provides { openSection(it) },
+                            LocalNavigateToSection provides { onSection(it) },
                             LocalLibraryFolderReveal provides libraryReveal,
                             LocalLibraryGroupReveal provides libraryGroupReveal,
                             LocalLibraryPlaylistReveal provides libraryPlaylistReveal,
@@ -1489,7 +1469,7 @@ private fun AppRoot(
                                                     all = onMerged.takeIf { highlightedTab == ShellTab.Home },
                                                     onAll = {
                                                         scope.launch { graph.settings.put(AppSettings.mergedHome, true) }
-                                                        openSection(AppSection.MergedHome)
+                                                        onSection(AppSection.MergedHome)
                                                     },
                                                 ) { pickDrawerSource(it.key) }
                                             }
@@ -1678,7 +1658,7 @@ private fun AppRoot(
                                                             discoverTab = tab
                                                             scope.launch { graph.settings.put(AppSettings.source, AppSource.YouTube.key) }
                                                             sectionLayers[AppSection.Discover]?.clear()
-                                                            openSection(AppSection.Discover)
+                                                            onSection(AppSection.Discover)
                                                         },
                                                     )
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys })
@@ -1688,7 +1668,6 @@ private fun AppRoot(
                                                         signedIn = signedIn,
                                                         onLogin = openLogin,
                                                     )
-                                                    AppSection.Feedback -> FeedbackScreen(graph, onDismiss = { onSection(AppSection.Discover) })
                                                     AppSection.Catalogue ->
                                                         if (catalogue != null) catalogue() else ComingSoon(section)
                                                     else -> ComingSoon(section)
