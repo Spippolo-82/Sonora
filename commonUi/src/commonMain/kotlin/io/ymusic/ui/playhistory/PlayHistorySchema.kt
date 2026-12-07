@@ -8,10 +8,10 @@ import app.cash.sqldelight.db.SqlSchema
 /**
  * Watch-time tables are accumulators; [yt_video_metadata] is a display snapshot for the YouTube
  * chart (legacy split: YtPlayHistoryDb vs YtVideoMetadataDb). [play_again] holds whole saved queues
- * ([PlayAgainStore]). [listen_log] has one row per listen, with its time ([ListenLog]).
+ * ([PlayAgainStore]). [listen_log] has one row per listen, with its time ([ListenLog]); rows of either may come from a linked device.
  */
 object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version: Long get() = 6
+    override val version: Long get() = 7
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         driver.exec(
@@ -31,6 +31,7 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         addPlayAgainStrip(driver)
         addPlayAgainSource(driver)
         createListenLog(driver)
+        addDevices(driver)
         return QueryResult.Unit
     }
 
@@ -83,6 +84,9 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         }
         if (oldVersion < 6) {
             createListenLog(driver)
+        }
+        if (oldVersion < 7) {
+            addDevices(driver)
         }
         return QueryResult.Unit
     }
@@ -160,6 +164,16 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
             """.trimIndent(),
         )
         driver.exec("CREATE INDEX listen_log_at ON listen_log(at)")
+    }
+
+    /** Rows copied from a linked device carry its id and name; [listen_log] keeps the row id it had there. */
+    private fun addDevices(driver: SqlDriver) {
+        driver.exec("ALTER TABLE listen_log ADD COLUMN device_id TEXT")
+        driver.exec("ALTER TABLE listen_log ADD COLUMN device_name TEXT")
+        driver.exec("ALTER TABLE listen_log ADD COLUMN remote_id INTEGER")
+        driver.exec("CREATE UNIQUE INDEX listen_log_remote ON listen_log(device_id, remote_id)")
+        driver.exec("ALTER TABLE play_again ADD COLUMN device_id TEXT")
+        driver.exec("ALTER TABLE play_again ADD COLUMN device_name TEXT")
     }
 
     private fun addPlayAgainSource(driver: SqlDriver) {

@@ -297,6 +297,13 @@ class AppGraph(
     /** Handoff and remote control between Sonora devices; the shell touches it at start so requests are answered. */
     val deviceConnect by lazy { connectTransport?.let { io.ymusic.ui.connect.DeviceConnect(it, player) } }
 
+    /** Listens and Play again copied between linked devices; null without Connect or a play history. */
+    val historySync by lazy {
+        val connect = deviceConnect ?: return@lazy null
+        val history = playHistory?.takeUnless { guest } ?: return@lazy null
+        io.ymusic.ui.connect.HistorySync(connect, history, settings, processScope, logger)
+    }
+
     /** Work that must outlive any screen or activity: the process also runs without the UI. */
     internal val processScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
@@ -381,6 +388,7 @@ class AppGraph(
             }
                 .start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
+        bindings.launch { historySync }
         bindings.launch {
             val savedLoop = settings.string(PlaybackLoopModeKey, "").value
             player.setLoopMode(LoopMode.entries.firstOrNull { it.name == savedLoop } ?: LoopMode.None)

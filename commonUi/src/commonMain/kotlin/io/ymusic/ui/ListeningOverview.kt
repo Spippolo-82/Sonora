@@ -3,6 +3,7 @@ package io.ymusic.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.app_name
 import io.ymusic.ui.resources.month_abbr
 import io.ymusic.ui.resources.month_names
+import io.ymusic.ui.resources.overview_all_devices
 import io.ymusic.ui.resources.overview_artists
 import io.ymusic.ui.resources.overview_auto_play
 import io.ymusic.ui.resources.overview_by_day
@@ -77,6 +79,7 @@ import io.ymusic.ui.resources.overview_plays
 import io.ymusic.ui.resources.overview_previous
 import io.ymusic.ui.resources.overview_share
 import io.ymusic.ui.resources.overview_sources
+import io.ymusic.ui.resources.overview_this_device
 import io.ymusic.ui.resources.overview_top_albums
 import io.ymusic.ui.resources.overview_top_artists
 import io.ymusic.ui.resources.overview_top_tracks
@@ -124,6 +127,8 @@ private class Overview(
 )
 
 private const val TOP = 5
+private const val ALL_DEVICES = "\u0000all"
+private const val THIS_DEVICE = "\u0000this"
 private const val TOP_QUEUE = 50
 
 private fun overviewOf(listens: List<Listen>, period: OverviewPeriod, zone: TimeZone): Overview {
@@ -184,19 +189,28 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
     val period = OverviewPeriod(year, if (span == OverviewSpan.Month) month else null)
     val current = OverviewPeriod(today.year, if (span == OverviewSpan.Month) today.month.ordinal + 1 else null)
     var first by remember { mutableStateOf<LocalDate?>(null) }
-    var overview by remember(period) { mutableStateOf<Overview?>(null) }
+    var periodListens by remember(period) { mutableStateOf<List<Listen>?>(null) }
+    var device by rememberSaveable { mutableStateOf(ALL_DEVICES) }
     var errorCode by remember { mutableStateOf<String?>(null) }
     var reloads by remember { mutableStateOf(0) }
+    LaunchedEffect(graph) {
+        try {
+            graph.historySync?.pullNow()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger?.log(Logger.Level.WARN, "linked devices' listens could not be copied", e)
+        }
+    }
     LaunchedEffect(log, period, reloads) {
         if (log == null) {
-            overview = overviewOf(emptyList(), period, zone)
+            periodListens = emptyList()
             return@LaunchedEffect
         }
         log.changes.onStart { emit(Unit) }.collect {
             try {
                 first = log.firstAt()?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).date }
-                val listens = log.between(period.start.atStartOfDayIn(zone).toEpochMilliseconds(), period.end.atStartOfDayIn(zone).toEpochMilliseconds())
-                overview = overviewOf(listens, period, zone)
+                periodListens = log.between(period.start.atStartOfDayIn(zone).toEpochMilliseconds(), period.end.atStartOfDayIn(zone).toEpochMilliseconds())
                 errorCode = null
             } catch (e: CancellationException) {
                 throw e
@@ -204,6 +218,18 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
                 logger?.log(Logger.Level.WARN, "the listening overview failed to load", e)
                 errorCode = "E60072"
             }
+        }
+    }
+    val devices = remember(periodListens) { periodListens.orEmpty().mapNotNull { it.device }.distinct().sorted() }
+    val overview = remember(periodListens, device, devices) {
+        periodListens?.let { listens ->
+            val shown = when (device) {
+                ALL_DEVICES -> listens
+                THIS_DEVICE -> listens.filter { it.device == null }
+                in devices -> listens.filter { it.device == device }
+                else -> listens
+            }
+            overviewOf(shown, period, zone)
         }
     }
     val autoPlay by remember(graph) { graph.settings.flow(AppSettings.overviewAutoPlay) }.collectAsStateWithLifecycle()
@@ -254,6 +280,18 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
                 enabled = period.start < current.start,
                 onClick = { period.next().let { year = it.year; it.month?.let { m -> month = m } } },
             ) { Icon(Symbols.Default.ChevronRight, stringResource(Res.string.overview_next)) }
+        }
+        if (devices.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AppChip(stringResource(Res.string.overview_all_devices), selected = device == ALL_DEVICES || (device != THIS_DEVICE && device !in devices)) {
+                    device = ALL_DEVICES
+                }
+                AppChip(stringResource(Res.string.overview_this_device), selected = device == THIS_DEVICE) { device = THIS_DEVICE }
+                devices.forEach { name -> AppChip(name, selected = device == name) { device = name } }
+            }
         }
         val code = errorCode
         when {

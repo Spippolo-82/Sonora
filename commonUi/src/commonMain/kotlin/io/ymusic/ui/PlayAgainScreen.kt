@@ -43,6 +43,7 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.menu_play_from_beginning
 import io.ymusic.ui.resources.menu_remove
 import io.ymusic.ui.resources.play_again_empty
+import io.ymusic.ui.resources.play_again_on_device
 import io.ymusic.ui.resources.play_again_resume
 import io.ymusic.ui.resources.play_again_resume_at
 import io.ymusic.ui.resources.play_again_track_of
@@ -282,5 +283,6 @@ private fun sessionLine(session: PlayAgainSession, resumeAt: String): String {
     } else {
         stringResource(Res.string.play_again_track_of, session.queueIndex + 1, session.queueSize)
     }
-    return listOfNotNull(session.subtitle, position).joinToString(" · ")
+    val device = session.device?.let { stringResource(Res.string.play_again_on_device, it) }
+    return listOfNotNull(session.subtitle, position, device).joinToString(" · ")
 }

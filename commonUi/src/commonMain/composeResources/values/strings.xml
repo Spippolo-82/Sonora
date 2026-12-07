@@ -686,6 +686,7 @@
     <string name="menu_play_from_beginning">Play from beginning</string>
     <string name="play_again_resume">Resume</string>
     <string name="play_again_resume_at">Resume at %1$s</string>
+    <string name="play_again_on_device">on %1$s</string>
     <string name="play_again_track_of">%1$d of %2$d</string>
     <string name="video_details">Video details and comments</string>
     <string name="video_details_description">Description</string>
@@ -932,6 +933,8 @@
     <string name="connect_internet_hint">Reach your linked devices when they’re on another network too.</string>
     <string name="connect_stay_reachable">Stay reachable</string>
     <string name="connect_stay_reachable_hint">Keeps this phone visible to your devices with the screen off. Shows a notification and uses a little more battery.</string>
+    <string name="connect_sync_history">Share listening with your devices</string>
+    <string name="connect_sync_history_hint">Your linked devices swap their listens and Play again, so the listening overview and Play again show all of them.</string>
     <string name="nd_download">Download</string>
     <string name="nd_download_queued">%1$d songs added to Downloads</string>
     <string name="nd_download_none">Everything here is already downloaded</string>
@@ -1279,6 +1282,8 @@
     <string name="overview_share">Share image</string>
     <string name="overview_auto_play">Play automatically</string>
     <string name="overview_empty">Nothing heard in this period yet.</string>
+    <string name="overview_all_devices">All devices</string>
+    <string name="overview_this_device">This device</string>
     <string-array name="month_names">
         <item>January</item>
         <item>February</item>

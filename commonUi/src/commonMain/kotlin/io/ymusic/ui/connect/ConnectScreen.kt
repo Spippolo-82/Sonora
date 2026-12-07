@@ -107,6 +107,8 @@ import io.ymusic.ui.resources.connect_server_queue_hint
 import io.ymusic.ui.resources.connect_server_queue_save
 import io.ymusic.ui.resources.connect_stay_reachable
 import io.ymusic.ui.resources.connect_stay_reachable_hint
+import io.ymusic.ui.resources.connect_sync_history
+import io.ymusic.ui.resources.connect_sync_history_hint
 import io.ymusic.ui.resources.connect_take
 import io.ymusic.ui.resources.connect_this_device
 import io.ymusic.ui.resources.connect_via_internet
@@ -207,6 +209,21 @@ fun ConnectScreen(graph: AppGraph) {
                         Text(name, style = MaterialTheme.typography.titleMedium)
                     }
                     TextButton(onClick = { renaming = true }) { Text(stringResource(Res.string.connect_rename)) }
+                }
+                graph.historySync?.let { sync ->
+                    val syncing by sync.enabled.collectAsState()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.connect_sync_history), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(Res.string.connect_sync_history_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(checked = syncing, onCheckedChange = { on -> scope.launch { sync.setEnabled(on) } })
+                    }
                 }
             }
             HorizontalDivider()
