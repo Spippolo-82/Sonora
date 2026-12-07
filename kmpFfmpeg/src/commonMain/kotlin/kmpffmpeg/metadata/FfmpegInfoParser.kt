@@ -71,6 +71,7 @@ object FfmpegInfoParser {
         // Tag entries belong to whatever block is currently "open": the container's Metadata, or the
         // most recent stream's Metadata. `metaTarget` points at that map (or null = ignore tags).
         var metaTarget: MutableMap<String, String?>? = null
+        var lastKey: String? = null
 
         for (raw in lines.subList(inputIdx + 1, lines.size)) {
             if (raw.isBlank()) continue
@@ -103,11 +104,20 @@ object FfmpegInfoParser {
                     // metaTarget already points at the stream's map (set when the Stream line was parsed).
                 }
 
+                // ---- the next line of a multi-line value: ffmpeg prints it as `<blank key> : line` ----
+                metaTarget != null && indent >= 4 && content.startsWith(':') && lastKey != null -> {
+                    val key = lastKey!!
+                    metaTarget[key] = metaTarget[key].orEmpty() + "\n" + content.substring(1).trim()
+                }
+
                 // ---- a tag entry (`key : value`) belonging to the open block ----
                 metaTarget != null && indent >= 4 && ':' in content -> {
                     val key = content.substringBefore(':').trim()
                     val value = content.substringAfter(':').trim()
-                    if (key.isNotEmpty()) metaTarget[key] = value
+                    if (key.isNotEmpty()) {
+                        metaTarget[key] = value
+                        lastKey = key
+                    }
                 }
 
                 // Any other indent<=4 header (Side data:, Chapters:, …) closes the current tag block.
