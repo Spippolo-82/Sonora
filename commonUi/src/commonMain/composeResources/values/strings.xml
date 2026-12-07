@@ -1383,4 +1383,14 @@
     <string name="settings_menu_song_hint">Choose and order the actions in a song's ⋮ menu</string>
     <string name="settings_menu_drawer">Side menu</string>
     <string name="settings_menu_drawer_hint">Choose and order what the side menu shows</string>
+    <string name="quick_mixes">Quick mixes</string>
+    <string name="quick_mix_random">Random mix</string>
+    <string name="quick_mix_starred">Favorites</string>
+    <string name="quick_mix_most_played">Most played</string>
+    <string name="quick_mix_device_random">Device mix</string>
+    <string name="quick_mix_device_top">Top on device</string>
+    <string name="quick_mix_rediscover">Rediscover</string>
+    <string name="quick_mix_year">Top of the year</string>
+    <string name="quick_mix_edit">Edit quick mixes</string>
+    <string name="quick_mix_empty">Nothing to play in this mix</string>
 </resources>

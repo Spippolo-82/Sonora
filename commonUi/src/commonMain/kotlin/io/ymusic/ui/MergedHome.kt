@@ -223,6 +223,7 @@ internal fun MergedHomeScreen(
             CompositionLocalProvider(LocalShelfLayout provides shelf) {
                 when (block) {
                     HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast) }
+                    HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
                     HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openSource) }
                     HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openSource) }
                     HomeBlock.ServerStarred -> server?.let { AlbumShelf(it, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count, openSource) }
