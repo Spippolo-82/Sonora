@@ -1110,6 +1110,8 @@
     <string name="search_all">Tutto</string>
     <string name="search_everywhere_hint">Cerca ovunque</string>
     <string name="search_empty_hint">Brani, album, artisti e video da tutte le tue sorgenti.</string>
+    <string name="library_empty_kind">Ancora niente qui.</string>
+    <string name="library_source_failed">Impossibile caricare %1$s. Tocca per riprovare.</string>
     <string name="search_kind_podcasts">Podcast</string>
     <string name="search_kind_videos">Video</string>
     <string name="search_recent">Ricerche recenti</string>

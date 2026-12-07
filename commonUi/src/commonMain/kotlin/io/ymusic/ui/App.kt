@@ -134,6 +134,7 @@ import io.ymusic.ui.resources.section_telegram
 import io.ymusic.ui.resources.section_yt_music
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
+import io.ymusic.ui.resources.shell_tab_library
 import io.ymusic.ui.resources.shell_tab_search
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
@@ -193,6 +194,9 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
 
     /** The Home of every active source at once; only the Home tab and the All chip open it. */
     MergedHome("home_all", Res.string.shell_tab_home, Symbols.Outlined.Home, 3),
+
+    /** The Library of every active source at once; only the Library tab opens it. */
+    MergedLibrary("library_all", Res.string.shell_tab_library, Symbols.Outlined.LibraryMusic, 3),
 }
 
 /** Switch the top-level section from within a screen (e.g. Downloads → "Reveal in Library"); no-op
@@ -224,7 +228,9 @@ private val QueueActions = setOf(LinkAction.QUEUE_NEXT, LinkAction.QUEUE_LAST)
 private val DownloadActions = setOf(LinkAction.DOWNLOAD, LinkAction.DOWNLOAD_M4A, LinkAction.DOWNLOAD_MP3)
 
 /** The sections a restart resumes; anything else (Settings, Downloads, …) resumes the last of these. */
-private val ResumableSections = setOf(AppSection.Discover, AppSection.Library, AppSection.YtLibrary, AppSection.LocalHome, AppSection.Server, AppSection.MergedHome)
+private val ResumableSections = setOf(
+    AppSection.Discover, AppSection.Library, AppSection.YtLibrary, AppSection.LocalHome, AppSection.Server, AppSection.MergedHome, AppSection.MergedLibrary,
+)
 
 /** The section state a shell hands to [App]: starts on the last resumable section the user had open. */
 @Composable
@@ -752,6 +758,7 @@ private fun AppRoot(
         val highlightedTab: ShellTab = when {
             section == AppSection.Search -> ShellTab.Search
             section == AppSection.MergedHome -> ShellTab.Home
+            section == AppSection.MergedLibrary -> ShellTab.Library
             layers.lastOrNull().let { it is AppLayer.Search || it is AppLayer.LibrarySearch } -> ShellTab.Search
             section == AppSection.Server && source == AppSource.Server -> when (serverPage) {
                 ServerPage.Home -> ShellTab.Home
@@ -869,7 +876,7 @@ private fun AppRoot(
             when (tab) {
                 ShellTab.Home, ShellTab.Library -> {
                     val target = when {
-                        tab == ShellTab.Library -> librarySection(from)
+                        tab == ShellTab.Library -> if (merged) AppSection.MergedLibrary else librarySection(from)
                         merged -> AppSection.MergedHome
                         else -> homeSection(from, graph.guest)
                     }
@@ -1000,9 +1007,10 @@ private fun AppRoot(
             }
         }
         // With the merged Home, Home is everyone's: a source's own Home lights up the source, not the Home tab.
-        val browsingSource = mergedHome && highlightedTab == ShellTab.Home && section != AppSection.MergedHome
+        val onSourcePages = section != AppSection.MergedHome && section != AppSection.MergedLibrary &&
+            (highlightedTab == ShellTab.Home || highlightedTab == ShellTab.Library)
+        val browsingSource = mergedHome && onSourcePages
         val shownTab: ShellTab? = if (browsingSource) null else highlightedTab
-        val onSourcePages = section != AppSection.MergedHome && (highlightedTab == ShellTab.Home || highlightedTab == ShellTab.Library)
         val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
         val drawerSources = buildList {
             listOfNotNull(AppSource.YouTube, AppSource.Local.takeIf { graph.mediaStore != null }, AppSource.Podcasts).forEach { entry ->
@@ -1094,6 +1102,34 @@ private fun AppRoot(
                 )
             }
             if (AppSource.YouTube.key in activeKeys) add(youtubeSearchSource(youtubeLabel, graph, coordinator, openItem))
+        }
+        val librarySources = buildList {
+            val server = searchServer
+            if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
+                add(serverLibrarySource(serverSourceKey(server.account), serverLabel, server, graph, coordinator, scope, ::revealServer))
+            }
+            val store = graph.mediaStore
+            if (store != null && AppSource.Local.key in activeKeys) {
+                add(
+                    localLibrarySource(
+                        localLabel,
+                        store,
+                        coordinator,
+                        onPlaylist = { id, name ->
+                            libraryPlaylistReveal.value = id to name
+                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+                            sectionLayers[AppSection.Library]?.clear()
+                            onSection(AppSection.Library)
+                        },
+                        onGroup = { kind, song ->
+                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+                            goToLibraryGroup(kind, song)
+                        },
+                    ),
+                )
+            }
+            if (AppSource.YouTube.key in activeKeys && signedIn) add(youtubeLibrarySource(youtubeLabel, graph, openItem))
+            if (AppSource.Podcasts.key in activeKeys) add(podcastLibrarySource(podcastsLabel, coordinator, revealPodcast))
         }
         val premium by graph.premium.collectAsStateWithLifecycle()
         var updateRecheck by remember { mutableStateOf(0) }
@@ -1445,7 +1481,7 @@ private fun AppRoot(
                                                     onSearch = if (phoneShell || highlightedTab == ShellTab.More) null else ({ openTab(ShellTab.Search, source) }),
                                                     searchHint = if (platformUsesTouch) null else stringResource(Res.string.search_everywhere_hint),
                                                     // With a rail the source picker sits in it; on a phone the menu and the source chips pick it.
-                                                    titleContent = if (highlightedTab != ShellTab.More && section != AppSection.MergedHome && !railWindow && !phoneShell) {
+                                                    titleContent = if (highlightedTab != ShellTab.More && section != AppSection.MergedHome && section != AppSection.MergedLibrary && !railWindow && !phoneShell) {
                                                         {
                                                             SourceTitle(source, serverAccount, servers) {
                                                                 if (phoneShell) scope.launch { drawer.open() } else pickingSource = true
@@ -1648,6 +1684,7 @@ private fun AppRoot(
                                                         },
                                                         onYouTubeItem = openItem,
                                                     )
+                                                    AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources)
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys })
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(

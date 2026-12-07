@@ -95,7 +95,7 @@ internal class SearchHit(
 internal class SearchSource(val key: String, val icon: ImageVector, val label: String, val find: suspend (String) -> List<SearchHit>)
 
 /** What a source's search answered: null while it runs. */
-private class SourceAnswer(val hits: List<SearchHit>?, val failed: Boolean)
+internal class SourceAnswer(val hits: List<SearchHit>?, val failed: Boolean)
 
 /**
  * Android Auto's search on every screen: one field asks every active source at once; the results come grouped by
@@ -254,7 +254,7 @@ private fun KindHeader(title: String, count: Int, expandable: Boolean, onExpand:
 }
 
 @Composable
-private fun HitRow(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+internal fun HitRow(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -311,7 +311,7 @@ internal fun serverSearchSource(
     }
 }
 
-private suspend fun playServerSongs(server: MusicServer, songs: List<ServerSong>, index: Int, graph: AppGraph, coordinator: PlaybackCoordinator) {
+internal suspend fun playServerSongs(server: MusicServer, songs: List<ServerSong>, index: Int, graph: AppGraph, coordinator: PlaybackCoordinator) {
     try {
         val (items, start) = ServerOffline.queue(server, songs, index, graph.downloads)
         coordinator.playServer(items, start)
