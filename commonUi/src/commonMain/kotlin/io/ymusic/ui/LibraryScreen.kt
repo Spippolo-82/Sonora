@@ -1461,7 +1461,7 @@ private fun PlaylistsTab(
                             span = { GridItemSpan(maxLineSpan) },
                         ) { group ->
                             Row(Modifier.bleedGridPadding()) {
-                                group.forEach { i -> Box(Modifier.weight(1f)) { SongRow(songs[i], coordinator, selection) { coordinator.playLocal(songs, i) } } }
+                                group.forEach { i -> Box(Modifier.weight(1f)) { SongRow(songs[i], coordinator, selection) { coordinator.playLocal(songs, i, from = open?.second) } } }
                                 repeat(perRow - group.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
@@ -1477,7 +1477,7 @@ private fun PlaylistsTab(
                         if (showEmptyHint) item("empty") { NoPlaylistsHint(transfer) }
                     } else {
                         itemsIndexed(songs, key = { _, s -> s.id }) { i, song ->
-                            SongRow(song, coordinator, selection) { coordinator.playLocal(songs, i) }
+                            SongRow(song, coordinator, selection) { coordinator.playLocal(songs, i, from = open?.second) }
                         }
                     }
                 }

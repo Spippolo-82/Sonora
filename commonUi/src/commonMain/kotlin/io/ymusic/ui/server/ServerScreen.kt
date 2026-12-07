@@ -427,13 +427,20 @@ private fun ServerBrowser(
         }
     }
     val play: (List<ServerSong>, Int, Boolean?) -> Unit = { songs, index, shuffle ->
+        val from = when (val route = stack.lastOrNull()) {
+            is ServerRoute.Album -> route.album.name
+            is ServerRoute.Artist -> route.artist.name
+            is ServerRoute.Playlist -> route.playlist.name
+            is ServerRoute.Browse -> route.title
+            else -> null
+        }
         scope.launch {
             playError = null
             try {
                 val tapped = kotlin.time.TimeSource.Monotonic.markNow()
                 val (items, start) = ServerOffline.queue(server, songs, index.coerceIn(0, songs.lastIndex), graph.downloads)
                 graph.logger?.fork("server-play")?.info("queue ready in ${tapped.elapsedNow().inWholeMilliseconds} ms")
-                coordinator.playServer(items, start, shuffle)
+                coordinator.playServer(items, start, shuffle, from)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
