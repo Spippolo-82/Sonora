@@ -1,6 +1,7 @@
 package io.ymusic.ui.lyrics
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
@@ -56,7 +59,9 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.lyrics_error
 import io.ymusic.ui.resources.lyrics_karaoke
 import io.ymusic.ui.resources.lyrics_not_found
+import io.ymusic.ui.resources.lyrics_other
 import io.ymusic.ui.resources.lyrics_source
+import io.ymusic.ui.resources.lyrics_timing
 import io.ymusic.ui.resources.lyrics_title
 import io.ymusic.ui.resources.lyrics_translate
 import io.ymusic.ui.resources.lyrics_translate_failed
@@ -96,11 +101,14 @@ fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: M
     val queue by player.queue.collectAsStateWithLifecycle()
     val status by player.status.collectAsStateWithLifecycle()
     val current = queue.currentItem
-    val repository = remember(coordinator) { LyricsRepository(coordinator.graph.settings) }
+    val repository = remember(coordinator) { LyricsRepository(coordinator.graph.settings, coordinator.graph.tagEditor) }
+    var reloads by remember { mutableStateOf(0) }
+    var picking by remember { mutableStateOf(false) }
+    var timing by remember { mutableStateOf(false) }
     val translator = remember { LyricsTranslator() }
     val fallbackArtist = artistText(current, status)
     val query = remember(current, fallbackArtist) { current?.let { repository.query(it, fallbackArtist) } }
-    val state by produceState<LyricsState>(LyricsState.Loading, query) {
+    val state by produceState<LyricsState>(LyricsState.Loading, query, reloads) {
         value = LyricsState.Loading
         value = LyricsState.Done(query?.let { repository.find(it) } ?: LyricsResult(null, emptyList()))
     }
@@ -109,6 +117,7 @@ fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: M
     val scope = rememberCoroutineScope()
     val karaoke = settings.string(KARAOKE_KEY, "on").collectAsStateWithLifecycle().value == "on"
     val translate = settings.string(TRANSLATE_KEY, "off").collectAsStateWithLifecycle().value == "on"
+    val offsetMs = query?.let { q -> remember(q) { repository.offset(q) }.collectAsStateWithLifecycle().value.toLongOrNull() } ?: 0L
     val lyricsShown = (state as? LyricsState.Done)?.result?.lyrics
     val language = remember(settings) { uiLanguageTag(settings) }
     val translation by produceState<TranslationState>(TranslationState.Off, lyricsShown, translate, language) {
@@ -127,6 +136,15 @@ fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: M
         }
     }
 
+    if (picking && query != null) {
+        LyricsPicker(repository, query, onDismiss = { picking = false }) { pick ->
+            picking = false
+            scope.launch {
+                repository.choose(query, pick)
+                reloads++
+            }
+        }
+    }
     Column(modifier) {
         Column(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space24)) {
             if (showTitle) {
@@ -145,7 +163,7 @@ fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: M
             }
             val shown = (state as? LyricsState.Done)?.result?.lyrics
             if (shown != null) {
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (shown.synced) {
                         FilterChip(
                             selected = karaoke,
@@ -158,6 +176,17 @@ fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: M
                         onClick = { scope.launch { settings.putString(TRANSLATE_KEY, if (translate) "off" else "on") } },
                         label = { Text(stringResource(Res.string.lyrics_translate)) },
                     )
+                    if (shown.synced) {
+                        FilterChip(
+                            selected = timing || offsetMs != 0L,
+                            onClick = { timing = !timing },
+                            label = { Text(stringResource(Res.string.lyrics_timing)) },
+                        )
+                    }
+                    AssistChip(onClick = { picking = true }, label = { Text(stringResource(Res.string.lyrics_other)) })
+                }
+                if (timing && shown.synced && query != null) {
+                    TimingRow(offsetMs) { scope.launch { repository.setOffset(query, it) } }
                 }
             }
         }
@@ -167,9 +196,9 @@ fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: M
                 is LyricsState.Done -> {
                     val lyrics = s.result.lyrics
                     if (lyrics != null) {
-                        LyricsLines(coordinator, lyrics, karaoke, (translation as? TranslationState.Done)?.translation)
+                        LyricsLines(coordinator, lyrics.shifted(offsetMs), karaoke, (translation as? TranslationState.Done)?.translation)
                     } else {
-                        NoLyrics(query, failed = s.result.failures.isNotEmpty())
+                        NoLyrics(query, failed = s.result.failures.isNotEmpty()) { picking = true }
                     }
                 }
             }
@@ -189,7 +218,7 @@ fun LyricsPane(coordinator: PlaybackCoordinator, showTitle: Boolean, modifier: M
         }
         (state as? LyricsState.Done)?.result?.lyrics?.let { lyrics ->
             Text(
-                stringResource(Res.string.lyrics_source, lyrics.source) +
+                stringResource(Res.string.lyrics_source, sourceName(lyrics.source)) +
                     if ((translation as? TranslationState.Done)?.translation != null) " · Google Translate" else "",
                 style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
                 modifier = Modifier.padding(horizontal = DesignSpacing.Space24, vertical = DesignSpacing.Space8),
@@ -331,7 +360,7 @@ private const val ESTIMATED_CHAR_MS = 80L
 private const val RESUME_FOLLOW_MS = 4_000L
 
 @Composable
-private fun BoxScope.NoLyrics(query: LyricsQuery?, failed: Boolean) {
+private fun BoxScope.NoLyrics(query: LyricsQuery?, failed: Boolean, onPick: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     Column(
         Modifier.align(Alignment.Center).padding(DesignSpacing.Space24),
@@ -344,6 +373,7 @@ private fun BoxScope.NoLyrics(query: LyricsQuery?, failed: Boolean) {
             textAlign = TextAlign.Center,
         )
         if (query != null) {
+            TextButton(onClick = onPick) { Text(stringResource(Res.string.lyrics_other), color = DesignColors.Accent) }
             TextButton(onClick = { uriHandler.openUri(webSearchUrl(query)) }) {
                 Text(stringResource(Res.string.menu_search_lyrics), color = DesignColors.Accent)
             }

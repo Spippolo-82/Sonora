@@ -4,6 +4,7 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerSettings
+import io.ymusic.ui.tags.TagEditor
 import kmpcommon.uri.Uri
 import kmpcommon.uri.filePath
 import kmphttp.HttpStatusException
@@ -26,6 +27,7 @@ import okio.SYSTEM
 import okio.use
 import projectcommon.json.boolOrNull
 import projectcommon.json.doubleOrNull
+import projectcommon.json.longOrNull
 import projectcommon.json.stringOrNull
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
@@ -37,15 +39,36 @@ data class LyricsQuery(
     val album: String?,
     val durationMs: Long?,
     val serverSongId: String? = null,
-    /** A local file's path, for an `.lrc` file beside it. */
-    val filePath: String? = null,
+    /** A file of this device (`file:` or `content:`), for its embedded lyrics and an `.lrc` file beside it. */
+    val fileUri: String? = null,
+) {
+    /** The song as the user's lyrics choice and timing are kept for it. */
+    val songKey: String get() = listOfNotNull(title.trim().lowercase(), artist?.trim()?.lowercase()).joinToString("|")
+}
+
+/** Lyrics the user can pick instead of the ones found: [pick] names it for [LyricsRepository.choose]. */
+data class LyricsCandidate(
+    val pick: String,
+    val source: String,
+    val title: String,
+    val artist: String?,
+    val album: String?,
+    val durationMs: Long?,
+    val synced: Boolean,
 )
 
 /** A lookup's outcome: [lyrics] null means none found. [failures] are the sources that could not be asked. */
 data class LyricsResult(val lyrics: Lyrics?, val failures: List<Throwable>)
 
-/** Lyrics from the music server the song streams from, then LRCLIB. */
-class LyricsRepository(private val settings: SettingsStore, private val http: KmpHttpClient = sharedClient) {
+/**
+ * Lyrics from the song's own file (an `.lrc` beside it, then its tags), the music server it streams from, then
+ * LRCLIB; unless the user picked other lyrics for the song, which win. [tags] reads files of this device.
+ */
+class LyricsRepository(
+    private val settings: SettingsStore,
+    private val tags: TagEditor? = null,
+    private val http: KmpHttpClient = sharedClient,
+) {
 
     fun query(item: PlayableItem, fallbackArtist: String?): LyricsQuery = when (item) {
         is PlayableItem.LocalMedia -> LyricsQuery(
@@ -54,7 +77,7 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
             album = item.album,
             durationMs = item.durationMs,
             serverSongId = server()?.songIdOf(item.uri),
-            filePath = item.uri.takeIf { it.startsWith("file:") }?.let { Uri.parse(it).filePath() },
+            fileUri = item.uri.takeIf { it.startsWith("file:") || it.startsWith("content:") },
         )
         is PlayableItem.YtMedia -> youtubeQuery(item.displayTitle, item.artist ?: fallbackArtist, item.durationMs)
     }
@@ -62,10 +85,75 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
     suspend fun find(query: LyricsQuery): LyricsResult {
         cache[query]?.let { return it }
         val failures = mutableListOf<Throwable>()
-        val lyrics = attempt(failures) { fromSidecar(query) }
+        val picked = settings.string(PICK_PREFIX + query.songKey, "").value.takeIf { it.isNotEmpty() }
+        val lyrics = picked?.let { pick -> attempt(failures) { fromPick(query, pick) } }
+            ?: attempt(failures) { fromSidecar(query) }
+            ?: attempt(failures) { fromEmbedded(query) }
             ?: attempt(failures) { fromServer(query) }
             ?: attempt(failures) { fromLrcLib(query) }
         return LyricsResult(lyrics, failures).also { if (failures.isEmpty()) remember(query, it) }
+    }
+
+    /** The lyrics the song's own file and server hold, then LRCLIB's matches for [title] by [artist]. */
+    suspend fun candidates(query: LyricsQuery, title: String, artist: String): List<LyricsCandidate> {
+        val own = listOf(PICK_LRC to ::fromSidecar, PICK_FILE to ::fromEmbedded, PICK_SERVER to ::fromServer).mapNotNull { (pick, read) ->
+            val lyrics = try {
+                read(query)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            } ?: return@mapNotNull null
+            LyricsCandidate(pick, lyrics.source, query.title, query.artist, query.album, query.durationMs, lyrics.synced)
+        }
+        val hits = (lrclib("search", "track_name" to title, "artist_name" to artist) as? JsonArray)
+            .orEmpty().filterIsInstance<JsonObject>()
+            .filter { it.boolOrNull("instrumental") != true }
+            .mapNotNull { hit ->
+                val id = hit.longOrNull("id") ?: return@mapNotNull null
+                val synced = !hit.stringOrNull("syncedLyrics").isNullOrBlank()
+                if (!synced && hit.stringOrNull("plainLyrics").isNullOrBlank()) return@mapNotNull null
+                LyricsCandidate(
+                    pick = "$PICK_LRCLIB$id",
+                    source = LRCLIB_LABEL,
+                    title = hit.stringOrNull("trackName") ?: title,
+                    artist = hit.stringOrNull("artistName"),
+                    album = hit.stringOrNull("albumName"),
+                    durationMs = hit.doubleOrNull("duration")?.let { (it * 1000).toLong() },
+                    synced = synced,
+                )
+            }
+            .sortedByDescending { it.synced }
+        return own + hits
+    }
+
+    /** Shows [pick] (a [LyricsCandidate.pick]) for the song from now on; null goes back to the automatic search. */
+    suspend fun choose(query: LyricsQuery, pick: String?) {
+        settings.putString(PICK_PREFIX + query.songKey, pick.orEmpty())
+        cache.keys.filter { it.songKey == query.songKey }.forEach { cache.remove(it) }
+    }
+
+    /** How far the song's synced lyrics are moved, in ms: positive shows them later. */
+    fun offset(query: LyricsQuery) = settings.string(OFFSET_PREFIX + query.songKey, "0")
+
+    suspend fun setOffset(query: LyricsQuery, offsetMs: Long) {
+        settings.putString(OFFSET_PREFIX + query.songKey, offsetMs.toString())
+    }
+
+    private suspend fun fromPick(query: LyricsQuery, pick: String): Lyrics? = when {
+        pick == PICK_LRC -> fromSidecar(query)
+        pick == PICK_FILE -> fromEmbedded(query)
+        pick == PICK_SERVER -> fromServer(query)
+        pick.startsWith(PICK_LRCLIB) -> pick.removePrefix(PICK_LRCLIB).toLongOrNull()?.let { id ->
+            (lrclib("get/$id") as? JsonObject)?.let(::lrclibLyrics)
+        }
+        else -> null
+    }
+
+    private suspend fun fromEmbedded(query: LyricsQuery): Lyrics? {
+        val uri = query.fileUri ?: return null
+        val text = tags?.embeddedLyrics(uri) ?: return null
+        return LyricsParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, EMBEDDED_LABEL) }
     }
 
     private suspend fun attempt(failures: MutableList<Throwable>, block: suspend () -> Lyrics?): Lyrics? = try {
@@ -86,12 +174,16 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
 
     /** `song.lrc` (or `song.LRC`) next to `song.flac`, as many players and taggers write them. */
     private suspend fun fromSidecar(query: LyricsQuery): Lyrics? {
-        val path = query.filePath ?: return null
-        val base = path.substringBeforeLast('.')
-        return withContext(Dispatchers.IO) {
-            listOf("$base.lrc", "$base.LRC").map { it.toPath() }.firstOrNull { FileSystem.SYSTEM.exists(it) }?.let { lrc ->
-                LyricsParser.parse(FileSystem.SYSTEM.read(lrc) { readUtf8() }).takeIf { it.isNotEmpty() }?.let { Lyrics(it, SIDECAR_LABEL) }
-            }
+        val uri = query.fileUri ?: return null
+        val text = tags?.sidecarLyrics(uri) ?: withContext(Dispatchers.IO) { fileSidecar(uri) } ?: return null
+        return LyricsParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, SIDECAR_LABEL) }
+    }
+
+    private fun fileSidecar(uri: String): String? {
+        if (!uri.startsWith("file:")) return null
+        val base = Uri.parse(uri).filePath().substringBeforeLast('.')
+        return listOf("$base.lrc", "$base.LRC").map { it.toPath() }.firstOrNull { FileSystem.SYSTEM.exists(it) }?.let { lrc ->
+            FileSystem.SYSTEM.read(lrc) { readUtf8() }
         }
     }
 
@@ -146,6 +238,15 @@ class LyricsRepository(private val settings: SettingsStore, private val http: Km
         private const val LRCLIB = "https://lrclib.net"
         private const val LRCLIB_LABEL = "LRCLIB"
         private const val SIDECAR_LABEL = ".lrc"
+
+        /** The source of lyrics read from the song file's tags; the UI names it. */
+        const val EMBEDDED_LABEL = "\u0000file"
+        private const val PICK_PREFIX = "lyrics.pick."
+        private const val OFFSET_PREFIX = "lyrics.offset."
+        private const val PICK_LRC = "lrc"
+        private const val PICK_FILE = "file"
+        private const val PICK_SERVER = "server"
+        private const val PICK_LRCLIB = "lrclib:"
         private const val USER_AGENT = "Sonora (Android music player)"
         private const val DURATION_TOLERANCE_S = 3.0
         private const val CACHE_SIZE = 64
