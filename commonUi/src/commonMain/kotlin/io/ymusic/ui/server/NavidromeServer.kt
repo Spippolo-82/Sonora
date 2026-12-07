@@ -132,18 +132,58 @@ class NavidromeServer(
     )
 
     override suspend fun albums(sort: AlbumSort, start: Int, count: Int): List<ServerAlbum> {
-        val (field, order) = when (sort) {
-            AlbumSort.Recent -> "recently_added" to "DESC"
-            AlbumSort.Name -> "name" to "ASC"
-            AlbumSort.Artist -> "artist" to "ASC"
-            AlbumSort.Year -> "max_year" to "DESC"
-            AlbumSort.Random -> "random" to "ASC"
-            AlbumSort.MostPlayed -> "play_count" to "DESC"
-            AlbumSort.Starred -> "starred_at" to "DESC"
-        }
+        val (field, order) = albumOrder(sort)
         val filter = if (sort == AlbumSort.Starred) mapOf("starred" to "true") else emptyMap()
         return get("album", query = page(start, count, field, order) + filter).objects().map(::album)
     }
+
+    private fun albumOrder(sort: AlbumSort): Pair<String, String> = when (sort) {
+        AlbumSort.Recent -> "recently_added" to "DESC"
+        AlbumSort.Name -> "name" to "ASC"
+        AlbumSort.Artist -> "artist" to "ASC"
+        AlbumSort.Year -> "max_year" to "DESC"
+        AlbumSort.Random -> "random" to "ASC"
+        AlbumSort.MostPlayed -> "play_count" to "DESC"
+        AlbumSort.Starred -> "starred_at" to "DESC"
+    }
+
+    private fun filterQuery(filter: LibraryFilter): Map<String, String> = buildMap {
+        if (filter.starred) put("starred", "true")
+        filter.genre?.let { put("genre_id", it.id) }
+    }
+
+    override val filtersAlbums: Boolean get() = true
+
+    override suspend fun albums(sort: AlbumSort, filter: LibraryFilter, start: Int, count: Int): List<ServerAlbum> {
+        if (filter.none) return albums(sort, start, count)
+        val (field, order) = albumOrder(sort)
+        return get("album", query = page(start, count, field, order) + filterQuery(filter)).objects().map(::album)
+    }
+
+    override val songSorts: List<SongSort> = SongSort.entries
+
+    override suspend fun songs(sort: SongSort, filter: LibraryFilter, start: Int, count: Int): List<ServerSong> {
+        val (field, order) = when (sort) {
+            SongSort.Title -> "title" to "ASC"
+            SongSort.Artist -> "artist" to "ASC"
+            SongSort.Album -> "album" to "ASC"
+            SongSort.Recent -> "created_at" to "DESC"
+            SongSort.Year -> "year" to "DESC"
+            SongSort.MostPlayed -> "play_count" to "DESC"
+            SongSort.RecentlyPlayed -> "play_date" to "DESC"
+            SongSort.Random -> "random" to "ASC"
+        }
+        return get("song", query = page(start, count, field, order) + filterQuery(filter)).objects().map(::song)
+    }
+
+    override suspend fun genres(): List<ServerGenre> =
+        get("genre", query = page(0, 2000, "name", "ASC")).objects().mapNotNull { o ->
+            val name = o.stringOrNull("name")?.trim()?.takeIf(String::isNotEmpty) ?: return@mapNotNull null
+            ServerGenre(o.stringOrNull("id") ?: name, name, o.intOrNull("songCount"), o.intOrNull("albumCount"))
+        }
+
+    override suspend fun albumArtists(): List<ServerArtist> =
+        get("artist", query = page(0, 5000, "name", "ASC") + ("role" to "albumartist")).objects().map(::artist)
 
     override suspend fun artistAlbums(artistId: String): List<ServerAlbum> =
         get("album", query = page(0, 500, "max_year", "ASC") + ("artist_id" to artistId)).objects().map(::album)
@@ -391,6 +431,7 @@ class NavidromeServer(
                 trackPeak = o.doubleOrNull("rgTrackPeak")?.takeIf { it > 0.0 },
                 albumPeak = o.doubleOrNull("rgAlbumPeak")?.takeIf { it > 0.0 },
                 artistId = o.stringOrNull("artistId"),
+                genre = o.stringOrNull("genre"),
             )
         }
 
