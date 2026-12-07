@@ -162,7 +162,7 @@ fun PodcastScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: Podca
 
 /** The newest episodes of every subscription, newest first: null while they load, and why the last feed failed. */
 @Composable
-private fun rememberLatestEpisodes(graph: AppGraph, subscriptions: List<Podcast>): Pair<List<Pair<Podcast, Episode>>?, String?> {
+internal fun rememberLatestEpisodes(graph: AppGraph, subscriptions: List<Podcast>): Pair<List<Pair<Podcast, Episode>>?, String?> {
     var latest by remember(subscriptions) { mutableStateOf<List<Pair<Podcast, Episode>>?>(null) }
     var failed by remember(subscriptions) { mutableStateOf<String?>(null) }
     LaunchedEffect(subscriptions) {
@@ -272,7 +272,7 @@ private fun SectionTitle(text: String) {
     )
 }
 
-private val EPISODE_CARD = 150.dp
+internal val EPISODE_CARD = 150.dp
 
 /** A latest episode: its picture (else the podcast's), how far it was listened to, its title, podcast and date. */
 /** The grid's own padding would clip a full-width child at the screen's edges. */
@@ -309,7 +309,7 @@ private fun PodcastShowcase(coordinator: PlaybackCoordinator, latest: List<Pair<
 }
 
 @Composable
-private fun EpisodeCard(
+internal fun EpisodeCard(
     podcast: Podcast,
     episode: Episode,
     state: EpisodeState?,

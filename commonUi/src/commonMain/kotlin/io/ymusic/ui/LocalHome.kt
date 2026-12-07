@@ -67,7 +67,7 @@ import projectcommon.error.TechnicalException
 import projectcommon.log.captureUnlessEnvironmental
 
 /** An album of the local library, as its songs' tags group them. */
-private class LocalAlbum(val name: String, val artist: String?, val year: Int?, val songs: List<MediaStoreItem>) {
+internal class LocalAlbum(val name: String, val artist: String?, val year: Int?, val songs: List<MediaStoreItem>) {
     val addedAt: Long = songs.maxOf { it.createdAt }
 }
 
@@ -81,7 +81,13 @@ private class LocalHomeData(
 
 private class LocalPlaylist(val id: Long, val name: String, val size: Int, val art: String?)
 
-private const val LOCAL_SHELF_SIZE = 15
+internal const val LOCAL_SHELF_SIZE = 15
+
+internal fun localAlbums(songs: List<MediaStoreItem>): List<LocalAlbum> =
+    songs.filter { !it.album.isNullOrBlank() }.groupBy { it.album!! }.map { (name, tracks) ->
+        val sorted = tracks.sortedWith(compareBy({ it.trackNumber ?: Int.MAX_VALUE }, { it.title }))
+        LocalAlbum(name, tracks.mapNotNull { it.artist }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key, tracks.firstNotNullOfOrNull { it.year }, sorted)
+    }
 
 /**
  * The local source's Home, on the server Home's model: a showcase of albums picked at random, the queues to resume,
@@ -108,10 +114,7 @@ internal fun LocalHomeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) 
                 try {
                     data = withContext(Dispatchers.IO) {
                         val songs = store.allItems()
-                        val albums = songs.filter { !it.album.isNullOrBlank() }.groupBy { it.album!! }.map { (name, tracks) ->
-                            val sorted = tracks.sortedWith(compareBy({ it.trackNumber ?: Int.MAX_VALUE }, { it.title }))
-                            LocalAlbum(name, tracks.mapNotNull { it.artist }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key, tracks.firstNotNullOfOrNull { it.year }, sorted)
-                        }
+                        val albums = localAlbums(songs)
                         val byName = albums.associateBy { it.name }
                         val top = history?.localTopChart()?.let { mediaItemsByPlayHistoryCodes(songs, it) }.orEmpty()
                         LocalHomeData(
@@ -172,8 +175,8 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
         }
         if (data.sessions.isNotEmpty()) ResumeShelf(graph, coordinator, data.sessions) { navigate(AppSection.PlayAgain) }
         PlaylistShelf(graph, data.playlists, onPlaylistsChanged)
-        AlbumShelf(stringResource(Res.string.local_home_recent), data.recent, openAlbum) { navigate(AppSection.Library) }
-        AlbumShelf(stringResource(Res.string.local_home_most_played), data.mostPlayed, openAlbum, onSeeAll = null)
+        LocalAlbumShelf(stringResource(Res.string.local_home_recent), data.recent, openAlbum) { navigate(AppSection.Library) }
+        LocalAlbumShelf(stringResource(Res.string.local_home_most_played), data.mostPlayed, openAlbum, onSeeAll = null)
     }
 }
 
@@ -186,7 +189,7 @@ private fun ShelfTitle(title: String, onSeeAll: (() -> Unit)?) {
 }
 
 @Composable
-private fun AlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (LocalAlbum) -> Unit, onSeeAll: (() -> Unit)?) {
+internal fun LocalAlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (LocalAlbum) -> Unit, onSeeAll: (() -> Unit)?) {
     if (albums.isEmpty()) return
     ShelfTitle(title, onSeeAll)
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
