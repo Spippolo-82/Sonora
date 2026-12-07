@@ -2018,7 +2018,7 @@ private fun DiscoverFeed(
 }
 
 /** A YouTube Music feed among the Home chips. */
-private suspend fun musicFeed(graph: AppGraph, tab: DiscoverTab, continuation: String?, log: kmpcommon.log.Logger?): YtFeedPage = when (tab) {
+internal suspend fun musicFeed(graph: AppGraph, tab: DiscoverTab, continuation: String?, log: kmpcommon.log.Logger?): YtFeedPage = when (tab) {
     DiscoverTab.Explore -> graph.engines.extractMusicExplore(continuation, log)
     DiscoverTab.NewReleases -> graph.engines.extractMusicNewReleases(continuation, log)
     DiscoverTab.Charts -> graph.engines.extractMusicCharts(continuation, log)

@@ -1180,12 +1180,34 @@ private fun ServerHome(
 }
 
 @Composable
-internal fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResource, onAlbum: (ServerAlbum) -> Unit, onSeeAll: () -> Unit) {
-    var attempt by remember(server, sort) { mutableStateOf(0) }
-    var result by remember(server, sort) { mutableStateOf<Result<List<ServerAlbum>>?>(null) }
-    LaunchedEffect(server, sort, attempt) {
+internal fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResource, onAlbum: (ServerAlbum) -> Unit, onSeeAll: () -> Unit) =
+    AlbumShelf(server, sort, title, { server.albums(sort, start = 0, count = SHELF_SIZE) }, onAlbum, onSeeAll)
+
+/** The albums of the songs played last, newest first; empty where the server keeps no play dates. */
+internal suspend fun recentlyPlayedAlbums(server: MusicServer): List<ServerAlbum> {
+    if (SongSort.RecentlyPlayed !in server.songSorts) return emptyList()
+    return server.songs(SongSort.RecentlyPlayed, LibraryFilter(), start = 0, count = SHELF_SIZE * 5)
+        .filter { it.albumId != null }
+        .distinctBy { it.albumId }
+        .take(SHELF_SIZE)
+        .map { ServerAlbum(it.albumId!!, it.album ?: it.title, it.artist, it.artistId, year = null, songCount = 0, coverId = it.coverId) }
+}
+
+/** A row of albums under [title]; [key] tells shelves apart, [load] lists them. */
+@Composable
+internal fun AlbumShelf(
+    server: MusicServer,
+    key: Any,
+    title: StringResource,
+    load: suspend () -> List<ServerAlbum>,
+    onAlbum: (ServerAlbum) -> Unit,
+    onSeeAll: () -> Unit,
+) {
+    var attempt by remember(server, key) { mutableStateOf(0) }
+    var result by remember(server, key) { mutableStateOf<Result<List<ServerAlbum>>?>(null) }
+    LaunchedEffect(server, key, attempt) {
         result = try {
-            Result.success(server.albums(sort, start = 0, count = SHELF_SIZE))
+            Result.success(load())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
