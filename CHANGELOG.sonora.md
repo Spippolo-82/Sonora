@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.5
+
+### NEW
+- Android: updates install from inside the app, straight from GitHub releases ([0388478](https://github.com/Spippolo-82/Sonora/commit/0388478280848e87cb587ca0d4e00e52ca2f5279))
+- Report a problem in the menu opens a GitHub issue with the app version and device filled in ([0388478](https://github.com/Spippolo-82/Sonora/commit/0388478280848e87cb587ca0d4e00e52ca2f5279))
+
+### FIXED
+- Desktop: the UI catalogue no longer shows in the side rail ([0388478](https://github.com/Spippolo-82/Sonora/commit/0388478280848e87cb587ca0d4e00e52ca2f5279))
+
 ## 1.5.4
 
 ### IMPROVED
