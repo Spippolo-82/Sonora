@@ -2,6 +2,26 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.0
+
+### NEW
+- Home: a Quick mixes row starts a mix in one tap, and you choose which mixes it shows ([6a3e129](https://github.com/Spippolo-82/Sonora/commit/6a3e129e4a71c3331f900dcfe211306edb1f972b))
+- Smart downloads: favorites and chosen server playlists go offline by themselves, within a space limit and on Wi-Fi if you want ([e07e74a](https://github.com/Spippolo-82/Sonora/commit/e07e74a569b113315a0db67cf5bd07873f6b2818))
+- Your year in music, from the listening overview ([5d01b51](https://github.com/Spippolo-82/Sonora/commit/5d01b518d49c97380dda9b0832da49889ad88d60))
+- Lyrics for the songs on your phone, from the file or a .lrc beside it, with a choice of source and a timing offset ([18dc382](https://github.com/Spippolo-82/Sonora/commit/18dc382c2a228e84d965e4e52dfe6f1909b5a02a))
+- Play again and the listening overview are shared between paired devices ([20e6e12](https://github.com/Spippolo-82/Sonora/commit/20e6e128fee14b72eb82fea56fd10a5a11e10c2e))
+- Personalization: Home, player, menus and Android Auto options on one page ([a6b8574](https://github.com/Spippolo-82/Sonora/commit/a6b857491a5a70c66ed61c35f448058606ab9dce))
+- Now Playing: show the current lyric line and animated bars, and choose how strong the background blur is ([f3ff264](https://github.com/Spippolo-82/Sonora/commit/f3ff264d0a56d769f907c667abcdb090b70c7320))
+- Grid covers can show a heart for favorites and the rating stars ([f696de3](https://github.com/Spippolo-82/Sonora/commit/f696de32d0c4cbb84ac3bf5e881744167cd40e1c))
+- Android Automotive: Sonora can be installed on cars with Android built in ([626ffba](https://github.com/Spippolo-82/Sonora/commit/626ffbad6a70c0212114ee20072aa74682708b47))
+- Tablets and foldables: the side panel stays beside the content ([04fc742](https://github.com/Spippolo-82/Sonora/commit/04fc74275a751b72c3f46ef78dda18c0fbf0c023))
+- Large widget: up next, progress and a heart for the playing song ([f07914b](https://github.com/Spippolo-82/Sonora/commit/f07914b4ea56705799513db42a99ee0950f51a0c))
+- Android: Report a problem can share the app log, only if you choose to ([fb652ef](https://github.com/Spippolo-82/Sonora/commit/fb652ef5691e77a615f522f10cb78584e9c737c2))
+
+### IMPROVED
+- Listen together keeps every room on the same beat ([772a050](https://github.com/Spippolo-82/Sonora/commit/772a050bbb57bdd902e5fdb13cc302508e36ba6c))
+- Queue: undo after removing a song, clearing or replacing the queue ([26cc521](https://github.com/Spippolo-82/Sonora/commit/26cc5219e0f19db723e93d6dc41df4e4a7aaee2f))
+
 ## 1.6.5
 
 ### NEW

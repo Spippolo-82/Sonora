@@ -2,6 +2,8 @@
 
 La 1.5.5 chiude la serie 1.x: revisione grafica completa, funzioni complete e provate, UX rivista per desktop, telefono e Android Auto.
 
+La 2.1.0 porta tutte le funzioni nuove qui sotto; il consolidamento 2.0 resta aperto dove non è spuntato.
+
 Spunta una voce (`[x]`) quando arriva in un rilascio.
 
 ## 2.0: consolidamento
@@ -18,29 +20,29 @@ Nessuna funzione nuova: la 2.0 rende solido quello che c'è, in quest'ordine.
 ### 2. Architettura e prestazioni
 - [ ] Misure su un telefono di fascia media: avvio, memoria, scorrimento di liste lunghe, batteria
 - [ ] Interventi sui punti lenti trovati dalle misure
-- [ ] Desktop: avvio e memoria della versione JVM
+- [x] Desktop: avvio e memoria della versione JVM
 - [ ] Pulizia del codice ereditato che Sonora non usa
-- [ ] Unione delle correzioni YouTube da upstream
+- [x] Unione delle correzioni YouTube da upstream
 
 ### 3. Bugfixing
 - [ ] Raccolta e correzione dei problemi segnalati e trovati nei test
-- [ ] Test automatici sulle schermate e sui flussi principali
-- [ ] "Segnala un problema" con log allegati, solo se l'utente lo sceglie
+- [ ] Test automatici sulle schermate e sui flussi principali (38 su 50 passano: 12 test ereditati vanno riscritti per Home, Libreria e Cerca di Sonora)
+- [x] "Segnala un problema" con log allegati, solo se l'utente lo sceglie
 
 ## 2.1 e oltre: nuove funzioni
 
 ### Dispositivi e ascolto condiviso
-- [ ] "Ascolta insieme" sincronizzato tra più stanze
-- [ ] "Riascolta" sincronizzato tra i dispositivi
-- [ ] Panoramica d'ascolto sincronizzata tra i dispositivi: i minuti e le classifiche di tutti i dispositivi insieme
+- [x] "Ascolta insieme" sincronizzato tra più stanze
+- [x] "Riascolta" sincronizzato tra i dispositivi
+- [x] Panoramica d'ascolto sincronizzata tra i dispositivi: i minuti e le classifiche di tutti i dispositivi insieme
 
 ### Piattaforme
-- [ ] Layout per tablet e pieghevoli: due pannelli, player sempre visibile
-- [ ] Android Automotive (auto con Android integrato)
-- [ ] Wear OS come telecomando, o un widget più ricco
+- [x] Layout per tablet e pieghevoli: due pannelli, player sempre visibile
+- [x] Android Automotive (auto con Android integrato)
+- [x] Wear OS come telecomando, o un widget più ricco (fatto il widget più ricco)
 
 ### Libreria e ascolto
-- [ ] "Il tuo anno in musica", dalla panoramica d'ascolto
-- [ ] Testi sincronizzati anche per i brani sul telefono, con scelta della fonte
-- [ ] Download intelligenti: preferiti e playlist scelte offline in automatico, con un limite di spazio
-- [ ] Coda condivisa tra le fonti, con cronologia e annulla
+- [x] "Il tuo anno in musica", dalla panoramica d'ascolto
+- [x] Testi sincronizzati anche per i brani sul telefono, con scelta della fonte
+- [x] Download intelligenti: preferiti e playlist scelte offline in automatico, con un limite di spazio
+- [x] Coda condivisa tra le fonti, con cronologia e annulla
