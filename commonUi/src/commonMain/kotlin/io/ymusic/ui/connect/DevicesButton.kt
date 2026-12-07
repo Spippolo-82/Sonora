@@ -1,5 +1,6 @@
 package io.ymusic.ui.connect
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,8 +32,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,6 +90,35 @@ internal fun DevicesButton(
         onClick = { open = true },
     )
     if (open) DevicesSheet(coordinator, casting) { open = false }
+}
+
+/** Where the music plays, named: this device or the cast target; a tap opens the same sheet as [DevicesButton]. */
+@Composable
+internal fun OutputPill(coordinator: PlaybackCoordinator, modifier: Modifier = Modifier) {
+    val cast = coordinator.cast
+    val connect = coordinator.graph.deviceConnect
+    if (cast == null && connect == null) return
+    val session = cast?.session?.collectAsStateWithLifecycle()?.value
+    var open by remember { mutableStateOf(false) }
+    val tint = if (session != null) DesignColors.Accent else DesignColors.InkSecondary
+    Row(
+        modifier.heightIn(min = 40.dp).widthIn(max = 220.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(DesignColors.FieldPill)
+            .clickable(role = Role.Button) { open = true }
+            .padding(start = 12.dp, end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (session != null) Symbols.Default.CastConnected else Symbols.Outlined.PhoneAndroid, null, Modifier.size(18.dp), tint = tint)
+        Text(
+            session?.device?.name ?: stringResource(Res.string.connect_this_device),
+            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    if (open) DevicesSheet(coordinator, session != null) { open = false }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
