@@ -1158,4 +1158,5 @@
     <string name="np_from_radio">Radio</string>
     <string name="np_from_downloads">Download</string>
     <string name="section_report_problem">Segnala un problema</string>
+    <string name="devices_other">Altri dispositivi</string>
 </resources>
