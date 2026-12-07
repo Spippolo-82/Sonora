@@ -138,6 +138,12 @@ object AppSettings {
     val swipeRight = StringSetting("swipe.right", "none")
     val swipeLeft = StringSetting("swipe.left", "none")
 
+    /** What sits behind Now Playing's controls and queue: "theme", "color" (the cover's color) or "blur" (the cover). */
+    val playerBackground = StringSetting("player.background", "theme")
+
+    /** Now Playing's seek bar: "wavy", "flat" or "bars". */
+    val playerSeekStyle = StringSetting("player.seek_style", "wavy")
+
     /** Android: a foreground service keeps Connect reachable in standby while Wi-Fi discovery or the internet link is on. */
     val connectStayReachable = BoolSetting("connect.stayReachable", false)
 

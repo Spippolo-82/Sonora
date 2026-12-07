@@ -1307,4 +1307,13 @@
     <string name="settings_section_swipe">Swipe su un brano</string>
     <string name="settings_swipe_right">Scorri verso destra</string>
     <string name="settings_swipe_left">Scorri verso sinistra</string>
+    <string name="settings_section_player_look">In riproduzione</string>
+    <string name="settings_player_background">Sfondo</string>
+    <string name="player_background_theme">Tema</string>
+    <string name="player_background_color">Colore della copertina</string>
+    <string name="player_background_blur">Copertina sfocata</string>
+    <string name="settings_player_seek">Barra di avanzamento</string>
+    <string name="player_seek_wavy">Ondulata</string>
+    <string name="player_seek_flat">Piatta</string>
+    <string name="player_seek_bars">A barre</string>
 </resources>

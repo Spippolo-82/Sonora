@@ -771,74 +771,76 @@ private fun PortraitNowPlaying(
 
         val queueMoreFocus = remember { LoadMoreFocus() }
         QueueMoreSettle(queueMoreFocus, queue)
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f).background(DesignColors.Surface).itemList(),
-            overscrollEffect = null,
-        ) {
-            item {
-                Column(Modifier.fillMaxWidth()) {
-                    Box(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 18.dp, bottom = 4.dp)) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = PlayerActionHit + 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            GoToTitle(
-                                coordinator,
-                                current,
-                                status,
-                                TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong),
-                                textAlign = TextAlign.Center,
-                            )
-                            GoToArtistLine(
-                                coordinator,
-                                current,
-                                status,
-                                TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
-                                Modifier.padding(top = 5.dp),
-                                artistOnly = true,
-                            )
-                            GoToAlbumLine(
-                                coordinator,
-                                current,
-                                status,
-                                TextStyle(fontSize = 12.sp, color = DesignColors.InkFaint),
-                                Modifier.padding(top = 2.dp),
-                            )
+        PlayerBackdrop(graph, Modifier.weight(1f)) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().itemList(),
+                overscrollEffect = null,
+            ) {
+                item {
+                    Column(Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 18.dp, bottom = 4.dp)) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = PlayerActionHit + 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                GoToTitle(
+                                    coordinator,
+                                    current,
+                                    status,
+                                    TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong),
+                                    textAlign = TextAlign.Center,
+                                )
+                                GoToArtistLine(
+                                    coordinator,
+                                    current,
+                                    status,
+                                    TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
+                                    Modifier.padding(top = 5.dp),
+                                    artistOnly = true,
+                                )
+                                GoToAlbumLine(
+                                    coordinator,
+                                    current,
+                                    status,
+                                    TextStyle(fontSize = 12.sp, color = DesignColors.InkFaint),
+                                    Modifier.padding(top = 2.dp),
+                                )
+                            }
+                            Box(Modifier.align(Alignment.CenterStart)) { QualityButton(player) }
+                            Box(Modifier.align(Alignment.CenterEnd)) {
+                                io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
+                            }
                         }
-                        Box(Modifier.align(Alignment.CenterStart)) { QualityButton(player) }
-                        Box(Modifier.align(Alignment.CenterEnd)) {
-                            io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
-                        }
+                        SeekBar(player, progress)
+                        TransportRow(coordinator, status.showsPause())
+                        PlayerActionRow(coordinator, favorite = false, onQueue = { scope.launch { listState.animateScrollToItem(1) } })
                     }
-                    SeekBar(player, progress)
-                    TransportRow(coordinator, status.showsPause())
-                    PlayerActionRow(coordinator, favorite = false, onQueue = { scope.launch { listState.animateScrollToItem(1) } })
                 }
-            }
-            stickyHeader {
-                // Pinned (= item 0 scrolled away, the same condition that overlays the controls):
-                // the header lifts off the scrolling queue with a shadow and an elevated fill.
-                val pinned = controlsOnVideo
-                val headerShadow by animateDpAsState(if (pinned) 4.dp else 0.dp)
-                val headerColor by animateColorAsState(
-                    if (pinned) DesignColors.SurfaceElevated else DesignColors.Surface,
-                )
-                Column(
-                    Modifier.fillMaxWidth().then(
-                        if (pinned) Modifier.shadow(headerShadow).background(headerColor)
-                        else Modifier,
-                    ),
-                ) {
-                    QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent)
-                    HorizontalDivider(color = DesignColors.Divider)
+                stickyHeader {
+                    // Pinned (= item 0 scrolled away, the same condition that overlays the controls):
+                    // the header lifts off the scrolling queue with a shadow and an elevated fill.
+                    val pinned = controlsOnVideo
+                    val headerShadow by animateDpAsState(if (pinned) 4.dp else 0.dp)
+                    val headerColor by animateColorAsState(
+                        if (pinned) DesignColors.SurfaceElevated else DesignColors.Surface,
+                    )
+                    Column(
+                        Modifier.fillMaxWidth().then(
+                            if (pinned) Modifier.shadow(headerShadow).background(headerColor)
+                            else Modifier,
+                        ),
+                    ) {
+                        QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent)
+                        HorizontalDivider(color = DesignColors.Divider)
+                    }
                 }
+                itemsIndexed(queue.items) { index, item ->
+                    val current = index == queue.currentIndex
+                    QueueRow(coordinator, index, item, current = current, dragState, modifier = queueMoreFocus.item(index))
+                }
+                queue.more?.let { more -> item { QueueMoreRow(player, more, queue.items.size, queueMoreFocus) } }
             }
-            itemsIndexed(queue.items) { index, item ->
-                val current = index == queue.currentIndex
-                QueueRow(coordinator, index, item, current = current, dragState, modifier = queueMoreFocus.item(index))
-            }
-            queue.more?.let { more -> item { QueueMoreRow(player, more, queue.items.size, queueMoreFocus) } }
         }
     }
 }
@@ -892,14 +894,12 @@ private fun LandscapeNowPlaying(
                 }
             }
             VerticalDivider(color = DesignColors.Divider)
-            Column(
-                Modifier.width(paneWidth).fillMaxHeight()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .background(DesignColors.Surface),
-            ) {
-                PlayerTopBar(coordinator, onClose)
-                QueuePane(coordinator, largeRows, focusCurrent = true)
-                PlayerActionRow(coordinator, favorite = true, onQueue = null)
+            PlayerBackdrop(graph, Modifier.width(paneWidth).fillMaxHeight()) {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
+                    PlayerTopBar(coordinator, onClose, background = Color.Transparent)
+                    QueuePane(coordinator, largeRows, focusCurrent = true)
+                    PlayerActionRow(coordinator, favorite = true, onQueue = null)
+                }
             }
         }
     }
@@ -1646,12 +1646,12 @@ private fun BoxScope.PlaybackErrorText(
 
 /** The chevron that closes the player and, centered as in Rufin, where the queue plays from. */
 @Composable
-private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) {
+private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit, background: Color = DesignColors.Surface) {
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
     val labels by coordinator.queueLabels.collectAsStateWithLifecycle()
     val from = queue.queueId?.let { labels[it] } ?: queueSourceLabel(queue)
     Row(
-        Modifier.fillMaxWidth().background(DesignColors.Surface).padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().background(background).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ActionIcon(Symbols.Default.KeyboardArrowDown, stringResource(Res.string.cd_close), hitSize = PlayerActionHit, onClick = onClose)
@@ -2362,6 +2362,8 @@ internal fun SeekSlider(
             expressive = expressive,
             playing = playing,
             barHeight = if (expressive) 28.dp else 20.dp,
+            style = if (expressive) LocalSeekStyle.current else SeekStyle.Wavy,
+            barSeed = queue.currentItem?.displayTitle.hashCode(),
         )
     }
 }

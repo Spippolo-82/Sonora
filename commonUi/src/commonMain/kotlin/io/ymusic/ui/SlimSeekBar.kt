@@ -108,6 +108,9 @@ fun SlimSeekBar(
     playing: Boolean = false,
     /** The expressive track's thickness: thin for a seek bar, thick for a value slider (volume, timers). */
     expressiveTrack: Dp = TrackStroke,
+    /** How the expressive seek track draws; [barSeed] shapes the bars of [SeekStyle.Bars]. */
+    style: SeekStyle = SeekStyle.Wavy,
+    barSeed: Int = 0,
 ) {
     var widthPx by remember { mutableStateOf(0) }
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -166,7 +169,18 @@ fun SlimSeekBar(
         contentAlignment = Alignment.CenterStart,
     ) {
         if (expressive) {
-            ExpressiveTrack(shown, buffered, playing && dragging == null, fillColor, skipFractions, skipColor, focused, rtl, expressiveTrack)
+            ExpressiveTrack(
+                shown,
+                buffered,
+                playing && dragging == null && style == SeekStyle.Wavy,
+                fillColor,
+                skipFractions,
+                skipColor,
+                focused,
+                rtl,
+                expressiveTrack,
+                barSeed.takeIf { style == SeekStyle.Bars },
+            )
             return@Box
         }
         Box(
@@ -231,6 +245,7 @@ private fun ExpressiveTrack(
     focused: Boolean,
     rtl: Boolean,
     trackStroke: Dp,
+    barSeed: Int?,
 ) {
     val amplitude by animateFloatAsState(if (waving) 1f else 0f, tween(WAVE_SETTLE_MS), label = "waveAmplitude")
     val phase by rememberInfiniteTransition(label = "wave").animateFloat(
@@ -274,6 +289,23 @@ private fun ExpressiveTrack(
             slab(inactiveStart, minOf(size.width, size.width * buffered), color.copy(alpha = BUFFERED_ALPHA), roundStart = false, roundEnd = buffered >= 1f)
             if (inactiveStart < end) drawCircle(color, StopDot.toPx(), Offset(x(end), cy))
             slab(0f, thumbStart - gap, color, roundStart = true, roundEnd = false)
+        } else if (barSeed != null) {
+            val barW = BarWidth.toPx()
+            val step = barW + BarGap.toPx()
+            val count = (size.width / step).toInt().coerceAtLeast(1)
+            val maxH = size.height * BAR_MAX_SHARE
+            for (i in 0 until count) {
+                val left = i * step
+                val center = left + barW / 2
+                val h = maxOf(barW, maxH * barLevel(barSeed, i))
+                val fill = when {
+                    center <= thumbStart -> color
+                    center <= size.width * buffered -> color.copy(alpha = BUFFERED_ALPHA)
+                    else -> track
+                }
+                val bx = if (rtl) size.width - left - barW else left
+                drawRoundRect(fill, Offset(bx, cy - h / 2), Size(barW, h), CornerRadius(barW / 2))
+            }
         } else if (inactiveStart < end) {
             drawLine(track, Offset(x(inactiveStart), cy), Offset(x(end), cy), stroke, StrokeCap.Round)
             val bufferedEnd = minOf(end, size.width * buffered)
@@ -284,7 +316,7 @@ private fun ExpressiveTrack(
         }
         val activeEnd = thumbStart - gap
         val start = stroke / 2
-        if (activeEnd > start && trackStroke <= TrackStroke) {
+        if (activeEnd > start && trackStroke <= TrackStroke && barSeed == null) {
             val amp = WaveAmplitude.toPx() * amplitude
             if (amp < 0.5f) {
                 drawLine(color, Offset(x(start), cy), Offset(x(activeEnd), cy), stroke, StrokeCap.Round)
@@ -318,6 +350,38 @@ private fun ExpressiveTrack(
         drawRoundRect(color, Offset(thumbLeft, cy - thumbH / 2), Size(thumbW, thumbH), CornerRadius(thumbW / 2))
     }
 }
+
+/** How Now Playing's seek track draws its played part: a wave while playing, a straight line, or bars. */
+enum class SeekStyle(internal val key: String) {
+    Wavy("wavy"),
+    Flat("flat"),
+    Bars("bars"),
+    ;
+
+    companion object {
+        fun of(key: String) = entries.firstOrNull { it.key == key } ?: Wavy
+    }
+}
+
+internal val LocalSeekStyle = androidx.compose.runtime.staticCompositionLocalOf { SeekStyle.Wavy }
+
+/** A bar's height, 0.2–1, from [seed] and its index: a fixed, smooth-looking skyline per track, not its audio. */
+private fun barLevel(seed: Int, index: Int): Float {
+    fun noise(i: Int): Float {
+        var h = seed * 31 + i * 0x9E3779B1.toInt()
+        h = h xor (h ushr 16)
+        h *= 0x45D9F3B
+        h = h xor (h ushr 16)
+        return (h and 0xFFFF) / 65535f
+    }
+    val smooth = (noise(index - 1) + 2 * noise(index) + noise(index + 1)) / 4
+    val swell = 0.5f + 0.5f * sin(index / 7f + seed % 13)
+    return (0.2f + 0.8f * (0.6f * smooth + 0.4f * swell)).coerceIn(0.2f, 1f)
+}
+
+private val BarWidth = 3.dp
+private val BarGap = 2.dp
+private const val BAR_MAX_SHARE = 0.8f
 
 internal val TrackStroke = 4.dp
 private val ThumbWidth = 4.dp
