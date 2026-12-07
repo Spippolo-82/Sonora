@@ -24,6 +24,7 @@ import projectcommon.json.longOrNull
 import projectcommon.json.objectOrNull
 import projectcommon.json.objects
 import projectcommon.json.stringOrNull
+import kotlin.math.roundToInt
 
 private data class PlexSession(val token: String, val sectionId: String)
 
@@ -299,6 +300,8 @@ class PlexServer(
         year = o.intOrNull("year")?.takeIf { it > 0 },
         songCount = o.intOrNull("leafCount") ?: 0,
         coverId = o.stringOrNull("thumb"),
+        starred = (o.doubleOrNull("userRating") ?: 0.0) >= LOVED,
+        rating = plexStars(o),
     )
 
     private fun song(o: JsonObject): ServerSong {
@@ -315,8 +318,12 @@ class PlexServer(
             disc = o.intOrNull("parentIndex"),
             coverId = o.stringOrNull("parentThumb") ?: o.stringOrNull("thumb"),
             artistId = o.stringOrNull("grandparentRatingKey"),
+            starred = (o.doubleOrNull("userRating") ?: 0.0) >= LOVED,
+            rating = plexStars(o),
         )
     }
+
+    private fun plexStars(o: JsonObject): Int? = o.doubleOrNull("userRating")?.let { (it / 2).roundToInt() }?.takeIf { it in 1..5 }
 
     private companion object {
         const val PLEX_SIGN_IN = "https://plex.tv/api/v2/users/signin"

@@ -361,6 +361,7 @@ class JellyfinServer(
                 year = o.intOrNull("ProductionYear")?.takeIf { it > 0 },
                 songCount = o.intOrNull("ChildCount") ?: o.intOrNull("SongCount") ?: 0,
                 coverId = id.takeIf { o.hasPrimaryImage() },
+                starred = o.objectOrNull("UserData")?.boolOrNull("IsFavorite") == true,
             )
         }
 
@@ -385,6 +386,7 @@ class JellyfinServer(
                     o.hasPrimaryImage() -> id
                     else -> null
                 },
+                starred = o.objectOrNull("UserData")?.boolOrNull("IsFavorite") == true,
             )
         }
 

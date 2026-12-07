@@ -69,6 +69,7 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalScanController
@@ -1194,6 +1195,7 @@ internal fun GridAlbum(server: MusicServer, album: ServerAlbum, showArtist: Bool
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
             ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
+            CoverBadgeMarks(album.starred, album.rating)
         }
         Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         val line = if (showArtist) listOfNotNull(album.artist, album.year?.toString()).joinToString(" · ") else album.year?.toString()
@@ -1364,6 +1366,7 @@ private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Un
     Column(Modifier.width(size).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Box(Modifier.size(size).clip(RoundedCornerShape(12.dp))) {
             ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
+            CoverBadgeMarks(album.starred, album.rating)
         }
         Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         album.artist?.let {

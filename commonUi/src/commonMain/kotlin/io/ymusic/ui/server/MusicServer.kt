@@ -52,6 +52,9 @@ data class ServerAlbum(
     val year: Int?,
     val songCount: Int,
     val coverId: String?,
+    val starred: Boolean = false,
+    /** The user's 1-5 stars; null when unrated or the server keeps no ratings. */
+    val rating: Int? = null,
 )
 
 data class ServerSong(
@@ -72,6 +75,9 @@ data class ServerSong(
     val trackPeak: Double? = null,
     val albumPeak: Double? = null,
     val genre: String? = null,
+    val starred: Boolean = false,
+    /** The user's 1-5 stars; null when unrated or the server keeps no ratings. */
+    val rating: Int? = null,
 )
 
 /** The queue a server keeps for its user across clients: [positionMs] into [currentId], saved by [changedBy]. */

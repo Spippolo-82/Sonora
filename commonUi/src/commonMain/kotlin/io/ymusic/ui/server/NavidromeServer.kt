@@ -412,6 +412,8 @@ class NavidromeServer(
                 year = (o.intOrNull("maxYear") ?: o.intOrNull("minYear"))?.takeIf { it > 0 },
                 songCount = o.intOrNull("songCount") ?: 0,
                 coverId = "al-$id",
+                starred = o.boolOrNull("starred") == true,
+                rating = o.intOrNull("rating")?.takeIf { it in 1..5 },
             )
         }
 
@@ -434,6 +436,8 @@ class NavidromeServer(
                 albumPeak = o.doubleOrNull("rgAlbumPeak")?.takeIf { it > 0.0 },
                 artistId = o.stringOrNull("artistId"),
                 genre = o.stringOrNull("genre"),
+                starred = o.boolOrNull("starred") == true,
+                rating = o.intOrNull("rating")?.takeIf { it in 1..5 },
             )
         }
 
