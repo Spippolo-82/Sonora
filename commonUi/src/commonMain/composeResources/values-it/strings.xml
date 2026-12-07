@@ -1383,4 +1383,13 @@
     <string name="settings_player_lyric_line_hint">La riga sincronizzata che si sta cantando, sotto il titolo</string>
     <string name="settings_player_bars">Barre animate</string>
     <string name="settings_player_bars_hint">Una fila di barre che si muove sopra la barra di avanzamento durante la riproduzione</string>
+    <string name="personalization">Personalizzazione</string>
+    <string name="personalization_hint">Home, In riproduzione, menu e Android Auto</string>
+    <string name="personalization_home">Home</string>
+    <string name="personalization_covers">Copertine</string>
+    <string name="personalization_home_blocks_hint">Per scegliere e ordinare i blocchi della Home, usa Personalizza Home in fondo alla Home.</string>
+    <string name="settings_cover_favorite">Cuore dei preferiti</string>
+    <string name="settings_cover_favorite_hint">Un cuore sulla copertina degli album che hai segnato come preferiti</string>
+    <string name="settings_cover_rating">Stelle di valutazione</string>
+    <string name="settings_cover_rating_hint">Le tue stelle in basso sulla copertina</string>
 </resources>

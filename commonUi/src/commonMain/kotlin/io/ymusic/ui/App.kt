@@ -465,8 +465,8 @@ private fun AppRoot(
                 if (result == SnackbarResult.ActionPerformed) undo()
             }
         }
-        val favoriteBadge by remember(graph) { graph.settings.boolean(COVER_FAVORITE_BADGE_KEY, true) }.collectAsStateWithLifecycle()
-        val ratingStars by remember(graph) { graph.settings.boolean(COVER_RATING_STARS_KEY, true) }.collectAsStateWithLifecycle()
+        val favoriteBadge by remember(graph) { graph.settings.flow(AppSettings.coverFavoriteBadge) }.collectAsStateWithLifecycle()
+        val ratingStars by remember(graph) { graph.settings.flow(AppSettings.coverRatingStars) }.collectAsStateWithLifecycle()
         val coverBadges = remember(favoriteBadge, ratingStars) { CoverBadges(favoriteBadge, ratingStars) }
         io.ymusic.ui.cast.CastFailureReporter(coordinator, showSnackbar)
         DisposableEffect(snackbarHostState) {

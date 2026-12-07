@@ -149,6 +149,10 @@ object AppSettings {
     /** What sits behind Now Playing's controls and queue: "theme", "color" (the cover's color) or "blur" (the cover). */
     val playerBackground = StringSetting("player.background", "theme")
 
+    /** Grid covers mark the user's favorites with a heart, and show their star rating. */
+    val coverFavoriteBadge = BoolSetting("covers.favorite_badge", true)
+    val coverRatingStars = BoolSetting("covers.rating_stars", true)
+
     /** How strongly the "blur" background blurs the cover: "light", "medium" or "strong". */
     val playerBlur = StringSetting("player.blur", "medium")
 

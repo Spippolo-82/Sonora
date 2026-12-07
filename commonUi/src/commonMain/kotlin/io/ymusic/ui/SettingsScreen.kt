@@ -49,6 +49,8 @@ import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
+import io.ymusic.ui.resources.personalization
+import io.ymusic.ui.resources.personalization_hint
 import io.ymusic.ui.resources.settings_audio_focus
 import io.ymusic.ui.resources.settings_audio_focus_apps
 import io.ymusic.ui.resources.settings_audio_focus_calls
@@ -65,15 +67,11 @@ import io.ymusic.ui.resources.settings_licenses
 import io.ymusic.ui.resources.settings_licenses_intro
 import io.ymusic.ui.resources.settings_section_about
 import io.ymusic.ui.resources.settings_section_appearance
-import io.ymusic.ui.resources.settings_section_auto
 import io.ymusic.ui.resources.settings_section_content
 import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_section_downloads
-import io.ymusic.ui.resources.settings_section_menus
 import io.ymusic.ui.resources.settings_section_playback
-import io.ymusic.ui.resources.settings_section_player_look
 import io.ymusic.ui.resources.settings_section_scrobbling
-import io.ymusic.ui.resources.settings_section_swipe
 import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_source_code
@@ -188,13 +186,9 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                     }
                 },
             )
-        }
-        SettingsSection(Res.string.settings_section_player_look) { PlayerLookRows(graph) }
-        SettingsSection(Res.string.settings_section_menus) {
-            MenuSettingsRows(graph, moreSections(listedSections(false, graph.guest, graph.openDonation != null, graph.connectTransport != null)))
-        }
-        if (platformUsesTouch) {
-            SettingsSection(Res.string.settings_section_swipe) { SwipeSettingsRows(graph) }
+            var personalizing by remember { mutableStateOf(false) }
+            SettingsLinkRow(Res.string.personalization, Res.string.personalization_hint) { personalizing = true }
+            if (personalizing) PersonalizationDialog(graph) { personalizing = false }
         }
         SettingsSection(Res.string.settings_section_content) {
             ContentLocaleRow(
@@ -224,9 +218,6 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
             PlayerCacheRow(graph)
         }
         PlaybackSettingsSections(graph, hasServer)
-        if (graph.carBrowser) {
-            SettingsSection(Res.string.settings_section_auto) { io.ymusic.ui.auto.AutoSettingsRows(graph) }
-        }
         SettingsSection(Res.string.settings_section_scrobbling) {
             io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
         }

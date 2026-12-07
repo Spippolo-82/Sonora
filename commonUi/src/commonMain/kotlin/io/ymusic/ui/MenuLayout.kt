@@ -191,7 +191,7 @@ private fun <T> MenuLayoutDialog(
 
 /** A settings row: its title over [hint]; a tap runs [onClick]. */
 @Composable
-private fun SettingsLinkRow(title: StringResource, hint: StringResource, onClick: () -> Unit) {
+internal fun SettingsLinkRow(title: StringResource, hint: StringResource, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
