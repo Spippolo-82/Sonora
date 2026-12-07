@@ -1,5 +1,8 @@
 package io.ymusic.ui
 
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -2298,7 +2301,6 @@ private fun TransportButtons(
 ) {
     val iconSize = (24.dp * scale).evenPx()
     val hitSize = (40.dp * scale).evenPx()
-    val skipModifier = skipContainer?.let { Modifier.clip(RoundedCornerShape(16.dp * scale)).background(it) } ?: Modifier
     val skipHit = if (skipContainer != null) (52.dp * scale).evenPx() else hitSize
     val circle = playSize.evenPx()
     Row(
@@ -2319,21 +2321,16 @@ private fun TransportButtons(
             tint = iconTint,
             onClick = { player.seekTo((player.progress.value.positionMs - 10_000).coerceAtLeast(0)) },
         )
-        ActionIcon(
-            Symbols.Default.SkipPrevious,
-            stringResource(Res.string.cd_previous),
-            modifier = skipModifier,
-            iconSize = iconSize,
-            hitSize = skipHit,
-            tint = iconTint,
-            onClick = { player.skipPrev() },
-        )
+        GroupedSkip(Symbols.Default.SkipPrevious, stringResource(Res.string.cd_previous), skipContainer, iconSize, skipHit, 16.dp * scale, iconTint) { player.skipPrev() }
         // Material 3 Expressive: round while paused, a rounded square while playing, morphing on a spring.
-        val corner by animateFloatAsState(if (playing) 24f else 50f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "playShape")
+        val playInteraction = remember { MutableInteractionSource() }
+        val playPressed by playInteraction.collectIsPressedAsState()
+        val corner by animateFloatAsState(if (playing || playPressed) 24f else 50f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "playShape")
+        val playWidth by animateDpAsState(if (playPressed) circle * GroupPressGrowth else circle, MaterialTheme.motionScheme.fastSpatialSpec(), label = "playWidth")
         Box(
-            Modifier.size(circle).clip(RoundedCornerShape(CornerSize(corner))).background(playBackground)
+            Modifier.size(playWidth, circle).clip(RoundedCornerShape(CornerSize(corner))).background(playBackground)
                 .then(LocalOverlayEntryFocus.current?.let { Modifier.focusRequester(it) } ?: Modifier)
-                .clickable(role = Role.Button) { player.togglePlay() }
+                .clickable(interactionSource = playInteraction, indication = ripple(), role = Role.Button) { player.togglePlay() }
                 .a11yActionLabel(stringResource(if (playing) Res.string.cd_pause else Res.string.cd_play)),
             contentAlignment = Alignment.Center,
         ) {
@@ -2344,15 +2341,7 @@ private fun TransportButtons(
                 tint = playForeground,
             )
         }
-        ActionIcon(
-            Symbols.Default.SkipNext,
-            stringResource(Res.string.cd_next),
-            modifier = skipModifier,
-            iconSize = iconSize,
-            hitSize = skipHit,
-            tint = iconTint,
-            onClick = { player.skipNext() },
-        )
+        GroupedSkip(Symbols.Default.SkipNext, stringResource(Res.string.cd_next), skipContainer, iconSize, skipHit, 16.dp * scale, iconTint) { player.skipNext() }
         ActionIcon(
             Symbols.Default.FastForward,
             stringResource(Res.string.cd_forward10),
@@ -2361,6 +2350,36 @@ private fun TransportButtons(
             tint = iconTint,
             onClick = { player.seekTo(player.progress.value.positionMs + 10_000) },
         )
+    }
+}
+
+/** How much a pressed control of the transport group widens, as M3 Expressive's button groups do. */
+private const val GroupPressGrowth = 1.18f
+
+/** Previous / next: a tonal tile in [container] that widens and squares off while pressed; a plain icon when null. */
+@Composable
+private fun GroupedSkip(
+    icon: ImageVector,
+    label: String,
+    container: Color?,
+    iconSize: Dp,
+    size: Dp,
+    corner: Dp,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val width by animateDpAsState(if (pressed && container != null) size * GroupPressGrowth else size, MaterialTheme.motionScheme.fastSpatialSpec(), label = "skipWidth")
+    val shape = expressivePressShape(interaction, rest = corner, pressed = corner / 2)
+    Box(
+        Modifier.size(width, size).clip(shape)
+            .then(if (container != null) Modifier.background(container) else Modifier)
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick)
+            .a11yActionLabel(label),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, Modifier.size(iconSize), tint = tint)
     }
 }
 
