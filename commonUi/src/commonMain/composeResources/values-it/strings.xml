@@ -645,6 +645,8 @@
     <string name="cd_reset_stacking">Reimposta impilamento</string>
     <string name="cd_move_to_top">Sposta in cima</string>
     <string name="dialog_undo">Annulla</string>
+    <string name="queue_closed">Coda chiusa</string>
+    <string name="queue_removed">Tolto dalla coda</string>
     <string name="dialog_save">Salva</string>
     <string name="upgraded_message">Sonora aggiornato alla %1$s</string>
     <string name="upgraded_view_changelog">Vedi le novità</string>

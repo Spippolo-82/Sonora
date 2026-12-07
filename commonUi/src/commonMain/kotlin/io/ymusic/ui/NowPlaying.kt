@@ -203,11 +203,13 @@ import io.ymusic.ui.resources.playback_retry_later
 import io.ymusic.ui.resources.playback_sign_in_required
 import io.ymusic.ui.resources.playback_unavailable
 import io.ymusic.ui.resources.playback_video_unsupported
+import io.ymusic.ui.resources.queue_closed
 import io.ymusic.ui.resources.queue_end
 import io.ymusic.ui.resources.queue_load_failed
 import io.ymusic.ui.resources.queue_load_more
 import io.ymusic.ui.resources.queue_loading_more
 import io.ymusic.ui.resources.queue_next
+import io.ymusic.ui.resources.queue_removed
 import io.ymusic.ui.resources.queue_save_as_yt_playlist
 import io.ymusic.ui.resources.remove_from_queue
 import io.ymusic.ui.resources.retry
@@ -285,14 +287,16 @@ fun MiniPlayer(
     val progress by coordinator.player.progress.collectAsStateWithLifecycle()
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
     val item = queue.currentItem ?: return
+    val showUndo = LocalUndoSnackbar.current
+    val queueClosed = stringResource(Res.string.queue_closed)
 
     val density = LocalDensity.current
     var colH by remember { mutableIntStateOf(0) }
     val tileH = with(density) { if (colH > 0) colH.toDp() else 48.dp }
     SwipeDownDismissBox(
         onDismiss = {
-            coordinator.player.stop()
-            coordinator.player.clearQueue()
+            val undo = coordinator.clearQueueUndoable()
+            showUndo(queueClosed, undo)
         },
         modifier = modifier.fillMaxWidth(),
         commitFractionOfHeight = 1f / 3f,
@@ -2652,11 +2656,13 @@ private fun QueueRow(
     val dragging = dragState.draggingIndex == index
     val swipeState = rememberSwipeToDismissBoxState()
     val currentIndex by rememberUpdatedState(index)
+    val showUndo = LocalUndoSnackbar.current
+    val removedLabel = stringResource(Res.string.queue_removed)
     // Rows are keyed by position: once the swiped row is gone its slot shows the next item, so the
     // state must be back at Settled in the same frame.
     LaunchedEffect(swipeState.currentValue) {
         if (swipeState.currentValue != SwipeToDismissBoxValue.Settled) {
-            coordinator.player.removeAt(currentIndex)
+            coordinator.removeFromQueueUndoable(currentIndex)?.let { showUndo(removedLabel, it) }
             swipeState.snapTo(SwipeToDismissBoxValue.Settled)
         }
     }
@@ -2783,6 +2789,8 @@ private fun QueueRowContent(
 @Composable
 private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item: PlayableItem, current: Boolean): ItemActions {
     val player = coordinator.player
+    val showUndo = LocalUndoSnackbar.current
+    val removedLabel = stringResource(Res.string.queue_removed)
     val playNext = stringResource(Res.string.queue_next)
     val removeFromQueue = stringResource(Res.string.remove_from_queue)
     val addToPlaylistLabel = stringResource(Res.string.menu_add_to_playlist)
@@ -2835,7 +2843,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
                     if (shareYoutube != null) add(shareLabel to { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
                 }
             }
-            add(removeFromQueue to { player.removeAt(index) })
+            add(removeFromQueue to { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) } })
         },
         title = item.displayTitle,
     )

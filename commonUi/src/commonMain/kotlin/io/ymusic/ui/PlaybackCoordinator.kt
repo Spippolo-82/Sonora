@@ -292,6 +292,39 @@ class PlaybackCoordinator(
         }
     }
 
+    /** Stops and empties the queue; the returned block puts it back where it was. */
+    fun clearQueueUndoable(): () -> Unit {
+        val queue = player.queue.value
+        val positionMs = player.progress.value.positionMs
+        val playing = player.status.value.playWhenReady
+        player.stop()
+        player.clearQueue()
+        return {
+            if (queue.items.isNotEmpty() && player.queue.value.items.isEmpty()) {
+                player.setQueue(
+                    queue.items,
+                    playIndex = queue.currentIndex.coerceAtLeast(0),
+                    startPositionMs = positionMs,
+                    playWhenReady = playing,
+                    queueId = queue.queueId,
+                    origin = queue.origin,
+                )
+            }
+        }
+    }
+
+    /** Takes the item at [index] out of the queue; the returned block puts it back in its place. */
+    fun removeFromQueueUndoable(index: Int): (() -> Unit)? {
+        val queue = player.queue.value
+        val item = queue.items.getOrNull(index) ?: return null
+        player.removeAt(index)
+        return {
+            if (player.queue.value.queueId == queue.queueId) {
+                player.add(listOf(item), at = index.coerceAtMost(player.queue.value.items.size))
+            }
+        }
+    }
+
     /** Play [items], of any source, as the queue from the first. */
     fun playItems(items: List<PlayableItem>, from: String? = null) {
         if (items.isEmpty()) return
