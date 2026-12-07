@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.6
+
+### IMPROVED
+- Devices sheet: "Via the internet" switch under Other devices ([66a7c48](https://github.com/Spippolo-82/Sonora/commit/66a7c48516e467d30510df4de8993ac4e784b012))
+
+### FIXED
+- Italian: downloads, playback errors, updates and playlist import, backup and restore no longer show in English ([f35e21b](https://github.com/Spippolo-82/Sonora/commit/f35e21b531afc1ed292575b02b561ad5ce891eb6))
+
 ## 1.5.5
 
 ### NEW
