@@ -747,8 +747,7 @@ private fun AppRoot(
             servers.forEach { add(serverSourceKey(it)) }
         }
         val activeKeys = activeSourceKeys(activeSourcesStored).filter { it in allSourceKeys }.ifEmpty { allSourceKeys }.toSet()
-        val mergedHomeOn by remember(graph) { graph.settings.flow(AppSettings.mergedHome) }.collectAsStateWithLifecycle()
-        val mergedHome = mergedHomeOn && phoneShell && activeKeys.size > 1
+        val mergedHome = activeKeys.size > 1
         val sourceHome = if (mergedHome) AppSection.MergedHome else homeSection(source, graph.guest)
         val highlightedTab: ShellTab = when {
             section == AppSection.Search -> ShellTab.Search
@@ -890,7 +889,6 @@ private fun AppRoot(
             pickingSource = false
             scope.launch {
                 graph.settings.put(AppSettings.source, picked.key)
-                graph.settings.put(AppSettings.mergedHome, false)
             }
             openTab(if (highlightedTab == ShellTab.Library) ShellTab.Library else ShellTab.Home, picked, merged = false)
         }
@@ -1001,7 +999,11 @@ private fun AppRoot(
                 }
             }
         }
-        val currentSourceKey = if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key
+        // With the merged Home, Home is everyone's: a source's own Home lights up the source, not the Home tab.
+        val browsingSource = mergedHome && highlightedTab == ShellTab.Home && section != AppSection.MergedHome
+        val shownTab: ShellTab? = if (browsingSource) null else highlightedTab
+        val onSourcePages = section != AppSection.MergedHome && (highlightedTab == ShellTab.Home || highlightedTab == ShellTab.Library)
+        val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
         val drawerSources = buildList {
             listOfNotNull(AppSource.YouTube, AppSource.Local.takeIf { graph.mediaStore != null }, AppSource.Podcasts).forEach { entry ->
                 add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), null, entry.key in activeKeys, entry.key == currentSourceKey))
@@ -1225,10 +1227,14 @@ private fun AppRoot(
                                     websiteUrl = AppLinks(config).website,
                                     onSelect = selectSection,
                                     source = RailSource(
-                                        icon = source.icon,
-                                        title = sourceTitle(source, serverAccount, servers),
-                                        onPick = { pickingSource = true },
-                                        tab = highlightedTab.takeIf { it != ShellTab.More },
+                                        sources = drawerSources,
+                                        onSource = { pickDrawerSource(it.key) },
+                                        onToggleSource = { toggleDrawerSource(it.key) },
+                                        onAddServer = {
+                                            addingServer = true
+                                            pickSource(AppSource.Server)
+                                        },
+                                        tab = shownTab.takeIf { it != ShellTab.More },
                                         onTab = { openTab(it, source) },
                                     ),
                                 ),
@@ -1281,7 +1287,7 @@ private fun AppRoot(
                             ) {
                                 Column(Modifier.fillMaxSize()) {
                                     Box(Modifier.weight(1f).fillMaxWidth()) { shell() }
-                                    ShellBottomBar(highlightedTab) { openTab(it, source) }
+                                    ShellBottomBar(shownTab) { openTab(it, source) }
                                 }
                             }
                         }
@@ -1424,18 +1430,22 @@ private fun AppRoot(
                                                 },
                                             ) {
                                                 DesignAppBar(
-                                                    title = stringResource(
-                                                        when {
-                                                            (railWindow || phoneShell) && highlightedTab != ShellTab.More -> highlightedTab.label
-                                                            section == AppSection.Discover -> discoverTab.label
-                                                            else -> section.label
-                                                        },
-                                                    ),
+                                                    title = if (browsingSource) {
+                                                        sourceTitle(source, serverAccount, servers)
+                                                    } else {
+                                                        stringResource(
+                                                            when {
+                                                                (railWindow || phoneShell) && highlightedTab != ShellTab.More -> highlightedTab.label
+                                                                section == AppSection.Discover -> discoverTab.label
+                                                                else -> section.label
+                                                            },
+                                                        )
+                                                    },
                                                     onMenu = if (phoneShell) ({ scope.launch { drawer.open() } }) else null,
                                                     onSearch = if (phoneShell || highlightedTab == ShellTab.More) null else ({ openTab(ShellTab.Search, source) }),
                                                     searchHint = if (platformUsesTouch) null else stringResource(Res.string.search_everywhere_hint),
                                                     // With a rail the source picker sits in it; on a phone the menu and the source chips pick it.
-                                                    titleContent = if (highlightedTab != ShellTab.More && !railWindow && !phoneShell) {
+                                                    titleContent = if (highlightedTab != ShellTab.More && section != AppSection.MergedHome && !railWindow && !phoneShell) {
                                                         {
                                                             SourceTitle(source, serverAccount, servers) {
                                                                 if (phoneShell) scope.launch { drawer.open() } else pickingSource = true
@@ -1448,18 +1458,6 @@ private fun AppRoot(
                                                     // reserves the widest tab label — the tabs must not
                                                     // shift when switching tabs re-titles the bar.
                                                 )
-                                            }
-                                            val switchable = drawerSources.filter { it.active }
-                                            if (phoneShell && switchable.size > 1 && (highlightedTab == ShellTab.Home || highlightedTab == ShellTab.Library)) {
-                                                val onMerged = section == AppSection.MergedHome
-                                                ActiveSourceChips(
-                                                    if (onMerged) switchable.map { it.copy(current = false) } else switchable,
-                                                    all = onMerged.takeIf { highlightedTab == ShellTab.Home },
-                                                    onAll = {
-                                                        scope.launch { graph.settings.put(AppSettings.mergedHome, true) }
-                                                        onSection(AppSection.MergedHome)
-                                                    },
-                                                ) { pickDrawerSource(it.key) }
                                             }
                                             if (section == AppSection.Discover) {
                                                 DiscoverTabRow(discoverTab, tabs = discoverTabs) { discoverTab = it }
@@ -1648,6 +1646,7 @@ private fun AppRoot(
                                                             sectionLayers[AppSection.Discover]?.clear()
                                                             onSection(AppSection.Discover)
                                                         },
+                                                        onYouTubeItem = openItem,
                                                     )
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys })
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,6 +38,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.ymusic.dynamicengine.yt.YtFeedItem
+import io.ymusic.dynamicengine.yt.extractTrendingMusicFeed
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.podcast.Episode
 import io.ymusic.ui.podcast.EpisodeCard
@@ -54,8 +58,10 @@ import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.resources.podcast_latest
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_recent
+import io.ymusic.ui.resources.server_see_all
 import io.ymusic.ui.resources.showcase_episodes
 import io.ymusic.ui.resources.showcase_latest_episode
+import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.server.AlbumShelf
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.MusicServer
@@ -81,6 +87,7 @@ private sealed interface MergedPick {
 }
 
 private const val PICKS_PER_SOURCE = 4
+private const val YOUTUBE_SHELF_SIZE = 12
 
 /**
  * The Home of every active source at once: a showcase drawing from all of them, then each source's own shelves
@@ -98,12 +105,30 @@ internal fun MergedHomeScreen(
     onLocalAlbum: (LocalAlbum) -> Unit,
     onPodcast: (Podcast) -> Unit,
     onYouTubeTab: (DiscoverTab) -> Unit,
+    onYouTubeItem: (YtFeedItem) -> Unit,
 ) {
     val log = remember { graph.logger?.fork("merged-home") }
     val keys = sources.map { it.key }
     val showServer = server != null && serverSourceKey(server.account) in keys
     val showLocal = AppSource.Local.key in keys && graph.mediaStore != null
     val showPodcasts = AppSource.Podcasts.key in keys
+    val showYouTube = AppSource.YouTube.key in keys
+    var trending by remember(showYouTube) { mutableStateOf(if (showYouTube) null else emptyList<YtFeedItem>()) }
+    LaunchedEffect(showYouTube) {
+        if (!showYouTube) return@LaunchedEffect
+        trending = try {
+            graph.engines.extractTrendingMusicFeed(logger = log).sections
+                .flatMap { it.items }
+                .filter { it.kind == YtFeedItem.KIND_VIDEO }
+                .take(YOUTUBE_SHELF_SIZE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The source's own Home, a tap on its header away, shows the error with a retry.
+            log?.log(Logger.Level.WARN, "the merged home could not load YouTube's trending music", e)
+            emptyList()
+        }
+    }
 
     var serverPicks by remember(server, showServer) { mutableStateOf(if (showServer) null else emptyList<ServerAlbum>()) }
     LaunchedEffect(server, showServer) {
@@ -168,7 +193,7 @@ internal fun MergedHomeScreen(
                         .filter { it.first in server.albumSorts }
                         .forEach { (sort, title) -> AlbumShelf(server, sort, title, onServerAlbum) { onOpenSource(source.key) } }
                 }
-                source.key == AppSource.Local.key && showLocal -> {
+                source.key == AppSource.Local.key && showLocal && loadedLocal?.isEmpty() != true -> {
                     SourceHeader(source) { onOpenSource(source.key) }
                     val recent = remember(loadedLocal) { loadedLocal?.sortedByDescending { it.addedAt }?.take(LOCAL_SHELF_SIZE) }
                     if (recent == null) {
@@ -177,14 +202,15 @@ internal fun MergedHomeScreen(
                         LocalAlbumShelf(stringResource(Res.string.local_home_recent), recent, onLocalAlbum) { onOpenSource(source.key) }
                     }
                 }
-                source.key == AppSource.Podcasts.key -> {
+                source.key == AppSource.Podcasts.key && subscriptions.isNotEmpty() -> {
                     SourceHeader(source) { onOpenSource(source.key) }
                     LatestEpisodesShelf(coordinator, latest, latestFailed, onPodcast)
                 }
                 source.key == AppSource.YouTube.key -> {
                     SourceHeader(source) { onOpenSource(source.key) }
+                    YouTubeShelf(trending, onYouTubeItem) { onYouTubeTab(DiscoverTab.Music) }
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(youtubeTabs.size, key = { youtubeTabs[it].key }) { index ->
@@ -192,6 +218,30 @@ internal fun MergedHomeScreen(
                             AppChip(stringResource(tab.label), selected = false) { onYouTubeTab(tab) }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeShelf(items: List<YtFeedItem>?, onItem: (YtFeedItem) -> Unit, onSeeAll: () -> Unit) {
+    when {
+        items == null -> ShelfLoading()
+        items.isEmpty() -> Unit
+        else -> {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(Res.string.tab_music), style = ShelfTitleStyle, modifier = Modifier.weight(1f))
+                TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
+            }
+            val noActions = remember { ItemActions(emptyList()) }
+            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(items.size, key = { items[it].id }) { index ->
+                    val item = items[index]
+                    FeedGridCard(item, noActions, onClick = { onItem(item) }, modifier = Modifier.width(260.dp))
                 }
             }
         }
