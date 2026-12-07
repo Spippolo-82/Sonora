@@ -150,7 +150,7 @@ private fun AddToYtPlaylistDialog(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
             )
             loaded == null -> Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(28.dp), color = DesignColors.Accent)
+                PageLoadingIndicator(Modifier.size(40.dp))
             }
             else -> LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
                 item("new") {

@@ -180,7 +180,7 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
 @Composable
 private fun ShelfTitle(title: String, onSeeAll: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(title, style = ShelfTitleStyle, modifier = Modifier.weight(1f))
         if (onSeeAll != null) TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
     }
 }

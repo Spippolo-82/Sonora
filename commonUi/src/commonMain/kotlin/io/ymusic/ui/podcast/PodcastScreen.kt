@@ -65,6 +65,7 @@ import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PodcastTab
+import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.Showcase
 import io.ymusic.ui.ShowcaseAction
 import io.ymusic.ui.ShowcaseCoverShape
@@ -259,7 +260,7 @@ private fun PodcastOverview(
 private fun SectionTitle(text: String) {
     Text(
         text,
-        style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
+        style = ShelfTitleStyle,
         modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
     )
 }

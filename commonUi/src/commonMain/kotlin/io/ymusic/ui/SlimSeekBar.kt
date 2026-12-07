@@ -106,6 +106,8 @@ fun SlimSeekBar(
     /** Material 3 Expressive: a thick track, wavy up to the position while [playing], and a bar for a thumb. */
     expressive: Boolean = false,
     playing: Boolean = false,
+    /** The expressive track's thickness: thin for a seek bar, thick for a value slider (volume, timers). */
+    expressiveTrack: Dp = TrackStroke,
 ) {
     var widthPx by remember { mutableStateOf(0) }
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -164,7 +166,7 @@ fun SlimSeekBar(
         contentAlignment = Alignment.CenterStart,
     ) {
         if (expressive) {
-            ExpressiveTrack(shown, buffered, playing && dragging == null, fillColor, skipFractions, skipColor, focused, rtl)
+            ExpressiveTrack(shown, buffered, playing && dragging == null, fillColor, skipFractions, skipColor, focused, rtl, expressiveTrack)
             return@Box
         }
         Box(
@@ -228,6 +230,7 @@ private fun ExpressiveTrack(
     skipColor: Color,
     focused: Boolean,
     rtl: Boolean,
+    trackStroke: Dp,
 ) {
     val amplitude by animateFloatAsState(if (waving) 1f else 0f, tween(WAVE_SETTLE_MS), label = "waveAmplitude")
     val phase by rememberInfiniteTransition(label = "wave").animateFloat(
@@ -237,9 +240,9 @@ private fun ExpressiveTrack(
         label = "wavePhase",
     )
     Canvas(Modifier.fillMaxSize()) {
-        val stroke = TrackStroke.toPx()
+        val stroke = trackStroke.toPx()
         val thumbW = ThumbWidth.toPx()
-        val thumbH = minOf(ThumbHeight.toPx(), size.height)
+        val thumbH = minOf(maxOf(ThumbHeight.toPx(), stroke + ThumbOverhang.toPx()), size.height)
         val gap = ThumbGap.toPx()
         val cy = size.height / 2
         val usable = size.width - thumbW
@@ -248,7 +251,30 @@ private fun ExpressiveTrack(
         val inactiveStart = thumbStart + thumbW + gap
         val end = size.width - stroke / 2
         val track = color.copy(alpha = TRACK_ALPHA)
-        if (inactiveStart < end) {
+        if (trackStroke > TrackStroke) {
+            // A slab slider: round outer ends, tight corners against the thumb's gap, a stop dot at the end.
+            val outer = CornerRadius(stroke / 2)
+            val inner = CornerRadius(InnerCorner.toPx())
+            fun slab(from: Float, to: Float, fill: Color, roundStart: Boolean, roundEnd: Boolean) {
+                if (to - from < 1f) return
+                val left = if (rtl) size.width - to else from
+                val right = if (rtl) size.width - from else to
+                val leftRound = if (rtl) roundEnd else roundStart
+                val rightRound = if (rtl) roundStart else roundEnd
+                val rect = androidx.compose.ui.geometry.RoundRect(
+                    left, cy - stroke / 2, right, cy + stroke / 2,
+                    topLeftCornerRadius = if (leftRound) outer else inner,
+                    bottomLeftCornerRadius = if (leftRound) outer else inner,
+                    topRightCornerRadius = if (rightRound) outer else inner,
+                    bottomRightCornerRadius = if (rightRound) outer else inner,
+                )
+                drawPath(Path().apply { addRoundRect(rect) }, fill)
+            }
+            slab(inactiveStart, size.width, track, roundStart = false, roundEnd = true)
+            slab(inactiveStart, minOf(size.width, size.width * buffered), color.copy(alpha = BUFFERED_ALPHA), roundStart = false, roundEnd = buffered >= 1f)
+            if (inactiveStart < end) drawCircle(color, StopDot.toPx(), Offset(x(end), cy))
+            slab(0f, thumbStart - gap, color, roundStart = true, roundEnd = false)
+        } else if (inactiveStart < end) {
             drawLine(track, Offset(x(inactiveStart), cy), Offset(x(end), cy), stroke, StrokeCap.Round)
             val bufferedEnd = minOf(end, size.width * buffered)
             if (bufferedEnd > inactiveStart) {
@@ -258,7 +284,7 @@ private fun ExpressiveTrack(
         }
         val activeEnd = thumbStart - gap
         val start = stroke / 2
-        if (activeEnd > start) {
+        if (activeEnd > start && trackStroke <= TrackStroke) {
             val amp = WaveAmplitude.toPx() * amplitude
             if (amp < 0.5f) {
                 drawLine(color, Offset(x(start), cy), Offset(x(activeEnd), cy), stroke, StrokeCap.Round)
@@ -293,10 +319,13 @@ private fun ExpressiveTrack(
     }
 }
 
-private val TrackStroke = 4.dp
+internal val TrackStroke = 4.dp
 private val ThumbWidth = 4.dp
 private val ThumbHeight = 22.dp
 private val ThumbGap = 4.dp
+private val ThumbOverhang = 16.dp
+private val InnerCorner = 2.dp
+private val StopDot = 2.dp
 private val WaveAmplitude = 3.dp
 private val WaveLength = 30.dp
 private const val WAVE_STEP_PX = 2f

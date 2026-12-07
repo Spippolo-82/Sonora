@@ -1,14 +1,22 @@
 package io.ymusic.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -74,3 +82,18 @@ internal fun Modifier.bleed(horizontal: Dp, vertical: Dp): Modifier = layout { m
     val placeable = measurable.measure(constraints.offset(horizontal = 2 * h, vertical = 2 * v))
     layout(placeable.width - 2 * h, placeable.height - 2 * v) { placeable.place(-h, -v) }
 }
+
+/** M3 filter chips' corners. */
+internal val ChipShape = RoundedCornerShape(10.dp)
+
+/** An M3 filter chip's ground: a tonal fill when [selected], else an [outline]. */
+@Composable
+internal fun Modifier.chipSurface(selected: Boolean, outline: Color = DesignColors.OutlineSoft): Modifier {
+    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, label = "chipFill")
+    return clip(ChipShape).background(fill).then(if (selected) Modifier else Modifier.border(1.dp, outline, ChipShape))
+}
+
+/** Text and icons on a [chipSurface]. */
+@Composable
+internal fun chipContentColor(selected: Boolean, unselected: Color = DesignColors.Ink): Color =
+    if (selected) MaterialTheme.colorScheme.onPrimaryContainer else unselected

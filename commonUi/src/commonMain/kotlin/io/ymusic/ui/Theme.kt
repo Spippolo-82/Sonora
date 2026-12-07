@@ -6,6 +6,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -18,6 +19,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -198,7 +201,25 @@ fun designPaletteFor(theme: String, systemDark: Boolean, accentHex: String = "",
         else -> LightDesignColors
     }
     val accent = accentColorOf(accentHex)
-    return if (accent == base.Accent) base else base.copy(Accent = accent)
+    return if (theme == "amoled") base.copy(Accent = accent) else base.tonal(accent)
+}
+
+/** [accent] with the grounds above the surface tinted toward it, as Material 3's tonal surfaces carry the theme's hue. */
+private fun DesignPalette.tonal(accent: Color): DesignPalette {
+    val amount = if (isDark) 0.07f else 0.05f
+    fun tint(c: Color) = lerp(c, accent, amount)
+    return copy(
+        Accent = accent,
+        SettingsCard = tint(SettingsCard),
+        FieldPill = tint(FieldPill),
+        SurfaceDim = tint(SurfaceDim),
+        SurfaceElevated = tint(SurfaceElevated),
+        Placeholder = tint(Placeholder),
+        PlaceholderDim = tint(PlaceholderDim),
+        StackNear = tint(StackNear),
+        StackFar = tint(StackFar),
+        StackTab = tint(StackTab),
+    )
 }
 
 val LocalDesignColors = staticCompositionLocalOf { LightDesignColors }
@@ -207,6 +228,11 @@ val LocalDesignColors = staticCompositionLocalOf { LightDesignColors }
 val DesignColors: DesignPalette
     @Composable @ReadOnlyComposable
     get() = LocalDesignColors.current
+
+/** A shelf's or a section's title: Material 3 Expressive's emphasized title, heavier and tighter than body text. */
+internal val ShelfTitleStyle: TextStyle
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.2).sp, color = DesignColors.Ink)
 
 /** Label size of every chip and pill (filters, sort, tags, CTAs, Library actions). */
 internal val ChipTextSize = 13.5.sp

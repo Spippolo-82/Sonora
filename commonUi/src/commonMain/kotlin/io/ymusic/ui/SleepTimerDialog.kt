@@ -186,9 +186,9 @@ internal fun SleepTimerDialog(
                 trackColor = DesignColors.OutlineSoft,
                 fillColor = if (endOfTrack) DesignColors.InkFaint else DesignColors.Accent,
                 thumbColor = if (endOfTrack) DesignColors.InkFaint else DesignColors.Accent,
-                thumbSize = 16.dp,
-                trackHeight = 4.dp,
-                barHeight = 32.dp,
+                barHeight = 36.dp,
+                expressive = true,
+                expressiveTrack = 16.dp,
                 modifier = Modifier.fillMaxWidth(),
                 a11y = SliderA11y(
                     stringResource(Res.string.cd_sleep_timer),

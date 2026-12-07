@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.hueTints
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -88,8 +89,7 @@ internal fun MixShelf(server: MusicServer, radioSeed: Boolean, busy: SmartMix?, 
     if (mixes.isEmpty()) return
     Text(
         stringResource(Res.string.server_mixes),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        style = ShelfTitleStyle,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
     )
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

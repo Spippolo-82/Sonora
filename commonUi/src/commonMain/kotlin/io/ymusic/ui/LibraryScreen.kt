@@ -31,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -1749,7 +1748,7 @@ internal fun AddToPlaylistDialog(
         val loaded = lists
         if (loaded == null) {
             Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(28.dp), color = DesignColors.Accent)
+                PageLoadingIndicator(Modifier.size(40.dp))
             }
         } else {
             LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
@@ -1794,19 +1793,18 @@ private val OpenPlaylistSaver = listSaver<Pair<Long, String>?, Any>(
 /** The outlined chip from the mockup's quick-action row (`.qa .q`). */
 @Composable
 internal fun LibraryChip(label: String, selected: Boolean, icon: ImageVector? = null, onClick: () -> Unit) {
-    val content = if (selected) Color.White else DesignColors.Ink
+    val content = chipContentColor(selected)
+    val leading = icon ?: Symbols.Default.Check.takeIf { selected }
     ChipTapArea(onClick, selected = selected) { indication ->
         Row(
             Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(if (selected) DesignColors.Accent else Color.Transparent)
-                .border(1.dp, if (selected) DesignColors.Accent else DesignColors.OutlineSoft, RoundedCornerShape(999.dp))
+                .chipSurface(selected)
                 .then(indication)
-                .chipPadding(leadingIcon = icon != null),
+                .chipPadding(leadingIcon = leading != null),
             horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = content)
+            if (leading != null) Icon(leading, null, Modifier.size(16.dp), tint = content)
             Text(label, style = TextStyle(fontSize = ChipTextSize, fontWeight = FontWeight.Medium, color = content))
         }
     }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -216,7 +215,7 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
                     }
                 }
             }) { Text(stringResource(Res.string.tag_lookup), color = DesignColors.Accent) }
-            if (searching) CircularProgressIndicator(Modifier.size(24.dp).align(Alignment.CenterHorizontally))
+            if (searching) PageLoadingIndicator(Modifier.size(40.dp).align(Alignment.CenterHorizontally))
             matches?.let { found ->
                 Text(
                     stringResource(if (found.isEmpty()) Res.string.tag_lookup_none else Res.string.tag_lookup_hint),
