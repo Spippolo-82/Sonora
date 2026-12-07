@@ -787,6 +787,7 @@ fun main(args: Array<String>) {
                                 // the first frame has something in it.
                                 graph == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                                 else -> WithMediaBanner(mediaProblem) {
+                                    VideoFullscreenWindow(graph!!, frame)
                                     App(graph!!)
                                 }
                             }
@@ -1952,4 +1953,20 @@ private fun Booting(content: @Composable () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) { content() }
+}
+
+/** A video's full screen fills the screen, not just the window, and gives the window back as it found it. */
+@Composable
+private fun VideoFullscreenWindow(graph: AppGraph, frame: DesktopFrame) {
+    val video by graph.pip.videoFullscreen.collectAsState()
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(video) {
+        if (video && !frame.fullscreen) {
+            frame.toggleFullscreen()
+            entered = true
+        } else if (!video && entered) {
+            if (frame.fullscreen) frame.toggleFullscreen()
+            entered = false
+        }
+    }
 }
