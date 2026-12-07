@@ -209,7 +209,7 @@ internal fun MergedHomeScreen(
             val block = entry.block
             val source = sourceOf(block.source)
             val visible = when (block) {
-                HomeBlock.Showcase -> picks != null
+                HomeBlock.Showcase -> !picks.isNullOrEmpty()
                 HomeBlock.LocalRecent -> loadedLocal?.isEmpty() != true
                 HomeBlock.PodcastLatest -> subscriptions.isNotEmpty()
                 else -> true
