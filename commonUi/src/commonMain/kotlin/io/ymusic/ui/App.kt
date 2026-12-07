@@ -277,7 +277,9 @@ fun App(
                 val swipeRight by remember(graph) { graph.settings.flow(AppSettings.swipeRight) }.collectAsStateWithLifecycle()
                 val swipeLeft by remember(graph) { graph.settings.flow(AppSettings.swipeLeft) }.collectAsStateWithLifecycle()
                 val seekStyle by remember(graph) { graph.settings.flow(AppSettings.playerSeekStyle) }.collectAsStateWithLifecycle()
+                val songMenu by remember(graph) { graph.settings.flow(AppSettings.songMenu) }.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
+                    LocalSongMenu provides remember(songMenu) { arrangeToggled(songMenu, SongMenuActions) { it.key } },
                     LocalSeekStyle provides SeekStyle.of(seekStyle),
                     LocalSwipeSetting provides SwipeSetting(SwipeAction.of(swipeRight), SwipeAction.of(swipeLeft)),
                     LocalImageLoader provides graph.imageLoader,
@@ -1256,14 +1258,15 @@ private fun AppRoot(
                             scope.launch { drawer.close() }
                         }
                     }
+                    val drawerPref by remember(graph) { graph.settings.flow(AppSettings.drawerLayout) }.collectAsStateWithLifecycle()
+                    val allMenuSections = moreSections(listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null))
+                    val menuSections = arrangedSections(drawerPref, allMenuSections)
                     val navFrame: @Composable (@Composable () -> Unit) -> Unit = if (railWindow) {
                         { shell ->
                             AppRail(
                                 rail = RailContent(
                                     section = section,
-                                    sections = moreSections(
-                                        listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
-                                    ),
+                                    sections = menuSections,
                                     appVersion = graph.appVersion,
                                     premium = premium,
                                     updateWaiting = graph.updates?.status?.collectAsStateWithLifecycle()?.value is AppUpdateStatus.Offered,
@@ -1320,9 +1323,8 @@ private fun AppRoot(
                                             pickSource(AppSource.Server)
                                         },
                                         playlists = drawerPlaylists,
-                                        sections = moreSections(
-                                            listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
-                                        ),
+                                        sections = menuSections,
+                                        order = drawerOrder(drawerPref, allMenuSections),
                                         section = section,
                                         onSection = selectSection,
                                         onCheckUpdate = onCheckUpdate,
@@ -1656,9 +1658,7 @@ private fun AppRoot(
                                                         onAddFinished = { addingServer = false },
                                                     )
                                                     AppSection.More -> MoreScreen(
-                                                        moreSections(
-                                                            listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
-                                                        ),
+                                                        menuSections,
                                                         onSelect = selectSection,
                                                         onCheckUpdate = onCheckUpdate,
                                                     )

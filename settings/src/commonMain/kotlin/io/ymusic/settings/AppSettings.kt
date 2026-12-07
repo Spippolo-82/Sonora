@@ -138,6 +138,13 @@ object AppSettings {
     val swipeRight = StringSetting("swipe.right", "none")
     val swipeLeft = StringSetting("swipe.left", "none")
 
+    /**
+     * The song menu's common actions and the side menu's entries, each as keys in order, a hidden one prefixed
+     * with `-`; what is not named keeps its place after them.
+     */
+    val songMenu = StringSetting("menu.song", "")
+    val drawerLayout = StringSetting("menu.drawer", "")
+
     /** What sits behind Now Playing's controls and queue: "theme", "color" (the cover's color) or "blur" (the cover). */
     val playerBackground = StringSetting("player.background", "theme")
 

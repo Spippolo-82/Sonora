@@ -858,19 +858,25 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     val removeFromYtPlaylist = LocalRemoveFromYtPlaylist.current
     val share = LocalShareYoutube.current
     val subscribe = if (item.kind == YtFeedItem.KIND_CHANNEL) rememberChannelSubscriber(coordinator) else null
+    val radioLabel = stringResource(Res.string.menu_start_radio)
+    val nextLabel = stringResource(Res.string.queue_next)
+    val lastLabel = stringResource(Res.string.queue_last)
+    val playlistLabel = stringResource(Res.string.menu_add_to_playlist)
+    val downloadLabel = stringResource(Res.string.cd_download)
+    val shareLabel = stringResource(Res.string.cd_share)
     val entries = if (item.kind == YtFeedItem.KIND_VIDEO) {
         buildList {
             add(stringResource(Res.string.menu_play_single) to { coordinator.playSingle(item) })
-            add(stringResource(Res.string.menu_start_radio) to { coordinator.playNow(item) })
-            add(stringResource(Res.string.queue_next) to { coordinator.playNext(item) })
-            add(stringResource(Res.string.queue_last) to { coordinator.playLater(item) })
+            add(radioLabel to { coordinator.playNow(item) })
+            add(nextLabel to { coordinator.playNext(item) })
+            add(lastLabel to { coordinator.playLater(item) })
             if (ytPlaylists != null) {
-                add(stringResource(Res.string.menu_add_to_playlist) to { ytPlaylists.addToPlaylist(item.id) })
+                add(playlistLabel to { ytPlaylists.addToPlaylist(item.id) })
             }
             if (downloadLauncher != null && !item.live) {
-                add(stringResource(Res.string.cd_download) to { downloadLauncher.launch(item) })
+                add(downloadLabel to { downloadLauncher.launch(item) })
             }
-            if (share != null) add(stringResource(Res.string.cd_share) to { share(item.kind, item.id) })
+            if (share != null) add(shareLabel to { share(item.kind, item.id) })
             if (removeFromYtPlaylist != null && item.removeToken != null) {
                 add(stringResource(Res.string.menu_remove_from_playlist) to { removeFromYtPlaylist(item) })
             }
@@ -910,7 +916,19 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
                 if (share != null) put(SwipeAction.Share) { share(item.kind, item.id) }
             }
         }
-        ItemActions(entries, title = item.title, swipe = swipe)
+        val kinds = if (item.kind != YtFeedItem.KIND_VIDEO) {
+            emptyMap()
+        } else {
+            mapOf(
+                radioLabel to SwipeAction.Radio,
+                nextLabel to SwipeAction.PlayNext,
+                lastLabel to SwipeAction.AddToQueue,
+                playlistLabel to SwipeAction.AddToPlaylist,
+                downloadLabel to SwipeAction.Download,
+                shareLabel to SwipeAction.Share,
+            )
+        }
+        ItemActions(entries, title = item.title, swipe = swipe, kinds = kinds)
     }
 }
 

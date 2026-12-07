@@ -2174,6 +2174,7 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
             put(SwipeAction.AddToQueue) { coordinator.queueLocalLast(listOf(song)) }
             if (addToPlaylist != null) put(SwipeAction.AddToPlaylist) { addToPlaylist(song) }
         },
+        kinds = mapOf(next to SwipeAction.PlayNext, last to SwipeAction.AddToQueue, addToPlaylistLabel to SwipeAction.AddToPlaylist),
     )
 }
 

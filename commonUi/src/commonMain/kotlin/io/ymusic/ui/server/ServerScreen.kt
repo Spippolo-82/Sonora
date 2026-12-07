@@ -545,6 +545,7 @@ private fun ServerBrowser(
                 addToPlaylist?.let { put(SwipeAction.AddToPlaylist, it) }
                 download?.let { put(SwipeAction.Download) { it(listOf(song)) } }
             },
+            kinds = mapOf(addToPlaylistLabel to SwipeAction.AddToPlaylist),
         )
     }
 
