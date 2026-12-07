@@ -23,9 +23,6 @@ internal data class CoverBadges(val favorite: Boolean = true, val rating: Boolea
 
 internal val LocalCoverBadges = compositionLocalOf { CoverBadges() }
 
-internal const val COVER_FAVORITE_BADGE_KEY = "covers.favorite_badge"
-internal const val COVER_RATING_STARS_KEY = "covers.rating_stars"
-
 private val Scrim = Color.Black.copy(alpha = 0.55f)
 private val Gold = Color(0xFFFFC94D)
 
