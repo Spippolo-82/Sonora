@@ -415,12 +415,12 @@
 
     <!-- YouTube sign-in -->
     <string name="signin_preface_title">Sign in with YouTube</string>
-    <string name="signin_preface_subtitle">and get all YouTube features inside Sonora</string>
+    <string name="signin_preface_subtitle">Bring your YouTube Music into Sonora</string>
     <string name="signin_enables">Signing in enables:</string>
-    <string name="signin_feature_home">Personalized YouTube home feed</string>
-    <string name="signin_feature_subscriptions">Subscriptions feed</string>
-    <string name="signin_feature_playlists">Create or subscribe to playlists</string>
-    <string name="signin_feature_history">Watch history, add videos to watch later</string>
+    <string name="signin_feature_home">Mixes and recommendations made for you</string>
+    <string name="signin_feature_subscriptions">New releases from the artists you follow</string>
+    <string name="signin_feature_playlists">Your playlists and liked songs</string>
+    <string name="signin_feature_history">Your listening history, kept in step with YouTube</string>
     <string name="signin_feature_subscribe">Subscribe to new channels</string>
     <string name="signin_feature_like">Like or dislike videos</string>
     <string name="signin_feature_more">Numerous other features</string>

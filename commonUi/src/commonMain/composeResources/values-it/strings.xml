@@ -348,12 +348,12 @@
 
     <!-- YouTube sign-in -->
     <string name="signin_preface_title">Accedi con YouTube</string>
-    <string name="signin_preface_subtitle">e ottieni tutte le funzioni di YouTube in Sonora</string>
+    <string name="signin_preface_subtitle">Porta la tua musica di YouTube in Sonora</string>
     <string name="signin_enables">Con l'accesso puoi:</string>
-    <string name="signin_feature_home">Home di YouTube personalizzata</string>
-    <string name="signin_feature_subscriptions">Feed delle iscrizioni</string>
-    <string name="signin_feature_playlists">Creare playlist o iscriverti</string>
-    <string name="signin_feature_history">Cronologia visualizzazioni, aggiungere video a Guarda più tardi</string>
+    <string name="signin_feature_home">Mix e consigli fatti per te</string>
+    <string name="signin_feature_subscriptions">Le novità degli artisti che segui</string>
+    <string name="signin_feature_playlists">Le tue playlist e i brani che ti piacciono</string>
+    <string name="signin_feature_history">La cronologia d'ascolto, allineata con YouTube</string>
     <string name="signin_feature_subscribe">Iscriverti a nuovi canali</string>
     <string name="signin_feature_like">Mettere Mi piace o Non mi piace ai video</string>
     <string name="signin_feature_more">Molte altre funzioni</string>
