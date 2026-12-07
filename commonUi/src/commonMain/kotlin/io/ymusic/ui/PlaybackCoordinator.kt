@@ -80,6 +80,9 @@ class PlaybackCoordinator(
     /** Set by the shell, consumed by the server page. */
     internal val serverReveal = MutableStateFlow<ServerReveal?>(null)
 
+    /** A podcast the Podcasts page opens on, as Search asks. */
+    internal val podcastReveal = MutableStateFlow<io.ymusic.ui.podcast.Podcast?>(null)
+
     init {
         graph.deviceConnect?.accountImporter = ::importAccounts
     }

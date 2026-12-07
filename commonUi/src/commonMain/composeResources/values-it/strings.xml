@@ -1094,4 +1094,21 @@
     <string name="settings_section_queue">Coda</string>
     <string name="settings_skip_unplayable">Salta i brani non riproducibili</string>
     <string name="settings_skip_unplayable_hint">Un brano mancante o illeggibile lascia il posto al successivo.</string>
+    <string name="drawer_sources">Fonti</string>
+    <string name="drawer_manage_servers">Gestisci server</string>
+    <string name="drawer_playlists">Playlist</string>
+    <string name="lib_genres">Generi</string>
+    <string name="lib_genre">Genere</string>
+    <string name="lib_album_artists">Artisti album</string>
+    <string name="lib_recently_played">Ascoltati di recente</string>
+    <string name="lib_sort_title">Titolo</string>
+    <string name="lib_view_grid">Griglia</string>
+    <string name="lib_view_list">Elenco</string>
+    <string name="lib_genre_counts">%1$d album · %2$d brani</string>
+    <string name="search_all">Tutto</string>
+    <string name="search_everywhere_hint">Cerca ovunque</string>
+    <string name="search_kind_podcasts">Podcast</string>
+    <string name="search_kind_videos">Video</string>
+    <string name="search_recent">Ricerche recenti</string>
+    <string name="search_youtube_more">Tutti i risultati YouTube per “%1$s”</string>
 </resources>

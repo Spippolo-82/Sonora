@@ -1235,4 +1235,21 @@
     <string name="settings_section_queue">Queue</string>
     <string name="settings_skip_unplayable">Skip songs that can't play</string>
     <string name="settings_skip_unplayable_hint">A missing or unreadable song gives way to the next one.</string>
+    <string name="drawer_sources">Sources</string>
+    <string name="drawer_manage_servers">Manage servers</string>
+    <string name="drawer_playlists">Playlists</string>
+    <string name="lib_genres">Genres</string>
+    <string name="lib_genre">Genre</string>
+    <string name="lib_album_artists">Album artists</string>
+    <string name="lib_recently_played">Recently played</string>
+    <string name="lib_sort_title">Title</string>
+    <string name="lib_view_grid">Grid</string>
+    <string name="lib_view_list">List</string>
+    <string name="lib_genre_counts">%1$d albums · %2$d songs</string>
+    <string name="search_all">All</string>
+    <string name="search_everywhere_hint">Search everywhere</string>
+    <string name="search_kind_podcasts">Podcasts</string>
+    <string name="search_kind_videos">Videos</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_youtube_more">All YouTube results for “%1$s”</string>
 </resources>

@@ -126,6 +126,42 @@ class SubsonicServer(
         return call("getAlbumList2", query).objectOrNull("albumList2").list("album").map(::album)
     }
 
+    override val filtersAlbums: Boolean get() = true
+
+    override suspend fun albums(sort: AlbumSort, filter: LibraryFilter, start: Int, count: Int): List<ServerAlbum> {
+        val page = mapOf("size" to count.toString(), "offset" to start.toString())
+        return when {
+            filter.genre != null -> call("getAlbumList2", page + mapOf("type" to "byGenre", "genre" to filter.genre.name))
+                .objectOrNull("albumList2").list("album").map(::album)
+                .let { list -> if (filter.starred) list.filter { it.id in starredAlbumIds() } else list }
+            filter.starred -> albums(AlbumSort.Starred, start, count)
+            else -> albums(sort, start, count)
+        }
+    }
+
+    private suspend fun starredAlbumIds(): Set<String> =
+        call("getStarred2").objectOrNull("starred2").list("album").map { it.stringOrNull("id").orEmpty() }.toSet()
+
+    override val songSorts: List<SongSort> = listOf(SongSort.Title, SongSort.Random)
+
+    override suspend fun songs(sort: SongSort, filter: LibraryFilter, start: Int, count: Int): List<ServerSong> {
+        val genre = filter.genre?.name
+        return when {
+            filter.starred -> call("getStarred2").objectOrNull("starred2").list("song").map(::song)
+                .filter { genre == null || it.genre == genre }.drop(start).take(count)
+            sort == SongSort.Random -> if (start > 0) emptyList() else songs(call("getRandomSongs", mapOf("size" to "$count", "genre" to genre)), "randomSongs")
+            genre != null -> songs(call("getSongsByGenre", mapOf("genre" to genre, "count" to "$count", "offset" to "$start")), "songsByGenre")
+            else -> call("search3", mapOf("query" to "", "songCount" to "$count", "songOffset" to "$start", "albumCount" to "0", "artistCount" to "0"))
+                .objectOrNull("searchResult3").list("song").map(::song)
+        }
+    }
+
+    override suspend fun genres(): List<ServerGenre> =
+        call("getGenres").objectOrNull("genres").list("genre").mapNotNull { o ->
+            val name = o.stringOrNull("value")?.trim()?.takeIf(String::isNotEmpty) ?: return@mapNotNull null
+            ServerGenre(name, name, o.intOrNull("songCount"), o.intOrNull("albumCount"))
+        }.sortedBy { it.name.lowercase() }
+
     override suspend fun artists(): List<ServerArtist> =
         call("getArtists").objectOrNull("artists").list("index").flatMap { it.list("artist") }.map(::artist)
 
@@ -361,6 +397,7 @@ class SubsonicServer(
             trackPeak = o.objectOrNull("replayGain")?.doubleOrNull("trackPeak")?.takeIf { it > 0.0 },
             albumPeak = o.objectOrNull("replayGain")?.doubleOrNull("albumPeak")?.takeIf { it > 0.0 },
             artistId = o.stringOrNull("artistId"),
+            genre = o.stringOrNull("genre"),
         )
 
         private fun playlist(o: JsonObject) = ServerPlaylist(

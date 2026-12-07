@@ -9,6 +9,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -97,3 +98,31 @@ internal fun Modifier.chipSurface(selected: Boolean, outline: Color = DesignColo
 @Composable
 internal fun chipContentColor(selected: Boolean, unselected: Color = DesignColors.Ink): Color =
     if (selected) MaterialTheme.colorScheme.onPrimaryContainer else unselected
+
+/** The app's filter chip: [chipSurface] with a check while [selected] unless it leads with its own [icon]. */
+@Composable
+internal fun AppChip(
+    label: String,
+    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    val content = chipContentColor(selected)
+    val leading = icon ?: io.ymusic.ui.icons.Symbols.Default.Check.takeIf { selected }
+    ChipTapArea(onClick, selected = selected) { indication ->
+        androidx.compose.foundation.layout.Row(
+            Modifier.chipSurface(selected).then(indication).chipPadding(leadingIcon = leading != null),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(DesignSpacing.Space4),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            if (leading != null) androidx.compose.material3.Icon(leading, null, Modifier.size(16.dp), tint = content)
+            androidx.compose.material3.Text(
+                label,
+                maxLines = 1,
+                style = androidx.compose.ui.text.TextStyle(fontSize = ChipTextSize, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = content),
+            )
+            if (trailingIcon != null) androidx.compose.material3.Icon(trailingIcon, null, Modifier.size(16.dp), tint = content)
+        }
+    }
+}

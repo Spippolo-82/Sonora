@@ -1,12 +1,14 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -76,6 +82,8 @@ internal fun SleepTimerButton(
     offTint: Color = DesignColors.InkMuted,
     iconSize: Dp = 24.dp,
     hitSize: Dp = 40.dp,
+    /** While a timer runs, shows the time left beside the glyph. */
+    countdown: Boolean = false,
     onChoose: (SleepChoice) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -85,14 +93,34 @@ internal fun SleepTimerButton(
         afterCurrent -> stringResource(Res.string.sleep_pausing_after_track)
         else -> null
     }
-    ActionIcon(
-        painterResource(Res.drawable.ic_sleep_timer),
-        listOfNotNull(stringResource(Res.string.cd_sleep_timer), armed).joinToString(", "),
-        iconSize = iconSize,
-        hitSize = hitSize,
-        tint = if (sleepMs != null || afterCurrent) DesignColors.Accent else offTint,
-        onClick = { open = true },
-    )
+    val label = listOfNotNull(stringResource(Res.string.cd_sleep_timer), armed).joinToString(", ")
+    if (countdown && sleepMs != null) {
+        Row(
+            Modifier.height(hitSize).clip(RoundedCornerShape(hitSize / 2))
+                .background(DesignColors.Accent.copy(alpha = 0.14f))
+                .clickable(role = Role.Button) { open = true }
+                .clearAndSetSemantics { contentDescription = label; role = Role.Button }
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(Res.drawable.ic_sleep_timer), null, Modifier.size(iconSize * 0.8f), tint = DesignColors.Accent)
+            val seconds = (sleepMs + 999) / 1000
+            Text(
+                "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Accent),
+            )
+        }
+    } else {
+        ActionIcon(
+            painterResource(Res.drawable.ic_sleep_timer),
+            label,
+            iconSize = iconSize,
+            hitSize = hitSize,
+            tint = if (sleepMs != null || afterCurrent) DesignColors.Accent else offTint,
+            onClick = { open = true },
+        )
+    }
     if (open) {
         SleepTimerDialog(
             sleepMs = sleepMs,

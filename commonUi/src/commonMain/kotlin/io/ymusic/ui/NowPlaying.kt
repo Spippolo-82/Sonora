@@ -207,6 +207,7 @@ import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.rotation_free
 import io.ymusic.ui.resources.rotation_lock_landscape
 import io.ymusic.ui.resources.rotation_lock_portrait
+import io.ymusic.ui.resources.settings_sponsor_block
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.sound_eq
 import io.ymusic.ui.resources.sponsor_block_excluded
@@ -685,6 +686,7 @@ private fun PortraitNowPlaying(
     val queue by player.queue.collectAsStateWithLifecycle()
     val current = queue.currentItem
 
+    val scope = rememberCoroutineScope()
     // Everything under the video scrolls as one list; once the meta/seek/transport block (item 0)
     // scrolls away, those controls re-appear overlaid on the video and the queue header pins.
     val listState = rememberLazyListState()
@@ -767,35 +769,41 @@ private fun PortraitNowPlaying(
         ) {
             item {
                 Column(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        GoToTitle(
-                            coordinator,
-                            current,
-                            status,
-                            TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong),
-                            textAlign = TextAlign.Center,
-                        )
-                        GoToArtistLine(
-                            coordinator,
-                            current,
-                            status,
-                            TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
-                            Modifier.padding(top = 5.dp),
-                            artistOnly = true,
-                        )
-                        GoToAlbumLine(
-                            coordinator,
-                            current,
-                            status,
-                            TextStyle(fontSize = 12.sp, color = DesignColors.InkFaint),
-                            Modifier.padding(top = 2.dp),
-                        )
+                    Box(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 18.dp, bottom = 4.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = PlayerActionHit + 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            GoToTitle(
+                                coordinator,
+                                current,
+                                status,
+                                TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong),
+                                textAlign = TextAlign.Center,
+                            )
+                            GoToArtistLine(
+                                coordinator,
+                                current,
+                                status,
+                                TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
+                                Modifier.padding(top = 5.dp),
+                                artistOnly = true,
+                            )
+                            GoToAlbumLine(
+                                coordinator,
+                                current,
+                                status,
+                                TextStyle(fontSize = 12.sp, color = DesignColors.InkFaint),
+                                Modifier.padding(top = 2.dp),
+                            )
+                        }
+                        Box(Modifier.align(Alignment.CenterEnd)) {
+                            io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
+                        }
                     }
                     SeekBar(player, progress)
                     TransportRow(coordinator, status.showsPause())
+                    PlayerActionRow(coordinator, favorite = false, onQueue = { scope.launch { listState.animateScrollToItem(1) } })
                 }
             }
             stickyHeader {
@@ -881,6 +889,7 @@ private fun LandscapeNowPlaying(
             ) {
                 PlayerTopBar(coordinator, onClose)
                 QueuePane(coordinator, largeRows, focusCurrent = true)
+                PlayerActionRow(coordinator, favorite = true, onQueue = null)
             }
         }
     }
@@ -1622,42 +1631,44 @@ private fun BoxScope.PlaybackErrorText(
     }
 }
 
-/** chevron-down · [right:] download · devices · sponsorblock · sleep timer · quality chip · ⋮ (reload + tracks). */
+/** chevron-down · ⋮: everything else sits in [PlayerActionRow] or the menu. */
 @Composable
 private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) {
-    val player = coordinator.player
-    BoxWithConstraints(Modifier.fillMaxWidth().background(DesignColors.Surface)) {
-        // A phone narrower than every action gets tighter hit areas, then scrolls the actions rather than cut one off.
-        val compact = maxWidth < 430.dp
-        val hit = if (compact) 36.dp else 40.dp
-        Row(
-            // Paddings/gaps shave the ActionIcon hit-inset (8dp) so the glyphs keep the bar's metrics.
-            Modifier.fillMaxWidth().padding(horizontal = if (compact) 4.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ActionIcon(Symbols.Default.KeyboardArrowDown, stringResource(Res.string.cd_close), hitSize = hit, onClick = onClose)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = hit)
-                    DownloadAction(coordinator, hitSize = hit)
-                    io.ymusic.ui.connect.DevicesButton(coordinator, hitSize = hit)
-                    SponsorBlockToggle(coordinator, rememberSponsorBlockState(coordinator), hitSize = hit)
-                    PlayerSleepTimerButton(coordinator, hitSize = hit)
-                    qualityChoices(player)?.let { choices ->
-                        Box(Modifier.padding(horizontal = 4.dp)) {
-                            QualityChip(choices.label, choices.options, choices.selectedId) { player.selectVideoQuality(it) }
-                        }
-                    }
-                }
-            }
-            PlayerMoreMenu(coordinator)
-        }
+    Row(
+        Modifier.fillMaxWidth().background(DesignColors.Surface).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ActionIcon(Symbols.Default.KeyboardArrowDown, stringResource(Res.string.cd_close), hitSize = PlayerActionHit, onClick = onClose)
+        Spacer(Modifier.weight(1f))
+        PlayerMoreMenu(coordinator)
     }
+}
+
+private val PlayerActionHit = 48.dp
+
+/**
+ * The thumb's row under the controls: where the music plays on the left; the sleep timer, share, lyrics and the
+ * queue on the right. [favorite] adds the heart where the title has none beside it; [onQueue] null leaves the queue out.
+ */
+@Composable
+private fun PlayerActionRow(coordinator: PlaybackCoordinator, favorite: Boolean, onQueue: (() -> Unit)?) {
+    val current = coordinator.player.queue.collectAsStateWithLifecycle().value.currentItem
+    var lyricsOpen by remember { mutableStateOf(false) }
+    HoldVideoOverlay(lyricsOpen)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) { io.ymusic.ui.connect.OutputPill(coordinator) }
+        PlayerSleepTimerButton(coordinator, hitSize = PlayerActionHit, countdown = true)
+        if (favorite) io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
+        ShareAction(current, DesignColors.InkMuted, 24.dp, PlayerActionHit)
+        if (current != null) {
+            ActionIcon(Symbols.Outlined.Lyrics, stringResource(Res.string.lyrics_title), hitSize = PlayerActionHit) { lyricsOpen = true }
+        }
+        onQueue?.let { ActionIcon(Symbols.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.cd_show_queue), hitSize = PlayerActionHit, onClick = it) }
+    }
+    if (lyricsOpen) LyricsSheet(coordinator, onDismiss = { lyricsOpen = false })
 }
 
 /** Only for a downloadable item (a non-live YouTube video) where there is a download service. */
@@ -1740,6 +1751,7 @@ internal fun PlayerSleepTimerButton(
     offTint: Color = DesignColors.InkMuted,
     iconSize: Dp = 24.dp,
     hitSize: Dp = 40.dp,
+    countdown: Boolean = false,
 ) {
     val player = coordinator.player
     val sleepMs by player.sleepTimerMs.collectAsStateWithLifecycle()
@@ -1754,6 +1766,7 @@ internal fun PlayerSleepTimerButton(
         offTint = offTint,
         iconSize = iconSize,
         hitSize = hitSize,
+        countdown = countdown,
     ) { choice ->
         when (choice) {
             is SleepChoice.Timer -> {
@@ -2000,12 +2013,16 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     var playbackOpen by remember { mutableStateOf(false) }
     var eqOpen by remember { mutableStateOf(false) }
     var detailsOpen by remember { mutableStateOf(false) }
-    var lyricsOpen by remember { mutableStateOf(false) }
     val current = player.queue.collectAsStateWithLifecycle().value.currentItem
     val video = current as? PlayableItem.YtMedia
-    val shareVideoId = current?.videoId
     val ytPlaylists = LocalYtPlaylistActions.current
-    val shareYoutube = LocalShareYoutube.current
+    val downloadLauncher = LocalDownloadLauncher.current
+    val quality = qualityChoices(player)
+    var qualityOpen by remember { mutableStateOf(false) }
+    val sponsorBlock = rememberSponsorBlockState(coordinator)
+    val videoId = current?.videoId
+    val sponsorIncluded = stringResource(Res.string.sponsor_block_included)
+    val sponsorExcluded = stringResource(Res.string.sponsor_block_excluded)
     val snackbar = LocalSnackbar.current
     val serverPlaylists = io.ymusic.ui.server.LocalServerPlaylists.current
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
@@ -2017,10 +2034,10 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val config by player.config.collectAsStateWithLifecycle()
     val autoDjAvailable by coordinator.autoDj.available.collectAsStateWithLifecycle()
     val autoDjOn by coordinator.autoDj.enabled.collectAsStateWithLifecycle()
-    HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || detailsOpen || lyricsOpen)
+    HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || detailsOpen || qualityOpen)
 
     Box {
-        ActionIcon(Symbols.Default.MoreVert, stringResource(Res.string.cd_more), onClick = { open = true })
+        ActionIcon(Symbols.Default.MoreVert, stringResource(Res.string.cd_more), hitSize = PlayerActionHit, onClick = { open = true })
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.width(MoreMenuWidth)) {
             if (video != null) {
                 MoreMenuItem(Symbols.Outlined.Info, stringResource(Res.string.menu_details_comments)) {
@@ -2056,10 +2073,10 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                     }
                 }
             }
-            val shareId = shareVideoId
-            if (shareYoutube != null && shareId != null) {
-                MoreMenuItem(Symbols.Outlined.Share, stringResource(Res.string.cd_share)) {
-                    shareYoutube(YtFeedItem.KIND_VIDEO, shareId)
+            val downloadable = coordinator.downloadable(current)
+            if (downloadLauncher != null && downloadable != null) {
+                MoreMenuItem(Symbols.Outlined.FileDownload, stringResource(Res.string.cd_download)) {
+                    downloadLauncher.launch(downloadable)
                     open = false
                 }
             }
@@ -2070,12 +2087,6 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                         val videoIds = player.queue.value.items.mapNotNull { it.videoId }.distinct()
                         if (videoIds.isEmpty()) snackbar(noVideos) else ytPlaylists.saveAsPlaylist(videoIds)
                     }
-                }
-            }
-            if (current != null) {
-                MoreMenuItem(Symbols.Outlined.Lyrics, stringResource(Res.string.lyrics_title)) {
-                    lyricsOpen = true
-                    open = false
                 }
             }
             if (autoDjAvailable) {
@@ -2094,6 +2105,34 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                 )
             }
             if (ytPlaylists != null || current != null) MoreMenuDivider()
+            if (quality != null) {
+                MoreMenuItem(Symbols.Outlined.HighQuality, stringResource(Res.string.download_quality), value = quality.label, submenu = true) {
+                    qualityOpen = true
+                    open = false
+                }
+            }
+            if (sponsorBlock != SponsorBlockState.Unavailable && videoId != null) {
+                val included = sponsorBlock == SponsorBlockState.Available
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.settings_sponsor_block)) },
+                    leadingIcon = {
+                        Icon(painterResource(Res.drawable.ic_sponsor_block), contentDescription = null, Modifier.size(20.dp), tint = DesignColors.InkMuted)
+                    },
+                    trailingIcon = selectedCheck(included),
+                    onClick = {
+                        open = false
+                        snackbar(if (included) sponsorExcluded else sponsorIncluded)
+                        scope.launch {
+                            val sb = coordinator.graph.sponsorBlock
+                            if (included) sb.addToWhitelist(videoId) else sb.removeFromWhitelist(videoId)
+                        }
+                    },
+                    modifier = Modifier.semantics {
+                        selected = included
+                        role = Role.Checkbox
+                    },
+                )
+            }
             MoreMenuItem(
                 Symbols.Outlined.Speed,
                 stringResource(Res.string.menu_speed_pitch),
@@ -2127,6 +2166,12 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                 open = false
             }
         }
+        quality?.let { choices ->
+            QualityMenu(qualityOpen, choices.options, choices.selectedId, onSelect = {
+                player.selectVideoQuality(it)
+                qualityOpen = false
+            }, onDismiss = { qualityOpen = false })
+        }
         AppDropdownMenu(expanded = tracksOpen, onDismissRequest = { tracksOpen = false }, modifier = Modifier.width(MoreMenuWidth)) {
             audioTracks.tracks.forEach { track ->
                 val selected = track.id == audioTracks.selectedId
@@ -2153,9 +2198,6 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     }
     if (eqOpen) {
         EqualizerFxSheet(coordinator.graph, onDismiss = { eqOpen = false })
-    }
-    if (lyricsOpen) {
-        LyricsSheet(coordinator, onDismiss = { lyricsOpen = false })
     }
 }
 

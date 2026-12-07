@@ -128,6 +128,13 @@ fun PodcastScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: Podca
     var open by remember(page) { mutableStateOf<Podcast?>(null) }
     var adding by remember(page) { mutableStateOf(false) }
     NestedBackHandler(enabled = open != null || adding) { if (open != null) open = null else adding = false }
+    val reveal by coordinator.podcastReveal.collectAsState()
+    LaunchedEffect(reveal) {
+        val podcast = reveal ?: return@LaunchedEffect
+        coordinator.podcastReveal.value = null
+        adding = false
+        open = podcast
+    }
     val shown = open
     PageSlide(shown ?: adding, (if (adding) 1 else 0) + (if (shown != null) 1 else 0)) {
         when {

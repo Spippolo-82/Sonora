@@ -91,6 +91,9 @@ import io.ymusic.ui.resources.artist_similar
 import io.ymusic.ui.resources.artist_wikipedia
 import io.ymusic.ui.resources.detail_minutes
 import io.ymusic.ui.resources.home_playlists
+import io.ymusic.ui.resources.lib_album_artists
+import io.ymusic.ui.resources.lib_genres
+import io.ymusic.ui.resources.lib_recently_played
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_remove_from_playlist
@@ -158,6 +161,17 @@ private sealed interface ServerRoute {
     /** Every album, in [sort] (the server's first order when null). */
     data class Albums(val sort: AlbumSort?) : ServerRoute
     data object Artists : ServerRoute
+    data object AlbumArtists : ServerRoute
+    data object Genres : ServerRoute
+
+    /** A filtered list: Songs, Favorites, a genre, Recently played; [title] heads it. */
+    data class Browse(
+        val title: String,
+        val kind: BrowseKind,
+        val songSort: SongSort? = null,
+        val albumSort: AlbumSort? = null,
+        val filter: LibraryFilter = LibraryFilter(),
+    ) : ServerRoute
     data object Playlists : ServerRoute
     data class Album(val album: ServerAlbum) : ServerRoute
     data class Artist(val artist: ServerArtist) : ServerRoute
@@ -329,6 +343,10 @@ private fun ServerBrowser(
     val renameLabel = stringResource(Res.string.menu_rename)
     val deleteLabel = stringResource(Res.string.menu_delete_playlist)
     val editRulesLabel = stringResource(Res.string.smart_edit)
+    val favoritesLabel = stringResource(Res.string.nd_sort_starred)
+    val albumsLabel = stringResource(Res.string.nd_tab_albums)
+    val songsLabel = stringResource(Res.string.nd_songs)
+    val recentLabel = stringResource(Res.string.lib_recently_played)
     val songMenu: (ServerSong) -> ItemActions? = { song ->
         playlistEdits?.let { edits -> ItemActions(listOf(addToPlaylistLabel to { edits.open(server, listOf(song.id)) }), title = song.title) }
     }
@@ -354,10 +372,12 @@ private fun ServerBrowser(
         val route = when (val target = reveal ?: return@LaunchedEffect) {
             is ServerReveal.Album -> ServerRoute.Album(target.album)
             is ServerReveal.Artist -> ServerRoute.Artist(target.artist)
+            is ServerReveal.Playlist -> ServerRoute.Playlist(target.playlist)
+            ServerReveal.Root -> null
         }
         coordinator.serverReveal.value = null
         stack.clear()
-        stack.add(route)
+        route?.let(stack::add)
     }
 
     val scope = rememberCoroutineScope()
@@ -516,7 +536,30 @@ private fun ServerBrowser(
                             onAlbum = { stack.add(ServerRoute.Album(it)) },
                             onSeeAll = { stack.add(ServerRoute.Albums(it)) },
                         )
-                        ServerPage.Library -> ServerLibrary(server) { stack.add(it) }
+                        ServerPage.Library -> ServerLibraryTiles(
+                            libraryEntries(
+                                server,
+                                onFavorites = { stack.add(ServerRoute.Browse(favoritesLabel, BrowseKind.Songs, filter = LibraryFilter(starred = true))) },
+                                onAlbums = { stack.add(ServerRoute.Browse(albumsLabel, BrowseKind.Albums)) },
+                                onSongs = { stack.add(ServerRoute.Browse(songsLabel, BrowseKind.Songs)) },
+                                onArtists = { stack.add(ServerRoute.Artists) },
+                                onAlbumArtists = { stack.add(ServerRoute.AlbumArtists) },
+                                onGenres = { stack.add(ServerRoute.Genres) },
+                                onRecentlyPlayed = { stack.add(ServerRoute.Browse(recentLabel, BrowseKind.Songs, songSort = SongSort.RecentlyPlayed)) },
+                                onPlaylists = { stack.add(ServerRoute.Playlists) },
+                            ),
+                        ) {
+                            PlaylistShelf(
+                                server,
+                                graph.logger?.fork("server-library"),
+                                version = playlistEdits?.version ?: 0,
+                                onNew = if (playlistEdits != null) ({ creatingPlaylist = true }) else null,
+                                onNewSmart = if (playlistEdits != null && smartPlaylists != null) ({ editingSmart = null to SmartRules.NEW }) else null,
+                                onSeeAll = { stack.add(ServerRoute.Playlists) },
+                            ) {
+                                stack.add(ServerRoute.Playlist(it))
+                            }
+                        }
                         ServerPage.Search -> search()
                     }
                     is ServerRoute.Albums -> {
@@ -526,6 +569,30 @@ private fun ServerBrowser(
                     ServerRoute.Artists -> {
                         DetailHeader(stringResource(Res.string.nd_tab_artists), null) { stack.removeAt(stack.lastIndex) }
                         ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
+                    }
+                    ServerRoute.AlbumArtists -> {
+                        DetailHeader(stringResource(Res.string.lib_album_artists), null) { stack.removeAt(stack.lastIndex) }
+                        ArtistsTab(server, albumArtists = true) { stack.add(ServerRoute.Artist(it)) }
+                    }
+                    ServerRoute.Genres -> {
+                        DetailHeader(stringResource(Res.string.lib_genres), null) { stack.removeAt(stack.lastIndex) }
+                        ServerGenresPage(server) { genre ->
+                            stack.add(ServerRoute.Browse(genre.name, BrowseKind.Albums, filter = LibraryFilter(genre = genre)))
+                        }
+                    }
+                    is ServerRoute.Browse -> {
+                        DetailHeader(route.title, null) { stack.removeAt(stack.lastIndex) }
+                        ServerBrowsePage(
+                            server,
+                            initialKind = route.kind,
+                            initialSongSort = route.songSort,
+                            initialAlbumSort = route.albumSort,
+                            lockedFilter = route.filter,
+                            onAlbum = { stack.add(ServerRoute.Album(it)) },
+                            onPlay = play,
+                            onDownload = download,
+                            offline = offline,
+                        )
                     }
                     ServerRoute.Playlists -> {
                         DetailHeader(stringResource(Res.string.nd_tab_playlists), null) { stack.removeAt(stack.lastIndex) }
@@ -643,7 +710,7 @@ private fun BackBar(onBack: () -> Unit) {
 
 /** Play, Shuffle and Download under a page's header. */
 @Composable
-private fun PlayActions(
+internal fun PlayActions(
     songs: () -> List<ServerSong>?,
     onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
     onDownload: ((List<ServerSong>) -> Unit)?,
@@ -1064,14 +1131,17 @@ private fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
 }
 
 @Composable
-private fun GridAlbum(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
+internal fun GridAlbum(server: MusicServer, album: ServerAlbum, showArtist: Boolean = false, onClick: () -> Unit) {
     val cover = rememberCover(server, album.coverId)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
             ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
         }
         Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-        album.year?.let { Text(it.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val line = if (showArtist) listOfNotNull(album.artist, album.year?.toString()).joinToString(" · ") else album.year?.toString()
+        line?.takeIf { it.isNotEmpty() }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -1218,29 +1288,6 @@ private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Un
 }
 
 /** A server's Library: one entry per way into the collection, as Rufin lists its routes. */
-@Composable
-private fun ServerLibrary(server: MusicServer, onOpen: (ServerRoute) -> Unit) {
-    val entries = buildList {
-        add(Triple(Symbols.Outlined.Album, Res.string.nd_tab_albums, ServerRoute.Albums(null)))
-        add(Triple(Symbols.Outlined.Person, Res.string.nd_tab_artists, ServerRoute.Artists))
-        add(Triple(Symbols.AutoMirrored.Outlined.QueueMusic, Res.string.nd_tab_playlists, ServerRoute.Playlists))
-        if (AlbumSort.Starred in server.albumSorts) add(Triple(Symbols.Outlined.FavoriteBorder, Res.string.server_home_starred, ServerRoute.Albums(AlbumSort.Starred)))
-    }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = LocalMiniPlayerInset.current)) {
-        items(entries) { (icon, label, route) ->
-            Row(
-                Modifier.fillMaxWidth().clickable { onOpen(route) }.padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-                Text(stringResource(label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Icon(Symbols.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
 private const val SHELF_SIZE = 12
 private val CARD_SIZE = 140.dp
 private val SHELF_HEIGHT = 190.dp
@@ -1280,7 +1327,7 @@ private fun <T> Loaded(key: Any, load: suspend () -> T, content: @Composable (T)
 }
 
 @Composable
-private fun ErrorBox(message: StringResource, onRetry: () -> Unit) {
+internal fun ErrorBox(message: StringResource, onRetry: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(stringResource(message))
         Spacer(Modifier.size(8.dp))
@@ -1289,7 +1336,7 @@ private fun ErrorBox(message: StringResource, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun Empty() {
+internal fun Empty() {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(stringResource(Res.string.nd_empty)) }
 }
 
@@ -1341,8 +1388,8 @@ private fun AlbumsTab(server: MusicServer, initialSort: AlbumSort? = null, onOpe
 }
 
 @Composable
-private fun ArtistsTab(server: MusicServer, onOpen: (ServerArtist) -> Unit) {
-    Loaded(key = server, load = { server.artists() }) { artists ->
+private fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, onOpen: (ServerArtist) -> Unit) {
+    Loaded(key = server to albumArtists, load = { if (albumArtists) server.albumArtists() else server.artists() }) { artists ->
         if (artists.isEmpty()) {
             Empty()
         } else {
@@ -1457,7 +1504,7 @@ private fun SectionTitle(label: StringResource) {
 }
 
 @Composable
-private fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
+internal fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
     val cover = rememberCover(server, album.coverId)
     ListRow(
         title = album.name,
@@ -1468,7 +1515,7 @@ private fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Uni
 }
 
 @Composable
-private fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
+internal fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
     ListRow(
         title = artist.name,
         subtitle = artist.albumCount?.let { stringResource(Res.string.nd_album_count, it) }.orEmpty(),
@@ -1478,7 +1525,7 @@ private fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, onClick: () -> Unit) {
+internal fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, onClick: () -> Unit) {
     val cover = if (showArt) rememberCover(server, song.coverId) else null
     ListRow(
         title = song.title,

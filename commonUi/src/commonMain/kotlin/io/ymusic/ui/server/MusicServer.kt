@@ -71,6 +71,7 @@ data class ServerSong(
     val albumGainDb: Double? = null,
     val trackPeak: Double? = null,
     val albumPeak: Double? = null,
+    val genre: String? = null,
 )
 
 /** The queue a server keeps for its user across clients: [positionMs] into [currentId], saved by [changedBy]. */
@@ -85,6 +86,17 @@ data class ArtistInfo(val biography: String?, val imageUrl: String?, val similar
 class ServerSearchResults(val songs: List<ServerSong>, val albums: List<ServerAlbum>, val artists: List<ServerArtist>)
 
 enum class AlbumSort { Recent, Name, Artist, Year, Random, MostPlayed, Starred }
+
+/** The library's song orders; a server lists the ones it can in [MusicServer.songSorts]. */
+enum class SongSort { Title, Artist, Album, Recent, Year, MostPlayed, RecentlyPlayed, Random }
+
+/** A genre as the server tallies it; [id] is what the server filters by (the name where it has no ids). */
+data class ServerGenre(val id: String, val name: String, val songCount: Int?, val albumCount: Int?)
+
+/** What a library list narrows to: the user's favorites, one genre. */
+data class LibraryFilter(val starred: Boolean = false, val genre: ServerGenre? = null) {
+    val none: Boolean get() = !starred && genre == null
+}
 
 /** Wrong user or password: the one sign-in failure the screen explains in words. */
 class ServerAuthException : Exception("music server: bad credentials")
@@ -102,6 +114,26 @@ interface MusicServer {
     suspend fun albums(sort: AlbumSort, start: Int, count: Int): List<ServerAlbum>
 
     suspend fun artists(): List<ServerArtist>
+
+    /** The artists credited for whole albums. */
+    suspend fun albumArtists(): List<ServerArtist> = artists()
+
+    /** Whether [albumArtists] lists other artists than [artists]. */
+    val listsAlbumArtists: Boolean get() = false
+
+    /** The song orders [songs] takes; empty where the server can't list its songs. */
+    val songSorts: List<SongSort> get() = emptyList()
+
+    suspend fun songs(sort: SongSort, filter: LibraryFilter, start: Int, count: Int): List<ServerSong> = emptyList()
+
+    /** Empty where the server keeps no genres. */
+    suspend fun genres(): List<ServerGenre> = emptyList()
+
+    /** Whether [albums] takes a [LibraryFilter]. */
+    val filtersAlbums: Boolean get() = false
+
+    suspend fun albums(sort: AlbumSort, filter: LibraryFilter, start: Int, count: Int): List<ServerAlbum> =
+        if (filter.none) albums(sort, start, count) else emptyList()
 
     suspend fun artistAlbums(artistId: String): List<ServerAlbum>
 
