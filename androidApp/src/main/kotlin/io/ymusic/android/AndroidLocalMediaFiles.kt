@@ -2,6 +2,7 @@ package io.ymusic.android
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.provider.DocumentsContract
 import io.ymusic.ui.tags.LocalMediaFiles
 import okio.Path
 import java.io.File
@@ -26,6 +27,28 @@ class AndroidLocalMediaFiles(private val resolver: ContentResolver) : LocalMedia
         val output = resolver.openOutputStream(content, "wt") ?: throw FileNotFoundException("no output stream for $uri")
         output.use { to -> source.toFile().inputStream().use { it.copyTo(to) } }
     }
+
+    override fun readSibling(uri: String, extension: String): String? {
+        val content = open(uri) ?: return super.readSibling(uri, extension)
+        if ("document" !in content.pathSegments) return null
+        val id = DocumentsContract.getDocumentId(content)
+        if ('/' !in id && ':' !in id) return null
+        val siblingId = id.substringBeforeLast('.') + "." + extension
+        val sibling = if (isTreeDocument(content)) {
+            DocumentsContract.buildDocumentUriUsingTree(content, siblingId)
+        } else {
+            DocumentsContract.buildDocumentUri(content.authority, siblingId)
+        }
+        return try {
+            resolver.openInputStream(sibling)?.use { it.readBytes().decodeToString() }
+        } catch (e: FileNotFoundException) {
+            null
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
+    private fun isTreeDocument(uri: Uri): Boolean = uri.pathSegments.firstOrNull() == "tree" && uri.pathSegments.getOrNull(2) == "document"
 
     private fun open(uri: String): Uri? = Uri.parse(uri).takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
 

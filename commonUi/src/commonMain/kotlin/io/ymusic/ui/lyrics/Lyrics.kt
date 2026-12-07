@@ -22,6 +22,21 @@ data class Lyrics(val lines: List<LyricLine>, val source: String) {
 
     val wordSynced: Boolean get() = synced && lines.any { it.words != null }
 
+    /** The same lyrics [offsetMs] later (earlier when negative). */
+    fun shifted(offsetMs: Long): Lyrics = if (offsetMs == 0L || !synced) {
+        this
+    } else {
+        copy(
+            lines = lines.map { line ->
+                line.copy(
+                    timeMs = line.timeMs?.let { (it + offsetMs).coerceAtLeast(0) },
+                    endMs = line.endMs?.let { (it + offsetMs).coerceAtLeast(0) },
+                    words = line.words?.map { it.copy(startMs = (it.startMs + offsetMs).coerceAtLeast(0)) },
+                )
+            },
+        )
+    }
+
     /** When line [index] stops being sung: its own end, else the next line's start. */
     fun endOf(index: Int): Long? = lines[index].endMs ?: lines.getOrNull(index + 1)?.timeMs
 
