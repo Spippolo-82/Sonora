@@ -279,12 +279,7 @@ internal fun ActiveSourceChips(sources: List<DrawerSource>, onPick: (DrawerSourc
     ) {
         items(sources.size, key = { sources[it].key }) { index ->
             val source = sources[index]
-            androidx.compose.material3.FilterChip(
-                selected = source.current,
-                onClick = { onPick(source) },
-                label = { Text(source.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(source.icon, null, Modifier.size(18.dp)) },
-            )
+            AppChip(source.title, selected = source.current, icon = source.icon) { onPick(source) }
         }
     }
 }

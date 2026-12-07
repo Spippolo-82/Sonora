@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -163,22 +162,13 @@ internal fun UnifiedSearchScreen(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { FilterChip(selected = kind == null, onClick = { kind = null }, label = { Text(stringResource(Res.string.search_all)) }) }
+            item { AppChip(stringResource(Res.string.search_all), selected = kind == null) { kind = null } }
             items(SearchKind.entries.filter { k -> hits.any { it.kind == k } || kind == k }) { entry ->
-                FilterChip(
-                    selected = kind == entry,
-                    onClick = { kind = if (kind == entry) null else entry },
-                    label = { Text(stringResource(entry.label)) },
-                )
+                AppChip(stringResource(entry.label), selected = kind == entry) { kind = if (kind == entry) null else entry }
             }
             if (sources.size > 1) {
                 items(sources, key = { "src:" + it.key }) { source ->
-                    FilterChip(
-                        selected = only == source.key,
-                        onClick = { only = if (only == source.key) null else source.key },
-                        label = { Text(source.label, maxLines = 1) },
-                        leadingIcon = { Icon(source.icon, null, Modifier.size(18.dp)) },
-                    )
+                    AppChip(source.label, selected = only == source.key, icon = source.icon) { only = if (only == source.key) null else source.key }
                 }
             }
         }

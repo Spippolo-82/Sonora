@@ -20,16 +20,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,9 +41,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppDropdownMenu
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalMiniPlayerInset
@@ -100,7 +102,7 @@ internal fun ServerLibraryTiles(
         items(entries.size) { index ->
             val entry = entries[index]
             Column(
-                Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(20.dp))
+                Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MaterialTheme.shapes.large)
                     .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), hues[index].copy(alpha = 0.85f))))
                     .clickable(onClick = entry.open)
                     .padding(14.dp),
@@ -151,6 +153,7 @@ internal enum class BrowseKind { Albums, Songs }
  * One list of the server's library with Rufin's tools: the order, Favorites, a genre, and for albums a grid or a
  * list. [lockedFilter] is the page's own filter (a genre's page, Favorites), which its chips don't undo.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ServerBrowsePage(
     server: MusicServer,
@@ -176,12 +179,20 @@ internal fun ServerBrowsePage(
 
     Column(Modifier.fillMaxSize()) {
         if (songsListed) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
                 BrowseKind.entries.forEachIndexed { index, entry ->
-                    SegmentedButton(
-                        selected = kind == entry,
-                        onClick = { kind = entry },
-                        shape = SegmentedButtonDefaults.itemShape(index, BrowseKind.entries.size),
+                    ToggleButton(
+                        checked = kind == entry,
+                        onCheckedChange = { kind = entry },
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            BrowseKind.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
                     ) {
                         Text(stringResource(if (entry == BrowseKind.Albums) Res.string.nd_tab_albums else Res.string.nd_songs))
                     }
@@ -202,25 +213,21 @@ internal fun ServerBrowsePage(
             }
             if (filters && !lockedFilter.starred) {
                 item {
-                    FilterChip(
+                    AppChip(
+                        stringResource(Res.string.nd_sort_starred),
                         selected = starred,
-                        onClick = { starred = !starred },
-                        label = { Text(stringResource(Res.string.nd_sort_starred)) },
-                        leadingIcon = { Icon(if (starred) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder, null, Modifier.size(18.dp)) },
-                    )
+                        icon = if (starred) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
+                    ) { starred = !starred }
                 }
             }
             if (filters && lockedFilter.genre == null) item { GenreChip(server, genre) { genre = it } }
             if (kind == BrowseKind.Albums) {
                 item {
-                    FilterChip(
+                    AppChip(
+                        stringResource(if (grid) Res.string.lib_view_list else Res.string.lib_view_grid),
                         selected = false,
-                        onClick = { grid = !grid },
-                        label = { Text(stringResource(if (grid) Res.string.lib_view_list else Res.string.lib_view_grid)) },
-                        leadingIcon = {
-                            Icon(if (grid) Symbols.AutoMirrored.Outlined.QueueMusic else Symbols.Outlined.Album, null, Modifier.size(18.dp))
-                        },
-                    )
+                        icon = if (grid) Symbols.AutoMirrored.Outlined.QueueMusic else Symbols.Outlined.Album,
+                    ) { grid = !grid }
                 }
             }
         }
@@ -236,12 +243,7 @@ internal fun ServerBrowsePage(
 private fun <T> ChoiceChip(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(
-            selected = true,
-            onClick = { open = true },
-            label = { Text(label) },
-            trailingIcon = { Icon(Symbols.Default.KeyboardArrowDown, null, Modifier.size(18.dp)) },
-        )
+        AppChip(label, selected = true, icon = Symbols.AutoMirrored.Filled.Sort, trailingIcon = Symbols.Default.KeyboardArrowDown) { open = true }
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (value, text) ->
                 DropdownMenuItem(
@@ -272,12 +274,11 @@ private fun GenreChip(server: MusicServer, genre: ServerGenre?, onSelect: (Serve
         }
     }
     Box {
-        FilterChip(
+        AppChip(
+            genre?.name ?: stringResource(Res.string.lib_genre),
             selected = genre != null,
-            onClick = { if (genre != null) onSelect(null) else open = true },
-            label = { Text(genre?.name ?: stringResource(Res.string.lib_genre)) },
-            trailingIcon = { Icon(if (genre != null) Symbols.Default.Close else Symbols.Default.KeyboardArrowDown, null, Modifier.size(18.dp)) },
-        )
+            trailingIcon = if (genre != null) Symbols.Default.Close else Symbols.Default.KeyboardArrowDown,
+        ) { if (genre != null) onSelect(null) else open = true }
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             val list = genres
             if (list == null) {
