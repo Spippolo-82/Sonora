@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -41,8 +42,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -207,6 +210,8 @@ import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.rotation_free
 import io.ymusic.ui.resources.rotation_lock_landscape
 import io.ymusic.ui.resources.rotation_lock_portrait
+import io.ymusic.ui.resources.settings_section_playback
+import io.ymusic.ui.resources.settings_section_queue
 import io.ymusic.ui.resources.settings_sponsor_block
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.sound_eq
@@ -714,7 +719,7 @@ private fun PortraitNowPlaying(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .then(if (desktopLayoutHole) Modifier.background(Color.Transparent) else Modifier),
     ) {
-        PlayerTopBar(coordinator, onClose)
+        PlayerTopBar(onClose)
 
         // Video surface — the shell's shared container; each engine shows/hides its own picture.
         // Black: HW overlay letterbox is transparent, so this fill is the bars.
@@ -887,7 +892,7 @@ private fun LandscapeNowPlaying(
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .background(DesignColors.Surface),
             ) {
-                PlayerTopBar(coordinator, onClose)
+                PlayerTopBar(onClose)
                 QueuePane(coordinator, largeRows, focusCurrent = true)
                 PlayerActionRow(coordinator, favorite = true, onQueue = null)
             }
@@ -1631,24 +1636,22 @@ private fun BoxScope.PlaybackErrorText(
     }
 }
 
-/** chevron-down · ⋮: everything else sits in [PlayerActionRow] or the menu. */
+/** Only the chevron that closes the player: everything else sits in [PlayerActionRow] and its ⋮ sheet. */
 @Composable
-private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) {
+private fun PlayerTopBar(onClose: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(DesignColors.Surface).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ActionIcon(Symbols.Default.KeyboardArrowDown, stringResource(Res.string.cd_close), hitSize = PlayerActionHit, onClick = onClose)
-        Spacer(Modifier.weight(1f))
-        PlayerMoreMenu(coordinator)
     }
 }
 
 private val PlayerActionHit = 48.dp
 
 /**
- * The thumb's row under the controls: where the music plays on the left; the sleep timer, share, lyrics and the
- * queue on the right. [favorite] adds the heart where the title has none beside it; [onQueue] null leaves the queue out.
+ * The thumb's row under the controls: where the music plays on the left; the sleep timer, share, lyrics, the
+ * queue and ⋮ on the right. [favorite] adds the heart where the title has none beside it; [onQueue] null leaves the queue out.
  */
 @Composable
 private fun PlayerActionRow(coordinator: PlaybackCoordinator, favorite: Boolean, onQueue: (() -> Unit)?) {
@@ -1667,6 +1670,7 @@ private fun PlayerActionRow(coordinator: PlaybackCoordinator, favorite: Boolean,
             ActionIcon(Symbols.Outlined.Lyrics, stringResource(Res.string.lyrics_title), hitSize = PlayerActionHit) { lyricsOpen = true }
         }
         onQueue?.let { ActionIcon(Symbols.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.cd_show_queue), hitSize = PlayerActionHit, onClick = it) }
+        PlayerMoreMenu(coordinator)
     }
     if (lyricsOpen) LyricsSheet(coordinator, onDismiss = { lyricsOpen = false })
 }
@@ -1959,52 +1963,15 @@ internal fun selectedCheck(selected: Boolean): (@Composable () -> Unit)? = if (s
 private val MoreMenuWidth = 280.dp
 
 @Composable
-private fun MoreMenuItem(
-    icon: ImageVector,
-    text: String,
-    value: String? = null,
-    submenu: Boolean = false,
-    onClick: () -> Unit,
-) {
-    DropdownMenuItem(
-        text = { Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(icon, contentDescription = null, Modifier.size(20.dp), tint = DesignColors.InkMuted) },
-        trailingIcon = if (value == null && !submenu) {
-            null
-        } else {
-            {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (value != null) {
-                        Text(
-                            value,
-                            style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 96.dp),
-                        )
-                    }
-                    if (submenu) {
-                        Icon(
-                            Symbols.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            Modifier.size(18.dp),
-                            tint = DesignColors.InkSecondary,
-                        )
-                    }
-                }
-            }
-        },
-        onClick = onClick,
-    )
-}
-
-@Composable
 private fun MoreMenuDivider() {
     HorizontalDivider(Modifier.padding(vertical = DesignSpacing.Space4), color = DesignColors.StackNear)
 }
 
-/** The ⋮ menu, grouped: this video + queue · sound · player. Captions live on the video CC control;
- *  audio-only is a quality-chip option, not a toggle here. */
+/**
+ * The ⋮ at the end of [PlayerActionRow]: a sheet from the bottom headed by the song, its actions as tonal tiles
+ * (add to playlist, radio, download, details), then the playback settings with their values and the queue's.
+ * Captions live on the video CC control; audio-only is a quality option.
+ */
 @Composable
 private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val player = coordinator.player
@@ -2036,157 +2003,139 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val autoDjOn by coordinator.autoDj.enabled.collectAsStateWithLifecycle()
     HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || detailsOpen || qualityOpen)
 
-    Box {
-        ActionIcon(Symbols.Default.MoreVert, stringResource(Res.string.cd_more), hitSize = PlayerActionHit, onClick = { open = true })
-        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.width(MoreMenuWidth)) {
-            if (video != null) {
-                MoreMenuItem(Symbols.Outlined.Info, stringResource(Res.string.menu_details_comments)) {
-                    detailsOpen = true
-                    open = false
-                }
-                if (ytPlaylists != null) {
-                    MoreMenuItem(Symbols.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.menu_add_to_playlist)) {
-                        ytPlaylists.addToPlaylist(video.videoId)
-                        open = false
-                    }
-                }
-            }
-            val onServer = server
-            val songId = serverSongId
-            if (serverPlaylists != null && onServer != null && songId != null) {
-                MoreMenuItem(Symbols.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.menu_add_to_playlist)) {
-                    serverPlaylists.open(onServer, listOf(songId))
-                    open = false
-                }
-            }
-            if (onServer != null && songId != null) {
-                MoreMenuItem(Symbols.Outlined.Radio, stringResource(Res.string.menu_start_radio)) {
-                    open = false
-                    scope.launch {
-                        try {
-                            if (!io.ymusic.ui.server.startServerRadio(player, onServer, songId, coordinator.graph.downloads)) snackbar(radioEmpty)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            snackbar(getString(io.ymusic.ui.server.errorText(e)))
+    ActionIcon(Symbols.Default.MoreVert, stringResource(Res.string.cd_more), hitSize = PlayerActionHit, onClick = { open = true })
+    if (open) {
+        AppSheet(title = null, onDismiss = { open = false }, buttons = null) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp).navigationBarsPadding()) {
+                if (current != null) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp))) {
+                            ArtImage(current.displayThumbnailUrl, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Default.MusicNote, 24.dp) }
+                        }
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(current.displayTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            current.displaySubtitle?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
-            }
-            val downloadable = coordinator.downloadable(current)
-            if (downloadLauncher != null && downloadable != null) {
-                MoreMenuItem(Symbols.Outlined.FileDownload, stringResource(Res.string.cd_download)) {
-                    downloadLauncher.launch(downloadable)
-                    open = false
-                }
-            }
-            if (ytPlaylists != null) {
-                MoreMenuItem(Symbols.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.queue_save_as_yt_playlist)) {
-                    open = false
-                    scope.launch {
-                        val videoIds = player.queue.value.items.mapNotNull { it.videoId }.distinct()
-                        if (videoIds.isEmpty()) snackbar(noVideos) else ytPlaylists.saveAsPlaylist(videoIds)
+                val onServer = server
+                val songId = serverSongId
+                val downloadable = coordinator.downloadable(current)
+                val tiles = buildList {
+                    if (video != null && ytPlaylists != null) {
+                        add(OptionTile(Symbols.AutoMirrored.Outlined.PlaylistAdd, Res.string.menu_add_to_playlist) { ytPlaylists.addToPlaylist(video.videoId) })
+                    } else if (serverPlaylists != null && onServer != null && songId != null) {
+                        add(OptionTile(Symbols.AutoMirrored.Outlined.PlaylistAdd, Res.string.menu_add_to_playlist) { serverPlaylists.open(onServer, listOf(songId)) })
                     }
-                }
-            }
-            if (autoDjAvailable) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.auto_dj)) },
-                    leadingIcon = { Icon(Symbols.Outlined.Radio, contentDescription = null, Modifier.size(20.dp), tint = DesignColors.InkMuted) },
-                    trailingIcon = selectedCheck(autoDjOn),
-                    onClick = {
-                        open = false
-                        scope.launch { coordinator.autoDj.setEnabled(!autoDjOn) }
-                    },
-                    modifier = Modifier.semantics {
-                        selected = autoDjOn
-                        role = Role.Checkbox
-                    },
-                )
-            }
-            if (ytPlaylists != null || current != null) MoreMenuDivider()
-            if (quality != null) {
-                MoreMenuItem(Symbols.Outlined.HighQuality, stringResource(Res.string.download_quality), value = quality.label, submenu = true) {
-                    qualityOpen = true
-                    open = false
-                }
-            }
-            if (sponsorBlock != SponsorBlockState.Unavailable && videoId != null) {
-                val included = sponsorBlock == SponsorBlockState.Available
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.settings_sponsor_block)) },
-                    leadingIcon = {
-                        Icon(painterResource(Res.drawable.ic_sponsor_block), contentDescription = null, Modifier.size(20.dp), tint = DesignColors.InkMuted)
-                    },
-                    trailingIcon = selectedCheck(included),
-                    onClick = {
-                        open = false
-                        snackbar(if (included) sponsorExcluded else sponsorIncluded)
-                        scope.launch {
-                            val sb = coordinator.graph.sponsorBlock
-                            if (included) sb.addToWhitelist(videoId) else sb.removeFromWhitelist(videoId)
-                        }
-                    },
-                    modifier = Modifier.semantics {
-                        selected = included
-                        role = Role.Checkbox
-                    },
-                )
-            }
-            MoreMenuItem(
-                Symbols.Outlined.Speed,
-                stringResource(Res.string.menu_speed_pitch),
-                value = "${trimFloat(config.speed)}×",
-            ) {
-                playbackOpen = true
-                open = false
-            }
-            MoreMenuItem(
-                Symbols.Outlined.Equalizer,
-                stringResource(Res.string.sound_eq),
-                value = if (config.inAppAudioFx) stringResource(eqPresetLabel(config.eqBands)) else null,
-            ) {
-                eqOpen = true
-                open = false
-            }
-            if (audioTracks.tracks.size > 1) {
-                MoreMenuItem(
-                    Symbols.Outlined.GraphicEq,
-                    stringResource(Res.string.download_audio_track),
-                    value = audioTracks.tracks.firstOrNull { it.id == audioTracks.selectedId }?.displayName,
-                    submenu = true,
-                ) {
-                    tracksOpen = true
-                    open = false
-                }
-            }
-            MoreMenuDivider()
-            MoreMenuItem(Symbols.Outlined.Refresh, stringResource(Res.string.menu_reload_player)) {
-                player.reload()
-                open = false
-            }
-        }
-        quality?.let { choices ->
-            QualityMenu(qualityOpen, choices.options, choices.selectedId, onSelect = {
-                player.selectVideoQuality(it)
-                qualityOpen = false
-            }, onDismiss = { qualityOpen = false })
-        }
-        AppDropdownMenu(expanded = tracksOpen, onDismissRequest = { tracksOpen = false }, modifier = Modifier.width(MoreMenuWidth)) {
-            audioTracks.tracks.forEach { track ->
-                val selected = track.id == audioTracks.selectedId
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            track.displayName,
-                            color = if (selected) DesignColors.Accent else DesignColors.Ink,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    if (onServer != null && songId != null) {
+                        add(
+                            OptionTile(Symbols.Outlined.Radio, Res.string.menu_start_radio) {
+                                scope.launch {
+                                    try {
+                                        if (!io.ymusic.ui.server.startServerRadio(player, onServer, songId, coordinator.graph.downloads)) snackbar(radioEmpty)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        snackbar(getString(io.ymusic.ui.server.errorText(e)))
+                                    }
+                                }
+                            },
                         )
-                    },
-                    trailingIcon = selectedCheck(selected),
-                    onClick = { player.selectAudioTrack(track.id); tracksOpen = false },
-                    modifier = Modifier.menuChoice(selected),
-                )
+                    }
+                    if (downloadLauncher != null && downloadable != null) {
+                        add(OptionTile(Symbols.Outlined.FileDownload, Res.string.cd_download) { downloadLauncher.launch(downloadable) })
+                    }
+                    if (video != null) add(OptionTile(Symbols.Outlined.Info, Res.string.menu_details_comments) { detailsOpen = true })
+                }
+                if (tiles.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        tiles.forEach { tile ->
+                            OptionTileButton(tile, Modifier.weight(1f)) {
+                                open = false
+                                tile.onClick()
+                            }
+                        }
+                    }
+                }
+                OptionsHeader(stringResource(Res.string.settings_section_playback))
+                SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    OptionRow(Symbols.Outlined.Speed, stringResource(Res.string.menu_speed_pitch), "${trimFloat(config.speed)}×") {
+                        open = false
+                        playbackOpen = true
+                    }
+                    OptionRow(Symbols.Outlined.Equalizer, stringResource(Res.string.sound_eq), if (config.inAppAudioFx) stringResource(eqPresetLabel(config.eqBands)) else null) {
+                        open = false
+                        eqOpen = true
+                    }
+                    quality?.let { choices ->
+                        Box {
+                            OptionRow(Symbols.Outlined.HighQuality, stringResource(Res.string.download_quality), choices.label) { qualityOpen = true }
+                            QualityMenu(qualityOpen, choices.options, choices.selectedId, onSelect = {
+                                player.selectVideoQuality(it)
+                                qualityOpen = false
+                            }, onDismiss = { qualityOpen = false })
+                        }
+                    }
+                    if (audioTracks.tracks.size > 1) {
+                        Box {
+                            OptionRow(
+                                Symbols.Outlined.GraphicEq,
+                                stringResource(Res.string.download_audio_track),
+                                audioTracks.tracks.firstOrNull { it.id == audioTracks.selectedId }?.displayName,
+                            ) { tracksOpen = true }
+                            AppDropdownMenu(expanded = tracksOpen, onDismissRequest = { tracksOpen = false }, modifier = Modifier.width(MoreMenuWidth)) {
+                                audioTracks.tracks.forEach { track ->
+                                    val selected = track.id == audioTracks.selectedId
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                track.displayName,
+                                                color = if (selected) DesignColors.Accent else DesignColors.Ink,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            )
+                                        },
+                                        trailingIcon = selectedCheck(selected),
+                                        onClick = { player.selectAudioTrack(track.id); tracksOpen = false },
+                                        modifier = Modifier.menuChoice(selected),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (autoDjAvailable) {
+                        OptionSwitchRow(Symbols.Outlined.Radio, stringResource(Res.string.auto_dj), autoDjOn) {
+                            scope.launch { coordinator.autoDj.setEnabled(!autoDjOn) }
+                        }
+                    }
+                    if (sponsorBlock != SponsorBlockState.Unavailable && videoId != null) {
+                        val included = sponsorBlock == SponsorBlockState.Available
+                        OptionSwitchRow(null, stringResource(Res.string.settings_sponsor_block), included, painter = painterResource(Res.drawable.ic_sponsor_block)) {
+                            snackbar(if (included) sponsorExcluded else sponsorIncluded)
+                            scope.launch {
+                                val sb = coordinator.graph.sponsorBlock
+                                if (included) sb.addToWhitelist(videoId) else sb.removeFromWhitelist(videoId)
+                            }
+                        }
+                    }
+                }
+                OptionsHeader(stringResource(Res.string.settings_section_queue))
+                SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    if (ytPlaylists != null) {
+                        OptionRow(Symbols.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.queue_save_as_yt_playlist), null) {
+                            open = false
+                            scope.launch {
+                                val videoIds = player.queue.value.items.mapNotNull { it.videoId }.distinct()
+                                if (videoIds.isEmpty()) snackbar(noVideos) else ytPlaylists.saveAsPlaylist(videoIds)
+                            }
+                        }
+                    }
+                    OptionRow(Symbols.Outlined.Refresh, stringResource(Res.string.menu_reload_player), null) {
+                        open = false
+                        player.reload()
+                    }
+                }
             }
         }
     }
@@ -2198,6 +2147,74 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     }
     if (eqOpen) {
         EqualizerFxSheet(coordinator.graph, onDismiss = { eqOpen = false })
+    }
+}
+
+private class OptionTile(val icon: ImageVector, val label: StringResource, val onClick: () -> Unit)
+
+/** One of the sheet's song actions: its icon on a tonal tile, the label under it. */
+@Composable
+private fun OptionTileButton(tile: OptionTile, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick)
+            .background(MaterialTheme.colorScheme.secondaryContainer).padding(vertical = 14.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(tile.icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Text(
+            stringResource(tile.label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun OptionsHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = DesignColors.Accent,
+        modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun OptionRow(icon: ImageVector, label: String, value: String?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(22.dp), tint = DesignColors.InkMuted)
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 16.dp))
+        value?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+        Icon(Symbols.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.padding(start = 4.dp).size(20.dp), tint = DesignColors.InkMuted)
+    }
+}
+
+@Composable
+private fun OptionSwitchRow(
+    icon: ImageVector?,
+    label: String,
+    checked: Boolean,
+    painter: androidx.compose.ui.graphics.painter.Painter? = null,
+    onToggle: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch) { onToggle() }.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when {
+            icon != null -> Icon(icon, null, Modifier.size(22.dp), tint = DesignColors.InkMuted)
+            painter != null -> Icon(painter, null, Modifier.size(22.dp), tint = DesignColors.InkMuted)
+        }
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 16.dp))
+        CompactSwitch(checked)
     }
 }
 
