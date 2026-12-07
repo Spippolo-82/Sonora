@@ -33,4 +33,8 @@
     <string name="widget_description">Now playing with playback controls</string>
     <string name="widget_nothing_playing">Nothing playing</string>
     <string name="widget_open_to_start">Open Sonora to start listening</string>
+    <string name="connect_reachable_channel">Reachable by your devices</string>
+    <string name="connect_reachable_title">Reachable</string>
+    <string name="connect_reachable_text">Your other devices can find this phone even with the screen off.</string>
+    <string name="connect_reachable_off">Turn off</string>
 </resources>

@@ -787,6 +787,8 @@
     <string name="connect_error_refused">L'altro dispositivo non ha confermato.</string>
     <string name="connect_internet">Tramite internet</string>
     <string name="connect_internet_hint">Raggiungi i dispositivi collegati anche quando sono su un’altra rete.</string>
+    <string name="connect_stay_reachable">Resta raggiungibile</string>
+    <string name="connect_stay_reachable_hint">Il telefono resta visibile ai tuoi dispositivi anche a schermo spento. Mostra una notifica e usa un po' più di batteria.</string>
     <string name="nd_download">Scarica</string>
     <string name="nd_download_queued">%1$d brani aggiunti ai download</string>
     <string name="nd_download_none">Qui è già tutto scaricato</string>

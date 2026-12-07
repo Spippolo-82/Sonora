@@ -734,6 +734,19 @@ class YMusicApplication : Application() {
                 .distinctUntilChanged()
                 .collect(connect::setActive)
         }
+        appScope.launch {
+            combine(shared.settings.flow(AppSettings.connectStayReachable), connect.enabled, connect.internet) { on, lan, net -> on && (lan || net) }
+                .distinctUntilChanged()
+                .collect { on ->
+                    val intent = ConnectForegroundService.intent(this@YMusicApplication)
+                    if (on) {
+                        runCatching { ContextCompat.startForegroundService(this@YMusicApplication, intent) }
+                            .onFailure { rootLogger.fork("stayReachable").log(Logger.Level.WARN, "foreground service refused", it) }
+                    } else {
+                        stopService(intent)
+                    }
+                }
+        }
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName
         // Decided before the graph: a TV signs in through the phone (QR) rather than a WebView it cannot type into.
         AndroidInputMode.init(this)
@@ -749,6 +762,7 @@ class YMusicApplication : Application() {
             systemAudioEffects = true,
             audioFocusSetting = true,
             carBrowser = true,
+            stayReachable = true,
             stats = shared.stats,
             updates = shared.updates,
             openDonation = null,
