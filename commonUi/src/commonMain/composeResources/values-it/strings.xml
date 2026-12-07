@@ -1365,4 +1365,14 @@
     <string name="settings_menu_song_hint">Scegli e ordina le azioni nel menu ⋮ di un brano</string>
     <string name="settings_menu_drawer">Menu laterale</string>
     <string name="settings_menu_drawer_hint">Scegli e ordina cosa mostra il menu laterale</string>
+    <string name="quick_mixes">Mix rapidi</string>
+    <string name="quick_mix_random">Mix casuale</string>
+    <string name="quick_mix_starred">Preferiti</string>
+    <string name="quick_mix_most_played">Più ascoltati</string>
+    <string name="quick_mix_device_random">Mix dal dispositivo</string>
+    <string name="quick_mix_device_top">Top sul dispositivo</string>
+    <string name="quick_mix_rediscover">Riscopri</string>
+    <string name="quick_mix_year">Top dell'anno</string>
+    <string name="quick_mix_edit">Modifica mix rapidi</string>
+    <string name="quick_mix_empty">Niente da riprodurre in questo mix</string>
 </resources>

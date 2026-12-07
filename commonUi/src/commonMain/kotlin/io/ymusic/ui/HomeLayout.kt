@@ -43,6 +43,7 @@ import io.ymusic.ui.resources.home_spacing
 import io.ymusic.ui.resources.lib_recently_played
 import io.ymusic.ui.resources.local_home_recent
 import io.ymusic.ui.resources.podcast_latest
+import io.ymusic.ui.resources.quick_mixes
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
@@ -70,6 +71,7 @@ internal enum class HomeBlock(
     val shelf: Boolean = true,
 ) {
     Showcase("showcase", HomeBlockSource.Mixed, Res.string.home_block_showcase, true, shelf = false),
+    QuickMixes("quick_mixes", HomeBlockSource.Mixed, Res.string.quick_mixes, true, shelf = false),
     ServerRecent("server.recent", HomeBlockSource.Server, Res.string.server_home_recent, true),
     ServerMostPlayed("server.most_played", HomeBlockSource.Server, Res.string.server_home_most_played, true),
     ServerRecentlyPlayed("server.recently_played", HomeBlockSource.Server, Res.string.lib_recently_played, false),
@@ -92,8 +94,8 @@ internal val HomeRowChoices = listOf(1, 2, 3)
 internal data class HomeLayoutEntry(val block: HomeBlock, val shown: Boolean, val items: Int = 12, val rows: Int = 1)
 
 /**
- * The stored order ("id" shown, "-id" hidden, either with an optional "/items/rows"), then any block it does not name,
- * in its default place and state.
+ * The stored order ("id" shown, "-id" hidden, either with an optional "/items/rows"); a block it does not name joins
+ * after the one it follows by default, in its default state.
  */
 internal fun parseHomeLayout(stored: String): List<HomeLayoutEntry> {
     val named = stored.split(',').mapNotNull { token ->
@@ -103,8 +105,14 @@ internal fun parseHomeLayout(stored: String): List<HomeLayoutEntry> {
         val rows = parts.getOrNull(2)?.toIntOrNull()?.coerceIn(1, HomeRowChoices.last()) ?: 1
         HomeBlock.entries.firstOrNull { it.id == parts[0] }?.let { HomeLayoutEntry(it, !hidden, items, rows) }
     }.distinctBy { it.block }
-    val missing = HomeBlock.entries.filter { block -> named.none { it.block == block } }
-    return named + missing.map { HomeLayoutEntry(it, it.shownByDefault) }
+    val out = named.toMutableList()
+    HomeBlock.entries.forEachIndexed { index, block ->
+        if (out.none { it.block == block }) {
+            val after = HomeBlock.entries.take(index).lastOrNull { prior -> out.any { it.block == prior } }
+            out.add(after?.let { prior -> out.indexOfFirst { it.block == prior } + 1 } ?: 0, HomeLayoutEntry(block, block.shownByDefault))
+        }
+    }
+    return out
 }
 
 private fun List<HomeLayoutEntry>.stored(): String = joinToString(",") { entry ->

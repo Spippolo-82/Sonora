@@ -131,6 +131,7 @@ object AppSettings {
      * "/items/rows"; empty = the default.
      */
     val homeLayout = StringSetting("home.layout", "")
+    val homeQuickMixes = StringSetting("home.quick_mixes", "")
     val homeSize = StringSetting("home.size", "default")
     val homeSpacing = StringSetting("home.spacing", "default")
 
