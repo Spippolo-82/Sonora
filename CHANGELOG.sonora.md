@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.6.1
+
+### NEW
+- Devices: "Stay reachable" keeps the phone visible to your other devices with the screen off ([9c11e26](https://github.com/Spippolo-82/Sonora/commit/9c11e261e1f22133b02edb63f6f5924b2afcbd54))
+
 ## 1.6.0
 
 ### NEW
