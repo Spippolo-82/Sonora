@@ -15,13 +15,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -110,21 +112,24 @@ internal fun librarySection(source: AppSource): AppSection = when (source) {
 internal fun moreSections(listed: List<AppSection>): List<AppSection> =
     listed.filter { it != AppSection.Discover && it != AppSection.Library && it != AppSection.Server && it != AppSection.Podcasts && it != AppSection.More }
 
+/** Material 3 Expressive's short navigation bar: a pill behind the selected icon, the label under it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {
-    NavigationBar(containerColor = DesignColors.Surface, tonalElevation = 0.dp, windowInsets = androidx.compose.foundation.layout.WindowInsets(0)) {
+    val scheme = MaterialTheme.colorScheme
+    ShortNavigationBar(containerColor = DesignColors.SurfaceDim, windowInsets = androidx.compose.foundation.layout.WindowInsets(0)) {
         ShellTab.entries.forEach { tab ->
-            NavigationBarItem(
+            ShortNavigationBarItem(
                 selected = selected == tab,
                 onClick = { onSelect(tab) },
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(stringResource(tab.label), maxLines = 1) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = DesignColors.Accent,
-                    selectedTextColor = DesignColors.Accent,
+                label = { Text(stringResource(tab.label), maxLines = 1, fontWeight = if (selected == tab) FontWeight.Bold else FontWeight.Medium) },
+                colors = ShortNavigationBarItemDefaults.colors(
+                    selectedIconColor = scheme.onPrimaryContainer,
+                    selectedTextColorTopIconPosition = DesignColors.Accent,
                     unselectedIconColor = DesignColors.InkSecondary,
                     unselectedTextColor = DesignColors.InkSecondary,
-                    indicatorColor = DesignColors.Accent.copy(alpha = 0.14f),
+                    selectedIndicatorColor = scheme.primaryContainer,
                 ),
             )
         }
