@@ -157,7 +157,7 @@ internal fun UnifiedSearchScreen(
             }
             return@Column
         }
-        val hits = sources.filter { only == null || it.key == only }.flatMap { answers[it.key]?.hits.orEmpty() }
+        val hits = sources.filter { only == null || it.key == only }.flatMap { answers[it.key]?.hits.orEmpty() }.distinctBy { it.key }
         val loading = answers.values.any { it.hits == null }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),

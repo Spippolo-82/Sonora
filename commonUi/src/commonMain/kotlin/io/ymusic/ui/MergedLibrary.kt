@@ -106,7 +106,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val shownSources = holders.filter { only == null || it.key == only }
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val hits = remember(shownAnswers) {
-        shownAnswers.flatMap { it?.hits.orEmpty() }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     }
     val loading = shownAnswers.any { it == null || !it.done }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
