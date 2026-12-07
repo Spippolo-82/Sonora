@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.6.4
+
+### NEW
+- Customize Home: set how many items each shelf shows and on how many rows, plus cover size and spacing ([a3b7173](https://github.com/Spippolo-82/Sonora/commit/a3b7173cd5684004b1084f7b3fa8d7cfea9df354))
+- Android Auto: choose grid or list for each tab ([a3b7173](https://github.com/Spippolo-82/Sonora/commit/a3b7173cd5684004b1084f7b3fa8d7cfea9df354))
+
+### IMPROVED
+- Customize Home and the Android Auto settings: drag a row by its handle to move it ([7c300c6](https://github.com/Spippolo-82/Sonora/commit/7c300c69f8cc6bbfe83d414ed154361dabcbe2fb))
+
+### FIXED
+- A device playlist opened as "library empty" when the device had no songs ([0c5fd3e](https://github.com/Spippolo-82/Sonora/commit/0c5fd3ef128bc19d8f2bacd3301a1da6e29379a8))
+- Home: a source's name no longer repeats after an empty Highlights block ([a3b7173](https://github.com/Spippolo-82/Sonora/commit/a3b7173cd5684004b1084f7b3fa8d7cfea9df354))
+
 ## 1.6.3
 
 ### IMPROVED
