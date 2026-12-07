@@ -1320,4 +1320,9 @@
     <string name="home_spacing">Spacing</string>
     <string name="home_spacing_small">Small</string>
     <string name="home_spacing_wide">Wide</string>
+    <string name="swipe_none">No action</string>
+    <string name="swipe_favorite">Add to favorites</string>
+    <string name="settings_section_swipe">Swipe on a song</string>
+    <string name="settings_swipe_right">Swipe right</string>
+    <string name="settings_swipe_left">Swipe left</string>
 </resources>

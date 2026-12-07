@@ -274,7 +274,10 @@ fun App(
             YMusicTheme(palette) {
                 val platformUriHandler = LocalUriHandler.current
                 val uriHandler = remember(platformUriHandler) { SafeUriHandler(platformUriHandler, graph.logger?.fork("uri-handler")) }
+                val swipeRight by remember(graph) { graph.settings.flow(AppSettings.swipeRight) }.collectAsStateWithLifecycle()
+                val swipeLeft by remember(graph) { graph.settings.flow(AppSettings.swipeLeft) }.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
+                    LocalSwipeSetting provides SwipeSetting(SwipeAction.of(swipeRight), SwipeAction.of(swipeLeft)),
                     LocalImageLoader provides graph.imageLoader,
                     LocalRefreshRequests provides graph.refreshRequests,
                     LocalUriHandler provides uriHandler,

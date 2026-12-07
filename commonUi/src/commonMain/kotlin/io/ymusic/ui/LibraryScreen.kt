@@ -1946,6 +1946,15 @@ internal fun SongRow(
     selection: MultiSelection<Long>? = null,
     onPlay: () -> Unit,
 ) {
+    val keyboardMode = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val onSelect = selection?.let { { it.startKeepingFocus(song.id, keyboardMode) } }
+    val actions = coordinator?.let { songActions(song, it, onSelect) }
+    val swipe = if (selection?.active == true) emptyMap() else actions?.swipe.orEmpty()
+    SwipeActionsRow(swipe) { SongRowContent(song, selection, actions, onPlay) }
+}
+
+@Composable
+private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>?, actions: ItemActions?, onPlay: () -> Unit) {
     val sub = listOfNotNull(song.artist, song.album).joinToString(" · ")
     val length = song.durationMs?.takeIf { it > 0 }?.let { spokenDuration(it) }
     val selecting = selection?.active == true
@@ -1999,10 +2008,8 @@ internal fun SongRow(
         }
         if (selecting) {
             Box(Modifier.padding(top = 2.dp)) { SelectionCheck(selected) }
-        } else if (coordinator != null) {
-            val keyboardMode = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-            val onSelect = selection?.let { { it.startKeepingFocus(song.id, keyboardMode) } }
-            MoreMenu(songActions(song, coordinator, onSelect), Modifier.padding(top = 2.dp))
+        } else if (actions != null) {
+            MoreMenu(actions, Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -2162,6 +2169,11 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
             if (onSelect != null) add(selectLabel to onSelect)
         },
         title = song.title,
+        swipe = buildMap {
+            put(SwipeAction.PlayNext) { coordinator.queueLocalNext(listOf(song)) }
+            put(SwipeAction.AddToQueue) { coordinator.queueLocalLast(listOf(song)) }
+            if (addToPlaylist != null) put(SwipeAction.AddToPlaylist) { addToPlaylist(song) }
+        },
     )
 }
 

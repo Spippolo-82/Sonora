@@ -898,7 +898,19 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     // so the row can skip.
     val labels = entries.map { it.first }
     return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, removeFromYtPlaylist, share, subscribe, labels) {
-        ItemActions(entries, title = item.title)
+        val swipe = if (item.kind != YtFeedItem.KIND_VIDEO) {
+            emptyMap()
+        } else {
+            buildMap<SwipeAction, () -> Unit> {
+                put(SwipeAction.PlayNext) { coordinator.playNext(item) }
+                put(SwipeAction.AddToQueue) { coordinator.playLater(item) }
+                put(SwipeAction.Radio) { coordinator.playNow(item) }
+                if (ytPlaylists != null) put(SwipeAction.AddToPlaylist) { ytPlaylists.addToPlaylist(item.id) }
+                if (downloadLauncher != null && !item.live) put(SwipeAction.Download) { downloadLauncher.launch(item) }
+                if (share != null) put(SwipeAction.Share) { share(item.kind, item.id) }
+            }
+        }
+        ItemActions(entries, title = item.title, swipe = swipe)
     }
 }
 

@@ -117,6 +117,8 @@ class ItemActions(
     val checked: Set<String> = emptySet(),
     /** What the actions are about, heading their sheet. */
     val title: String? = null,
+    /** The actions a swipe on the row can run, as the settings name them. */
+    val swipe: Map<SwipeAction, () -> Unit> = emptyMap(),
 )
 
 /**
@@ -257,7 +259,10 @@ fun FeedListItem(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     compactTitle: Boolean = false,
-) {
+) = SwipeActionsRow(actions.swipe) { FeedListItemContent(item, actions, onClick, modifier, wide, compactTitle) }
+
+@Composable
+private fun FeedListItemContent(item: YtFeedItem, actions: ItemActions, onClick: (() -> Unit)?, modifier: Modifier, wide: Boolean, compactTitle: Boolean) {
     Row(
         modifier
             .fillMaxWidth()

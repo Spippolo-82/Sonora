@@ -134,6 +134,10 @@ object AppSettings {
     val homeSize = StringSetting("home.size", "default")
     val homeSpacing = StringSetting("home.spacing", "default")
 
+    /** What a swipe on a song row does, toward the end and toward the start; "none" leaves the row still. */
+    val swipeRight = StringSetting("swipe.right", "none")
+    val swipeLeft = StringSetting("swipe.left", "none")
+
     /** Android: a foreground service keeps Connect reachable in standby while Wi-Fi discovery or the internet link is on. */
     val connectStayReachable = BoolSetting("connect.stayReachable", false)
 

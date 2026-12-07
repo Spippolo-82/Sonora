@@ -144,7 +144,7 @@ private val NormalizationLabels = linkedMapOf(
 
 /** A setting with a few values: the title over the current value, a menu of the others on tap. */
 @Composable
-private fun <T> ChoiceRow(
+internal fun <T> ChoiceRow(
     title: StringResource,
     current: T,
     options: List<T>,

@@ -1302,4 +1302,9 @@
     <string name="home_spacing">Spaziatura</string>
     <string name="home_spacing_small">Stretta</string>
     <string name="home_spacing_wide">Larga</string>
+    <string name="swipe_none">Nessuna azione</string>
+    <string name="swipe_favorite">Aggiungi ai preferiti</string>
+    <string name="settings_section_swipe">Swipe su un brano</string>
+    <string name="settings_swipe_right">Scorri verso destra</string>
+    <string name="settings_swipe_left">Scorri verso sinistra</string>
 </resources>

@@ -45,8 +45,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +83,8 @@ import io.ymusic.ui.ServerPage
 import io.ymusic.ui.ServerReveal
 import io.ymusic.ui.ShelfItems
 import io.ymusic.ui.ShelfTitleStyle
+import io.ymusic.ui.SwipeAction
+import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.icons.Symbols
@@ -349,9 +353,6 @@ private fun ServerBrowser(
     val albumsLabel = stringResource(Res.string.nd_tab_albums)
     val songsLabel = stringResource(Res.string.nd_songs)
     val recentLabel = stringResource(Res.string.lib_recently_played)
-    val songMenu: (ServerSong) -> ItemActions? = { song ->
-        playlistEdits?.let { edits -> ItemActions(listOf(addToPlaylistLabel to { edits.open(server, listOf(song.id)) }), title = song.title) }
-    }
     var renamingPlaylist by remember(server) { mutableStateOf<ServerPlaylist?>(null) }
     var deletingPlaylist by remember(server) { mutableStateOf<ServerPlaylist?>(null) }
     var creatingPlaylist by remember(server) { mutableStateOf(false) }
@@ -384,6 +385,31 @@ private fun ServerBrowser(
 
     val scope = rememberCoroutineScope()
     var playError by remember(server) { mutableStateOf<StringResource?>(null) }
+    val queueSong: (ServerSong, Boolean) -> Unit = { song, next ->
+        scope.launch {
+            playError = null
+            try {
+                val (items, _) = ServerOffline.queue(server, listOf(song), 0, graph.downloads)
+                if (next) coordinator.player.addToPlayNext(items) else coordinator.player.add(items)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                playError = errorText(e)
+            }
+        }
+    }
+    val starSong: (ServerSong) -> Unit = { song ->
+        scope.launch {
+            playError = null
+            try {
+                server.setStarred(song.id, true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                playError = errorText(e)
+            }
+        }
+    }
     val smartPlaylists = server.smartPlaylists.takeIf { playlistEdits != null }
     // The smart playlist being edited (null: a new one) with its rules.
     var editingSmart by remember(server) { mutableStateOf<Pair<ServerPlaylist?, SmartRules>?>(null) }
@@ -507,33 +533,76 @@ private fun ServerBrowser(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        playError?.let {
-            Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        }
-        val search: @Composable () -> Unit = {
-            SearchTab(
-                server,
-                onAlbum = { stack.add(ServerRoute.Album(it)) },
-                onArtist = { stack.add(ServerRoute.Artist(it)) },
-                onPlay = play,
-            )
-        }
-        val route = stack.lastOrNull()
-        PageSlide(route, stack.size, Modifier.weight(1f)) {
-            Column(Modifier.fillMaxSize()) {
-                when (route) {
-                    null -> when (page) {
-                        ServerPage.Home -> ServerHome(
-                            server,
-                            showcase = {
-                                ServerShowcase(server, graph.logger?.fork("server-home"), onAlbum = { stack.add(ServerRoute.Album(it)) }, onPlay = play)
-                            },
-                            mixes = { MixShelf(server, radioSeed != null, mixing, playMix) },
-                            playlists = {
+    val songMenu: (ServerSong) -> ItemActions = { song ->
+        val addToPlaylist = playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
+        ItemActions(
+            listOfNotNull(addToPlaylist?.let { addToPlaylistLabel to it }),
+            title = song.title,
+            swipe = buildMap {
+                put(SwipeAction.PlayNext) { queueSong(song, true) }
+                put(SwipeAction.AddToQueue) { queueSong(song, false) }
+                put(SwipeAction.Favorite) { starSong(song) }
+                addToPlaylist?.let { put(SwipeAction.AddToPlaylist, it) }
+                download?.let { put(SwipeAction.Download) { it(listOf(song)) } }
+            },
+        )
+    }
+
+    CompositionLocalProvider(LocalServerSongMenu provides songMenu) {
+        Column(Modifier.fillMaxSize()) {
+            playError?.let {
+                Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            }
+            val search: @Composable () -> Unit = {
+                SearchTab(
+                    server,
+                    onAlbum = { stack.add(ServerRoute.Album(it)) },
+                    onArtist = { stack.add(ServerRoute.Artist(it)) },
+                    onPlay = play,
+                )
+            }
+            val route = stack.lastOrNull()
+            PageSlide(route, stack.size, Modifier.weight(1f)) {
+                Column(Modifier.fillMaxSize()) {
+                    when (route) {
+                        null -> when (page) {
+                            ServerPage.Home -> ServerHome(
+                                server,
+                                showcase = {
+                                    ServerShowcase(server, graph.logger?.fork("server-home"), onAlbum = { stack.add(ServerRoute.Album(it)) }, onPlay = play)
+                                },
+                                mixes = { MixShelf(server, radioSeed != null, mixing, playMix) },
+                                playlists = {
+                                    PlaylistShelf(
+                                        server,
+                                        graph.logger?.fork("server-home"),
+                                        version = playlistEdits?.version ?: 0,
+                                        onNew = if (playlistEdits != null) ({ creatingPlaylist = true }) else null,
+                                        onNewSmart = if (playlistEdits != null && smartPlaylists != null) ({ editingSmart = null to SmartRules.NEW }) else null,
+                                        onSeeAll = { stack.add(ServerRoute.Playlists) },
+                                    ) {
+                                        stack.add(ServerRoute.Playlist(it))
+                                    }
+                                },
+                                onAlbum = { stack.add(ServerRoute.Album(it)) },
+                                onSeeAll = { stack.add(ServerRoute.Albums(it)) },
+                            )
+                            ServerPage.Library -> ServerLibraryTiles(
+                                libraryEntries(
+                                    server,
+                                    onFavorites = { stack.add(ServerRoute.Browse(favoritesLabel, BrowseKind.Songs, filter = LibraryFilter(starred = true))) },
+                                    onAlbums = { stack.add(ServerRoute.Browse(albumsLabel, BrowseKind.Albums)) },
+                                    onSongs = { stack.add(ServerRoute.Browse(songsLabel, BrowseKind.Songs)) },
+                                    onArtists = { stack.add(ServerRoute.Artists) },
+                                    onAlbumArtists = { stack.add(ServerRoute.AlbumArtists) },
+                                    onGenres = { stack.add(ServerRoute.Genres) },
+                                    onRecentlyPlayed = { stack.add(ServerRoute.Browse(recentLabel, BrowseKind.Songs, songSort = SongSort.RecentlyPlayed)) },
+                                    onPlaylists = { stack.add(ServerRoute.Playlists) },
+                                ),
+                            ) {
                                 PlaylistShelf(
                                     server,
-                                    graph.logger?.fork("server-home"),
+                                    graph.logger?.fork("server-library"),
                                     version = playlistEdits?.version ?: 0,
                                     onNew = if (playlistEdits != null) ({ creatingPlaylist = true }) else null,
                                     onNewSmart = if (playlistEdits != null && smartPlaylists != null) ({ editingSmart = null to SmartRules.NEW }) else null,
@@ -541,149 +610,124 @@ private fun ServerBrowser(
                                 ) {
                                     stack.add(ServerRoute.Playlist(it))
                                 }
-                            },
-                            onAlbum = { stack.add(ServerRoute.Album(it)) },
-                            onSeeAll = { stack.add(ServerRoute.Albums(it)) },
-                        )
-                        ServerPage.Library -> ServerLibraryTiles(
-                            libraryEntries(
+                            }
+                            ServerPage.Search -> search()
+                        }
+                        is ServerRoute.Albums -> {
+                            DetailHeader(stringResource(route.sort?.let(sortLabels::getValue) ?: Res.string.nd_tab_albums), null) { stack.removeAt(stack.lastIndex) }
+                            AlbumsTab(server, initialSort = route.sort) { stack.add(ServerRoute.Album(it)) }
+                        }
+                        ServerRoute.Artists -> {
+                            DetailHeader(stringResource(Res.string.nd_tab_artists), null) { stack.removeAt(stack.lastIndex) }
+                            ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
+                        }
+                        ServerRoute.AlbumArtists -> {
+                            DetailHeader(stringResource(Res.string.lib_album_artists), null) { stack.removeAt(stack.lastIndex) }
+                            ArtistsTab(server, albumArtists = true) { stack.add(ServerRoute.Artist(it)) }
+                        }
+                        ServerRoute.Genres -> {
+                            DetailHeader(stringResource(Res.string.lib_genres), null) { stack.removeAt(stack.lastIndex) }
+                            ServerGenresPage(server) { genre ->
+                                stack.add(ServerRoute.Browse(genre.name, BrowseKind.Albums, filter = LibraryFilter(genre = genre)))
+                            }
+                        }
+                        is ServerRoute.Browse -> {
+                            DetailHeader(route.title, null) { stack.removeAt(stack.lastIndex) }
+                            ServerBrowsePage(
                                 server,
-                                onFavorites = { stack.add(ServerRoute.Browse(favoritesLabel, BrowseKind.Songs, filter = LibraryFilter(starred = true))) },
-                                onAlbums = { stack.add(ServerRoute.Browse(albumsLabel, BrowseKind.Albums)) },
-                                onSongs = { stack.add(ServerRoute.Browse(songsLabel, BrowseKind.Songs)) },
-                                onArtists = { stack.add(ServerRoute.Artists) },
-                                onAlbumArtists = { stack.add(ServerRoute.AlbumArtists) },
-                                onGenres = { stack.add(ServerRoute.Genres) },
-                                onRecentlyPlayed = { stack.add(ServerRoute.Browse(recentLabel, BrowseKind.Songs, songSort = SongSort.RecentlyPlayed)) },
-                                onPlaylists = { stack.add(ServerRoute.Playlists) },
-                            ),
-                        ) {
-                            PlaylistShelf(
+                                initialKind = route.kind,
+                                initialSongSort = route.songSort,
+                                initialAlbumSort = route.albumSort,
+                                lockedFilter = route.filter,
+                                onAlbum = { stack.add(ServerRoute.Album(it)) },
+                                onPlay = play,
+                                onDownload = download,
+                                offline = offline,
+                            )
+                        }
+                        ServerRoute.Playlists -> {
+                            DetailHeader(stringResource(Res.string.nd_tab_playlists), null) { stack.removeAt(stack.lastIndex) }
+                            PlaylistsTab(
                                 server,
-                                graph.logger?.fork("server-library"),
                                 version = playlistEdits?.version ?: 0,
                                 onNew = if (playlistEdits != null) ({ creatingPlaylist = true }) else null,
-                                onNewSmart = if (playlistEdits != null && smartPlaylists != null) ({ editingSmart = null to SmartRules.NEW }) else null,
-                                onSeeAll = { stack.add(ServerRoute.Playlists) },
-                            ) {
-                                stack.add(ServerRoute.Playlist(it))
-                            }
+                                onNewSmart = if (smartPlaylists != null) ({ editingSmart = null to SmartRules.NEW }) else null,
+                            ) { stack.add(ServerRoute.Playlist(it)) }
                         }
-                        ServerPage.Search -> search()
-                    }
-                    is ServerRoute.Albums -> {
-                        DetailHeader(stringResource(route.sort?.let(sortLabels::getValue) ?: Res.string.nd_tab_albums), null) { stack.removeAt(stack.lastIndex) }
-                        AlbumsTab(server, initialSort = route.sort) { stack.add(ServerRoute.Album(it)) }
-                    }
-                    ServerRoute.Artists -> {
-                        DetailHeader(stringResource(Res.string.nd_tab_artists), null) { stack.removeAt(stack.lastIndex) }
-                        ArtistsTab(server) { stack.add(ServerRoute.Artist(it)) }
-                    }
-                    ServerRoute.AlbumArtists -> {
-                        DetailHeader(stringResource(Res.string.lib_album_artists), null) { stack.removeAt(stack.lastIndex) }
-                        ArtistsTab(server, albumArtists = true) { stack.add(ServerRoute.Artist(it)) }
-                    }
-                    ServerRoute.Genres -> {
-                        DetailHeader(stringResource(Res.string.lib_genres), null) { stack.removeAt(stack.lastIndex) }
-                        ServerGenresPage(server) { genre ->
-                            stack.add(ServerRoute.Browse(genre.name, BrowseKind.Albums, filter = LibraryFilter(genre = genre)))
-                        }
-                    }
-                    is ServerRoute.Browse -> {
-                        DetailHeader(route.title, null) { stack.removeAt(stack.lastIndex) }
-                        ServerBrowsePage(
+                        is ServerRoute.Album -> SongsDetail(
                             server,
-                            initialKind = route.kind,
-                            initialSongSort = route.songSort,
-                            initialAlbumSort = route.albumSort,
-                            lockedFilter = route.filter,
-                            onAlbum = { stack.add(ServerRoute.Album(it)) },
+                            key = route.album.id,
+                            load = { server.albumSongs(route.album.id) },
+                            title = route.album.name,
+                            subtitle = route.album.artist,
+                            onSubtitle = route.album.artistId?.let { id ->
+                                { stack.add(ServerRoute.Artist(ServerArtist(id, route.album.artist.orEmpty(), null))) }
+                            },
+                            year = route.album.year,
+                            coverId = route.album.coverId,
+                            placeholder = Symbols.Outlined.Album,
+                            showArtists = false,
                             onPlay = play,
-                            onDownload = download,
                             offline = offline,
+                            onDownload = download,
+                            onBack = { stack.removeAt(stack.lastIndex) },
+                            songMenu = { _, song -> songMenu(song) },
+                        )
+                        is ServerRoute.Playlist -> SongsDetail(
+                            server,
+                            key = route.playlist.id to (playlistEdits?.version ?: 0),
+                            load = { server.playlistSongs(route.playlist.id) },
+                            title = route.playlist.name,
+                            subtitle = null,
+                            onSubtitle = null,
+                            year = null,
+                            coverId = null,
+                            placeholder = Symbols.AutoMirrored.Outlined.QueueMusic,
+                            showArtists = true,
+                            onPlay = play,
+                            offline = offline,
+                            onDownload = download,
+                            onBack = { stack.removeAt(stack.lastIndex) },
+                            menu = playlistEdits?.let {
+                                ItemActions(
+                                    listOfNotNull(
+                                        (editRulesLabel to { editSmart(route.playlist) }).takeIf { route.playlist.smart && smartPlaylists != null },
+                                        renameLabel to { renamingPlaylist = route.playlist },
+                                        deleteLabel to { deletingPlaylist = route.playlist },
+                                    ),
+                                    title = route.playlist.name,
+                                )
+                            },
+                            songMenu = { index, song ->
+                                if (route.playlist.smart) {
+                                    songMenu(song)
+                                } else {
+                                    playlistEdits?.let { edits ->
+                                        ItemActions(
+                                            listOf(
+                                                addToPlaylistLabel to { edits.open(server, listOf(song.id)) },
+                                                removeFromPlaylistLabel to {
+                                                    scope.launch {
+                                                        edits.run("remove", { e -> playError = errorText(e) }) { server.removeFromPlaylist(route.playlist.id, listOf(index)) }
+                                                    }
+                                                },
+                                            ),
+                                            title = song.title,
+                                            swipe = songMenu(song).swipe,
+                                        )
+                                    } ?: songMenu(song)
+                                }
+                            },
+                        )
+                        is ServerRoute.Artist -> ArtistDetail(
+                            server,
+                            route.artist,
+                            onAlbum = { stack.add(ServerRoute.Album(it)) },
+                            onArtist = { stack.add(ServerRoute.Artist(it)) },
+                            onPlay = play,
+                            onBack = { stack.removeAt(stack.lastIndex) },
                         )
                     }
-                    ServerRoute.Playlists -> {
-                        DetailHeader(stringResource(Res.string.nd_tab_playlists), null) { stack.removeAt(stack.lastIndex) }
-                        PlaylistsTab(
-                            server,
-                            version = playlistEdits?.version ?: 0,
-                            onNew = if (playlistEdits != null) ({ creatingPlaylist = true }) else null,
-                            onNewSmart = if (smartPlaylists != null) ({ editingSmart = null to SmartRules.NEW }) else null,
-                        ) { stack.add(ServerRoute.Playlist(it)) }
-                    }
-                    is ServerRoute.Album -> SongsDetail(
-                        server,
-                        key = route.album.id,
-                        load = { server.albumSongs(route.album.id) },
-                        title = route.album.name,
-                        subtitle = route.album.artist,
-                        onSubtitle = route.album.artistId?.let { id ->
-                            { stack.add(ServerRoute.Artist(ServerArtist(id, route.album.artist.orEmpty(), null))) }
-                        },
-                        year = route.album.year,
-                        coverId = route.album.coverId,
-                        placeholder = Symbols.Outlined.Album,
-                        showArtists = false,
-                        onPlay = play,
-                        offline = offline,
-                        onDownload = download,
-                        onBack = { stack.removeAt(stack.lastIndex) },
-                        songMenu = { _, song -> songMenu(song) },
-                    )
-                    is ServerRoute.Playlist -> SongsDetail(
-                        server,
-                        key = route.playlist.id to (playlistEdits?.version ?: 0),
-                        load = { server.playlistSongs(route.playlist.id) },
-                        title = route.playlist.name,
-                        subtitle = null,
-                        onSubtitle = null,
-                        year = null,
-                        coverId = null,
-                        placeholder = Symbols.AutoMirrored.Outlined.QueueMusic,
-                        showArtists = true,
-                        onPlay = play,
-                        offline = offline,
-                        onDownload = download,
-                        onBack = { stack.removeAt(stack.lastIndex) },
-                        menu = playlistEdits?.let {
-                            ItemActions(
-                                listOfNotNull(
-                                    (editRulesLabel to { editSmart(route.playlist) }).takeIf { route.playlist.smart && smartPlaylists != null },
-                                    renameLabel to { renamingPlaylist = route.playlist },
-                                    deleteLabel to { deletingPlaylist = route.playlist },
-                                ),
-                                title = route.playlist.name,
-                            )
-                        },
-                        songMenu = { index, song ->
-                            if (route.playlist.smart) {
-                                songMenu(song)
-                            } else {
-                                playlistEdits?.let { edits ->
-                                    ItemActions(
-                                        listOf(
-                                            addToPlaylistLabel to { edits.open(server, listOf(song.id)) },
-                                            removeFromPlaylistLabel to {
-                                                scope.launch {
-                                                    edits.run("remove", { e -> playError = errorText(e) }) { server.removeFromPlaylist(route.playlist.id, listOf(index)) }
-                                                }
-                                            },
-                                        ),
-                                        title = song.title,
-                                    )
-                                }
-                            }
-                        },
-                    )
-                    is ServerRoute.Artist -> ArtistDetail(
-                        server,
-                        route.artist,
-                        onAlbum = { stack.add(ServerRoute.Album(it)) },
-                        onArtist = { stack.add(ServerRoute.Artist(it)) },
-                        onPlay = play,
-                        onBack = { stack.removeAt(stack.lastIndex) },
-                    )
                 }
             }
         }
@@ -916,12 +960,16 @@ private fun TableTrackRow(song: ServerSong, number: Int, showArtists: Boolean, d
             textAlign = TextAlign.Center,
             modifier = Modifier.width(56.dp),
         )
-        if (menu != null) MoreMenu(menu, inFocusableItem = false)
+        if (menu != null && menu.entries.isNotEmpty()) MoreMenu(menu, inFocusableItem = false)
     }
 }
 
 @Composable
-private fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) {
+private fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) =
+    SwipeActionsRow(menu?.swipe.orEmpty()) { TrackRowContent(song, number, showArtist, downloaded, menu, onClick) }
+
+@Composable
+private fun TrackRowContent(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -946,7 +994,7 @@ private fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downloa
         song.durationMs?.let {
             Text(formatDuration(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         }
-        if (menu != null) MoreMenu(menu, inFocusableItem = false)
+        if (menu != null && menu.entries.isNotEmpty()) MoreMenu(menu, inFocusableItem = false)
     }
 }
 
@@ -1560,8 +1608,15 @@ internal fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
     )
 }
 
+/** The swipe actions of a server song where the page offers them. */
+internal val LocalServerSongMenu = compositionLocalOf<((ServerSong) -> ItemActions)?> { null }
+
 @Composable
-internal fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, onClick: () -> Unit) {
+internal fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, onClick: () -> Unit) =
+    SwipeActionsRow(LocalServerSongMenu.current?.invoke(song)?.swipe.orEmpty()) { SongRowContent(server, song, showArt, downloaded, onClick) }
+
+@Composable
+private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean, onClick: () -> Unit) {
     val cover = if (showArt) rememberCover(server, song.coverId) else null
     ListRow(
         title = song.title,
