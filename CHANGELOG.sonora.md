@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.7
+
+### FIXED
+- Chromecast: stopping the cast stops the music on the device, and it plays on from the same point on this device ([cd986ef](https://github.com/Spippolo-82/Sonora/commit/cd986efbd743d90e4d18509ff33ea9010ae84d02))
+
+### IMPROVED
+- Devices sheet: tap This device to end a cast ([cd986ef](https://github.com/Spippolo-82/Sonora/commit/cd986efbd743d90e4d18509ff33ea9010ae84d02))
+
 ## 1.5.6
 
 ### IMPROVED
