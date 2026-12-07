@@ -57,9 +57,6 @@ import io.ymusic.ui.resources.settings_auto_update_hint
 import io.ymusic.ui.resources.settings_changelog
 import io.ymusic.ui.resources.settings_content_locale_hint
 import io.ymusic.ui.resources.settings_content_region
-import io.ymusic.ui.resources.settings_crash_reports
-import io.ymusic.ui.resources.settings_crash_reports_hint
-import io.ymusic.ui.resources.settings_debug
 import io.ymusic.ui.resources.settings_enable_pip
 import io.ymusic.ui.resources.settings_enable_pip_hint
 import io.ymusic.ui.resources.settings_eq_hint
@@ -73,18 +70,13 @@ import io.ymusic.ui.resources.settings_section_content
 import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_section_downloads
 import io.ymusic.ui.resources.settings_section_playback
-import io.ymusic.ui.resources.settings_section_privacy
 import io.ymusic.ui.resources.settings_section_scrobbling
 import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
-import io.ymusic.ui.resources.settings_show_fps
-import io.ymusic.ui.resources.settings_show_fps_hint
 import io.ymusic.ui.resources.settings_source_code
 import io.ymusic.ui.resources.settings_speed_hint
 import io.ymusic.ui.resources.settings_sponsor_block
 import io.ymusic.ui.resources.settings_sponsor_block_hint
-import io.ymusic.ui.resources.settings_stats
-import io.ymusic.ui.resources.settings_stats_hint
 import io.ymusic.ui.resources.settings_terms
 import io.ymusic.ui.resources.settings_theme_artwork
 import io.ymusic.ui.resources.settings_theme_artwork_hint
@@ -110,6 +102,9 @@ import projectcommon.log.captureUnlessEnvironmental
 @Composable
 fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
+    val servers by remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
+        .collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
+    val hasServer = servers.isNotEmpty()
     val uiLanguage by remember(graph) { graph.settings.flow(AppSettings.uiLanguage) }.collectAsStateWithLifecycle()
     val theme by remember(graph) { graph.settings.flow(AppSettings.theme) }.collectAsStateWithLifecycle()
     val accent by remember(graph) { graph.settings.flow(AppSettings.themeAccent) }.collectAsStateWithLifecycle()
@@ -213,10 +208,12 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                 Res.string.settings_sponsor_block,
                 Res.string.settings_sponsor_block_hint,
             )
-            ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
+            if (hasServer) {
+                ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
+            }
             PlayerCacheRow(graph)
         }
-        PlaybackSettingsSections(graph)
+        PlaybackSettingsSections(graph, hasServer)
         if (graph.carBrowser) {
             SettingsSection(Res.string.settings_section_auto) { io.ymusic.ui.auto.AutoSettingsRows(graph) }
         }
@@ -233,12 +230,6 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                 LinkDevicesRow(graph, signedIn = signedIn, onLogin = onLogin)
             }
         }
-        // Both telemetry consents are LIVE: the shells mirror them into the send-gates, so nothing
-        // leaves the app while a switch is off, and no restart is needed either way.
-        SettingsSection(Res.string.settings_section_privacy) {
-            ToggleRow(graph, AppSettings.crashReports, Res.string.settings_crash_reports, Res.string.settings_crash_reports_hint)
-            ToggleRow(graph, AppSettings.stats, Res.string.settings_stats, Res.string.settings_stats_hint)
-        }
         SettingsSection(Res.string.settings_section_about) {
             VersionsRow(graph)
             // Download updates in the background (on by default); installing still waits for a tap.
@@ -251,9 +242,6 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
             LinkRow(Res.string.settings_source_code, links.sourceCode)
             LinkRow(Res.string.settings_terms, links.terms)
             LicensesRow()
-        }
-        SettingsSection(Res.string.settings_debug) {
-            ToggleRow(graph, AppSettings.showFps, Res.string.settings_show_fps, Res.string.settings_show_fps_hint)
         }
     }
 }

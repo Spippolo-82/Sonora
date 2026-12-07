@@ -61,7 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The playback sections Rufin has too: Auto DJ, volume normalization, transitions, streaming quality, the queue. */
 @Composable
-internal fun PlaybackSettingsSections(graph: AppGraph) {
+internal fun PlaybackSettingsSections(graph: AppGraph, hasServer: Boolean) {
     val settings = graph.settings
     val scope = rememberCoroutineScope()
 
@@ -116,7 +116,7 @@ internal fun PlaybackSettingsSections(graph: AppGraph) {
         ToggleRow(graph, AppSettings.fadeOnPause, Res.string.settings_fade_on_pause, Res.string.settings_fade_on_pause_hint)
     }
 
-    SettingsSection(Res.string.settings_section_streaming) {
+    if (hasServer) SettingsSection(Res.string.settings_section_streaming) {
         for ((title, setting) in listOf(
             Res.string.settings_stream_wifi to AppSettings.streamKbps,
             Res.string.settings_stream_mobile to AppSettings.streamKbpsMobile,
