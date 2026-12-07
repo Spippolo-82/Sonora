@@ -12,13 +12,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +49,7 @@ fun AppTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     val interactionSource = remember { MutableInteractionSource() }
@@ -64,9 +70,15 @@ fun AppTextField(
         focusedTextColor = DesignColors.Ink,
         unfocusedTextColor = DesignColors.Ink,
     )
+    // A value set from outside (a picked suggestion, a filtered keystroke) puts the caret at its end.
+    var typed by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val field = if (typed.text == value) typed else TextFieldValue(value, TextRange(value.length))
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = field,
+        onValueChange = {
+            typed = it
+            if (it.text != value) onValueChange(it.text)
+        },
         modifier = modifier.fillMaxWidth().focusRequester(focusRequester).tvTextFieldDpad(singleLine),
         singleLine = singleLine,
         textStyle = TextStyle(fontSize = 15.sp, color = DesignColors.Ink),
@@ -87,6 +99,7 @@ fun AppTextField(
                 label = { Text(label) },
                 supportingText = supportingText?.let { { Text(it) } },
                 suffix = suffix?.let { { Text(it, color = DesignColors.InkFaint) } },
+                trailingIcon = trailingIcon,
                 colors = colors,
                 // Flush to the edges: no inner horizontal padding, just vertical breathing room.
                 contentPadding = PaddingValues(vertical = 8.dp),
