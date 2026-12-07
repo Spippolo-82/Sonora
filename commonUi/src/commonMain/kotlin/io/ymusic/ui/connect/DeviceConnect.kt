@@ -41,6 +41,13 @@ class DeviceConnect(val transport: ConnectTransport, private val player: Player)
         transport.serve(::answer)
     }
 
+    private val handlers = mutableMapOf<String, suspend (peerId: String, message: JsonObject) -> JsonObject>()
+
+    /** Answers linked devices' requests of type [type] with [handler], run on the main thread. */
+    fun handle(type: String, handler: suspend (peerId: String, message: JsonObject) -> JsonObject) {
+        handlers[type] = handler
+    }
+
     /** Set while a screen of this device waits for a linked device's accounts. */
     var accountInbox: AccountInbox? = null
 
@@ -108,7 +115,8 @@ class DeviceConnect(val transport: ConnectTransport, private val player: Player)
                 }
                 JsonObject(emptyMap())
             }
-            else -> throw ConnectException(ConnectException.Reason.Failed, "unknown request ${message.stringOrNull("t")}")
+            else -> handlers[message.stringOrNull("t")]?.invoke(peerId, message)
+                ?: throw ConnectException(ConnectException.Reason.Failed, "unknown request ${message.stringOrNull("t")}")
         }
     }
 

@@ -48,6 +48,7 @@ import io.ymusic.ui.resources.local_home_most_played
 import io.ymusic.ui.resources.local_home_recent
 import io.ymusic.ui.resources.local_home_resume
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.resources.play_again_on_device
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.server_see_all
@@ -213,7 +214,7 @@ private fun ResumeShelf(graph: AppGraph, coordinator: PlaybackCoordinator, sessi
     ShelfTitle(stringResource(Res.string.local_home_resume), onSeeAll)
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(sessions.take(LOCAL_SHELF_SIZE), key = { it.queueId }) { session ->
-            ShelfCard(session.thumbnailUrl, session.title, session.subtitle, Symbols.Default.MusicNote) {
+            ShelfCard(session.thumbnailUrl, session.title, session.device?.let { stringResource(Res.string.play_again_on_device, it) } ?: session.subtitle, Symbols.Default.MusicNote) {
                 scope.launch {
                     try {
                         if (!coordinator.playAgain(session)) failed = true
