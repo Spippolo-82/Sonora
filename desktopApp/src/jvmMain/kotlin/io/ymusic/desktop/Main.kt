@@ -153,7 +153,6 @@ import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.App
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppHttpClients
-import io.ymusic.ui.CatalogueScreen
 import io.ymusic.ui.CookieSignInScreen
 import io.ymusic.ui.FolderWriteProblem
 import io.ymusic.ui.IncomingLinks
@@ -789,7 +788,7 @@ fun main(args: Array<String>) {
                                 // the first frame has something in it.
                                 graph == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                                 else -> WithMediaBanner(mediaProblem) {
-                                    App(graph!!, catalogue = if (DEBUG_BUILD) ({ CatalogueScreen() }) else null)
+                                    App(graph!!)
                                 }
                             }
                         }
