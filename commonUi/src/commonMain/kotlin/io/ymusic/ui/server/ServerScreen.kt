@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -506,6 +507,7 @@ private fun ServerBrowser(
                                     graph.logger?.fork("server-home"),
                                     version = playlistEdits?.version ?: 0,
                                     onNew = if (playlistEdits != null) ({ creatingPlaylist = true }) else null,
+                                    onNewSmart = if (playlistEdits != null && smartPlaylists != null) ({ editingSmart = null to SmartRules.NEW }) else null,
                                     onSeeAll = { stack.add(ServerRoute.Playlists) },
                                 ) {
                                     stack.add(ServerRoute.Playlist(it))
@@ -1132,7 +1134,15 @@ private fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResour
 
 /** The server's playlists; hidden when it has none. */
 @Composable
-private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew: (() -> Unit)?, onSeeAll: () -> Unit, onOpen: (ServerPlaylist) -> Unit) {
+private fun PlaylistShelf(
+    server: MusicServer,
+    log: Logger?,
+    version: Int,
+    onNew: (() -> Unit)?,
+    onNewSmart: (() -> Unit)?,
+    onSeeAll: () -> Unit,
+    onOpen: (ServerPlaylist) -> Unit,
+) {
     var attempt by remember(server) { mutableStateOf(0) }
     var result by remember(server) { mutableStateOf<Result<List<ServerPlaylist>>?>(null) }
     LaunchedEffect(server, attempt, version) {
@@ -1158,14 +1168,10 @@ private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew
         }
         else -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (onNew != null) {
-                item(key = "new") {
-                    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable(onClick = onNew)) {
-                        Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(12.dp))) {
-                            ArtImage(null, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Default.Add, 40.dp) }
-                        }
-                        Text(stringResource(Res.string.playlist_create_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
-                    }
-                }
+                item(key = "new") { NewPlaylistCard(Symbols.Default.Add, stringResource(Res.string.playlist_create_title), onNew) }
+            }
+            if (onNewSmart != null) {
+                item(key = "new-smart") { NewPlaylistCard(Symbols.Default.AutoAwesome, stringResource(Res.string.smart_server_new), onNewSmart) }
             }
             items(playlists, key = { it.id }) { playlist ->
                 Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable { onOpen(playlist) }) {
@@ -1177,6 +1183,23 @@ private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NewPlaylistCard(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(12.dp))) {
+            ArtImage(null, RoundedCornerShape(12.dp)) { ThumbPlaceholder(icon, 40.dp) }
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 
