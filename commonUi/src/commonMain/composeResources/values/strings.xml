@@ -1302,6 +1302,31 @@
         <item quantity="one">%1$d play</item>
         <item quantity="other">%1$d plays</item>
     </plurals>
+    <string name="year_title">Your %1$s in music</string>
+    <string name="year_intro">Let's look back at what you listened to.</string>
+    <string name="year_minutes_intro">This year you listened to</string>
+    <string name="year_days_label">days with music</string>
+    <string name="year_top_artist">Your artist of the year</string>
+    <string name="year_top_artists">Your top artists</string>
+    <string name="year_top_songs">Your songs of the year</string>
+    <string name="year_top_album">Your album of the year</string>
+    <string name="year_top_month">Your month</string>
+    <string name="year_first_song">Your first song of the year</string>
+    <string name="year_devices">Where you listened</string>
+    <string name="year_summary">Your year at a glance</string>
+    <string name="year_play">Play your songs of the year</string>
+    <plurals name="year_n_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="year_n_days">
+        <item quantity="one">Music on %1$d day</item>
+        <item quantity="other">Music on %1$d days</item>
+    </plurals>
+    <plurals name="year_streak">
+        <item quantity="one">Longest streak: %1$d day in a row</item>
+        <item quantity="other">Longest streak: %1$d days in a row</item>
+    </plurals>
     <string name="np_playing_from">Playing from</string>
     <string name="np_from_library">Library</string>
     <string name="np_from_radio">Radio</string>
