@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.2
+
+### IMPROVED
+- Phone top bar reads Home, Library or Search next to the menu button, instead of the source's name ([dd39788](https://github.com/Spippolo-82/Sonora/commit/dd39788ba4164a451ce07d4c62c21b1b8e8b3888))
+
 ## 1.5.1
 
 ### NEW
