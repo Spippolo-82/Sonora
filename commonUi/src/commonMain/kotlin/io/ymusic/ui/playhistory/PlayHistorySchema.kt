@@ -8,10 +8,10 @@ import app.cash.sqldelight.db.SqlSchema
 /**
  * Watch-time tables are accumulators; [yt_video_metadata] is a display snapshot for the YouTube
  * chart (legacy split: YtPlayHistoryDb vs YtVideoMetadataDb). [play_again] holds whole saved queues
- * ([PlayAgainStore]).
+ * ([PlayAgainStore]). [listen_log] has one row per listen, with its time ([ListenLog]).
  */
 object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version: Long get() = 5
+    override val version: Long get() = 6
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         driver.exec(
@@ -30,6 +30,7 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         createPlayAgain(driver)
         addPlayAgainStrip(driver)
         addPlayAgainSource(driver)
+        createListenLog(driver)
         return QueryResult.Unit
     }
 
@@ -79,6 +80,9 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         }
         if (oldVersion < 5) {
             addPlayAgainSource(driver)
+        }
+        if (oldVersion < 6) {
+            createListenLog(driver)
         }
         return QueryResult.Unit
     }
@@ -137,6 +141,25 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         driver.exec("ALTER TABLE play_again ADD COLUMN subtitle TEXT")
         driver.exec("ALTER TABLE play_again ADD COLUMN strip_start INTEGER NOT NULL DEFAULT 0")
         driver.exec("ALTER TABLE play_again ADD COLUMN strip_thumbs TEXT NOT NULL DEFAULT ''")
+    }
+
+    private fun createListenLog(driver: SqlDriver) {
+        driver.exec(
+            """
+            CREATE TABLE listen_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                at INTEGER NOT NULL,
+                listened_ms INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                title TEXT NOT NULL,
+                artist TEXT,
+                album TEXT,
+                art TEXT,
+                item TEXT
+            )
+            """.trimIndent(),
+        )
+        driver.exec("CREATE INDEX listen_log_at ON listen_log(at)")
     }
 
     private fun addPlayAgainSource(driver: SqlDriver) {

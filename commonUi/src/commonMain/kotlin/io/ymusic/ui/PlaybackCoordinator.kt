@@ -75,6 +75,10 @@ class PlaybackCoordinator(
 
     val scrobbling = io.ymusic.ui.scrobble.Scrobbling(player, graph.settings, scope, log) { podcastProgress.isEpisode(it) }
 
+    private val listenRecorder = playHistory?.let {
+        io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> podcastProgress.isEpisode(uri) }
+    }
+
     internal val goTo = MutableSharedFlow<GoToRequest>(extraBufferCapacity = 1)
 
     /** Set by the shell, consumed by the server page. */

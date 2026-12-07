@@ -30,6 +30,9 @@ class PlayHistoryStore(
     /** "Play again" saved queues — same database file. */
     val playAgain = PlayAgainStore(driver)
 
+    /** Every listen with its time, for the listening overview — same database file. */
+    val listens = ListenLog(driver)
+
     private var historyCleaned = false
     private var metadataSaves = 0
 
