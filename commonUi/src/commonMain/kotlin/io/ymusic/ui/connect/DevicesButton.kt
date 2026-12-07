@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -44,12 +45,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.ui.ActionIcon
+import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.GoToRequest
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.cast.CastPanel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.connect_internet
+import io.ymusic.ui.resources.connect_internet_hint
 import io.ymusic.ui.resources.connect_offline
 import io.ymusic.ui.resources.connect_paired
 import io.ymusic.ui.resources.connect_send
@@ -59,6 +63,7 @@ import io.ymusic.ui.resources.connect_via_internet
 import io.ymusic.ui.resources.devices_cast
 import io.ymusic.ui.resources.devices_link
 import io.ymusic.ui.resources.devices_link_hint
+import io.ymusic.ui.resources.devices_other
 import io.ymusic.ui.resources.devices_together
 import io.ymusic.ui.resources.devices_together_hint
 import io.ymusic.ui.resources.section_connect
@@ -158,9 +163,31 @@ private fun DevicesSheet(coordinator: PlaybackCoordinator, casting: Boolean, onD
             }
             if (connect != null) {
                 HorizontalDivider(color = DesignColors.Divider, modifier = Modifier.padding(top = 8.dp))
+                Heading(stringResource(Res.string.devices_other))
+                InternetRow(connect.transport)
                 SheetRow(Symbols.Outlined.Groups, stringResource(Res.string.devices_together), stringResource(Res.string.devices_together_hint), onClick = openDevices)
             }
         }
+    }
+}
+
+@Composable
+private fun InternetRow(transport: ConnectTransport) {
+    val internet by transport.internet.collectAsState()
+    val scope = rememberCoroutineScope()
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = internet, role = Role.Switch) { on -> scope.launch { transport.setInternet(on) } }
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Symbols.Outlined.Public, null, tint = if (internet) DesignColors.Accent else DesignColors.InkSecondary)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.connect_internet), style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink))
+            Text(stringResource(Res.string.connect_internet_hint), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))
+        }
+        CompactSwitch(internet)
     }
 }
 
