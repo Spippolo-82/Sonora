@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sentry.kotlin.multiplatform.Sentry
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -81,17 +80,6 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.anonymousDeviceId
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
-import io.ymusic.telemetry.SentryLogger
-import io.ymusic.telemetry.applyYMusicTelemetry
-import io.ymusic.telemetry.bindCrashReporting
-import io.ymusic.telemetry.bindErrorPolicy
-import io.ymusic.telemetry.bindSentryTags
-import io.ymusic.telemetry.installErrorLogs
-import io.ymusic.telemetry.installSentryDeviceId
-import io.ymusic.telemetry.installSentryEngineVersion
-import io.ymusic.telemetry.installSentryPlayerVersion
-import io.ymusic.telemetry.installSentryRemoteTags
-import io.ymusic.telemetry.shareLogTraceWithSentry
 import io.ymusic.ui.APP_HTTP_TIMEOUT
 import io.ymusic.ui.AndroidInputMode
 import io.ymusic.ui.AppGraph
@@ -199,12 +187,10 @@ class YMusicApplication : Application() {
     /** The app log (`logs.db`): feedback export and the lines an error event sends. Lazy: needs a Context. */
     val logStore: LogStore by lazy { LogStore(androidLogDatabaseDriver(this)) }
 
-    /** The app's root logger: the app log + Sentry events (no-op until Sentry.init), and logcat in debug builds only. */
+    /** The app's root logger: the app log, and logcat in debug builds only. */
     val rootLogger: Logger by lazy {
-        TeeLogger(
-            DbLogger(logStore),
-            if (BuildConfig.DEBUG) TeeLogger(SentryLogger(), LogcatLogger()) else SentryLogger(),
-        ).also { it.bindMseNativeLogs() }
+        val db = DbLogger(logStore)
+        (if (BuildConfig.DEBUG) TeeLogger(db, LogcatLogger()) else db).also { it.bindMseNativeLogs() }
     }
 
     /** Escaped coroutine failures are still one job dying — capture, don't crash the process. */
@@ -332,30 +318,6 @@ class YMusicApplication : Application() {
             }
         }
         val deviceId = settings.anonymousDeviceId()
-        // Crash reporting is consent-gated and LIVE: init runs once (crash handlers install and
-        // stay), but nothing leaves the process unless the settings toggle says yes — default
-        // off, so nothing is ever sent before the user opted in.
-        if (BuildConfig.SENTRY_DSN.isNotEmpty()) {
-            bindCrashReporting(appScope, settings.flow(AppSettings.crashReports)) {
-                Sentry.initWithPlatformOptions {
-                    it.applyYMusicTelemetry()
-                    it.dsn = BuildConfig.SENTRY_DSN
-                    // The commit in the release traces an event to git history (no source upload).
-                    it.release = "${BuildConfig.APPLICATION_ID}@${BuildConfig.VERSION_NAME}+${BuildConfig.GIT_COMMIT}"
-                    // Explicit and persisted: without it, ANR/tombstone events replayed by the next
-                    // process take dist from the text after '+' in the release (the commit).
-                    it.dist = BuildConfig.VERSION_CODE.toString()
-                    it.environment = if (BuildConfig.DEBUG) "debug" else BuildConfig.SENTRY_ENVIRONMENT
-                    // One trace per app open: no new trace per Activity, and no gesture listener on
-                    // every window (it cannot resolve Compose elements, so it only costs hooks).
-                    it.isEnableAutoTraceIdGeneration = false
-                    it.isEnableUserInteractionBreadcrumbs = false
-                }
-                installSentryDeviceId(deviceId)
-                installSentryRemoteTags()
-                shareLogTraceWithSentry()
-            }
-        }
 
         // The one client of the YMusic service; null when this build has no service url. Its own
         // client instance carries the API cookie jar (the activity watermark survives restarts) —
@@ -393,9 +355,6 @@ class YMusicApplication : Application() {
             now = { System.currentTimeMillis() },
             log = rootLogger.fork("remote-config"),
         ).also { it.checkUpdate() } // app open is itself a hotpoint
-        installErrorLogs(logStore, remoteConfig, BuildConfig.VERSION_CODE)
-        bindErrorPolicy(appScope, remoteConfig, rootLogger.fork("error-policy"))
-        bindSentryTags(appScope, remoteConfig)
         appScope.launch {
             // The cap waits for the loaded config: the store trims nothing until it has one.
             remoteConfig.awaitLoaded()
@@ -442,9 +401,7 @@ class YMusicApplication : Application() {
             remoteFeature = { remoteConfig.awaitLoaded().features.getByKey(it) },
             // Debug builds crash on an engine-thread stall (StrictMode-style); release only logs.
             strictStints = BuildConfig.DEBUG,
-            // Every Sentry event and service call names the engine-js bundle that was live (start + each swap).
             onBackendVersion = { version ->
-                installSentryEngineVersion(version)
                 runningBundles.engine = version
                 scope.launch { settings.put(AppSettings.lastLoadedEngineJsVer, version) }
             },
@@ -651,7 +608,6 @@ class YMusicApplication : Application() {
                         mediaProxy = mediaProxy,
                         playerJs = shared.playerJs,
                         onPlayerJsVersion = { version ->
-                            installSentryPlayerVersion(version)
                             shared.runningBundles.player = version
                             scope.launch { shared.settings.put(AppSettings.lastLoadedPlayerJsVer, version) }
                         },

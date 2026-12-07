@@ -195,16 +195,7 @@ object AppSettings {
      */
     val theme = StringSetting("app.theme", "dark")
 
-    /**
-     * Whether anonymous crash reports may be sent. Default OFF — reporting must never start before
-     * the user said yes in Settings.
-     */
-    val crashReports = BoolSetting("telemetry.crashReports", true)
-
-    /**
-     * Whether anonymous usage stats (app opens and the like) may be sent. Default OFF, same
-     * contract as [crashReports]: nothing is ever sent before the user said yes.
-     */
+    /** Whether anonymous usage stats (app opens and the like) may be sent to the service, when the build has one. */
     val stats = BoolSetting("telemetry.stats", true)
 
     /**

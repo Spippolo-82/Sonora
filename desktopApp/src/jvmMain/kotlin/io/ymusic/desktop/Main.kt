@@ -83,7 +83,6 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
-import io.sentry.kotlin.multiplatform.Sentry
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
 import io.ymusic.desktop.resources.ymusic_logo_dock
@@ -135,18 +134,6 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.anonymousDeviceId
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
-import io.ymusic.telemetry.SentryLogger
-import io.ymusic.telemetry.applyYMusicTelemetry
-import io.ymusic.telemetry.bindCrashReporting
-import io.ymusic.telemetry.bindErrorPolicy
-import io.ymusic.telemetry.bindSentryTags
-import io.ymusic.telemetry.installErrorLogs
-import io.ymusic.telemetry.installSentryDesktopOsContext
-import io.ymusic.telemetry.installSentryDeviceId
-import io.ymusic.telemetry.installSentryEngineVersion
-import io.ymusic.telemetry.installSentryPlayerVersion
-import io.ymusic.telemetry.installSentryRemoteTags
-import io.ymusic.telemetry.shareLogTraceWithSentry
 import io.ymusic.ui.APP_HTTP_TIMEOUT
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.App
@@ -261,8 +248,14 @@ import java.awt.Color as AwtColor
  */
 private val dataDirSetup: Result<DataDirSetup> = runCatching { prepareDataDir(ymusicDataDir()) }
 
-// Sentry events (no-op when Sentry wasn't initialized), and stdout in debug builds only.
-private val consoleLogger: Logger = if (DEBUG_BUILD) TeeLogger(SentryLogger(), StdoutLogger()) else SentryLogger()
+// stdout in debug builds only.
+private val consoleLogger: Logger = if (DEBUG_BUILD) StdoutLogger() else SilentLogger()
+
+private class SilentLogger(crumbs: List<kmpcommon.log.Crumb> = emptyList()) : kmpcommon.log.CrumbLogger(crumbs) {
+    override fun fork(crumbs: List<kmpcommon.log.Crumb>): kmpcommon.log.CrumbLogger = SilentLogger(crumbs)
+
+    override fun log(level: Logger.Level, message: String, error: Throwable?) = Unit
+}
 
 private val logStore: LogStore = openLogStore()
 
@@ -385,27 +378,6 @@ fun main(args: Array<String>) {
     // decorations and the colour the frame wears before Compose has drawn a thing.
     val darkChrome = isDarkTheme(settings.flow(AppSettings.theme).value, systemDark = true)
     applyWindowChrome(darkChrome)
-    // Crash reporting is consent-gated and LIVE: init runs once (crash handlers install and
-    // stay), but nothing leaves the process unless the Settings toggle says yes (default off).
-    if (SENTRY_DSN.isNotEmpty()) {
-        val telemetryDeviceId = kotlinx.coroutines.runBlocking { settings.anonymousDeviceId() }
-        bindCrashReporting(
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-            consent = settings.flow(AppSettings.crashReports),
-        ) {
-            Sentry.initWithPlatformOptions {
-                it.applyYMusicTelemetry()
-                it.dsn = SENTRY_DSN
-                // The commit in the release traces an event to git history (no source upload).
-                it.release = SENTRY_RELEASE
-                it.environment = if (DEBUG_BUILD) "debug" else SENTRY_ENVIRONMENT
-            }
-            installSentryDeviceId(telemetryDeviceId)
-            installSentryDesktopOsContext()
-            installSentryRemoteTags()
-            shareLogTraceWithSentry()
-        }
-    }
     // Before the first window needs the answer, and off the EDT: this loads every libav DLL.
     val mediaFailure = MseLibrary.loadFailure
     val mediaProblem = mediaFailure?.let {
@@ -930,9 +902,6 @@ private suspend fun buildGraph(
         now = { System.currentTimeMillis() },
         log = rootLogger.fork("remote-config"),
     ).also { it.checkUpdate() } // app open is itself a hotpoint
-    installErrorLogs(logStore, remoteConfig, APP_VERSION_CODE)
-    bindErrorPolicy(backgroundScope, remoteConfig, rootLogger.fork("error-policy"))
-    bindSentryTags(backgroundScope, remoteConfig)
     backgroundScope.launch {
         // The cap waits for the loaded config: the store trims nothing until it has one.
         remoteConfig.awaitLoaded()
@@ -980,9 +949,7 @@ private suspend fun buildGraph(
             settings = settings,
             remoteFeature = { remoteConfig.awaitLoaded().features.getByKey(it) },
             strictStints = DEBUG_BUILD,
-            // Every Sentry event and service call names the engine-js bundle that was live (start + each swap).
             onBackendVersion = { version ->
-                installSentryEngineVersion(version)
                 runningBundles.engine = version
                 backgroundScope.launch { settings.put(AppSettings.lastLoadedEngineJsVer, version) }
             },
@@ -1094,7 +1061,6 @@ private suspend fun buildGraph(
                             ioDispatcher = Dispatchers.IO,
                         ),
                         onPlayerJsVersion = { version ->
-                            installSentryPlayerVersion(version)
                             runningBundles.player = version
                             backgroundScope.launch { settings.put(AppSettings.lastLoadedPlayerJsVer, version) }
                         },
