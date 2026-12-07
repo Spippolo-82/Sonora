@@ -55,7 +55,6 @@ object Versions {
     const val sentry = "0.27.0"
 
     // Benchmark
-    const val kotlinxBenchmark = "0.4.17"
 
     // Testing
     const val junit = "4.13.2"
@@ -131,10 +130,6 @@ object Libs {
 
     object Doist {
         const val normalizer = "com.doist.x:normalize:1.3.3"
-    }
-
-    object Benchmark {
-        const val runtime = "org.jetbrains.kotlinx:kotlinx-benchmark-runtime:${Versions.kotlinxBenchmark}"
     }
 
     object Moshi {
