@@ -1290,4 +1290,5 @@
     <string name="home_block_showcase">In evidenza</string>
     <string name="home_block_yt_shortcuts">Scorciatoie YouTube</string>
     <string name="playlist_no_songs">Questa playlist è vuota</string>
+    <string name="auto_view_automatic">Automatica</string>
 </resources>

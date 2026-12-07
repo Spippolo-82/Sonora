@@ -52,6 +52,7 @@ import io.ymusic.player.media3.Media3PlayerAdapter
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.auto.AutoConfig
+import io.ymusic.ui.auto.AutoTab
 import io.ymusic.ui.auto.playFromVoice
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
@@ -249,6 +250,7 @@ class PlaybackService : MediaLibraryService() {
                 session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
                 session?.notifyChildrenChanged(MediaBrowseTree.TAB_HOME, Int.MAX_VALUE, null)
                 session?.notifyChildrenChanged(MediaBrowseTree.TAB_MORE, Int.MAX_VALUE, null)
+                AutoTab.entries.forEach { session?.notifyChildrenChanged(tree.tabId(it), Int.MAX_VALUE, null) }
             }
         }
         serviceScope.launch {
