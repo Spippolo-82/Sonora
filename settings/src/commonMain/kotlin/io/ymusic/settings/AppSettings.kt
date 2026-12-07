@@ -149,6 +149,16 @@ object AppSettings {
     /** What sits behind Now Playing's controls and queue: "theme", "color" (the cover's color) or "blur" (the cover). */
     val playerBackground = StringSetting("player.background", "theme")
 
+    /**
+     * Smart downloads keep the active server's favorite songs and the chosen playlists (`<server id>/<playlist id>`,
+     * comma separated) on the device, up to a limit in GB ("0" for none), on Wi-Fi only if asked.
+     */
+    val smartDownloads = BoolSetting("downloads.smart", false)
+    val smartDownloadsFavorites = BoolSetting("downloads.smart.favorites", true)
+    val smartDownloadsPlaylists = StringSetting("downloads.smart.playlists", "")
+    val smartDownloadsLimitGb = StringSetting("downloads.smart.limit", "5")
+    val smartDownloadsWifiOnly = BoolSetting("downloads.smart.wifiOnly", true)
+
     /** Grid covers mark the user's favorites with a heart, and show their star rating. */
     val coverFavoriteBadge = BoolSetting("covers.favorite_badge", true)
     val coverRatingStars = BoolSetting("covers.rating_stars", true)

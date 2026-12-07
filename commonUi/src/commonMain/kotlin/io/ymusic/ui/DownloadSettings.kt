@@ -50,6 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun DownloadSettingsRows(graph: AppGraph) {
     if (graph.mediaStore != null) DownloadLocationRow(graph)
     QuickDownloadRow(graph)
+    io.ymusic.ui.server.SmartDownloadRows(graph)
 }
 
 @Composable

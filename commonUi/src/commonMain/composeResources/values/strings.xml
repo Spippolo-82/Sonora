@@ -1410,4 +1410,19 @@
     <string name="settings_cover_favorite_hint">A heart on the cover of albums you marked as favorite</string>
     <string name="settings_cover_rating">Rating stars</string>
     <string name="settings_cover_rating_hint">Your star rating along the bottom of the cover</string>
+    <string name="smart_downloads">Smart downloads</string>
+    <string name="smart_downloads_hint">Keep your server favorites and chosen playlists on this device, downloading new songs as they are added</string>
+    <string name="smart_downloads_favorites">Favorite songs</string>
+    <string name="smart_downloads_favorites_hint">Every song you marked as favorite on the server</string>
+    <string name="smart_downloads_playlists">Playlists</string>
+    <string name="smart_downloads_no_playlists">None</string>
+    <string name="smart_downloads_limit">Space limit</string>
+    <string name="smart_downloads_limit_gb">%1$s GB</string>
+    <string name="smart_downloads_no_limit">No limit</string>
+    <string name="smart_downloads_wifi">Wi-Fi only</string>
+    <string name="smart_downloads_wifi_hint">Wait for an unmetered network before downloading</string>
+    <plurals name="smart_downloads_playlists_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
 </resources>
