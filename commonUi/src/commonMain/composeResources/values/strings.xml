@@ -1292,4 +1292,9 @@
         <item quantity="one">%1$d play</item>
         <item quantity="other">%1$d plays</item>
     </plurals>
+    <string name="np_playing_from">Playing from</string>
+    <string name="np_from_library">Library</string>
+    <string name="np_from_playlist">Playlist</string>
+    <string name="np_from_radio">Radio</string>
+    <string name="np_from_downloads">Downloads</string>
 </resources>

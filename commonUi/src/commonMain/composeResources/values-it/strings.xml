@@ -1152,4 +1152,9 @@
         <item quantity="other">%1$d ascolti</item>
     </plurals>
     <string name="menu_reload_player">Ricarica il player</string>
+    <string name="np_playing_from">In riproduzione da</string>
+    <string name="np_from_library">Libreria</string>
+    <string name="np_from_playlist">Playlist</string>
+    <string name="np_from_radio">Radio</string>
+    <string name="np_from_downloads">Download</string>
 </resources>
