@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -148,6 +149,11 @@ class ListeningRooms(
                         members.update { it + (id to Member(name, now())) }
                     }
                     "l" -> message.stringOrNull("i")?.let { id -> members.update { it - id } }
+                    "p" -> {
+                        val id = message.stringOrNull("i") ?: return@collect
+                        val sentAt = message.longOrNull("c") ?: return@collect
+                        sendQuietly(room, buildJsonObject { put("t", "q"); put("i", id); put("c", sentAt); put("h", now()) })
+                    }
                 }
             }
         }
@@ -224,6 +230,11 @@ class ListeningRooms(
 
     // ---- guest ----
 
+    /** Where the host's playhead was at host time [atMs], and whether it moves on from there. */
+    private data class HostPlayhead(val positionMs: Long, val atMs: Long, val playing: Boolean) {
+        fun at(hostNowMs: Long): Long = positionMs + if (playing) (hostNowMs - atMs).coerceIn(0L, MAX_EXTRAPOLATE_MS) else 0L
+    }
+
     private suspend fun runGuest(room: RoomLink) = coroutineScope {
         val join = buildJsonObject {
             put("t", "j")
@@ -236,45 +247,103 @@ class ListeningRooms(
                 sendQuietly(room, join)
             }
         }
+        val clock = HostClock()
+        launch {
+            var pings = 0
+            while (true) {
+                sendQuietly(room, buildJsonObject { put("t", "p"); put("i", memberId); put("c", now()) })
+                pings++
+                delay(if (pings < QUICK_PINGS) QUICK_PING_MS else PING_MS)
+            }
+        }
+        val updates = MutableStateFlow<JsonObject?>(null)
         var appliedWire: JsonObject? = null
         var appliedKey: String? = null
-        room.messages.takeWhile { it.stringOrNull("t") != "x" }.collectLatest { message ->
-            when (message.stringOrNull("t")) {
-                null -> sendQuietly(room, join)
-                "s" -> {
-                    val wire = message.objectOrNull("item") ?: return@collectLatest
-                    val playing = message.boolOrNull("playing") == true
-                    val lag = (now() - (message.longOrNull("at") ?: now())).coerceIn(0L, MAX_LAG_MS)
-                    val target = (message.longOrNull("pos") ?: 0L) + if (playing) lag else 0L
-                    val members = (message["m"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.content.take(NAME_MAX) }.orEmpty()
-                    current.update { it?.copy(hostName = message.stringOrNull("n")?.take(NAME_MAX), members = members) }
-                    val onIt = appliedKey != null && withContext(Dispatchers.Main) { player.queue.value.currentItem?.let(::keyOf) } == appliedKey
-                    if (wire != appliedWire || !onIt) {
-                        val item = mapForGuest(wire)
-                        appliedWire = wire
-                        appliedKey = item?.let(::keyOf)
-                        current.update { it?.copy(unavailable = if (item == null) wire.stringOrNull("title") ?: "" else null) }
-                        withContext(Dispatchers.Main) {
-                            if (item == null) {
-                                player.pause()
-                            } else {
-                                player.setQueue(listOf(item), playIndex = 0, startPositionMs = target, playWhenReady = playing, origin = QueueOrigin.Playlist)
-                            }
+        var playhead: HostPlayhead? = null
+        var settledAt = 0L
+        val applying = launch {
+            updates.collectLatest { message ->
+                message ?: return@collectLatest
+                val wire = message.objectOrNull("item") ?: return@collectLatest
+                val playing = message.boolOrNull("playing") == true
+                val reported = HostPlayhead(message.longOrNull("pos") ?: 0L, message.longOrNull("at") ?: clock.hostNow(), playing)
+                playhead = reported
+                val members = (message["m"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.content.take(NAME_MAX) }.orEmpty()
+                current.update { it?.copy(hostName = message.stringOrNull("n")?.take(NAME_MAX), members = members) }
+                val onIt = appliedKey != null && withContext(Dispatchers.Main) { player.queue.value.currentItem?.let(::keyOf) } == appliedKey
+                if (wire != appliedWire || !onIt) {
+                    val item = mapForGuest(wire)
+                    appliedWire = wire
+                    appliedKey = item?.let(::keyOf)
+                    current.update { it?.copy(unavailable = if (item == null) wire.stringOrNull("title") ?: "" else null) }
+                    withContext(Dispatchers.Main) {
+                        if (item == null) {
+                            player.pause()
+                        } else {
+                            player.setQueue(listOf(item), playIndex = 0, startPositionMs = reported.at(clock.hostNow()), playWhenReady = playing, origin = QueueOrigin.Playlist)
                         }
-                    } else if (appliedKey != null) {
-                        withContext(Dispatchers.Main) {
-                            if (abs(player.progress.value.positionMs - target) > GUEST_DRIFT_MS) player.seekTo(target)
-                            if (playing != isPlaying()) if (playing) player.play() else player.pause()
-                        }
+                    }
+                    settledAt = now() + SETTLE_MS
+                } else if (appliedKey != null) {
+                    withContext(Dispatchers.Main) {
+                        if (playing != isPlaying()) if (playing) player.play() else player.pause()
                     }
                 }
             }
         }
+        launch {
+            while (true) {
+                delay(GUEST_CHECK_MS)
+                val head = playhead ?: continue
+                if (appliedKey == null || now() < settledAt) continue
+                withContext(Dispatchers.Main) {
+                    if (player.queue.value.currentItem?.let(::keyOf) != appliedKey) return@withContext
+                    if (head.playing && !isPlaying()) return@withContext
+                    val expected = head.at(clock.hostNow())
+                    if (abs(player.progress.value.positionMs - expected) > GUEST_DRIFT_MS) {
+                        player.seekTo(expected + SEEK_LEAD_MS)
+                        settledAt = now() + SETTLE_MS
+                    }
+                }
+            }
+        }
+        room.messages.takeWhile { it.stringOrNull("t") != "x" }.collect { message ->
+            when (message.stringOrNull("t")) {
+                null -> sendQuietly(room, join)
+                "s" -> updates.value = message
+                "q" -> if (message.stringOrNull("i") == memberId) {
+                    val sentAt = message.longOrNull("c")
+                    val hostAt = message.longOrNull("h")
+                    if (sentAt != null && hostAt != null) clock.sample(sentAt, hostAt, now())
+                }
+            }
+        }
+        applying.cancel()
         if (link === room) {
             link = null
             current.value = null
         }
         eventFlow.tryEmit(RoomEvent.Closed)
+        coroutineContext.cancelChildren()
+    }
+
+    /**
+     * The host's clock as seen from here: each ping's round trip gives an offset, and the one with the shortest trip
+     * is trusted most. Zero until a host that answers pings has answered one.
+     */
+    private class HostClock {
+        private var offsetMs = 0L
+        private var bestRoundTripMs = Long.MAX_VALUE
+
+        fun sample(sentAtMs: Long, hostAtMs: Long, receivedAtMs: Long) {
+            val roundTrip = receivedAtMs - sentAtMs
+            if (roundTrip < 0 || roundTrip > MAX_ROUND_TRIP_MS) return
+            if (bestRoundTripMs != Long.MAX_VALUE && roundTrip > bestRoundTripMs + ROUND_TRIP_SLACK_MS) return
+            bestRoundTripMs = minOf(bestRoundTripMs, roundTrip)
+            offsetMs = hostAtMs - (sentAtMs + roundTrip / 2)
+        }
+
+        fun hostNow(): Long = now() + offsetMs
     }
 
     private suspend fun mapForGuest(wire: JsonObject): PlayableItem? = when (wire.stringOrNull("kind")) {
@@ -331,14 +400,22 @@ class ListeningRooms(
     }
 
     private companion object {
-        const val HOST_TICK_MS = 1_000L
-        const val HOST_DRIFT_MS = 2_500L
-        const val GUEST_DRIFT_MS = 3_000L
-        const val HEARTBEAT_MS = 4 * 60_000L
+        const val HOST_TICK_MS = 500L
+        const val HOST_DRIFT_MS = 1_000L
+        const val GUEST_DRIFT_MS = 700L
+        const val GUEST_CHECK_MS = 2_000L
+        const val SETTLE_MS = 5_000L
+        const val SEEK_LEAD_MS = 150L
+        const val QUICK_PINGS = 4
+        const val QUICK_PING_MS = 1_500L
+        const val PING_MS = 60_000L
+        const val MAX_ROUND_TRIP_MS = 10_000L
+        const val HEARTBEAT_MS = 30_000L
         const val REJOIN_MS = 4 * 60_000L
         const val MEMBER_GONE_MS = 10 * 60_000L
         const val RETRY_AFTER_MS = 10_000L
-        const val MAX_LAG_MS = 5_000L
+        const val MAX_EXTRAPOLATE_MS = 2 * HEARTBEAT_MS
+        const val ROUND_TRIP_SLACK_MS = 150L
         const val NAME_MAX = 40
 
         fun now(): Long = Clock.System.now().toEpochMilliseconds()
