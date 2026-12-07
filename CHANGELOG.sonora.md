@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.3.5
+
+### NEW
+- Smart playlists: pick a rule's genre, artist, album artist or album from a list of what the library holds, or keep typing any value ([dc2d511](https://github.com/Spippolo-82/Sonora/commit/dc2d511b15fda21c172e9d648ab7711f9ad1cd21))
+
+### IMPROVED
+- Material 3 Expressive throughout: larger emphasized titles, a short navigation bar, filter chips, tonal colors in the accent's hue ([2b71329](https://github.com/Spippolo-82/Sonora/commit/2b71329f6a3f3bb10366dcea4f34eede7969778d))
+- Player: previous, play and next react together as a button group ([2b71329](https://github.com/Spippolo-82/Sonora/commit/2b71329f6a3f3bb10366dcea4f34eede7969778d))
+- Volume, sleep timer, caption and sound sliders take the Expressive thick track ([2b71329](https://github.com/Spippolo-82/Sonora/commit/2b71329f6a3f3bb10366dcea4f34eede7969778d))
+- Sections and dialogs load with the Expressive morphing indicator ([2b71329](https://github.com/Spippolo-82/Sonora/commit/2b71329f6a3f3bb10366dcea4f34eede7969778d))
+
 ## 1.3.4
 
 ### IMPROVED
