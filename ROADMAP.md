@@ -1,10 +1,33 @@
 # Sonora roadmap
 
-La 1.5.5 chiude la serie 1.x: revisione grafica completa, funzioni complete e provate, UX rivista per desktop, telefono e Android Auto. La prossima versione è la 2.0.
+La 1.5.5 chiude la serie 1.x: revisione grafica completa, funzioni complete e provate, UX rivista per desktop, telefono e Android Auto.
 
 Spunta una voce (`[x]`) quando arriva in un rilascio.
 
-## 2.0
+## 2.0: consolidamento
+
+Nessuna funzione nuova: la 2.0 rende solido quello che c'è, in quest'ordine.
+
+### 1. Rifinitura UX
+- [ ] Una settimana d'uso quotidiano su telefono, desktop e auto, annotando ogni attrito
+- [ ] Navigazione con più sorgenti: menu, Home, Libreria e Cerca chiari per chi non l'ha progettata
+- [ ] Testi, etichette e stati vuoti coerenti in tutte le schermate, in italiano e in inglese
+- [ ] Impostazioni riordinate: ogni opzione dove la si cerca
+- [ ] Stati di caricamento ed errore uniformi, con messaggi comprensibili
+
+### 2. Architettura e prestazioni
+- [ ] Misure su un telefono di fascia media: avvio, memoria, scorrimento di liste lunghe, batteria
+- [ ] Interventi sui punti lenti trovati dalle misure
+- [ ] Desktop: avvio e memoria della versione JVM
+- [ ] Pulizia del codice ereditato che Sonora non usa
+- [ ] Unione delle correzioni YouTube da upstream
+
+### 3. Bugfixing
+- [ ] Raccolta e correzione dei problemi segnalati e trovati nei test
+- [ ] Test automatici sulle schermate e sui flussi principali
+- [ ] "Segnala un problema" con log allegati, solo se l'utente lo sceglie
+
+## 2.1 e oltre: nuove funzioni
 
 ### Dispositivi e ascolto condiviso
 - [ ] "Ascolta insieme" sincronizzato tra più stanze
@@ -21,8 +44,3 @@ Spunta una voce (`[x]`) quando arriva in un rilascio.
 - [ ] Testi sincronizzati anche per i brani sul telefono, con scelta della fonte
 - [ ] Download intelligenti: preferiti e playlist scelte offline in automatico, con un limite di spazio
 - [ ] Coda condivisa tra le fonti, con cronologia e annulla
-
-### Qualità
-- [ ] Test automatici sulle schermate principali
-- [ ] Unione periodica delle correzioni YouTube da upstream
-- [ ] "Segnala un problema" con log allegati, solo se l'utente lo sceglie
