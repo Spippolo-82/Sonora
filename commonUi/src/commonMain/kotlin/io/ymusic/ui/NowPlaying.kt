@@ -806,6 +806,7 @@ private fun PortraitNowPlaying(
                                 Modifier.padding(top = 2.dp),
                             )
                         }
+                        Box(Modifier.align(Alignment.CenterStart)) { QualityButton(player) }
                         Box(Modifier.align(Alignment.CenterEnd)) {
                             io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
                         }
@@ -1851,6 +1852,25 @@ internal fun QualityChip(
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
         QualityMenu(open, options, selectedId, onSelect = { onSelect(it); open = false }, onDismiss = { open = false })
+    }
+}
+
+/** Video or audio only at a glance beside the title: its icon says which, a tap lists the qualities. */
+@Composable
+private fun QualityButton(player: io.ymusic.player.Player) {
+    val choices = qualityChoices(player) ?: return
+    var open by remember { mutableStateOf(false) }
+    HoldVideoOverlay(open)
+    Box {
+        ActionIcon(
+            if (showsAudioOnly(player)) Symbols.Outlined.MusicNote else Symbols.Outlined.Videocam,
+            "${stringResource(Res.string.download_quality)}, ${choices.label}",
+            hitSize = PlayerActionHit,
+        ) { open = true }
+        QualityMenu(open, choices.options, choices.selectedId, onSelect = {
+            player.selectVideoQuality(it)
+            open = false
+        }, onDismiss = { open = false })
     }
 }
 

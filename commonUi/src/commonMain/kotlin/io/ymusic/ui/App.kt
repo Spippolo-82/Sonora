@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import io.ymusic.download.DownloadFormat
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
@@ -1178,8 +1179,10 @@ private fun AppRoot(
         val quality by graph.player.videoQuality.collectAsStateWithLifecycle()
         val needsSurface = queue.currentItem is PlayableItem.YtMedia ||
             (queue.currentItem != null && showsVideo(playbackConfig, quality))
-        // Every mini player shows the cover over the hosted surface: only Now Playing (or PiP, above) shows the picture.
-        PictureHidden(graph, hidden = !nowPlayingOpen)
+        // The mini player shows the picture too, while the app is on screen.
+        val shellLifecycle by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        val onScreen = shellLifecycle.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        PictureHidden(graph, hidden = !nowPlayingOpen && !(onScreen && queue.currentItem != null))
 
         // Without touch, nothing peeks at the shell under Now Playing: drop it so focus can't land behind.
         val shellHidden = nowPlayingOpen && (desktopLayoutHole || !platformUsesTouch)
