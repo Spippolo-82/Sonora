@@ -201,7 +201,25 @@ fun designPaletteFor(theme: String, systemDark: Boolean, accentHex: String = "",
         else -> LightDesignColors
     }
     val accent = accentColorOf(accentHex)
-    return if (accent == base.Accent) base else base.copy(Accent = accent)
+    return if (theme == "amoled") base.copy(Accent = accent) else base.tonal(accent)
+}
+
+/** [accent] with the grounds above the surface tinted toward it, as Material 3's tonal surfaces carry the theme's hue. */
+private fun DesignPalette.tonal(accent: Color): DesignPalette {
+    val amount = if (isDark) 0.07f else 0.05f
+    fun tint(c: Color) = lerp(c, accent, amount)
+    return copy(
+        Accent = accent,
+        SettingsCard = tint(SettingsCard),
+        FieldPill = tint(FieldPill),
+        SurfaceDim = tint(SurfaceDim),
+        SurfaceElevated = tint(SurfaceElevated),
+        Placeholder = tint(Placeholder),
+        PlaceholderDim = tint(PlaceholderDim),
+        StackNear = tint(StackNear),
+        StackFar = tint(StackFar),
+        StackTab = tint(StackTab),
+    )
 }
 
 val LocalDesignColors = staticCompositionLocalOf { LightDesignColors }
