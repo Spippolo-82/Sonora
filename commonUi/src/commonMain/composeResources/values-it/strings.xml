@@ -1132,7 +1132,7 @@
     <string name="overview_play_top">Riproduci i più ascoltati</string>
     <string name="overview_share">Condividi immagine</string>
     <string name="overview_auto_play">Riproduzione automatica</string>
-    <string name="overview_empty">Nessun ascolto in questo periodo. Sonora conta gli ascolti dalla versione 1.5.3 in poi.</string>
+    <string name="overview_empty">Ancora nessun ascolto in questo periodo.</string>
     <string-array name="month_names">
         <item>gennaio</item>
         <item>febbraio</item>

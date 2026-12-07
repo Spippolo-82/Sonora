@@ -184,16 +184,12 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
 
     val visible = remember(tasks) { tasks.filter { it.state != DownloadState.CANCELED } }
     if (visible.isEmpty()) {
-        CenteredBox {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(Res.string.downloads_none_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(Res.string.downloads_none_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        EmptyState(
+            message = stringResource(Res.string.downloads_none_message),
+            title = stringResource(Res.string.downloads_none_title),
+            icon = Symbols.Outlined.FileDownload,
+            onReload = null,
+        )
         return
     }
 

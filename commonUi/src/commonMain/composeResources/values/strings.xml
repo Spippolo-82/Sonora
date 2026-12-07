@@ -1273,7 +1273,7 @@
     <string name="overview_play_top">Play top tracks</string>
     <string name="overview_share">Share image</string>
     <string name="overview_auto_play">Play automatically</string>
-    <string name="overview_empty">Nothing heard in this period. Sonora counts listens from version 1.5.3 on.</string>
+    <string name="overview_empty">Nothing heard in this period yet.</string>
     <string-array name="month_names">
         <item>January</item>
         <item>February</item>

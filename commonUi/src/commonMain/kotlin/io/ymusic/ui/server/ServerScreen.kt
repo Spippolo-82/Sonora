@@ -1344,7 +1344,7 @@ internal fun ErrorBox(message: StringResource, onRetry: () -> Unit) {
 
 @Composable
 internal fun Empty() {
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(stringResource(Res.string.nd_empty)) }
+    io.ymusic.ui.EmptyState(message = stringResource(Res.string.nd_empty), onReload = null)
 }
 
 @Composable
