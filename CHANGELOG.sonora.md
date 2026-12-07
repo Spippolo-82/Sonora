@@ -2,6 +2,22 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.6.5
+
+### NEW
+- Swipe a song to the right or left for an action of your choice: play next, add to queue, favorite, add to playlist, download, radio or share ([6a687b3](https://github.com/Spippolo-82/Sonora/commit/6a687b31f00cf43d4ebb87eaa38d94874b803d60))
+- Now Playing: choose its background (theme, cover color or blurred cover) and its seek bar (wavy, flat or bars) ([9860a94](https://github.com/Spippolo-82/Sonora/commit/9860a94a47582390a74be22f503da3156159f451))
+- Menus: choose and order the actions in a song's menu and what the side menu shows ([770e526](https://github.com/Spippolo-82/Sonora/commit/770e5260e15914b8601b0a81603fbce4e4354f79))
+- Now Playing: the heart likes YouTube videos too ([8b24d5f](https://github.com/Spippolo-82/Sonora/commit/8b24d5feca7458a295977ee855dd4cdb44e6a546))
+
+### IMPROVED
+- Now Playing: the video quality button sits on the video, beside captions and full screen ([8b24d5f](https://github.com/Spippolo-82/Sonora/commit/8b24d5feca7458a295977ee855dd4cdb44e6a546))
+
+### FIXED
+- Search could close the app when a result showed up twice ([9c0fbbf](https://github.com/Spippolo-82/Sonora/commit/9c0fbbfefde52948a97594d6be041d88985a6673))
+- Desktop: the always-on-top pin is back at the top right of the window ([8b24d5f](https://github.com/Spippolo-82/Sonora/commit/8b24d5feca7458a295977ee855dd4cdb44e6a546))
+- Desktop: the video in the mini player could freeze ([8b24d5f](https://github.com/Spippolo-82/Sonora/commit/8b24d5feca7458a295977ee855dd4cdb44e6a546))
+
 ## 1.6.4
 
 ### NEW
