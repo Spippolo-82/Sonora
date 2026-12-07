@@ -32,4 +32,8 @@
     <string name="widget_description">In riproduzione, con i controlli di riproduzione</string>
     <string name="widget_nothing_playing">Nessuna riproduzione</string>
     <string name="widget_open_to_start">Apri Sonora per iniziare ad ascoltare</string>
+    <string name="connect_reachable_channel">Raggiungibile dai tuoi dispositivi</string>
+    <string name="connect_reachable_title">Raggiungibile</string>
+    <string name="connect_reachable_text">Gli altri dispositivi trovano questo telefono anche a schermo spento.</string>
+    <string name="connect_reachable_off">Disattiva</string>
 </resources>
