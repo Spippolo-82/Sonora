@@ -1430,13 +1430,17 @@ private fun AppRoot(
                                                 },
                                             ) {
                                                 DesignAppBar(
-                                                    title = stringResource(
-                                                        when {
-                                                            (railWindow || phoneShell) && highlightedTab != ShellTab.More -> highlightedTab.label
-                                                            section == AppSection.Discover -> discoverTab.label
-                                                            else -> section.label
-                                                        },
-                                                    ),
+                                                    title = if (browsingSource) {
+                                                        sourceTitle(source, serverAccount, servers)
+                                                    } else {
+                                                        stringResource(
+                                                            when {
+                                                                (railWindow || phoneShell) && highlightedTab != ShellTab.More -> highlightedTab.label
+                                                                section == AppSection.Discover -> discoverTab.label
+                                                                else -> section.label
+                                                            },
+                                                        )
+                                                    },
                                                     onMenu = if (phoneShell) ({ scope.launch { drawer.open() } }) else null,
                                                     onSearch = if (phoneShell || highlightedTab == ShellTab.More) null else ({ openTab(ShellTab.Search, source) }),
                                                     searchHint = if (platformUsesTouch) null else stringResource(Res.string.search_everywhere_hint),
@@ -1642,6 +1646,7 @@ private fun AppRoot(
                                                             sectionLayers[AppSection.Discover]?.clear()
                                                             onSection(AppSection.Discover)
                                                         },
+                                                        onYouTubeItem = openItem,
                                                     )
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys })
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
