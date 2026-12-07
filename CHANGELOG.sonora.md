@@ -2,6 +2,18 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.0
+
+### NEW
+- A menu of sources: switch YouTube, this device, podcasts and each server on or off, and open any playlist from it ([0a7a0e6](https://github.com/Spippolo-82/Sonora/commit/0a7a0e663455dbec809531e05324c24b0bc2ab37))
+- Search looks everywhere at once (server, this device, podcasts, YouTube), grouped by kind, with kind and source filters and recent searches ([0a7a0e6](https://github.com/Spippolo-82/Sonora/commit/0a7a0e663455dbec809531e05324c24b0bc2ab37))
+- Server library: Favorites, Albums, Songs, Artists, Album artists, Genres and Recently played, with order, favorites and genre filters, grid or list ([0a7a0e6](https://github.com/Spippolo-82/Sonora/commit/0a7a0e663455dbec809531e05324c24b0bc2ab37))
+- Chips over Home and Library switch between the active sources ([0a7a0e6](https://github.com/Spippolo-82/Sonora/commit/0a7a0e663455dbec809531e05324c24b0bc2ab37))
+
+### IMPROVED
+- Player: the heart sits by the title and the actions in a row under the controls, easy to reach: where it plays, sleep timer with the time left, share, lyrics, queue ([0a7a0e6](https://github.com/Spippolo-82/Sonora/commit/0a7a0e663455dbec809531e05324c24b0bc2ab37))
+- The bottom bar keeps Home, Library and Search; everything else is in the menu ([0a7a0e6](https://github.com/Spippolo-82/Sonora/commit/0a7a0e663455dbec809531e05324c24b0bc2ab37))
+
 ## 1.3.5
 
 ### NEW
