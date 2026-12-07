@@ -27,10 +27,18 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.player_background_blur
 import io.ymusic.ui.resources.player_background_color
 import io.ymusic.ui.resources.player_background_theme
+import io.ymusic.ui.resources.player_blur_light
+import io.ymusic.ui.resources.player_blur_medium
+import io.ymusic.ui.resources.player_blur_strong
 import io.ymusic.ui.resources.player_seek_bars
 import io.ymusic.ui.resources.player_seek_flat
 import io.ymusic.ui.resources.player_seek_wavy
 import io.ymusic.ui.resources.settings_player_background
+import io.ymusic.ui.resources.settings_player_bars
+import io.ymusic.ui.resources.settings_player_bars_hint
+import io.ymusic.ui.resources.settings_player_blur
+import io.ymusic.ui.resources.settings_player_lyric_line
+import io.ymusic.ui.resources.settings_player_lyric_line_hint
 import io.ymusic.ui.resources.settings_player_seek
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -47,6 +55,18 @@ internal enum class PlayerBackground(val key: String, val label: StringResource)
 
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key } ?: Theme
+    }
+}
+
+/** How much the blurred background blurs, and how much of the theme's surface shows over it. */
+internal enum class PlayerBlur(val key: String, val label: StringResource, val radius: Int, val scrim: Float) {
+    Light("light", Res.string.player_blur_light, 12, 0.7f),
+    Medium("medium", Res.string.player_blur_medium, 24, 0.62f),
+    Strong("strong", Res.string.player_blur_strong, 48, 0.5f),
+    ;
+
+    companion object {
+        fun of(key: String) = entries.firstOrNull { it.key == key } ?: Medium
     }
 }
 
@@ -67,18 +87,20 @@ internal fun PlayerBackdrop(graph: AppGraph, modifier: Modifier = Modifier, cont
                 )
             }
             PlayerBackground.Blur -> {
+                val blurKey by remember(graph) { graph.settings.flow(AppSettings.playerBlur) }.collectAsStateWithLifecycle()
+                val blur = PlayerBlur.of(blurKey)
                 val cover by rememberTinyCover(graph)
                 cover?.let {
                     // A tiny decode stretched with smooth filtering is the blur where Modifier.blur does nothing (Android < 12).
                     Image(
                         it,
                         null,
-                        Modifier.matchParentSize().blur(BLUR_RADIUS.dp),
+                        Modifier.matchParentSize().blur(blur.radius.dp),
                         contentScale = ContentScale.Crop,
                         filterQuality = FilterQuality.High,
                     )
                 }
-                Box(Modifier.matchParentSize().background(DesignColors.Surface.copy(alpha = BLUR_SCRIM_ALPHA)))
+                Box(Modifier.matchParentSize().background(DesignColors.Surface.copy(alpha = blur.scrim)))
             }
         }
         content()
@@ -102,9 +124,17 @@ internal fun PlayerLookRows(graph: AppGraph) {
     ChoiceRow(Res.string.settings_player_background, PlayerBackground.of(background), PlayerBackground.entries, { stringResource(it.label) }) {
         scope.launch { graph.settings.put(AppSettings.playerBackground, it.key) }
     }
+    if (PlayerBackground.of(background) == PlayerBackground.Blur) {
+        val blur by remember(graph) { graph.settings.flow(AppSettings.playerBlur) }.collectAsStateWithLifecycle()
+        ChoiceRow(Res.string.settings_player_blur, PlayerBlur.of(blur), PlayerBlur.entries, { stringResource(it.label) }) {
+            scope.launch { graph.settings.put(AppSettings.playerBlur, it.key) }
+        }
+    }
     ChoiceRow(Res.string.settings_player_seek, SeekStyle.of(seek), SeekStyle.entries, { stringResource(it.label) }) {
         scope.launch { graph.settings.put(AppSettings.playerSeekStyle, it.key) }
     }
+    ToggleRow(graph, AppSettings.playerLyricLine, Res.string.settings_player_lyric_line, Res.string.settings_player_lyric_line_hint)
+    ToggleRow(graph, AppSettings.playerBars, Res.string.settings_player_bars, Res.string.settings_player_bars_hint)
 }
 
 private val SeekStyle.label
@@ -116,6 +146,4 @@ private val SeekStyle.label
 
 private const val COLOR_ALPHA = 0.32f
 private const val COLOR_FADE_MS = 600
-private const val BLUR_RADIUS = 24
-private const val BLUR_SCRIM_ALPHA = 0.62f
 private const val TINY_COVER_PX = 32

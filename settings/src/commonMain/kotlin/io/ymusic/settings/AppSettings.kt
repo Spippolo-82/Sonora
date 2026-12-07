@@ -149,6 +149,15 @@ object AppSettings {
     /** What sits behind Now Playing's controls and queue: "theme", "color" (the cover's color) or "blur" (the cover). */
     val playerBackground = StringSetting("player.background", "theme")
 
+    /** How strongly the "blur" background blurs the cover: "light", "medium" or "strong". */
+    val playerBlur = StringSetting("player.blur", "medium")
+
+    /** Now Playing shows the synced lyric line being sung under the album. */
+    val playerLyricLine = BoolSetting("player.lyricLine", false)
+
+    /** Now Playing animates a row of bars above the seek bar while music plays. */
+    val playerBars = BoolSetting("player.bars", false)
+
     /** Now Playing's seek bar: "wavy", "flat" or "bars". */
     val playerSeekStyle = StringSetting("player.seek_style", "wavy")
 

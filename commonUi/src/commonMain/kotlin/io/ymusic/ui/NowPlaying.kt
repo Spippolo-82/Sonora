@@ -816,6 +816,12 @@ private fun PortraitNowPlaying(
                                 io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
                             }
                         }
+                        val lyricLine by remember(graph) { graph.settings.flow(AppSettings.playerLyricLine) }.collectAsStateWithLifecycle()
+                        if (lyricLine) {
+                            io.ymusic.ui.lyrics.CurrentLyricLine(coordinator, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp))
+                        }
+                        val bars by remember(graph) { graph.settings.flow(AppSettings.playerBars) }.collectAsStateWithLifecycle()
+                        if (bars) PlayerBars(status.showsPause(), Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
                         SeekBar(player, progress)
                         TransportRow(coordinator, status.showsPause())
                         PlayerActionRow(coordinator, favorite = false, onQueue = { scope.launch { listState.animateScrollToItem(1) } })
