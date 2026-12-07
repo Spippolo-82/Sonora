@@ -36,4 +36,6 @@
     <string name="connect_reachable_title">Raggiungibile</string>
     <string name="connect_reachable_text">Gli altri dispositivi trovano questo telefono anche a schermo spento.</string>
     <string name="connect_reachable_off">Disattiva</string>
+    <string name="widget_up_next">Prossimo: %1$s</string>
+    <string name="widget_favorite">Preferito</string>
 </resources>

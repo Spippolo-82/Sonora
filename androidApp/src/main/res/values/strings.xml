@@ -37,4 +37,6 @@
     <string name="connect_reachable_title">Reachable</string>
     <string name="connect_reachable_text">Your other devices can find this phone even with the screen off.</string>
     <string name="connect_reachable_off">Turn off</string>
+    <string name="widget_up_next">Next: %1$s</string>
+    <string name="widget_favorite">Favorite</string>
 </resources>
