@@ -2307,10 +2307,15 @@ internal fun DurationLabel(
     progress: Progress,
     style: TextStyle,
 ) {
+    val item = player.queue.collectAsStateWithLifecycle().value.currentItem
     val text = if (progress.durationIsLive) {
         stringResource(Res.string.badge_live)
     } else {
-        progress.durationLabel ?: "--:--"
+        // Until the engine reports it, the source's own duration stands in.
+        progress.durationLabel
+            ?: item?.durationMs?.takeIf { it > 0L }?.let { Progress(durationMs = it).durationLabel }
+            ?: item?.displayDuration
+            ?: "--:--"
     }
     Text(
         text,
