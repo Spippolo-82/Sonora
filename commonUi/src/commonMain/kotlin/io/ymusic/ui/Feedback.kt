@@ -3,35 +3,16 @@ package io.ymusic.ui
 import androidx.compose.ui.text.intl.Locale
 
 /**
- * What a user quotes when they contact us, with English keys whatever the UI language so every
- * report reads the same in triage. [text] (clipboard, GitHub) is fenced as a code block so GitHub
- * keeps the lines and the ids intact; email takes the bare lines.
+ * A new GitHub issue with the app version, the device and the language filled in, under room for the
+ * user's own words; no logs, no ids. English keys whatever the UI language, so every report reads the same.
  */
-internal class FeedbackInfo(
-    val deviceId: String,
-    val app: String,
-    val engine: String?,
-    val language: String,
-    private val email: String,
-    private val issueUrl: String,
-) {
-    private val lines: String
-        get() = listOfNotNull(
-            deviceId.takeIf { it.isNotEmpty() }?.let { "Device ID: $it" },
-            "App: $app",
-            engine?.let { "Engine: $it" },
-            "Language: $language",
-        ).joinToString("\n")
-
-    val text: String get() = "```\n$lines\n```"
-
-    fun githubIssueUrl(): String = "$issueUrl${if ('?' in issueUrl) '&' else '?'}body=${percentEncode(prefill(text))}"
-
-    fun mailtoUrl(subject: String): String =
-        "mailto:$email?subject=${percentEncode(subject)}&body=${percentEncode(prefill(lines))}"
-
-    /** Leaves room above the info for the user's own words. */
-    private fun prefill(info: String): String = "\n\n---\n$info"
+internal fun reportProblemUrl(graph: AppGraph, issueUrl: String): String {
+    val app = listOfNotNull(
+        "Sonora" + (graph.appVersionName?.let { name -> " $name" + (graph.appVersionCode?.let { " ($it)" } ?: "") } ?: ""),
+        graph.platformInfo,
+    ).joinToString(" · ")
+    val info = "```\nApp: $app\nLanguage: ${Locale.current.toLanguageTag()}\n```"
+    return "$issueUrl${if ('?' in issueUrl) '&' else '?'}body=${percentEncode("\n\n---\n$info")}"
 }
 
 /** Every byte but RFC 3986 unreserved — `+` stays encoded, which form decoders would read as a space. */
@@ -50,18 +31,3 @@ internal fun percentEncode(value: String): String = buildString {
 }
 
 private const val HEX = "0123456789ABCDEF"
-
-internal fun feedbackAppLine(graph: AppGraph): String = listOfNotNull(
-    "Sonora" + (graph.appVersionName?.let { name -> " $name" + (graph.appVersionCode?.let { " ($it)" } ?: "") } ?: ""),
-    graph.platformInfo,
-).joinToString(" · ")
-
-/** A new GitHub issue with the app version, the device and the language filled in; no logs, no ids. */
-internal fun reportProblemUrl(graph: AppGraph, issueUrl: String): String = FeedbackInfo(
-    deviceId = "",
-    app = feedbackAppLine(graph),
-    engine = null,
-    language = Locale.current.toLanguageTag(),
-    email = "",
-    issueUrl = issueUrl,
-).githubIssueUrl()
