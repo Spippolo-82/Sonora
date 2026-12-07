@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.3
+
+### NEW
+- Listening overview in the menu: a month or a year of listening, with minutes, a chart, top tracks, artists and albums, where you listen, auto play of the top tracks and an image to share ([68757cf](https://github.com/Spippolo-82/Sonora/commit/68757cf9729af499d5bbd23f2bf93ea9d2757a84))
+
 ## 1.5.2
 
 ### IMPROVED
