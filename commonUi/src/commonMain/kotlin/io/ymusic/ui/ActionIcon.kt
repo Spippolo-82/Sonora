@@ -107,12 +107,16 @@ private fun ActionIconBox(
     content: @Composable () -> Unit,
 ) {
     if (label != null && !platformUsesTouch) {
-        TooltipBox(
-            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(label) } },
-            state = rememberTooltipState(),
-        ) {
-            ActionIconContent(modifier, interaction, hitSize, content)
+        // The caller's modifier sits on a node of our own: TooltipBox's outermost layout does not carry it, so
+        // alignment and weight would never reach the parent.
+        Box(modifier) {
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = { PlainTooltip { Text(label) } },
+                state = rememberTooltipState(),
+            ) {
+                ActionIconContent(Modifier, interaction, hitSize, content)
+            }
         }
     } else {
         ActionIconContent(modifier, interaction, hitSize, content)

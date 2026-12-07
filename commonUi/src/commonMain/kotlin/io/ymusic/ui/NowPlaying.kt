@@ -757,6 +757,7 @@ private fun PortraitNowPlaying(
                         Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        QualityButton(player, tint = Color(0xFFDCDCDC))
                         CaptionToggle(player, graph.settings, offTint = Color(0xFFDCDCDC))
                         ActionIcon(
                             Symbols.Default.Fullscreen,
@@ -807,7 +808,6 @@ private fun PortraitNowPlaying(
                                     Modifier.padding(top = 2.dp),
                                 )
                             }
-                            Box(Modifier.align(Alignment.CenterStart)) { QualityButton(player) }
                             Box(Modifier.align(Alignment.CenterEnd)) {
                                 io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
                             }
@@ -1860,7 +1860,7 @@ internal fun QualityChip(
 
 /** Video or audio only at a glance beside the title: its icon says which, a tap lists the qualities. */
 @Composable
-private fun QualityButton(player: io.ymusic.player.Player) {
+private fun QualityButton(player: io.ymusic.player.Player, tint: Color = DesignColors.InkMuted) {
     val choices = qualityChoices(player) ?: return
     var open by remember { mutableStateOf(false) }
     HoldVideoOverlay(open)
@@ -1868,7 +1868,7 @@ private fun QualityButton(player: io.ymusic.player.Player) {
         ActionIcon(
             if (showsAudioOnly(player)) Symbols.Outlined.MusicNote else Symbols.Outlined.Videocam,
             "${stringResource(Res.string.download_quality)}, ${choices.label}",
-            hitSize = PlayerActionHit,
+            tint = tint,
         ) { open = true }
         QualityMenu(open, choices.options, choices.selectedId, onSelect = {
             player.selectVideoQuality(it)

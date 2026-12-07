@@ -15,6 +15,7 @@ import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.YtLikeButton
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.favorite_add
@@ -25,11 +26,18 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-/** The music server's favorite mark for the song playing; hidden for anything not streamed from the server. */
+/**
+ * The heart for the song playing: the music server's favorite for a song streamed from it, the account's like for a
+ * YouTube video; hidden for anything else.
+ */
 @Composable
 internal fun FavoriteButton(coordinator: PlaybackCoordinator, iconSize: Dp = 24.dp, hitSize: Dp = 40.dp) {
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
+    (queue.currentItem as? PlayableItem.YtMedia)?.videoId?.let { videoId ->
+        YtLikeButton(coordinator, videoId, iconSize, hitSize)
+        return
+    }
     val songId = (queue.currentItem as? PlayableItem.LocalMedia)?.let { server?.songIdOf(it.uri) } ?: return
     val current = server ?: return
     val snackbar = LocalSnackbar.current
