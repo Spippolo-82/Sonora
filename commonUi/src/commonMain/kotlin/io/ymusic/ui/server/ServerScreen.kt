@@ -1173,7 +1173,7 @@ private fun ServerHome(
 }
 
 @Composable
-private fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResource, onAlbum: (ServerAlbum) -> Unit, onSeeAll: () -> Unit) {
+internal fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResource, onAlbum: (ServerAlbum) -> Unit, onSeeAll: () -> Unit) {
     var attempt by remember(server, sort) { mutableStateOf(0) }
     var result by remember(server, sort) { mutableStateOf<Result<List<ServerAlbum>>?>(null) }
     LaunchedEffect(server, sort, attempt) {
