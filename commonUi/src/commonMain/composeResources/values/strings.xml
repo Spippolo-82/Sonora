@@ -1393,4 +1393,12 @@
     <string name="quick_mix_year">Top of the year</string>
     <string name="quick_mix_edit">Edit quick mixes</string>
     <string name="quick_mix_empty">Nothing to play in this mix</string>
+    <string name="player_blur_light">Light</string>
+    <string name="player_blur_medium">Medium</string>
+    <string name="player_blur_strong">Strong</string>
+    <string name="settings_player_blur">Blur</string>
+    <string name="settings_player_lyric_line">Current lyric line</string>
+    <string name="settings_player_lyric_line_hint">The synced line being sung, under the title</string>
+    <string name="settings_player_bars">Animated bars</string>
+    <string name="settings_player_bars_hint">A row of bars moving above the seek bar while music plays</string>
 </resources>

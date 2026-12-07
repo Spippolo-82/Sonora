@@ -1375,4 +1375,12 @@
     <string name="quick_mix_year">Top dell'anno</string>
     <string name="quick_mix_edit">Modifica mix rapidi</string>
     <string name="quick_mix_empty">Niente da riprodurre in questo mix</string>
+    <string name="player_blur_light">Leggera</string>
+    <string name="player_blur_medium">Media</string>
+    <string name="player_blur_strong">Forte</string>
+    <string name="settings_player_blur">Sfocatura</string>
+    <string name="settings_player_lyric_line">Riga del testo corrente</string>
+    <string name="settings_player_lyric_line_hint">La riga sincronizzata che si sta cantando, sotto il titolo</string>
+    <string name="settings_player_bars">Barre animate</string>
+    <string name="settings_player_bars_hint">Una fila di barre che si muove sopra la barra di avanzamento durante la riproduzione</string>
 </resources>
