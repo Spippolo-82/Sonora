@@ -3,6 +3,7 @@ package io.ymusic.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,6 +86,7 @@ import io.ymusic.ui.resources.overview_top_artists
 import io.ymusic.ui.resources.overview_top_tracks
 import io.ymusic.ui.resources.overview_tracks
 import io.ymusic.ui.resources.overview_year
+import io.ymusic.ui.resources.year_title
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.onStart
@@ -304,6 +306,32 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
                 onReload = null,
             )
             else -> {
+                if (period.month == null) {
+                    val all = periodListens.orEmpty()
+                    var showYear by remember(period) { mutableStateOf(false) }
+                    Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
+                            .clip(MaterialTheme.shapes.large)
+                            .background(MaterialTheme.colorScheme.tertiaryContainer)
+                            .clickable { showYear = true }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Symbols.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Text(
+                            stringResource(Res.string.year_title, "${period.year}"),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.weight(1f).padding(start = 12.dp),
+                        )
+                        Icon(Symbols.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                    }
+                    if (showYear) {
+                        val recap = remember(all) { yearRecapOf(period.year, all, zone) }
+                        YearInMusicDialog(graph, coordinator, recap) { showYear = false }
+                    }
+                }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (loaded.topItems.isNotEmpty()) {
                         FilledTonalButton(onClick = { coordinator.playItems(loaded.topItems) }) {

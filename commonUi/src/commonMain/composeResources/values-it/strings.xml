@@ -1161,6 +1161,31 @@
         <item quantity="one">%1$d ascolto</item>
         <item quantity="other">%1$d ascolti</item>
     </plurals>
+    <string name="year_title">Il tuo %1$s in musica</string>
+    <string name="year_intro">Ripercorriamo insieme quello che hai ascoltato.</string>
+    <string name="year_minutes_intro">Quest'anno hai ascoltato</string>
+    <string name="year_days_label">giorni con la musica</string>
+    <string name="year_top_artist">Il tuo artista dell'anno</string>
+    <string name="year_top_artists">I tuoi artisti preferiti</string>
+    <string name="year_top_songs">Le tue canzoni dell'anno</string>
+    <string name="year_top_album">Il tuo album dell'anno</string>
+    <string name="year_top_month">Il tuo mese</string>
+    <string name="year_first_song">La tua prima canzone dell'anno</string>
+    <string name="year_devices">Dove hai ascoltato</string>
+    <string name="year_summary">Il tuo anno in breve</string>
+    <string name="year_play">Ascolta le canzoni dell'anno</string>
+    <plurals name="year_n_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minuti</item>
+    </plurals>
+    <plurals name="year_n_days">
+        <item quantity="one">Musica in %1$d giorno</item>
+        <item quantity="other">Musica in %1$d giorni</item>
+    </plurals>
+    <plurals name="year_streak">
+        <item quantity="one">Serie più lunga: %1$d giorno di fila</item>
+        <item quantity="other">Serie più lunga: %1$d giorni di fila</item>
+    </plurals>
     <string name="menu_reload_player">Ricarica il player</string>
     <string name="np_playing_from">In riproduzione da</string>
     <string name="np_from_library">Libreria</string>
