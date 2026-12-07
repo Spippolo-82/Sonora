@@ -256,7 +256,10 @@ private fun BarSideControls(coordinator: PlaybackCoordinator, sleep: Boolean, pa
             onScrub = { fraction -> if (fraction != null) player.volume = fraction },
             trackColor = DesignColors.OutlineSoft,
             modifier = Modifier.width(BarVolumeWidth),
+            barHeight = 24.dp,
             a11y = SliderA11y(null, volumeLabel, VOLUME_KEY_STEP),
+            expressive = true,
+            expressiveTrack = 8.dp,
         )
     }
     if (eqOpen) EqualizerFxSheet(coordinator.graph, onDismiss = { eqOpen = false })

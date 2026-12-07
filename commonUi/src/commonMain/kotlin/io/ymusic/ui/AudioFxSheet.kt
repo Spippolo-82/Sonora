@@ -159,7 +159,10 @@ private fun FxBar(
         onScrub = onScrub,
         trackColor = DesignColors.OutlineSoft,
         modifier = modifier,
+        barHeight = 36.dp,
         a11y = a11y,
+        expressive = true,
+        expressiveTrack = 16.dp,
     )
 }
 

@@ -230,7 +230,10 @@ private fun ValueSlider(
             onScrub = { onDrag(it?.let(toValue)) },
             trackColor = DesignColors.OutlineSoft,
             modifier = Modifier.weight(1f),
+            barHeight = 36.dp,
             a11y = SliderA11y(title, label, keyStep),
+            expressive = true,
+            expressiveTrack = 16.dp,
         )
         Text(
             label,
