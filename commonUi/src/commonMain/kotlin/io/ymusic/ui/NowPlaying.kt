@@ -189,6 +189,11 @@ import io.ymusic.ui.resources.menu_reload_player
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.mix_empty
+import io.ymusic.ui.resources.np_from_downloads
+import io.ymusic.ui.resources.np_from_library
+import io.ymusic.ui.resources.np_from_playlist
+import io.ymusic.ui.resources.np_from_radio
+import io.ymusic.ui.resources.np_playing_from
 import io.ymusic.ui.resources.play_again_track_of
 import io.ymusic.ui.resources.playback_add_folder_again
 import io.ymusic.ui.resources.playback_botguard_failed
@@ -719,7 +724,7 @@ private fun PortraitNowPlaying(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .then(if (desktopLayoutHole) Modifier.background(Color.Transparent) else Modifier),
     ) {
-        PlayerTopBar(onClose)
+        PlayerTopBar(coordinator, onClose)
 
         // Video surface — the shell's shared container; each engine shows/hides its own picture.
         // Black: HW overlay letterbox is transparent, so this fill is the bars.
@@ -892,7 +897,7 @@ private fun LandscapeNowPlaying(
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .background(DesignColors.Surface),
             ) {
-                PlayerTopBar(onClose)
+                PlayerTopBar(coordinator, onClose)
                 QueuePane(coordinator, largeRows, focusCurrent = true)
                 PlayerActionRow(coordinator, favorite = true, onQueue = null)
             }
@@ -1636,14 +1641,49 @@ private fun BoxScope.PlaybackErrorText(
     }
 }
 
-/** Only the chevron that closes the player: everything else sits in [PlayerActionRow] and its ⋮ sheet. */
+/** The chevron that closes the player and, centered as in Rufin, where the queue plays from. */
 @Composable
-private fun PlayerTopBar(onClose: () -> Unit) {
+private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) {
+    val queue by coordinator.player.queue.collectAsStateWithLifecycle()
+    val from = queueSourceLabel(queue)
     Row(
         Modifier.fillMaxWidth().background(DesignColors.Surface).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ActionIcon(Symbols.Default.KeyboardArrowDown, stringResource(Res.string.cd_close), hitSize = PlayerActionHit, onClick = onClose)
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (from != null) {
+                Text(
+                    stringResource(Res.string.np_playing_from).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    from,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.size(PlayerActionHit))
+    }
+}
+
+/** The queue's album when every song shares one, else what kind of queue it is; null when that says nothing. */
+@Composable
+private fun queueSourceLabel(queue: io.ymusic.player.QueueState): String? {
+    val albums = queue.items.map { (it as? PlayableItem.LocalMedia)?.album?.takeIf { a -> a.isNotBlank() } }
+    val album = albums.firstOrNull()?.takeIf { first -> queue.items.size > 1 && albums.all { it == first } }
+    if (album != null) return album
+    return when (queue.origin) {
+        io.ymusic.player.QueueOrigin.Library -> stringResource(Res.string.np_from_library)
+        io.ymusic.player.QueueOrigin.Playlist -> stringResource(Res.string.np_from_playlist)
+        io.ymusic.player.QueueOrigin.Radio -> stringResource(Res.string.np_from_radio)
+        io.ymusic.player.QueueOrigin.Downloads -> stringResource(Res.string.np_from_downloads)
+        else -> null
     }
 }
 
