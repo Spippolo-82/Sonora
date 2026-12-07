@@ -25,7 +25,7 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 
 **RULE — this section must not grow back.** This file loads into context on every prompt, module-relevant or not. When documenting module work, update the module's own `README.md` (create it if missing, link it here), never this list: a bullet stays ONE sentence — what the module is, where the detail lives. Anything longer belongs in the module doc.
 
-- **`:kmpHttp`** — a port of the OkHttp API to Kotlin Multiplatform: OkHttp-shaped public API (`Request`/`Response`/`Headers`/…), coroutine-based instead of blocking, on JVM (typealias to real OkHttp), Apple (NSURLSession), and desktop-native (libcurl). Sub-modules: `:core`, `:curl`, `:json`, `:json-benchmark`. → [`kmpHttp/ARCHITECTURE.md`](kmpHttp/ARCHITECTURE.md)
+- **`:kmpHttp`** — a port of the OkHttp API to Kotlin Multiplatform: OkHttp-shaped public API (`Request`/`Response`/`Headers`/…), coroutine-based instead of blocking, on JVM (typealias to real OkHttp), Apple (NSURLSession), and desktop-native (libcurl). Sub-modules: `:core`, `:curl`, `:json`. → [`kmpHttp/ARCHITECTURE.md`](kmpHttp/ARCHITECTURE.md)
 - **`:kmpCommon`** — shared KMP primitives used across modules: `kmpcommon.uri.Uri` / `UriBuilder` (an RFC3986 URI type), and `kmpcommon.io.AsyncSource`/`AsyncSink` + `BufferedAsyncSource` (suspend-based okio-Buffer I/O, moved here from `:kmpHttp`; `:quickjs` adapts `Pipe` to them via `asAsyncSource()`/`asAsyncSink()`).
 - **`:projectCommon`** — app-wide helpers grouped by package (`projectcommon.json` readers, `projectcommon.error` error codes, `projectcommon.log` telemetry plumbing); app logic lives here, never in the publishable `kmp*` libraries. → [`projectCommon/README.md`](projectCommon/README.md)
 - **`:kmpFfmpeg`** — KMP wrapper over ffmpeg for metadata extraction / (future) transcoding. No-op on iOS (no ffmpeg there).
@@ -46,7 +46,6 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`iosApp`** *(not a Gradle module — the Xcode shell)* — the iOS product shell: SwiftUI `@main` hosting the same shared Compose `App` from the `:commonUi` framework, over AVFoundation local + MSE YouTube engines. → [`iosApp/README.md`](iosApp/README.md)
 - **`:log-store`** — the app log: one SQLite table (`logs.db`) every layer writes through `DbLogger`, read by the feedback export and by the lines an error event takes to Sentry. → [`log-store/README.md`](log-store/README.md)
 - **`:settings`** — typed key-value `SettingsStore` (StateFlow reads, per-key distinct), in-memory + JVM Properties-file impls, `AppSettings` descriptors (hl/gl/theme accent/uiLanguage — hl/gl is InnerTube content language/region, uiLanguage is the app chrome; kept independent). Android persistence = the shell's SharedPreferences-backed store (`androidApp/PrefsSettingsStore`).
-- **`:playground`** — Compose MP MSE YouTube lab (`YtMsePlayerScreen` + native blit hole) on JVM, iOS, and Android (`:playground-android`). → [`playground/README.md`](playground/README.md)
 
 ## Coding Rules
 

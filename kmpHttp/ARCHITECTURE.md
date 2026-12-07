@@ -32,7 +32,6 @@ Three published modules + one benchmark, all under `kmpHttp/`:
 - **`:kmpHttp:core`** — the public API and all platform `KmpHttpClient` implementations.
 - **`:kmpHttp:curl`** — a standalone Kotlin wrapper over libcurl (`CurlMultiApi`/`EasyHandle`); no dependency on `:core`; consumed by core's desktopMain.
 - **`:kmpHttp:json`** — a streaming, suspending JSON reader built on core's async source.
-- **`:kmpHttp:json-benchmark`** — JMH/kotlinx-benchmark comparisons (incl. JITWatch task).
 
 ## Client per platform (there is no `HttpEngine` abstraction)
 Each platform has its own `KmpHttpClient` implementation; the network call is the terminal of that client's interceptor chain. Construct via `KmpHttpClient.create { ... }` (the `expect fun KmpHttpClient.Companion.Builder()` supplies the platform default) or a concrete `Builder()`.

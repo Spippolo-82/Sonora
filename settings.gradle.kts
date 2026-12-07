@@ -25,7 +25,6 @@ include(":kmpCommon")
 include(":projectCommon")
 include(":kmpHttp:core")
 include(":kmpHttp:json")
-include(":kmpHttp:json-benchmark")
 // libcurl for the macOS/Linux native targets only: on a Windows host in kmpTargets=host mode it would
 // declare no Kotlin target at all, and nothing depends on it there.
 if (providers.gradleProperty("kmpTargets").orNull != "host" || !System.getProperty("os.name").startsWith("Windows")) {
@@ -43,8 +42,6 @@ include(":mse")
 include(":yt-media")
 include(":download")
 include(":iosAppKotlin")
-include(":playground")
-include(":playground-android")
 include(":settings")
 include(":remote-config")
 include(":telemetry")

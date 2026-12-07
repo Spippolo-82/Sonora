@@ -65,8 +65,7 @@ Module detail for the one-line summary in the root [`AGENTS.md`](../AGENTS.md) â
   (GenerateIT + OWL `wpc.m`) **before** `base.js`; KEVLAR_WATCH `Application.create` then
   `loadVideoById`. Minter internals stay on `HttpRequest`; eval'd `base.js` SABR uses `fetch`.
   `orig/env.raw.js` is the Chrome 151 snapshot surface (filled PDF `navigator.plugins`, not empty
-  `{length:5}`). Do **not** carry discover `CONFIG_BBD` traps. Playground **MSE** tab:
-  `./gradlew :playground:run`.
+  `{length:5}`). Do **not** carry discover `CONFIG_BBD` traps.
 
 - **Planned** â€” file / fs / sqlite; `base.js` bootstrap inside `DynamicEnginePlayer`.
 
