@@ -241,3 +241,6 @@ internal class StubPlayer : Player {
 
     override fun release() {}
 }
+
+/** The search pill in the section's top bar; the navigation rail has its own "Search" too. */
+internal fun SemanticsNodeInteractionsProvider.onSearchPill() = onNode(hasText("Search everywhere") and hasClickAction())

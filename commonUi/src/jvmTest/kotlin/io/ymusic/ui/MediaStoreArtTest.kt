@@ -54,14 +54,14 @@ class MediaStoreArtTest {
 
     @Test
     fun any_artwork_source_mints_the_one_art_url() {
-        assertEquals("art://pic/7", localArtUrl(item(thumbnailStreamIndex = 0)))
-        assertEquals("art://pic/7", localArtUrl(item(videoCodec = "h264")))
-        assertEquals("art://pic/7", localArtUrl(item(youtubeVid = "dQw4w9WgXcQ")))
+        assertEquals("art://pic/7?v=0", localArtUrl(item(thumbnailStreamIndex = 0)))
+        assertEquals("art://pic/7?v=0", localArtUrl(item(videoCodec = "h264")))
+        assertEquals("art://pic/7?v=0", localArtUrl(item(youtubeVid = "dQw4w9WgXcQ")))
     }
 
     @Test
     fun nothing_to_show_still_has_the_art_url() {
-        assertEquals("art://pic/7", localArtUrl(item()))
+        assertEquals("art://pic/7?v=0", localArtUrl(item()))
         assertFalse(hasArtSource(item()))
     }
 

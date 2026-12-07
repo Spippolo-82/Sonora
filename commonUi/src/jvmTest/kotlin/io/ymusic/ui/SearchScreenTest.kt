@@ -85,7 +85,7 @@ class SearchScreenTest {
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
 
                 // Search icon returns to input mode with the query prefilled; clearing shows history.
-                onNodeWithActionLabel("Search").performClick()
+                onSearchPill().performClick()
                 onNodeWithActionLabel("Clear").performClick()
                 waitUntilAtLeastOneExists(hasText("Clear history"), 10_000)
                 onNodeWithText("son tung mtp karaoke").assertExists()
