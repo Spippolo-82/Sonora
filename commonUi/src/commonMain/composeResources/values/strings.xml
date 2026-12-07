@@ -930,6 +930,8 @@
     <string name="connect_error_refused">The other device didn't confirm.</string>
     <string name="connect_internet">Over the internet</string>
     <string name="connect_internet_hint">Reach your linked devices when they’re on another network too.</string>
+    <string name="connect_stay_reachable">Stay reachable</string>
+    <string name="connect_stay_reachable_hint">Keeps this phone visible to your devices with the screen off. Shows a notification and uses a little more battery.</string>
     <string name="nd_download">Download</string>
     <string name="nd_download_queued">%1$d songs added to Downloads</string>
     <string name="nd_download_none">Everything here is already downloaded</string>

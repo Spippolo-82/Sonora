@@ -41,6 +41,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
+import io.ymusic.settings.put
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
@@ -102,6 +105,8 @@ import io.ymusic.ui.resources.connect_server_queue
 import io.ymusic.ui.resources.connect_server_queue_by
 import io.ymusic.ui.resources.connect_server_queue_hint
 import io.ymusic.ui.resources.connect_server_queue_save
+import io.ymusic.ui.resources.connect_stay_reachable
+import io.ymusic.ui.resources.connect_stay_reachable_hint
 import io.ymusic.ui.resources.connect_take
 import io.ymusic.ui.resources.connect_this_device
 import io.ymusic.ui.resources.connect_via_internet
@@ -130,6 +135,7 @@ fun ConnectScreen(graph: AppGraph) {
     val peers by transport.peers.collectAsState()
     val internet by transport.internet.collectAsState()
     val relayServer by transport.relayServer.collectAsState()
+    val stayReachable by remember(graph) { graph.settings.flow(AppSettings.connectStayReachable) }.collectAsState()
     var editingRelay by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -167,6 +173,23 @@ fun ConnectScreen(graph: AppGraph) {
                     }
                     Spacer(Modifier.width(12.dp))
                     Switch(checked = internet, onCheckedChange = { on -> scope.launch { transport.setInternet(on) } })
+                }
+                if (graph.stayReachable && (enabled || internet)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.connect_stay_reachable), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(Res.string.connect_stay_reachable_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = stayReachable,
+                            onCheckedChange = { on -> scope.launch { graph.settings.put(AppSettings.connectStayReachable, on) } },
+                        )
+                    }
                 }
                 if (internet) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
