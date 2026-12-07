@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.8
+
+### FIXED
+- Video full screen shows the video alone, without the queue beside it; on desktop it fills the whole screen ([aae4acb](https://github.com/Spippolo-82/Sonora/commit/aae4acb77893ad54fb7bc4b30506ca0f5a7c0977))
+
 ## 1.5.7
 
 ### FIXED
