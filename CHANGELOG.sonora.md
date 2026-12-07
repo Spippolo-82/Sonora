@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.4
+
+### IMPROVED
+- Player: the ⋮ sits in the action row and opens a sheet with the song's actions, playback settings and queue options ([9ca99ee](https://github.com/Spippolo-82/Sonora/commit/9ca99ee9e05f31cbf0a069f4f1da2f48019ccd53))
+- Player: the top bar shows where the queue plays from ([03bac04](https://github.com/Spippolo-82/Sonora/commit/03bac04842b71759fb96e44a939994ffaa1318c6))
+
 ## 1.5.3
 
 ### NEW
