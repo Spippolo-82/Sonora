@@ -354,6 +354,7 @@ private fun ServerBrowser(
         val route = when (val target = reveal ?: return@LaunchedEffect) {
             is ServerReveal.Album -> ServerRoute.Album(target.album)
             is ServerReveal.Artist -> ServerRoute.Artist(target.artist)
+            is ServerReveal.Playlist -> ServerRoute.Playlist(target.playlist)
         }
         coordinator.serverReveal.value = null
         stack.clear()

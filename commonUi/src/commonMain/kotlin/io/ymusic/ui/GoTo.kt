@@ -63,6 +63,8 @@ internal sealed interface ServerReveal {
     data class Album(val album: ServerAlbum) : ServerReveal
 
     data class Artist(val artist: ServerArtist) : ServerReveal
+
+    data class Playlist(val playlist: io.ymusic.ui.server.ServerPlaylist) : ServerReveal
 }
 
 /** Where the current item leads: its artist, album and channel pages, each null when it has none. */

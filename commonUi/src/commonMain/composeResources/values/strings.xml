@@ -1235,4 +1235,7 @@
     <string name="settings_section_queue">Queue</string>
     <string name="settings_skip_unplayable">Skip songs that can't play</string>
     <string name="settings_skip_unplayable_hint">A missing or unreadable song gives way to the next one.</string>
+    <string name="drawer_sources">Sources</string>
+    <string name="drawer_manage_servers">Manage servers</string>
+    <string name="drawer_playlists">Playlists</string>
 </resources>

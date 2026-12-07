@@ -120,6 +120,9 @@ object AppSettings {
     /** The phone shell's source (youtube, local, server); empty = the server when signed in, else YouTube. */
     val source = StringSetting("nav.source", "")
 
+    /** The sources switched on in the menu, comma-separated (youtube, local, podcasts, server:<id>); blank = all. */
+    val activeSources = StringSetting("nav.activeSources", "")
+
     /** The rail's state as the user last toggled it, `true` = expanded; blank = never toggled, the window width decides. */
     val railExpanded = StringSetting("nav.railExpanded", "")
 

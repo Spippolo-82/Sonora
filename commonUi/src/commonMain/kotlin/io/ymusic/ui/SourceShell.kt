@@ -79,7 +79,7 @@ enum class AppSource(val key: String, val label: StringResource, val icon: Image
     }
 }
 
-/** The phone's bottom bar: the source's pages, then everything else under More. */
+/** The source's pages; [More] is every other page, which the phone lists in its menu and the bar leaves out. */
 enum class ShellTab(val label: StringResource, val icon: ImageVector) {
     Home(Res.string.shell_tab_home, Symbols.Outlined.Home),
     Library(Res.string.shell_tab_library, Symbols.Outlined.LibraryMusic),
@@ -118,7 +118,7 @@ internal fun moreSections(listed: List<AppSection>): List<AppSection> =
 internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     ShortNavigationBar(containerColor = DesignColors.SurfaceDim, windowInsets = androidx.compose.foundation.layout.WindowInsets(0)) {
-        ShellTab.entries.forEach { tab ->
+        ShellTab.entries.filter { it != ShellTab.More }.forEach { tab ->
             ShortNavigationBarItem(
                 selected = selected == tab,
                 onClick = { onSelect(tab) },

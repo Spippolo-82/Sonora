@@ -1009,6 +1009,68 @@ private fun AppRoot(
                 }
             }
         }
+        val activeSourcesStored by remember(graph) { graph.settings.flow(AppSettings.activeSources) }.collectAsStateWithLifecycle()
+        val allSourceKeys = buildList {
+            add(AppSource.YouTube.key)
+            if (graph.mediaStore != null) add(AppSource.Local.key)
+            add(AppSource.Podcasts.key)
+            servers.forEach { add(serverSourceKey(it)) }
+        }
+        val activeKeys = activeSourceKeys(activeSourcesStored).filter { it in allSourceKeys }.ifEmpty { allSourceKeys }.toSet()
+        val currentSourceKey = if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key
+        val drawerSources = buildList {
+            listOfNotNull(AppSource.YouTube, AppSource.Local.takeIf { graph.mediaStore != null }, AppSource.Podcasts).forEach { entry ->
+                add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), null, entry.key in activeKeys, entry.key == currentSourceKey))
+            }
+            servers.forEach { account ->
+                val key = serverSourceKey(account)
+                add(
+                    DrawerSource(
+                        key, AppSource.Server.icon, sourceTitle(AppSource.Server, account, servers),
+                        listOfNotNull(account.kind.label, account.username).joinToString(" · "),
+                        key in activeKeys, key == currentSourceKey,
+                    ),
+                )
+            }
+        }
+        fun pickDrawerSource(key: String) {
+            if (key !in activeKeys) {
+                scope.launch { graph.settings.put(AppSettings.activeSources, toggledSources(activeSourcesStored, allSourceKeys, key)) }
+            }
+            val account = servers.firstOrNull { serverSourceKey(it) == key }
+            if (account != null) {
+                scope.launch { io.ymusic.ui.server.ServerSettings.setActive(graph.settings, account.id) }
+                pickSource(AppSource.Server)
+            } else {
+                AppSource.of(key)?.let(pickSource)
+            }
+        }
+        fun toggleDrawerSource(key: String) {
+            val next = toggledSources(activeSourcesStored, allSourceKeys, key)
+            scope.launch { graph.settings.put(AppSettings.activeSources, next) }
+            val nextActive = activeSourceKeys(next).ifEmpty { allSourceKeys.toSet() }
+            if (key == currentSourceKey && key !in nextActive) allSourceKeys.firstOrNull { it in nextActive }?.let(::pickDrawerSource)
+        }
+        val drawerPlaylists = rememberDrawerPlaylists(
+            graph,
+            coordinator,
+            serverAccount?.takeIf { serverSourceKey(it) in activeKeys },
+            local = AppSource.Local.key in activeKeys,
+            reloadKey = serverPlaylists.version to drawer.isOpen,
+            onOpenServer = {
+                scope.launch { drawer.close() }
+                pickSource(AppSource.Server)
+                sectionLayers[AppSection.Server]?.clear()
+                if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
+            },
+            onOpenLocal = { id, name ->
+                scope.launch { drawer.close() }
+                libraryPlaylistReveal.value = id to name
+                scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+                sectionLayers[AppSection.Library]?.clear()
+                openSection(AppSection.Library)
+            },
+        )
         val premium by graph.premium.collectAsStateWithLifecycle()
         var updateRecheck by remember { mutableStateOf(0) }
         // The system back gesture/button walks the same path as the in-app back arrows: overlays
@@ -1038,7 +1100,6 @@ private fun AppRoot(
                 nestedBack.active -> nestedBack.back()
                 atServerSubPage -> serverPage = ServerPage.Home
                 atPodcastSubPage -> podcastPage = PodcastTab.Home
-                phoneShell && highlightedTab == ShellTab.More && section != AppSection.More -> onSection(AppSection.More)
                 else -> onSection(rootSection)
             }
         }
@@ -1166,9 +1227,39 @@ private fun AppRoot(
                         }
                     } else if (phoneShell) {
                         { shell ->
-                            Column(Modifier.fillMaxSize()) {
-                                Box(Modifier.weight(1f).fillMaxWidth()) { shell() }
-                                ShellBottomBar(highlightedTab) { openTab(it, source) }
+                            AppNavigationDrawer(
+                                drawerState = drawer,
+                                drawerContent = {
+                                    SourceDrawer(
+                                        sources = drawerSources,
+                                        onPick = { picked ->
+                                            scope.launch { drawer.close() }
+                                            pickDrawerSource(picked.key)
+                                        },
+                                        onToggle = { toggled -> toggleDrawerSource(toggled.key) },
+                                        onManageServers = if (servers.isNotEmpty()) ({
+                                            scope.launch { drawer.close() }
+                                            pickingSource = true
+                                        }) else null,
+                                        onAddServer = {
+                                            scope.launch { drawer.close() }
+                                            addingServer = true
+                                            pickSource(AppSource.Server)
+                                        },
+                                        playlists = drawerPlaylists,
+                                        sections = moreSections(
+                                            listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null),
+                                        ),
+                                        section = section,
+                                        onSection = selectSection,
+                                        onCheckUpdate = onCheckUpdate,
+                                    )
+                                },
+                            ) {
+                                Column(Modifier.fillMaxSize()) {
+                                    Box(Modifier.weight(1f).fillMaxWidth()) { shell() }
+                                    ShellBottomBar(highlightedTab) { openTab(it, source) }
+                                }
                             }
                         }
                     } else {
@@ -1317,7 +1408,7 @@ private fun AppRoot(
                                                             else -> section.label
                                                         },
                                                     ),
-                                                    onMenu = null,
+                                                    onMenu = if (phoneShell) ({ scope.launch { drawer.open() } }) else null,
                                                     onSearch = if (phoneShell || highlightedTab == ShellTab.More) null else ({ openTab(ShellTab.Search, source) }),
                                                     searchHint = if (platformUsesTouch) {
                                                         null
@@ -1331,7 +1422,11 @@ private fun AppRoot(
                                                     },
                                                     // With a rail the source picker sits in it.
                                                     titleContent = if (highlightedTab != ShellTab.More && !railWindow) {
-                                                        { SourceTitle(source, serverAccount, servers) { pickingSource = true } }
+                                                        {
+                                                            SourceTitle(source, serverAccount, servers) {
+                                                                if (phoneShell) scope.launch { drawer.open() } else pickingSource = true
+                                                            }
+                                                        }
                                                     } else {
                                                         null
                                                     },

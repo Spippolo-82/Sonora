@@ -1094,4 +1094,7 @@
     <string name="settings_section_queue">Coda</string>
     <string name="settings_skip_unplayable">Salta i brani non riproducibili</string>
     <string name="settings_skip_unplayable_hint">Un brano mancante o illeggibile lascia il posto al successivo.</string>
+    <string name="drawer_sources">Fonti</string>
+    <string name="drawer_manage_servers">Gestisci server</string>
+    <string name="drawer_playlists">Playlist</string>
 </resources>
