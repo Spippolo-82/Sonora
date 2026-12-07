@@ -77,7 +77,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -267,7 +266,7 @@ class PlaybackService : MediaLibraryService() {
     private var resumeJob: Job? = null
 
     /** Whether the current server song is a favorite on its server; null for anything else. */
-    private val favorite = MutableStateFlow<Boolean?>(null)
+    private val favorite = NowPlayingFavorite.starred
 
     private data class ButtonState(
         val shuffle: Boolean,
@@ -385,6 +384,7 @@ class PlaybackService : MediaLibraryService() {
             ACTION_WIDGET_PAUSE -> player.pause()
             ACTION_WIDGET_NEXT -> player.skipNext()
             ACTION_WIDGET_PREV -> player.skipPrev()
+            ACTION_WIDGET_FAVORITE -> toggleFavorite()
         }
         // Nothing to play: no (playing × item) transition will demote the start's foreground.
         if (player.queue.value.currentItem == null) updateNotification()
@@ -800,6 +800,7 @@ class PlaybackService : MediaLibraryService() {
         releaseSession()
         if (sessionOwner === this) sessionOwner = null
         art = null
+        favorite.value = null
         super.onDestroy()
     }
 

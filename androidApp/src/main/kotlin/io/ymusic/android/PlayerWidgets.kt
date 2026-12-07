@@ -33,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -52,7 +54,13 @@ internal const val ACTION_WIDGET_PLAY = "io.ymusic.android.widget.PLAY"
 internal const val ACTION_WIDGET_PAUSE = "io.ymusic.android.widget.PAUSE"
 internal const val ACTION_WIDGET_NEXT = "io.ymusic.android.widget.NEXT"
 internal const val ACTION_WIDGET_PREV = "io.ymusic.android.widget.PREV"
-internal val WIDGET_ACTIONS = setOf(ACTION_WIDGET_PLAY, ACTION_WIDGET_PAUSE, ACTION_WIDGET_NEXT, ACTION_WIDGET_PREV)
+internal const val ACTION_WIDGET_FAVORITE = "io.ymusic.android.widget.FAVORITE"
+internal val WIDGET_ACTIONS = setOf(ACTION_WIDGET_PLAY, ACTION_WIDGET_PAUSE, ACTION_WIDGET_NEXT, ACTION_WIDGET_PREV, ACTION_WIDGET_FAVORITE)
+
+/** Whether the server song playing is a favorite on its server, as the playback service knows it; null for anything else. */
+internal object NowPlayingFavorite {
+    val starred = MutableStateFlow<Boolean?>(null)
+}
 
 abstract class PlayerWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) = refresh(context)
@@ -100,7 +108,14 @@ private enum class WidgetKind(val provider: Class<out AppWidgetProvider>, val la
 /** A null track on [WidgetState] means nothing was ever played. */
 internal data class WidgetTrack(val title: String, val subtitle: String?, val artUrl: String?)
 
-internal data class WidgetState(val track: WidgetTrack?, val playing: Boolean)
+internal data class WidgetState(
+    val track: WidgetTrack?,
+    val playing: Boolean,
+    val nextUp: String? = null,
+    val favorite: Boolean? = null,
+    /** Through the song in thousandths; null when its length is unknown. */
+    val progress: Int? = null,
+)
 
 private data class WidgetPalette(val card: Int, val title: Int, val subtitle: Int, val playBg: Int, val playIcon: Int)
 
@@ -178,9 +193,14 @@ class PlayerWidgets(
         }
         val fallback = player.queue.map { it.currentItem == null }.distinctUntilChanged()
             .flatMapLatest { empty -> if (empty) lastPlayed else flowOf(null) }
-        return combine(player.status, player.queue, fallback) { status, queue, last ->
-            val track = queue.currentItem?.let { WidgetTrack(it.displayTitle, it.displaySubtitle, it.displayThumbnailUrl) }
-            WidgetState(track ?: last, isPlaying(status, queue))
+        val progress = player.progress.map { p ->
+            if (p.durationMs > 0) ((p.positionMs.coerceAtLeast(0L) * PROGRESS_MAX) / p.durationMs).toInt().coerceIn(0, PROGRESS_MAX) else null
+        }.distinctUntilChanged().sample(PROGRESS_EVERY_MS).onStart { emit(null) }
+        return combine(player.status, player.queue, fallback, NowPlayingFavorite.starred, progress) { status, queue, last, starred, through ->
+            val current = queue.currentItem
+            val track = current?.let { WidgetTrack(it.displayTitle, it.displaySubtitle, it.displayThumbnailUrl) }
+            val next = queue.items.getOrNull(queue.currentIndex + 1)?.displayTitle?.takeIf { current != null }
+            WidgetState(track ?: last, isPlaying(status, queue), next, starred.takeIf { current != null }, through.takeIf { current != null })
         }.distinctUntilChanged()
     }
 
@@ -284,6 +304,23 @@ class PlayerWidgets(
                 if (showArt) views.setImageViewBitmap(R.id.widget_art, bitmap)
                 views.setViewVisibility(R.id.widget_art, visibleIf(showArt))
                 if (kind == WidgetKind.LARGE) {
+                    val nextUp = state.nextUp
+                    views.setTextViewText(R.id.widget_next_up, nextUp?.let { context.getString(R.string.widget_up_next, it) }.orEmpty())
+                    views.setTextColor(R.id.widget_next_up, palette.subtitle)
+                    views.setViewVisibility(R.id.widget_next_up, visibleIf(nextUp != null))
+                    val progress = state.progress
+                    if (progress != null) views.setProgressBar(R.id.widget_progress, PROGRESS_MAX, progress, false)
+                    views.setViewVisibility(R.id.widget_progress, visibleIf(progress != null))
+                    val favorite = state.favorite
+                    if (favorite != null) {
+                        views.setImageViewResource(
+                            R.id.widget_favorite,
+                            if (favorite) Media3R.drawable.media3_icon_heart_filled else Media3R.drawable.media3_icon_heart_unfilled,
+                        )
+                        views.setInt(R.id.widget_favorite, "setColorFilter", palette.title)
+                        views.setOnClickPendingIntent(R.id.widget_favorite, command(ACTION_WIDGET_FAVORITE))
+                    }
+                    views.setViewVisibility(R.id.widget_favorite, visibleIf(favorite != null))
                     views.setImageViewBitmap(R.id.widget_art_fade, FADE_EDGE)
                     views.setInt(R.id.widget_art_fade, "setColorFilter", palette.card)
                     views.setViewVisibility(R.id.widget_art_fade, visibleIf(showArt))
@@ -313,6 +350,8 @@ class PlayerWidgets(
         const val ART_SOURCE_PX = 384
         const val COMPACT_PREV_MIN_DP = 250
         const val LARGE_ART_MIN_DP = 260
+        const val PROGRESS_MAX = 1000
+        const val PROGRESS_EVERY_MS = 10_000L
         val FALLBACK_PALETTE = WidgetPalette(
             card = 0xFF5A2E2A.toInt(),
             title = 0xFFFFE9DF.toInt(),
