@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.6.3
+
+### IMPROVED
+- Now Playing: video or audio only, and the video quality, are one tap away beside the title ([27104c4](https://github.com/Spippolo-82/Sonora/commit/27104c445c8b35493d47406717081ed1b3001fc2))
+- Mini player: shows the video, not only the cover ([27104c4](https://github.com/Spippolo-82/Sonora/commit/27104c445c8b35493d47406717081ed1b3001fc2))
+- Desktop: icon buttons say what they do when the pointer rests on them ([d927a89](https://github.com/Spippolo-82/Sonora/commit/d927a89fbac4076be6a740bb4bab6f6112e7a627))
+- Desktop: shuffle and repeat appear once, in the player bar ([d927a89](https://github.com/Spippolo-82/Sonora/commit/d927a89fbac4076be6a740bb4bab6f6112e7a627))
+
+### FIXED
+- The duration read "--:--" until a song had loaded ([d927a89](https://github.com/Spippolo-82/Sonora/commit/d927a89fbac4076be6a740bb4bab6f6112e7a627))
+
 ## 1.6.2
 
 ### NEW
