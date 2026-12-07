@@ -4,6 +4,8 @@ import io.ymusic.download.Ffmpeg
 import io.ymusic.mediascanner.MediaScanner
 import io.ymusic.mediastore.model.MediaStoreItem
 import kmpcommon.WorkerThread
+import kmpcommon.uri.Uri
+import kmpcommon.uri.filePath
 import kmpffmpeg.metadata.FfmpegMetadataGetter
 import kmpffmpeg.metadata.MediaFileMetadata
 import kmpffmpeg.metadata.StreamMetadata
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
+import okio.Path.Companion.toPath
 import okio.Source
 import okio.buffer
 import okio.use
@@ -50,6 +53,15 @@ interface LocalMediaFiles {
 
     @WorkerThread
     fun replace(uri: String, source: Path)
+
+    /** The text of the file beside [uri] with the same name and [extension] (`song.lrc` for `song.mp3`), or null. */
+    @WorkerThread
+    fun readSibling(uri: String, extension: String): String? {
+        if (!uri.startsWith("file:")) return null
+        val path = Uri.parse(uri).filePath()
+        val sibling = (path.substringBeforeLast('.') + "." + extension).toPath()
+        return if (FileSystem.SYSTEM.exists(sibling)) FileSystem.SYSTEM.read(sibling) { readUtf8() } else null
+    }
 }
 
 /**
@@ -65,6 +77,15 @@ class TagEditor(
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) {
     private var staged = 0
+
+    /** The lyrics written in the tags of the file at [uri], null when it has none. */
+    suspend fun embeddedLyrics(uri: String): String? =
+        metadata.getMetadata(Uri.parse(uri), timeoutMs = 10_000).container.metadataMap.lyrics.values.firstOrNull { !it.isNullOrBlank() }
+
+    /** The `.lrc` file beside the file at [uri], or null. */
+    suspend fun sidecarLyrics(uri: String): String? = withContext(Dispatchers.IO) {
+        files.readSibling(uri, "lrc") ?: files.readSibling(uri, "LRC")
+    }
 
     suspend fun read(item: MediaStoreItem): TagSnapshot {
         val info = metadata.getMetadata(item.uri, timeoutMs = 10_000)
