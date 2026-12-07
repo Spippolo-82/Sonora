@@ -5,7 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +44,7 @@ fun ActionIcon(
         Modifier.a11yActionLabel(contentDescription)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         hitSize,
+        contentDescription,
     ) {
         Icon(icon, null, Modifier.size(iconSize), tint = tint)
     }
@@ -58,6 +66,7 @@ fun ActionIcon(
         Modifier.a11yActionLabel(contentDescription)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         hitSize,
+        contentDescription,
     ) {
         Icon(painter, null, Modifier.size(iconSize), tint = tint)
     }
@@ -81,18 +90,37 @@ fun ToggleActionIcon(
         Modifier.a11yActionLabel(contentDescription)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         hitSize,
+        contentDescription,
     ) {
         Icon(icon, null, Modifier.size(iconSize), tint = tint)
     }
 }
 
+/** With a pointer and no touch, hovering shows [label] as a tooltip: an icon alone does not say what it does. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActionIconBox(
     modifier: Modifier,
     interaction: Modifier,
     hitSize: Dp,
+    label: String?,
     content: @Composable () -> Unit,
 ) {
+    if (label != null && !platformUsesTouch) {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+            tooltip = { PlainTooltip { Text(label) } },
+            state = rememberTooltipState(),
+        ) {
+            ActionIconContent(modifier, interaction, hitSize, content)
+        }
+    } else {
+        ActionIconContent(modifier, interaction, hitSize, content)
+    }
+}
+
+@Composable
+private fun ActionIconContent(modifier: Modifier, interaction: Modifier, hitSize: Dp, content: @Composable () -> Unit) {
     Box(
         modifier
             .size(hitSize)
