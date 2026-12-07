@@ -56,10 +56,10 @@ class AppNavigationTest {
                 val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {})
                 setContent { App(graph) }
 
-                onNodeWithActionLabel("Search").performClick()
+                onSearchPill().performClick()
                 onNode(hasSetTextAction()).performTextInput("son tung")
-                waitUntilAtLeastOneExists(hasText("son tung mtp"), 20_000)
-                onNodeWithText("son tung mtp").performClick()
+                waitUntilAtLeastOneExists(hasText(YT_HANDOFF), 20_000)
+                onNodeWithText(YT_HANDOFF).performClick()
 
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
                 onNodeWithText("Mix - Sơn Tùng M-TP", substring = true).performClick()
@@ -71,7 +71,7 @@ class AppNavigationTest {
                 // Back pops the detail onto the still-loaded SEARCH RESULTS (not Home): the
                 // results bar title and the tapped result are right there, no reload.
                 onNodeWithActionLabel("Back").performClick()
-                waitUntilAtLeastOneExists(hasText("son tung mtp"), 10_000)
+                waitUntilAtLeastOneExists(hasText("son tung"), 10_000)
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 10_000)
 
                 // Back again leaves search for the Discover shell.
@@ -108,18 +108,18 @@ class AppNavigationTest {
                 setContent { App(graph) }
 
                 // Search → results → a result's detail page.
-                onNodeWithActionLabel("Search").performClick()
+                onSearchPill().performClick()
                 onNode(hasSetTextAction()).performTextInput("son tung")
-                waitUntilAtLeastOneExists(hasText("son tung mtp"), 20_000)
-                onNodeWithText("son tung mtp").performClick()
+                waitUntilAtLeastOneExists(hasText(YT_HANDOFF), 20_000)
+                onNodeWithText(YT_HANDOFF).performClick()
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
                 onNodeWithText("Mix - Sơn Tùng M-TP", substring = true).performClick()
                 waitUntilAtLeastOneExists(hasText("Playlist"), 10_000)
 
                 // The detail bar's search icon raises the EXISTING results layer (SINGLE_TOP):
                 // the submitted query and its loaded results are right there — no blank input.
-                onNodeWithActionLabel("Search").performClick()
-                waitUntilAtLeastOneExists(hasText("son tung mtp"), 10_000)
+                onSearchPill().performClick()
+                waitUntilAtLeastOneExists(hasText("son tung"), 10_000)
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 10_000)
 
                 // The stack reordered (not grew): back lands on the detail page, then Home.
@@ -159,10 +159,10 @@ class AppNavigationTest {
                 setContent { App(graph, section) }
 
                 // Discover: search → submitted results.
-                onNodeWithActionLabel("Search").performClick()
+                onSearchPill().performClick()
                 onNode(hasSetTextAction()).performTextInput("son tung")
-                waitUntilAtLeastOneExists(hasText("son tung mtp"), 20_000)
-                onNodeWithText("son tung mtp").performClick()
+                waitUntilAtLeastOneExists(hasText(YT_HANDOFF), 20_000)
+                onNodeWithText(YT_HANDOFF).performClick()
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
 
                 // → Library: a lateral switch, NOT a push. Library shows its own surface (no
@@ -171,13 +171,13 @@ class AppNavigationTest {
                 section.value = AppSection.Library
                 waitUntilAtLeastOneExists(hasText("Library"), 10_000)
                 onNodeWithText("Mix - Sơn Tùng M-TP", substring = true).assertDoesNotExist()
-                onNodeWithActionLabel("Search").assertDoesNotExist()
+                onSearchPill().assertDoesNotExist()
 
                 // → Discover: the section restores its RETAINED stack — the search results are
                 // right there, query and all, not a bare Discover feed.
                 section.value = AppSection.Discover
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 10_000)
-                waitUntilAtLeastOneExists(hasText("son tung mtp"), 10_000)
+                waitUntilAtLeastOneExists(hasText("son tung"), 10_000)
             }
         } finally {
             runBlocking { engines.close() }
@@ -266,7 +266,7 @@ class AppNavigationTest {
 
                 // Library's bar has its OWN search (local files, not YouTube).
                 waitUntilAtLeastOneExists(hasText("Folders"), 20_000)
-                onNodeWithActionLabel("Search").performClick()
+                onSearchPill().performClick()
                 onNode(hasSetTextAction()).performTextInput("anh")
 
                 // Filter-as-you-type: the matching song, its artist section, and the online CTA.
@@ -376,3 +376,5 @@ class AppNavigationTest {
         }
     }
 }
+
+private const val YT_HANDOFF = "All YouTube results for “son tung”"

@@ -51,7 +51,7 @@ class FeedCachingTest {
                 val loadedCalls = browseCalls.get()
 
                 // Into the search layer and straight back out.
-                onNodeWithActionLabel("Search").performClick()
+                onSearchPill().performClick()
                 waitUntilAtLeastOneExists(hasText("Search YouTube", substring = true), 10_000)
                 onNodeWithActionLabel("Back").performClick()
 
