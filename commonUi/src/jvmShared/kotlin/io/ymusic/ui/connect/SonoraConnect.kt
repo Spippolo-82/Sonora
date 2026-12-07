@@ -91,7 +91,18 @@ class SonoraConnect(
 
     private data class Paired(val id: String, val name: String, val key: ByteArray)
 
-    private data class Seen(val name: String, val address: InetAddress, val port: Int, val atMs: Long)
+    /** [onlineMs]: how long the peer counts as online after this beacon, from the interval it announced. */
+    private data class Seen(val name: String, val address: InetAddress, val port: Int, val atMs: Long, val onlineMs: Long = PEER_ONLINE_MS) {
+        fun online(now: Long) = now - atMs < onlineMs
+    }
+
+    /** False while the app is in the background and not playing: beacons slow down and the multicast lock is let go. */
+    private val active = MutableStateFlow(true)
+
+    /** Set by the shell: the app is in front, or playing. */
+    fun setActive(on: Boolean) {
+        active.value = on
+    }
 
     private class PendingPairing(val decision: CompletableDeferred<Boolean>)
 
@@ -112,7 +123,7 @@ class SonoraConnect(
     private val relayHeard = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     override val peers: StateFlow<List<ConnectPeer>> = combine(paired, seen, relayHeard, ticks) { paired, seen, heard, now ->
-        val online = seen.filterValues { now - it.atMs < PEER_ONLINE_MS }
+        val online = seen.filterValues { it.online(now) }
         paired.values.map { p ->
             val lan = p.id in online
             val remote = !lan && heard[p.id]?.let { now - it < RELAY_ONLINE_MS } == true
@@ -211,7 +222,7 @@ class SonoraConnect(
                 log?.log(Logger.Level.WARN, "connect: could not open its sockets", e)
                 return@launch
             }
-            onLocalNetwork(true)
+            launch { active.collect(onLocalNetwork) }
             tcpPort = server.localPort
             launch { acceptLoop(server) }
             launch { listenLoop(udp, myId) }
@@ -262,7 +273,9 @@ class SonoraConnect(
             val port = beacon.intOrNull("port")?.takeIf { it in 1..65535 } ?: continue
             if (id == myId) continue
             val name = beacon.stringOrNull("name")?.take(NAME_MAX) ?: continue
-            seen.update { it + (id to Seen(name, packet.address, port, System.currentTimeMillis())) }
+            val every = beacon.longOrNull("every")?.coerceIn(BEACON_INTERVAL_MS, IDLE_BEACON_INTERVAL_MS) ?: BEACON_INTERVAL_MS
+            val onlineMs = PEER_ONLINE_MS + 3 * (every - BEACON_INTERVAL_MS)
+            seen.update { it + (id to Seen(name, packet.address, port, System.currentTimeMillis(), onlineMs)) }
         }
     }
 
@@ -275,6 +288,7 @@ class SonoraConnect(
                 put("id", myId)
                 put("name", deviceName.value)
                 put("port", port)
+                put("every", if (active.value) BEACON_INTERVAL_MS else IDLE_BEACON_INTERVAL_MS)
             }.toString().toByteArray(Charsets.UTF_8)
             for (target in broadcastAddresses()) {
                 try {
@@ -286,7 +300,11 @@ class SonoraConnect(
                     warned = true
                 }
             }
-            delay(BEACON_INTERVAL_MS)
+            if (active.value) {
+                delay(BEACON_INTERVAL_MS)
+            } else {
+                withTimeoutOrNull(IDLE_BEACON_INTERVAL_MS) { active.first { it } }
+            }
         }
     }
 
@@ -353,7 +371,7 @@ class SonoraConnect(
 
     override suspend fun request(peerId: String, message: JsonObject): JsonObject = withContext(Dispatchers.IO) {
         val peer = paired.value[peerId] ?: throw ConnectException(Reason.NotPaired, "not paired with $peerId")
-        val target = seen.value[peerId]?.takeIf { System.currentTimeMillis() - it.atMs < PEER_ONLINE_MS }
+        val target = seen.value[peerId]?.takeIf { it.online(System.currentTimeMillis()) }
         if (target == null) {
             if (!internet.value) throw ConnectException(Reason.Offline, "$peerId not seen")
             return@withContext relayRequest(peer, message)
@@ -965,6 +983,7 @@ class SonoraConnect(
         const val PEERS = "connect.peers"
         const val BEACON_PORT = 45819
         const val BEACON_INTERVAL_MS = 4_000L
+        const val IDLE_BEACON_INTERVAL_MS = 60_000L
         const val BEACON_MAX = 1024
         const val PEER_ONLINE_MS = 13_000L
         const val PEER_TICK_MS = 3_000L

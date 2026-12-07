@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.graphics.SurfaceTexture
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -135,6 +136,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -142,6 +144,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.FileSystem
@@ -213,6 +216,22 @@ class YMusicApplication : Application() {
 
     /** Main-thread, app-lifetime scope for playback glue (service start, audio focus). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + uncaught("app-main"))
+
+    /** Activities between onStart and onStop: above zero, the app is in front. */
+    private val startedActivities = MutableStateFlow(0)
+
+    override fun onCreate() {
+        super.onCreate()
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) = startedActivities.update { it + 1 }
+            override fun onActivityStopped(activity: Activity) = startedActivities.update { it - 1 }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
 
     /** The home-screen player widgets; live once the graph is built. */
     val widgets: PlayerWidgets by lazy { PlayerWidgets(this, appScope, rootLogger.fork("widgets")) }
@@ -709,6 +728,12 @@ class YMusicApplication : Application() {
             )
         }
 
+        val connect = androidConnect(this, shared.settings, rootLogger)
+        appScope.launch {
+            combine(startedActivities, player.status) { started, status -> started > 0 || status.playWhenReady }
+                .distinctUntilChanged()
+                .collect(connect::setActive)
+        }
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName
         // Decided before the graph: a TV signs in through the phone (QR) rather than a WebView it cannot type into.
         AndroidInputMode.init(this)
@@ -720,7 +745,7 @@ class YMusicApplication : Application() {
             player,
             logger = rootLogger,
             playerCache = playerCache,
-            connectTransport = androidConnect(this, shared.settings, rootLogger),
+            connectTransport = connect,
             systemAudioEffects = true,
             audioFocusSetting = true,
             carBrowser = true,
