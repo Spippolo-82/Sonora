@@ -380,6 +380,17 @@ private fun ServerBrowser(
         ServerSmartPlaylistEditor(
             initialName = playlist?.name,
             initial = rules,
+            values = { key ->
+                try {
+                    smartPlaylists?.values(key).orEmpty()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Only suggestions: the value can still be typed.
+                    graph.logger?.fork("smart-values", mapOf("field" to key))?.log(Logger.Level.WARN, "smart playlist values failed to load", e)
+                    emptyList()
+                }
+            },
             onDismiss = { editingSmart = null },
         ) { name, edited ->
             editingSmart = null

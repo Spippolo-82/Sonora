@@ -24,8 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +40,7 @@ import io.ymusic.ui.AppTextField
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LibraryChip
 import io.ymusic.ui.SmartChoicePicker
+import io.ymusic.ui.SuggestingTextField
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.smart_add_rule
@@ -65,6 +68,8 @@ private val LIMITS = listOf(0, 25, 50, 100, 250)
 internal fun ServerSmartPlaylistEditor(
     initialName: String?,
     initial: SmartRules,
+    /** The values to suggest for a text field; empty, never a throw, when they can't be read. */
+    values: suspend (key: String) -> List<String>,
     onDismiss: () -> Unit,
     onSave: (name: String, rules: SmartRules) -> Unit,
 ) {
@@ -94,8 +99,22 @@ internal fun ServerSmartPlaylistEditor(
                 LibraryChip(stringResource(Res.string.smart_match_all), selected = matchAll) { matchAll = true }
                 LibraryChip(stringResource(Res.string.smart_match_any), selected = !matchAll) { matchAll = false }
             }
+            val suggestions = remember { mutableStateMapOf<String, List<String>>() }
+            val keys = rules.filter { it.field.kind == SmartRuleKind.Text }.map { it.field.key }.toSet()
+            LaunchedEffect(keys) {
+                (keys - suggestions.keys).forEach { key ->
+                    suggestions[key] = emptyList()
+                    suggestions[key] = values(key)
+                }
+            }
             rules.forEachIndexed { index, rule ->
-                RuleRow(rule, canRemove = rules.size > 1, onChange = { rules[index] = it }, onRemove = { rules.removeAt(index) })
+                RuleRow(
+                    rule,
+                    suggestions[rule.field.key].orEmpty(),
+                    canRemove = rules.size > 1,
+                    onChange = { rules[index] = it },
+                    onRemove = { rules.removeAt(index) },
+                )
             }
             TextButton(onClick = { rules.add(SmartRuleDraft(SmartRuleField.Artist, SmartRuleOp.Contains, "")) }) {
                 Icon(Symbols.Default.Add, null)
@@ -132,7 +151,7 @@ internal fun ServerSmartPlaylistEditor(
 }
 
 @Composable
-private fun RuleRow(rule: SmartRuleDraft, canRemove: Boolean, onChange: (SmartRuleDraft) -> Unit, onRemove: () -> Unit) {
+private fun RuleRow(rule: SmartRuleDraft, suggestions: List<String>, canRemove: Boolean, onChange: (SmartRuleDraft) -> Unit, onRemove: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmartChoicePicker(
@@ -157,6 +176,10 @@ private fun RuleRow(rule: SmartRuleDraft, canRemove: Boolean, onChange: (SmartRu
             }
         }
         if (rule.field.kind == SmartRuleKind.Bool) return@Column
+        if (rule.field.kind == SmartRuleKind.Text) {
+            SuggestingTextField(rule.value, { onChange(rule.copy(value = it)) }, stringResource(Res.string.smart_value), suggestions)
+            return@Column
+        }
         val numeric = rule.field.kind == SmartRuleKind.Number || (rule.field.kind == SmartRuleKind.Date && !rule.op.takesDate)
         AppTextField(
             rule.value,

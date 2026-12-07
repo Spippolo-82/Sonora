@@ -178,6 +178,17 @@ class NavidromeServer(
             }
             return (get("playlist", id) as? JsonObject)?.let(::playlist) ?: ServerPlaylist(id, name, 0, null, smart = true)
         }
+
+        override suspend fun values(key: String): List<String> {
+            val names = when (key) {
+                SmartRuleField.Genre.key -> get("genre", query = page(0, 2000, "name", "ASC"))
+                SmartRuleField.Artist.key -> get("artist", query = page(0, 5000, "name", "ASC"))
+                SmartRuleField.AlbumArtist.key -> get("artist", query = page(0, 5000, "name", "ASC") + ("role" to "albumartist"))
+                SmartRuleField.Album.key -> get("album", query = page(0, 5000, "name", "ASC"))
+                else -> return emptyList()
+            }.objects().mapNotNull { it.stringOrNull("name")?.trim()?.takeIf(String::isNotEmpty) }
+            return names.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+        }
     }
 
     override suspend fun playlistSongs(playlistId: String): List<ServerSong> =

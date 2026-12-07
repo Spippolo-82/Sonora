@@ -59,6 +59,9 @@ interface ServerSmartPlaylists {
 
     /** Creates a smart playlist, or with [playlistId] replaces one's name and rules. */
     suspend fun save(playlistId: String?, name: String, rules: JsonObject): ServerPlaylist
+
+    /** The values the library holds for the text field [key] (genres, artists, albums), to pick from in a rule. */
+    suspend fun values(key: String): List<String> = emptyList()
 }
 
 internal enum class SmartRuleKind { Text, Number, Date, Bool }

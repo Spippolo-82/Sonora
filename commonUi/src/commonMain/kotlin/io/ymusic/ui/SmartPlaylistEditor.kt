@@ -16,6 +16,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
@@ -159,8 +164,15 @@ internal fun SmartPlaylistEditor(
                 LibraryChip(stringResource(Res.string.smart_match_all), selected = matchAll) { matchAll = true }
                 LibraryChip(stringResource(Res.string.smart_match_any), selected = !matchAll) { matchAll = false }
             }
+            val suggestions = remember(library) { librarySuggestions(library) }
             rules.forEachIndexed { index, rule ->
-                RuleRow(rule, canRemove = rules.size > 1, onChange = { rules[index] = it }, onRemove = { rules.removeAt(index) })
+                RuleRow(
+                    rule,
+                    suggestions[rule.field].orEmpty(),
+                    canRemove = rules.size > 1,
+                    onChange = { rules[index] = it },
+                    onRemove = { rules.removeAt(index) },
+                )
             }
             TextButton(onClick = { rules.add(SmartRule(SmartField.Artist, SmartOp.Contains, "")) }) {
                 Icon(Symbols.Default.Add, null)
@@ -190,7 +202,7 @@ internal fun SmartPlaylistEditor(
 }
 
 @Composable
-private fun RuleRow(rule: SmartRule, canRemove: Boolean, onChange: (SmartRule) -> Unit, onRemove: () -> Unit) {
+private fun RuleRow(rule: SmartRule, suggestions: List<String>, canRemove: Boolean, onChange: (SmartRule) -> Unit, onRemove: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmartChoicePicker(
@@ -208,6 +220,10 @@ private fun RuleRow(rule: SmartRule, canRemove: Boolean, onChange: (SmartRule) -
             }
         }
         val numeric = rule.field.kind != SmartFieldKind.Text
+        if (!numeric) {
+            SuggestingTextField(rule.value, { onChange(rule.copy(value = it)) }, stringResource(Res.string.smart_value), suggestions)
+            return@Column
+        }
         AppTextField(
             rule.value,
             { onChange(rule.copy(value = if (numeric) it.filter(Char::isDigit) else it)) },
@@ -239,3 +255,59 @@ internal fun SmartChoicePicker(current: String, choices: List<Pair<String, () ->
         }
     }
 }
+
+/** The values each text field takes in [library], to pick from in a rule. */
+private fun librarySuggestions(library: List<MediaStoreItem>): Map<SmartField, List<String>> {
+    fun values(of: (MediaStoreItem) -> String?) =
+        library.mapNotNull { of(it)?.trim()?.takeIf(String::isNotEmpty) }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+    return mapOf(
+        SmartField.Artist to values { it.artist },
+        SmartField.Album to values { it.album },
+        SmartField.Genre to values { it.genre },
+    )
+}
+
+/**
+ * A text field that also lists [suggestions] matching what is typed: pick one or keep typing any value.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SuggestingTextField(value: String, onValueChange: (String) -> Unit, label: String, suggestions: List<String>) {
+    var expanded by remember { mutableStateOf(false) }
+    val shown = remember(value, suggestions) {
+        val typed = value.trim()
+        val matching = if (typed.isEmpty()) suggestions else suggestions.filter { it.contains(typed, ignoreCase = true) && !it.equals(typed, ignoreCase = true) }
+        matching.take(MAX_SUGGESTIONS)
+    }
+    val open = expanded && shown.isNotEmpty()
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { expanded = it }) {
+        AppTextField(
+            value,
+            {
+                onValueChange(it)
+                expanded = true
+            },
+            label,
+            Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            trailingIcon = if (suggestions.isEmpty()) {
+                null
+            } else {
+                { ExposedDropdownMenuDefaults.TrailingIcon(open, Modifier.menuAnchor(ExposedDropdownMenuAnchorType.SecondaryEditable)) }
+            },
+        )
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { expanded = false }) {
+            shown.forEach { suggestion ->
+                DropdownMenuItem(
+                    text = { Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    onClick = {
+                        onValueChange(suggestion)
+                        expanded = false
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
+            }
+        }
+    }
+}
+
+private const val MAX_SUGGESTIONS = 60
