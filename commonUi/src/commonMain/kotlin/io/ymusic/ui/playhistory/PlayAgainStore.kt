@@ -211,7 +211,7 @@ private fun decodeThumbs(json: String): List<String?> =
 private const val TYPE_LOCAL = "local"
 private const val TYPE_YT = "yt"
 
-private fun encodeItems(items: List<PlayableItem>): String = buildJsonArray {
+internal fun encodeItems(items: List<PlayableItem>): String = buildJsonArray {
     items.forEach { item ->
         add(
             buildJsonObject {
@@ -245,7 +245,7 @@ private fun encodeItems(items: List<PlayableItem>): String = buildJsonArray {
     }
 }.toString()
 
-private fun decodeItems(json: String): List<PlayableItem> =
+internal fun decodeItems(json: String): List<PlayableItem> =
     Json.parseToJsonElement(json).jsonArray.map { element ->
         val obj = element as JsonObject
         when (val type = obj.string("type")) {

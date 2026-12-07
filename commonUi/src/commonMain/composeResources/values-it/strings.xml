@@ -1113,4 +1113,42 @@
     <string name="search_kind_videos">Video</string>
     <string name="search_recent">Ricerche recenti</string>
     <string name="search_youtube_more">Tutti i risultati YouTube per “%1$s”</string>
+    <string name="section_listening_overview">Panoramica ascolti</string>
+    <string name="overview_month">Mese</string>
+    <string name="overview_year">Anno</string>
+    <string name="overview_previous">Periodo precedente</string>
+    <string name="overview_next">Periodo successivo</string>
+    <string name="overview_minutes">minuti di musica</string>
+    <string name="overview_plays">ascolti</string>
+    <string name="overview_tracks">brani</string>
+    <string name="overview_artists">artisti</string>
+    <string name="overview_top_tracks">Brani più ascoltati</string>
+    <string name="overview_top_artists">Artisti più ascoltati</string>
+    <string name="overview_top_albums">Album più ascoltati</string>
+    <string name="overview_by_day">Giorno per giorno</string>
+    <string name="overview_by_month">Mese per mese</string>
+    <string name="overview_sources">Dove ascolti</string>
+    <string name="overview_peak_hour">Ascolti soprattutto verso le %1$s</string>
+    <string name="overview_play_top">Riproduci i più ascoltati</string>
+    <string name="overview_share">Condividi immagine</string>
+    <string name="overview_auto_play">Riproduzione automatica</string>
+    <string name="overview_empty">Nessun ascolto in questo periodo. Sonora conta gli ascolti dalla versione 1.5.3 in poi.</string>
+    <string-array name="month_names">
+        <item>gennaio</item>
+        <item>febbraio</item>
+        <item>marzo</item>
+        <item>aprile</item>
+        <item>maggio</item>
+        <item>giugno</item>
+        <item>luglio</item>
+        <item>agosto</item>
+        <item>settembre</item>
+        <item>ottobre</item>
+        <item>novembre</item>
+        <item>dicembre</item>
+    </string-array>
+    <plurals name="overview_n_plays">
+        <item quantity="one">%1$d ascolto</item>
+        <item quantity="other">%1$d ascolti</item>
+    </plurals>
 </resources>

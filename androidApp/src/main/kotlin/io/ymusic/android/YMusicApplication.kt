@@ -24,6 +24,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -731,6 +732,19 @@ class YMusicApplication : Application() {
             openDonation = null,
             shareText = { text ->
                 startShare(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
+            },
+            shareImage = { image ->
+                val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    File(cacheDir, "shared").apply { mkdirs() }.resolve("sonora-overview.png").also { out ->
+                        out.outputStream().use { image.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    }
+                }
+                val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.share", file)
+                startShare(
+                    Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        .apply { clipData = android.content.ClipData.newRawUri(null, uri) },
+                )
             },
             fileRenaming = AndroidFileRenaming(contentResolver),
             tagEditor = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath?.let { bin ->

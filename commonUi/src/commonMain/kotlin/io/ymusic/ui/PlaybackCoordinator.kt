@@ -75,6 +75,10 @@ class PlaybackCoordinator(
 
     val scrobbling = io.ymusic.ui.scrobble.Scrobbling(player, graph.settings, scope, log) { podcastProgress.isEpisode(it) }
 
+    private val listenRecorder = playHistory?.let {
+        io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> podcastProgress.isEpisode(uri) }
+    }
+
     internal val goTo = MutableSharedFlow<GoToRequest>(extraBufferCapacity = 1)
 
     /** Set by the shell, consumed by the server page. */
@@ -281,6 +285,14 @@ class PlaybackCoordinator(
         startOnce(queueRequest(QueueOrigin.Playlist, items, index, null, shuffle)) {
             shuffle?.let(player::setShuffle)
             player.setQueue(items, playIndex = index, origin = QueueOrigin.Playlist)
+        }
+    }
+
+    /** Play [items], of any source, as the queue from the first. */
+    fun playItems(items: List<PlayableItem>) {
+        if (items.isEmpty()) return
+        startOnce(queueRequest(QueueOrigin.Playlist, items, 0, null)) {
+            player.setQueue(items, origin = QueueOrigin.Playlist)
         }
     }
 

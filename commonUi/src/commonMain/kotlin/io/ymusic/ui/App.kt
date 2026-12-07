@@ -127,6 +127,7 @@ import io.ymusic.ui.resources.section_donate
 import io.ymusic.ui.resources.section_downloads
 import io.ymusic.ui.resources.section_feedback
 import io.ymusic.ui.resources.section_library
+import io.ymusic.ui.resources.section_listening_overview
 import io.ymusic.ui.resources.section_play_again
 import io.ymusic.ui.resources.section_podcasts
 import io.ymusic.ui.resources.section_server
@@ -179,6 +180,7 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     Podcasts("podcasts", Res.string.section_podcasts, Symbols.Outlined.Podcasts, 0),
     Connect("connect", Res.string.section_connect, Symbols.Outlined.Devices, 0),
     PlayAgain("play_again", Res.string.section_play_again, Symbols.Outlined.History, 1),
+    ListeningOverview("listening_overview", Res.string.section_listening_overview, Symbols.Outlined.Equalizer, 1),
     Downloads("downloads", Res.string.section_downloads, Symbols.Outlined.FileDownload, 1),
     Settings("settings", Res.string.section_settings, Symbols.Outlined.Settings, 1),
     Catalogue("catalogue", Res.string.section_catalogue, Symbols.Outlined.Palette, 1),
@@ -1656,6 +1658,7 @@ private fun AppRoot(
                                                     )
                                                     AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
+                                                    AppSection.ListeningOverview -> ListeningOverviewScreen(graph, coordinator)
                                                     AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
                                                     AppSection.MergedHome -> MergedHomeScreen(
                                                         graph,
