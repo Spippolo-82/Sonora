@@ -1,0 +1,90 @@
+package io.ymusic.android
+
+import android.os.Build
+import io.ymusic.remoteconfig.AppUpdate
+import kmpcommon.log.Logger
+import kmphttp.HttpStatusException
+import kmphttp.KmpHttpClient
+import kmphttp.RequestBuilder
+import kmphttp.utf8String
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import okio.use
+import projectcommon.json.int
+import projectcommon.json.long
+import projectcommon.json.objectOrNull
+import projectcommon.json.string
+import projectcommon.json.stringOrNull
+
+/**
+ * The newest release on GitHub, from the update.json the release workflow attaches to it: the APK
+ * for this device's ABI. Checked at start and every [CHECK_EVERY_MS] while the app runs.
+ */
+class GitHubUpdateFeed(
+    private val client: KmpHttpClient,
+    scope: CoroutineScope,
+    private val logger: Logger?,
+) {
+    private val _latest = MutableStateFlow<AppUpdate?>(null)
+    val latest: StateFlow<AppUpdate?> = _latest
+
+    init {
+        scope.launch {
+            while (true) {
+                try {
+                    refresh()
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    logger?.fork("update-feed")?.log(Logger.Level.WARN, "update check failed", error)
+                }
+                delay(CHECK_EVERY_MS)
+            }
+        }
+    }
+
+    /** Fetches the feed now; null when the latest release carries no build for this device. */
+    suspend fun refresh(): AppUpdate? {
+        val update = withContext(Dispatchers.IO) {
+            client.execute(RequestBuilder().url(FEED_URL).get().build()).use { response ->
+                // A release published before the feed existed has no update.json.
+                if (response.code == 404) return@use null
+                if (!response.isSuccessful) throw HttpStatusException(response.code)
+                parse(Json.parseToJsonElement(response.body.utf8String()).jsonObject)
+            }
+        }
+        _latest.value = update
+        return update
+    }
+
+    private fun parse(json: JsonObject): AppUpdate? {
+        val builds = json.objectOrNull("android") ?: return null
+        val apk = Build.SUPPORTED_ABIS.firstNotNullOfOrNull { builds.objectOrNull(it) } ?: return null
+        return AppUpdate(
+            versionCode = json.int("versionCode"),
+            versionName = json.string("versionName"),
+            notes = json.stringOrNull("notes").orEmpty(),
+            url = apk.string("url"),
+            size = apk.long("size"),
+            sha256 = apk.string("sha256").lowercase(),
+            signature = "",
+            changelogUrl = json.stringOrNull("changelogUrl"),
+            downloadPage = json.stringOrNull("downloadPage") ?: DOWNLOAD_PAGE,
+        )
+    }
+
+    companion object {
+        const val DOWNLOAD_PAGE = "https://github.com/Spippolo-82/Sonora/releases/latest"
+        private const val FEED_URL = "$DOWNLOAD_PAGE/download/update.json"
+        private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
+    }
+}
