@@ -209,6 +209,7 @@ fun PlaylistDetailScreen(
                         videos,
                         startIndex = videos.indexOfFirst { it.id == tapped.id }.coerceAtLeast(0),
                         source = ready.queueSource(coordinator.graph.engines, s.url, videos, s.log),
+                        from = ready?.pageHeader?.title ?: item.title,
                     )
                 },
                 topContent = {
@@ -225,6 +226,7 @@ fun PlaylistDetailScreen(
                                     startIndex = videos.indices.random(),
                                     shuffle = true,
                                     source = ready.queueSource(coordinator.graph.engines, s.url, videos, s.log),
+                                    from = ready?.pageHeader?.title ?: item.title,
                                 )
                             }
                         },

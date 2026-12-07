@@ -82,6 +82,9 @@ class PlaybackCoordinator(
     internal val goTo = MutableSharedFlow<GoToRequest>(extraBufferCapacity = 1)
 
     /** Set by the shell, consumed by the server page. */
+    /** What each queue plays from (a playlist's, album's or artist's name), by queue id, for "Playing from". */
+    val queueLabels = MutableStateFlow<Map<String, String>>(emptyMap())
+
     internal val serverReveal = MutableStateFlow<ServerReveal?>(null)
 
     /** A podcast the Podcasts page opens on, as Search asks. */
@@ -245,12 +248,12 @@ class PlaybackCoordinator(
 
     /** Play [videos] as the queue (a playlist page), starting at [startIndex]; [source] loads the rest of
      *  the list as the queue goes. [shuffle] null keeps the user's shuffle mode. */
-    fun playAll(videos: List<YtFeedItem>, startIndex: Int = 0, shuffle: Boolean? = null, source: QueueSource? = null) {
+    fun playAll(videos: List<YtFeedItem>, startIndex: Int = 0, shuffle: Boolean? = null, source: QueueSource? = null, from: String? = null) {
         val playable = videos.filter { it.kind == YtFeedItem.KIND_VIDEO }
         if (playable.isEmpty()) return
         val items = playable.map { it.toYtMedia() }
         val index = startIndex.coerceIn(0, playable.size - 1)
-        startOnce(queueRequest(QueueOrigin.Playlist, items, index, source?.let { "playlist" }, shuffle)) {
+        startOnce(queueRequest(QueueOrigin.Playlist, items, index, source?.let { "playlist" }, shuffle), from) {
             shuffle?.let(player::setShuffle)
             player.setQueue(items, playIndex = index, source = source, origin = QueueOrigin.Playlist)
         }
@@ -258,7 +261,7 @@ class PlaybackCoordinator(
 
     /** Play the playlist at [url] from [videoId], [page] being its loaded first page; the rest of the list
      *  loads as the queue goes. False when [videoId] isn't on [page]. */
-    fun playPlaylist(url: String, page: YtFeedPage, videoId: String): Boolean {
+    fun playPlaylist(url: String, page: YtFeedPage, videoId: String, from: String? = null): Boolean {
         val videos = page.sections.flatMap { it.items }.filter { it.kind == YtFeedItem.KIND_VIDEO }
         val index = videos.indexOfFirst { it.id == videoId }
         if (index < 0) return false
@@ -266,32 +269,33 @@ class PlaybackCoordinator(
             videos,
             startIndex = index,
             source = NextQueueSource.playlist(graph.engines, url, videos, page.pageHeader?.itemCount, log?.fork("queue-source")),
+            from = from ?: page.pageHeader?.title,
         )
         return true
     }
 
     /** Play local library [songs] as the queue, starting at [index]. [shuffle] null keeps the user's shuffle mode. */
-    fun playLocal(songs: List<MediaStoreItem>, index: Int, shuffle: Boolean? = null) {
+    fun playLocal(songs: List<MediaStoreItem>, index: Int, shuffle: Boolean? = null, from: String? = null) {
         val items = songs.map { it.toLocalMedia() }
-        startOnce(queueRequest(QueueOrigin.Library, items, index, null, shuffle)) {
+        startOnce(queueRequest(QueueOrigin.Library, items, index, null, shuffle), from) {
             shuffle?.let(player::setShuffle)
             player.setQueue(items, playIndex = index, origin = QueueOrigin.Library)
         }
     }
 
     /** Play music-server stream [items] as the queue, starting at [index]. */
-    fun playServer(items: List<PlayableItem.LocalMedia>, index: Int, shuffle: Boolean? = null) {
+    fun playServer(items: List<PlayableItem.LocalMedia>, index: Int, shuffle: Boolean? = null, from: String? = null) {
         if (items.isEmpty()) return
-        startOnce(queueRequest(QueueOrigin.Playlist, items, index, null, shuffle)) {
+        startOnce(queueRequest(QueueOrigin.Playlist, items, index, null, shuffle), from) {
             shuffle?.let(player::setShuffle)
             player.setQueue(items, playIndex = index, origin = QueueOrigin.Playlist)
         }
     }
 
     /** Play [items], of any source, as the queue from the first. */
-    fun playItems(items: List<PlayableItem>) {
+    fun playItems(items: List<PlayableItem>, from: String? = null) {
         if (items.isEmpty()) return
-        startOnce(queueRequest(QueueOrigin.Playlist, items, 0, null)) {
+        startOnce(queueRequest(QueueOrigin.Playlist, items, 0, null), from) {
             player.setQueue(items, origin = QueueOrigin.Playlist)
         }
     }
@@ -369,7 +373,7 @@ class PlaybackCoordinator(
      * still on its item. A repeat tap then reloads nothing; a paused item resumes. An ended or failed
      * item, a different item or a queue replaced since all start again.
      */
-    private inline fun startOnce(request: QueueRequest, start: () -> Unit) {
+    private inline fun startOnce(request: QueueRequest, from: String? = null, start: () -> Unit) {
         // A TV goes straight to the full-screen video, as TV apps do.
         if (platformIsTelevision) {
             graph.nowPlayingQueueShown.value = false
@@ -391,6 +395,8 @@ class PlaybackCoordinator(
         start()
         lastRequest = request
         lastRequestQueueId = player.queue.value.queueId
+        val id = lastRequestQueueId
+        if (from != null && id != null) queueLabels.value += id to from
     }
 
     /** Queue [songs], in order, right after the current item. */

@@ -191,7 +191,6 @@ import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.np_from_downloads
 import io.ymusic.ui.resources.np_from_library
-import io.ymusic.ui.resources.np_from_playlist
 import io.ymusic.ui.resources.np_from_radio
 import io.ymusic.ui.resources.np_playing_from
 import io.ymusic.ui.resources.play_again_track_of
@@ -1645,7 +1644,8 @@ private fun BoxScope.PlaybackErrorText(
 @Composable
 private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) {
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
-    val from = queueSourceLabel(queue)
+    val labels by coordinator.queueLabels.collectAsStateWithLifecycle()
+    val from = queue.queueId?.let { labels[it] } ?: queueSourceLabel(queue)
     Row(
         Modifier.fillMaxWidth().background(DesignColors.Surface).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1675,12 +1675,14 @@ private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit) 
 /** The queue's album when every song shares one, else what kind of queue it is; null when that says nothing. */
 @Composable
 private fun queueSourceLabel(queue: io.ymusic.player.QueueState): String? {
-    val albums = queue.items.map { (it as? PlayableItem.LocalMedia)?.album?.takeIf { a -> a.isNotBlank() } }
-    val album = albums.firstOrNull()?.takeIf { first -> queue.items.size > 1 && albums.all { it == first } }
-    if (album != null) return album
+    fun shared(of: (PlayableItem.LocalMedia) -> String?): String? {
+        val values = queue.items.map { (it as? PlayableItem.LocalMedia)?.let(of)?.takeIf { v -> v.isNotBlank() } }
+        return values.firstOrNull()?.takeIf { first -> queue.items.size > 1 && values.all { it == first } }
+    }
+    shared { it.album }?.let { return it }
+    shared { it.artist }?.let { return it }
     return when (queue.origin) {
         io.ymusic.player.QueueOrigin.Library -> stringResource(Res.string.np_from_library)
-        io.ymusic.player.QueueOrigin.Playlist -> stringResource(Res.string.np_from_playlist)
         io.ymusic.player.QueueOrigin.Radio -> stringResource(Res.string.np_from_radio)
         io.ymusic.player.QueueOrigin.Downloads -> stringResource(Res.string.np_from_downloads)
         else -> null

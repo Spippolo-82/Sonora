@@ -259,6 +259,7 @@ fun MusicDetailScreen(
                         videos,
                         startIndex = videos.indexOfFirst { it.id == tapped.id }.coerceAtLeast(0),
                         source = ready.queueSource(coordinator.graph.engines, session.url, videos, session.log),
+                        from = ready?.pageHeader?.title ?: session.item.title,
                     )
                 }
             },
@@ -289,6 +290,7 @@ fun MusicDetailScreen(
                                     startIndex = videos.indices.random(),
                                     shuffle = true,
                                     source = ready.queueSource(coordinator.graph.engines, session.url, videos, session.log),
+                                    from = ready?.pageHeader?.title ?: session.item.title,
                                 )
                             }
                         },
