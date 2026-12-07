@@ -1151,4 +1151,5 @@
         <item quantity="one">%1$d ascolto</item>
         <item quantity="other">%1$d ascolti</item>
     </plurals>
+    <string name="menu_reload_player">Ricarica il player</string>
 </resources>
