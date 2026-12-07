@@ -28,6 +28,12 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Android Automotive OS: the car's media center plays through PlaybackService; a car screen has a fixed
+         orientation and may lack Wi-Fi. -->
+    <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
     <!-- Android 11+ package visibility: the folder picker tells a disabled system Files app from a missing one. -->
     <queries>
@@ -91,6 +97,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <!-- The settings button of a car's media center (Android Automotive OS), and the system's app info. -->
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
             <!-- Outside links: opened at the matching page (commonUi IncomingLinks; the engine resolves them). -->
@@ -332,6 +343,10 @@
         <!-- Declares the app to the Android Auto host as a media app. -->
         <meta-data
             android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <!-- The same declaration for Android Automotive OS, where the app runs in the car itself. -->
+        <meta-data
+            android:name="com.android.automotive"
             android:resource="@xml/automotive_app_desc" />
         <receiver
             android:name=".UpdateInstallReceiver"
