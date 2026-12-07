@@ -31,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -1749,7 +1748,7 @@ internal fun AddToPlaylistDialog(
         val loaded = lists
         if (loaded == null) {
             Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(28.dp), color = DesignColors.Accent)
+                PageLoadingIndicator(Modifier.size(40.dp))
             }
         } else {
             LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {

@@ -939,13 +939,13 @@ private fun Avatar(thumbs: List<io.ymusic.dynamicengine.yt.YtThumb>, size: andro
 @Composable
 private fun Spinner(modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
+        PageLoadingIndicator(Modifier.size(40.dp))
     }
 }
 
 @Composable
 private fun Spinner(focus: LoadMoreFocus, modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        LoadingMoreIndicator(focus) { CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp) }
+        LoadingMoreIndicator(focus) { PageLoadingIndicator(Modifier.size(40.dp)) }
     }
 }

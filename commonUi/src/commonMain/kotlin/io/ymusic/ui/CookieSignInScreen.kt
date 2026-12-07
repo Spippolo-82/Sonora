@@ -314,7 +314,7 @@ fun CookieSignInScreen(
                                             .semantics { contentDescription = qrCd },
                                     )
                                 } else if (!qrEnded && !finished) {
-                                    CircularProgressIndicator(Modifier.size(28.dp), color = DesignColors.Accent)
+                                    PageLoadingIndicator(Modifier.size(40.dp))
                                 }
                             }
                             val sas = offer?.takeUnless { qrEnded }?.let { deviceLinkSas(it.key) }
@@ -484,7 +484,7 @@ private fun LinkedDeviceSignIn(
                 )
                 TextButton(onClick = onRetry) { Text(stringResource(Res.string.retry), color = DesignColors.Accent) }
             }
-            else -> CircularProgressIndicator(Modifier.size(28.dp), color = DesignColors.Accent)
+            else -> PageLoadingIndicator(Modifier.size(40.dp))
         }
     }
     val note = error ?: if (received) stringResource(Res.string.signin_linked_received) else null

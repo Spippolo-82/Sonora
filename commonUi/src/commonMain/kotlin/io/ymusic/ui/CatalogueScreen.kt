@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -303,7 +302,7 @@ private fun CatalogueList() {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
-                CircularProgressIndicator(Modifier.size(28.dp))
+                PageLoadingIndicator(Modifier.size(40.dp))
                 LinearProgressIndicator(progress = { 0.4f }, modifier = Modifier.weight(1f))
             }
         }

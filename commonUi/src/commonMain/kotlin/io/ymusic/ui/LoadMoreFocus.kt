@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -169,7 +168,7 @@ internal fun LoadingMoreIndicator(
     focus: LoadMoreFocus,
     modifier: Modifier = Modifier,
     label: String = stringResource(Res.string.a11y_loading),
-    content: @Composable () -> Unit = { CircularProgressIndicator(Modifier.size(28.dp)) },
+    content: @Composable () -> Unit = { PageLoadingIndicator(Modifier.size(40.dp)) },
 ) {
     val focusable = focus.awaitingIndicator
     Box(
