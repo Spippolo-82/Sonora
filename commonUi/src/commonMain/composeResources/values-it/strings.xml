@@ -1392,4 +1392,19 @@
     <string name="settings_cover_favorite_hint">Un cuore sulla copertina degli album che hai segnato come preferiti</string>
     <string name="settings_cover_rating">Stelle di valutazione</string>
     <string name="settings_cover_rating_hint">Le tue stelle in basso sulla copertina</string>
+    <string name="smart_downloads">Download intelligenti</string>
+    <string name="smart_downloads_hint">Tieni sul dispositivo i preferiti del server e le playlist scelte, scaricando i brani nuovi man mano che arrivano</string>
+    <string name="smart_downloads_favorites">Brani preferiti</string>
+    <string name="smart_downloads_favorites_hint">Tutti i brani che hai segnato come preferiti sul server</string>
+    <string name="smart_downloads_playlists">Playlist</string>
+    <string name="smart_downloads_no_playlists">Nessuna</string>
+    <string name="smart_downloads_limit">Limite di spazio</string>
+    <string name="smart_downloads_limit_gb">%1$s GB</string>
+    <string name="smart_downloads_no_limit">Nessun limite</string>
+    <string name="smart_downloads_wifi">Solo Wi-Fi</string>
+    <string name="smart_downloads_wifi_hint">Aspetta una rete non a consumo prima di scaricare</string>
+    <plurals name="smart_downloads_playlists_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlist</item>
+    </plurals>
 </resources>

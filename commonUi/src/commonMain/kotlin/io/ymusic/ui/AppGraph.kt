@@ -304,6 +304,12 @@ class AppGraph(
         io.ymusic.ui.connect.HistorySync(connect, history, settings, processScope, logger)
     }
 
+    /** The active server's favorites and chosen playlists kept downloaded; null without downloads or for a guest. */
+    val smartDownloads by lazy {
+        val service = downloads?.takeUnless { guest } ?: return@lazy null
+        io.ymusic.ui.server.SmartDownloads(settings, service, processScope, logger)
+    }
+
     /** Work that must outlive any screen or activity: the process also runs without the UI. */
     internal val processScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
@@ -389,6 +395,7 @@ class AppGraph(
                 .start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
         bindings.launch { historySync }
+        bindings.launch { smartDownloads }
         bindings.launch {
             val savedLoop = settings.string(PlaybackLoopModeKey, "").value
             player.setLoopMode(LoopMode.entries.firstOrNull { it.name == savedLoop } ?: LoopMode.None)
