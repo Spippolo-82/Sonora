@@ -2,37 +2,6 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("io.sentry.android.gradle") version "6.18.0"
-}
-
-// Upload-only Sentry integration: the plugin injects the proguard UUID and ships release
-// mapping.txt + the Kotlin sources to Sentry, so events symbolicate with source context.
-// Runtime stays out of the plugin's hands — the SDK arrives via :telemetry
-// (sentry-kotlin-multiplatform), not auto-install, and bytecode instrumentation has no
-// consumer here (no performance tracing).
-sentry {
-    org.set("na-6d")
-    projectName.set("ymusic-kmp")
-    authToken.set(sentryAuthToken())
-    includeProguardMapping.set(true)
-    autoUploadProguardMapping.set(sentryAuthToken().isNotEmpty())
-    autoInstallation { enabled.set(false) }
-    tracingInstrumentation { enabled.set(false) }
-    includeSourceContext.set(sentryAuthToken().isNotEmpty())
-    // Reads the unstripped merged_native_libs; the APK's copies are stripped at packaging.
-    uploadNativeSymbols.set(sentryAuthToken().isNotEmpty())
-    includeNativeSources.set(sentryAuthToken().isNotEmpty())
-    // The plugin only collects THIS module's sources; the app's frames live in the library
-    // modules. Bundle every subproject source set that compiles into the Android app —
-    // other targets' sets (jvmMain/desktop/apple) stay out, their actuals would collide.
-    additionalSourceDirsForSourceContext.set(
-        rootProject.subprojects
-            .flatMap { p -> listOf("commonMain", "androidMain", "jvmCommonMain").map { p.file("src/$it/kotlin") } }
-            .filter { it.isDirectory }
-            .map { it.absolutePath }
-            .toSet(),
-    )
-    telemetry.set(false)
 }
 
 val appVersionName = appVersionName()
@@ -57,9 +26,6 @@ android {
         targetSdk = Versions.targetSdk
         versionCode = appVersionCode()
         versionName = appVersionName
-        buildConfigField("String", "SENTRY_DSN", "\"${sentryDsn()}\"")
-        buildConfigField("String", "SENTRY_ENVIRONMENT", "\"${sentryEnvironment()}\"")
-        buildConfigField("String", "GIT_COMMIT", "\"${gitCommit()}\"")
         // Base url of the remote config service. Empty = no request, compiled-in defaults.
         val configUrl = remoteConfigUrl()
         buildConfigField("String", "REMOTE_CONFIG_URL", "\"$configUrl\"")
@@ -162,7 +128,6 @@ dependencies {
     implementation(project(":remote-config"))
     implementation(project(":yt-media")) // the player-cache router (LocalMediaProxy) for the WebView
     implementation(Libs.Media3.session)
-    implementation(project(":telemetry")) // api: sentry-kotlin-multiplatform + SentryLogger
     implementation(project(":log-store")) // the app log (logs.db)
     // androidx.media.app.NotificationCompat.MediaStyle for the playback notification.
     implementation("androidx.media:media:1.7.0")

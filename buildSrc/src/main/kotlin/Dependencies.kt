@@ -51,9 +51,6 @@ object Versions {
     const val esbuild = "0.25.12"
     const val typescript = "5.9.3"
 
-    // Crash reporting (wraps sentry-java on Android/JVM, sentry-cocoa on Apple)
-    const val sentry = "0.27.0"
-
     // Benchmark
 
     // Testing
@@ -159,10 +156,6 @@ object Libs {
 
     object NavigationEvent {
         const val compose = "org.jetbrains.androidx.navigationevent:navigationevent-compose:${Versions.navigationEvent}"
-    }
-
-    object Sentry {
-        const val kmp = "io.sentry:sentry-kotlin-multiplatform:${Versions.sentry}"
     }
 
     object Zxing {

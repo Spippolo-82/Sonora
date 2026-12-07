@@ -47,9 +47,6 @@ val fullJdkHome: String? = run {
     candidates.firstOrNull { it.isNotBlank() && File(it, "bin/jpackage").exists() }
 }
 
-// The DSN is machine-local (see SentryProps in buildSrc), so it reaches the app as generated
-// source rather than a checked-in constant. The release carries the git commit — that's how an
-// event traces back to git history without a source-context upload.
 // The key app updates must be signed with, from the environment/local.properties so a fork builds
 // without ours. No key means no update is ever offered.
 val updatePublicKeyValue: String = providers.gradleProperty("ymusic.updatePublicKey").orNull
@@ -217,13 +214,7 @@ fun relinkMacJni(jni: File) {
 }
 
 val generateBuildConfig by tasks.registering {
-    val dsn = sentryDsn()
-    val release = "ymusic-desktop@$desktopVersion+${gitCommit()}"
-    val environment = sentryEnvironment()
     val outDir = layout.buildDirectory.dir("generated/buildconfig/kotlin")
-    inputs.property("dsn", dsn)
-    inputs.property("release", release)
-    inputs.property("environment", environment)
     inputs.property("engineJsVersion", Versions.engineJsVersion)
     inputs.property("versionCode", desktopVersionCode)
     inputs.property("updatePublicKey", updatePublicKeyValue)
@@ -237,10 +228,6 @@ val generateBuildConfig by tasks.registering {
         file.writeText(
             """
             package io.ymusic.desktop
-
-            internal const val SENTRY_DSN = "$dsn"
-            internal const val SENTRY_RELEASE = "$release"
-            internal const val SENTRY_ENVIRONMENT = "$environment"
 
             // The jar's engine_ymusic.js resource revision (Versions.engineJsVersion).
             internal const val ENGINE_JS_VERSION: Long = ${Versions.engineJsVersion}L
@@ -306,7 +293,6 @@ kotlin {
                 implementation(Libs.Jna.core)
                 implementation(Libs.NavigationEvent.compose) // Esc as a back event, after popups'
                 implementation(Libs.SqlDelight.sqliteDriver) // AppStore
-                implementation(project(":telemetry")) // api: sentry-kotlin-multiplatform + SentryLogger
                 implementation(project(":log-store")) // the app log (logs.db)
                 implementation(project(":kmpHttp:core"))
                 implementation(project(":projectCommon"))

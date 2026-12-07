@@ -30,7 +30,6 @@ concurrency:
 
 env:
   SAVE_CACHE: ${{ github.ref == 'refs/heads/main' }}
-  ORG_GRADLE_PROJECT_sentryEnvironment: sonora
   FFMPEG_BUILD_REPO: ymusic-io/ffmpeg-build
   FFMPEG_BUILD_REF: 4d2dc9ae0c73dc5f01733f18af070412013a6a93
   NDK_VERSION: 28.2.13676358
