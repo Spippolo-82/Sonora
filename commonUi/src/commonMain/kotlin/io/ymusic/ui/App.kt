@@ -1462,6 +1462,10 @@ private fun AppRoot(
                                                     // shift when switching tabs re-titles the bar.
                                                 )
                                             }
+                                            val switchable = drawerSources.filter { it.active }
+                                            if (phoneShell && switchable.size > 1 && (highlightedTab == ShellTab.Home || highlightedTab == ShellTab.Library)) {
+                                                ActiveSourceChips(switchable) { pickDrawerSource(it.key) }
+                                            }
                                             if (section == AppSection.Discover) {
                                                 DiscoverTabRow(discoverTab, tabs = discoverTabs) { discoverTab = it }
                                                 HorizontalDivider(color = DesignColors.Divider)
