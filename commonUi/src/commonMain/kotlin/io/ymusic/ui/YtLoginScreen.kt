@@ -1,7 +1,6 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -59,10 +59,7 @@ import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.signin_enables
 import io.ymusic.ui.resources.signin_feature_history
 import io.ymusic.ui.resources.signin_feature_home
-import io.ymusic.ui.resources.signin_feature_like
-import io.ymusic.ui.resources.signin_feature_more
 import io.ymusic.ui.resources.signin_feature_playlists
-import io.ymusic.ui.resources.signin_feature_subscribe
 import io.ymusic.ui.resources.signin_feature_subscriptions
 import io.ymusic.ui.resources.signin_preface_subtitle
 import io.ymusic.ui.resources.signin_preface_title
@@ -506,20 +503,10 @@ internal fun LoginPreface(onSignIn: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(28.dp))
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(DesignColors.Accent, RoundedCornerShape(12.dp))
-                        .focusRing(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onSignIn)
-                        .padding(vertical = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(Res.string.signin_button).uppercase(),
-                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DesignColors.OnAccent),
-                    )
-                }
+                Button(
+                    onClick = onSignIn,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text(stringResource(Res.string.signin_button), style = MaterialTheme.typography.titleMedium) }
             }
         }
     }
@@ -530,9 +517,6 @@ private val LOGIN_FEATURES = listOf(
     Res.string.signin_feature_subscriptions,
     Res.string.signin_feature_playlists,
     Res.string.signin_feature_history,
-    Res.string.signin_feature_subscribe,
-    Res.string.signin_feature_like,
-    Res.string.signin_feature_more,
 )
 
 // The signed-in Account tab is AccountLibraryScreen (AccountLibrary.kt) — the account card plus

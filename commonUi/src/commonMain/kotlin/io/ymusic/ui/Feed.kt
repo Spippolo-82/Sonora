@@ -448,6 +448,7 @@ internal fun EmptyState(
     message: String,
     modifier: Modifier = Modifier,
     title: String? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Symbols.Outlined.Inbox,
     actionLabel: String = stringResource(Res.string.reload),
     onSecondaryReload: (() -> Unit)? = null,
     onReload: (() -> Unit)?,
@@ -455,7 +456,7 @@ internal fun EmptyState(
     CenteredBox(modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(
-                Symbols.Outlined.Inbox,
+                icon,
                 null,
                 Modifier.size(56.dp).padding(bottom = 4.dp),
                 tint = DesignColors.PlaceholderIcon,

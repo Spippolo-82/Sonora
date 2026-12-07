@@ -259,11 +259,11 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
         when {
             code != null -> ErrorState(code) { reloads++ }
             loaded == null -> Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
-            loaded.listens.isEmpty() -> Text(
-                stringResource(Res.string.overview_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(24.dp),
+            loaded.listens.isEmpty() -> EmptyState(
+                message = stringResource(Res.string.overview_empty),
+                icon = Symbols.Outlined.Equalizer,
+                modifier = Modifier.height(320.dp),
+                onReload = null,
             )
             else -> {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

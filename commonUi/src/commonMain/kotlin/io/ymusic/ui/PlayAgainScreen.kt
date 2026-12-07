@@ -67,7 +67,7 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     var reloads by remember { mutableIntStateOf(0) }
 
     if (store == null) {
-        EmptyState(stringResource(Res.string.play_again_empty), onReload = null)
+        EmptyState(stringResource(Res.string.play_again_empty), icon = Symbols.Outlined.History, onReload = null)
         return
     }
     LaunchedEffect(store, reloads) {
@@ -116,7 +116,7 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     when {
         code != null -> ErrorState(code) { reloads++ }
         list == null -> CenteredBox { PageLoadingIndicator() }
-        list.isEmpty() -> EmptyState(stringResource(Res.string.play_again_empty), onReload = null)
+        list.isEmpty() -> EmptyState(stringResource(Res.string.play_again_empty), icon = Symbols.Outlined.History, onReload = null)
         else -> LazyVerticalGrid(
             columns = railStableAdaptive(PlayAgainCardMinWidth),
             modifier = Modifier.fillMaxSize().itemList(),

@@ -110,16 +110,14 @@ import io.ymusic.ui.resources.discover_no_recommendations
 import io.ymusic.ui.resources.discover_no_top_tracks
 import io.ymusic.ui.resources.discover_no_trending
 import io.ymusic.ui.resources.discover_yt_music
-import io.ymusic.ui.resources.library_search_hint
 import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_not_found
-import io.ymusic.ui.resources.podcast_search_hint
+import io.ymusic.ui.resources.search_everywhere_hint
 import io.ymusic.ui.resources.search_videos
-import io.ymusic.ui.resources.search_youtube
 import io.ymusic.ui.resources.section_catalogue
 import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.section_discover
@@ -134,7 +132,6 @@ import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_telegram
 import io.ymusic.ui.resources.section_yt_music
-import io.ymusic.ui.resources.server_search_hint
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_search
@@ -1436,16 +1433,7 @@ private fun AppRoot(
                                                     ),
                                                     onMenu = if (phoneShell) ({ scope.launch { drawer.open() } }) else null,
                                                     onSearch = if (phoneShell || highlightedTab == ShellTab.More) null else ({ openTab(ShellTab.Search, source) }),
-                                                    searchHint = if (platformUsesTouch) {
-                                                        null
-                                                    } else {
-                                                        when (source) {
-                                                            AppSource.YouTube -> stringResource(Res.string.search_youtube)
-                                                            AppSource.Local -> stringResource(Res.string.library_search_hint)
-                                                            AppSource.Server -> stringResource(Res.string.server_search_hint)
-                                                            AppSource.Podcasts -> stringResource(Res.string.podcast_search_hint)
-                                                        }
-                                                    },
+                                                    searchHint = if (platformUsesTouch) null else stringResource(Res.string.search_everywhere_hint),
                                                     // With a rail the source picker sits in it; on a phone the menu and the source chips pick it.
                                                     titleContent = if (highlightedTab != ShellTab.More && !railWindow && !phoneShell) {
                                                         {

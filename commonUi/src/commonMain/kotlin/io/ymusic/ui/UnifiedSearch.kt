@@ -51,6 +51,7 @@ import io.ymusic.ui.resources.library_tab_artists
 import io.ymusic.ui.resources.library_tab_songs
 import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.search_all
+import io.ymusic.ui.resources.search_empty_hint
 import io.ymusic.ui.resources.search_everywhere_hint
 import io.ymusic.ui.resources.search_kind_podcasts
 import io.ymusic.ui.resources.search_kind_videos
@@ -214,7 +215,10 @@ internal fun UnifiedSearchScreen(
 
 @Composable
 private fun RecentSearches(recent: List<String>, onPick: (String) -> Unit) {
-    if (recent.isEmpty()) return
+    if (recent.isEmpty()) {
+        EmptyState(stringResource(Res.string.search_empty_hint), icon = Symbols.Outlined.Search, onReload = null)
+        return
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
         item {
             Text(
