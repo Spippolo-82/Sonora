@@ -138,6 +138,7 @@ import io.ymusic.ui.resources.playlist_delete_title
 import io.ymusic.ui.resources.playlist_name_exists
 import io.ymusic.ui.resources.playlist_name_hint
 import io.ymusic.ui.resources.playlist_new
+import io.ymusic.ui.resources.playlist_no_songs
 import io.ymusic.ui.resources.playlist_random_mix
 import io.ymusic.ui.resources.playlist_random_mix_desc
 import io.ymusic.ui.resources.playlist_recent_play
@@ -199,8 +200,9 @@ private enum class LibraryTab(val key: String, val label: StringResource) {
 private class LibraryContent(
     val songs: List<MediaStoreItem>,
     val hasBuckets: Boolean,
+    val hasPlaylists: Boolean,
 ) {
-    val isEmpty get() = songs.isEmpty() && !hasBuckets
+    val isEmpty get() = songs.isEmpty() && !hasBuckets && !hasPlaylists
 }
 
 /** This list, with [previous]'s instance when equal, else [previous]'s equal elements in place of fresh copies:
@@ -268,7 +270,7 @@ fun LibraryScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                 // bucket row (145k on a Downloads scan) just to test non-empty and stalls the UI.
                 val songs = store.allItems().reusing(previousSongs) { it.id }
                 previousSongs = songs
-                LibraryContent(songs, store.childBuckets(null).isNotEmpty())
+                LibraryContent(songs, store.childBuckets(null).isNotEmpty(), store.playlists().isNotEmpty())
             }
             .flowOn(Dispatchers.Default)
     }.collectAsStateWithLifecycle(initialValue = null)
@@ -1325,6 +1327,7 @@ private fun PlaylistsTab(
         isUser -> playlistSongSort.sort(userItems.orEmpty(), playlistSongSortOptions).map { it.mediaItem }
         else -> systemSongs.orEmpty()
     }
+    val openEmpty = open != null && songs.isEmpty() && (if (isUser) userItems != null else systemSongs != null)
     // The first item is always the header — the list-level toolbar, or the drill-down back-row. Both
     // use the same row padding/height, so it stays put across the drill-in. A user playlist carries a
     // sort control at the same end position as the list-level toolbar's (system playlists carry none).
@@ -1465,6 +1468,7 @@ private fun PlaylistsTab(
                                 repeat(perRow - group.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
+                        if (openEmpty) item("empty", span = { GridItemSpan(maxLineSpan) }) { EmptyPlaylist() }
                     }
                 }
             } else {
@@ -1479,11 +1483,17 @@ private fun PlaylistsTab(
                         itemsIndexed(songs, key = { _, s -> s.id }) { i, song ->
                             SongRow(song, coordinator, selection) { coordinator.playLocal(songs, i, from = open?.second) }
                         }
+                        if (openEmpty) item("empty") { EmptyPlaylist() }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun EmptyPlaylist() {
+    EmptyState(stringResource(Res.string.playlist_no_songs), Modifier.fillMaxWidth().height(320.dp), icon = Symbols.AutoMirrored.Outlined.QueueMusic, onReload = null)
 }
 
 /** On the process scope: leaving the Library must not drop a confirmed removal. */
