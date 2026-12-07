@@ -136,6 +136,7 @@ import io.ymusic.ui.resources.section_yt_music
 import io.ymusic.ui.resources.server_search_hint
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
+import io.ymusic.ui.resources.shell_tab_search
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.tab_account_library
@@ -187,6 +188,9 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
 
     /** The phone's More tab: the list of every section a source's pages don't open. */
     More("more", Res.string.shell_more, Symbols.Outlined.MoreHoriz, 3),
+
+    /** Search across every active source; only the Search tab opens it. */
+    Search("search", Res.string.shell_tab_search, Symbols.Outlined.Search, 3),
 }
 
 /** Switch the top-level section from within a screen (e.g. Downloads → "Reveal in Library"); no-op
@@ -735,6 +739,7 @@ private fun AppRoot(
         }
         val sourceHome = homeSection(source, graph.guest)
         val highlightedTab: ShellTab = when {
+            section == AppSection.Search -> ShellTab.Search
             layers.lastOrNull().let { it is AppLayer.Search || it is AppLayer.LibrarySearch } -> ShellTab.Search
             section == AppSection.Server && source == AppSource.Server -> when (serverPage) {
                 ServerPage.Home -> ShellTab.Home
@@ -879,24 +884,7 @@ private fun AppRoot(
                     if (target == section && highlightedTab == tab) sectionLayers[target]?.clear()
                     openSection(target)
                 }
-                ShellTab.Search -> when (from) {
-                    AppSource.Server -> {
-                        serverPage = ServerPage.Search
-                        openSection(AppSection.Server)
-                    }
-                    AppSource.YouTube -> {
-                        openSection(AppSection.Discover)
-                        pendingSearch = true
-                    }
-                    AppSource.Local -> {
-                        openSection(AppSection.Library)
-                        pendingSearch = true
-                    }
-                    AppSource.Podcasts -> {
-                        podcastPage = PodcastTab.Search
-                        openSection(AppSection.Podcasts)
-                    }
-                }
+                ShellTab.Search -> openSection(AppSection.Search)
                 ShellTab.More -> openSection(AppSection.More)
             }
         }
@@ -1074,6 +1062,42 @@ private fun AppRoot(
                 openSection(AppSection.Library)
             },
         )
+        val searchServer = remember(serverAccount) { serverAccount?.let { io.ymusic.ui.server.MusicServer.create(it, graph.settings) } }
+        val serverLabel = serverAccount?.let { sourceTitle(AppSource.Server, it, servers) }
+        val localLabel = stringResource(AppSource.Local.label)
+        val podcastsLabel = stringResource(AppSource.Podcasts.label)
+        val youtubeLabel = stringResource(AppSource.YouTube.label)
+        val searchSources = buildList {
+            val server = searchServer
+            if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
+                add(
+                    serverSearchSource(serverSourceKey(server.account), serverLabel, server, graph, coordinator, scope) { reveal ->
+                        coordinator.serverReveal.value = reveal
+                        scope.launch { graph.settings.put(AppSettings.source, AppSource.Server.key) }
+                        if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
+                        sectionLayers[AppSection.Server]?.clear()
+                        openSection(AppSection.Server)
+                    },
+                )
+            }
+            if (AppSource.Local.key in activeKeys) {
+                localSearchSource(localLabel, graph, coordinator) { kind, song ->
+                    scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+                    goToLibraryGroup(kind, song)
+                }?.let(::add)
+            }
+            if (AppSource.Podcasts.key in activeKeys) {
+                add(
+                    podcastSearchSource(podcastsLabel, coordinator) { podcast ->
+                        coordinator.podcastReveal.value = podcast
+                        scope.launch { graph.settings.put(AppSettings.source, AppSource.Podcasts.key) }
+                        podcastPage = PodcastTab.Home
+                        openSection(AppSection.Podcasts)
+                    },
+                )
+            }
+            if (AppSource.YouTube.key in activeKeys) add(youtubeSearchSource(youtubeLabel, graph, coordinator, openItem))
+        }
         val premium by graph.premium.collectAsStateWithLifecycle()
         var updateRecheck by remember { mutableStateOf(0) }
         // The system back gesture/button walks the same path as the in-app back arrows: overlays
@@ -1388,7 +1412,7 @@ private fun AppRoot(
                                     val replacementBar = appBarSlot.replacement
                                     if (layers.isEmpty() && replacementBar != null) {
                                         ElevatedBarColumn { replacementBar() }
-                                    } else if (layers.isEmpty()) {
+                                    } else if (layers.isEmpty() && section != AppSection.Search) {
                                         // Library's tab row lives in its own body (it needs the loaded state),
                                         // so the shell bar drops its shadow there and lets that row cast it —
                                         // keeping bar + tabs one continuous elevated surface.
@@ -1605,6 +1629,7 @@ private fun AppRoot(
                                                     AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                     AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
+                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys })
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(
                                                         graph,

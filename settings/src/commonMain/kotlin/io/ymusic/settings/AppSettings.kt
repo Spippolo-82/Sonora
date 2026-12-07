@@ -120,6 +120,9 @@ object AppSettings {
     /** The phone shell's source (youtube, local, server); empty = the server when signed in, else YouTube. */
     val source = StringSetting("nav.source", "")
 
+    /** The latest searches of the unified Search, newest first, one per line. */
+    val recentSearches = StringSetting("search.recent", "")
+
     /** The sources switched on in the menu, comma-separated (youtube, local, podcasts, server:<id>); blank = all. */
     val activeSources = StringSetting("nav.activeSources", "")
 

@@ -1246,4 +1246,10 @@
     <string name="lib_view_grid">Grid</string>
     <string name="lib_view_list">List</string>
     <string name="lib_genre_counts">%1$d albums · %2$d songs</string>
+    <string name="search_all">All</string>
+    <string name="search_everywhere_hint">Search everywhere</string>
+    <string name="search_kind_podcasts">Podcasts</string>
+    <string name="search_kind_videos">Videos</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_youtube_more">All YouTube results for “%1$s”</string>
 </resources>
