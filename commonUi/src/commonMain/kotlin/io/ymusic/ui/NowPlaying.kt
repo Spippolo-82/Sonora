@@ -482,7 +482,7 @@ fun NowPlayingScreen(
             val toggleFullscreen = { fullscreen = !fullscreen }
             val toggleQueue = { queueShown = !queueShown }
             when {
-                landscape && queueShown -> LandscapeNowPlaying(
+                landscape && queueShown && !fullscreen -> LandscapeNowPlaying(
                     graph,
                     coordinator,
                     onClose,
