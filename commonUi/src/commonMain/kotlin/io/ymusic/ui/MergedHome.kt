@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.dynamicengine.yt.YtFeedItem
+import io.ymusic.dynamicengine.yt.YtFeedPage
+import io.ymusic.dynamicengine.yt.extractHomeFeed
 import io.ymusic.dynamicengine.yt.extractTrendingMusicFeed
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.podcast.Episode
@@ -50,6 +52,7 @@ import io.ymusic.ui.podcast.toPlayable
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_shuffle
+import io.ymusic.ui.resources.discover_for_you
 import io.ymusic.ui.resources.local_home_recent
 import io.ymusic.ui.resources.merged_home_open_source
 import io.ymusic.ui.resources.n_songs
@@ -113,20 +116,18 @@ internal fun MergedHomeScreen(
     val showLocal = AppSource.Local.key in keys && graph.mediaStore != null
     val showPodcasts = AppSource.Podcasts.key in keys
     val showYouTube = AppSource.YouTube.key in keys
+    var forYou by remember(showYouTube) { mutableStateOf(if (showYouTube) null else emptyList<YtFeedItem>()) }
     var trending by remember(showYouTube) { mutableStateOf(if (showYouTube) null else emptyList<YtFeedItem>()) }
     LaunchedEffect(showYouTube) {
         if (!showYouTube) return@LaunchedEffect
-        trending = try {
-            graph.engines.extractTrendingMusicFeed(logger = log).sections
-                .flatMap { it.items }
-                .filter { it.kind == YtFeedItem.KIND_VIDEO }
-                .take(YOUTUBE_SHELF_SIZE)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // The source's own Home, a tap on its header away, shows the error with a retry.
-            log?.log(Logger.Level.WARN, "the merged home could not load YouTube's trending music", e)
-            emptyList()
+        forYou = youTubeShelf("the merged home could not load YouTube's home feed", log) {
+            graph.engines.extractHomeFeed(logger = log)
+        }
+    }
+    LaunchedEffect(showYouTube) {
+        if (!showYouTube) return@LaunchedEffect
+        trending = youTubeShelf("the merged home could not load YouTube's trending music", log) {
+            graph.engines.extractTrendingMusicFeed(logger = log)
         }
     }
 
@@ -208,7 +209,12 @@ internal fun MergedHomeScreen(
                 }
                 source.key == AppSource.YouTube.key -> {
                     SourceHeader(source) { onOpenSource(source.key) }
-                    YouTubeShelf(trending, onYouTubeItem) { onYouTubeTab(DiscoverTab.Music) }
+                    if (forYou == null && trending == null) {
+                        ShelfLoading()
+                    } else {
+                        YouTubeShelf(stringResource(Res.string.discover_for_you), forYou, onYouTubeItem) { onYouTubeTab(DiscoverTab.Home) }
+                        YouTubeShelf(stringResource(Res.string.tab_music), trending, onYouTubeItem) { onYouTubeTab(DiscoverTab.Music) }
+                    }
                     LazyRow(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -225,16 +231,15 @@ internal fun MergedHomeScreen(
 }
 
 @Composable
-private fun YouTubeShelf(items: List<YtFeedItem>?, onItem: (YtFeedItem) -> Unit, onSeeAll: () -> Unit) {
+private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFeedItem) -> Unit, onSeeAll: () -> Unit) {
     when {
-        items == null -> ShelfLoading()
-        items.isEmpty() -> Unit
+        items.isNullOrEmpty() -> Unit
         else -> {
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(Res.string.tab_music), style = ShelfTitleStyle, modifier = Modifier.weight(1f))
+                Text(title, style = ShelfTitleStyle, modifier = Modifier.weight(1f))
                 TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
             }
             val noActions = remember { ItemActions(emptyList()) }
@@ -246,6 +251,20 @@ private fun YouTubeShelf(items: List<YtFeedItem>?, onItem: (YtFeedItem) -> Unit,
             }
         }
     }
+}
+
+/** A YouTube feed's videos and playlists for a Home shelf; a failure leaves the shelf out, its tab shows the error. */
+private suspend fun youTubeShelf(failure: String, log: Logger?, load: suspend () -> YtFeedPage): List<YtFeedItem> = try {
+    load().sections
+        .flatMap { it.items }
+        .filter { it.kind == YtFeedItem.KIND_VIDEO || it.kind == YtFeedItem.KIND_PLAYLIST }
+        .distinctBy { it.id }
+        .take(YOUTUBE_SHELF_SIZE)
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    log?.log(Logger.Level.WARN, failure, e)
+    emptyList()
 }
 
 /** A source's name over its shelves: its icon on a tonal circle, the name as a heading; a tap opens the source. */
