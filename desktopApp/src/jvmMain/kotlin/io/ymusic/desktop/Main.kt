@@ -292,6 +292,7 @@ private val showWindowRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1
 /** The video hole in CSS pixels (last size seen), and the player it goes to; player.js reports it after the
  *  BotGuard snapshot. Main thread only. */
 private var mseViewport: Pair<Int, Int>? = null
+private const val MIN_VIEWPORT_CSS_H = 160
 private var mseViewportPlayer: io.ymusic.player.mse.MsePlayer? = null
 
 /** The main window, owner of the file dialogs: an ownerless FileDialog opens at the screen's top-left on Windows. */
@@ -1317,8 +1318,11 @@ private fun DesktopPlayerSurface(
                 if (it.width > 0 && it.height > 0) {
                     videoSurface.setSize(it.width, it.height)
                     val css = (it.width / density.density).roundToInt() to (it.height / density.density).roundToInt()
-                    mseViewport = css
-                    mseViewportPlayer?.setViewport(css.first, css.second)
+                    // A mini player tile keeps the last real viewport: a shrink makes YouTube switch format mid-play.
+                    if (css.second >= MIN_VIEWPORT_CSS_H) {
+                        mseViewport = css
+                        mseViewportPlayer?.setViewport(css.first, css.second)
+                    }
                 }
             }
             .onGloballyPositioned { coords ->
