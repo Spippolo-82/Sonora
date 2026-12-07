@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -1420,6 +1423,28 @@ private fun AppRoot(
                                         surface = playerSurface,
                                         onExpand = { graph.pip.nowPlayingOpen.value = true },
                                     )
+                                }
+                            }
+                        }
+                    } else if (railWindow) {
+                        { shell ->
+                            BoxWithConstraints(Modifier.fillMaxSize()) {
+                                val panel = sidePanelOf(graph.settings)
+                                val panelScope = rememberCoroutineScope()
+                                val panelFits = maxWidth >= TouchSidePanelFrom
+                                Row(Modifier.fillMaxSize()) {
+                                    Box(Modifier.weight(1f).fillMaxHeight()) { navFrame(shell) }
+                                    if (queue.currentItem != null && panel != SidePanel.Off && panelFits) {
+                                        VerticalDivider(color = DesignColors.Divider)
+                                        DesktopSidePanel(
+                                            coordinator,
+                                            panel,
+                                            onSelect = { next -> panelScope.launch { graph.settings.setSidePanel(next) } },
+                                            modifier = Modifier.windowInsetsPadding(
+                                                WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
+                                            ),
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -58,6 +58,9 @@ internal suspend fun SettingsStore.setSidePanel(panel: SidePanel) = putString(SI
 /** Windows narrower than this keep the whole width for the content. */
 internal val SidePanelFrom = 1000.dp
 
+/** Touch windows from this wide (a tablet held wide, an open foldable) put the panel beside the content too. */
+internal val TouchSidePanelFrom = 900.dp
+
 /** The queue or the synced lyrics, beside the content as in a desktop music player. */
 @Composable
 internal fun DesktopSidePanel(coordinator: PlaybackCoordinator, panel: SidePanel, onSelect: (SidePanel) -> Unit, modifier: Modifier = Modifier) {
