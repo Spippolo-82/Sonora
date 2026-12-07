@@ -1325,4 +1325,13 @@
     <string name="settings_section_swipe">Swipe on a song</string>
     <string name="settings_swipe_right">Swipe right</string>
     <string name="settings_swipe_left">Swipe left</string>
+    <string name="settings_section_player_look">Now Playing</string>
+    <string name="settings_player_background">Background</string>
+    <string name="player_background_theme">Theme</string>
+    <string name="player_background_color">Cover color</string>
+    <string name="player_background_blur">Blurred cover</string>
+    <string name="settings_player_seek">Seek bar</string>
+    <string name="player_seek_wavy">Wavy</string>
+    <string name="player_seek_flat">Flat</string>
+    <string name="player_seek_bars">Bars</string>
 </resources>

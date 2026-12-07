@@ -70,6 +70,7 @@ import io.ymusic.ui.resources.settings_section_content
 import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_section_downloads
 import io.ymusic.ui.resources.settings_section_playback
+import io.ymusic.ui.resources.settings_section_player_look
 import io.ymusic.ui.resources.settings_section_scrobbling
 import io.ymusic.ui.resources.settings_section_swipe
 import io.ymusic.ui.resources.settings_server_scrobble
@@ -187,6 +188,7 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
                 },
             )
         }
+        SettingsSection(Res.string.settings_section_player_look) { PlayerLookRows(graph) }
         if (platformUsesTouch) {
             SettingsSection(Res.string.settings_section_swipe) { SwipeSettingsRows(graph) }
         }
