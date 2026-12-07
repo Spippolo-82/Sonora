@@ -146,7 +146,7 @@ internal fun SourceTitle(source: AppSource, server: ServerAccount?, servers: Lis
     ) {
         Text(
             sourceTitle(source, server, servers),
-            style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
+            style = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.2).sp, color = DesignColors.Ink),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() },

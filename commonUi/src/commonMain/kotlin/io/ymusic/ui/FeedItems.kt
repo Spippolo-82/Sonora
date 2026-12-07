@@ -191,7 +191,7 @@ fun SectionHeader(
             sectionTitle(header),
             // A step above the 13.5sp item titles — with the tick, what makes headers land at a
             // glance rather than reading as another row of metadata.
-            style = TextStyle(fontSize = 16.5.sp, fontWeight = FontWeight.ExtraBold, color = DesignColors.Ink),
+            style = ShelfTitleStyle.copy(fontSize = 19.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = true).semantics { heading() },

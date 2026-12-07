@@ -77,6 +77,7 @@ import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.ServerReveal
+import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.icons.Symbols
@@ -1104,7 +1105,7 @@ private fun AlbumShelf(server: MusicServer, sort: AlbumSort, title: StringResour
     val albums = result?.getOrNull()
     if (albums != null && albums.isEmpty()) return
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(stringResource(title), style = ShelfTitleStyle, modifier = Modifier.weight(1f))
         TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
     }
     when {
@@ -1136,7 +1137,7 @@ private fun PlaylistShelf(server: MusicServer, log: Logger?, version: Int, onNew
     val playlists = result?.getOrNull()
     if (playlists != null && playlists.isEmpty() && onNew == null) return
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.home_playlists), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(stringResource(Res.string.home_playlists), style = ShelfTitleStyle, modifier = Modifier.weight(1f))
         TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
     }
     when {
