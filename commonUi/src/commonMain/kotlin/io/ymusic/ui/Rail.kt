@@ -83,6 +83,7 @@ import io.ymusic.ui.resources.cd_pause
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_stop_dismiss
 import io.ymusic.ui.resources.drawer_sources
+import io.ymusic.ui.resources.queue_closed
 import io.ymusic.ui.resources.source_add_server
 import org.jetbrains.compose.resources.stringResource
 
@@ -439,6 +440,8 @@ private fun RailMiniExpanded(
 ) {
     val status by coordinator.player.status.collectAsStateWithLifecycle()
     val progress by coordinator.player.progress.collectAsStateWithLifecycle()
+    val showUndo = LocalUndoSnackbar.current
+    val queueClosed = stringResource(Res.string.queue_closed)
     val isLive by remember { derivedStateOf { progress.isLive } }
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().clickable(onClick = onExpand)) {
@@ -485,10 +488,7 @@ private fun RailMiniExpanded(
             }
             Spacer(Modifier.weight(1f))
             IconButton(
-                onClick = {
-                    coordinator.player.stop()
-                    coordinator.player.clearQueue()
-                },
+                onClick = { showUndo(queueClosed, coordinator.clearQueueUndoable()) },
                 modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_stop_dismiss)),
             ) {
                 Icon(Symbols.Default.Close, null, tint = DesignColors.InkMuted)

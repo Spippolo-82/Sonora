@@ -31,8 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -105,6 +107,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.captcha_verify
 import io.ymusic.ui.resources.coming_soon
+import io.ymusic.ui.resources.dialog_undo
 import io.ymusic.ui.resources.discover_for_you
 import io.ymusic.ui.resources.discover_no_anonymous_home
 import io.ymusic.ui.resources.discover_no_recommendations
@@ -300,6 +303,9 @@ internal val LocalRefreshRequests = compositionLocalOf<kotlinx.coroutines.flow.F
 /** Show a transient message in the app's snackbar. No-op outside the app shell (tests, standalone). */
 internal val LocalSnackbar = compositionLocalOf<(String) -> Unit> { {} }
 
+/** Shows a message with an Undo action that runs the given block. No-op outside the app shell. */
+internal val LocalUndoSnackbar = compositionLocalOf<(String, () -> Unit) -> Unit> { { _, _ -> } }
+
 /** The action that clears YouTube's "captcha" bot challenge: [label] names it, [resolve] runs it and
  *  calls its `retry` once the session is refreshed. */
 internal class CaptchaResolver(val label: StringResource, val resolve: (retry: () -> Unit) -> Unit)
@@ -449,6 +455,14 @@ private fun AppRoot(
             scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(message)
+            }
+        }
+        val undoLabel = stringResource(Res.string.dialog_undo)
+        val showUndoSnackbar: (String, () -> Unit) -> Unit = { message, undo ->
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(message, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) undo()
             }
         }
         io.ymusic.ui.cast.CastFailureReporter(coordinator, showSnackbar)
@@ -1435,6 +1449,7 @@ private fun AppRoot(
                             LocalScrollHost provides scrollHost,
                             LocalAppBarSlot provides appBarSlot,
                             LocalSnackbar provides showSnackbar,
+                            LocalUndoSnackbar provides showUndoSnackbar,
                             LocalScanController provides scanController,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
@@ -1794,6 +1809,7 @@ private fun AppRoot(
             }
             CompositionLocalProvider(
                 LocalSnackbar provides showSnackbar,
+                LocalUndoSnackbar provides showUndoSnackbar,
                 LocalScanController provides scanController,
                 LocalDownloadLauncher provides downloadLauncher,
                 LocalAvailableOffline provides availableOffline,
