@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.6.0
+
+### NEW
+- Library: one Library for all your sources, with playlists, albums, artists, songs and podcasts together ([7e93b2e](https://github.com/Spippolo-82/Sonora/commit/7e93b2efbc22038e814a86af1af3a194b76e7385))
+- Home: one Home for all your sources on desktop and tablet too, with YouTube's trending music ([26531ae](https://github.com/Spippolo-82/Sonora/commit/26531aec2ecc7daf4371c93c49af028401129b39))
+
+### IMPROVED
+- Menu and side bar: your sources are listed as places to open, with a tick to turn each on or off ([26531ae](https://github.com/Spippolo-82/Sonora/commit/26531aec2ecc7daf4371c93c49af028401129b39))
+- Search: a hint before the first search, and the same "Search everywhere" bar on every page ([8fd34c1](https://github.com/Spippolo-82/Sonora/commit/8fd34c1364b2a12ae3d99180f35d0eb36dd5732d))
+- Empty pages look the same everywhere ([8fd34c1](https://github.com/Spippolo-82/Sonora/commit/8fd34c1364b2a12ae3d99180f35d0eb36dd5732d))
+- YouTube sign-in: a shorter, music-first explanation ([8fd34c1](https://github.com/Spippolo-82/Sonora/commit/8fd34c1364b2a12ae3d99180f35d0eb36dd5732d))
+- Settings: server options show only once a server is added; removed switches that did nothing ([8fd34c1](https://github.com/Spippolo-82/Sonora/commit/8fd34c1364b2a12ae3d99180f35d0eb36dd5732d))
+
 ## 1.5.9
 
 ### IMPROVED
