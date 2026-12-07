@@ -420,6 +420,7 @@ private fun AppRoot(
         val serversFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
         val servers by serversFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
         var addingServer by rememberSaveable { mutableStateOf(false) }
+        var reportingProblem by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(graph) { io.ymusic.ui.server.ServerSettings.migrate(graph.settings) }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
         val source = AppSource.of(sourceKey)?.takeIf { it != AppSource.Local || graph.mediaStore != null }
@@ -1267,7 +1268,11 @@ private fun AppRoot(
                         when (selected) {
                             AppSection.Donate -> graph.openDonation?.invoke()
                             AppSection.Telegram -> uriHandler.openUri(AppLinks(config).telegram)
-                            AppSection.Feedback -> uriHandler.openUri(reportProblemUrl(graph, AppLinks(config).feedbackIssue))
+                            AppSection.Feedback -> if (graph.shareLog != null) {
+                                reportingProblem = true
+                            } else {
+                                uriHandler.openUri(reportProblemUrl(graph, AppLinks(config).feedbackIssue))
+                            }
                             else -> onSection(selected)
                         }
                         scope.launch { drawer.close() }
@@ -1802,6 +1807,13 @@ private fun AppRoot(
                     if (!shellHidden) shellFrame(movableShell)
                 }
                 UpdateDialog(graph, recheck = updateRecheck)
+                if (reportingProblem) {
+                    ReportProblemDialog(
+                        graph,
+                        onOpenReport = { uriHandler.openUri(reportProblemUrl(graph, AppLinks(config).feedbackIssue)) },
+                        onDismiss = { reportingProblem = false },
+                    )
+                }
                 io.ymusic.ui.connect.ConnectPairingHost(graph)
                 if (pickingSource) {
                     SourcePickerSheet(

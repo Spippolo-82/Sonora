@@ -738,6 +738,18 @@ class YMusicApplication : Application() {
                         .apply { clipData = android.content.ClipData.newRawUri(null, uri) },
                 )
             },
+            shareLog = {
+                val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    File(cacheDir, "shared").apply { mkdirs() }.resolve("sonora-log.txt.gz")
+                }
+                logStore.exportGzip(okio.FileSystem.SYSTEM, file.absolutePath.toPath())
+                val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.share", file)
+                startShare(
+                    Intent(Intent.ACTION_SEND).setType("application/gzip").putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        .apply { clipData = android.content.ClipData.newRawUri(null, uri) },
+                )
+            },
             fileRenaming = AndroidFileRenaming(contentResolver),
             tagEditor = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath?.let { bin ->
                 val metadata = FfmpegMetadataGetter(bin, AndroidFfInputResolver(contentResolver))

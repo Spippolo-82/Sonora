@@ -1425,4 +1425,8 @@
         <item quantity="one">%1$d playlist</item>
         <item quantity="other">%1$d playlists</item>
     </plurals>
+    <string name="report_problem_text">Describe what happened on the page that opens. If you can, share the app log first and attach it: it shows what the app did just before the problem.</string>
+    <string name="report_problem_log_hint">The log lists the app's recent steps and errors and may include song titles and the addresses of the servers you use. Look through it before sending it.</string>
+    <string name="report_problem_share_log">Share log</string>
+    <string name="report_problem_open">Open report</string>
 </resources>
