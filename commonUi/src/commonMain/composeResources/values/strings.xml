@@ -1250,6 +1250,7 @@
     <string name="lib_genre_counts">%1$d albums · %2$d songs</string>
     <string name="search_all">All</string>
     <string name="search_everywhere_hint">Search everywhere</string>
+    <string name="search_empty_hint">Songs, albums, artists and videos from all your sources.</string>
     <string name="search_kind_podcasts">Podcasts</string>
     <string name="search_kind_videos">Videos</string>
     <string name="search_recent">Recent searches</string>
