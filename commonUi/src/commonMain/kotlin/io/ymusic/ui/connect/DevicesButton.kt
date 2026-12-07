@@ -146,7 +146,20 @@ private fun DevicesSheet(coordinator: PlaybackCoordinator, casting: Boolean, onD
                 style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkStrong),
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
             )
-            SheetRow(Symbols.Outlined.PhoneAndroid, stringResource(Res.string.connect_this_device), null, selected = !casting, onClick = null)
+            SheetRow(
+                Symbols.Outlined.PhoneAndroid,
+                stringResource(Res.string.connect_this_device),
+                null,
+                selected = !casting,
+                onClick = if (casting && cast != null) {
+                    {
+                        cast.stop()
+                        onDismiss()
+                    }
+                } else {
+                    null
+                },
+            )
             if (connect != null) {
                 val peers by connect.transport.peers.collectAsState()
                 val linked = peers.filter { it.paired }
