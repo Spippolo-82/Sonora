@@ -126,9 +126,6 @@ object AppSettings {
     /** The sources switched on in the menu, comma-separated (youtube, local, podcasts, server:<id>); blank = all. */
     val activeSources = StringSetting("nav.activeSources", "")
 
-    /** Home shows every active source at once; picking one source in the menu or its chip turns it off. */
-    val mergedHome = BoolSetting("nav.mergedHome", true)
-
     /** The listening overview plays its top tracks on opening, unless something already plays. */
     val overviewAutoPlay = BoolSetting("overview.autoPlay", true)
 

@@ -47,7 +47,6 @@ import io.ymusic.ui.resources.app_name
 import io.ymusic.ui.resources.drawer_manage_servers
 import io.ymusic.ui.resources.drawer_playlists
 import io.ymusic.ui.resources.drawer_sources
-import io.ymusic.ui.resources.merged_home_all
 import io.ymusic.ui.resources.source_add_server
 import io.ymusic.ui.resources.update_check
 import org.jetbrains.compose.resources.stringResource
@@ -129,7 +128,7 @@ internal fun SourceDrawer(
 }
 
 @Composable
-private fun DrawerHeading(text: String) {
+internal fun DrawerHeading(text: String) {
     Text(
         text,
         style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DesignColors.Accent),
@@ -143,7 +142,7 @@ private fun DrawerDivider() {
 }
 
 @Composable
-private fun SourceRow(source: DrawerSource, onPick: () -> Unit, onToggle: () -> Unit) {
+internal fun SourceRow(source: DrawerSource, onPick: () -> Unit, onToggle: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val ink = if (source.current) scheme.onPrimaryContainer else DesignColors.Ink
     Row(
@@ -182,7 +181,7 @@ private fun SourceRow(source: DrawerSource, onPick: () -> Unit, onToggle: () -> 
 }
 
 @Composable
-private fun DrawerLinkRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+internal fun DrawerLinkRow(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp).padding(start = 16.dp, end = 16.dp),
@@ -267,23 +266,6 @@ internal fun rememberDrawerPlaylists(
                     onOpenLocal(playlist.id, playlist.name)
                 },
             )
-        }
-    }
-}
-
-/** The active sources as chips under the bar: a tap shows that source's Home or Library. */
-@Composable
-internal fun ActiveSourceChips(sources: List<DrawerSource>, all: Boolean?, onAll: () -> Unit, onPick: (DrawerSource) -> Unit) {
-    androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (all != null) {
-            item(key = "all") { AppChip(stringResource(Res.string.merged_home_all), selected = all, icon = Symbols.Outlined.Home, onClick = onAll) }
-        }
-        items(sources.size, key = { sources[it].key }) { index ->
-            val source = sources[index]
-            AppChip(source.title, selected = source.current, icon = source.icon) { onPick(source) }
         }
     }
 }
