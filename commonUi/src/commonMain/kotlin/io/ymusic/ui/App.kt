@@ -1106,17 +1106,26 @@ private fun AppRoot(
         val librarySources = buildList {
             val server = searchServer
             if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
-                add(serverLibrarySource(serverSourceKey(server.account), serverLabel, server, ::revealServer))
+                add(serverLibrarySource(serverSourceKey(server.account), serverLabel, server, graph, coordinator, scope, ::revealServer))
             }
             val store = graph.mediaStore
             if (store != null && AppSource.Local.key in activeKeys) {
                 add(
-                    localLibrarySource(localLabel, store) { id, name ->
-                        libraryPlaylistReveal.value = id to name
-                        scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                        sectionLayers[AppSection.Library]?.clear()
-                        onSection(AppSection.Library)
-                    },
+                    localLibrarySource(
+                        localLabel,
+                        store,
+                        coordinator,
+                        onPlaylist = { id, name ->
+                            libraryPlaylistReveal.value = id to name
+                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+                            sectionLayers[AppSection.Library]?.clear()
+                            onSection(AppSection.Library)
+                        },
+                        onGroup = { kind, song ->
+                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+                            goToLibraryGroup(kind, song)
+                        },
+                    ),
                 )
             }
             if (AppSource.YouTube.key in activeKeys && signedIn) add(youtubeLibrarySource(youtubeLabel, graph, openItem))

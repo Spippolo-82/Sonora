@@ -311,7 +311,7 @@ internal fun serverSearchSource(
     }
 }
 
-private suspend fun playServerSongs(server: MusicServer, songs: List<ServerSong>, index: Int, graph: AppGraph, coordinator: PlaybackCoordinator) {
+internal suspend fun playServerSongs(server: MusicServer, songs: List<ServerSong>, index: Int, graph: AppGraph, coordinator: PlaybackCoordinator) {
     try {
         val (items, start) = ServerOffline.queue(server, songs, index, graph.downloads)
         coordinator.playServer(items, start)
