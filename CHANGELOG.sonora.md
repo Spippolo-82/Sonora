@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 1.5.1
+
+### NEW
+- Home shows every active source at once: a showcase drawing from all of them, then each source's shelves; the All chip brings it back after picking one source ([56de610](https://github.com/Spippolo-82/Sonora/commit/56de610cd81084684ac4d5687887fd66779dd31a))
+
 ## 1.5.0
 
 ### NEW
