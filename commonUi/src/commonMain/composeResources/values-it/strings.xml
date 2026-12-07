@@ -1290,4 +1290,16 @@
     <string name="home_block_showcase">In evidenza</string>
     <string name="home_block_yt_shortcuts">Scorciatoie YouTube</string>
     <string name="playlist_no_songs">Questa playlist è vuota</string>
+    <string name="auto_view_automatic">Automatica</string>
+    <string name="home_block_items">Elementi</string>
+    <string name="home_block_rows">Righe</string>
+    <string name="home_rows_auto">Auto</string>
+    <string name="home_size">Dimensione</string>
+    <string name="home_size_compact">Compatta</string>
+    <string name="home_size_default">Normale</string>
+    <string name="home_size_comfortable">Comoda</string>
+    <string name="home_size_large">Grande</string>
+    <string name="home_spacing">Spaziatura</string>
+    <string name="home_spacing_small">Stretta</string>
+    <string name="home_spacing_wide">Larga</string>
 </resources>

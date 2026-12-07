@@ -29,6 +29,7 @@ import io.ymusic.ui.MusicBrowsePrefix
 import io.ymusic.ui.auto.AutoConfig
 import io.ymusic.ui.auto.AutoHomeSection
 import io.ymusic.ui.auto.AutoTab
+import io.ymusic.ui.auto.AutoView
 import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
@@ -138,6 +139,11 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     private val podcasts = PodcastStore(graph.settings)
 
+    /** The tab each page served was reached from, so a tab's [AutoView] reaches every page inside it. */
+    private val tabOfPage = object : LinkedHashMap<String, AutoTab>(256, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AutoTab>?) = size > TAB_OF_PAGE_MAX
+    }
+
     private val podcastLists = object : LinkedHashMap<String, List<Pair<Podcast, Episode>>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Pair<Podcast, Episode>>>?) =
             size > SERVER_LISTS_MAX
@@ -169,6 +175,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     /** [rootLimit] is the most root children the host shows as tabs (the root hints' children limit). */
     suspend fun children(parentId: String, page: Int, pageSize: Int, rootLimit: Int): List<MediaItem> {
+        var paged = false
         val all = when {
             parentId == ROOT -> rootTabs(rootLimit).map { tabItem(it) }
             parentId == TAB_MORE -> overflowTabs(rootLimit).map { tabItem(it) }
@@ -194,7 +201,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 val server = server() ?: return emptyList()
                 val sort = if (parentId == SRV_STARRED) AlbumSort.Starred else AlbumSort.Name
                 val (start, count) = if (pageSize > 0 && page >= 0) page * pageSize to pageSize else 0 to SERVER_PAGE_MAX
-                return server.albums(sort, start, count.coerceAtMost(SERVER_PAGE_MAX)).map { albumItem(server, it, null) }
+                paged = true
+                server.albums(sort, start, count.coerceAtMost(SERVER_PAGE_MAX)).map { albumItem(server, it, null) }
             }
             parentId == SRV_ARTISTS -> server()?.let { server ->
                 server.artists().map { artist ->
@@ -254,8 +262,32 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 feedChildren(graph.engines.extractChannelDetail(parentId.removePrefix(YT_FEED_PREFIX)))
             else -> emptyList()
         }
-        if (pageSize <= 0 || page < 0) return all
-        return all.drop(page * pageSize).take(pageSize)
+        val shown = if (paged || pageSize <= 0 || page < 0) all else all.drop(page * pageSize).take(pageSize)
+        val tab = tabOf(parentId) ?: return shown
+        val view = AutoConfig.views(graph.settings)[tab] ?: AutoView.Automatic
+        return shown.map { item ->
+            if (item.mediaMetadata.isBrowsable == true) rememberTab(item.mediaId, tab)
+            item.withView(view)
+        }
+    }
+
+    @Synchronized
+    private fun tabOf(pageId: String): AutoTab? = AutoTab.entries.firstOrNull { tabId(it) == pageId } ?: tabOfPage[pageId]
+
+    @Synchronized
+    private fun rememberTab(pageId: String, tab: AutoTab) {
+        tabOfPage[pageId] = tab
+    }
+
+    /** A page's layout of its own rows, as [view] sets it; [AutoView.Automatic] keeps the page's own. */
+    private fun MediaItem.withView(view: AutoView): MediaItem {
+        if (mediaMetadata.isBrowsable != true || view == AutoView.Automatic) return this
+        val style = if (view == AutoView.Grid) GRID else LIST
+        val extras = Bundle(mediaMetadata.extras ?: Bundle()).apply {
+            putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, style)
+            putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE, style)
+        }
+        return buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build()).build()
     }
 
     suspend fun item(mediaId: String): MediaItem? = when {
@@ -351,7 +383,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         return if (tabs.size <= max) emptyList() else tabs.drop(max - 1)
     }
 
-    private fun tabId(tab: AutoTab): String = when (tab) {
+    fun tabId(tab: AutoTab): String = when (tab) {
         AutoTab.Home -> TAB_HOME
         AutoTab.Server -> TAB_SERVER
         AutoTab.Podcasts -> TAB_PODCASTS
@@ -361,7 +393,12 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         AutoTab.Smart -> TAB_SMART
     }
 
-    private suspend fun tabItem(id: String): MediaItem = when (id) {
+    private suspend fun tabItem(id: String): MediaItem {
+        val tab = AutoTab.entries.firstOrNull { tabId(it) == id } ?: return plainTabItem(id)
+        return plainTabItem(id).withView(AutoConfig.views(graph.settings)[tab] ?: AutoView.Automatic)
+    }
+
+    private suspend fun plainTabItem(id: String): MediaItem = when (id) {
         TAB_HOME -> browsable(id, getString(Res.string.tab_home), style = GRID, playableStyle = LIST)
         TAB_SERVER -> browsable(id, getString(Res.string.section_server))
         TAB_PODCASTS -> browsable(id, getString(Res.string.section_podcasts), style = LIST, playableStyle = LIST)
@@ -864,6 +901,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
         private const val YT_CACHE_MAX = 1000
         private const val SERVER_LISTS_MAX = 8
+        private const val TAB_OF_PAGE_MAX = 500
         private const val SERVER_PAGE_MAX = 500
         private const val HOME_SHELF_SIZE = 12
         private const val HOME_FOR_YOU_SIZE = 15

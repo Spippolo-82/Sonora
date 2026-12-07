@@ -126,8 +126,14 @@ object AppSettings {
     /** The sources switched on in the menu, comma-separated (youtube, local, podcasts, server:<id>); blank = all. */
     val activeSources = StringSetting("nav.activeSources", "")
 
-    /** The merged Home's shelves in order, comma-separated: "id" shown, "-id" hidden; empty = the default. */
+    /**
+     * The merged Home's shelves in order, comma-separated: "id" shown, "-id" hidden, either optionally followed by
+     * "/items/rows"; empty = the default.
+     */
     val homeLayout = StringSetting("home.layout", "")
+    val homeSize = StringSetting("home.size", "default")
+    val homeSpacing = StringSetting("home.spacing", "default")
+
     /** Android: a foreground service keeps Connect reachable in standby while Wi-Fi discovery or the internet link is on. */
     val connectStayReachable = BoolSetting("connect.stayReachable", false)
 

@@ -41,6 +41,9 @@ enum class AutoTab(override val key: String, override val label: StringResource,
     Smart("smart", Res.string.auto_tab_smart),
 }
 
+/** How the car lays out a tab's pages: [Automatic] keeps each page's own choice. */
+enum class AutoView(val key: String) { Automatic("auto"), Grid("grid"), List("list") }
+
 /** The shelves of the car's Home tab, in the order they show. */
 enum class AutoHomeSection(override val key: String, override val label: StringResource, override val onByDefault: Boolean = true) : AutoChoice {
     ServerRecent("server_recent", Res.string.nd_sort_recent),
@@ -72,6 +75,7 @@ object AutoConfig {
     private const val TABS = "auto.tabs"
     private const val HOME = "auto.home"
     private const val VOICE = "auto.voice"
+    private const val VIEWS = "auto.views"
 
     fun tabs(settings: SettingsStore): List<Toggled<AutoTab>> = read(settings, TABS, AutoTab.entries)
 
@@ -79,16 +83,30 @@ object AutoConfig {
 
     fun voiceSources(settings: SettingsStore): List<Toggled<VoiceSource>> = read(settings, VOICE, VoiceSource.entries)
 
+    /** Each tab's [AutoView], stored as `tab:view` pairs; a tab not named is [AutoView.Automatic]. */
+    fun views(settings: SettingsStore): Map<AutoTab, AutoView> =
+        settings.string(VIEWS, "").value.split(',').mapNotNull { pair ->
+            val tab = AutoTab.entries.firstOrNull { it.key == pair.substringBefore(':') }
+            val view = AutoView.entries.firstOrNull { it.key == pair.substringAfter(':') }
+            if (tab == null || view == null) null else tab to view
+        }.toMap()
+
+    suspend fun putView(settings: SettingsStore, tab: AutoTab, view: AutoView) {
+        val next = views(settings) + (tab to view)
+        settings.putString(VIEWS, next.filterValues { it != AutoView.Automatic }.entries.joinToString(",") { "${it.key.key}:${it.value.key}" })
+    }
+
     suspend fun putTabs(settings: SettingsStore, list: List<Toggled<AutoTab>>) = write(settings, TABS, list)
 
     suspend fun putHomeSections(settings: SettingsStore, list: List<Toggled<AutoHomeSection>>) = write(settings, HOME, list)
 
     suspend fun putVoiceSources(settings: SettingsStore, list: List<Toggled<VoiceSource>>) = write(settings, VOICE, list)
 
-    /** Emits whenever any of the three lists changes. */
-    fun changes(settings: SettingsStore): Flow<Triple<String, String, String>> =
-        combine(settings.string(TABS, ""), settings.string(HOME, ""), settings.string(VOICE, "")) { a, b, c -> Triple(a, b, c) }
-            .distinctUntilChanged()
+    /** Emits whenever any list or a tab's view changes. */
+    fun changes(settings: SettingsStore): Flow<List<String>> =
+        combine(settings.string(TABS, ""), settings.string(HOME, ""), settings.string(VOICE, ""), settings.string(VIEWS, "")) { a, b, c, d ->
+            listOf(a, b, c, d)
+        }.distinctUntilChanged()
 
     private fun <T : AutoChoice> read(settings: SettingsStore, key: String, all: List<T>): List<Toggled<T>> {
         val stored = settings.string(key, "").value.split(',').filter { it.isNotBlank() }.mapNotNull { token ->
