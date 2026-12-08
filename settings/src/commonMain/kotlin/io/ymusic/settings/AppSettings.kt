@@ -148,7 +148,7 @@ object AppSettings {
     val drawerLayout = StringSetting("menu.drawer", "")
 
     /** The actions under Now Playing's seek bar, stored as the menus are. */
-    val playerActions = StringSetting("player.actions", "add_to_playlist,download,radio,go_to_artist,details,-lyrics,-speed,-equalizer")
+    val playerActions = StringSetting("player.actions", "add_to_playlist,download,radio,go_to_artist,details,quality,-lyrics,-speed,-equalizer")
 
     /** What sits behind Now Playing's controls and queue: "theme", "color" (the cover's color) or "blur" (the cover). */
     val playerBackground = StringSetting("player.background", "theme")

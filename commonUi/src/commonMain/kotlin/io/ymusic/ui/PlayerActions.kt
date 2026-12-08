@@ -30,6 +30,7 @@ import io.ymusic.settings.flow
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_download
+import io.ymusic.ui.resources.download_quality
 import io.ymusic.ui.resources.lyrics_title
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_details_comments
@@ -54,6 +55,7 @@ enum class PlayerAction(val key: String, internal val label: StringResource, int
     Lyrics("lyrics", Res.string.lyrics_title, Symbols.Outlined.Lyrics),
     Speed("speed", Res.string.menu_speed_pitch, Symbols.Outlined.Speed),
     Equalizer("equalizer", Res.string.sound_eq, Symbols.Outlined.Equalizer),
+    Quality("quality", Res.string.download_quality, Symbols.Outlined.HighQuality),
 }
 
 /** The current item's song actions; null where the item or the sources do not offer one. */
@@ -115,6 +117,7 @@ internal fun PlayerQuickActions(coordinator: PlaybackCoordinator, modifier: Modi
     val songActions = rememberPlayerSongActions(coordinator, current)
     val targets = goToTargets(coordinator, current, status)
     val video = current as? PlayableItem.YtMedia
+    val quality = qualityChoices(player)
     var open by remember { mutableStateOf<PlayerAction?>(null) }
     HoldVideoOverlay(open != null)
     val actions = layout.filter { it.on }.mapNotNull { (action) ->
@@ -124,6 +127,7 @@ internal fun PlayerQuickActions(coordinator: PlaybackCoordinator, modifier: Modi
             PlayerAction.Radio -> songActions.radio
             PlayerAction.GoToArtist -> if (targets.artistSubject != null || targets.channel != null) ({ open = action }) else null
             PlayerAction.Details -> if (video != null) ({ open = action }) else null
+            PlayerAction.Quality -> if (quality != null) ({ open = action }) else null
             PlayerAction.Lyrics, PlayerAction.Speed, PlayerAction.Equalizer -> ({ open = action })
         }
         run?.let { action to it }
@@ -134,7 +138,17 @@ internal fun PlayerQuickActions(coordinator: PlaybackCoordinator, modifier: Modi
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            actions.forEach { (action, run) -> PlayerQuickAction(action, run) }
+            actions.forEach { (action, run) ->
+                Box {
+                    PlayerQuickAction(action, run)
+                    if (action == PlayerAction.Quality && quality != null) {
+                        QualityMenu(open == action, quality.options, quality.selectedId, onSelect = {
+                            player.selectVideoQuality(it)
+                            open = null
+                        }, onDismiss = { open = null })
+                    }
+                }
+            }
         }
     }
     when (open) {
