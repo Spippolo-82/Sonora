@@ -67,13 +67,14 @@ internal class ShowcaseSlide(
 /**
  * The top of every source's home, as in Rufin: one item full width on a band in the accent, its cover beside the
  * title, subtitle and facts, two actions under them. A swipe brings the next item; a tap on the cover opens it.
+ * A page whose item changes (by [key]) fades to the new one with [RefreshCrossfade].
  */
 @Composable
-internal fun <T> Showcase(items: List<T>, busy: Boolean, slide: @Composable (T) -> ShowcaseSlide) {
+internal fun <T> Showcase(items: List<T>, busy: Boolean, key: (T) -> Any? = { it }, slide: @Composable (T) -> ShowcaseSlide) {
     if (items.isEmpty()) return
     val pager = rememberPagerState { items.size }
     HorizontalPager(pager, Modifier.fillMaxWidth().testTag(SHOWCASE_TAG), key = { it }) { page ->
-        ShowcasePage(slide(items[page]), busy)
+        RefreshCrossfade(items[page], key) { ShowcasePage(slide(it), busy) }
     }
 }
 

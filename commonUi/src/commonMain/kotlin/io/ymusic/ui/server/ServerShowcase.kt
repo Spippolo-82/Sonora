@@ -1,7 +1,6 @@
 package io.ymusic.ui.server
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,12 +9,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.LocalSnackbar
+import io.ymusic.ui.ServerAlbumsCodec
 import io.ymusic.ui.Showcase
 import io.ymusic.ui.ShowcaseAction
 import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_count
@@ -39,19 +40,11 @@ internal fun ServerShowcase(
     onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
 ) {
     val sort = listOf(AlbumSort.Random, AlbumSort.Recent).firstOrNull { it in server.albumSorts } ?: return
-    var albums by remember(server) { mutableStateOf<List<ServerAlbum>?>(null) }
-    LaunchedEffect(server) {
-        albums = try {
-            server.albums(sort, start = 0, count = SHOWCASE_SIZE)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // The shelves below ask the same server and show its error with a retry.
-            log?.log(Logger.Level.WARN, "the home showcase could not list albums", e)
-            emptyList()
-        }
+    // The shelves below ask the same server and show its error with a retry.
+    val loaded = rememberCachedLoad("server-showcase:${server.account.id}", ServerAlbumsCodec, 0) {
+        server.albums(sort, start = 0, count = SHOWCASE_SIZE)
     }
-    val list = albums?.takeIf { it.isNotEmpty() } ?: return
+    val list = loaded.value?.takeIf { it.isNotEmpty() } ?: return
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }

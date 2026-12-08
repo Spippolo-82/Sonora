@@ -30,6 +30,7 @@ import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.podcast.Podcast
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_empty_kind
@@ -38,7 +39,6 @@ import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.LibraryFilter
 import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.server.SongSort
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -53,18 +53,62 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * One source's share of the Library: for each of its [kinds], [load] emits what it holds so far, growing as pages
- * arrive, and completes once it has everything.
+ * One source's share of the Library: for each of its [kinds], [load] tells what it listed last and lists it again.
  */
 internal class LibrarySource(
     val key: String,
     val icon: ImageVector,
     val label: String,
     val kinds: Set<SearchKind>,
-    val load: (SearchKind) -> Flow<List<SearchHit>>,
+    val load: (SearchKind) -> LibraryLoad,
 )
 
-private class LibraryAnswer(val hits: List<SearchHit>, val done: Boolean, val failed: Boolean)
+/**
+ * One kind of a source: [saved] what it listed last, null when nothing is saved; [fresh] emits what it holds so far,
+ * growing as pages arrive, and completes once it has everything.
+ */
+internal class LibraryLoad(val saved: suspend () -> List<SearchHit>?, val fresh: Flow<List<SearchHit>>)
+
+/** A kind read from this device, quick enough to need nothing saved. */
+private fun liveLibrary(fresh: Flow<List<SearchHit>>) = LibraryLoad({ null }, fresh)
+
+/** A kind listed over the network: [models] saved under [key] once complete, shown as [hits] at once next time. */
+private fun <M> savedLibrary(
+    cache: ScreenCache?,
+    key: String,
+    codec: ShelfCodec<List<M>>,
+    log: Logger?,
+    models: Flow<List<M>>,
+    hits: suspend (List<M>) -> List<SearchHit>,
+) = LibraryLoad(
+    saved = {
+        cache?.read(key)?.let { text ->
+            try {
+                codec.decode(text)
+            } catch (e: Exception) {
+                log?.log(Logger.Level.WARN, "saved library $key could not be read", e)
+                null
+            }
+        }?.let { hits(it) }
+    },
+    fresh = flow {
+        var last = emptyList<M>()
+        models.collect {
+            last = it
+            emit(hits(it))
+        }
+        try {
+            cache?.write(key, codec.encode(last))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log?.log(Logger.Level.WARN, "library $key could not be saved", e)
+        }
+    },
+)
+
+/** [saved]: the hits shown come from what was saved last, until the source lists them again. */
+private class LibraryAnswer(val hits: List<SearchHit>, val done: Boolean, val failed: Boolean, val saved: Boolean = false)
 
 internal val MergedLibraryKinds = listOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs, SearchKind.Podcasts)
 
@@ -79,25 +123,39 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val kind = picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: return
     var only by rememberSaveable { mutableStateOf<String?>(null) }
     var reloads by remember { mutableStateOf(0) }
+    val refresh = remember { ShelfRefresh() }
     val answers = remember { mutableStateMapOf<String, LibraryAnswer>() }
     fun slot(source: LibrarySource) = source.key + "|" + kind.name
     val holders = sources.filter { kind in it.kinds }
-    LaunchedEffect(kind, holders.map { it.key }, reloads) {
+    LaunchedEffect(kind, holders.map { it.key }, reloads, refresh.attempt) {
         coroutineScope {
             holders.forEach { source ->
                 val slot = slot(source)
-                if (answers[slot]?.let { it.done && !it.failed } == true) return@forEach
-                answers[slot] = LibraryAnswer(emptyList(), done = false, failed = false)
+                if (answers[slot]?.let { it.done && !it.failed && !it.saved } == true) return@forEach
+                val load = source.load(kind)
                 launch {
+                    val shown = answers[slot]?.hits?.takeIf { it.isNotEmpty() }
+                    val saved = shown ?: load.saved()
+                    answers[slot] = LibraryAnswer(saved.orEmpty(), done = false, failed = false, saved = saved != null)
                     try {
-                        source.load(kind).collect { answers[slot] = LibraryAnswer(it, done = false, failed = false) }
-                        answers[slot] = LibraryAnswer(answers[slot]?.hits.orEmpty(), done = true, failed = false)
+                        var fresh = emptyList<SearchHit>()
+                        load.fresh.collect {
+                            fresh = it
+                            if (saved == null) answers[slot] = LibraryAnswer(it, done = false, failed = false)
+                        }
+                        answers[slot] = LibraryAnswer(fresh, done = true, failed = false)
+                        refresh.stale.remove(slot)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         graph.logger?.fork("merged-library", mapOf("source" to source.key, "kind" to kind.name))
                             ?.log(Logger.Level.WARN, "a source's library failed to load", e)
-                        answers[slot] = LibraryAnswer(answers[slot]?.hits.orEmpty(), done = true, failed = true)
+                        if (saved != null) {
+                            answers[slot] = LibraryAnswer(saved, done = true, failed = false, saved = true)
+                            refresh.stale[slot] = Unit
+                        } else {
+                            answers[slot] = LibraryAnswer(answers[slot]?.hits.orEmpty(), done = true, failed = true)
+                        }
                     }
                 }
             }
@@ -108,7 +166,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val hits = remember(shownAnswers) {
         shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     }
-    val loading = shownAnswers.any { it == null || !it.done }
+    val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
     val icons = sources.associate { it.key to it.icon }
 
@@ -130,6 +188,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
             hits.isEmpty() && loading -> CenteredBox { PageLoadingIndicator() }
             hits.isEmpty() && failed.isEmpty() -> EmptyState(stringResource(Res.string.library_empty_kind), icon = kind.icon, onReload = null)
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
+                if (shownSources.any { refresh.stale.containsKey(slot(it)) }) item(key = "stale") { StaleShelvesNotice(refresh) }
                 items(failed, key = { "failed:" + it.key }) { source ->
                     Text(
                         stringResource(Res.string.library_source_failed, source.label),
@@ -137,7 +196,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
                         modifier = Modifier.fillMaxWidth().clickable { reloads++ }.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
-                items(hits, key = { it.key }) { hit -> HitRow(hit, icons[hit.source], hit.open) }
+                items(hits, key = { it.key }) { hit -> Box(refreshMotion()) { HitRow(hit, icons[hit.source], hit.open) } }
                 if (loading) {
                     item(key = "loading") { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
                 }
@@ -157,58 +216,59 @@ internal fun serverLibrarySource(
     onReveal: (ServerReveal) -> Unit,
 ): LibrarySource = LibrarySource(key, AppSource.Server.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs)) { kind ->
     suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
-    flow {
-        when (kind) {
-            SearchKind.Playlists -> emit(
-                server.playlists().map { playlist ->
-                    SearchHit(
-                        "$key:p:${playlist.id}",
-                        SearchKind.Playlists,
-                        key,
-                        playlist.name,
-                        getPluralString(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
-                        null,
-                    ) { onReveal(ServerReveal.Playlist(playlist)) }
-                },
-            )
-            SearchKind.Albums -> {
-                val all = mutableListOf<SearchHit>()
-                while (true) {
-                    val page = server.albums(AlbumSort.Name, start = all.size, count = SERVER_PAGE)
-                    page.forEach { album ->
-                        all += SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId)) {
-                            onReveal(ServerReveal.Album(album))
-                        }
-                    }
-                    emit(all.toList())
-                    if (page.size < SERVER_PAGE) break
-                }
-            }
-            SearchKind.Artists -> emit(
-                server.albumArtists().map { artist ->
-                    SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true) {
-                        onReveal(ServerReveal.Artist(artist))
-                    }
-                },
-            )
-            SearchKind.Songs -> {
-                val songs = mutableListOf<ServerSong>()
-                val all = mutableListOf<SearchHit>()
-                while (true) {
-                    val page = server.songs(SongSort.Title, LibraryFilter(), start = songs.size, count = SERVER_PAGE)
-                    page.forEach { song ->
-                        val index = songs.size
-                        songs += song
-                        all += SearchHit("$key:s:${song.id}", SearchKind.Songs, key, song.title, listOfNotNull(song.artist, song.album).joinToString(" · "), cover(song.coverId)) {
-                            scope.launch { playServerSongs(server, songs.toList(), index, graph, coordinator) }
-                        }
-                    }
-                    emit(all.toList())
-                    if (page.size < SERVER_PAGE) break
-                }
-            }
-            else -> emit(emptyList())
+    val cache = graph.playHistory?.screenCache
+    val log = graph.logger?.fork("merged-library", mapOf("source" to key))
+    val saveKey = "library:${server.account.id}:${kind.name}"
+    fun <M> paged(page: suspend (start: Int) -> List<M>): Flow<List<M>> = flow {
+        val all = mutableListOf<M>()
+        while (true) {
+            val next = page(all.size)
+            all += next
+            emit(all.toList())
+            if (next.size < SERVER_PAGE) break
         }
+    }
+    when (kind) {
+        SearchKind.Playlists -> savedLibrary(cache, saveKey, ServerPlaylistsCodec, log, flow { emit(server.playlists()) }) { playlists ->
+            playlists.map { playlist ->
+                SearchHit(
+                    "$key:p:${playlist.id}",
+                    SearchKind.Playlists,
+                    key,
+                    playlist.name,
+                    getPluralString(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
+                    null,
+                ) { onReveal(ServerReveal.Playlist(playlist)) }
+            }
+        }
+        SearchKind.Albums -> savedLibrary(cache, saveKey, ServerAlbumsCodec, log, paged { server.albums(AlbumSort.Name, start = it, count = SERVER_PAGE) }) { albums ->
+            albums.map { album ->
+                SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId)) {
+                    onReveal(ServerReveal.Album(album))
+                }
+            }
+        }
+        SearchKind.Artists -> savedLibrary(cache, saveKey, ServerArtistsCodec, log, flow { emit(server.albumArtists()) }) { artists ->
+            artists.map { artist ->
+                SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true) {
+                    onReveal(ServerReveal.Artist(artist))
+                }
+            }
+        }
+        SearchKind.Songs -> savedLibrary(
+            cache,
+            saveKey,
+            ServerSongsCodec,
+            log,
+            paged { server.songs(SongSort.Title, LibraryFilter(), start = it, count = SERVER_PAGE) },
+        ) { songs ->
+            songs.mapIndexed { index, song ->
+                SearchHit("$key:s:${song.id}", SearchKind.Songs, key, song.title, listOfNotNull(song.artist, song.album).joinToString(" · "), cover(song.coverId)) {
+                    scope.launch { playServerSongs(server, songs, index, graph, coordinator) }
+                }
+            }
+        }
+        else -> liveLibrary(flow { emit(emptyList()) })
     }
 }
 
@@ -220,7 +280,7 @@ internal fun localLibrarySource(
     onPlaylist: (Long, String) -> Unit,
     onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
 ): LibrarySource = LibrarySource(AppSource.Local.key, AppSource.Local.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs)) { kind ->
-    flow {
+    liveLibrary(flow {
         if (kind == SearchKind.Playlists) {
             emit(
                 withContext(Dispatchers.IO) { store.playlists() }.map { playlist ->
@@ -251,47 +311,48 @@ internal fun localLibrarySource(
                 else -> emptyList()
             },
         )
-    }
+    })
 }
 
 /** The signed-in YouTube Music library's playlists, albums and artists; a tap opens the item's page. */
 internal fun youtubeLibrarySource(label: String, graph: AppGraph, onOpen: (YtFeedItem) -> Unit): LibrarySource =
     LibrarySource(AppSource.YouTube.key, AppSource.YouTube.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists)) { kind ->
-        flow {
-            val items = graph.engines.extractMusicLibrary(logger = graph.logger?.fork("merged-library")).sections.flatMap { it.items }.distinctBy { it.kind + it.id }
-            emit(
-                items.filter { item ->
-                    when (kind) {
-                        SearchKind.Playlists -> item.kind == YtFeedItem.KIND_PLAYLIST && !item.album
-                        SearchKind.Albums -> item.kind == YtFeedItem.KIND_PLAYLIST && item.album
-                        SearchKind.Artists -> item.kind == YtFeedItem.KIND_CHANNEL
-                        else -> false
-                    }
-                }.map { item ->
-                    SearchHit(
-                        "y:${item.kind}:${item.id}",
-                        kind,
-                        AppSource.YouTube.key,
-                        item.title,
-                        listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
-                        item.thumbs.largestThumbUrl(),
-                        round = kind == SearchKind.Artists,
-                    ) { onOpen(item) }
-                },
-            )
+        val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key))
+        val items = flow {
+            emit(graph.engines.extractMusicLibrary(logger = log).sections.flatMap { it.items }.distinctBy { it.kind + it.id })
+        }
+        savedLibrary(graph.playHistory?.screenCache, "library:youtube", YtFeedItemsCodec, log, items) { all ->
+            all.filter { item ->
+                when (kind) {
+                    SearchKind.Playlists -> item.kind == YtFeedItem.KIND_PLAYLIST && !item.album
+                    SearchKind.Albums -> item.kind == YtFeedItem.KIND_PLAYLIST && item.album
+                    SearchKind.Artists -> item.kind == YtFeedItem.KIND_CHANNEL
+                    else -> false
+                }
+            }.map { item ->
+                SearchHit(
+                    "y:${item.kind}:${item.id}",
+                    kind,
+                    AppSource.YouTube.key,
+                    item.title,
+                    listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
+                    item.thumbs.largestThumbUrl(),
+                    round = kind == SearchKind.Artists,
+                ) { onOpen(item) }
+            }
         }
     }
 
 /** The podcasts followed; a tap opens the podcast's episodes. */
 internal fun podcastLibrarySource(label: String, coordinator: PlaybackCoordinator, onOpen: (Podcast) -> Unit): LibrarySource =
     LibrarySource(AppSource.Podcasts.key, AppSource.Podcasts.icon, label, setOf(SearchKind.Podcasts)) {
-        flow {
+        liveLibrary(flow {
             emit(
                 coordinator.podcasts.subscriptionsNow().map { podcast ->
                     SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
                 },
             )
-        }
+        })
     }
 
 private const val SERVER_PAGE = 500

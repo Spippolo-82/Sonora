@@ -23,29 +23,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.ymusic.dynamicengine.yt.YtFeedItem
-import io.ymusic.dynamicengine.yt.YtThumb
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_retry
 import io.ymusic.ui.resources.shelves_refresh_failed
-import io.ymusic.ui.server.ServerAlbum
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
-import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.stringResource
 
 internal val LocalScreenCache = staticCompositionLocalOf<ScreenCache?> { null }
@@ -60,8 +44,11 @@ internal class ShelfRefresh {
 
 internal val LocalShelfRefresh = staticCompositionLocalOf<ShelfRefresh?> { null }
 
-/** A shelf's content: the saved one at once, then the fresh one; [error] only when there is nothing to show. */
-internal class CachedLoad<T>(val value: T?, val error: Throwable?)
+/**
+ * A shelf's content: the saved one at once, then the fresh one; [error] only when there is nothing to show, [stale]
+ * while the saved content stays because it could not refresh.
+ */
+internal class CachedLoad<T>(val value: T?, val error: Throwable?, val stale: Boolean)
 
 /** One kind of shelf content as text for [ScreenCache]. */
 internal class ShelfCodec<T>(val encode: (T) -> String, val decode: (String) -> T)
@@ -75,14 +62,15 @@ internal fun <T> rememberCachedLoad(
     key: String,
     codec: ShelfCodec<T>,
     retry: Int,
+    refresh: ShelfRefresh? = LocalShelfRefresh.current,
     load: suspend () -> T,
 ): CachedLoad<T> {
     val cache = LocalScreenCache.current
     val log = LocalShelfLog.current
-    val refresh = LocalShelfRefresh.current
     val attempt = refresh?.attempt ?: 0
     var value by remember(key) { mutableStateOf(cache?.peek(key)?.let { decodeSaved(codec, key, it, log) }) }
     var error by remember(key) { mutableStateOf<Throwable?>(null) }
+    var stale by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key, retry, attempt) {
         if (value == null) cache?.read(key)?.let { decodeSaved(codec, key, it, log) }?.let { value = it }
         val fresh = try {
@@ -91,12 +79,16 @@ internal fun <T> rememberCachedLoad(
             throw e
         } catch (e: Exception) {
             log?.log(Logger.Level.WARN, "shelf $key could not refresh", e)
-            if (value != null) refresh?.stale?.put(key, Unit)
+            if (value != null) {
+                stale = true
+                refresh?.stale?.put(key, Unit)
+            }
             error = e
             return@LaunchedEffect
         }
         value = fresh
         error = null
+        stale = false
         refresh?.stale?.remove(key)
         try {
             cache?.write(key, codec.encode(fresh))
@@ -106,7 +98,7 @@ internal fun <T> rememberCachedLoad(
             log?.log(Logger.Level.WARN, "shelf $key could not be saved", e)
         }
     }
-    return CachedLoad(value, if (value == null) error else null)
+    return CachedLoad(value, if (value == null) error else null, stale)
 }
 
 private fun <T> decodeSaved(codec: ShelfCodec<T>, key: String, text: String, log: Logger?): T? = try {
@@ -140,117 +132,3 @@ internal fun StaleShelvesNotice(refresh: ShelfRefresh) {
         }
     }
 }
-
-private fun JsonObject.str(name: String): String? = this[name]?.jsonPrimitive?.contentOrNull
-
-private fun JsonObject.bool(name: String): Boolean = this[name]?.jsonPrimitive?.contentOrNull == "true"
-
-internal val ServerAlbumsCodec = ShelfCodec<List<ServerAlbum>>(
-    encode = { albums ->
-        buildJsonArray {
-            albums.forEach { a ->
-                add(
-                    buildJsonObject {
-                        put("id", a.id)
-                        put("name", a.name)
-                        a.artist?.let { put("artist", it) }
-                        a.artistId?.let { put("artistId", it) }
-                        a.year?.let { put("year", it) }
-                        put("songCount", a.songCount)
-                        a.coverId?.let { put("coverId", it) }
-                        if (a.starred) put("starred", true)
-                        a.rating?.let { put("rating", it) }
-                    },
-                )
-            }
-        }.toString()
-    },
-    decode = { text ->
-        Json.parseToJsonElement(text).jsonArray.map { e ->
-            val o = e.jsonObject
-            ServerAlbum(
-                id = o.str("id")!!,
-                name = o.str("name")!!,
-                artist = o.str("artist"),
-                artistId = o.str("artistId"),
-                year = o["year"]?.jsonPrimitive?.intOrNull,
-                songCount = o["songCount"]!!.jsonPrimitive.int,
-                coverId = o.str("coverId"),
-                starred = o.bool("starred"),
-                rating = o["rating"]?.jsonPrimitive?.intOrNull,
-            )
-        }
-    },
-)
-
-internal val YtFeedItemsCodec = ShelfCodec<List<YtFeedItem>>(
-    encode = { items ->
-        buildJsonArray {
-            items.forEach { i ->
-                add(
-                    buildJsonObject {
-                        put("kind", i.kind)
-                        put("id", i.id)
-                        put("title", i.title)
-                        i.subtitleLine1?.let { put("sub1", it) }
-                        i.subtitleLine2?.let { put("sub2", it) }
-                        i.channelId?.let { put("channelId", it) }
-                        i.channelTitle?.let { put("channelTitle", it) }
-                        i.channelUrl?.let { put("channelUrl", it) }
-                        i.url?.let { put("url", it) }
-                        put(
-                            "thumbs",
-                            JsonArray(
-                                i.thumbs.map { t ->
-                                    buildJsonObject {
-                                        put("url", t.url)
-                                        t.w?.let { put("w", it) }
-                                        t.h?.let { put("h", it) }
-                                    }
-                                },
-                            ),
-                        )
-                        i.duration?.let { put("duration", it) }
-                        i.durationMs?.let { put("durationMs", it) }
-                        i.itemCount?.let { put("itemCount", it) }
-                        if (i.live) put("live", true)
-                        if (i.musicVideo) put("musicVideo", true)
-                        i.watchedPercent?.let { put("watched", it) }
-                        if (i.album) put("album", true)
-                        i.ownerBadge?.let { put("ownerBadge", it) }
-                        i.accent?.let { put("accent", it) }
-                    },
-                )
-            }
-        }.toString()
-    },
-    decode = { text ->
-        Json.parseToJsonElement(text).jsonArray.map { e ->
-            val o = e.jsonObject
-            YtFeedItem(
-                kind = o.str("kind")!!,
-                id = o.str("id")!!,
-                title = o.str("title")!!,
-                subtitleLine1 = o.str("sub1"),
-                subtitleLine2 = o.str("sub2"),
-                channelId = o.str("channelId"),
-                channelTitle = o.str("channelTitle"),
-                channelUrl = o.str("channelUrl"),
-                url = o.str("url"),
-                thumbs = o["thumbs"]?.jsonArray.orEmpty().map { t ->
-                    val to = t.jsonObject
-                    YtThumb(to.str("url")!!, to["w"]?.jsonPrimitive?.intOrNull, to["h"]?.jsonPrimitive?.intOrNull)
-                },
-                duration = o.str("duration"),
-                durationMs = o["durationMs"]?.jsonPrimitive?.longOrNull,
-                itemCount = o.str("itemCount"),
-                live = o.bool("live"),
-                musicVideo = o.bool("musicVideo"),
-                watchedPercent = o["watched"]?.jsonPrimitive?.intOrNull,
-                album = o.bool("album"),
-                ownerBadge = o.str("ownerBadge"),
-                accent = o.str("accent"),
-            )
-        }
-    },
-)

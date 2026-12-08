@@ -164,7 +164,7 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
     val picks = remember(data.albums.size) { data.albums.shuffled().take(5) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
         TrackScroll { false }
-        Showcase(picks, busy = false) { album ->
+        Showcase(picks, busy = false, key = { it.name + "|" + it.artist }) { album ->
             ShowcaseSlide(
                 title = album.name,
                 subtitle = album.artist,

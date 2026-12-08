@@ -57,24 +57,30 @@ import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.ItemActions
+import io.ymusic.ui.LatestEpisodesCodec
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalShelfLayout
+import io.ymusic.ui.LocalShelfRefresh
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.PodcastFeedCodec
 import io.ymusic.ui.PodcastTab
+import io.ymusic.ui.ShelfRefresh
 import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.Showcase
 import io.ymusic.ui.ShowcaseAction
 import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
+import io.ymusic.ui.StaleShelvesNotice
 import io.ymusic.ui.errorText
 import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
+import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_back
 import io.ymusic.ui.resources.podcast_add
@@ -163,19 +169,25 @@ fun PodcastScreen(graph: AppGraph, coordinator: PlaybackCoordinator, page: Podca
 
 /** The newest episodes of every subscription, newest first: null while they load, and why the last feed failed. */
 @Composable
-internal fun rememberLatestEpisodes(graph: AppGraph, subscriptions: List<Podcast>): Pair<List<Pair<Podcast, Episode>>?, String?> {
-    var latest by remember(subscriptions) { mutableStateOf<List<Pair<Podcast, Episode>>?>(null) }
-    var failed by remember(subscriptions) { mutableStateOf<String?>(null) }
-    LaunchedEffect(subscriptions) {
-        if (subscriptions.isEmpty()) {
-            latest = emptyList()
-            return@LaunchedEffect
-        }
-        latest = PodcastDirectory.latest(subscriptions, PER_PODCAST, MAX_QUEUE) { e ->
+internal fun rememberLatestEpisodes(
+    graph: AppGraph,
+    subscriptions: List<Podcast>,
+    refresh: ShelfRefresh? = LocalShelfRefresh.current,
+): Pair<List<Pair<Podcast, Episode>>?, String?> {
+    if (subscriptions.isEmpty()) return emptyList<Pair<Podcast, Episode>>() to null
+    var failed by remember { mutableStateOf<String?>(null) }
+    val loaded = rememberCachedLoad("podcasts:latest", LatestEpisodesCodec, subscriptions.map { it.feedUrl }.hashCode(), refresh) {
+        failed = null
+        var firstError: Exception? = null
+        val latest = PodcastDirectory.latest(subscriptions, PER_PODCAST, MAX_QUEUE) { e ->
+            if (firstError == null) firstError = e
             failed = loadError(graph, e, "E95002", "loading a podcast feed for the latest episodes failed")
         }
+        // Every feed failed: keep what was saved rather than an empty row.
+        firstError?.takeIf { latest.isEmpty() }?.let { throw it }
+        latest
     }
-    return latest to failed
+    return (loaded.value ?: emptyList<Pair<Podcast, Episode>>().takeIf { loaded.error != null }) to failed.takeIf { !loaded.stale }
 }
 
 /** The latest episodes as a row of cards, then the subscriptions as a grid headed by + to add one. */
@@ -190,7 +202,8 @@ private fun PodcastOverview(
 ) {
     val scope = rememberCoroutineScope()
     val progress by coordinator.podcasts.progress.collectAsState(emptyMap())
-    val (latest, failed) = if (showLatest) rememberLatestEpisodes(graph, subscriptions) else (emptyList<Pair<Podcast, Episode>>() to null)
+    val refresh = remember { ShelfRefresh() }
+    val (latest, failed) = if (showLatest) rememberLatestEpisodes(graph, subscriptions, refresh) else (emptyList<Pair<Podcast, Episode>>() to null)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(140.dp),
         modifier = Modifier.fillMaxSize(),
@@ -198,6 +211,7 @@ private fun PodcastOverview(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (refresh.stale.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "stale") { StaleShelvesNotice(refresh) }
         if (showLatest && !latest.isNullOrEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "showcase") {
                 PodcastShowcase(coordinator, latest, Modifier.bleed(16.dp).layout { measurable, constraints ->
@@ -288,7 +302,7 @@ private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
 private fun PodcastShowcase(coordinator: PlaybackCoordinator, latest: List<Pair<Podcast, Episode>>, modifier: Modifier, onOpen: (Podcast) -> Unit) {
     val newest = remember(latest) { latest.distinctBy { it.first.feedUrl }.shuffled().take(10) }
     Box(modifier) {
-        Showcase(newest, busy = false) { (podcast, episode) ->
+        Showcase(newest, busy = false, key = { it.second.audioUrl }) { (podcast, episode) ->
             ShowcaseSlide(
                 title = podcast.title,
                 subtitle = episode.title,
@@ -485,26 +499,29 @@ private fun PodcastTile(podcast: Podcast, onClick: () -> Unit) {
 @Composable
 private fun PodcastPage(graph: AppGraph, coordinator: PlaybackCoordinator, podcast: Podcast, subscribed: Boolean, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var feed by remember(podcast.feedUrl) { mutableStateOf<PodcastFeed?>(null) }
     var error by remember(podcast.feedUrl) { mutableStateOf<String?>(null) }
     val progress by coordinator.podcasts.progress.collectAsState(emptyMap())
-    LaunchedEffect(podcast.feedUrl) {
-        try {
-            val loaded = PodcastDirectory.fetch(podcast.feedUrl)
-            feed = loaded
-            if (subscribed && loaded.podcast != podcast) coordinator.podcasts.subscribe(loaded.podcast)
+    val refresh = remember(podcast.feedUrl) { ShelfRefresh() }
+    val loaded = rememberCachedLoad("podcast:${podcast.feedUrl}", PodcastFeedCodec, 0, refresh) {
+        val fresh = try {
+            PodcastDirectory.fetch(podcast.feedUrl)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             error = loadError(graph, e, "E95002", "loading a podcast feed failed")
+            throw e
         }
+        if (subscribed && fresh.podcast != podcast) coordinator.podcasts.subscribe(fresh.podcast)
+        fresh
     }
+    val feed = loaded.value
     val episodes = feed?.episodes.orEmpty()
     androidx.compose.foundation.lazy.LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 16.dp + LocalMiniPlayerInset.current),
     ) {
         item {
+            StaleShelvesNotice(refresh)
             IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
                 Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
             }
@@ -527,7 +544,7 @@ private fun PodcastPage(graph: AppGraph, coordinator: PlaybackCoordinator, podca
                 Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(16.dp))
             }
             when {
-                error != null -> Hint(error!!)
+                feed == null && error != null -> Hint(error!!)
                 feed == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
                 else -> Text(
                     stringResource(Res.string.podcast_episodes, episodes.size),

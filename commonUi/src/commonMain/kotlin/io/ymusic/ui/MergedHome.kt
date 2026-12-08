@@ -94,9 +94,19 @@ import org.jetbrains.compose.resources.stringResource
 internal class MergedHomeSource(val key: String, val icon: ImageVector, val title: String)
 
 private sealed interface MergedPick {
-    class ServerPick(val album: ServerAlbum) : MergedPick
-    class LocalPick(val album: LocalAlbum) : MergedPick
-    class EpisodePick(val podcast: Podcast, val episode: Episode) : MergedPick
+    val key: String
+
+    class ServerPick(val album: ServerAlbum) : MergedPick {
+        override val key get() = "s:" + album.id
+    }
+
+    class LocalPick(val album: LocalAlbum) : MergedPick {
+        override val key get() = "l:" + album.name + "|" + album.artist
+    }
+
+    class EpisodePick(val podcast: Podcast, val episode: Episode) : MergedPick {
+        override val key get() = "e:" + episode.audioUrl
+    }
 }
 
 private const val PICKS_PER_SOURCE = 4
@@ -156,13 +166,13 @@ internal fun MergedHomeScreen(
         val loadedServer = serverPicks
         val loadedLocal = localAlbums
         val picks = remember(loadedServer, loadedLocal, latest) {
-            if (loadedServer == null || loadedLocal == null || latest == null) {
+            if (loadedServer == null && loadedLocal == null && latest == null) {
                 null
             } else {
                 val lanes = listOf(
-                    loadedServer.map { MergedPick.ServerPick(it) },
-                    loadedLocal.shuffled().take(PICKS_PER_SOURCE).map { MergedPick.LocalPick(it) },
-                    latest.distinctBy { it.first.feedUrl }.shuffled().take(PICKS_PER_SOURCE).map { (p, e) -> MergedPick.EpisodePick(p, e) },
+                    loadedServer.orEmpty().map { MergedPick.ServerPick(it) },
+                    loadedLocal.orEmpty().shuffled().take(PICKS_PER_SOURCE).map { MergedPick.LocalPick(it) },
+                    latest.orEmpty().distinctBy { it.first.feedUrl }.shuffled().take(PICKS_PER_SOURCE).map { (p, e) -> MergedPick.EpisodePick(p, e) },
                 )
                 (0 until PICKS_PER_SOURCE).flatMap { i -> lanes.mapNotNull { it.getOrNull(i) } }
             }
@@ -429,7 +439,7 @@ private fun MergedShowcase(
             }
         }
     }
-    Showcase(picks, busy) { pick ->
+    Showcase(picks, busy, key = { it.key }) { pick ->
         when (pick) {
             is MergedPick.ServerPick -> {
                 val album = pick.album
