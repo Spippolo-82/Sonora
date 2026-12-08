@@ -2,6 +2,13 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.5
+
+### NEW
+- Now Playing: a row of action buttons under the progress bar, chosen and ordered in Personalization ([c6cb00f](https://github.com/Spippolo-82/Sonora/commit/c6cb00ff09a2b379f83bc288377331344a9d8a80))
+- Now Playing: a video quality button for that row ([6d53730](https://github.com/Spippolo-82/Sonora/commit/6d53730ab5c2883a4aa107a3bba3c650f815bc2c))
+- Personalization: a Video menu to choose and order the actions in a YouTube video's ⋮ menu ([d7ec68e](https://github.com/Spippolo-82/Sonora/commit/d7ec68e2a639f848ea3ef90f08000d813f090bb2))
+
 ## 2.1.4
 
 ### FIXED
