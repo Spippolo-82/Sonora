@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.3
+
+### FIXED
+- Home: tapping a YouTube video in a shelf, such as For you, did nothing ([021ca24](https://github.com/Spippolo-82/Sonora/commit/021ca246215c70403ccf00c2af2a59527bb14226))
+- Artist page: Show more appeared on short biographies and did nothing ([021ca24](https://github.com/Spippolo-82/Sonora/commit/021ca246215c70403ccf00c2af2a59527bb14226))
+
 ## 2.1.2
 
 ### IMPROVED
