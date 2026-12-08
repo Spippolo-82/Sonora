@@ -989,6 +989,7 @@ private fun AppRoot(
             },
             goToGroup = ::goToLibraryGroup,
         )
+        val latestOpenItem by rememberUpdatedState(openItem)
         LaunchedEffect(coordinator) {
             coordinator.goTo.collect { request ->
                 when (request) {
@@ -1001,7 +1002,7 @@ private fun AppRoot(
                     is GoToRequest.Channel -> {
                         graph.pip.nowPlayingOpen.value = false
                         nowPlayingPeeking = false
-                        openItem(
+                        latestOpenItem(
                             io.ymusic.dynamicengine.yt.YtFeedItem(
                                 kind = io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL,
                                 id = request.url,
