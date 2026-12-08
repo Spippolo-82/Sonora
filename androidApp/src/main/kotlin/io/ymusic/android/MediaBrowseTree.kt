@@ -30,6 +30,8 @@ import io.ymusic.ui.auto.AutoConfig
 import io.ymusic.ui.auto.AutoHomeSection
 import io.ymusic.ui.auto.AutoTab
 import io.ymusic.ui.auto.AutoView
+import io.ymusic.ui.auto.VoiceSource
+import io.ymusic.ui.auto.coversEveryWord
 import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
@@ -317,10 +319,32 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         else -> null
     }
 
-    /** The Auto search surface: the music server's songs, albums and artists first, grouped like Rufin's, then
-     *  the engine's playable videos with their shelf titles as groups. */
-    suspend fun searchItems(query: String): List<MediaItem> = serverSearchItems(query) + podcastSearchItems(query) +
-        feedChildren(graph.engines.search(query = query))
+    /** The Auto search surface: each source the settings switch on, in their order, its groups titled with the
+     *  source's name. A source that fails is left out. */
+    suspend fun searchItems(query: String): List<MediaItem> =
+        AutoConfig.searchSources(graph.settings).filter { it.on }.flatMap { (source) ->
+            try {
+                when (source) {
+                    VoiceSource.Server -> serverSearchItems(query)
+                    VoiceSource.Device -> deviceSearchItems(query)
+                    VoiceSource.Podcasts -> podcastSearchItems(query)
+                    VoiceSource.YtMusic -> feedChildren(graph.engines.search(query = query), groupPrefix = YOUTUBE)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                graph.logger?.fork("auto-search", mapOf("source" to source.key))
+                    ?.log(Logger.Level.WARN, "a search source failed, showing the others", e)
+                emptyList()
+            }
+        }
+
+    private suspend fun deviceSearchItems(query: String): List<MediaItem> {
+        val container = LOCAL_LIST_PREFIX + LOCAL_SEARCH_PREFIX + query
+        val songs = localSongs(container).also { synchronized(this) { lastLocal = container to it } }
+        val group = sourceGroup(getString(Res.string.source_local), getString(Res.string.nd_songs))
+        return songs.map { it.toMediaItem(container, group) }
+    }
 
     /** A controller-supplied [MediaItem] (one this tree built — mediaIds round-trip) back as a
      *  facade queue item; null for ids that aren't playable rows. The yt path prefers the
@@ -595,9 +619,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         val found = server.search(query)
         val container = SERVER_SEARCH_PREFIX + query
         synchronized(this) { serverLists[container] = found.songs }
-        val songs = getString(Res.string.nd_songs)
-        val albums = getString(Res.string.nd_tab_albums)
-        val artists = getString(Res.string.nd_tab_artists)
+        val name = server.account.kind.label
+        val songs = sourceGroup(name, getString(Res.string.nd_songs))
+        val albums = sourceGroup(name, getString(Res.string.nd_tab_albums))
+        val artists = sourceGroup(name, getString(Res.string.nd_tab_artists))
         return found.songs.map { serverSongItem(server, container, it, songs) } +
             found.albums.map { albumItem(server, it, albums) } +
             found.artists.map { artist ->
@@ -694,7 +719,12 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     private suspend fun localSongs(containerId: String): List<MediaStoreItem> {
         val store = graph.mediaStore ?: return emptyList()
-        return when (val list = containerId.removePrefix(LOCAL_LIST_PREFIX)) {
+        val list = containerId.removePrefix(LOCAL_LIST_PREFIX)
+        if (list.startsWith(LOCAL_SEARCH_PREFIX)) {
+            val words = list.removePrefix(LOCAL_SEARCH_PREFIX)
+            return store.allItems().filter { coversEveryWord(words, it.title, it.artist, it.album) }.take(SEARCH_MAX)
+        }
+        return when (list) {
             LIB_SONGS -> store.allItems()
             LIST_RECENT, LIST_TOP -> {
                 val history = graph.playHistory ?: return emptyList()
@@ -707,7 +737,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         }
     }
 
-    private fun MediaStoreItem.toMediaItem(containerId: String): MediaItem {
+    private fun MediaStoreItem.toMediaItem(containerId: String, group: String? = null): MediaItem {
         val metadata = MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(listOfNotNull(artist, album).joinToString(" · ").ifEmpty { null })
@@ -716,7 +746,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         metadata.setArtworkUri(artworkContentUri(context, localArtUrl(this)))
         return MediaItem.Builder()
             .setMediaId("$LOCAL_SONG_PREFIX$containerId/$id")
-            .setMediaMetadata(metadata.build())
+            .setMediaMetadata(metadata.setExtras(styleExtras(group = group, style = null)).build())
             .build()
     }
 
@@ -739,8 +769,13 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     /** Shelves flattened into one list: videos playable, playlists/albums browsable, each tagged
      *  with its shelf title as a group heading; channels and nav tags have no Auto surface. */
-    private fun feedChildren(feed: YtFeedPage, listUrl: String? = null, group: String? = null): List<MediaItem> = feed.sections.flatMap { section ->
-        val group = group ?: section.header?.title
+    private fun feedChildren(
+        feed: YtFeedPage,
+        listUrl: String? = null,
+        group: String? = null,
+        groupPrefix: String? = null,
+    ): List<MediaItem> = feed.sections.flatMap { section ->
+        val group = group ?: section.header?.title.let { title -> if (groupPrefix == null) title else sourceGroup(groupPrefix, title) }
         section.items.mapNotNull { item ->
             when (item.kind) {
                 YtFeedItem.KIND_VIDEO -> {
@@ -809,6 +844,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             .build()
     }
 
+    private fun sourceGroup(source: String, title: String?): String = listOfNotNull(source, title).joinToString(" · ")
+
     private fun styleExtras(group: String?, style: Int?, playableStyle: Int? = null): Bundle = Bundle().apply {
         group?.let { putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, it) }
         style?.let { putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, it) }
@@ -850,6 +887,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         /** Playable podcast episode: `pep:<container>/<audio url>`, both encoded — the container is the play context. */
         const val POD_EPISODE_PREFIX = "pep:"
         const val LIB_SONGS = "lib_songs"
+
+        /** A local list holding the device songs a search found: `list:search:<query>`. */
+        const val LOCAL_SEARCH_PREFIX = "search:"
         const val LIB_PLAYLISTS = "lib_playlists"
         const val DISC_TRENDING = "disc_trending"
         const val DISC_HOME = "disc_home"
@@ -900,6 +940,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         const val LIST_TOP = "top"
 
         private const val YT_CACHE_MAX = 1000
+        private const val SEARCH_MAX = 50
+        private const val YOUTUBE = "YouTube"
         private const val SERVER_LISTS_MAX = 8
         private const val TAB_OF_PAGE_MAX = 500
         private const val SERVER_PAGE_MAX = 500
