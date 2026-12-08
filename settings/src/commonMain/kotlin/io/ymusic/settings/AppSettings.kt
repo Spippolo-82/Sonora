@@ -183,7 +183,7 @@ object AppSettings {
     val connectStayReachable = BoolSetting("connect.stayReachable", false)
 
     /** The listening overview plays its top tracks on opening, unless something already plays. */
-    val overviewAutoPlay = BoolSetting("overview.autoPlay", true)
+    val overviewAutoPlay = BoolSetting("overview.autoPlay", false)
 
     /** The rail's state as the user last toggled it, `true` = expanded; blank = never toggled, the window width decides. */
     val railExpanded = StringSetting("nav.railExpanded", "")
