@@ -1886,10 +1886,10 @@ private fun QualityButton(player: io.ymusic.player.Player, tint: Color = DesignC
 }
 
 /** The current quality's label, the choices, and the preferred one; null while the item offers no choice. */
-private class QualityChoices(val label: String, val options: List<Pair<String, String>>, val selectedId: String?)
+internal class QualityChoices(val label: String, val options: List<Pair<String, String>>, val selectedId: String?)
 
 @Composable
-private fun qualityChoices(player: io.ymusic.player.Player): QualityChoices? {
+internal fun qualityChoices(player: io.ymusic.player.Player): QualityChoices? {
     val quality by player.videoQuality.collectAsStateWithLifecycle()
     val audioOnlyLabel = stringResource(Res.string.audio_only)
     val autoQualityLabel = stringResource(Res.string.video_quality_auto)
@@ -1909,7 +1909,7 @@ private fun qualityChoices(player: io.ymusic.player.Player): QualityChoices? {
 }
 
 @Composable
-private fun QualityMenu(
+internal fun QualityMenu(
     expanded: Boolean,
     options: List<Pair<String, String>>,
     selectedId: String?,
