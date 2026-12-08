@@ -221,8 +221,8 @@ private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onD
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Symbols.Outlined.Devices, null, tint = DesignColors.InkSecondary)
-                    Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-                        Text(peer.name, style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                        Text(peer.name, style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink))
                         val note = when {
                             !peer.online -> stringResource(Res.string.connect_offline)
                             peer.remote -> stringResource(Res.string.connect_via_internet)
@@ -230,15 +230,15 @@ private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onD
                         }
                         note?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
-                    if (busy == peer.id) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else if (peer.online) {
-                        ListenButtons(
-                            onSend = { run(peer.id) { connect.sendTo(peer.id) } },
-                            onTake = { run(peer.id) { connect.takeFrom(peer.id) } },
-                            enabled = busy == null,
-                        )
-                    }
+                    if (busy == peer.id) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                }
+                if (peer.online) {
+                    ListenButtons(
+                        onSend = { run(peer.id) { connect.sendTo(peer.id) } },
+                        onTake = { run(peer.id) { connect.takeFrom(peer.id) } },
+                        modifier = Modifier.padding(start = 40.dp),
+                        enabled = busy == null,
+                    )
                 }
             }
         }
