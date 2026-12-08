@@ -136,6 +136,9 @@ internal fun MergedHomeScreen(
     val showPodcasts = AppSource.Podcasts.key in keys
     val showYouTube = AppSource.YouTube.key in keys
     val refresh = remember { ShelfRefresh() }
+    val openYouTubeItem: (YtFeedItem) -> Unit = { item ->
+        if (item.kind == YtFeedItem.KIND_VIDEO) coordinator.playNow(item) else onYouTubeItem(item)
+    }
     CompositionLocalProvider(LocalShelfRefresh provides refresh) {
         val serverPicks = if (server != null && showServer) {
             val sort = listOf(AlbumSort.Random, AlbumSort.Recent).firstOrNull { it in server.albumSorts }
@@ -259,7 +262,7 @@ internal fun MergedHomeScreen(
                             }
                         }
                         else -> block.youtubeTab?.let { tab ->
-                            YouTubeFeedShelf(graph, tab, stringResource(block.title), log, onYouTubeItem) { onYouTubeTab(tab) }
+                            YouTubeFeedShelf(graph, tab, stringResource(block.title), log, openYouTubeItem) { onYouTubeTab(tab) }
                         }
                     }
                 }

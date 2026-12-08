@@ -1160,16 +1160,18 @@ private fun SectionHeading(label: StringResource) {
     )
 }
 
-/** The biography, a few lines until tapped; Wikipedia's says so and links its page. */
+/** The biography, a few lines until tapped when it has more; Wikipedia's says so and links its page. */
 @Composable
 private fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
     var expanded by remember(text) { mutableStateOf(false) }
+    var cut by remember(text) { mutableStateOf(false) }
+    val canExpand = cut || expanded
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .clickable { expanded = !expanded }
+            .clickable(enabled = canExpand) { expanded = !expanded }
             .padding(16.dp),
     ) {
         Text(stringResource(Res.string.artist_about), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -1178,17 +1180,22 @@ private fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
             style = MaterialTheme.typography.bodyMedium,
             maxLines = if (expanded) Int.MAX_VALUE else 5,
             overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) cut = it.hasVisualOverflow },
             modifier = Modifier.padding(top = 6.dp),
         )
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(if (expanded) Res.string.artist_less else Res.string.artist_more),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-            )
-            if (fromWikipedia && pageUrl != null) {
-                TextButton(onClick = { uriHandler.openUri(pageUrl) }) { Text(stringResource(Res.string.artist_wikipedia)) }
+        val wikipedia = pageUrl?.takeIf { fromWikipedia }
+        if (canExpand || wikipedia != null) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    if (canExpand) {
+                        Text(
+                            stringResource(if (expanded) Res.string.artist_less else Res.string.artist_more),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                if (wikipedia != null) TextButton(onClick = { uriHandler.openUri(wikipedia) }) { Text(stringResource(Res.string.artist_wikipedia)) }
             }
         }
     }
