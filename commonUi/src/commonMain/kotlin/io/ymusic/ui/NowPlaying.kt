@@ -224,6 +224,7 @@ import io.ymusic.ui.resources.up_next
 import io.ymusic.ui.resources.video_quality_auto
 import io.ymusic.ui.resources.yt_playlist_queue_empty
 import io.ymusic.ui.sponsorblock.SponsorBlockState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -1701,18 +1702,17 @@ private fun queueSourceLabel(queue: io.ymusic.player.QueueState): String? {
 internal val PlayerActionHit = 48.dp
 
 /**
- * The thumb's row under the controls: as many of the user's buttons as fit, then ⋮.
+ * The thumb's row under the controls: the user's first buttons, then ⋮ holding the rest.
  * [favorite] adds the heart where the title has none beside it; [onQueue] null leaves the queue out.
  */
 @Composable
 private fun PlayerActionRow(coordinator: PlaybackCoordinator, favorite: Boolean, onQueue: (() -> Unit)?) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 12.dp, bottom = 8.dp)) {
         val fixed = 1 + (if (favorite) 1 else 0)
-        val slots = ((maxWidth / PlayerActionHit).toInt() - fixed).coerceAtLeast(0)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        val slots = ((maxWidth / (PlayerActionHit + 8.dp)).toInt() - fixed).coerceIn(0, PlayerActionSlots)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             if (favorite) io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
-            PlayerActionButtons(coordinator, onQueue, slots)
-            PlayerMoreMenu(coordinator)
+            PlayerActionButtons(coordinator, onQueue, slots) { overflow -> PlayerMoreMenu(coordinator, overflow) }
         }
     }
 }
@@ -1813,15 +1813,18 @@ internal fun PlayerSleepTimerButton(
         iconSize = iconSize,
         hitSize = hitSize,
         countdown = countdown,
-    ) { choice ->
-        when (choice) {
-            is SleepChoice.Timer -> {
-                player.setSleepTimer(choice.minutes * 60_000L)
-                scope.launch { settings.put(AppSettings.sleepTimerMinutes, choice.minutes) }
-            }
-            SleepChoice.EndOfTrack -> player.setSleepAfterCurrent(true)
-            SleepChoice.Off -> player.setSleepTimer(null)
+    ) { choice -> applySleepChoice(coordinator, scope, choice) }
+}
+
+internal fun applySleepChoice(coordinator: PlaybackCoordinator, scope: CoroutineScope, choice: SleepChoice) {
+    val player = coordinator.player
+    when (choice) {
+        is SleepChoice.Timer -> {
+            player.setSleepTimer(choice.minutes * 60_000L)
+            scope.launch { coordinator.graph.settings.put(AppSettings.sleepTimerMinutes, choice.minutes) }
         }
+        SleepChoice.EndOfTrack -> player.setSleepAfterCurrent(true)
+        SleepChoice.Off -> player.setSleepTimer(null)
     }
 }
 
@@ -2034,13 +2037,12 @@ private fun MoreMenuDivider() {
  * Captions live on the video CC control; audio-only is a quality option.
  */
 @Composable
-private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
+private fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<PlayerOverflow>) {
     val player = coordinator.player
     val audioTracks by player.audioTracks.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
     var playbackOpen by remember { mutableStateOf(false) }
     var eqOpen by remember { mutableStateOf(false) }
-    var detailsOpen by remember { mutableStateOf(false) }
     val current = player.queue.collectAsStateWithLifecycle().value.currentItem
     val video = current as? PlayableItem.YtMedia
     val ytPlaylists = LocalYtPlaylistActions.current
@@ -2051,14 +2053,13 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val sponsorIncluded = stringResource(Res.string.sponsor_block_included)
     val sponsorExcluded = stringResource(Res.string.sponsor_block_excluded)
     val snackbar = LocalSnackbar.current
-    val songActions = rememberPlayerSongActions(coordinator, current)
     val noVideos = stringResource(Res.string.yt_playlist_queue_empty)
     val scope = rememberCoroutineScope()
     var tracksOpen by remember { mutableStateOf(false) }
     val config by player.config.collectAsStateWithLifecycle()
     val autoDjAvailable by coordinator.autoDj.available.collectAsStateWithLifecycle()
     val autoDjOn by coordinator.autoDj.enabled.collectAsStateWithLifecycle()
-    HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || detailsOpen || qualityOpen)
+    HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || qualityOpen)
 
     ActionIcon(Symbols.Default.MoreVert, stringResource(Res.string.cd_more), hitSize = PlayerActionHit, onClick = { open = true })
     if (open) {
@@ -2077,20 +2078,15 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                         }
                     }
                 }
-                val tiles = buildList {
-                    songActions.addToPlaylist?.let { add(OptionTile(Symbols.AutoMirrored.Outlined.PlaylistAdd, PlayerAction.AddToPlaylist.label, it)) }
-                    songActions.radio?.let { add(OptionTile(Symbols.Outlined.Radio, PlayerAction.Radio.label, it)) }
-                    songActions.download?.let { add(OptionTile(Symbols.Outlined.FileDownload, PlayerAction.Download.label, it)) }
-                    if (video != null) add(OptionTile(Symbols.Outlined.Info, PlayerAction.Details.label) { detailsOpen = true })
-                }
-                if (tiles.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        tiles.forEach { tile ->
+                overflow.chunked(OverflowTilesPerRow).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { tile ->
                             OptionTileButton(tile, Modifier.weight(1f)) {
                                 open = false
                                 tile.onClick()
                             }
                         }
+                        repeat(OverflowTilesPerRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
                 OptionsHeader(stringResource(Res.string.settings_section_playback))
@@ -2176,27 +2172,24 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     if (playbackOpen) {
         PlaybackFxSheet(player, onDismiss = { playbackOpen = false })
     }
-    if (detailsOpen && video != null) {
-        VideoDetails(coordinator, video.videoId) { detailsOpen = false }
-    }
     if (eqOpen) {
         EqualizerFxSheet(coordinator.graph, onDismiss = { eqOpen = false })
     }
 }
 
-private class OptionTile(val icon: ImageVector, val label: StringResource, val onClick: () -> Unit)
+private const val OverflowTilesPerRow = 4
 
 /** One of the sheet's song actions: its icon on a tonal tile, the label under it. */
 @Composable
-private fun OptionTileButton(tile: OptionTile, modifier: Modifier, onClick: () -> Unit) {
+private fun OptionTileButton(tile: PlayerOverflow, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick)
             .background(MaterialTheme.colorScheme.secondaryContainer).padding(vertical = 14.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(tile.icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Icon(tile.painter, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
         Text(
-            stringResource(tile.label),
+            tile.label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             textAlign = TextAlign.Center,

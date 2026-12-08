@@ -1,16 +1,41 @@
 package io.ymusic.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.player.PlayableItem
@@ -59,7 +84,14 @@ enum class PlayerAction(val key: String, internal val label: StringResource, pri
     ;
 
     internal val painter: Painter
-        @Composable get() = icon?.let { rememberVectorPainter(it) } ?: painterResource(Res.drawable.ic_sleep_timer)
+        @Composable get() = painter(casting = false)
+
+    @Composable
+    internal fun painter(casting: Boolean): Painter = when {
+        this == Devices && casting -> rememberVectorPainter(Symbols.Default.CastConnected)
+        icon != null -> rememberVectorPainter(icon)
+        else -> painterResource(Res.drawable.ic_sleep_timer)
+    }
 }
 
 /** The current item's song actions; null where the item or the sources do not offer one. */
@@ -109,12 +141,26 @@ internal fun rememberPlayerSongActions(coordinator: PlaybackCoordinator, current
     )
 }
 
+/** One of the user's buttons that did not fit the row, as a tile of the ⋮ sheet. */
+internal class PlayerOverflow(val painter: Painter, val label: String, val onClick: () -> Unit)
+
+/** How many of the user's buttons the row shows before ⋮. */
+internal const val PlayerActionSlots = 4
+
+/** Shown in the ⋮ sheet as its own rows, never as tiles. */
+private val InSheetRows = setOf(PlayerAction.Speed, PlayerAction.Equalizer, PlayerAction.Quality)
+
 /**
- * The first [slots] of the user's buttons that apply to what is playing, emitted into the caller's row: one the item
- * does not offer gives its place to the next.
+ * The first [slots] of the user's buttons that apply to what is playing, as tonal buttons emitted into the caller's
+ * row: one the item does not offer gives its place to the next. [more] is handed the rest, for ⋮.
  */
 @Composable
-internal fun PlayerActionButtons(coordinator: PlaybackCoordinator, onQueue: (() -> Unit)?, slots: Int) {
+internal fun PlayerActionButtons(
+    coordinator: PlaybackCoordinator,
+    onQueue: (() -> Unit)?,
+    slots: Int,
+    more: @Composable (List<PlayerOverflow>) -> Unit,
+) {
     val graph = coordinator.graph
     val player = coordinator.player
     val stored by remember(graph) { graph.settings.flow(AppSettings.playerActions) }.collectAsStateWithLifecycle()
@@ -132,12 +178,17 @@ internal fun PlayerActionButtons(coordinator: PlaybackCoordinator, onQueue: (() 
     val video = current as? PlayableItem.YtMedia
     val quality = qualityChoices(player)
     val share = LocalShareYoutube.current
+    val casting = coordinator.cast?.session?.collectAsStateWithLifecycle()?.value != null
+    val sleepMs by player.sleepTimerMs.collectAsStateWithLifecycle()
+    val sleepAfterCurrent by player.sleepAfterCurrent.collectAsStateWithLifecycle()
+    val lastSleepMinutes by remember(graph) { graph.settings.flow(AppSettings.sleepTimerMinutes) }.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<PlayerAction?>(null) }
     HoldVideoOverlay(open != null)
-    val shown = layout.filter { it.on }.mapNotNull { (action) ->
+    val available = layout.filter { it.on }.mapNotNull { (action) ->
         val run: (() -> Unit)? = when (action) {
-            PlayerAction.Devices -> if (coordinator.cast != null || graph.deviceConnect != null) ({}) else null
-            PlayerAction.SleepTimer -> ({})
+            PlayerAction.Devices -> if (coordinator.cast != null || graph.deviceConnect != null) ({ open = action }) else null
+            PlayerAction.SleepTimer -> ({ open = action })
             PlayerAction.Share -> current?.videoId?.let { id -> share?.let { { it(YtFeedItem.KIND_VIDEO, id) } } }
             PlayerAction.Lyrics -> current?.let { { open = action } }
             PlayerAction.Queue -> onQueue
@@ -150,13 +201,24 @@ internal fun PlayerActionButtons(coordinator: PlaybackCoordinator, onQueue: (() 
             PlayerAction.Speed, PlayerAction.Equalizer -> ({ open = action })
         }
         run?.let { action to it }
-    }.take(slots)
+    }
+    val shown = available.take(slots)
     shown.forEach { (action, run) ->
-        when (action) {
-            PlayerAction.Devices -> io.ymusic.ui.connect.DevicesButton(coordinator, hitSize = PlayerActionHit)
-            PlayerAction.SleepTimer -> PlayerSleepTimerButton(coordinator, hitSize = PlayerActionHit, countdown = true)
-            PlayerAction.Quality -> Box {
-                ActionIcon(action.painter, stringResource(action.label), hitSize = PlayerActionHit, onClick = run)
+        val armed = action == PlayerAction.SleepTimer && (sleepMs != null || sleepAfterCurrent)
+        val active = armed || (action == PlayerAction.Devices && casting)
+        Box {
+            TonalAction(action.painter(casting), stringResource(action.label), active, run) {
+                val left = sleepMs
+                if (action == PlayerAction.SleepTimer && left != null) {
+                    val seconds = (left + 999) / 1000
+                    Text(
+                        "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
+                        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                        color = LocalContentColor.current,
+                    )
+                }
+            }
+            if (action == PlayerAction.Quality) {
                 quality?.let { choices ->
                     QualityMenu(open == action, choices.options, choices.selectedId, onSelect = {
                         player.selectVideoQuality(it)
@@ -164,15 +226,49 @@ internal fun PlayerActionButtons(coordinator: PlaybackCoordinator, onQueue: (() 
                     }, onDismiss = { open = null })
                 }
             }
-            else -> ActionIcon(action.painter, stringResource(action.label), hitSize = PlayerActionHit, onClick = run)
         }
     }
+    val rest = available.drop(shown.size).filter { it.first !in InSheetRows }
+        .map { (action, run) -> PlayerOverflow(action.painter(casting), stringResource(action.label), run) }
+    more(rest)
     when (open) {
+        PlayerAction.Devices -> io.ymusic.ui.connect.DevicesSheet(coordinator, casting) { open = null }
+        PlayerAction.SleepTimer -> SleepTimerDialog(
+            sleepMs = sleepMs,
+            afterCurrent = sleepAfterCurrent,
+            lastMinutes = lastSleepMinutes,
+            onDismiss = { open = null },
+            onChoose = { choice ->
+                open = null
+                applySleepChoice(coordinator, scope, choice)
+            },
+        )
         PlayerAction.GoToArtist -> current?.let { GoToArtistSheet(coordinator, it, status, targets) { open = null } }
         PlayerAction.Details -> video?.let { VideoDetails(coordinator, it.videoId) { open = null } }
         PlayerAction.Lyrics -> io.ymusic.ui.lyrics.LyricsSheet(coordinator) { open = null }
         PlayerAction.Speed -> PlaybackFxSheet(player) { open = null }
         PlayerAction.Equalizer -> EqualizerFxSheet(graph) { open = null }
         else -> Unit
+    }
+}
+
+/** A row button on a tonal container that tightens while pressed; [active] (a cast, an armed timer) takes the accent. */
+@Composable
+private fun TonalAction(painter: Painter, label: String, active: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = expressivePressShape(interaction, rest = PlayerActionHit / 2, pressed = 14.dp)
+    val container = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
+    val content = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
+    Row(
+        Modifier.height(PlayerActionHit).widthIn(min = PlayerActionHit).clip(shape).background(container)
+            .a11yActionLabel(label)
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painter, null, Modifier.size(22.dp), tint = content)
+        CompositionLocalProvider(LocalContentColor provides content) { trailing() }
     }
 }
