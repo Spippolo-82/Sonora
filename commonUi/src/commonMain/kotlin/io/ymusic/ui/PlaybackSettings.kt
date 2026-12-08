@@ -23,6 +23,8 @@ import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.settings_autodj
+import io.ymusic.ui.resources.settings_autodj_all_sources
+import io.ymusic.ui.resources.settings_autodj_all_sources_hint
 import io.ymusic.ui.resources.settings_autodj_count
 import io.ymusic.ui.resources.settings_autodj_count_value
 import io.ymusic.ui.resources.settings_autodj_hint
@@ -81,6 +83,9 @@ internal fun PlaybackSettingsSections(graph: AppGraph, hasServer: Boolean) {
             options = listOf(1, 3, 5, 10, 15, 20),
             label = { stringResource(Res.string.settings_autodj_count_value, it) },
         ) { scope.launch { settings.put(AppSettings.autoDjCount, it) } }
+        if (hasServer && graph.mediaStore != null) {
+            ToggleRow(graph, AppSettings.autoDjAllSources, Res.string.settings_autodj_all_sources, Res.string.settings_autodj_all_sources_hint)
+        }
     }
 
     SettingsSection(Res.string.settings_section_normalization) {

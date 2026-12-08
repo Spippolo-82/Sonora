@@ -1419,4 +1419,6 @@
     <string name="playback_connection_lost">Server non raggiungibile. Controlla la connessione</string>
     <string name="settings_auto_search">La ricerca mostra</string>
     <string name="settings_auto_search_hint">I risultati arrivano divisi per fonte, in quest'ordine</string>
+    <string name="settings_autodj_all_sources">Pesca da tutte le fonti</string>
+    <string name="settings_autodj_all_sources_hint">Aggiunge anche i brani dello stesso artista dal server musicale e dal telefono; un brano presente su entrambi suona dal telefono</string>
 </resources>
