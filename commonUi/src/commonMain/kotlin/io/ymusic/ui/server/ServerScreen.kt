@@ -1272,7 +1272,7 @@ internal fun AlbumShelf(
     onSeeAll: () -> Unit,
 ) {
     var attempt by remember(server, key) { mutableStateOf(0) }
-    val loaded = rememberCachedLoad("albums:${server.account.id}:$key", ServerAlbumsCodec, attempt, load)
+    val loaded = rememberCachedLoad("albums:${server.account.id}:$key", ServerAlbumsCodec, attempt, load = load)
     val albums = loaded.value
     if (albums != null && albums.isEmpty()) return
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
