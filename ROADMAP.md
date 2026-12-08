@@ -52,3 +52,8 @@ Nessuna funzione nuova: la 2.0 rende solido quello che c'è, in quest'ordine.
 - [x] Un pulsante che non vale per ciò che suona lascia il posto al successivo (es. la qualità video con la musica)
 - [x] Il pulsante Dispositivi tra quelli configurabili, spostabile o nascondibile
 - [x] "Ascolta lì" e "Ascolta qui" come schede che mostrano dove va la musica, sotto il nome del dispositivo
+
+### Documentazione
+- [x] Pagina del progetto su GitHub aggiornata con tutte le funzioni
+- [ ] Guida d'uso in [`guida`](guida/README.md): primi passi, riproduzione e dispositivi scritti; mancano Home e Libreria, ricerca, download, podcast, Android Auto, impostazioni
+- [ ] Micro guida al primo avvio: poche schermate che presentano le funzioni principali (sorgenti, Home, Libreria e Cerca, pulsanti della riproduzione, dispositivi), da saltare o rivedere dalle impostazioni
