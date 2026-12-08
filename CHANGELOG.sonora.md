@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.8
+
+### FIXED
+- Playback stopped with "Something went wrong (E60010)" when the connection to the server dropped; it now says the server can't be reached and resumes by itself when the connection is back ([06274e2](https://github.com/Spippolo-82/Sonora/commit/06274e253b883da131cd80dc02fd4443f4a49fed))
+
 ## 2.1.7
 
 ### IMPROVED
