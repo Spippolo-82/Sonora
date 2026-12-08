@@ -25,6 +25,9 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.ui.SubtitleView
 import io.ymusic.mse.AudioFxNative
 import io.ymusic.player.media3.AudioFxProcessor
@@ -103,13 +106,15 @@ internal class AndroidLocalPlayer(
         .setLoadControl(
             DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                    DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
-                    DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
+                    MIN_BUFFER_MS,
+                    MAX_BUFFER_MS,
                     START_BUFFER_MS,
                     DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
                 )
+                .setTargetBufferBytes(TARGET_BUFFER_BYTES)
                 .build(),
         )
+        .setMediaSourceFactory(DefaultMediaSourceFactory(appContext).setLoadErrorHandlingPolicy(PatientLoadErrorPolicy()))
         .build()
 
     private var released = false
@@ -686,6 +691,37 @@ internal class AndroidLocalPlayer(
 /** ExoPlayer needs a scheme; a bare path becomes `file://…`. */
 private fun String.toPlayableUri(): Uri =
     if (contains("://")) Uri.parse(this) else Uri.fromFile(java.io.File(this))
+
+/** A stream reads this far ahead, so the car keeps playing through a stretch without signal. */
+private const val MIN_BUFFER_MS = 3 * 60_000
+private const val MAX_BUFFER_MS = 10 * 60_000
+
+/** Caps the read-ahead in memory: ten minutes of 320 kbps audio fit, a lossless or video stream stops earlier. */
+private const val TARGET_BUFFER_BYTES = 48 * 1024 * 1024
+
+/**
+ * A lost connection is retried every few seconds for about ten minutes while the buffer plays on, so a stretch
+ * without signal ends in a resume rather than an error; other failures keep the default handling.
+ */
+private class PatientLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
+    override fun getMinimumLoadableRetryCount(dataType: Int): Int = Int.MAX_VALUE
+
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+        val count = loadErrorInfo.errorCount
+        if (loadErrorInfo.exception.isNetworkLoss()) return if (count <= NETWORK_RETRIES) NETWORK_RETRY_MS else C.TIME_UNSET
+        return if (count <= DEFAULT_RETRIES) super.getRetryDelayMsFor(loadErrorInfo) else C.TIME_UNSET
+    }
+
+    private fun Throwable.isNetworkLoss(): Boolean = generateSequence(this) { it.cause }.any {
+        it is java.net.SocketException || it is java.net.SocketTimeoutException || it is java.net.UnknownHostException
+    }
+
+    private companion object {
+        const val NETWORK_RETRY_MS = 3_000L
+        const val NETWORK_RETRIES = 200
+        const val DEFAULT_RETRIES = 3
+    }
+}
 
 /** Audio buffered before a start begins; ExoPlayer waits for 1 s by default, which a network stream feels on every tap. */
 private const val START_BUFFER_MS = 500
