@@ -1439,4 +1439,6 @@
     <string name="settings_auto_search_hint">Results come grouped by source, in this order</string>
     <string name="settings_autodj_all_sources">Pick from every source</string>
     <string name="settings_autodj_all_sources_hint">Also adds the same artist’s songs from your music server and the phone; a song on both plays from the phone</string>
+    <string name="settings_auto_lyric_line">Lyrics in place of the artist</string>
+    <string name="settings_auto_lyric_line_hint">The synced line being sung shows where the artist is, in the car and in the notification</string>
 </resources>

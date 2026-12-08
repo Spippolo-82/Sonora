@@ -320,6 +320,9 @@ object AppSettings {
     /** Auto DJ: a queue that would end gets songs like its last one. */
     val autoDj = BoolSetting("autodj.enabled", false)
 
+    /** The session's artist line shows the synced lyric line being sung (Android Auto, notification, car displays). */
+    val sessionLyricLine = BoolSetting("auto.lyricLine", false)
+
     /** Auto DJ adds songs when fewer than [autoDjThreshold] are left after the current one, [autoDjCount] at a time. */
     val autoDjThreshold = IntSetting("autodj.threshold", 2)
     val autoDjCount = IntSetting("autodj.count", 10)
