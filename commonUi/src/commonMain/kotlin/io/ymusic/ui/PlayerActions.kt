@@ -2,6 +2,7 @@ package io.ymusic.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
+import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_download
@@ -30,6 +32,7 @@ import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.mix_empty
+import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.sound_eq
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -40,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The buttons Now Playing's bottom row can hold, in the order the row takes them by default. */
 enum class PlayerAction(val key: String, internal val label: StringResource, private val icon: ImageVector?) {
+    Devices("devices", Res.string.section_connect, Symbols.Outlined.Devices),
     SleepTimer("sleep_timer", Res.string.cd_sleep_timer, null),
     Share("share", Res.string.cd_share, Symbols.Outlined.Share),
     Lyrics("lyrics", Res.string.lyrics_title, Symbols.Outlined.Lyrics),
@@ -115,6 +119,12 @@ internal fun PlayerActionButtons(coordinator: PlaybackCoordinator, onQueue: (() 
     val player = coordinator.player
     val stored by remember(graph) { graph.settings.flow(AppSettings.playerActions) }.collectAsStateWithLifecycle()
     val layout = remember(stored) { arrangeToggled(stored, PlayerAction.entries) { it.key } }
+    LaunchedEffect(stored) {
+        // A list saved without Devices gets it first.
+        if (stored.isNotEmpty() && stored.split(',').none { it.removePrefix("-") == PlayerAction.Devices.key }) {
+            graph.settings.put(AppSettings.playerActions, PlayerAction.Devices.key + "," + stored)
+        }
+    }
     val current = player.queue.collectAsStateWithLifecycle().value.currentItem
     val status by player.status.collectAsStateWithLifecycle()
     val songActions = rememberPlayerSongActions(coordinator, current)
@@ -126,6 +136,7 @@ internal fun PlayerActionButtons(coordinator: PlaybackCoordinator, onQueue: (() 
     HoldVideoOverlay(open != null)
     val shown = layout.filter { it.on }.mapNotNull { (action) ->
         val run: (() -> Unit)? = when (action) {
+            PlayerAction.Devices -> if (coordinator.cast != null || graph.deviceConnect != null) ({}) else null
             PlayerAction.SleepTimer -> ({})
             PlayerAction.Share -> current?.videoId?.let { id -> share?.let { { it(YtFeedItem.KIND_VIDEO, id) } } }
             PlayerAction.Lyrics -> current?.let { { open = action } }
@@ -142,6 +153,7 @@ internal fun PlayerActionButtons(coordinator: PlaybackCoordinator, onQueue: (() 
     }.take(slots)
     shown.forEach { (action, run) ->
         when (action) {
+            PlayerAction.Devices -> io.ymusic.ui.connect.DevicesButton(coordinator, hitSize = PlayerActionHit)
             PlayerAction.SleepTimer -> PlayerSleepTimerButton(coordinator, hitSize = PlayerActionHit, countdown = true)
             PlayerAction.Quality -> Box {
                 ActionIcon(action.painter, stringResource(action.label), hitSize = PlayerActionHit, onClick = run)

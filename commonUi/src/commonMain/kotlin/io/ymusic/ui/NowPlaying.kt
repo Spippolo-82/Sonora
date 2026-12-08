@@ -1701,17 +1701,15 @@ private fun queueSourceLabel(queue: io.ymusic.player.QueueState): String? {
 internal val PlayerActionHit = 48.dp
 
 /**
- * The thumb's row under the controls: where the music plays, then as many of the user's buttons as fit, then ⋮.
+ * The thumb's row under the controls: as many of the user's buttons as fit, then ⋮.
  * [favorite] adds the heart where the title has none beside it; [onQueue] null leaves the queue out.
  */
 @Composable
 private fun PlayerActionRow(coordinator: PlaybackCoordinator, favorite: Boolean, onQueue: (() -> Unit)?) {
-    val devices = coordinator.cast != null || coordinator.graph.deviceConnect != null
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 12.dp, bottom = 8.dp)) {
-        val fixed = 1 + (if (devices) 1 else 0) + (if (favorite) 1 else 0)
+        val fixed = 1 + (if (favorite) 1 else 0)
         val slots = ((maxWidth / PlayerActionHit).toInt() - fixed).coerceAtLeast(0)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            io.ymusic.ui.connect.DevicesButton(coordinator, hitSize = PlayerActionHit)
             if (favorite) io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
             PlayerActionButtons(coordinator, onQueue, slots)
             PlayerMoreMenu(coordinator)
