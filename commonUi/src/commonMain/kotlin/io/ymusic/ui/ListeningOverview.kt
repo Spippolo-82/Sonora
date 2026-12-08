@@ -175,8 +175,8 @@ private fun overviewOf(listens: List<Listen>, period: OverviewPeriod, zone: Time
 
 /**
  * What was heard in a month or a year, from the listen log: minutes, plays, a bar per day or month, the top tracks,
- * artists and albums, when and where. It plays the top tracks on opening unless something already plays, and
- * shares itself as an image.
+ * artists and albums, when and where. With its auto-play switch on, it plays the top tracks on opening unless
+ * something already plays; it shares itself as an image.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalTime::class)
 @Composable
