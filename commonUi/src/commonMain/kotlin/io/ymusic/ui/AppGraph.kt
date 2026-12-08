@@ -187,6 +187,8 @@ class AppGraph(
      * Null on mobile.
      */
     val cookieSignIn: CookieSignIn? = null,
+    /** Signs in with YouTube cookies a linked phone sends; null where this shell can't keep them. */
+    val importSessionCookies: (suspend (List<SessionCookie>) -> Unit)? = null,
     /**
      * Reads the current YouTube/Google cookies from the shell's store. Null hides Settings →
      * Link devices together with [scanQrCode].

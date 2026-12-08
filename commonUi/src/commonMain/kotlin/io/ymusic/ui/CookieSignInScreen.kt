@@ -441,7 +441,7 @@ fun CookieSignInScreen(
 
 /** No QR relay in this build: the phone scans a Connect invite on the same network, then sends the accounts it picks. */
 @Composable
-private fun LinkedDeviceSignIn(
+internal fun LinkedDeviceSignIn(
     connectOff: Boolean,
     onUsePhone: () -> Unit,
     invite: String?,

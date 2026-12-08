@@ -1235,6 +1235,7 @@ private suspend fun buildGraph(
         surfaceScalesDown = true,
         loginBrowser = null,
         guest = session.isGuest,
+        importSessionCookies = if (session.isGuest) null else { list -> cookies.importSessionCookies(list) },
         cookieSignIn = if (session.isGuest) null else { onComplete, onBack ->
             CookieSignInScreen(
                 api = api,

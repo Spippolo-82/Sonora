@@ -230,6 +230,10 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
             SettingsSection(Res.string.settings_section_devices) {
                 LinkDevicesRow(graph, signedIn = signedIn, onLogin = onLogin)
             }
+        } else if (graph.scanQrCode == null && graph.deviceConnect != null) {
+            SettingsSection(Res.string.settings_section_devices) {
+                ReceiveAccountsRow(graph, graph.deviceConnect!!)
+            }
         }
         SettingsSection(Res.string.settings_section_about) {
             VersionsRow(graph)
