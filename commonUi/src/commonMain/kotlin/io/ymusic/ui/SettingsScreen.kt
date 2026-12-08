@@ -570,10 +570,10 @@ private fun LocalePickerDialog(
 /** M3's stock 52×32 Switch reads oversized against the 14sp row text — scaled to row weight.
  *  scale() shrinks the visual only (the layout slot stays M3's), which is fine in a text-tall row. */
 @Composable
-internal fun CompactSwitch(checked: Boolean) {
+internal fun CompactSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)? = null) {
     Switch(
         checked = checked,
-        onCheckedChange = null,
+        onCheckedChange = onCheckedChange,
         modifier = Modifier.scale(0.85f),
         thumbContent = if (checked) {
             { Icon(Symbols.Default.Check, null, Modifier.size(SwitchDefaults.IconSize)) }

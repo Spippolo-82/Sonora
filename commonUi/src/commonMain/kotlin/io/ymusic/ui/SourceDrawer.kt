@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -184,11 +182,7 @@ internal fun SourceRow(source: DrawerSource, onPick: () -> Unit, onToggle: () ->
                 Text(it, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Checkbox(
-            checked = source.active,
-            onCheckedChange = { onToggle() },
-            colors = CheckboxDefaults.colors(checkedColor = DesignColors.Accent, checkmarkColor = DesignColors.OnAccent),
-        )
+        CompactSwitch(source.active) { onToggle() }
     }
 }
 
