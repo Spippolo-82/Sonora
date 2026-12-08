@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.2
+
+### NEW
+- Computer: Settings → Devices → Receive from a phone shows the code to scan with Sonora on the phone, to bring over the YouTube sign-in, music servers, scrobbling and podcasts ([6a9616a](https://github.com/Spippolo-82/Sonora/commit/6a9616adade3021a8a3a9cd5d6fbcd0ceff50c1e))
+
 ## 2.2.1
 
 - Grazie Andrea
