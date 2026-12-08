@@ -409,6 +409,7 @@ class SubsonicServer(
             name = o.stringOrNull("name").orEmpty(),
             songCount = o.intOrNull("songCount") ?: 0,
             durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
+            coverId = o.stringOrNull("coverArt"),
         )
     }
 }
