@@ -1,5 +1,6 @@
 package io.ymusic.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,149 +126,149 @@ internal fun MergedHomeScreen(
     val showLocal = AppSource.Local.key in keys && graph.mediaStore != null
     val showPodcasts = AppSource.Podcasts.key in keys
     val showYouTube = AppSource.YouTube.key in keys
-    var serverPicks by remember(server, showServer) { mutableStateOf(if (showServer) null else emptyList<ServerAlbum>()) }
-    LaunchedEffect(server, showServer) {
-        val s = server?.takeIf { showServer } ?: return@LaunchedEffect
-        val sort = listOf(AlbumSort.Random, AlbumSort.Recent).firstOrNull { it in s.albumSorts }
-        serverPicks = try {
-            sort?.let { s.albums(it, start = 0, count = PICKS_PER_SOURCE) }.orEmpty()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+    val refresh = remember { ShelfRefresh() }
+    CompositionLocalProvider(LocalShelfRefresh provides refresh) {
+        val serverPicks = if (server != null && showServer) {
+            val sort = listOf(AlbumSort.Random, AlbumSort.Recent).firstOrNull { it in server.albumSorts }
             // The server's shelves below ask the same server and show its error with a retry.
-            log?.log(Logger.Level.WARN, "the merged showcase could not list server albums", e)
-            emptyList()
-        }
-    }
-    var localAlbums by remember(showLocal) { mutableStateOf(if (showLocal) null else emptyList<LocalAlbum>()) }
-    LaunchedEffect(showLocal) {
-        val store = graph.mediaStore?.takeIf { showLocal } ?: return@LaunchedEffect
-        localAlbums = try {
-            withContext(Dispatchers.IO) { localAlbums(store.allItems()) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log?.log(Logger.Level.WARN, "the merged home could not read the local albums", e)
-            emptyList()
-        }
-    }
-    val podcastStore = coordinator.podcasts
-    val subscriptions by podcastStore.subscriptions.collectAsState(podcastStore.subscriptionsNow())
-    val (latest, latestFailed) = if (showPodcasts) rememberLatestEpisodes(graph, subscriptions) else (emptyList<Pair<Podcast, Episode>>() to null)
-
-    val loadedServer = serverPicks
-    val loadedLocal = localAlbums
-    val picks = remember(loadedServer, loadedLocal, latest) {
-        if (loadedServer == null || loadedLocal == null || latest == null) {
-            null
+            val loaded = rememberCachedLoad("showcase:${server.account.id}", ServerAlbumsCodec, 0) {
+                sort?.let { server.albums(it, start = 0, count = PICKS_PER_SOURCE) }.orEmpty()
+            }
+            loaded.value ?: if (loaded.error != null) emptyList() else null
         } else {
-            val lanes = listOf(
-                loadedServer.map { MergedPick.ServerPick(it) },
-                loadedLocal.shuffled().take(PICKS_PER_SOURCE).map { MergedPick.LocalPick(it) },
-                latest.distinctBy { it.first.feedUrl }.shuffled().take(PICKS_PER_SOURCE).map { (p, e) -> MergedPick.EpisodePick(p, e) },
-            )
-            (0 until PICKS_PER_SOURCE).flatMap { i -> lanes.mapNotNull { it.getOrNull(i) } }
+            emptyList()
         }
-    }
+        var localAlbums by remember(showLocal) { mutableStateOf(if (showLocal) null else emptyList<LocalAlbum>()) }
+        LaunchedEffect(showLocal) {
+            val store = graph.mediaStore?.takeIf { showLocal } ?: return@LaunchedEffect
+            localAlbums = try {
+                withContext(Dispatchers.IO) { localAlbums(store.allItems()) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log?.log(Logger.Level.WARN, "the merged home could not read the local albums", e)
+                emptyList()
+            }
+        }
+        val podcastStore = coordinator.podcasts
+        val subscriptions by podcastStore.subscriptions.collectAsState(podcastStore.subscriptionsNow())
+        val (latest, latestFailed) = if (showPodcasts) rememberLatestEpisodes(graph, subscriptions) else (emptyList<Pair<Podcast, Episode>>() to null)
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
-        TrackScroll { false }
-        val layout by remember(graph) { graph.settings.flow(AppSettings.homeLayout) }.collectAsStateWithLifecycle()
-        val sourceOf: (HomeBlockSource) -> MergedHomeSource? = { kind ->
-            when (kind) {
-                HomeBlockSource.Mixed -> null
-                HomeBlockSource.Server -> server?.let { s -> sources.firstOrNull { it.key == serverSourceKey(s.account) } }
-                HomeBlockSource.Local -> sources.firstOrNull { it.key == AppSource.Local.key }
-                HomeBlockSource.Podcasts -> sources.firstOrNull { it.key == AppSource.Podcasts.key }
-                HomeBlockSource.YouTube -> sources.firstOrNull { it.key == AppSource.YouTube.key }
+        val loadedServer = serverPicks
+        val loadedLocal = localAlbums
+        val picks = remember(loadedServer, loadedLocal, latest) {
+            if (loadedServer == null || loadedLocal == null || latest == null) {
+                null
+            } else {
+                val lanes = listOf(
+                    loadedServer.map { MergedPick.ServerPick(it) },
+                    loadedLocal.shuffled().take(PICKS_PER_SOURCE).map { MergedPick.LocalPick(it) },
+                    latest.distinctBy { it.first.feedUrl }.shuffled().take(PICKS_PER_SOURCE).map { (p, e) -> MergedPick.EpisodePick(p, e) },
+                )
+                (0 until PICKS_PER_SOURCE).flatMap { i -> lanes.mapNotNull { it.getOrNull(i) } }
             }
         }
-        val available = buildMap {
-            put(HomeBlockSource.Mixed, null)
-            if (showServer) put(HomeBlockSource.Server, sourceOf(HomeBlockSource.Server)?.title)
-            if (showLocal) put(HomeBlockSource.Local, sourceOf(HomeBlockSource.Local)?.title)
-            if (showPodcasts) put(HomeBlockSource.Podcasts, sourceOf(HomeBlockSource.Podcasts)?.title)
-            if (showYouTube) put(HomeBlockSource.YouTube, sourceOf(HomeBlockSource.YouTube)?.title)
-        }
-        val offered: (HomeBlock) -> Boolean = { block ->
-            when (block) {
-                HomeBlock.ServerRecent -> server != null && AlbumSort.Recent in server.albumSorts
-                HomeBlock.ServerMostPlayed -> server != null && AlbumSort.MostPlayed in server.albumSorts
-                HomeBlock.ServerStarred -> server != null && AlbumSort.Starred in server.albumSorts
-                HomeBlock.ServerRandom -> server != null && AlbumSort.Random in server.albumSorts
-                HomeBlock.ServerRecentlyPlayed -> server != null && SongSort.RecentlyPlayed in server.songSorts
-                else -> true
+
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+            TrackScroll { false }
+            StaleShelvesNotice(refresh)
+            val layout by remember(graph) { graph.settings.flow(AppSettings.homeLayout) }.collectAsStateWithLifecycle()
+            val sourceOf: (HomeBlockSource) -> MergedHomeSource? = { kind ->
+                when (kind) {
+                    HomeBlockSource.Mixed -> null
+                    HomeBlockSource.Server -> server?.let { s -> sources.firstOrNull { it.key == serverSourceKey(s.account) } }
+                    HomeBlockSource.Local -> sources.firstOrNull { it.key == AppSource.Local.key }
+                    HomeBlockSource.Podcasts -> sources.firstOrNull { it.key == AppSource.Podcasts.key }
+                    HomeBlockSource.YouTube -> sources.firstOrNull { it.key == AppSource.YouTube.key }
+                }
             }
-        }
-        val shown = remember(layout, available, server) {
-            parseHomeLayout(layout).filter { it.shown && it.block.source in available.keys && offered(it.block) }
-        }
-        val size by remember(graph) { graph.settings.flow(AppSettings.homeSize) }.collectAsStateWithLifecycle()
-        val spacing by remember(graph) { graph.settings.flow(AppSettings.homeSpacing) }.collectAsStateWithLifecycle()
-        var previous: HomeBlockSource? = null
-        shown.forEach { entry ->
-            val block = entry.block
-            val source = sourceOf(block.source)
-            val visible = when (block) {
-                HomeBlock.Showcase -> !picks.isNullOrEmpty()
-                HomeBlock.LocalRecent -> loadedLocal?.isEmpty() != true
-                HomeBlock.PodcastLatest -> subscriptions.isNotEmpty()
-                else -> true
+            val available = buildMap {
+                put(HomeBlockSource.Mixed, null)
+                if (showServer) put(HomeBlockSource.Server, sourceOf(HomeBlockSource.Server)?.title)
+                if (showLocal) put(HomeBlockSource.Local, sourceOf(HomeBlockSource.Local)?.title)
+                if (showPodcasts) put(HomeBlockSource.Podcasts, sourceOf(HomeBlockSource.Podcasts)?.title)
+                if (showYouTube) put(HomeBlockSource.YouTube, sourceOf(HomeBlockSource.YouTube)?.title)
             }
-            if (!visible) return@forEach
-            if (source != null && block.source != previous) SourceHeader(source) { onOpenSource(source.key) }
-            previous = block.source
-            val openSource = { source?.let { onOpenSource(it.key) } ?: Unit }
-            val count = entry.items
-            val shelf = ShelfLayout(count, entry.rows, HomeSize.of(size).scale, HomeSpacing.of(spacing).gap)
-            CompositionLocalProvider(LocalShelfLayout provides shelf) {
+            val offered: (HomeBlock) -> Boolean = { block ->
                 when (block) {
-                    HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast) }
-                    HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
-                    HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openSource) }
-                    HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openSource) }
-                    HomeBlock.ServerStarred -> server?.let { AlbumShelf(it, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count, openSource) }
-                    HomeBlock.ServerRandom -> server?.let { AlbumShelf(it, AlbumSort.Random, Res.string.server_home_random, onServerAlbum, count, openSource) }
-                    HomeBlock.ServerRecentlyPlayed -> server?.let { s ->
-                        AlbumShelf(s, block to count, Res.string.lib_recently_played, { recentlyPlayedAlbums(s, count) }, onServerAlbum, openSource)
-                    }
-                    HomeBlock.LocalRecent -> {
-                        val recent = remember(loadedLocal) { loadedLocal?.sortedByDescending { it.addedAt }?.take(HomeItemChoices.last()) }
-                        if (recent == null) {
-                            ShelfLoading()
-                        } else {
-                            LocalAlbumShelf(stringResource(Res.string.local_home_recent), recent, onLocalAlbum, openSource)
+                    HomeBlock.ServerRecent -> server != null && AlbumSort.Recent in server.albumSorts
+                    HomeBlock.ServerMostPlayed -> server != null && AlbumSort.MostPlayed in server.albumSorts
+                    HomeBlock.ServerStarred -> server != null && AlbumSort.Starred in server.albumSorts
+                    HomeBlock.ServerRandom -> server != null && AlbumSort.Random in server.albumSorts
+                    HomeBlock.ServerRecentlyPlayed -> server != null && SongSort.RecentlyPlayed in server.songSorts
+                    else -> true
+                }
+            }
+            val shown = remember(layout, available, server) {
+                parseHomeLayout(layout).filter { it.shown && it.block.source in available.keys && offered(it.block) }
+            }
+            val size by remember(graph) { graph.settings.flow(AppSettings.homeSize) }.collectAsStateWithLifecycle()
+            val spacing by remember(graph) { graph.settings.flow(AppSettings.homeSpacing) }.collectAsStateWithLifecycle()
+            var previous: HomeBlockSource? = null
+            shown.forEach { entry ->
+                val block = entry.block
+                val source = sourceOf(block.source)
+                val visible = when (block) {
+                    HomeBlock.Showcase -> !picks.isNullOrEmpty()
+                    HomeBlock.LocalRecent -> loadedLocal?.isEmpty() != true
+                    HomeBlock.PodcastLatest -> subscriptions.isNotEmpty()
+                    else -> true
+                }
+                if (!visible) return@forEach
+                if (source != null && block.source != previous) SourceHeader(source) { onOpenSource(source.key) }
+                previous = block.source
+                val openSource = { source?.let { onOpenSource(it.key) } ?: Unit }
+                val count = entry.items
+                val shelf = ShelfLayout(count, entry.rows, HomeSize.of(size).scale, HomeSpacing.of(spacing).gap)
+                CompositionLocalProvider(LocalShelfLayout provides shelf) {
+                    when (block) {
+                        HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast) }
+                        HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
+                        HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openSource) }
+                        HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openSource) }
+                        HomeBlock.ServerStarred -> server?.let { AlbumShelf(it, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count, openSource) }
+                        HomeBlock.ServerRandom -> server?.let { AlbumShelf(it, AlbumSort.Random, Res.string.server_home_random, onServerAlbum, count, openSource) }
+                        HomeBlock.ServerRecentlyPlayed -> server?.let { s ->
+                            AlbumShelf(s, block to count, Res.string.lib_recently_played, { recentlyPlayedAlbums(s, count) }, onServerAlbum, openSource)
                         }
-                    }
-                    HomeBlock.PodcastLatest -> LatestEpisodesShelf(coordinator, latest, latestFailed, onPodcast)
-                    HomeBlock.YouTubeShortcuts -> LazyRow(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(youtubeTabs.size, key = { youtubeTabs[it].key }) { index ->
-                            val tab = youtubeTabs[index]
-                            AppChip(stringResource(tab.label), selected = false) { onYouTubeTab(tab) }
+                        HomeBlock.LocalRecent -> {
+                            val recent = remember(loadedLocal) { loadedLocal?.sortedByDescending { it.addedAt }?.take(HomeItemChoices.last()) }
+                            if (recent == null) {
+                                ShelfLoading()
+                            } else {
+                                LocalAlbumShelf(stringResource(Res.string.local_home_recent), recent, onLocalAlbum, openSource)
+                            }
                         }
-                    }
-                    else -> block.youtubeTab?.let { tab ->
-                        YouTubeFeedShelf(graph, tab, stringResource(block.title), log, onYouTubeItem) { onYouTubeTab(tab) }
+                        HomeBlock.PodcastLatest -> LatestEpisodesShelf(coordinator, latest, latestFailed, onPodcast)
+                        HomeBlock.YouTubeShortcuts -> LazyRow(
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(youtubeTabs.size, key = { youtubeTabs[it].key }) { index ->
+                                val tab = youtubeTabs[index]
+                                AppChip(stringResource(tab.label), selected = false) { onYouTubeTab(tab) }
+                            }
+                        }
+                        else -> block.youtubeTab?.let { tab ->
+                            YouTubeFeedShelf(graph, tab, stringResource(block.title), log, onYouTubeItem) { onYouTubeTab(tab) }
+                        }
                     }
                 }
             }
-        }
-        var customizing by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
-            OutlinedButton(onClick = { customizing = true }) {
-                Icon(Symbols.Outlined.Edit, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.home_customize))
+            var customizing by remember { mutableStateOf(false) }
+            Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
+                OutlinedButton(onClick = { customizing = true }) {
+                    Icon(Symbols.Outlined.Edit, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.home_customize))
+                }
             }
+            if (customizing) HomeLayoutDialog(graph, available, offered) { customizing = false }
         }
-        if (customizing) HomeLayoutDialog(graph, available, offered) { customizing = false }
     }
 }
 
-/** A YouTube feed's first videos and playlists, loading itself; a failure leaves it out, its tab shows the error. */
+/** A YouTube feed's first videos and playlists, loading itself; a failure with nothing saved leaves it out, its tab shows the error. */
 @Composable
 private fun YouTubeFeedShelf(
     graph: AppGraph,
@@ -277,17 +278,20 @@ private fun YouTubeFeedShelf(
     onItem: (YtFeedItem) -> Unit,
     onSeeAll: () -> Unit,
 ) {
-    var items by remember(tab) { mutableStateOf<List<YtFeedItem>?>(null) }
-    LaunchedEffect(tab) {
-        items = youTubeShelf("the merged home could not load YouTube's ${tab.key} feed", log) {
+    val loaded = rememberCachedLoad("youtube:${tab.key}", YtFeedItemsCodec, 0) {
+        youTubeShelfItems(
             when (tab) {
                 DiscoverTab.Home -> graph.engines.extractHomeFeed(logger = log)
                 DiscoverTab.Music -> graph.engines.extractTrendingMusicFeed(logger = log)
                 else -> musicFeed(graph, tab, null, log)
-            }
-        }
+            },
+        )
     }
-    if (items == null) ShelfLoading() else YouTubeShelf(title, items, onItem, onSeeAll)
+    val items = loaded.value
+    when {
+        items != null -> Crossfade(items) { shown -> Column { YouTubeShelf(title, shown, onItem, onSeeAll) } }
+        loaded.error == null -> ShelfLoading()
+    }
 }
 
 @Composable
@@ -311,19 +315,12 @@ private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFee
     }
 }
 
-/** A YouTube feed's videos and playlists for a Home shelf; a failure leaves the shelf out, its tab shows the error. */
-private suspend fun youTubeShelf(failure: String, log: Logger?, load: suspend () -> YtFeedPage): List<YtFeedItem> = try {
-    load().sections
-        .flatMap { it.items }
-        .filter { it.kind == YtFeedItem.KIND_VIDEO || it.kind == YtFeedItem.KIND_PLAYLIST }
-        .distinctBy { it.id }
-        .take(HomeItemChoices.last())
-} catch (e: CancellationException) {
-    throw e
-} catch (e: Exception) {
-    log?.log(Logger.Level.WARN, failure, e)
-    emptyList()
-}
+/** A YouTube feed's videos and playlists for a Home shelf. */
+private fun youTubeShelfItems(page: YtFeedPage): List<YtFeedItem> = page.sections
+    .flatMap { it.items }
+    .filter { it.kind == YtFeedItem.KIND_VIDEO || it.kind == YtFeedItem.KIND_PLAYLIST }
+    .distinctBy { it.id }
+    .take(HomeItemChoices.last())
 
 /** A source's name over its shelves: its icon on a tonal circle, the name as a heading; a tap opens the source. */
 @Composable

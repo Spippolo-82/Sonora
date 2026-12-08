@@ -2,6 +2,7 @@
 
 package io.ymusic.ui.server
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,22 +75,27 @@ import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalShelfLayout
+import io.ymusic.ui.LocalShelfRefresh
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.ServerAlbumsCodec
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.ServerReveal
 import io.ymusic.ui.ShelfItems
+import io.ymusic.ui.ShelfRefresh
 import io.ymusic.ui.ShelfTitleStyle
+import io.ymusic.ui.StaleShelvesNotice
 import io.ymusic.ui.SwipeAction
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.pickDownloadFolder
+import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.artist_about
 import io.ymusic.ui.resources.artist_less
@@ -1224,11 +1230,15 @@ private fun ServerHome(
         AlbumSort.Random to Res.string.server_home_random,
         AlbumSort.Starred to Res.string.server_home_starred,
     ).filter { it.first in server.albumSorts }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
-        showcase()
-        mixes()
-        playlists()
-        shelves.forEach { (sort, title) -> AlbumShelf(server, sort, title, onAlbum) { onSeeAll(sort) } }
+    val refresh = remember(server) { ShelfRefresh() }
+    CompositionLocalProvider(LocalShelfRefresh provides refresh) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+            StaleShelvesNotice(refresh)
+            showcase()
+            mixes()
+            playlists()
+            shelves.forEach { (sort, title) -> AlbumShelf(server, sort, title, onAlbum) { onSeeAll(sort) } }
+        }
     }
 }
 
@@ -1263,28 +1273,19 @@ internal fun AlbumShelf(
     onSeeAll: () -> Unit,
 ) {
     var attempt by remember(server, key) { mutableStateOf(0) }
-    var result by remember(server, key) { mutableStateOf<Result<List<ServerAlbum>>?>(null) }
-    LaunchedEffect(server, key, attempt) {
-        result = try {
-            Result.success(load())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-    val albums = result?.getOrNull()
+    val loaded = rememberCachedLoad("albums:${server.account.id}:$key", ServerAlbumsCodec, attempt, load)
+    val albums = loaded.value
     if (albums != null && albums.isEmpty()) return
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(title), style = ShelfTitleStyle, modifier = Modifier.weight(1f))
         TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
     }
     when {
-        result == null -> Box(Modifier.fillMaxWidth().height(SHELF_HEIGHT), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
-        albums == null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
+        albums != null -> Crossfade(albums) { shown -> Column { ShelfItems(shown, key = { it.id }) { album -> AlbumCard(server, album) { onAlbum(album) } } } }
+        loaded.error != null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
             TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
         }
-        else -> ShelfItems(albums, key = { it.id }) { album -> AlbumCard(server, album) { onAlbum(album) } }
+        else -> Box(Modifier.fillMaxWidth().height(SHELF_HEIGHT), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
     }
 }
 
