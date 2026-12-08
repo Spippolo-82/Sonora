@@ -149,7 +149,7 @@ internal fun PlayerLookRows(graph: AppGraph) {
             PlayerAction.entries,
             key = { it.key },
             locked = { false },
-            icon = { it.icon },
+            icon = { it.painter },
             label = { stringResource(it.label) },
         ) { editingActions = false }
     }

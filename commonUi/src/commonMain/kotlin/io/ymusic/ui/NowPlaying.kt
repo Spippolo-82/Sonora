@@ -138,7 +138,6 @@ import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.lyrics.LyricsSheet
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_behind_live
 import io.ymusic.ui.resources.a11y_downloaded
@@ -179,7 +178,6 @@ import io.ymusic.ui.resources.error_captcha
 import io.ymusic.ui.resources.error_network
 import io.ymusic.ui.resources.error_supervised_account
 import io.ymusic.ui.resources.ic_sponsor_block
-import io.ymusic.ui.resources.lyrics_title
 import io.ymusic.ui.resources.media_engine_unavailable
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_details_comments
@@ -820,7 +818,6 @@ private fun PortraitNowPlaying(
                         val bars by remember(graph) { graph.settings.flow(AppSettings.playerBars) }.collectAsStateWithLifecycle()
                         if (bars) PlayerBars(status.showsPause(), Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
                         SeekBar(player, progress)
-                        PlayerQuickActions(coordinator)
                         TransportRow(coordinator, status.showsPause())
                         PlayerActionRow(coordinator, favorite = false, onQueue = { scope.launch { listState.animateScrollToItem(1) } })
                     }
@@ -1704,29 +1701,22 @@ private fun queueSourceLabel(queue: io.ymusic.player.QueueState): String? {
 internal val PlayerActionHit = 48.dp
 
 /**
- * The thumb's row under the controls: where the music plays on the left; the sleep timer, share, lyrics, the
- * queue and ⋮ on the right. [favorite] adds the heart where the title has none beside it; [onQueue] null leaves the queue out.
+ * The thumb's row under the controls: where the music plays, then as many of the user's buttons as fit, then ⋮.
+ * [favorite] adds the heart where the title has none beside it; [onQueue] null leaves the queue out.
  */
 @Composable
 private fun PlayerActionRow(coordinator: PlaybackCoordinator, favorite: Boolean, onQueue: (() -> Unit)?) {
-    val current = coordinator.player.queue.collectAsStateWithLifecycle().value.currentItem
-    var lyricsOpen by remember { mutableStateOf(false) }
-    HoldVideoOverlay(lyricsOpen)
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1f)) { io.ymusic.ui.connect.OutputPill(coordinator) }
-        PlayerSleepTimerButton(coordinator, hitSize = PlayerActionHit, countdown = true)
-        if (favorite) io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
-        ShareAction(current, DesignColors.InkMuted, 24.dp, PlayerActionHit)
-        if (current != null) {
-            ActionIcon(Symbols.Outlined.Lyrics, stringResource(Res.string.lyrics_title), hitSize = PlayerActionHit) { lyricsOpen = true }
+    val devices = coordinator.cast != null || coordinator.graph.deviceConnect != null
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 12.dp, bottom = 8.dp)) {
+        val fixed = 1 + (if (devices) 1 else 0) + (if (favorite) 1 else 0)
+        val slots = ((maxWidth / PlayerActionHit).toInt() - fixed).coerceAtLeast(0)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            io.ymusic.ui.connect.DevicesButton(coordinator, hitSize = PlayerActionHit)
+            if (favorite) io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
+            PlayerActionButtons(coordinator, onQueue, slots)
+            PlayerMoreMenu(coordinator)
         }
-        onQueue?.let { ActionIcon(Symbols.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.cd_show_queue), hitSize = PlayerActionHit, onClick = it) }
-        PlayerMoreMenu(coordinator)
     }
-    if (lyricsOpen) LyricsSheet(coordinator, onDismiss = { lyricsOpen = false })
 }
 
 /** Only for a downloadable item (a non-live YouTube video) where there is a download service. */
@@ -2090,10 +2080,10 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                     }
                 }
                 val tiles = buildList {
-                    songActions.addToPlaylist?.let { add(OptionTile(PlayerAction.AddToPlaylist.icon, PlayerAction.AddToPlaylist.label, it)) }
-                    songActions.radio?.let { add(OptionTile(PlayerAction.Radio.icon, PlayerAction.Radio.label, it)) }
-                    songActions.download?.let { add(OptionTile(PlayerAction.Download.icon, PlayerAction.Download.label, it)) }
-                    if (video != null) add(OptionTile(PlayerAction.Details.icon, PlayerAction.Details.label) { detailsOpen = true })
+                    songActions.addToPlaylist?.let { add(OptionTile(Symbols.AutoMirrored.Outlined.PlaylistAdd, PlayerAction.AddToPlaylist.label, it)) }
+                    songActions.radio?.let { add(OptionTile(Symbols.Outlined.Radio, PlayerAction.Radio.label, it)) }
+                    songActions.download?.let { add(OptionTile(Symbols.Outlined.FileDownload, PlayerAction.Download.label, it)) }
+                    if (video != null) add(OptionTile(Symbols.Outlined.Info, PlayerAction.Details.label) { detailsOpen = true })
                 }
                 if (tiles.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
