@@ -100,7 +100,6 @@ import io.ymusic.ui.resources.connect_room_waiting_host
 import io.ymusic.ui.resources.connect_rooms
 import io.ymusic.ui.resources.connect_rooms_hint
 import io.ymusic.ui.resources.connect_save
-import io.ymusic.ui.resources.connect_send
 import io.ymusic.ui.resources.connect_server_queue
 import io.ymusic.ui.resources.connect_server_queue_by
 import io.ymusic.ui.resources.connect_server_queue_hint
@@ -109,7 +108,6 @@ import io.ymusic.ui.resources.connect_stay_reachable
 import io.ymusic.ui.resources.connect_stay_reachable_hint
 import io.ymusic.ui.resources.connect_sync_history
 import io.ymusic.ui.resources.connect_sync_history_hint
-import io.ymusic.ui.resources.connect_take
 import io.ymusic.ui.resources.connect_this_device
 import io.ymusic.ui.resources.connect_via_internet
 import io.ymusic.ui.resources.dialog_cancel
@@ -416,7 +414,7 @@ private fun ServerQueueSection(graph: AppGraph) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                OutlinedButton(onClick = {
+                ListenButtons(onSend = null, onTake = {
                     scope.launch {
                         try {
                             sync.resume()
@@ -429,7 +427,7 @@ private fun ServerQueueSection(graph: AppGraph) {
                             reload++
                         }
                     }
-                }) { Text(stringResource(Res.string.connect_take)) }
+                }, from = Symbols.Outlined.CloudQueue)
             }
         }
         HorizontalDivider(Modifier.padding(top = 4.dp))
@@ -514,12 +512,11 @@ private fun PairedPeerCard(connect: DeviceConnect, peer: ConnectPeer, act: (susp
                 }
             }
             if (reachable) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (now != null) {
-                        OutlinedButton(onClick = { then { connect.takeFrom(peer.id) } }) { Text(stringResource(Res.string.connect_take)) }
-                    }
-                    OutlinedButton(onClick = { then { connect.sendTo(peer.id) } }) { Text(stringResource(Res.string.connect_send)) }
-                }
+                ListenButtons(
+                    onSend = { then { connect.sendTo(peer.id) } },
+                    onTake = if (now != null) ({ then { connect.takeFrom(peer.id) } }) else null,
+                    modifier = Modifier.align(Alignment.End),
+                )
             }
         }
     }

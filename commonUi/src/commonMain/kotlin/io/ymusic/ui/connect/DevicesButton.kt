@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -52,8 +50,6 @@ import io.ymusic.ui.resources.connect_internet
 import io.ymusic.ui.resources.connect_internet_hint
 import io.ymusic.ui.resources.connect_offline
 import io.ymusic.ui.resources.connect_paired
-import io.ymusic.ui.resources.connect_send
-import io.ymusic.ui.resources.connect_take
 import io.ymusic.ui.resources.connect_this_device
 import io.ymusic.ui.resources.connect_via_internet
 import io.ymusic.ui.resources.devices_cast
@@ -225,25 +221,23 @@ private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onD
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Symbols.Outlined.Devices, null, tint = DesignColors.InkSecondary)
-                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
                         Text(peer.name, style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val note = when {
                             !peer.online -> stringResource(Res.string.connect_offline)
                             peer.remote -> stringResource(Res.string.connect_via_internet)
                             else -> null
                         }
-                        note?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary)) }
+                        note?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
-                    if (busy == peer.id) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                }
-                if (peer.online) {
-                    Row(Modifier.padding(start = 40.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(enabled = busy == null, onClick = { run(peer.id) { connect.sendTo(peer.id) } }) {
-                            Text(stringResource(Res.string.connect_send))
-                        }
-                        OutlinedButton(enabled = busy == null, onClick = { run(peer.id) { connect.takeFrom(peer.id) } }) {
-                            Text(stringResource(Res.string.connect_take))
-                        }
+                    if (busy == peer.id) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else if (peer.online) {
+                        ListenButtons(
+                            onSend = { run(peer.id) { connect.sendTo(peer.id) } },
+                            onTake = { run(peer.id) { connect.takeFrom(peer.id) } },
+                            enabled = busy == null,
+                        )
                     }
                 }
             }
