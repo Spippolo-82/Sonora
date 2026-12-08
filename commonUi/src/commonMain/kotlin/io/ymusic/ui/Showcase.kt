@@ -154,8 +154,8 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ShowcasePill(action: ShowcaseAction, primary: Boolean, enabled: Boolean, modifier: Modifier = Modifier, iconOnly: Boolean = false) {
-    val container = if (primary) DesignColors.Accent else DesignColors.Ink.copy(alpha = 0.11f)
-    val content = if (primary) DesignColors.OnAccent else DesignColors.Ink
+    val container = if (primary) DesignColors.Accent else MaterialTheme.colorScheme.secondaryContainer
+    val content = if (primary) DesignColors.OnAccent else MaterialTheme.colorScheme.onSecondaryContainer
     val interaction = remember { MutableInteractionSource() }
     val shape = expressivePressShape(interaction, rest = 20.dp, pressed = 10.dp)
     Row(

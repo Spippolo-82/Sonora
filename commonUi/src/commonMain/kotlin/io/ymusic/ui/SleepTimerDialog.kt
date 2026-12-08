@@ -97,18 +97,18 @@ internal fun SleepTimerButton(
     if (countdown && sleepMs != null) {
         Row(
             Modifier.height(hitSize).clip(RoundedCornerShape(hitSize / 2))
-                .background(DesignColors.Accent.copy(alpha = 0.14f))
+                .background(MaterialTheme.colorScheme.primaryContainer)
                 .clickable(role = Role.Button) { open = true }
                 .clearAndSetSemantics { contentDescription = label; role = Role.Button }
                 .padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(Res.drawable.ic_sleep_timer), null, Modifier.size(iconSize * 0.8f), tint = DesignColors.Accent)
+            Icon(painterResource(Res.drawable.ic_sleep_timer), null, Modifier.size(iconSize * 0.8f), tint = MaterialTheme.colorScheme.onPrimaryContainer)
             val seconds = (sleepMs + 999) / 1000
             Text(
                 "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Accent),
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer),
             )
         }
     } else {

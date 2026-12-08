@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,7 +87,7 @@ internal fun DesktopSidePanel(coordinator: PlaybackCoordinator, panel: SidePanel
 private fun PanelTab(label: StringResource, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(50))
-            .background(if (selected) DesignColors.Accent.copy(alpha = 0.18f) else DesignColors.Surface)
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else DesignColors.Surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
@@ -95,7 +96,7 @@ private fun PanelTab(label: StringResource, selected: Boolean, onClick: () -> Un
             style = TextStyle(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (selected) DesignColors.Accent else DesignColors.InkSecondary,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else DesignColors.InkSecondary,
             ),
         )
     }

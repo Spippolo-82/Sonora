@@ -223,11 +223,9 @@ internal fun Modifier.multiSelectGesture(
     return focusRequester(focusRequester).keyboardFocusRing(shape).then(gesture)
 }
 
-/** A selected item's fill: what a hovered item shows, the accent ripple at Material 3's hover state-layer opacity. */
+/** A selected item's fill: the container every selected or active control in the app takes. */
 @Composable
-internal fun selectedItemFill(): Color = DesignColors.Accent.copy(alpha = HoverStateLayerAlpha)
-
-private const val HoverStateLayerAlpha = 0.08f
+internal fun selectedItemFill(): Color = MaterialTheme.colorScheme.primaryContainer
 
 /** The checkbox in an item's ⋮ slot while selecting; the item's own toggle acts and speaks for it. */
 @Composable

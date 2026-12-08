@@ -30,6 +30,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -378,7 +379,7 @@ private fun Tile(label: String, size: String, selected: Boolean, modifier: Modif
         modifier
             .height(60.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) DesignColors.Accent.copy(alpha = 0.12f) else DesignColors.Surface)
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else DesignColors.Surface)
             .border(
                 if (selected) BorderStroke(2.dp, DesignColors.Accent) else BorderStroke(1.dp, DesignColors.OutlineSoft),
                 RoundedCornerShape(20.dp),
@@ -418,7 +419,7 @@ private fun AudioFormats(state: DownloadOptionsState, audio: List<AudioOption>) 
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(if (selected) DesignColors.Accent.copy(alpha = 0.12f) else DesignColors.Surface)
+                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer else DesignColors.Surface)
                     .border(
                         if (selected) BorderStroke(2.dp, DesignColors.Accent) else BorderStroke(1.dp, DesignColors.OutlineSoft),
                         RoundedCornerShape(20.dp),

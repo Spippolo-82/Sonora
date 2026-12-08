@@ -1,7 +1,6 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -202,16 +202,15 @@ private fun StackingChip(size: Int, onReset: () -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(999.dp))
-            .border(1.dp, DesignColors.Accent, RoundedCornerShape(999.dp))
-            .background(DesignColors.Accent.copy(alpha = 0.14f))
+            .background(MaterialTheme.colorScheme.primaryContainer)
             .clickable(onClick = onReset)
             .a11yActionLabel("$label, ${stringResource(Res.string.cd_reset_stacking)}")
             .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = DesignColors.Accent), modifier = Modifier.a11ySilent())
-        Icon(Symbols.Default.Close, null, Modifier.size(14.dp), tint = DesignColors.Accent)
+        Text(label, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onPrimaryContainer), modifier = Modifier.a11ySilent())
+        Icon(Symbols.Default.Close, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 
@@ -235,7 +234,7 @@ private fun ArrangeRow(
             .then(
                 when {
                     dragging -> Modifier.shadow(4.dp).background(DesignColors.SurfaceElevated)
-                    stacked -> Modifier.background(DesignColors.Accent.copy(alpha = 0.08f))
+                    stacked -> Modifier.background(MaterialTheme.colorScheme.primaryContainer)
                     else -> Modifier
                 },
             )
