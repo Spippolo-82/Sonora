@@ -1435,4 +1435,6 @@
     <string name="report_problem_open">Open report</string>
     <string name="shelves_refresh_failed">Couldn't refresh, showing saved content</string>
     <string name="playback_connection_lost">Can’t reach the server. Check your connection</string>
+    <string name="settings_auto_search">Search shows</string>
+    <string name="settings_auto_search_hint">Results come grouped by source, in this order</string>
 </resources>
