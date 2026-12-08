@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.7
+
+### IMPROVED
+- Now Playing: up to four colored action buttons, the others in the ⋮ menu ([b6fe4ab](https://github.com/Spippolo-82/Sonora/commit/b6fe4ab661d10684a05b06d989bf0dba65cce578))
+- Side menu: sources turn on and off with a switch, as in Settings ([bc9a8cc](https://github.com/Spippolo-82/Sonora/commit/bc9a8ccfb22e390dd35cb98ca961482b44a0d7b5))
+
 ## 2.1.6
 
 ### IMPROVED
