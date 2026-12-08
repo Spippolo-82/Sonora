@@ -1417,4 +1417,6 @@
     <string name="report_problem_open">Apri segnalazione</string>
     <string name="shelves_refresh_failed">Impossibile aggiornare, mostro i contenuti salvati</string>
     <string name="playback_connection_lost">Server non raggiungibile. Controlla la connessione</string>
+    <string name="settings_auto_search">La ricerca mostra</string>
+    <string name="settings_auto_search_hint">I risultati arrivano divisi per fonte, in quest'ordine</string>
 </resources>

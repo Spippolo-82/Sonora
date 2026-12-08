@@ -135,6 +135,9 @@ private fun words(text: String?): List<String> = text.orEmpty().lowercase().spli
 
 private fun same(wanted: List<String>, text: String?): Boolean = words(text) == wanted
 
+/** Every word of [query] is somewhere in [texts], case and punctuation aside. */
+fun coversEveryWord(query: String, vararg texts: String?): Boolean = words(query).let { it.isNotEmpty() && covers(it, *texts) }
+
 private fun covers(wanted: List<String>, vararg texts: String?): Boolean {
     val have = texts.flatMap { words(it) }.toSet()
     return wanted.all { it in have }

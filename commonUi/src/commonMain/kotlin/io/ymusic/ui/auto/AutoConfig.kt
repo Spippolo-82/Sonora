@@ -56,7 +56,7 @@ enum class AutoHomeSection(override val key: String, override val label: StringR
     YtMusicHome("ytm_home", Res.string.auto_home_ytm, onByDefault = false),
 }
 
-/** Where "play X" by voice looks, in the order the user set; the first that finds it plays. */
+/** A source "play X" by voice and the car's search look in, each list in the order the user set. */
 enum class VoiceSource(override val key: String, override val label: StringResource, override val onByDefault: Boolean = true) : AutoChoice {
     Server("server", Res.string.section_server),
     Device("device", Res.string.source_local),
@@ -75,6 +75,7 @@ object AutoConfig {
     private const val TABS = "auto.tabs"
     private const val HOME = "auto.home"
     private const val VOICE = "auto.voice"
+    private const val SEARCH = "auto.search"
     private const val VIEWS = "auto.views"
 
     fun tabs(settings: SettingsStore): List<Toggled<AutoTab>> = read(settings, TABS, AutoTab.entries)
@@ -82,6 +83,8 @@ object AutoConfig {
     fun homeSections(settings: SettingsStore): List<Toggled<AutoHomeSection>> = read(settings, HOME, AutoHomeSection.entries)
 
     fun voiceSources(settings: SettingsStore): List<Toggled<VoiceSource>> = read(settings, VOICE, VoiceSource.entries)
+
+    fun searchSources(settings: SettingsStore): List<Toggled<VoiceSource>> = read(settings, SEARCH, VoiceSource.entries)
 
     /** Each tab's [AutoView], stored as `tab:view` pairs; a tab not named is [AutoView.Automatic]. */
     fun views(settings: SettingsStore): Map<AutoTab, AutoView> =
@@ -102,11 +105,17 @@ object AutoConfig {
 
     suspend fun putVoiceSources(settings: SettingsStore, list: List<Toggled<VoiceSource>>) = write(settings, VOICE, list)
 
+    suspend fun putSearchSources(settings: SettingsStore, list: List<Toggled<VoiceSource>>) = write(settings, SEARCH, list)
+
     /** Emits whenever any list or a tab's view changes. */
     fun changes(settings: SettingsStore): Flow<List<String>> =
-        combine(settings.string(TABS, ""), settings.string(HOME, ""), settings.string(VOICE, ""), settings.string(VIEWS, "")) { a, b, c, d ->
-            listOf(a, b, c, d)
-        }.distinctUntilChanged()
+        combine(
+            settings.string(TABS, ""),
+            settings.string(HOME, ""),
+            settings.string(VOICE, ""),
+            settings.string(SEARCH, ""),
+            settings.string(VIEWS, ""),
+        ) { a, b, c, d, e -> listOf(a, b, c, d, e) }.distinctUntilChanged()
 
     private fun <T : AutoChoice> read(settings: SettingsStore, key: String, all: List<T>): List<Toggled<T>> {
         val stored = settings.string(key, "").value.split(',').filter { it.isNotBlank() }.mapNotNull { token ->

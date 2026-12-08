@@ -31,6 +31,8 @@ import io.ymusic.ui.resources.dialog_ok
 import io.ymusic.ui.resources.lib_view_grid
 import io.ymusic.ui.resources.lib_view_list
 import io.ymusic.ui.resources.settings_auto_home
+import io.ymusic.ui.resources.settings_auto_search
+import io.ymusic.ui.resources.settings_auto_search_hint
 import io.ymusic.ui.resources.settings_auto_tabs
 import io.ymusic.ui.resources.settings_auto_tabs_hint
 import io.ymusic.ui.resources.settings_auto_voice
@@ -47,6 +49,7 @@ internal fun AutoSettingsRows(graph: AppGraph) {
     val tabs = remember(version) { AutoConfig.tabs(settings) }
     val home = remember(version) { AutoConfig.homeSections(settings) }
     val voice = remember(version) { AutoConfig.voiceSources(settings) }
+    val search = remember(version) { AutoConfig.searchSources(settings) }
     val views = remember(version) { AutoConfig.views(settings) }
     val scope = rememberCoroutineScope()
     OrderedChoiceRow(settings, Res.string.settings_auto_tabs, Res.string.settings_auto_tabs_hint, tabs, AutoConfig::putTabs) { tab ->
@@ -67,6 +70,7 @@ internal fun AutoSettingsRows(graph: AppGraph) {
     }
     OrderedChoiceRow(settings, Res.string.settings_auto_home, null, home, AutoConfig::putHomeSections)
     OrderedChoiceRow(settings, Res.string.settings_auto_voice, Res.string.settings_auto_voice_hint, voice, AutoConfig::putVoiceSources)
+    OrderedChoiceRow(settings, Res.string.settings_auto_search, Res.string.settings_auto_search_hint, search, AutoConfig::putSearchSources)
 }
 
 /** A row naming the choices that are on, in order; tapping it opens the list to switch and reorder them. */
