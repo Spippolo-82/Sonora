@@ -31,9 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -80,7 +78,9 @@ internal fun <T> Showcase(items: List<T>, busy: Boolean, key: (T) -> Any? = { it
 
 @Composable
 private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
-    val accent = DesignColors.Accent
+    val band = MaterialTheme.colorScheme.primaryContainer
+    val onBand = MaterialTheme.colorScheme.onPrimaryContainer
+    val bandEnd = lerp(band, MaterialTheme.colorScheme.primary, 0.25f)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val coverHeight = ((maxWidth - 32.dp) * 0.3f).coerceIn(112.dp, 196.dp)
         val coverWidth: Dp = if (slide.wide) coverHeight * 16f / 9f else coverHeight
@@ -91,7 +91,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
         Column(Modifier.fillMaxWidth()) {
             Box(
                 Modifier.fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = if (DesignColors.OnAccent.luminance() > 0.5f) 0.75f else 0.88f).compositeOver(Color.Black))))
+                    .background(Brush.linearGradient(listOf(band, bandEnd)))
                     .padding(start = textStart, end = 16.dp, top = 24.dp, bottom = 12.dp)
                     .heightIn(min = coverShownHeight * 0.9f - 20.dp),
                 contentAlignment = Alignment.BottomStart,
@@ -101,7 +101,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
                         slide.title,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = DesignColors.OnAccent,
+                        color = onBand,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -110,7 +110,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
                             it,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = DesignColors.OnAccent.copy(alpha = 0.9f),
+                            color = onBand.copy(alpha = 0.9f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 2.dp),
@@ -120,7 +120,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
                         Text(
                             it,
                             style = MaterialTheme.typography.bodySmall,
-                            color = DesignColors.OnAccent.copy(alpha = 0.8f),
+                            color = onBand.copy(alpha = 0.8f),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 6.dp),
