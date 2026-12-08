@@ -145,7 +145,7 @@ internal fun rememberPlayerSongActions(coordinator: PlaybackCoordinator, current
 internal class PlayerOverflow(val painter: Painter, val label: String, val onClick: () -> Unit)
 
 /** How many of the user's buttons the row shows before ⋮. */
-internal const val PlayerActionSlots = 4
+internal const val PlayerActionSlots = 5
 
 /** Shown in the ⋮ sheet as its own rows, never as tiles. */
 private val InSheetRows = setOf(PlayerAction.Speed, PlayerAction.Equalizer, PlayerAction.Quality)
