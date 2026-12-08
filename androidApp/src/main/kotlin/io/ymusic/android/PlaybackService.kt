@@ -226,7 +226,9 @@ class PlaybackService : MediaLibraryService() {
         }
         serviceScope.launch {
             combine(player.status, player.queue, favorite, graph.playback.autoDj.enabled) { status, queue, starred, autoDj ->
-                ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred, autoDj)
+                val current = queue.currentItem
+                val djSeed = tree?.serverSongOf(current) != null || (current as? PlayableItem.LocalMedia)?.mediaId != null && graph.mediaStore != null
+                ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred, autoDj, djSeed)
             }.distinctUntilChanged().collect { state ->
                 session?.setMediaButtonPreferences(customButtons(state))
             }
@@ -274,6 +276,8 @@ class PlaybackService : MediaLibraryService() {
         val playing: Boolean,
         val favorite: Boolean?,
         val autoDj: Boolean,
+        /** The song playing is one Auto DJ can find more like: a server song or one from the phone's library. */
+        val djSeed: Boolean,
     )
 
     private fun toggleAutoDj() {
@@ -304,7 +308,7 @@ class PlaybackService : MediaLibraryService() {
     /** Auto shows custom actions only (a legacy controller sees no shuffle/repeat otherwise). Android 13+
      *  media controls show two custom actions, so a paused session trades repeat for close. */
     private suspend fun customButtons(state: ButtonState): ImmutableList<CommandButton> {
-        val (shuffle, loop, playing, starred, autoDj) = state
+        val (shuffle, loop, playing, starred, autoDj, djSeed) = state
         val shuffleButton = CommandButton.Builder(if (shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
             .setDisplayName(getString(Res.string.cd_shuffle))
             .setSessionCommand(COMMAND_SHUFFLE)
@@ -341,13 +345,16 @@ class PlaybackService : MediaLibraryService() {
             )
             .setSessionCommand(COMMAND_REPEAT)
             .build()
-        if (favoriteButton == null) return ImmutableList.of(shuffleButton, repeatButton)
-        val autoDjButton = CommandButton.Builder(CommandButton.ICON_RADIO)
-            .setCustomIconResId(if (autoDj) R.drawable.ic_auto_dj_on else R.drawable.ic_auto_dj_off)
-            .setDisplayName(getString(Res.string.auto_dj))
-            .setSessionCommand(COMMAND_AUTO_DJ)
-            .build()
-        return ImmutableList.of(favoriteButton, shuffleButton, repeatButton, autoDjButton)
+        val autoDjButton = if (djSeed) {
+            CommandButton.Builder(CommandButton.ICON_RADIO)
+                .setCustomIconResId(if (autoDj) R.drawable.ic_auto_dj_on else R.drawable.ic_auto_dj_off)
+                .setDisplayName(getString(Res.string.auto_dj))
+                .setSessionCommand(COMMAND_AUTO_DJ)
+                .build()
+        } else {
+            null
+        }
+        return ImmutableList.copyOf(listOfNotNull(favoriteButton, shuffleButton, repeatButton, autoDjButton))
     }
 
     /** [playOrResume] once the graph exists. Single-flight: one play press reaches both
