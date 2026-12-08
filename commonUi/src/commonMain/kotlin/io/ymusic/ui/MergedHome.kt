@@ -1,6 +1,5 @@
 package io.ymusic.ui
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -289,7 +288,7 @@ private fun YouTubeFeedShelf(
     }
     val items = loaded.value
     when {
-        items != null -> Crossfade(items) { shown -> Column { YouTubeShelf(title, shown, onItem, onSeeAll) } }
+        items != null -> YouTubeShelf(title, items, onItem, onSeeAll)
         loaded.error == null -> ShelfLoading()
     }
 }

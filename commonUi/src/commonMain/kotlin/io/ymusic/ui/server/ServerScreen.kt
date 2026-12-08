@@ -2,7 +2,6 @@
 
 package io.ymusic.ui.server
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -1281,7 +1280,7 @@ internal fun AlbumShelf(
         TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
     }
     when {
-        albums != null -> Crossfade(albums) { shown -> Column { ShelfItems(shown, key = { it.id }) { album -> AlbumCard(server, album) { onAlbum(album) } } } }
+        albums != null -> ShelfItems(albums, key = { it.id }) { album -> AlbumCard(server, album) { onAlbum(album) } }
         loaded.error != null -> Box(Modifier.fillMaxWidth().padding(16.dp)) {
             TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
         }
