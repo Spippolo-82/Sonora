@@ -6,12 +6,12 @@
 
 <p align="center">
   Un unico player per la tua musica: il tuo server personale, i file sul telefono, i podcast e YouTube Music,
-  su Android, Android Auto e desktop.
+  su Android, Android Auto, auto con Android integrato e desktop.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-2c7a2c"></a>
-  <img alt="Platform: Android, Android Auto, Linux, Windows" src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Auto%20%C2%B7%20Linux%20%C2%B7%20Windows-3fc37c">
+  <img alt="Platform: Android, Android Auto, Android Automotive, Linux, Windows" src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Auto%20%C2%B7%20Automotive%20%C2%B7%20Linux%20%C2%B7%20Windows-3fc37c">
   <img alt="Built with Kotlin Multiplatform" src="https://img.shields.io/badge/built%20with-Kotlin%20Multiplatform-b35900">
 </p>
 
@@ -25,21 +25,35 @@ uguale su telefono, auto e computer.
 
 - **Sorgenti**: server musicali personali (Navidrome, Subsonic/OpenSubsonic, Jellyfin/Emby, Plex, anche più
   account insieme), la musica sul dispositivo, i podcast e YouTube / YouTube Music. Dal menu le accendi e le spegni;
-  la Home le mostra tutte insieme, oppure una alla volta.
-- **Libreria e ricerca**: preferiti, album, brani, artisti, generi e ascoltati di recente, con filtri e ordinamento;
-  una ricerca unica su tutte le sorgenti; playlist del server e locali, playlist intelligenti a regole (anche quelle di
-  Navidrome) e mix automatici.
+  la Home e la Libreria le mostrano tutte insieme, oppure una alla volta.
+- **Home**: una vetrina che pesca da tutte le sorgenti, i mix rapidi in un tocco e i ripiani di ogni sorgente, che
+  scegli, ordini e dimensioni tu. All'apertura mostra subito quello che avevi visto l'ultima volta e poi lo aggiorna;
+  se non riesce, te lo dice e tiene i contenuti salvati.
+- **Libreria e ricerca**: una Libreria unica con playlist, album, artisti, brani e podcast di tutte le sorgenti, con
+  filtri e ordinamento; una ricerca unica su tutte le sorgenti; playlist del server e locali, playlist intelligenti a
+  regole (anche quelle di Navidrome) e mix automatici.
 - **Riproduzione**: gapless, crossfade, ReplayGain, equalizzatore, velocità, timer di spegnimento, Auto DJ che
-  continua la coda con brani simili, qualità di streaming separata per Wi-Fi e rete mobile, download per l'ascolto offline.
-- **Testi**: sincronizzati dal server o da LRCLIB, parola per parola, in modalità karaoke e con traduzione.
+  continua la coda con brani simili, coda unica tra le sorgenti con annulla, qualità di streaming separata per Wi-Fi e
+  rete mobile. In fondo alla pagina di riproduzione una fila di pulsanti che scegli e ordini tu: se uno non vale per
+  quello che suona (la qualità video con la musica), lascia il posto al successivo.
+- **Download**: per l'ascolto offline, anche in automatico: preferiti e playlist scelte vanno offline da sole, entro
+  un limite di spazio e, se vuoi, solo in Wi-Fi.
+- **Testi**: sincronizzati dal server, da LRCLIB o dal file sul telefono (anche un `.lrc` accanto al brano), parola
+  per parola, in modalità karaoke e con traduzione; la riga corrente può comparire anche sotto il titolo.
 - **Dispositivi**: Connect tra i tuoi dispositivi Sonora sulla stessa rete o tramite internet (cifrato, con un codice di
-  collegamento), per passare l'ascolto o fare da telecomando; ascolto di gruppo in sincrono; Chromecast e DLNA/UPnP.
-- **Android Auto**: schede a scelta, Home personalizzabile, podcast, mix del server e ricerca vocale su tutte le sorgenti.
-- **Il resto**: panoramica d'ascolto per mese e anno, scrobbling su Last.fm, Libre.fm e ListenBrainz, editor dei tag con
-  MusicBrainz, temi con colori dalla copertina o dallo sfondo, aggiornamenti dall'app su Android, "Segnala un problema"
-  che apre una segnalazione su GitHub.
+  collegamento), per passare l'ascolto o fare da telecomando; "Ascolta insieme" sincronizzato tra più stanze;
+  Chromecast e DLNA/UPnP. Riascolta e la panoramica d'ascolto sono condivisi tra i dispositivi collegati.
+- **Auto, tablet e widget**: Android Auto con schede a scelta, Home personalizzabile, podcast, mix del server e ricerca
+  vocale su tutte le sorgenti; Android Automotive per le auto con Android integrato; su tablet e pieghevoli il pannello
+  laterale resta accanto ai contenuti; un widget grande con la coda, l'avanzamento e il cuore.
+- **Personalizzazione**: in una sola pagina Home, pagina di riproduzione (sfondo, barra di avanzamento, pulsanti),
+  menu del brano e del video, menu laterale, swipe sui brani e Android Auto.
+- **Il resto**: panoramica d'ascolto per mese e anno e "Il tuo anno in musica", scrobbling su Last.fm, Libre.fm e
+  ListenBrainz, editor dei tag con MusicBrainz, temi con colori dalla copertina o dallo sfondo, aggiornamenti dall'app
+  su Android, "Segnala un problema" che apre una segnalazione su GitHub e, se vuoi, allega il log dell'app.
 
-Cosa viene dopo è nella [roadmap](ROADMAP.md); le novità di ogni versione sono nel [changelog](CHANGELOG.sonora.md).
+Come si usa è nella [guida](guida/README.md); cosa viene dopo è nella [roadmap](ROADMAP.md); le novità di ogni
+versione sono nel [changelog](CHANGELOG.sonora.md).
 
 ## Grazie a
 
