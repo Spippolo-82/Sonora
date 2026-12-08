@@ -1421,4 +1421,6 @@
     <string name="settings_auto_search_hint">I risultati arrivano divisi per fonte, in quest'ordine</string>
     <string name="settings_autodj_all_sources">Pesca da tutte le fonti</string>
     <string name="settings_autodj_all_sources_hint">Aggiunge anche i brani dello stesso artista dal server musicale e dal telefono; un brano presente su entrambi suona dal telefono</string>
+    <string name="settings_auto_lyric_line">Testo al posto dell’artista</string>
+    <string name="settings_auto_lyric_line_hint">La riga del testo sincronizzato che si sta cantando compare al posto dell’artista, in auto e nella notifica</string>
 </resources>

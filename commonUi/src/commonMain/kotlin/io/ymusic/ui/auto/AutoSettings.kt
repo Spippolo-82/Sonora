@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppGraph
@@ -25,12 +26,15 @@ import io.ymusic.ui.ConnectedChoice
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.ReorderableChecklist
+import io.ymusic.ui.ToggleRow
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.auto_view_automatic
 import io.ymusic.ui.resources.dialog_ok
 import io.ymusic.ui.resources.lib_view_grid
 import io.ymusic.ui.resources.lib_view_list
 import io.ymusic.ui.resources.settings_auto_home
+import io.ymusic.ui.resources.settings_auto_lyric_line
+import io.ymusic.ui.resources.settings_auto_lyric_line_hint
 import io.ymusic.ui.resources.settings_auto_search
 import io.ymusic.ui.resources.settings_auto_search_hint
 import io.ymusic.ui.resources.settings_auto_tabs
@@ -71,6 +75,7 @@ internal fun AutoSettingsRows(graph: AppGraph) {
     OrderedChoiceRow(settings, Res.string.settings_auto_home, null, home, AutoConfig::putHomeSections)
     OrderedChoiceRow(settings, Res.string.settings_auto_voice, Res.string.settings_auto_voice_hint, voice, AutoConfig::putVoiceSources)
     OrderedChoiceRow(settings, Res.string.settings_auto_search, Res.string.settings_auto_search_hint, search, AutoConfig::putSearchSources)
+    ToggleRow(graph, AppSettings.sessionLyricLine, Res.string.settings_auto_lyric_line, Res.string.settings_auto_lyric_line_hint)
 }
 
 /** A row naming the choices that are on, in order; tapping it opens the list to switch and reorder them. */

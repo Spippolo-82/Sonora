@@ -595,9 +595,14 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     }
 
     /** The server's ready-made mixes as folders of songs; a radio needs a song to grow from, so it has none. */
+    /** The server's mixes; with a server song playing, a radio from it comes first. */
     private suspend fun serverMixItems(group: String): List<MediaItem> {
         val server = server() ?: return emptyList()
-        return SmartMix.entries
+        val seed = serverSongOf(graph.player.queue.value.currentItem)?.second
+        val radio = seed?.let {
+            browsable(SMART_MIX_PREFIX + SmartMix.Radio.name + RADIO_SEED + it, getString(SmartMix.Radio.title), group = group, style = LIST, playableStyle = LIST)
+        }
+        return listOfNotNull(radio) + SmartMix.entries
             .filter { it != SmartMix.Radio && (it.needs == null || it.needs in server.albumSorts) }
             .map { browsable(SMART_MIX_PREFIX + it.name, getString(it.title), group = group, style = LIST, playableStyle = LIST) }
     }
@@ -645,8 +650,11 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             container.startsWith(SERVER_ALBUM_PREFIX) -> server.albumSongs(container.removePrefix(SERVER_ALBUM_PREFIX))
             container.startsWith(SERVER_PLAYLIST_PREFIX) -> server.playlistSongs(container.removePrefix(SERVER_PLAYLIST_PREFIX))
             container.startsWith(SERVER_SEARCH_PREFIX) -> server.search(container.removePrefix(SERVER_SEARCH_PREFIX)).songs
-            container.startsWith(SMART_MIX_PREFIX) ->
-                SmartMix.entries.firstOrNull { it.name == container.removePrefix(SMART_MIX_PREFIX) }?.let { server.mixSongs(it) }.orEmpty()
+            container.startsWith(SMART_MIX_PREFIX) -> {
+                val mix = container.removePrefix(SMART_MIX_PREFIX)
+                val seed = mix.substringAfter(RADIO_SEED, "").ifEmpty { null }
+                SmartMix.entries.firstOrNull { it.name == mix.substringBefore(RADIO_SEED) }?.let { server.mixSongs(it, seed) }.orEmpty()
+            }
             else -> emptyList()
         }
         synchronized(this) { serverLists[container] = songs }
@@ -910,6 +918,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
         /** Browsable server mix: `smix:<SmartMix name>`; also the play context of its songs. */
         const val SMART_MIX_PREFIX = "smix:"
+
+        /** Between a radio mix and the song it grows from: `smix:Radio@<songId>`. */
+        private const val RADIO_SEED = "@"
 
         /** The play context of a server search's songs: `ssearch:<query>`. */
         const val SERVER_SEARCH_PREFIX = "ssearch:"
