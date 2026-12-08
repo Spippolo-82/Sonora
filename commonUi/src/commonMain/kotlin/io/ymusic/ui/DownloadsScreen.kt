@@ -1023,7 +1023,7 @@ private fun downloadColors(): DownloadColors {
         ink = d.Ink,
         inkMuted = d.InkMuted,
         accent = d.Accent,
-        accentSoft = d.Accent.copy(alpha = 0.16f),
+        accentSoft = MaterialTheme.colorScheme.primaryContainer,
         onAccent = d.OnAccent,
         warning = amber,
         warningSoft = amber.copy(alpha = if (d.isDark) 0.16f else 0.14f),

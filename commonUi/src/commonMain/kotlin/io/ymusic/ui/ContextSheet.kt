@@ -234,7 +234,7 @@ private fun TrackRow(index: Int, track: ContextTrack, onClick: () -> Unit) {
     val color = if (track.playing) DesignColors.Accent else DesignColors.Ink
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .then(if (track.playing) Modifier.background(DesignColors.Accent.copy(alpha = 0.08f)) else Modifier)
+            .then(if (track.playing) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
             .padding(horizontal = 24.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

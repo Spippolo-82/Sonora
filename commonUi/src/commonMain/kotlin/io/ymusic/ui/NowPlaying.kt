@@ -2358,7 +2358,7 @@ private fun TransportRow(
     iconTint: Color = DesignColors.Accent,
     playBackground: Color = DesignColors.Accent,
     playForeground: Color = DesignColors.OnAccent,
-    skipContainer: Color? = DesignColors.Accent.copy(alpha = 0.14f),
+    skipContainer: Color? = MaterialTheme.colorScheme.secondaryContainer,
     playSize: Dp = 64.dp,
     scale: Float = 1f,
 ) {
@@ -2683,7 +2683,7 @@ private fun QueueRowContent(
                     else -> Modifier
                 },
             )
-            .then(if (current) Modifier.background(DesignColors.Accent.copy(alpha = 0.1f)) else Modifier)
+            .then(if (current) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .then(modifier)
             .clickable(role = Role.Button, onClickLabel = playLabel) { coordinator.player.playAt(index) }
