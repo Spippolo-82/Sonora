@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.3
+
+### IMPROVED
+- Computer: linking a phone uses the fixed port 45819 (TCP and UDP), so a single firewall rule lets it through ([9faa1b8](https://github.com/Spippolo-82/Sonora/commit/9faa1b865ac007d6576463ed707fb2ba475148c5))
+
 ## 2.2.2
 
 ### NEW
