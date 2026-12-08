@@ -284,8 +284,10 @@ fun App(
                 val swipeLeft by remember(graph) { graph.settings.flow(AppSettings.swipeLeft) }.collectAsStateWithLifecycle()
                 val seekStyle by remember(graph) { graph.settings.flow(AppSettings.playerSeekStyle) }.collectAsStateWithLifecycle()
                 val songMenu by remember(graph) { graph.settings.flow(AppSettings.songMenu) }.collectAsStateWithLifecycle()
+                val videoMenu by remember(graph) { graph.settings.flow(AppSettings.videoMenu) }.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalSongMenu provides remember(songMenu) { arrangeToggled(songMenu, SongMenuActions) { it.key } },
+                    LocalVideoMenu provides remember(videoMenu) { arrangeToggled(videoMenu, VideoMenuAction.entries) { it.key } },
                     LocalSeekStyle provides SeekStyle.of(seekStyle),
                     LocalSwipeSetting provides SwipeSetting(SwipeAction.of(swipeRight), SwipeAction.of(swipeLeft)),
                     LocalImageLoader provides graph.imageLoader,

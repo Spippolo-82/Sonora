@@ -864,9 +864,11 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     val playlistLabel = stringResource(Res.string.menu_add_to_playlist)
     val downloadLabel = stringResource(Res.string.cd_download)
     val shareLabel = stringResource(Res.string.cd_share)
+    val singleLabel = stringResource(Res.string.menu_play_single)
+    val quickLabel = quickPreset?.let { stringResource(Res.string.quick_download_menu, it.label()) }
     val entries = if (item.kind == YtFeedItem.KIND_VIDEO) {
         buildList {
-            add(stringResource(Res.string.menu_play_single) to { coordinator.playSingle(item) })
+            add(singleLabel to { coordinator.playSingle(item) })
             add(radioLabel to { coordinator.playNow(item) })
             add(nextLabel to { coordinator.playNext(item) })
             add(lastLabel to { coordinator.playLater(item) })
@@ -884,8 +886,8 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
                 add(stringResource(Res.string.menu_remove) to { removeFromTopTracks(item) })
             }
             // Kept last: quickest to reach with a screen reader (#340).
-            if (downloadLauncher != null && !item.live && quickPreset != null) {
-                add(stringResource(Res.string.quick_download_menu, quickPreset.label()) to { downloadLauncher.quickLaunch(item) })
+            if (downloadLauncher != null && !item.live && quickLabel != null) {
+                add(quickLabel to { downloadLauncher.quickLaunch(item) })
             }
         }
     } else {
@@ -919,16 +921,18 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
         val kinds = if (item.kind != YtFeedItem.KIND_VIDEO) {
             emptyMap()
         } else {
-            mapOf(
-                radioLabel to SwipeAction.Radio,
-                nextLabel to SwipeAction.PlayNext,
-                lastLabel to SwipeAction.AddToQueue,
-                playlistLabel to SwipeAction.AddToPlaylist,
-                downloadLabel to SwipeAction.Download,
-                shareLabel to SwipeAction.Share,
-            )
+            buildMap {
+                put(singleLabel, VideoMenuAction.PlaySingle)
+                put(radioLabel, VideoMenuAction.Radio)
+                put(nextLabel, VideoMenuAction.PlayNext)
+                put(lastLabel, VideoMenuAction.AddToQueue)
+                put(playlistLabel, VideoMenuAction.AddToPlaylist)
+                put(downloadLabel, VideoMenuAction.Download)
+                put(shareLabel, VideoMenuAction.Share)
+                quickLabel?.let { put(it, VideoMenuAction.QuickDownload) }
+            }
         }
-        ItemActions(entries, title = item.title, swipe = swipe, kinds = kinds)
+        ItemActions(entries, title = item.title, swipe = swipe, videoKinds = kinds)
     }
 }
 

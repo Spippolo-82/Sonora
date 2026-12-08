@@ -121,6 +121,8 @@ class ItemActions(
     val swipe: Map<SwipeAction, () -> Unit> = emptyMap(),
     /** The entries that are common song actions, by label: the song-menu setting hides and orders these. */
     val kinds: Map<String, SwipeAction> = emptyMap(),
+    /** The entries of a YouTube video's menu, by label: the video-menu setting hides and orders these. */
+    val videoKinds: Map<String, VideoMenuAction> = emptyMap(),
 )
 
 /**
