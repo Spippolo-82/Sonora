@@ -9,9 +9,10 @@ import app.cash.sqldelight.db.SqlSchema
  * Watch-time tables are accumulators; [yt_video_metadata] is a display snapshot for the YouTube
  * chart (legacy split: YtPlayHistoryDb vs YtVideoMetadataDb). [play_again] holds whole saved queues
  * ([PlayAgainStore]). [listen_log] has one row per listen, with its time ([ListenLog]); rows of either may come from a linked device.
+ * [screen_cache] keeps the last content of a screen's shelves, shown at once while they refresh ([ScreenCache]).
  */
 object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version: Long get() = 7
+    override val version: Long get() = 8
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         driver.exec(
@@ -32,6 +33,7 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         addPlayAgainSource(driver)
         createListenLog(driver)
         addDevices(driver)
+        createScreenCache(driver)
         return QueryResult.Unit
     }
 
@@ -88,7 +90,22 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         if (oldVersion < 7) {
             addDevices(driver)
         }
+        if (oldVersion < 8) {
+            createScreenCache(driver)
+        }
         return QueryResult.Unit
+    }
+
+    private fun createScreenCache(driver: SqlDriver) {
+        driver.exec(
+            """
+            CREATE TABLE screen_cache (
+                key TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL,
+                saved_at INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
     }
 
     private fun createYtHistory(driver: SqlDriver) {
