@@ -2,7 +2,6 @@ package io.ymusic.ui.server
 
 import io.ymusic.download.DownloadService
 import io.ymusic.mediastore.BetterMediaStore
-import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
@@ -70,16 +69,16 @@ class AutoDj(
     }
 
     /** The song the next songs are picked from: a server song ([songId]) or a library one ([mediaId]). */
-    private data class Seed(val uri: String, val server: MusicServer?, val songId: String?, val mediaId: Long?)
+    private data class Seed(val uri: String, val artist: String?, val server: MusicServer?, val songId: String?, val mediaId: Long?)
 
     private suspend fun seedOf(server: MusicServer?, queue: QueueState, threshold: Int): Seed? {
         val current = queue.currentItem as? PlayableItem.LocalMedia ?: return null
         if (queue.loopMode == LoopMode.All || queue.more != null) return null
         if (queue.items.size - 1 - queue.currentIndex >= threshold.coerceIn(1, 10)) return null
         val songId = server?.let { ServerOffline.songIdOf(it, current.uri, downloads) }
-        if (songId != null) return Seed(current.uri, server, songId, null)
+        if (songId != null) return Seed(current.uri, current.artist, server, songId, null)
         val mediaId = current.mediaId?.takeIf { library != null } ?: return null
-        return Seed(current.uri, null, null, mediaId)
+        return Seed(current.uri, current.artist, server, null, mediaId)
     }
 
     private suspend fun refill(seed: Seed) {
@@ -88,7 +87,7 @@ class AutoDj(
         if (asked.size > ASKED_MAX) asked.removeFirst()
         val count = settings.flow(AppSettings.autoDjCount).value.coerceIn(1, 20)
         val items = try {
-            if (seed.server != null && seed.songId != null) fromServer(seed.server, seed.songId, count) else fromLibrary(seed, count)
+            pick(tiers(seed, count), count)
         } catch (e: CancellationException) {
             asked.remove(seed.uri)
             throw e
@@ -103,6 +102,22 @@ class AutoDj(
         }
     }
 
+    /**
+     * The candidates, best first: a server song's mix, or a library song's artist, genre, then any. With
+     * [AppSettings.autoDjAllSources] the same artist's songs from the other source join the first tier.
+     */
+    private suspend fun tiers(seed: Seed, count: Int): List<List<PlayableItem.LocalMedia>> {
+        val everywhere = settings.flow(AppSettings.autoDjAllSources).value
+        if (seed.server != null && seed.songId != null) {
+            val similar = fromServer(seed.server, seed.songId, count)
+            val mine = if (everywhere) libraryTiers(null, seed.artist).firstOrNull().orEmpty() else emptyList()
+            return listOf(similar + mine)
+        }
+        val tiers = libraryTiers(seed.mediaId, seed.artist)
+        if (!everywhere || seed.server == null || tiers.isEmpty()) return tiers
+        return listOf(tiers.first() + serverByArtist(seed.server, seed.artist, count)) + tiers.drop(1)
+    }
+
     private suspend fun fromServer(server: MusicServer, songId: String, count: Int): List<PlayableItem.LocalMedia> {
         val downloaded = ServerOffline.downloaded(downloads)
         val queued = player.queue.value.items.mapNotNullTo(HashSet()) { item ->
@@ -112,27 +127,62 @@ class AutoDj(
         return ServerOffline.queue(server, songs, 0, downloads).first
     }
 
-    /** The seed's artist's other songs, then its genre's, then any, none already queued, shuffled within each. */
-    private suspend fun fromLibrary(seed: Seed, count: Int): List<PlayableItem.LocalMedia> {
+    /** The server's songs by [artist], matched by name; none when the server can't be reached. */
+    private suspend fun serverByArtist(server: MusicServer, artist: String?, count: Int): List<PlayableItem.LocalMedia> {
+        val name = artist?.let(::keyOf)?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return try {
+            val found = server.search(artist).artists.firstOrNull { keyOf(it.name) == name } ?: return emptyList()
+            val songs = server.artistAlbums(found.id).shuffled().take(ARTIST_ALBUMS).flatMap { server.albumSongs(it.id) }
+            ServerOffline.queue(server, songs.shuffled().take(count * 2), 0, downloads).first
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log?.fork("autodj", mapOf("artist" to artist))?.log(Logger.Level.WARN, "the server's songs by the artist are unavailable", e)
+            emptyList()
+        }
+    }
+
+    /** The library's songs by the seed's artist, then its genre's, then any; empty without a library. A seed
+     *  that isn't in the library ([mediaId] null) gives its artist's tier only. */
+    private suspend fun libraryTiers(mediaId: Long?, artist: String?): List<List<PlayableItem.LocalMedia>> {
         val store = library ?: return emptyList()
         val all = withContext(Dispatchers.Default) { store.allItems() }
-        val song = all.firstOrNull { it.id == seed.mediaId } ?: return emptyList()
-        val queued = player.queue.value.items.mapNotNullTo(HashSet()) { (it as? PlayableItem.LocalMedia)?.mediaId }
-        val candidates = all.filter { it.id !in queued && it.id != song.id }
+        val song = mediaId?.let { id -> all.firstOrNull { it.id == id } }
+        if (mediaId != null && song == null) return emptyList()
+        val name = (song?.artist ?: artist)?.let(::keyOf)?.takeIf { it.isNotEmpty() }
+        val candidates = all.filter { it.id != song?.id }
+        val byArtist = if (name == null) emptyList() else candidates.filter { it.artist?.let(::keyOf) == name }
+        if (song == null) return listOf(byArtist.map { it.toLocalMedia() })
         fun same(a: String?, b: String?) = a != null && b != null && a.trim().equals(b.trim(), ignoreCase = true)
-        val picked = LinkedHashSet<MediaStoreItem>()
-        for (tier in listOf(
-            candidates.filter { same(it.artist, song.artist) },
-            candidates.filter { same(it.genre, song.genre) },
-            candidates,
-        )) {
-            tier.shuffled().forEach { if (picked.size < count) picked += it }
-            if (picked.size >= count) break
+        return listOf(byArtist, candidates.filter { same(it.genre, song.genre) }, candidates).map { tier -> tier.map { it.toLocalMedia() } }
+    }
+
+    /** Up to [count] songs, a tier before the next and shuffled within it, none already queued; a song both
+     *  sources hold is one, played from the phone. */
+    private fun pick(tiers: List<List<PlayableItem.LocalMedia>>, count: Int): List<PlayableItem.LocalMedia> {
+        val queued = player.queue.value.items.mapNotNullTo(HashSet()) { (it as? PlayableItem.LocalMedia)?.let(::songKey) }
+        val best = LinkedHashMap<String, Pair<Int, PlayableItem.LocalMedia>>()
+        tiers.forEachIndexed { tier, items ->
+            items.forEach { item ->
+                val key = songKey(item)
+                if (key in queued) return@forEach
+                val held = best[key]
+                if (held == null || held.second.mediaId == null && item.mediaId != null) best[key] = minOf(tier, held?.first ?: tier) to item
+            }
         }
-        return picked.map { it.toLocalMedia() }
+        return best.values.groupBy { it.first }.entries.sortedBy { it.key }.flatMap { it.value.shuffled() }.map { it.second }.take(count)
     }
 
     private companion object {
         const val ASKED_MAX = 32
+        const val ARTIST_ALBUMS = 4
+        val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
+
+        fun keyOf(text: String): String = text.lowercase().replace(NOT_WORD, "")
+
+        fun songKey(item: PlayableItem.LocalMedia): String {
+            val title = item.title?.let(::keyOf).orEmpty()
+            return if (title.isEmpty()) item.uri else title + "|" + item.artist?.let(::keyOf).orEmpty()
+        }
     }
 }
