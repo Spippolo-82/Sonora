@@ -189,7 +189,7 @@ private fun drawerLabel(key: String, sections: List<AppSection>): String = strin
 )
 
 @Composable
-private fun <T> MenuLayoutDialog(
+internal fun <T> MenuLayoutDialog(
     graph: AppGraph,
     setting: StringSetting,
     title: StringResource,
@@ -207,7 +207,7 @@ private fun <T> MenuLayoutDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_ok)) } },
         dismissButton = {
-            TextButton(onClick = { scope.launch { graph.settings.put(setting, "") } }) { Text(stringResource(Res.string.sound_reset)) }
+            TextButton(onClick = { scope.launch { graph.settings.put(setting, setting.default) } }) { Text(stringResource(Res.string.sound_reset)) }
         },
         title = { Text(stringResource(title)) },
         text = {
