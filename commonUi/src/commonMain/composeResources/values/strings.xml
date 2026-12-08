@@ -1429,4 +1429,5 @@
     <string name="report_problem_log_hint">The log lists the app's recent steps and errors and may include song titles and the addresses of the servers you use. Look through it before sending it.</string>
     <string name="report_problem_share_log">Share log</string>
     <string name="report_problem_open">Open report</string>
+    <string name="shelves_refresh_failed">Couldn't refresh, showing saved content</string>
 </resources>

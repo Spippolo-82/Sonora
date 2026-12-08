@@ -472,6 +472,7 @@ private fun AppRoot(
         val favoriteBadge by remember(graph) { graph.settings.flow(AppSettings.coverFavoriteBadge) }.collectAsStateWithLifecycle()
         val ratingStars by remember(graph) { graph.settings.flow(AppSettings.coverRatingStars) }.collectAsStateWithLifecycle()
         val coverBadges = remember(favoriteBadge, ratingStars) { CoverBadges(favoriteBadge, ratingStars) }
+        val shelfLog = remember(graph) { graph.logger?.fork("shelves") }
         io.ymusic.ui.cast.CastFailureReporter(coordinator, showSnackbar)
         DisposableEffect(snackbarHostState) {
             GlobalShortcutActions.showMessage = showSnackbar
@@ -1484,6 +1485,8 @@ private fun AppRoot(
                             LocalSnackbar provides showSnackbar,
                             LocalUndoSnackbar provides showUndoSnackbar,
                             LocalCoverBadges provides coverBadges,
+                            LocalScreenCache provides graph.playHistory?.screenCache,
+                            LocalShelfLog provides shelfLog,
                             LocalScanController provides scanController,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
@@ -1852,6 +1855,8 @@ private fun AppRoot(
                 LocalSnackbar provides showSnackbar,
                 LocalUndoSnackbar provides showUndoSnackbar,
                 LocalCoverBadges provides coverBadges,
+                LocalScreenCache provides graph.playHistory?.screenCache,
+                LocalShelfLog provides shelfLog,
                 LocalScanController provides scanController,
                 LocalDownloadLauncher provides downloadLauncher,
                 LocalAvailableOffline provides availableOffline,

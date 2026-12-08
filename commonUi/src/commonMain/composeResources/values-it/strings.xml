@@ -1411,4 +1411,5 @@
     <string name="report_problem_log_hint">Il log elenca i passi e gli errori recenti dell'app e può contenere titoli dei brani e indirizzi dei server che usi. Controllalo prima di inviarlo.</string>
     <string name="report_problem_share_log">Condividi log</string>
     <string name="report_problem_open">Apri segnalazione</string>
+    <string name="shelves_refresh_failed">Impossibile aggiornare, mostro i contenuti salvati</string>
 </resources>

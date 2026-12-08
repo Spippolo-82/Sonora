@@ -33,6 +33,9 @@ class PlayHistoryStore(
     /** Every listen with its time, for the listening overview — same database file. */
     val listens = ListenLog(driver)
 
+    /** The last content of a screen's shelves — same database file. */
+    val screenCache = ScreenCache(driver)
+
     private var historyCleaned = false
     private var metadataSaves = 0
 
