@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.1
+
+- Grazie Andrea
+
+### FIXED
+- Android Auto: artists and playlists from the music server showed a triangle instead of their picture ([6269f3b](https://github.com/Spippolo-82/Sonora/commit/6269f3b9dded39406aaed7fccab2846613cb017e))
+- Playback stopped as soon as the signal dropped; streams now buffer several minutes ahead and resume when the connection is back ([d7e997b](https://github.com/Spippolo-82/Sonora/commit/d7e997b425f61edb49d5a0b6a3889bdeb74cc2f8))
+
+### IMPROVED
+- Music server: artists show their picture on the phone too ([6269f3b](https://github.com/Spippolo-82/Sonora/commit/6269f3b9dded39406aaed7fccab2846613cb017e))
+
 ## 2.2.0
 
 ### NEW
