@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.4
+
+### FIXED
+- Now Playing: Go to the channel of a YouTube video did nothing ([3af08c4](https://github.com/Spippolo-82/Sonora/commit/3af08c460504ee292b1aac2cbd03f2e65b7c59ef))
+
 ## 2.1.3
 
 ### FIXED
