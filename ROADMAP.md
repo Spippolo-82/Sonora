@@ -2,7 +2,7 @@
 
 La 1.5.5 chiude la serie 1.x: revisione grafica completa, funzioni complete e provate, UX rivista per desktop, telefono e Android Auto.
 
-La 2.1.0 porta tutte le funzioni nuove qui sotto; il consolidamento 2.0 resta aperto dove non è spuntato.
+La 2.1.0 porta le funzioni nuove qui sotto; la 2.1.6 rivede i pulsanti della riproduzione e dei dispositivi. Il consolidamento 2.0 resta aperto dove non è spuntato.
 
 Spunta una voce (`[x]`) quando arriva in un rilascio.
 
@@ -46,3 +46,9 @@ Nessuna funzione nuova: la 2.0 rende solido quello che c'è, in quest'ordine.
 - [x] Testi sincronizzati anche per i brani sul telefono, con scelta della fonte
 - [x] Download intelligenti: preferiti e playlist scelte offline in automatico, con un limite di spazio
 - [x] Coda condivisa tra le fonti, con cronologia e annulla
+
+### Riproduzione e dispositivi (2.1.6)
+- [x] Una sola fila di pulsanti in fondo alla riproduzione, scelti e ordinati in Personalizzazione
+- [x] Un pulsante che non vale per ciò che suona lascia il posto al successivo (es. la qualità video con la musica)
+- [x] Il pulsante Dispositivi tra quelli configurabili, spostabile o nascondibile
+- [x] "Ascolta lì" e "Ascolta qui" come schede che mostrano dove va la musica, sotto il nome del dispositivo
