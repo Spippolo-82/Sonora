@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
@@ -33,6 +35,8 @@ import io.ymusic.ui.resources.player_blur_strong
 import io.ymusic.ui.resources.player_seek_bars
 import io.ymusic.ui.resources.player_seek_flat
 import io.ymusic.ui.resources.player_seek_wavy
+import io.ymusic.ui.resources.settings_player_actions
+import io.ymusic.ui.resources.settings_player_actions_hint
 import io.ymusic.ui.resources.settings_player_background
 import io.ymusic.ui.resources.settings_player_bars
 import io.ymusic.ui.resources.settings_player_bars_hint
@@ -135,6 +139,20 @@ internal fun PlayerLookRows(graph: AppGraph) {
     }
     ToggleRow(graph, AppSettings.playerLyricLine, Res.string.settings_player_lyric_line, Res.string.settings_player_lyric_line_hint)
     ToggleRow(graph, AppSettings.playerBars, Res.string.settings_player_bars, Res.string.settings_player_bars_hint)
+    var editingActions by remember { mutableStateOf(false) }
+    SettingsLinkRow(Res.string.settings_player_actions, Res.string.settings_player_actions_hint) { editingActions = true }
+    if (editingActions) {
+        MenuLayoutDialog(
+            graph,
+            AppSettings.playerActions,
+            Res.string.settings_player_actions,
+            PlayerAction.entries,
+            key = { it.key },
+            locked = { false },
+            icon = { it.icon },
+            label = { stringResource(it.label) },
+        ) { editingActions = false }
+    }
 }
 
 private val SeekStyle.label

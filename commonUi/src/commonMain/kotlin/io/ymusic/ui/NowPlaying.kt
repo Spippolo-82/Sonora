@@ -188,7 +188,6 @@ import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_reload_player
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
-import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.np_from_downloads
 import io.ymusic.ui.resources.np_from_library
 import io.ymusic.ui.resources.np_from_radio
@@ -227,12 +226,10 @@ import io.ymusic.ui.resources.up_next
 import io.ymusic.ui.resources.video_quality_auto
 import io.ymusic.ui.resources.yt_playlist_queue_empty
 import io.ymusic.ui.sponsorblock.SponsorBlockState
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.Playability
@@ -823,6 +820,7 @@ private fun PortraitNowPlaying(
                         val bars by remember(graph) { graph.settings.flow(AppSettings.playerBars) }.collectAsStateWithLifecycle()
                         if (bars) PlayerBars(status.showsPause(), Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
                         SeekBar(player, progress)
+                        PlayerQuickActions(coordinator)
                         TransportRow(coordinator, status.showsPause())
                         PlayerActionRow(coordinator, favorite = false, onQueue = { scope.launch { listState.animateScrollToItem(1) } })
                     }
@@ -1703,7 +1701,7 @@ private fun queueSourceLabel(queue: io.ymusic.player.QueueState): String? {
     }
 }
 
-private val PlayerActionHit = 48.dp
+internal val PlayerActionHit = 48.dp
 
 /**
  * The thumb's row under the controls: where the music plays on the left; the sleep timer, share, lyrics, the
@@ -2013,7 +2011,7 @@ private fun ShareAction(current: PlayableItem?, tint: Color, iconSize: Dp, hitSi
 }
 
 @Composable
-private fun VideoDetails(coordinator: PlaybackCoordinator, videoId: String, onDismiss: () -> Unit) {
+internal fun VideoDetails(coordinator: PlaybackCoordinator, videoId: String, onDismiss: () -> Unit) {
     val openChannel = LocalOpenChannel.current
     VideoDetailsDialog(
         coordinator.graph,
@@ -2058,7 +2056,6 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val current = player.queue.collectAsStateWithLifecycle().value.currentItem
     val video = current as? PlayableItem.YtMedia
     val ytPlaylists = LocalYtPlaylistActions.current
-    val downloadLauncher = LocalDownloadLauncher.current
     val quality = qualityChoices(player)
     var qualityOpen by remember { mutableStateOf(false) }
     val sponsorBlock = rememberSponsorBlockState(coordinator)
@@ -2066,10 +2063,7 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
     val sponsorIncluded = stringResource(Res.string.sponsor_block_included)
     val sponsorExcluded = stringResource(Res.string.sponsor_block_excluded)
     val snackbar = LocalSnackbar.current
-    val serverPlaylists = io.ymusic.ui.server.LocalServerPlaylists.current
-    val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
-    val serverSongId by io.ymusic.ui.server.rememberServerSongId(server, current, coordinator.graph.downloads)
-    val radioEmpty = stringResource(Res.string.mix_empty)
+    val songActions = rememberPlayerSongActions(coordinator, current)
     val noVideos = stringResource(Res.string.yt_playlist_queue_empty)
     val scope = rememberCoroutineScope()
     var tracksOpen by remember { mutableStateOf(false) }
@@ -2095,34 +2089,11 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator) {
                         }
                     }
                 }
-                val onServer = server
-                val songId = serverSongId
-                val downloadable = coordinator.downloadable(current)
                 val tiles = buildList {
-                    if (video != null && ytPlaylists != null) {
-                        add(OptionTile(Symbols.AutoMirrored.Outlined.PlaylistAdd, Res.string.menu_add_to_playlist) { ytPlaylists.addToPlaylist(video.videoId) })
-                    } else if (serverPlaylists != null && onServer != null && songId != null) {
-                        add(OptionTile(Symbols.AutoMirrored.Outlined.PlaylistAdd, Res.string.menu_add_to_playlist) { serverPlaylists.open(onServer, listOf(songId)) })
-                    }
-                    if (onServer != null && songId != null) {
-                        add(
-                            OptionTile(Symbols.Outlined.Radio, Res.string.menu_start_radio) {
-                                scope.launch {
-                                    try {
-                                        if (!io.ymusic.ui.server.startServerRadio(player, onServer, songId, coordinator.graph.downloads)) snackbar(radioEmpty)
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        snackbar(getString(io.ymusic.ui.server.errorText(e)))
-                                    }
-                                }
-                            },
-                        )
-                    }
-                    if (downloadLauncher != null && downloadable != null) {
-                        add(OptionTile(Symbols.Outlined.FileDownload, Res.string.cd_download) { downloadLauncher.launch(downloadable) })
-                    }
-                    if (video != null) add(OptionTile(Symbols.Outlined.Info, Res.string.menu_details_comments) { detailsOpen = true })
+                    songActions.addToPlaylist?.let { add(OptionTile(PlayerAction.AddToPlaylist.icon, PlayerAction.AddToPlaylist.label, it)) }
+                    songActions.radio?.let { add(OptionTile(PlayerAction.Radio.icon, PlayerAction.Radio.label, it)) }
+                    songActions.download?.let { add(OptionTile(PlayerAction.Download.icon, PlayerAction.Download.label, it)) }
+                    if (video != null) add(OptionTile(PlayerAction.Details.icon, PlayerAction.Details.label) { detailsOpen = true })
                 }
                 if (tiles.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

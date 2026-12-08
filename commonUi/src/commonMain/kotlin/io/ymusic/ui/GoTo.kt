@@ -130,13 +130,17 @@ internal fun GoToArtistLine(
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.then(if (opens) Modifier.clickable { sheet = true } else Modifier),
     )
-    if (sheet && current != null) {
-        val subject = targets.artistSubject
-        if (subject != null) {
-            ContextSheet(coordinator, subject, onOpenPage = { targets.artist?.invoke() }) { sheet = false }
-        } else {
-            GoToSheet(current, status, targets) { sheet = false }
-        }
+    if (sheet && current != null) GoToArtistSheet(coordinator, current, status, targets) { sheet = false }
+}
+
+/** What a tap on the artist opens: the artist's sheet, else the pages the item leads to. */
+@Composable
+internal fun GoToArtistSheet(coordinator: PlaybackCoordinator, current: PlayableItem, status: PlaybackStatus, targets: GoToTargets, onDismiss: () -> Unit) {
+    val subject = targets.artistSubject
+    if (subject != null) {
+        ContextSheet(coordinator, subject, onOpenPage = { targets.artist?.invoke() }, onDismiss = onDismiss)
+    } else {
+        GoToSheet(current, status, targets, onDismiss)
     }
 }
 
@@ -243,7 +247,7 @@ private fun GoToSheet(current: PlayableItem, status: PlaybackStatus, targets: Go
 }
 
 @Composable
-private fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem?, status: PlaybackStatus): GoToTargets {
+internal fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem?, status: PlaybackStatus): GoToTargets {
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val local = current as? PlayableItem.LocalMedia
     val song by produceState<MediaStoreItem?>(null, local?.mediaId) {
