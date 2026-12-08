@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.0
+
+### NEW
+- Android Auto: the lyric line being sung can show in place of the artist (Settings → Android Auto) ([d00a609](https://github.com/Spippolo-82/Sonora/commit/d00a609ee2f7fd57d57f1749fb6f65f70aff07eb))
+- Android Auto: Radio from the song playing among the server's mixes ([d00a609](https://github.com/Spippolo-82/Sonora/commit/d00a609ee2f7fd57d57f1749fb6f65f70aff07eb))
+- Android Auto: choose which sources the search shows and in what order (Settings → Android Auto) ([2fdf876](https://github.com/Spippolo-82/Sonora/commit/2fdf8769728887252b578bcb8eec0f18cf4b6b06))
+- Auto DJ can pick the same artist's songs from both the music server and the phone (Settings → Auto DJ) ([792e42a](https://github.com/Spippolo-82/Sonora/commit/792e42a182f9a95eaa8d1cd02e61ae1a13c4af88))
+
+### IMPROVED
+- Android Auto: search results are grouped by source and include the songs on the phone ([2fdf876](https://github.com/Spippolo-82/Sonora/commit/2fdf8769728887252b578bcb8eec0f18cf4b6b06))
+- Android Auto: the Auto DJ button also shows for the phone's songs ([d00a609](https://github.com/Spippolo-82/Sonora/commit/d00a609ee2f7fd57d57f1749fb6f65f70aff07eb))
+- Listening overview: auto-play is off by default ([da473ca](https://github.com/Spippolo-82/Sonora/commit/da473ca0f9738d8f04132024d564f1d92dee94d5))
+
 ## 2.1.8
 
 ### FIXED
