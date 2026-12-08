@@ -12,6 +12,8 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -46,7 +48,8 @@ internal fun rememberServerSongId(server: MusicServer?, item: PlayableItem?, dow
 /**
  * Keeps a server queue playing past a stream the engine can't read (a format it lacks, or a server answering with
  * an error page instead of audio): the song plays again from where it stopped as the server's MP3 transcode, and
- * when that fails too, or the server can't transcode, the queue moves on to the next song.
+ * when that fails too, or the server can't transcode, the queue moves on to the next song. A lost connection is
+ * retried as the same stream, at growing intervals for about ten minutes.
  */
 class StreamRecovery(
     private val player: Player,
@@ -55,6 +58,8 @@ class StreamRecovery(
     private val log: Logger?,
 ) {
     private val transcoded = HashSet<String>()
+    private var reconnect: Job? = null
+    private var reconnects = 0
 
     init {
         scope.launch {
@@ -62,10 +67,39 @@ class StreamRecovery(
                 .distinctUntilChanged()
                 .collect { error -> if (error != null) recover(error) }
         }
+        scope.launch {
+            player.status.map { (it.state as? PlaybackState.Prepared)?.let { s -> s.playWhenReady && !s.buffering } == true }
+                .distinctUntilChanged()
+                .collect { playing -> if (playing) withContext(Dispatchers.Main) { reconnects = 0 } }
+        }
+    }
+
+    /** Main thread only: [reconnects] and [reconnect] are not shared across threads. */
+    private fun reconnect(error: PlayerError, item: PlayableItem) {
+        val wait = RECONNECT_WAITS_MS.getOrNull(reconnects) ?: run {
+            log?.log(Logger.Level.WARN, "connection still lost, gave up retrying", error.cause)
+            return
+        }
+        reconnects++
+        reconnect?.cancel()
+        reconnect = scope.launch {
+            delay(wait)
+            withContext(Dispatchers.Main) {
+                val status = player.status.value
+                val lost = (status.state as? PlaybackState.Error)?.error?.code == PlayerError.CONNECTION_LOST
+                if (!lost || !status.playWhenReady || player.queue.value.currentItem != item) return@withContext
+                log?.log(Logger.Level.INFO, "retrying after a lost connection (attempt $reconnects)")
+                player.play()
+            }
+        }
     }
 
     private suspend fun recover(error: PlayerError) {
         if (!error.canRetry) return
+        if (error.code == PlayerError.CONNECTION_LOST) {
+            withContext(Dispatchers.Main) { player.queue.value.currentItem?.let { reconnect(error, it) } }
+            return
+        }
         val server = server.value ?: return
         val queue = player.queue.value
         val item = queue.currentItem as? PlayableItem.LocalMedia ?: return
@@ -106,5 +140,7 @@ class StreamRecovery(
     private companion object {
         /** The engines' parse and decode failures: the file, not the network. */
         val UNREADABLE = setOf("E60011", "E60012")
+
+        val RECONNECT_WAITS_MS = listOf(2_000L, 5_000L, 10_000L, 20_000L) + List(18) { 30_000L }
     }
 }
