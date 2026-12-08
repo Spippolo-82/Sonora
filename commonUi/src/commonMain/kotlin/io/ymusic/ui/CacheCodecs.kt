@@ -162,8 +162,9 @@ internal val ServerPlaylistsCodec = listCodec<ServerPlaylist>(
         put("songCount", p.songCount)
         putOpt("durationMs", p.durationMs)
         if (p.smart) put("smart", true)
+        putOpt("coverId", p.coverId)
     },
-    decode = { o -> ServerPlaylist(o.str("id")!!, o.str("name")!!, o.int("songCount")!!, o.long("durationMs"), o.bool("smart")) },
+    decode = { o -> ServerPlaylist(o.str("id")!!, o.str("name")!!, o.int("songCount")!!, o.long("durationMs"), o.bool("smart"), o.str("coverId")) },
 )
 
 internal val ServerArtistsCodec = listCodec<ServerArtist>(

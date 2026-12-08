@@ -84,7 +84,14 @@ data class ServerSong(
 data class ServerPlayQueue(val songs: List<ServerSong>, val currentId: String?, val positionMs: Long, val changedBy: String?)
 
 /** [smart]: filled by the server from rules, so its songs cannot be added or removed by hand. */
-data class ServerPlaylist(val id: String, val name: String, val songCount: Int, val durationMs: Long?, val smart: Boolean = false)
+data class ServerPlaylist(
+    val id: String,
+    val name: String,
+    val songCount: Int,
+    val durationMs: Long?,
+    val smart: Boolean = false,
+    val coverId: String? = null,
+)
 
 /** What the server knows about an artist: a biography (plain text), a picture, artists like it. */
 data class ArtistInfo(val biography: String?, val imageUrl: String?, val similar: List<ServerArtist>)

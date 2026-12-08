@@ -218,7 +218,7 @@ class NavidromeServer(
                 call("PUT", listOf("playlist", playlistId), emptyMap(), JsonObject(current + mapOf("name" to JsonPrimitive(name), "rules" to rules)))
                 playlistId
             }
-            return (get("playlist", id) as? JsonObject)?.let(::playlist) ?: ServerPlaylist(id, name, 0, null, smart = true)
+            return (get("playlist", id) as? JsonObject)?.let(::playlist) ?: ServerPlaylist(id, name, 0, null, smart = true, coverId = "pl-$id")
         }
 
         override suspend fun values(key: String): List<String> {
@@ -240,7 +240,8 @@ class NavidromeServer(
 
     override suspend fun createPlaylist(name: String, songIds: List<String>): ServerPlaylist =
         subsonicCall("createPlaylist", mapOf("name" to name), songIds.map { "songId" to it }).objectOrNull("playlist")?.let { o ->
-            ServerPlaylist(o.stringOrNull("id").orEmpty(), o.stringOrNull("name") ?: name, o.intOrNull("songCount") ?: songIds.size, null)
+            val id = o.stringOrNull("id").orEmpty()
+            ServerPlaylist(id, o.stringOrNull("name") ?: name, o.intOrNull("songCount") ?: songIds.size, null, coverId = "pl-$id")
         } ?: playlists().last { it.name == name }
 
     override suspend fun renamePlaylist(playlistId: String, name: String) {
@@ -400,6 +401,7 @@ class NavidromeServer(
             id = o.stringOrNull("id").orEmpty(),
             name = o.stringOrNull("name").orEmpty(),
             albumCount = o.intOrNull("albumCount") ?: 0,
+            coverId = o.stringOrNull("id")?.let { "ar-$it" },
         )
 
         fun album(o: JsonObject): ServerAlbum {
@@ -447,6 +449,7 @@ class NavidromeServer(
             songCount = o.intOrNull("songCount") ?: 0,
             durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
             smart = o["rules"] is JsonObject,
+            coverId = o.stringOrNull("id")?.let { "pl-$it" },
         )
     }
 }

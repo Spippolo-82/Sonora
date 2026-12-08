@@ -216,8 +216,16 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                     )
                 }
             }.orEmpty()
-            parentId == SRV_PLAYLISTS -> server()?.playlists()?.map { pl ->
-                browsable(SERVER_PLAYLIST_PREFIX + pl.id, pl.name, style = LIST, playableStyle = LIST)
+            parentId == SRV_PLAYLISTS -> server()?.let { server ->
+                server.playlists().map { pl ->
+                    browsable(
+                        SERVER_PLAYLIST_PREFIX + pl.id,
+                        pl.name,
+                        artUrl = pl.coverId?.let { server.coverUrl(it, ART_SIZE) },
+                        style = LIST,
+                        playableStyle = LIST,
+                    )
+                }
             }.orEmpty()
             parentId.startsWith(SERVER_ARTIST_PREFIX) -> server()?.let { server ->
                 server.artistAlbums(parentId.removePrefix(SERVER_ARTIST_PREFIX)).map { albumItem(server, it, null) }
