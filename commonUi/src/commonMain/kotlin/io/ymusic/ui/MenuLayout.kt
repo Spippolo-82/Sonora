@@ -20,7 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -146,7 +148,7 @@ internal fun MenuSettingsRows(graph: AppGraph, sections: List<AppSection>) {
             SongMenuActions,
             key = { it.key },
             locked = { false },
-            icon = { it.icon },
+            icon = { rememberVectorPainter(it.icon) },
             label = { stringResource(it.label) },
         ) { editing = null }
         AppSettings.videoMenu -> MenuLayoutDialog(
@@ -156,7 +158,7 @@ internal fun MenuSettingsRows(graph: AppGraph, sections: List<AppSection>) {
             VideoMenuAction.entries,
             key = { it.key },
             locked = { false },
-            icon = { it.icon },
+            icon = { rememberVectorPainter(it.icon) },
             label = { stringResource(it.label) },
         ) { editing = null }
         AppSettings.drawerLayout -> MenuLayoutDialog(
@@ -166,7 +168,7 @@ internal fun MenuSettingsRows(graph: AppGraph, sections: List<AppSection>) {
             listOf(DrawerSourcesKey, DrawerPlaylistsKey) + sections.map { it.key },
             key = { it },
             locked = { it in DrawerLocked },
-            icon = { key -> drawerIcon(key, sections) },
+            icon = { key -> rememberVectorPainter(drawerIcon(key, sections)) },
             label = { key -> drawerLabel(key, sections) },
         ) { editing = null }
         else -> Unit
@@ -196,7 +198,7 @@ internal fun <T> MenuLayoutDialog(
     all: List<T>,
     key: (T) -> String,
     locked: (T) -> Boolean,
-    icon: (T) -> ImageVector,
+    icon: @Composable (T) -> Painter,
     label: @Composable (T) -> String,
     onDismiss: () -> Unit,
 ) {

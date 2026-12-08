@@ -1404,7 +1404,7 @@
     <string name="settings_player_bars">Animated bars</string>
     <string name="settings_player_bars_hint">A row of bars moving above the seek bar while music plays</string>
     <string name="settings_player_actions">Action buttons</string>
-    <string name="settings_player_actions_hint">Choose and order the buttons under Now Playing's progress bar</string>
+    <string name="settings_player_actions_hint">Choose and order the buttons in Now Playing's bottom row. It shows the first ones that fit and apply to what's playing</string>
     <string name="personalization">Personalization</string>
     <string name="personalization_hint">Home, Now Playing, menus and Android Auto</string>
     <string name="personalization_home">Home</string>

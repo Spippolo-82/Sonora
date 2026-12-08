@@ -1386,7 +1386,7 @@
     <string name="settings_player_bars">Barre animate</string>
     <string name="settings_player_bars_hint">Una fila di barre che si muove sopra la barra di avanzamento durante la riproduzione</string>
     <string name="settings_player_actions">Pulsanti azione</string>
-    <string name="settings_player_actions_hint">Scegli e ordina i pulsanti sotto la barra di avanzamento della riproduzione</string>
+    <string name="settings_player_actions_hint">Scegli e ordina i pulsanti nella fila in basso della riproduzione. Si vedono i primi che ci stanno e che valgono per ciò che suona</string>
     <string name="personalization">Personalizzazione</string>
     <string name="personalization_hint">Home, In riproduzione, menu e Android Auto</string>
     <string name="personalization_home">Home</string>
