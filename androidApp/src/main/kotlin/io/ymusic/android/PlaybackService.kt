@@ -49,11 +49,14 @@ import io.ymusic.player.PlayerError
 import io.ymusic.player.isEnded
 import io.ymusic.player.isPlaying
 import io.ymusic.player.media3.Media3PlayerAdapter
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.auto.AutoConfig
 import io.ymusic.ui.auto.AutoTab
 import io.ymusic.ui.auto.playFromVoice
+import io.ymusic.ui.lyrics.lyricLines
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
@@ -72,6 +75,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -81,7 +85,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
@@ -178,7 +185,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    @OptIn(UnstableApi::class)
+    @OptIn(UnstableApi::class, ExperimentalCoroutinesApi::class)
     private fun init(graph: AppGraph) {
         val player = graph.player.also { this.player = it }
         tree = MediaBrowseTree(this, graph)
@@ -186,12 +193,12 @@ class PlaybackService : MediaLibraryService() {
         playAgain = graph.playHistory?.playAgain
         val adapter = Media3PlayerAdapter(
             player,
-            describe = { item -> item.toMediaMetadata(this) },
+            describe = { item -> item.toMediaMetadata(this, lyricLine?.takeIf { it.first == item }?.second) },
             logger = log,
             applyMediaItems = { _, items, startIndex, _ -> applyBrowseItems(items, startIndex) },
             insertMediaItems = { target, index, items -> insertBrowseItems(target, index, items) },
             errorMessage = { error -> errorText?.takeIf { it.first === error }?.second },
-            extraInvalidations = errorTextChanged,
+            extraInvalidations = merge(errorTextChanged, lyricLineChanged),
         )
         bitmapLoader.delegate = graph.imageLoader?.let {
             ImageLoaderBitmapLoader(
@@ -204,6 +211,14 @@ class PlaybackService : MediaLibraryService() {
         session?.player = adapter
         pendingPlayer?.release()
         pendingPlayer = null
+        serviceScope.launch {
+            graph.settings.flow(AppSettings.sessionLyricLine)
+                .flatMapLatest { on -> if (on) graph.playback.lyricLines() else flowOf(null) }
+                .collect { line ->
+                    lyricLine = line
+                    lyricLineChanged.emit(Unit)
+                }
+        }
         serviceScope.launch {
             player.status.map { (it.state as? PlaybackState.Error)?.error }.distinctUntilChanged().collect { error ->
                 errorText = error?.let { it to playerErrorMessage(it) }
@@ -304,6 +319,11 @@ class PlaybackService : MediaLibraryService() {
     /** The localized text for the player's current error, for controllers (Android Auto). */
     private var errorText: Pair<PlayerError, String>? = null
     private val errorTextChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The lyric line shown as the current item's artist, with [AppSettings.sessionLyricLine] on. */
+    @Volatile
+    private var lyricLine: Pair<PlayableItem, String>? = null
+    private val lyricLineChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Auto shows custom actions only (a legacy controller sees no shuffle/repeat otherwise). Android 13+
      *  media controls show two custom actions, so a paused session trades repeat for close. */
@@ -1109,10 +1129,10 @@ class PlaybackService : MediaLibraryService() {
 /** Session/notification metadata for a queue item — items are self-describing. The artworkUri is
  *  published in [artworkContentUri]-wrapped form: Android Auto resolves queue icons only from
  *  local content uris (via [ArtworkProvider]); in-process, [ImageLoaderBitmapLoader] unwraps it. */
-private fun PlayableItem.toMediaMetadata(context: android.content.Context): MediaMetadata {
+private fun PlayableItem.toMediaMetadata(context: android.content.Context, lyricLine: String? = null): MediaMetadata {
     val builder = MediaMetadata.Builder()
         .setTitle(displayTitle)
-        .setArtist(displaySubtitle)
+        .setArtist(lyricLine ?: displaySubtitle)
     // A YouTube item exposes the stable mqdefault url derived from its video id — feed thumb
     // urls carry rotating signature params and expire inside long-lived session uris. Local
     // items already carry the stable art://pic/<id>.
