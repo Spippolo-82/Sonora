@@ -324,6 +324,9 @@ object AppSettings {
     val autoDjThreshold = IntSetting("autodj.threshold", 2)
     val autoDjCount = IntSetting("autodj.count", 10)
 
+    /** Auto DJ also picks the same artist's songs from the other source (phone library or music server). */
+    val autoDjAllSources = BoolSetting("autodj.allSources", false)
+
     /** Report what plays from a music server back to it: now playing, and play counts. */
     val serverScrobble = BoolSetting("server.scrobble", true)
 
