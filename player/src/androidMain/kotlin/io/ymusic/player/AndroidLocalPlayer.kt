@@ -701,12 +701,21 @@ private fun PlaybackException.toPlayerError(): PlayerError {
     return when {
         isFileMissing() -> PlayerError(PlayerError.FILE_MISSING, detail, canRetry = false, cause = this)
         isAccessDenied() -> PlayerError(PlayerError.FOLDER_ACCESS_LOST, detail, canRetry = false, cause = this)
+        isConnectionLost() -> PlayerError(PlayerError.CONNECTION_LOST, detail, cause = this)
         else -> PlayerError(localErrorCode(), detail, cause = this)
     }
 }
 
 private fun PlaybackException.isAccessDenied(): Boolean =
     generateSequence<Throwable>(this) { it.cause }.any { it is SecurityException }
+
+private fun PlaybackException.isConnectionLost(): Boolean =
+    errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+        errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+        errorCode in 2000..2999 &&
+        generateSequence<Throwable>(this) { it.cause }.any {
+            it is java.net.SocketException || it is java.net.SocketTimeoutException || it is java.net.UnknownHostException
+        }
 
 private fun PlaybackException.isFileMissing(): Boolean =
     errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ||
