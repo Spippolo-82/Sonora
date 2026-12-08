@@ -34,13 +34,23 @@ import io.ymusic.settings.put
 import io.ymusic.ui.auto.Toggled
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.cd_download
+import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.dialog_ok
 import io.ymusic.ui.resources.drawer_playlists
 import io.ymusic.ui.resources.drawer_sources
+import io.ymusic.ui.resources.menu_add_to_playlist
+import io.ymusic.ui.resources.menu_play_single
+import io.ymusic.ui.resources.menu_start_radio
+import io.ymusic.ui.resources.queue_last
+import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.settings_menu_drawer
 import io.ymusic.ui.resources.settings_menu_drawer_hint
 import io.ymusic.ui.resources.settings_menu_song
 import io.ymusic.ui.resources.settings_menu_song_hint
+import io.ymusic.ui.resources.settings_menu_video
+import io.ymusic.ui.resources.settings_menu_video_hint
+import io.ymusic.ui.resources.settings_quick_download
 import io.ymusic.ui.resources.sound_reset
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -55,6 +65,18 @@ internal val SongMenuActions = listOf(
     SwipeAction.Radio,
     SwipeAction.Share,
 )
+
+/** The entries of a YouTube video's menu the user can hide and order. */
+enum class VideoMenuAction(val key: String, internal val label: StringResource, internal val icon: ImageVector) {
+    PlaySingle("play_single", Res.string.menu_play_single, Symbols.Default.PlayArrow),
+    Radio("radio", Res.string.menu_start_radio, Symbols.Outlined.Radio),
+    PlayNext("play_next", Res.string.queue_next, Symbols.AutoMirrored.Filled.PlaylistPlay),
+    AddToQueue("add_to_queue", Res.string.queue_last, Symbols.AutoMirrored.Outlined.QueueMusic),
+    AddToPlaylist("add_to_playlist", Res.string.menu_add_to_playlist, Symbols.AutoMirrored.Outlined.PlaylistAdd),
+    Download("download", Res.string.cd_download, Symbols.Default.Download),
+    Share("share", Res.string.cd_share, Symbols.Outlined.Share),
+    QuickDownload("quick_download", Res.string.settings_quick_download, Symbols.Outlined.FileDownload),
+}
 
 /** The side menu's blocks that are not a page. */
 internal const val DrawerSourcesKey = "sources"
@@ -86,17 +108,24 @@ internal fun arrangedSections(stored: String, sections: List<AppSection>): List<
 /** The song menu's common actions as the user set them. */
 internal val LocalSongMenu = staticCompositionLocalOf { SongMenuActions.map { Toggled(it, true) } }
 
+/** A YouTube video menu's entries as the user set them. */
+internal val LocalVideoMenu = staticCompositionLocalOf { VideoMenuAction.entries.map { Toggled(it, true) } }
+
 /**
  * The entries as the menu shows them: hidden common actions left out, the others in the user's order across the
  * places they take; every other entry keeps its place.
  */
 @Composable
-internal fun ItemActions.arranged(): List<Pair<String, () -> Unit>> {
-    if (kinds.isEmpty()) return entries
-    val layout = LocalSongMenu.current
+internal fun ItemActions.arranged(): List<Pair<String, () -> Unit>> = when {
+    videoKinds.isNotEmpty() -> entries.arrangedBy(videoKinds, LocalVideoMenu.current)
+    kinds.isNotEmpty() -> entries.arrangedBy(kinds, LocalSongMenu.current)
+    else -> entries
+}
+
+private fun <T> List<Pair<String, () -> Unit>>.arrangedBy(kinds: Map<String, T>, layout: List<Toggled<T>>): List<Pair<String, () -> Unit>> {
     val rank = layout.withIndex().associate { it.value.item to it.index }
     val hidden = layout.filter { !it.on }.map { it.item }.toSet()
-    val kept = entries.filter { kinds[it.first] !in hidden }
+    val kept = filter { kinds[it.first] !in hidden }
     val known = kept.filter { it.first in kinds }.sortedBy { rank[kinds[it.first]] ?: Int.MAX_VALUE }
     var next = 0
     return kept.map { if (it.first in kinds) known[next++] else it }
@@ -107,6 +136,7 @@ internal fun ItemActions.arranged(): List<Pair<String, () -> Unit>> {
 internal fun MenuSettingsRows(graph: AppGraph, sections: List<AppSection>) {
     var editing by remember { mutableStateOf<StringSetting?>(null) }
     SettingsLinkRow(Res.string.settings_menu_song, Res.string.settings_menu_song_hint) { editing = AppSettings.songMenu }
+    SettingsLinkRow(Res.string.settings_menu_video, Res.string.settings_menu_video_hint) { editing = AppSettings.videoMenu }
     SettingsLinkRow(Res.string.settings_menu_drawer, Res.string.settings_menu_drawer_hint) { editing = AppSettings.drawerLayout }
     when (editing) {
         AppSettings.songMenu -> MenuLayoutDialog(
@@ -114,6 +144,16 @@ internal fun MenuSettingsRows(graph: AppGraph, sections: List<AppSection>) {
             AppSettings.songMenu,
             Res.string.settings_menu_song,
             SongMenuActions,
+            key = { it.key },
+            locked = { false },
+            icon = { it.icon },
+            label = { stringResource(it.label) },
+        ) { editing = null }
+        AppSettings.videoMenu -> MenuLayoutDialog(
+            graph,
+            AppSettings.videoMenu,
+            Res.string.settings_menu_video,
+            VideoMenuAction.entries,
             key = { it.key },
             locked = { false },
             icon = { it.icon },

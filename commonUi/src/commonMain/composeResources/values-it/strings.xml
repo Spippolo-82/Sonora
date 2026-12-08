@@ -1363,6 +1363,8 @@
     <string name="settings_section_menus">Menu</string>
     <string name="settings_menu_song">Menu del brano</string>
     <string name="settings_menu_song_hint">Scegli e ordina le azioni nel menu ⋮ di un brano</string>
+    <string name="settings_menu_video">Menu del video</string>
+    <string name="settings_menu_video_hint">Scegli e ordina le azioni nel menu ⋮ di un video YouTube</string>
     <string name="settings_menu_drawer">Menu laterale</string>
     <string name="settings_menu_drawer_hint">Scegli e ordina cosa mostra il menu laterale</string>
     <string name="quick_mixes">Mix rapidi</string>
