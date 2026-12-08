@@ -32,9 +32,10 @@ In fondo alla pagina c'è una fila di pulsanti che scegli tu. Quelli disponibili
 | Velocità | Velocità e intonazione. |
 | Equalizzatore | L'equalizzatore. |
 
-La fila mostra **i primi pulsanti che ci stanno** nella larghezza dello schermo. Un pulsante che non vale per quello
-che suona lascia il posto al successivo: con un brano musicale, per esempio, Qualità e Condividi non ci sono ed
-entrano quelli dopo. Il pulsante **⋮** è sempre l'ultimo.
+La fila mostra **i primi quattro pulsanti** attivi, su uno sfondo tonale; quello del timer mostra il tempo che resta,
+quello dei dispositivi si colora mentre trasmetti. Un pulsante che non vale per quello che suona lascia il posto al
+successivo: con un brano musicale, per esempio, Qualità e Condividi non ci sono ed entrano quelli dopo. Il pulsante
+**⋮** è sempre l'ultimo e raccoglie, come tessere in cima al suo foglio, gli altri pulsanti attivi.
 
 Per scegliere i pulsanti e il loro ordine: **Impostazioni → Personalizzazione → In riproduzione → Pulsanti azione**.
 Accendi o spegni ogni pulsante e trascinalo per spostarlo; **Ripristina** torna all'ordine iniziale.
@@ -43,7 +44,7 @@ Accendi o spegni ogni pulsante e trascinalo per spostarlo; **Ripristina** torna 
 
 Il pulsante ⋮ apre un foglio con:
 
-- le azioni del brano: aggiungi a playlist, radio, download, dettagli e commenti;
+- in cima, i pulsanti attivi che non stanno nella fila;
 - le impostazioni di riproduzione: velocità e intonazione, equalizzatore, qualità, traccia audio, Auto DJ e
   SponsorBlock per i video;
 - le opzioni della coda: salvarla come playlist di YouTube, ricaricare il player.

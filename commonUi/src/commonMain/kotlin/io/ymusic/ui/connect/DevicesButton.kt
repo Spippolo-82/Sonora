@@ -91,7 +91,7 @@ internal fun DevicesButton(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DevicesSheet(coordinator: PlaybackCoordinator, casting: Boolean, onDismiss: () -> Unit) {
+internal fun DevicesSheet(coordinator: PlaybackCoordinator, casting: Boolean, onDismiss: () -> Unit) {
     val cast = coordinator.cast
     val connect = coordinator.graph.deviceConnect
     val openDevices: () -> Unit = {
