@@ -210,11 +210,16 @@ class SonoraConnect(
 
     private suspend fun runNetwork() {
         val myId = myId()
-        val server = ServerSocket()
+        var opened: ServerSocket? = null
         val udp = DatagramSocket(null)
         val loops = scope.launch {
+            val server = try {
+                linkSocket().also { opened = it }
+            } catch (e: IOException) {
+                log?.log(Logger.Level.WARN, "connect: could not open its sockets", e)
+                return@launch
+            }
             try {
-                server.bind(InetSocketAddress(0))
                 udp.reuseAddress = true
                 udp.broadcast = true
                 udp.bind(InetSocketAddress(BEACON_PORT))
@@ -234,11 +239,18 @@ class SonoraConnect(
             loops.cancel()
             tcpPort = 0
             qrToken = null
-            server.close()
+            opened?.close()
             udp.close()
             onLocalNetwork(false)
             seen.value = emptyMap()
         }
+    }
+
+    private fun linkSocket(): ServerSocket = try {
+        ServerSocket(LINK_PORT)
+    } catch (e: IOException) {
+        log?.log(Logger.Level.INFO, "connect: port $LINK_PORT is taken, using any free one", e)
+        ServerSocket(0)
     }
 
     private suspend fun acceptLoop(server: ServerSocket) {
@@ -982,6 +994,9 @@ class SonoraConnect(
         const val ID = "connect.id"
         const val PEERS = "connect.peers"
         const val BEACON_PORT = 45819
+
+        /** The TCP port links are taken on, fixed so a firewall rule can let them in; any free one when it is taken. */
+        const val LINK_PORT = 45819
         const val BEACON_INTERVAL_MS = 4_000L
         const val IDLE_BEACON_INTERVAL_MS = 60_000L
         const val BEACON_MAX = 1024
