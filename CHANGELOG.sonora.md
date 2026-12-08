@@ -2,6 +2,13 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.2
+
+### IMPROVED
+- Library opens with your server and YouTube lists as you last saw them, then updates them ([7832519](https://github.com/Spippolo-82/Sonora/commit/7832519d611de119f61f8999595b18cf2adf3ee1))
+- Podcasts: the latest episodes and each podcast's page show at once, then update ([7832519](https://github.com/Spippolo-82/Sonora/commit/7832519d611de119f61f8999595b18cf2adf3ee1))
+- The featured album at the top of Home shows at once and fades to the next one when it changes ([7832519](https://github.com/Spippolo-82/Sonora/commit/7832519d611de119f61f8999595b18cf2adf3ee1))
+
 ## 2.1.1
 
 ### IMPROVED
