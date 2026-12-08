@@ -2,6 +2,13 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.6
+
+### IMPROVED
+- Now Playing: one row of buttons at the bottom, chosen and ordered in Personalization; a button that doesn't apply to what's playing gives its place to the next ([17d15b0](https://github.com/Spippolo-82/Sonora/commit/17d15b0c0e3fa6e46a165892455e4ced60543d0b)) ([f4c7145](https://github.com/Spippolo-82/Sonora/commit/f4c714576a5bfc6dda9eb619f38da3f2a0329ace))
+- Now Playing: the devices button is one of those buttons, and can be moved or hidden ([f4c7145](https://github.com/Spippolo-82/Sonora/commit/f4c714576a5bfc6dda9eb619f38da3f2a0329ace))
+- Listen there and listen here are now tiles that show where the music goes ([6d4d0e0](https://github.com/Spippolo-82/Sonora/commit/6d4d0e02e3fe4ee6fda4a39b0f5f234c6dc0e8b6)) ([f4c7145](https://github.com/Spippolo-82/Sonora/commit/f4c714576a5bfc6dda9eb619f38da3f2a0329ace))
+
 ## 2.1.5
 
 ### NEW
