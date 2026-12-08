@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.1.1
+
+### IMPROVED
+- Home opens with its shelves as you last saw them, then updates them; if it can't, it says so and keeps them ([5d676db](https://github.com/Spippolo-82/Sonora/commit/5d676db4680834ba85eb1d2a3ec8bde4d5c422ea))
+- Shelves update smoothly: only the covers that change move, and a scrolled shelf stays where it is ([6e98f4f](https://github.com/Spippolo-82/Sonora/commit/6e98f4f60cd4495f0f9dae18d40a7f48943c2f29))
+
 ## 2.1.0
 
 ### NEW
