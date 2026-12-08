@@ -146,14 +146,6 @@ val DarkDesignColors = DesignPalette(
     BrandGreen = Color(0xFF1DB954),
 )
 
-/** Dark with every ground pure black, for OLED screens. */
-val AmoledDesignColors = DarkDesignColors.copy(
-    Surface = Color.Black,
-    SurfaceDim = Color.Black,
-    SurfaceElevated = Color.Black,
-    SettingsCard = Color.Black,
-)
-
 /** [AppSettings.theme] value → whether the UI is dark; "" follows the system. */
 fun isDarkTheme(theme: String, systemDark: Boolean): Boolean = when (theme) {
     MaterialYouTheme -> systemDark
@@ -190,37 +182,26 @@ fun accentHexOf(color: Color): String {
 
 /**
  * The palette for [AppSettings.theme] and its accent: [AppSettings.themeAccent], or [AppSettings.themePresetAccent] for a
- * named palette. Material You takes its roles from [seed] (the playing cover) when there is one, else from the accent.
+ * named palette. Light, dark and AMOLED are the Material 3 scheme of the accent; Material You takes its roles from [seed]
+ * (the playing cover) when there is one, else from the accent.
  */
 fun designPaletteFor(theme: String, systemDark: Boolean, accentHex: String = "", presetAccentHex: String = "", seed: Color? = null): DesignPalette {
     themePresetOf(theme)?.let { return it.palette(presetAccentHex) }
-    if (theme == MaterialYouTheme) return materialPalette(seed ?: accentColorOf(accentHex), systemDark)
-    val base = when {
-        theme == "amoled" -> AmoledDesignColors
-        isDarkTheme(theme, systemDark) -> DarkDesignColors
-        else -> LightDesignColors
-    }
     val accent = accentColorOf(accentHex)
-    return if (theme == "amoled") base.copy(Accent = accent) else base.tonal(accent)
+    return when (theme) {
+        MaterialYouTheme -> materialPalette(seed ?: accent, systemDark)
+        "amoled" -> materialPalette(accent, dark = true).blackGrounds()
+        else -> materialPalette(accent, isDarkTheme(theme, systemDark))
+    }
 }
 
-/** [accent] with the grounds above the surface tinted toward it, as Material 3's tonal surfaces carry the theme's hue. */
-private fun DesignPalette.tonal(accent: Color): DesignPalette {
-    val amount = if (isDark) 0.07f else 0.05f
-    fun tint(c: Color) = lerp(c, accent, amount)
-    return copy(
-        Accent = accent,
-        SettingsCard = tint(SettingsCard),
-        FieldPill = tint(FieldPill),
-        SurfaceDim = tint(SurfaceDim),
-        SurfaceElevated = tint(SurfaceElevated),
-        Placeholder = tint(Placeholder),
-        PlaceholderDim = tint(PlaceholderDim),
-        StackNear = tint(StackNear),
-        StackFar = tint(StackFar),
-        StackTab = tint(StackTab),
-    )
-}
+/** Every ground pure black, for OLED screens; the containers above them keep their tones. */
+private fun DesignPalette.blackGrounds(): DesignPalette = copy(
+    Surface = Color.Black,
+    SurfaceDim = Color.Black,
+    SurfaceElevated = Color.Black,
+    material = material?.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black, surfaceContainerLow = Color.Black, surfaceDim = Color.Black),
+)
 
 val LocalDesignColors = staticCompositionLocalOf { LightDesignColors }
 
