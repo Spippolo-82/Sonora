@@ -302,7 +302,7 @@ private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
 private fun PodcastShowcase(coordinator: PlaybackCoordinator, latest: List<Pair<Podcast, Episode>>, modifier: Modifier, onOpen: (Podcast) -> Unit) {
     val newest = remember(latest) { latest.distinctBy { it.first.feedUrl }.shuffled().take(10) }
     Box(modifier) {
-        Showcase(newest, busy = false) { (podcast, episode) ->
+        Showcase(newest, busy = false, key = { it.second.audioUrl }) { (podcast, episode) ->
             ShowcaseSlide(
                 title = podcast.title,
                 subtitle = episode.title,
