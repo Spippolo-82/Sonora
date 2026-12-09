@@ -39,21 +39,36 @@ import androidx.compose.ui.unit.dp
 import io.ymusic.player.formatProgressClock
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.PlayAgainSession
+import io.ymusic.ui.playhistory.PlayAgainSource
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.downloads_filter_all
 import io.ymusic.ui.resources.menu_play_from_beginning
 import io.ymusic.ui.resources.menu_remove
+import io.ymusic.ui.resources.play_again_earlier
 import io.ymusic.ui.resources.play_again_empty
 import io.ymusic.ui.resources.play_again_on_device
 import io.ymusic.ui.resources.play_again_resume
 import io.ymusic.ui.resources.play_again_resume_at
+import io.ymusic.ui.resources.play_again_this_week
+import io.ymusic.ui.resources.play_again_today
 import io.ymusic.ui.resources.play_again_track_of
+import io.ymusic.ui.resources.play_again_yesterday
+import io.ymusic.ui.resources.source_local
+import io.ymusic.ui.resources.source_podcasts
+import io.ymusic.ui.resources.source_server
+import io.ymusic.ui.resources.source_youtube
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
 import projectcommon.log.captureUnlessEnvironmental
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** "Play again" (legacy Rewind playlist): the queues played lately, newest first; a tap resumes one. */
 @Composable
@@ -66,6 +81,7 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     var errorCode by remember { mutableStateOf<String?>(null) }
     var actionError by remember { mutableStateOf<String?>(null) }
     var reloads by remember { mutableIntStateOf(0) }
+    var filter by remember { mutableStateOf<PlayAgainSource?>(null) }
 
     if (store == null) {
         EmptyState(stringResource(Res.string.play_again_empty), icon = Symbols.Outlined.History, onReload = null)
@@ -113,7 +129,10 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val gridState = rememberLazyGridState()
     TrackScroll { gridState.canScrollBackward }
     val code = errorCode
-    val list = sessions
+    val all = sessions
+    val present = all.orEmpty().flatMapTo(LinkedHashSet()) { it.sources }
+    val active = filter?.takeIf { it in present }
+    val list = all?.filter { active == null || active in it.sources }
     when {
         code != null -> ErrorState(code) { reloads++ }
         list == null -> CenteredBox { PageLoadingIndicator() }
@@ -141,9 +160,9 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                 ) {
                     Showcase(list.take(5), busy = false, key = { it.queueId }) { session ->
                         ShowcaseSlide(
-                            title = session.title,
-                            subtitle = session.subtitle,
-                            facts = sessionLine(session.copy(subtitle = null), formatProgressClock(session.positionMs)),
+                            title = session.label ?: session.title,
+                            subtitle = if (session.label != null) session.title else session.subtitle,
+                            facts = sessionLine(session.copy(label = null, subtitle = null), formatProgressClock(session.positionMs)),
                             onOpen = { restore(session, fromBeginning = false) },
                             primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.play_again_resume), onClick = { restore(session, fromBeginning = false) }),
                             secondary = ShowcaseAction(Symbols.Default.Replay, stringResource(Res.string.menu_play_from_beginning), onClick = { restore(session, fromBeginning = true) }),
@@ -151,22 +170,67 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                     }
                 }
             }
-            items(list, key = { it.queueId }) { session ->
-                PlayAgainCard(
-                    session,
-                    modifier = Modifier.animateItem(),
-                    onPlay = { restore(session, fromBeginning = false) },
-                    onPlayFromBeginning = { restore(session, fromBeginning = true) },
-                    onRemove = {
-                        runAction(session, "E60062", "play-again session failed to delete") {
-                            store.delete(session.queueId)
+            if (present.size > 1) {
+                item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
+                        AppChip(stringResource(Res.string.downloads_filter_all), selected = active == null) { filter = null }
+                        PlayAgainSource.entries.filter { it in present }.forEach { source ->
+                            AppChip(stringResource(source.label), selected = active == source) { filter = source }
                         }
-                    },
-                )
+                    }
+                }
             }
+            val zone = TimeZone.currentSystemDefault()
+            val today = Clock.System.now().toLocalDateTime(zone).date.toEpochDays()
+            list.groupBy { Age.of(today - Instant.fromEpochMilliseconds(it.updatedAt).toLocalDateTime(zone).date.toEpochDays()) }
+                .entries.sortedBy { it.key }
+                .forEach { (age, group) ->
+                    item(key = "age:$age", span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(age.label), style = ShelfTitleStyle, modifier = Modifier.padding(top = DesignSpacing.Space8))
+                    }
+                    items(group, key = { it.queueId }) { session ->
+                        PlayAgainCard(
+                            session,
+                            modifier = Modifier.animateItem(),
+                            onPlay = { restore(session, fromBeginning = false) },
+                            onPlayFromBeginning = { restore(session, fromBeginning = true) },
+                            onRemove = {
+                                runAction(session, "E60062", "play-again session failed to delete") {
+                                    store.delete(session.queueId)
+                                }
+                            },
+                        )
+                    }
+                }
         }
     }
 }
+
+/** How long ago a card was last played, as its heading groups it. */
+private enum class Age(val label: StringResource) {
+    Today(Res.string.play_again_today),
+    Yesterday(Res.string.play_again_yesterday),
+    ThisWeek(Res.string.play_again_this_week),
+    Earlier(Res.string.play_again_earlier),
+    ;
+
+    companion object {
+        fun of(daysAgo: Long): Age = when {
+            daysAgo <= 0 -> Today
+            daysAgo == 1L -> Yesterday
+            daysAgo < 7 -> ThisWeek
+            else -> Earlier
+        }
+    }
+}
+
+private val PlayAgainSource.label: StringResource
+    get() = when (this) {
+        PlayAgainSource.YouTube -> Res.string.source_youtube
+        PlayAgainSource.Server -> Res.string.source_server
+        PlayAgainSource.Device -> Res.string.source_local
+        PlayAgainSource.Podcast -> Res.string.source_podcasts
+    }
 
 /** One column on a phone; side-by-side cards on a wide window. */
 private val PlayAgainCardMinWidth = 340.dp
@@ -207,7 +271,7 @@ private fun PlayAgainCard(
             LibraryThumb(Symbols.Default.MusicNote, badge = null, artUrl = session.thumbnailUrl)
             Column(Modifier.weight(1f)) {
                 Text(
-                    session.title,
+                    session.label ?: session.title,
                     style = ListTitleStyle.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -274,7 +338,10 @@ private fun QueueStrip(session: PlayAgainSession, modifier: Modifier) {
     }
 }
 
-/** "artist · 7 of 32" — or "artist · Resume at 1:12:40" for long content left mid-item, the time as [resumeAt]. */
+/**
+ * "artist · 7 of 32" — or "artist · Resume at 1:12:40" when left mid-item, the time as [resumeAt]. A card named
+ * after its playlist leads with the song it was left on.
+ */
 @Composable
 private fun sessionLine(session: PlayAgainSession, resumeAt: String): String {
     // Under a second the clock reads 0:00 — that is the track's start, not a resume point.
@@ -284,5 +351,6 @@ private fun sessionLine(session: PlayAgainSession, resumeAt: String): String {
         stringResource(Res.string.play_again_track_of, session.queueIndex + 1, session.queueSize)
     }
     val device = session.device?.let { stringResource(Res.string.play_again_on_device, it) }
-    return listOfNotNull(session.subtitle, position, device).joinToString(" · ")
+    val song = if (session.label != null) session.title else null
+    return listOfNotNull(song, session.subtitle, position, device).joinToString(" · ")
 }
