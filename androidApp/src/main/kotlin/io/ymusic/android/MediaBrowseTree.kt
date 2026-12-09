@@ -209,16 +209,23 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 paged = true
                 server.albums(sort, start, count.coerceAtMost(SERVER_PAGE_MAX)).map { albumItem(server, it, null) }
             }
-            parentId == SRV_ARTISTS -> server()?.let { server ->
-                server.artists().map { artist ->
-                    browsable(
-                        SERVER_ARTIST_PREFIX + artist.id,
-                        artist.name,
-                        artUrl = artist.coverId?.let { server.coverUrl(it, ART_SIZE) },
-                        style = GRID,
-                    )
+            // Whole, in one page: the car builds its A–Z index only from the items it has loaded.
+            parentId == SRV_ARTISTS -> {
+                paged = true
+                val server = server()
+                if (server == null || (pageSize > 0 && page > 0)) {
+                    emptyList()
+                } else {
+                    server.artists().map { artist ->
+                        browsable(
+                            SERVER_ARTIST_PREFIX + artist.id,
+                            artist.name,
+                            artUrl = artist.coverId?.let { server.coverUrl(it, ART_SIZE) },
+                            style = GRID,
+                        )
+                    }
                 }
-            }.orEmpty()
+            }
             parentId == SRV_PLAYLISTS -> server()?.let { server ->
                 server.playlists().map { pl ->
                     browsable(
