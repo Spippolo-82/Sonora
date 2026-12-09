@@ -321,7 +321,7 @@ class AppGraph(
     )
 
     /** Server songs by server and song id, for queues saved across a server's address or sign-in changing. */
-    internal val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(settings, processScope, logger?.fork("server-refs")) }
+    val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(settings, processScope, logger?.fork("server-refs")) }
 
     /** Sign-in state, one per process; probes the login on first use. */
     internal val account by lazy { AccountController(this, processScope) }

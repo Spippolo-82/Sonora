@@ -478,6 +478,18 @@ class PlaybackService : MediaLibraryService() {
                     coordinator.playServer(queue, 0)
                 }
             }
+            id.startsWith(MediaBrowseTree.MIXED_SONG_PREFIX) -> {
+                val (playlistId, index) = tree.parseMixedSongId(id) ?: return
+                serviceScope.launch {
+                    try {
+                        tree.mixedContext(playlistId)?.let { coordinator.playMixed(it, index) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log?.fork("auto-mixed", mapOf("playlistId" to playlistId))?.captureError(e)
+                    }
+                }
+            }
             id.startsWith(MediaBrowseTree.SERVER_SONG_PREFIX) -> {
                 val (container, songId) = tree.parseServerSongId(id) ?: return
                 serviceScope.launch {
