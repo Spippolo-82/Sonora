@@ -149,6 +149,9 @@ object AppSettings {
     val videoMenu = StringSetting("menu.video", "")
     val drawerLayout = StringSetting("menu.drawer", "")
 
+    /** The phone bottom bar's third button: a side menu page's key; blank or unknown means Play again. */
+    val bottomBarPage = StringSetting("menu.bottom_bar", "")
+
     /** The buttons of Now Playing's bottom row, stored as the menus are. */
     val playerActions = StringSetting("player.actions", "")
 

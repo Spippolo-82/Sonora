@@ -1372,6 +1372,7 @@
     <string name="player_seek_wavy">Ondulata</string>
     <string name="player_seek_flat">Piatta</string>
     <string name="player_seek_bars">A barre</string>
+    <string name="settings_bottom_bar_page">Terzo pulsante della barra in basso</string>
     <string name="settings_section_menus">Menu</string>
     <string name="settings_menu_song">Menu del brano</string>
     <string name="settings_menu_song_hint">Scegli e ordina le azioni nel menu ⋮ di un brano</string>
