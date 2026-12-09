@@ -7,6 +7,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ### NEW
 - Android Auto: Album artists in the music server tab ([750c106](https://github.com/Spippolo-82/Sonora/commit/750c1063091b7b1c32896e6a0a0a5b2a98072cd5))
 - Music server: Favorites lists your favorite artists too ([750c106](https://github.com/Spippolo-82/Sonora/commit/750c1063091b7b1c32896e6a0a0a5b2a98072cd5))
+- Music server: a heart on the artist's page adds the artist to your favorites ([f8f6195](https://github.com/Spippolo-82/Sonora/commit/f8f6195a128d5b520ad3ae84a6e2beaa3a99b332))
 
 ### FIXED
 - Android Auto: the artists' letter index lists every letter, not only the first ones ([bec1f13](https://github.com/Spippolo-82/Sonora/commit/bec1f132e494525121ddb10f302e61dbd1a5afc9))
