@@ -139,6 +139,10 @@ interface MusicServer {
 
     suspend fun starredArtists(): List<ServerArtist> = emptyList()
 
+    suspend fun isArtistStarred(artistId: String): Boolean = false
+
+    suspend fun setArtistStarred(artistId: String, starred: Boolean) {}
+
     /** The song orders [songs] takes; empty where the server can't list its songs. */
     val songSorts: List<SongSort> get() = emptyList()
 

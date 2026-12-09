@@ -144,6 +144,13 @@ class SubsonicServer(
     override suspend fun starredArtists(): List<ServerArtist> =
         call("getStarred2").objectOrNull("starred2").list("artist").map(::artist).sortedBy { it.name.lowercase() }
 
+    override suspend fun isArtistStarred(artistId: String): Boolean =
+        call("getArtist", mapOf("id" to artistId)).objectOrNull("artist")?.stringOrNull("starred") != null
+
+    override suspend fun setArtistStarred(artistId: String, starred: Boolean) {
+        call(if (starred) "star" else "unstar", mapOf("artistId" to artistId))
+    }
+
     private suspend fun starredAlbumIds(): Set<String> =
         call("getStarred2").objectOrNull("starred2").list("album").map { it.stringOrNull("id").orEmpty() }.toSet()
 
