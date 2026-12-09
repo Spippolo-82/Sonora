@@ -32,6 +32,9 @@ env:
   SAVE_CACHE: ${{ github.ref == 'refs/heads/main' }}
   FFMPEG_BUILD_REPO: ymusic-io/ffmpeg-build
   FFMPEG_BUILD_REF: 4d2dc9ae0c73dc5f01733f18af070412013a6a93
+  FFMPEG_EXTRA_DECODERS: alac,dca,truehd,mlp
+  # Bump with FFMPEG_EXTRA_DECODERS: cache keys cannot hold its commas.
+  FFMPEG_PATCH_REV: dec1
   NDK_VERSION: 28.2.13676358
   # The installer msys2/setup-msys2 (pinned below) extracts; both must change together.
   MSYS2_INSTALLER_DATE: '2026-09-27'
@@ -55,7 +58,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ffmpeg-build/out/${{ matrix.slug }}
-          key: ffmpeg-${{ matrix.slug }}-${{ env.FFMPEG_BUILD_REF }}-ndk${{ env.NDK_VERSION }}
+          key: ffmpeg-${{ matrix.slug }}-${{ env.FFMPEG_BUILD_REF }}-ndk${{ env.NDK_VERSION }}-${{ env.FFMPEG_PATCH_REV }}
 
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -65,6 +68,13 @@ jobs:
           path: ffmpeg-build
           submodules: recursive
           fetch-depth: 1
+
+      # ExoPlayer's FFmpeg audio renderer decodes what the phone's codecs cannot.
+      - if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: ffmpeg-build
+        run: |
+          grep -q '^--enable-decoder=' scripts/common.sh
+          sed -i "s/^--enable-decoder=/--enable-decoder=$FFMPEG_EXTRA_DECODERS,/" scripts/common.sh
 
       - if: steps.cache.outputs.cache-hit != 'true'
         name: Install NDK

@@ -89,6 +89,9 @@ The cross-platform playback layer.
     main run loop; audio-only disables the video `AVPlayerItemTrack`s).
   - **Android** `androidMain` = Media3 ExoPlayer, bound to the main looper (caller must drive from main; no
     internal marshaling), `Player.Listener`-driven state (audio-only via `setTrackTypeDisabled(TRACK_TYPE_VIDEO)`).
+    Audio the phone's MediaCodec cannot decode (ALAC, DTS, TrueHD, …) falls back to Media3's FFmpeg audio renderer,
+    vendored at `Versions.media3` in `src/androidMain/java` + `cpp` (Google publishes no artifact) and linked by
+    `stageFfmpegJni` against the ffmpeg-build libav* that `:mse` ships; CI adds the decoders ffmpeg-build lacks.
   - **JVM desktop** `jvmMain` = `JvmLocalPlayer` over the in-process libav player `file_av.c` (`:mse`, JNI
     `FileAvNative`): demux, audio decode + `audio_fx` DSP into the platform audio queue (AudioQueue / waveOut /
     PulseAudio) whose played samples are the clock, and video decoded through `vpipe` (hardware where the

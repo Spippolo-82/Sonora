@@ -72,6 +72,9 @@ object Libs {
         const val dateTime = "org.jetbrains.kotlinx:kotlinx-datetime:${Versions.kotlinxDateTime}"
     }
 
+    /** Nullness annotations the vendored Media3 FFmpeg extension's Java compiles against; not shipped. */
+    const val checkerQual = "org.checkerframework:checker-qual:3.43.0"
+
     object AndroidX {
         const val annotation = "androidx.annotation:annotation:${Versions.annotation}"
         const val coreKtx = "androidx.core:core-ktx:${Versions.coreKtx}"
@@ -139,6 +142,7 @@ object Libs {
     // platform lib.
     object Media3 {
         const val exoplayer = "androidx.media3:media3-exoplayer:${Versions.media3}"
+        const val decoder = "androidx.media3:media3-decoder:${Versions.media3}"
         const val extractor = "androidx.media3:media3-extractor:${Versions.media3}"
         const val datasource = "androidx.media3:media3-datasource:${Versions.media3}"
         const val common = "androidx.media3:media3-common:${Versions.media3}"
