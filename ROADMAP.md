@@ -11,11 +11,13 @@ Spunta una voce (`[x]`) quando arriva in un rilascio.
 Nessuna funzione nuova: la 2.0 rende solido quello che c'è, in quest'ordine.
 
 ### 1. Rifinitura UX
-- [ ] Una settimana d'uso quotidiano su telefono, desktop e auto, annotando ogni attrito
-- [ ] Navigazione con più sorgenti: menu, Home, Libreria e Cerca chiari per chi non l'ha progettata
-- [ ] Testi, etichette e stati vuoti coerenti in tutte le schermate, in italiano e in inglese
-- [ ] Impostazioni riordinate: ogni opzione dove la si cerca
-- [ ] Stati di caricamento ed errore uniformi, con messaggi comprensibili
+In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
+
+- [ ] Una settimana d'uso quotidiano su telefono, desktop e auto, annotando ogni attrito · *in lavorazione*
+- [ ] Navigazione con più sorgenti: menu, Home, Libreria e Cerca chiari per chi non l'ha progettata · *in lavorazione*
+- [ ] Testi, etichette e stati vuoti coerenti in tutte le schermate, in italiano e in inglese · *in lavorazione*
+- [ ] Impostazioni riordinate: ogni opzione dove la si cerca · *in lavorazione*
+- [ ] Stati di caricamento ed errore uniformi, con messaggi comprensibili · *in lavorazione*
 
 ### 2. Architettura e prestazioni
 - [ ] Misure su un telefono di fascia media: avvio, memoria, scorrimento di liste lunghe, batteria
@@ -55,5 +57,5 @@ Nessuna funzione nuova: la 2.0 rende solido quello che c'è, in quest'ordine.
 
 ### Documentazione
 - [x] Pagina del progetto su GitHub aggiornata con tutte le funzioni
-- [ ] Guida d'uso in [`guida`](guida/README.md): primi passi, riproduzione e dispositivi scritti; mancano Home e Libreria, ricerca, download, podcast, Android Auto, impostazioni
+- [x] Guida d'uso in [`guida`](guida/README.md), con immagini, anche in PDF ([`Guida-Sonora.pdf`](guida/Guida-Sonora.pdf))
 - [ ] Micro guida al primo avvio: poche schermate che presentano le funzioni principali (sorgenti, Home, Libreria e Cerca, pulsanti della riproduzione, dispositivi), da saltare o rivedere dalle impostazioni
