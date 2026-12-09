@@ -1,0 +1,71 @@
+package io.ymusic.ui.server
+
+import io.ymusic.player.PlayableItem
+import io.ymusic.settings.SettingsStore
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+/**
+ * A server song as `<server id>/<song id>` (the download queue's ref), so a saved queue outlives the stream address,
+ * which carries the server's address and the signed-in credentials.
+ */
+class ServerRefs(private val settings: SettingsStore, scope: CoroutineScope, private val log: Logger?) {
+    private val servers: StateFlow<List<MusicServer>> = ServerSettings.accountsFlow(settings)
+        .map { accounts -> accounts.map { MusicServer.create(it, settings) } }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    /** The ref of [item] when it streams from one of the added servers, else null. */
+    fun refOf(item: PlayableItem): String? {
+        val uri = (item as? PlayableItem.LocalMedia)?.uri ?: return null
+        return servers.value.firstNotNullOfOrNull { server -> server.songIdOf(uri)?.let { "${server.account.id}/$it" } }
+    }
+
+    /**
+     * [items] with each one [refs] names streamed again from its server as it is set up now; an item whose server
+     * was removed or doesn't answer stays as saved.
+     */
+    suspend fun refreshed(items: List<PlayableItem>, refs: List<String?>): List<PlayableItem> {
+        val out = items.toMutableList()
+        val byServer = items.indices.filter { refs.getOrNull(it) != null && items[it] is PlayableItem.LocalMedia }
+            .groupBy { refs[it]!!.substringBefore('/') }
+        for ((accountId, indices) in byServer) {
+            val server = servers.value.firstOrNull { it.account.id == accountId } ?: continue
+            val songs = indices.map { index ->
+                val item = items[index] as PlayableItem.LocalMedia
+                ServerSong(
+                    id = refs[index]!!.substringAfter('/'),
+                    title = item.title.orEmpty(),
+                    artist = item.artist,
+                    album = item.album,
+                    albumId = null,
+                    durationMs = item.durationMs,
+                    track = null,
+                    disc = null,
+                    coverId = null,
+                    gainDb = item.loudnessGainDb,
+                    albumGainDb = item.albumGainDb,
+                    trackPeak = item.trackPeak,
+                    albumPeak = item.albumPeak,
+                )
+            }
+            val fresh = try {
+                server.playable(songs)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log?.log(Logger.Level.WARN, "saved server songs could not be streamed again", e)
+                continue
+            }
+            indices.zip(fresh).forEach { (index, item) ->
+                val saved = items[index] as PlayableItem.LocalMedia
+                out[index] = item.copy(thumbnailUrl = item.thumbnailUrl ?: saved.thumbnailUrl)
+            }
+        }
+        return out
+    }
+}

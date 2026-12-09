@@ -12,7 +12,7 @@ import app.cash.sqldelight.db.SqlSchema
  * [screen_cache] keeps the last content of a screen's shelves, shown at once while they refresh ([ScreenCache]).
  */
 object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version: Long get() = 8
+    override val version: Long get() = 9
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         driver.exec(
@@ -34,6 +34,7 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         createListenLog(driver)
         addDevices(driver)
         createScreenCache(driver)
+        addPlayAgainLabel(driver)
         return QueryResult.Unit
     }
 
@@ -92,6 +93,9 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         }
         if (oldVersion < 8) {
             createScreenCache(driver)
+        }
+        if (oldVersion < 9) {
+            addPlayAgainLabel(driver)
         }
         return QueryResult.Unit
     }
@@ -195,6 +199,11 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
 
     private fun addPlayAgainSource(driver: SqlDriver) {
         driver.exec("ALTER TABLE play_again ADD COLUMN source_token TEXT")
+    }
+
+    private fun addPlayAgainLabel(driver: SqlDriver) {
+        driver.exec("ALTER TABLE play_again ADD COLUMN label TEXT")
+        driver.exec("ALTER TABLE play_again ADD COLUMN sources TEXT")
     }
 }
 

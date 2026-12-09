@@ -320,6 +320,9 @@ class AppGraph(
             CoroutineExceptionHandler { _, e -> logger?.fork("app")?.captureError(e, "process-scope job failed") },
     )
 
+    /** Server songs by server and song id, for queues saved across a server's address or sign-in changing. */
+    internal val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(settings, processScope, logger?.fork("server-refs")) }
+
     /** Sign-in state, one per process; probes the login on first use. */
     internal val account by lazy { AccountController(this, processScope) }
 
@@ -393,7 +396,13 @@ class AppGraph(
         }
         // Process-lifetime like the graph itself: every queue is recorded, whatever screen is up.
         playHistory?.takeUnless { guest }?.let {
-            PlayAgainRecorder(player, it.playAgain, logger?.fork("play-again")) { item ->
+            PlayAgainRecorder(
+                player,
+                it.playAgain,
+                logger?.fork("play-again"),
+                labelOf = { queueId -> playback.queueLabels.value[queueId] },
+                serverRefOf = serverRefs::refOf,
+            ) { item ->
                 item is PlayableItem.LocalMedia && item.uri in temporaryUris.value
             }
                 .start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
