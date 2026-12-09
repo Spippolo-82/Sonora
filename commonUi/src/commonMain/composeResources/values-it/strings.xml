@@ -1118,6 +1118,8 @@
     <string name="settings_skip_unplayable">Salta i brani non riproducibili</string>
     <string name="settings_skip_unplayable_hint">Un brano mancante o illeggibile lascia il posto al successivo.</string>
     <string name="drawer_sources">Fonti</string>
+    <string name="a11y_expanded">Espanso</string>
+    <string name="a11y_collapsed">Compresso</string>
     <string name="drawer_manage_servers">Gestisci server</string>
     <string name="drawer_playlists">Playlist</string>
     <string name="merged_home_all">Tutte</string>
