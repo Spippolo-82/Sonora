@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.7
+
+### NEW
+- Mixed playlists: save the queue as a playlist with songs from YouTube, your music server, the phone and podcasts ([2f0f751](https://github.com/Spippolo-82/Sonora/commit/2f0f7519269bbdc489308823ace80164574779fb))
+- Add any song to a mixed playlist from its menu, and play mixed playlists in Android Auto ([b3b8e96](https://github.com/Spippolo-82/Sonora/commit/b3b8e96b254fd0ab5a9b6b6364cb5fd20fb91b7c))
+
+### IMPROVED
+- Now Playing: "Save queue as YouTube playlist" and "Reload player" show only when they apply, and can be ordered or hidden like the other actions ([dd26b97](https://github.com/Spippolo-82/Sonora/commit/dd26b979f8eb219669fba18e99632a5c3b96a230))
+
 ## 2.2.6
 
 ### FIXED
