@@ -89,7 +89,7 @@ class LogStore(
         } else {
             message + "\n" + error.stackTraceToString().take(STACK_CAP)
         }
-        lines.trySend(Line(Clock.System.now().toEpochMilliseconds(), level, trail, text))
+        lines.trySend(Line(Clock.System.now().toEpochMilliseconds(), level, Redaction.redact(trail), Redaction.redact(text)))
     }
 
     /**
@@ -133,8 +133,9 @@ class LogStore(
                     }
                     out.writeUtf8(formatTime(row.ts)).writeByte(' '.code)
                     out.writeUtf8(levelOf(row.level).name)
-                    if (row.trail.isNotEmpty()) out.writeByte(' '.code).writeUtf8(row.trail)
-                    out.writeUtf8(": ").writeUtf8(row.message).writeByte('\n'.code)
+                    // Redacted again: lines stored by a version that did not redact them yet.
+                    if (row.trail.isNotEmpty()) out.writeByte(' '.code).writeUtf8(Redaction.redact(row.trail))
+                    out.writeUtf8(": ").writeUtf8(Redaction.redact(row.message)).writeByte('\n'.code)
                 }
                 after = page.last().seq
             }
