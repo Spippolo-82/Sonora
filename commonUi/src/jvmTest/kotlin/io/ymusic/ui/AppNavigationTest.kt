@@ -1,12 +1,14 @@
 package io.ymusic.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import io.ymusic.dynamicengine.DynamicEngineManager
@@ -20,7 +22,6 @@ import kmpcommon.uri.Uri
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * The whole app shell (App()) navigation, headless: search overlay → results → tapping a playlist
@@ -218,7 +219,7 @@ class AppNavigationTest {
     }
 
     @Test
-    fun library_search_filters_locally_and_hands_off_online() {
+    fun search_finds_device_songs_and_hands_off_to_youtube() {
         Locale.setDefault(Locale.ENGLISH)
         val searchJson = checkNotNull(javaClass.classLoader.getResource("yt-search-live.json")).readText()
         val client = CannedHttp { request, _ ->
@@ -264,27 +265,25 @@ class AppNavigationTest {
                 val section = androidx.compose.runtime.mutableStateOf(AppSection.Library)
                 setContent { App(graph, section) }
 
-                // Library's bar has its OWN search (local files, not YouTube).
+                // The rail's Search asks every source at once: this device's songs match by artist too.
                 waitUntilAtLeastOneExists(hasText("Folders"), 20_000)
-                onSearchPill().performClick()
-                onNode(hasSetTextAction()).performTextInput("anh")
-
-                // Filter-as-you-type: the matching song, its artist section, and the online CTA.
-                waitUntilAtLeastOneExists(hasText("Tinh Ta Bien Bac Dong Xanh", substring = true), 10_000)
-                onNodeWithText("Search “anh” online").assertExists()
+                onNode(hasContentDescription("Search") and hasClickAction()).performClick()
+                onNode(hasSetTextAction()).performTextInput("bao")
+                waitUntilAtLeastOneExists(hasText("Tinh Ta Bien Bac Dong Xanh"), 10_000)
                 onNodeWithText("Something Else").assertDoesNotExist()
 
-                // An artist match drills into its songs in place (the song row also carries
-                // "Bao Anh" as its subtitle — the artist ROW is the one with the song count).
-                onNode(hasText("Bao Anh") and hasText("1 song")).performClick()
+                // The artist hit opens that artist in the Library, with its songs.
+                onNode(hasText("Bao Anh") and !hasText("Tinh Ta Bien Bac Dong Xanh") and hasClickAction()).performClick()
+                waitUntil("the Library shows the artist", 10_000) { section.value == AppSection.Library }
                 waitUntilAtLeastOneExists(hasText("Tinh Ta Bien Bac Dong Xanh", substring = true), 10_000)
 
-                // The online CTA jumps to Discover and runs the query as a YouTube search.
-                // Two Backs while drilled in (input bar + drill header); either exits the drill.
-                onAllNodesWithActionLabel("Back").onFirst().performClick()
-                onNodeWithText("Search “anh” online").performClick()
+                // Back in search, the YouTube line runs the query on YouTube's own results page.
+                onNode(hasContentDescription("Search") and hasClickAction()).performClick()
+                onNode(hasSetTextAction()).performTextReplacement("bao")
+                waitUntilAtLeastOneExists(hasText(YT_HANDOFF_BAO), 20_000)
+                onNodeWithText(YT_HANDOFF_BAO).performClick()
+                waitUntil("YouTube shows its results", 20_000) { section.value == AppSection.Discover }
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
-                assertEquals(AppSection.Discover, section.value)
             }
         } finally {
             runBlocking { engines.close() }
@@ -329,6 +328,8 @@ class AppNavigationTest {
                 setContent { App(graph, section) }
 
                 // Browse into RootFolder — its child folder shows.
+                waitUntilAtLeastOneExists(hasText("Folders"), 20_000)
+                onNodeWithText("Folders").performClick()
                 waitUntilAtLeastOneExists(hasText("RootFolder"), 20_000)
                 onNodeWithText("RootFolder").performClick()
                 waitUntilAtLeastOneExists(hasText("SubFolder"), 10_000)
@@ -378,3 +379,4 @@ class AppNavigationTest {
 }
 
 private const val YT_HANDOFF = "All YouTube results for “son tung”"
+private const val YT_HANDOFF_BAO = "All YouTube results for “bao”"

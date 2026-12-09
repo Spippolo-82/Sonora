@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
@@ -43,8 +44,9 @@ class HomeRankingTest {
             // Tall enough that the feed under the showcase reaches the vlog.
             runDesktopComposeUiTest(width = 1024, height = 2000) {
                 val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {})
-                setContent { App(graph) }
-                onNodeWithActionLabel("Home").performClick()
+                setContent { App(graph, androidx.compose.runtime.mutableStateOf(AppSection.Discover)) }
+                waitUntilAtLeastOneExists(hasText("For you"), 20_000)
+                onNodeWithText("For you").performClick()
 
                 waitUntilAtLeastOneExists(hasText("Mock Text 010", substring = true), 20_000)
                 fun inFeed(text: String) = onNode(hasText(text, substring = true) and !hasAnyAncestor(hasTestTag(SHOWCASE_TAG))).fetchSemanticsNode()

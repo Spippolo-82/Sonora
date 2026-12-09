@@ -21,12 +21,12 @@ Nessuna funzione nuova: la 2.0 rende solido quello che c'è, in quest'ordine.
 - [ ] Misure su un telefono di fascia media: avvio, memoria, scorrimento di liste lunghe, batteria
 - [ ] Interventi sui punti lenti trovati dalle misure
 - [x] Desktop: avvio e memoria della versione JVM
-- [ ] Pulizia del codice ereditato che Sonora non usa
+- [x] Pulizia del codice ereditato che Sonora non usa
 - [x] Unione delle correzioni YouTube da upstream
 
 ### 3. Bugfixing
 - [ ] Raccolta e correzione dei problemi segnalati e trovati nei test
-- [ ] Test automatici sulle schermate e sui flussi principali (38 su 50 passano: 12 test ereditati vanno riscritti per Home, Libreria e Cerca di Sonora)
+- [x] Test automatici sulle schermate e sui flussi principali: 53 su 53 passano, riscritti per Home, Libreria e Cerca di Sonora, con le playlist miste
 - [x] "Segnala un problema" con log allegati, solo se l'utente lo sceglie
 
 ## 2.1 e oltre: nuove funzioni

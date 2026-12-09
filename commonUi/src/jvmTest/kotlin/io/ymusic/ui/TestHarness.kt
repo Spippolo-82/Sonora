@@ -5,6 +5,7 @@ import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import io.ymusic.player.AudioTrackState
 import io.ymusic.player.CaptionState
 import io.ymusic.player.LoopMode
@@ -242,5 +243,6 @@ internal class StubPlayer : Player {
     override fun release() {}
 }
 
-/** The search pill in the section's top bar; the navigation rail has its own "Search" too. */
-internal fun SemanticsNodeInteractionsProvider.onSearchPill() = onNode(hasText("Search everywhere") and hasClickAction())
+/** The top bar's search: the "Search everywhere" pill on a section's root, the search icon on a pushed page. */
+internal fun SemanticsNodeInteractionsProvider.onSearchPill() =
+    onAllNodes((hasText("Search everywhere") or hasText("Search")) and hasClickAction()).onFirst()
