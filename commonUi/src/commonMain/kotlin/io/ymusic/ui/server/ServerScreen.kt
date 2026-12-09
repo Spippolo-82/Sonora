@@ -35,6 +35,7 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -102,6 +103,8 @@ import io.ymusic.ui.resources.artist_more
 import io.ymusic.ui.resources.artist_similar
 import io.ymusic.ui.resources.artist_wikipedia
 import io.ymusic.ui.resources.detail_minutes
+import io.ymusic.ui.resources.favorite_add
+import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.home_playlists
 import io.ymusic.ui.resources.lib_album_artists
 import io.ymusic.ui.resources.lib_genres
@@ -1057,6 +1060,25 @@ private fun ArtistDetail(
         }
     }
     val albumCount = albums?.let { stringResource(Res.string.nd_album_count, it.size) }
+    val storedStar = if (server.starsArtists) rememberLoad("star-${artist.id}") { server.isArtistStarred(artist.id) }.result?.getOrNull() else null
+    var starred by remember(artist.id, storedStar) { mutableStateOf(storedStar) }
+    val toggleStar: () -> Unit = {
+        val now = starred
+        if (now != null) {
+            starred = !now
+            playFailed = null
+            scope.launch {
+                try {
+                    server.setArtistStarred(artist.id, !now)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    starred = now
+                    playFailed = errorText(e)
+                }
+            }
+        }
+    }
 
     @Composable
     fun PlayButtons(inline: Boolean) {
@@ -1074,6 +1096,14 @@ private fun ArtistDetail(
                 Icon(Symbols.Default.Shuffle, null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(Res.string.nd_shuffle))
+            }
+            starred?.let { on ->
+                FilledTonalIconToggleButton(checked = on, onCheckedChange = { toggleStar() }) {
+                    Icon(
+                        if (on) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
+                        stringResource(if (on) Res.string.favorite_remove else Res.string.favorite_add),
+                    )
+                }
             }
         }
     }
