@@ -70,6 +70,7 @@ import io.ymusic.ui.resources.error_playlist_backup_newer
 import io.ymusic.ui.resources.error_supervised_account
 import io.ymusic.ui.resources.feed_empty
 import io.ymusic.ui.resources.media_engine_unavailable
+import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_play_single
 import io.ymusic.ui.resources.menu_remove
@@ -855,6 +856,8 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     val quickPreset = downloadLauncher?.quickPreset?.collectAsStateWithLifecycle()?.value
     val removeFromTopTracks = LocalRemoveFromTopTracks.current
     val ytPlaylists = LocalYtPlaylistActions.current
+    val addToMixed = LocalAddToMixedPlaylist.current
+    val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
     val removeFromYtPlaylist = LocalRemoveFromYtPlaylist.current
     val share = LocalShareYoutube.current
     val subscribe = if (item.kind == YtFeedItem.KIND_CHANNEL) rememberChannelSubscriber(coordinator) else null
@@ -875,6 +878,7 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
             if (ytPlaylists != null) {
                 add(playlistLabel to { ytPlaylists.addToPlaylist(item.id) })
             }
+            if (addToMixed != null && !item.live) add(addToMixedLabel to { addToMixed { listOf(item.toYtMedia()) } })
             if (downloadLauncher != null && !item.live) {
                 add(downloadLabel to { downloadLauncher.launch(item) })
             }
@@ -905,7 +909,7 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     // Keyed by everything the entries capture (a new capture joins the keys): equal inputs hand back the same instance,
     // so the row can skip.
     val labels = entries.map { it.first }
-    return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, removeFromYtPlaylist, share, subscribe, labels) {
+    return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, addToMixed, removeFromYtPlaylist, share, subscribe, labels) {
         val swipe = if (item.kind != YtFeedItem.KIND_VIDEO) {
             emptyMap()
         } else {

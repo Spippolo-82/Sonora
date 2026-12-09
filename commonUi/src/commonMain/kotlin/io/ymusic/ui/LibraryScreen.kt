@@ -117,6 +117,7 @@ import io.ymusic.ui.resources.library_tab_genres
 import io.ymusic.ui.resources.library_tab_playlists
 import io.ymusic.ui.resources.library_tab_songs
 import io.ymusic.ui.resources.library_unavailable
+import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_download_location
 import io.ymusic.ui.resources.menu_exclude_folder
@@ -1782,7 +1783,7 @@ internal fun AddToPlaylistDialog(
 
 /** A full-bleed picker row matching the region dialog's rows (24/12 inset, 14sp). */
 @Composable
-private fun PlaylistPickRow(icon: ImageVector, label: String, color: Color, onClick: () -> Unit) {
+internal fun PlaylistPickRow(icon: ImageVector, label: String, color: Color, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -2141,6 +2142,8 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
     val revealInFileManagerLabel = revealInFileManager?.let { stringResource(it.label) }
     val requestDelete = LocalLibraryDelete.current
     val addToPlaylist = LocalAddToPlaylist.current
+    val addToMixed = LocalAddToMixedPlaylist.current
+    val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
     val removeFromPlaylist = LocalPlaylistRemove.current
     val editTags = LocalEditTags.current
     val editTagsLabel = stringResource(Res.string.tag_edit)
@@ -2155,6 +2158,7 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
             add(next to { coordinator.queueLocalNext(listOf(song)) })
             add(last to { coordinator.queueLocalLast(listOf(song)) })
             if (addToPlaylist != null) add(addToPlaylistLabel to { addToPlaylist(song) })
+            if (addToMixed != null) add(addToMixedLabel to { addToMixed { listOf(song.toLocalMedia()) } })
             if (removeFromPlaylist != null) add(removeFromPlaylistLabel to { removeFromPlaylist(song) })
             if (removeFromHistory != null) add(removeFromTopTracks to { removeFromHistory(song) })
             if (goToGroup != null) {

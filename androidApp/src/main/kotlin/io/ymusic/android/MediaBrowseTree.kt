@@ -34,6 +34,7 @@ import io.ymusic.ui.auto.VoiceSource
 import io.ymusic.ui.auto.coversEveryWord
 import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.localArtUrl
+import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
 import io.ymusic.ui.podcast.Episode
 import io.ymusic.ui.podcast.Podcast
@@ -51,6 +52,7 @@ import io.ymusic.ui.resources.auto_tab_smart
 import io.ymusic.ui.resources.discover_for_you
 import io.ymusic.ui.resources.library_tab_playlists
 import io.ymusic.ui.resources.library_tab_songs
+import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.nd_songs
 import io.ymusic.ui.resources.nd_sort_most_played
 import io.ymusic.ui.resources.nd_sort_random
@@ -187,6 +189,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)),
             )
             parentId == TAB_SMART -> serverMixItems(getString(Res.string.server_mixes)) +
+                mixedPlaylistItems() +
                 smartPlaylistItems(getString(Res.string.auto_smart_playlists), withComputed = true)
             parentId == TAB_PODCASTS -> podcastChildren()
             parentId == POD_LATEST || parentId.startsWith(POD_FEED_PREFIX) ->
@@ -254,7 +257,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(YTM_NEW, getString(Res.string.ytmusic_tab_new_releases)),
                 browsable(YTM_CHARTS, getString(Res.string.ytmusic_tab_charts)),
             )
-            parentId == LIB_PLAYLISTS -> localPlaylists()
+            parentId == LIB_PLAYLISTS -> mixedPlaylistItems() + localPlaylists()
+            parentId.startsWith(MIXED_LIST_PREFIX) -> mixedSongItems(parentId)
             parentId == LIB_SONGS || parentId.startsWith(LOCAL_LIST_PREFIX) ->
                 localSongs(parentId).also { lastLocal = parentId to it }
                     .map { song -> song.toMediaItem(parentId) }
@@ -313,6 +317,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         mediaId.startsWith(LOCAL_SONG_PREFIX) -> {
             val (containerId, rowId) = parseLocalSongId(mediaId) ?: return null
             graph.mediaStore?.findItem(rowId)?.toMediaItem(containerId)
+        }
+        mediaId.startsWith(MIXED_SONG_PREFIX) -> {
+            val (playlistId, index) = parseMixedSongId(mediaId) ?: return null
+            graph.playHistory?.mixedPlaylists?.load(playlistId)?.items?.getOrNull(index)?.let { mixedSongItem(playlistId, index, it) }
         }
         mediaId.startsWith(SERVER_SONG_PREFIX) -> {
             val (container, songId) = parseServerSongId(mediaId) ?: return null
@@ -378,6 +386,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             id.startsWith(LOCAL_SONG_PREFIX) -> {
                 val (_, rowId) = parseLocalSongId(id) ?: return null
                 graph.mediaStore?.findItem(rowId)?.toLocalMedia()
+            }
+            id.startsWith(MIXED_SONG_PREFIX) -> {
+                val (playlistId, index) = parseMixedSongId(id) ?: return null
+                mixedContext(playlistId)?.let { songs -> graph.serverRefs.refreshed(songs.items, songs.serverRefs).getOrNull(index) }
             }
             id.startsWith(SERVER_SONG_PREFIX) -> {
                 val (container, songId) = parseServerSongId(id) ?: return null
@@ -738,6 +750,47 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         return Uri.decode(body.substring(0, slash)) to Uri.decode(body.substring(slash + 1))
     }
 
+    // ---- mixed playlists ----
+
+    private suspend fun mixedPlaylistItems(): List<MediaItem> {
+        val store = graph.playHistory?.mixedPlaylists ?: return emptyList()
+        val group = getString(Res.string.mixed_playlist_label)
+        return store.playlists().map { playlist ->
+            browsable(MIXED_LIST_PREFIX + playlist.id, playlist.name, artUrl = playlist.thumbnailUrl, group = group, style = LIST, playableStyle = LIST)
+        }
+    }
+
+    private suspend fun mixedSongItems(containerId: String): List<MediaItem> {
+        val id = containerId.removePrefix(MIXED_LIST_PREFIX).toLongOrNull() ?: return emptyList()
+        val songs = graph.playHistory?.mixedPlaylists?.load(id) ?: return emptyList()
+        return songs.items.mapIndexed { index, item -> mixedSongItem(id, index, item) }
+    }
+
+    private fun mixedSongItem(playlistId: Long, index: Int, item: PlayableItem): MediaItem {
+        val metadata = MediaMetadata.Builder()
+            .setTitle(item.displayTitle)
+            .setArtist(item.displaySubtitle)
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setExtras(styleExtras(group = null, style = null))
+        item.displayThumbnailUrl?.let { metadata.setArtworkUri(artworkContentUri(context, it)) }
+        return MediaItem.Builder()
+            .setMediaId("$MIXED_SONG_PREFIX$playlistId/$index")
+            .setMediaMetadata(metadata.build())
+            .build()
+    }
+
+    /** A mixed playlist's songs, as a tap on one of them plays them. */
+    suspend fun mixedContext(playlistId: Long): MixedPlaylistSongs? = graph.playHistory?.mixedPlaylists?.load(playlistId)
+
+    /** "msong:<playlistId>/<index>" → playlist id + the song's index in it. */
+    fun parseMixedSongId(mediaId: String): Pair<Long, Int>? {
+        val body = mediaId.removePrefix(MIXED_SONG_PREFIX)
+        val id = body.substringBefore('/').toLongOrNull() ?: return null
+        val index = body.substringAfter('/', "").toIntOrNull() ?: return null
+        return id to index
+    }
+
     // ---- local ----
 
     private suspend fun localPlaylists(): List<MediaItem> {
@@ -954,6 +1007,12 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
         /** Browsable server mix: `smix:<SmartMix name>`; also the play context of its songs. */
         const val SMART_MIX_PREFIX = "smix:"
+
+        /** Browsable mixed playlist: `mixed:<id>`. */
+        const val MIXED_LIST_PREFIX = "mixed:"
+
+        /** A mixed playlist's song: `msong:<playlistId>/<index>`. */
+        const val MIXED_SONG_PREFIX = "msong:"
         private const val MIX_REDISCOVER_OFFSET = 12
 
         /** Between a radio mix and the song it grows from: `smix:Radio@<songId>`. */

@@ -166,6 +166,8 @@
     <string name="queue_save_as_playlist">Save queue as playlist</string>
     <string name="mixed_playlist_saved">Playlist saved: %1$s</string>
     <string name="mixed_playlist_label">Mixed playlist</string>
+    <string name="menu_add_to_mixed">Add to mixed playlist</string>
+    <string name="mixed_playlist_added">Added to %1$s</string>
     <string name="yt_playlist_queue_empty">The queue has no YouTube videos</string>
     <string name="yt_playlist_removed_video">Removed %1$s from the playlist</string>
     <string name="cd_add_to_playlist">Add to playlist</string>

@@ -98,6 +98,12 @@ class MixedPlaylistStore(private val driver: SqlDriver) {
             bindLong(2, id)
         }
 
+    suspend fun append(id: Long, items: List<PlayableItem>, serverRefs: List<String?>) {
+        val current = load(id) ?: return
+        val currentRefs = current.serverRefs.takeIf { it.size == current.items.size } ?: List(current.items.size) { null }
+        setSongs(id, current.items + items, currentRefs + serverRefs)
+    }
+
     suspend fun delete(id: Long) = update("DELETE FROM mixed_playlist WHERE id = ?") { bindLong(0, id) }
 
     private suspend fun update(sql: String, bind: SqlPreparedStatement.() -> Unit) {
