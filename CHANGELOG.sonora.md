@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.5
+
+### NEW
+- Play again: swipe a card away, with undo ([f580870](https://github.com/Spippolo-82/Sonora/commit/f5808702e423c92e0d6cbb57ef6c3c3e9cd36274))
+- Side menu: the Sources section folds away to save space ([f580870](https://github.com/Spippolo-82/Sonora/commit/f5808702e423c92e0d6cbb57ef6c3c3e9cd36274))
+
+### IMPROVED
+- Audio formats the phone cannot play by itself (ALAC, DTS, TrueHD and more) now play ([7ac56a0](https://github.com/Spippolo-82/Sonora/commit/7ac56a0848a19ad9cf7b1ebb709aad77c9102958))
+- Play again keeps only queues you actually listened to, named after their playlist or album, grouped by day and filterable by source ([6853288](https://github.com/Spippolo-82/Sonora/commit/6853288e2408dba5c1aa674f880ff19b5a916c34))
+- Play again resumes every song where you left it, and music server songs still play after the server address or password changes ([6853288](https://github.com/Spippolo-82/Sonora/commit/6853288e2408dba5c1aa674f880ff19b5a916c34))
+
 ## 2.2.4
 
 ### IMPROVED
