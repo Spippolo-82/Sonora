@@ -1,6 +1,5 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -90,7 +89,6 @@ private fun arrowMove(event: KeyEvent, orientation: ListOrientation, focusManage
  * grid: [focusRestorer] restores into the list's own focus group, whose children are the items.
  * On a TV it adds [tvItemKeys].
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.itemList(): Modifier {
     val focused = remember { FocusedItem() }
@@ -109,7 +107,7 @@ internal fun Modifier.itemList(): Modifier {
         .focusRestorer()
         .onKeyEvent { event ->
             event.type == KeyEventType.KeyDown && !event.hasCommandModifier && event.isMenuKey &&
-                focused.openMenu(menus)
+                focused.bounds()?.let(menus::openInside) == true
         }
     return if (platformIsTelevision) list.tvItemKeys(focused, menus) else list
 }
@@ -135,7 +133,7 @@ private fun Modifier.tvItemKeys(focused: FocusedItem, menus: ItemMenus): Modifie
                 }
                 hold.openedMenu -> true
                 event.isLongPress -> {
-                    hold.openedMenu = focused.openMenu(menus)
+                    hold.openedMenu = focused.bounds()?.let(menus::openInside) == true
                     hold.openedMenu
                 }
                 else -> false
@@ -174,27 +172,20 @@ private class OkHold {
     var openedMenu = false
 }
 
+/** A rect in [root]'s coordinates. */
+internal class RootBounds(val root: LayoutCoordinates, val rect: Rect)
+
 private class FocusedItem {
     var node: FocusedItemNode? = null
 
-    /** Opens the ⋮ inside the item holding focus; false when none does or it has none. */
-    fun openMenu(menus: ItemMenus): Boolean {
-        val node = node?.takeIf { it.isAttached } ?: return false
-        val rect = node.target.getFocusedRect() ?: return false
-        val coordinates = node.requireLayoutCoordinates()
-        val root = coordinates.findRootCoordinates()
-        return menus.openInside(root, Rect(coordinates.localToRoot(rect.topLeft), coordinates.localToRoot(rect.bottomRight)))
-    }
+    fun bounds(): RootBounds? = node?.focusedBounds()
 }
 
-/** A focus group that is never focused itself: [FocusTargetModifierNode.getFocusedRect] finds the item focused in it. */
 private class FocusedItemElement(val focused: FocusedItem) : ModifierNodeElement<FocusedItemNode>() {
     override fun create() = FocusedItemNode(focused)
 
     override fun update(node: FocusedItemNode) {
-        node.focused.node = null
         node.focused = focused
-        focused.node = node
     }
 
     override fun equals(other: Any?) = other is FocusedItemElement && other.focused === focused
@@ -202,8 +193,16 @@ private class FocusedItemElement(val focused: FocusedItem) : ModifierNodeElement
     override fun hashCode() = focused.hashCode()
 }
 
-private class FocusedItemNode(var focused: FocusedItem) : DelegatingNode() {
-    val target = delegate(FocusTargetModifierNode(Focusability.Never))
+/** A focus group, like [focusGroup], that can tell where its focused descendant is. */
+private class FocusedItemNode(focused: FocusedItem) : DelegatingNode() {
+    private val target = delegate(FocusTargetModifierNode(Focusability.Never))
+
+    var focused: FocusedItem = focused
+        set(value) {
+            if (field.node === this) field.node = null
+            field = value
+            if (isAttached) value.node = this
+        }
 
     override fun onAttach() {
         focused.node = this
@@ -211,6 +210,14 @@ private class FocusedItemNode(var focused: FocusedItem) : DelegatingNode() {
 
     override fun onDetach() {
         if (focused.node === this) focused.node = null
+    }
+
+    fun focusedBounds(): RootBounds? {
+        if (!isAttached) return null
+        val rect = target.getFocusedRect() ?: return null
+        val coordinates = requireLayoutCoordinates()
+        val root = coordinates.findRootCoordinates()
+        return RootBounds(root, Rect(root.localPositionOf(coordinates, rect.topLeft), rect.size))
     }
 }
 
@@ -233,8 +240,9 @@ internal class ItemMenus {
         anchors -= anchor
     }
 
-    /** Opens the ⋮ whose center lies in [bounds], in [root]'s coordinates. */
-    fun openInside(root: LayoutCoordinates, bounds: Rect): Boolean {
+    fun openInside(item: RootBounds): Boolean {
+        val root = item.root
+        val bounds = item.rect
         val anchor = anchors.firstOrNull { anchor ->
             val coordinates = anchor.coordinates?.takeIf { it.isAttached && it.findRootCoordinates() === root }
             coordinates != null && bounds.contains(root.localBoundingBoxOf(coordinates, clipBounds = false).center)
