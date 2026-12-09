@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 2.2.9
 
 ### IMPROVED
 - Phone: search sits in the top bar of every page, and its back arrow returns where you came from ([680602f](https://github.com/Spippolo-82/Sonora/commit/680602f5faa4827d6e52e3a818e4c0c11689c2a8))
