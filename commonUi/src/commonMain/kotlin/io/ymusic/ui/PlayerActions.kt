@@ -54,9 +54,11 @@ import io.ymusic.ui.resources.lyrics_title
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_details_comments
 import io.ymusic.ui.resources.menu_go_to_artist
+import io.ymusic.ui.resources.menu_reload_player
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.mix_empty
+import io.ymusic.ui.resources.queue_save_as_yt_playlist
 import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.sound_eq
 import kotlinx.coroutines.CancellationException
@@ -81,6 +83,8 @@ enum class PlayerAction(val key: String, internal val label: StringResource, pri
     Details("details", Res.string.menu_details_comments, Symbols.Outlined.Info),
     Speed("speed", Res.string.menu_speed_pitch, Symbols.Outlined.Speed),
     Equalizer("equalizer", Res.string.sound_eq, Symbols.Outlined.Equalizer),
+    SaveQueueToYoutube("save_queue_yt", Res.string.queue_save_as_yt_playlist, Symbols.AutoMirrored.Outlined.QueueMusic),
+    Reload("reload", Res.string.menu_reload_player, Symbols.Outlined.Refresh),
     ;
 
     internal val painter: Painter
@@ -171,8 +175,11 @@ internal fun PlayerActionButtons(
             graph.settings.put(AppSettings.playerActions, PlayerAction.Devices.key + "," + stored)
         }
     }
-    val current = player.queue.collectAsStateWithLifecycle().value.currentItem
+    val queue by player.queue.collectAsStateWithLifecycle()
+    val current = queue.currentItem
     val status by player.status.collectAsStateWithLifecycle()
+    val ytPlaylists = LocalYtPlaylistActions.current
+    val queueVideoIds = remember(queue.items) { queue.items.mapNotNull { it.videoId }.distinct() }
     val songActions = rememberPlayerSongActions(coordinator, current)
     val targets = goToTargets(coordinator, current, status)
     val video = current as? PlayableItem.YtMedia
@@ -199,6 +206,10 @@ internal fun PlayerActionButtons(
             PlayerAction.GoToArtist -> if (current != null && (targets.artistSubject != null || targets.channel != null)) ({ open = action }) else null
             PlayerAction.Details -> video?.let { { open = action } }
             PlayerAction.Speed, PlayerAction.Equalizer -> ({ open = action })
+            PlayerAction.SaveQueueToYoutube -> ytPlaylists?.takeIf { queueVideoIds.isNotEmpty() }?.let { yt ->
+                { scope.launch { yt.saveAsPlaylist(queueVideoIds) } }
+            }
+            PlayerAction.Reload -> if (current is PlayableItem.YtMedia || status.error != null) ({ player.reload() }) else null
         }
         run?.let { action to it }
     }
