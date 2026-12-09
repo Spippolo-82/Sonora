@@ -121,6 +121,7 @@ import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
+import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_not_found
 import io.ymusic.ui.resources.search_everywhere_hint
@@ -351,6 +352,9 @@ private sealed interface AppLayer {
     /** Download a playlist's videos — shares the playlist page's pager, so it owns nothing to close. */
     class PlaylistDownload(val session: PlaylistDownloadSession) : AppLayer
 
+    /** A playlist of songs from any source ([io.ymusic.ui.playhistory.MixedPlaylistStore]). */
+    class MixedPlaylist(val id: Long) : AppLayer
+
     /** The YouTube sign-in browser. Holds its [LoginWebViewState] so the back gesture can walk the
      *  page's own history (canGoBack) before popping the layer. */
     /** [switchAccount]: the browser opens YouTube's channel switcher instead of sign-in — no cookie
@@ -370,7 +374,7 @@ private val AppLayer.log: kmpcommon.log.Logger?
         is AppLayer.Channel -> session.log
         is AppLayer.Feed -> session.log
         is AppLayer.MusicBrowse -> session.log
-        is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload -> null
+        is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload, is AppLayer.MixedPlaylist -> null
     }
 
 /** Tells the player whether the picture is on screen. */
@@ -693,7 +697,7 @@ private fun AppRoot(
                 is AppLayer.Channel -> top.session.close()
                 is AppLayer.Feed -> top.session.close()
                 is AppLayer.MusicBrowse -> top.session.close()
-                is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload -> Unit
+                is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload, is AppLayer.MixedPlaylist -> Unit
             }
             if (top is AppLayer.Login) afterSignIn = null
             // Closing the account-switcher browser IS its completion (no cookie gate flips while
@@ -1101,6 +1105,7 @@ private fun AppRoot(
         val searchServer = remember(serverAccount) { serverAccount?.let { io.ymusic.ui.server.MusicServer.create(it, graph.settings) } }
         val serverLabel = serverAccount?.let { sourceTitle(AppSource.Server, it, servers) }
         val localLabel = stringResource(AppSource.Local.label)
+        val mixedLabel = stringResource(Res.string.mixed_playlist_label)
         val podcastsLabel = stringResource(AppSource.Podcasts.label)
         val youtubeLabel = stringResource(AppSource.YouTube.label)
         fun revealServer(reveal: ServerReveal) {
@@ -1148,6 +1153,9 @@ private fun AppRoot(
                         localLabel,
                         store,
                         coordinator,
+                        mixed = graph.playHistory?.mixedPlaylists,
+                        mixedLabel = mixedLabel,
+                        onMixed = { id -> layers.add(AppLayer.MixedPlaylist(id)) },
                         onPlaylist = { id, name ->
                             libraryPlaylistReveal.value = id to name
                             scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
@@ -1603,6 +1611,9 @@ private fun AppRoot(
                                                     onSearch = openSearch,
                                                     onDownload = openPlaylistDownload,
                                                 )
+                                            }
+                                            is AppLayer.MixedPlaylist -> key(top) {
+                                                MixedPlaylistScreen(graph, coordinator, top.id, onBack = popLayer)
                                             }
                                             is AppLayer.PlaylistDownload -> key(top) {
                                                 PlaylistDownloadScreen(graph, top.session, onBack = popLayer)

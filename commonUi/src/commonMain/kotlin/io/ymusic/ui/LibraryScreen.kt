@@ -1682,7 +1682,7 @@ internal fun PlaylistNameDialog(
 /** Delete-playlist confirm, in the standard [ElevatedBarDialog] chrome. Removes the playlist (its
  *  membership cascades); the songs stay in the library. */
 @Composable
-private fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, delete: suspend () -> Unit) {
+internal fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, delete: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     val dismiss = { if (!busy) onDismiss() }

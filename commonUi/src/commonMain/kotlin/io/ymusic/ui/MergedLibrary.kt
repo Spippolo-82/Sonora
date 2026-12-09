@@ -30,6 +30,7 @@ import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.playhistory.MixedPlaylistStore
 import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.podcast.Podcast
 import io.ymusic.ui.resources.Res
@@ -47,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
@@ -277,16 +279,27 @@ internal fun localLibrarySource(
     label: String,
     store: BetterMediaStore,
     coordinator: PlaybackCoordinator,
+    mixed: MixedPlaylistStore?,
+    mixedLabel: String,
+    onMixed: (Long) -> Unit,
     onPlaylist: (Long, String) -> Unit,
     onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
 ): LibrarySource = LibrarySource(AppSource.Local.key, AppSource.Local.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs)) { kind ->
     liveLibrary(flow {
         if (kind == SearchKind.Playlists) {
-            emit(
-                withContext(Dispatchers.IO) { store.playlists() }.map { playlist ->
-                    SearchHit("l:p:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, null, null) { onPlaylist(playlist.id, playlist.name) }
-                },
-            )
+            val device = withContext(Dispatchers.IO) { store.playlists() }.map { playlist ->
+                SearchHit("l:p:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, null, null) { onPlaylist(playlist.id, playlist.name) }
+            }
+            if (mixed == null) {
+                emit(device)
+                return@flow
+            }
+            mixed.changes.onStart { emit(Unit) }.collect {
+                val mixedHits = mixed.playlists().map { playlist ->
+                    SearchHit("l:x:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, mixedLabel, playlist.thumbnailUrl) { onMixed(playlist.id) }
+                }
+                emit(mixedHits + device)
+            }
             return@flow
         }
         val all = withContext(Dispatchers.IO) { store.allItems() }

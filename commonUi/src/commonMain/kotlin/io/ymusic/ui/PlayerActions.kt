@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.player.PlayableItem
+import io.ymusic.player.QueueState
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
@@ -58,15 +59,20 @@ import io.ymusic.ui.resources.menu_reload_player
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.mix_empty
+import io.ymusic.ui.resources.mixed_playlist_saved
+import io.ymusic.ui.resources.playlist_create_confirm
+import io.ymusic.ui.resources.queue_save_as_playlist
 import io.ymusic.ui.resources.queue_save_as_yt_playlist
 import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.sound_eq
+import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import projectcommon.error.TechnicalException
 
 /** The buttons Now Playing's bottom row can hold, in the order the row takes them by default. */
 enum class PlayerAction(val key: String, internal val label: StringResource, private val icon: ImageVector?) {
@@ -83,6 +89,7 @@ enum class PlayerAction(val key: String, internal val label: StringResource, pri
     Details("details", Res.string.menu_details_comments, Symbols.Outlined.Info),
     Speed("speed", Res.string.menu_speed_pitch, Symbols.Outlined.Speed),
     Equalizer("equalizer", Res.string.sound_eq, Symbols.Outlined.Equalizer),
+    SaveQueue("save_queue", Res.string.queue_save_as_playlist, Symbols.AutoMirrored.Outlined.PlaylistAdd),
     SaveQueueToYoutube("save_queue_yt", Res.string.queue_save_as_yt_playlist, Symbols.AutoMirrored.Outlined.QueueMusic),
     Reload("reload", Res.string.menu_reload_player, Symbols.Outlined.Refresh),
     ;
@@ -206,6 +213,7 @@ internal fun PlayerActionButtons(
             PlayerAction.GoToArtist -> if (current != null && (targets.artistSubject != null || targets.channel != null)) ({ open = action }) else null
             PlayerAction.Details -> video?.let { { open = action } }
             PlayerAction.Speed, PlayerAction.Equalizer -> ({ open = action })
+            PlayerAction.SaveQueue -> if (graph.playHistory != null && queue.items.isNotEmpty()) ({ open = action }) else null
             PlayerAction.SaveQueueToYoutube -> ytPlaylists?.takeIf { queueVideoIds.isNotEmpty() }?.let { yt ->
                 { scope.launch { yt.saveAsPlaylist(queueVideoIds) } }
             }
@@ -259,6 +267,7 @@ internal fun PlayerActionButtons(
         PlayerAction.Lyrics -> io.ymusic.ui.lyrics.LyricsSheet(coordinator) { open = null }
         PlayerAction.Speed -> PlaybackFxSheet(player) { open = null }
         PlayerAction.Equalizer -> EqualizerFxSheet(graph) { open = null }
+        PlayerAction.SaveQueue -> SaveQueueDialog(coordinator, queue) { open = null }
         else -> Unit
     }
 }
@@ -282,4 +291,42 @@ private fun TonalAction(painter: Painter, label: String, active: Boolean, onClic
         Icon(painter, null, Modifier.size(22.dp), tint = content)
         CompositionLocalProvider(LocalContentColor provides content) { trailing() }
     }
+}
+
+/** Names and saves [queue] as a mixed playlist, its server songs by their server reference. */
+@Composable
+private fun SaveQueueDialog(coordinator: PlaybackCoordinator, queue: QueueState, onDismiss: () -> Unit) {
+    val graph = coordinator.graph
+    val store = graph.playHistory?.mixedPlaylists ?: return
+    val snackbar = LocalSnackbar.current
+    val labels by coordinator.queueLabels.collectAsStateWithLifecycle()
+    var names by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(store) {
+        names = try {
+            store.playlists().map { it.name }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            graph.logger?.fork("mixed-playlist")?.log(Logger.Level.WARN, "listing mixed playlists to check the new name failed", e)
+            emptyList()
+        }
+    }
+    PlaylistNameDialog(
+        title = stringResource(Res.string.queue_save_as_playlist),
+        confirmLabel = stringResource(Res.string.playlist_create_confirm),
+        initial = queue.queueId?.let { labels[it] }.orEmpty(),
+        existingNames = names,
+        onDismiss = onDismiss,
+        onConfirm = { name ->
+            try {
+                store.create(name, queue.items, queue.items.map(graph.serverRefs::refOf))
+                snackbar(getString(Res.string.mixed_playlist_saved, name))
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                graph.logger?.fork("mixed-playlist")?.captureError(TechnicalException("E60077", "queue failed to save as a mixed playlist", cause = e))
+                snackbar(errorText("E60077").load())
+            }
+        },
+    )
 }
