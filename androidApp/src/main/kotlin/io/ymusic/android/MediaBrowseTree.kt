@@ -50,6 +50,7 @@ import io.ymusic.ui.resources.auto_home_for_you
 import io.ymusic.ui.resources.auto_smart_playlists
 import io.ymusic.ui.resources.auto_tab_smart
 import io.ymusic.ui.resources.discover_for_you
+import io.ymusic.ui.resources.lib_album_artists
 import io.ymusic.ui.resources.library_tab_playlists
 import io.ymusic.ui.resources.library_tab_songs
 import io.ymusic.ui.resources.mixed_playlist_label
@@ -196,9 +197,11 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 podcastEpisodes(parentId, fresh = true).map { (podcast, episode) ->
                     episodeItem(parentId, podcast, episode, showPodcast = parentId == POD_LATEST)
                 }
-            parentId == TAB_SERVER -> listOf(
+            parentId == TAB_SERVER -> listOfNotNull(
                 browsable(SRV_ALBUMS, getString(Res.string.nd_tab_albums), style = GRID),
                 browsable(SRV_ARTISTS, getString(Res.string.nd_tab_artists), style = GRID),
+                browsable(SRV_ALBUM_ARTISTS, getString(Res.string.lib_album_artists), style = GRID)
+                    .takeIf { server()?.listsAlbumArtists == true },
                 browsable(SRV_PLAYLISTS, getString(Res.string.nd_tab_playlists), style = LIST),
                 browsable(SRV_STARRED, getString(Res.string.nd_sort_starred), style = GRID),
             )
@@ -210,13 +213,13 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 server.albums(sort, start, count.coerceAtMost(SERVER_PAGE_MAX)).map { albumItem(server, it, null) }
             }
             // Whole, in one page: the car builds its A–Z index only from the items it has loaded.
-            parentId == SRV_ARTISTS -> {
+            parentId == SRV_ARTISTS || parentId == SRV_ALBUM_ARTISTS -> {
                 paged = true
                 val server = server()
                 if (server == null || (pageSize > 0 && page > 0)) {
                     emptyList()
                 } else {
-                    server.artists().map { artist ->
+                    (if (parentId == SRV_ALBUM_ARTISTS) server.albumArtists() else server.artists()).map { artist ->
                         browsable(
                             SERVER_ARTIST_PREFIX + artist.id,
                             artist.name,
@@ -1004,6 +1007,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         const val YTM_CHARTS = "ytm_charts"
         const val SRV_ALBUMS = "srv_albums"
         const val SRV_ARTISTS = "srv_artists"
+        const val SRV_ALBUM_ARTISTS = "srv_album_artists"
         const val SRV_PLAYLISTS = "srv_playlists"
         const val SRV_STARRED = "srv_starred"
 
