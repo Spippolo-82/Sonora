@@ -28,6 +28,9 @@ kotlin {
         compileSdk { version = release(Versions.compileSdk) { minorApiLevel = Versions.compileSdkMinor } }
         minSdk = Versions.minSdk
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        // Media3's FFmpeg audio extension (androidx/media libraries/decoder_ffmpeg, Apache-2.0) at Versions.media3,
+        // vendored in src/androidMain/java + cpp: Google publishes no artifact for it.
+        withJava()
     }
 
     // Apple (iOS device + simulator, macOS) share ONE AVPlayer backend (appleMain). Both macOS and
@@ -83,6 +86,9 @@ kotlin {
 
         androidMain.dependencies {
             implementation(Libs.Media3.exoplayer)
+            implementation(Libs.Media3.decoder)
+            implementation(Libs.AndroidX.annotation)
+            compileOnly(Libs.checkerQual)
             // api: Media3PlayerAdapter IS a media3 Player — consumers (the app's MediaSession) need the type.
             api(Libs.Media3.common)
             implementation(Libs.Media3.ui)
@@ -104,3 +110,50 @@ kotlin {
         }
     }
 }
+
+// ffmpegJNI (Media3's FFmpeg audio renderer) linked against the same ffmpeg-build shared libav* that :mse
+// stages into the apk; only libffmpegJNI.so is staged here, the libav* come from :mse.
+val ffmpegBuildDir = rootProject.projectDir.parentFile.resolve("ffmpeg-build").takeIf { it.isDirectory }
+val ffmpegJniSrc = projectDir.resolve("src/androidMain/cpp")
+val ndkDir: File? = System.getenv("ANDROID_NDK_ROOT")?.let(::File)?.takeIf { it.isDirectory } ?: run {
+    val sdk = System.getenv("ANDROID_HOME")
+        ?: System.getenv("ANDROID_SDK_ROOT")
+        ?: File(System.getProperty("user.home"), "Library/Android/sdk").takeIf { it.exists() }?.path
+    sdk?.let { File(it, "ndk").listFiles()?.filter { d -> d.isDirectory }?.maxByOrNull { d -> d.name } }
+}
+val stageFfmpegJni by tasks.registering {
+    val jniLibsDir = projectDir.resolve("src/androidMain/jniLibs")
+    inputs.dir(ffmpegJniSrc)
+    outputs.dir(jniLibsDir)
+    onlyIf {
+        ffmpegBuildDir != null && FfmpegBuild.ANDROID_ABIS.any { File(ffmpegBuildDir, "out/android-$it/lib/libavcodec.so").isFile }
+    }
+    doLast {
+        val ndk = ndkDir ?: error("Android NDK not found (set ANDROID_NDK_ROOT or ANDROID_HOME with an installed NDK)")
+        val toolchain = File(ndk, "build/cmake/android.toolchain.cmake")
+        val root = ffmpegBuildDir ?: error("ffmpeg-build not found next to the checkout")
+        fun sh(vararg args: String) {
+            val p = ProcessBuilder(*args).redirectErrorStream(true).start()
+            val out = p.inputStream.bufferedReader().readText()
+            if (p.waitFor() != 0) throw GradleException("command failed: ${args.joinToString(" ")}\n$out")
+        }
+        FfmpegBuild.ANDROID_ABIS.forEach { abi ->
+            val prefix = File(root, "out/android-$abi")
+            if (!File(prefix, "lib/libavcodec.so").isFile) return@forEach
+            val buildDir = layout.buildDirectory.dir("ffmpeg-jni/$abi").get().asFile
+            buildDir.mkdirs()
+            sh(
+                "cmake", "-S", ffmpegJniSrc.absolutePath, "-B", buildDir.absolutePath,
+                "-DCMAKE_TOOLCHAIN_FILE=${toolchain.absolutePath}",
+                "-DANDROID_ABI=$abi", "-DANDROID_PLATFORM=android-${Versions.minSdk}",
+                "-DCMAKE_BUILD_TYPE=Release",
+                "-DFFMPEG_ROOT=${prefix.absolutePath}",
+            )
+            sh("cmake", "--build", buildDir.absolutePath, "-j", "4")
+            val destDir = File(jniLibsDir, abi)
+            destDir.mkdirs()
+            File(buildDir, "libffmpegJNI.so").copyTo(File(destDir, "libffmpegJNI.so"), overwrite = true)
+        }
+    }
+}
+tasks.matching { it.name.matches(Regex("merge.*JniLibFolders")) }.configureEach { dependsOn(stageFfmpegJni) }

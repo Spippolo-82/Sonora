@@ -35,3 +35,8 @@
 # beforeSend matches TrailMark by name: unrenamed, and pinned against R8 class merging folding
 # unrelated exceptions into one type. Unused throwables are still removed.
 -keepnames class * extends java.lang.Throwable
+
+# Media3's FFmpeg extension (vendored in :player): libffmpegJNI calls back into the decoder by name.
+-keep,includedescriptorclasses class androidx.media3.decoder.ffmpeg.FfmpegAudioDecoder {
+    private java.nio.ByteBuffer growOutputBuffer(androidx.media3.decoder.SimpleDecoderOutputBuffer, int);
+}
