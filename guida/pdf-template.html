@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="$lang$">
+<head>
+<meta charset="utf-8">
+<title>$title$</title>
+<style>
+  body { font-family: "Noto Sans", "DejaVu Sans", sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1d1b20; }
+  .cover { height: 230mm; page-break-after: always; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .cover h1 { page-break-before: auto; font-size: 34pt; color: #6750a4; margin: 0; border: 0; }
+  .cover p { font-size: 13pt; color: #49454f; }
+  nav#TOC { page-break-after: always; }
+  nav#TOC ul { list-style: none; padding-left: 0; font-size: 12pt; line-height: 2; }
+  nav#TOC a { color: #1d1b20; text-decoration: none; }
+  body > h1 { page-break-before: always; }
+  h1 { color: #6750a4; font-size: 22pt; border-bottom: 2px solid #e8def8; padding-bottom: 4pt; }
+  h2 { color: #4a4458; font-size: 14pt; margin-top: 18pt; page-break-after: avoid; }
+  h3 { font-size: 12pt; page-break-after: avoid; }
+  a { color: #6750a4; }
+  p:has(img) { text-align: center; page-break-inside: avoid; }
+  img { width: 62mm; margin: 2mm 4mm; border-radius: 4mm; box-shadow: 0 0.5mm 2mm rgba(0,0,0,.25); }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cac4d0; padding: 3pt 6pt; text-align: left; vertical-align: top; }
+  th { background: #f3edf7; }
+  code { font-size: 9pt; background: #f3edf7; padding: 0 2pt; border-radius: 2pt; }
+  li { margin: 2pt 0; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <h1>$title$</h1>
+  <p>Come si usa Sonora su telefono, tablet, auto e computer</p>
+</div>
+<h2 style="color:#6750a4">Indice</h2>
+$toc$
+$body$
+</body>
+</html>
