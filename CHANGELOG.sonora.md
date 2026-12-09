@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### IMPROVED
+- Phone: search sits in the top bar of every page, and its back arrow returns where you came from
+- Phone: the bottom bar's third button is Play again, or any side menu page you pick in Personalization → Menus
+
 ## 2.2.8
 
 ### FIXED
