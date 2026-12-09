@@ -692,6 +692,7 @@
     <string name="play_again_yesterday">Yesterday</string>
     <string name="play_again_this_week">This week</string>
     <string name="play_again_earlier">Earlier</string>
+    <string name="play_again_removed">Removed from Play again</string>
     <string name="video_details">Video details and comments</string>
     <string name="video_details_description">Description</string>
     <string name="video_details_comments">Comments</string>

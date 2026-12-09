@@ -593,6 +593,7 @@
     <string name="play_again_yesterday">Ieri</string>
     <string name="play_again_this_week">Questa settimana</string>
     <string name="play_again_earlier">Più indietro</string>
+    <string name="play_again_removed">Tolta da Riascolta</string>
     <string name="video_details">Dettagli del video e commenti</string>
     <string name="video_details_description">Descrizione</string>
     <string name="video_details_comments">Commenti</string>
