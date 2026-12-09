@@ -10,6 +10,7 @@ import {
   dumpDrain,
   onLoopAtEnd,
   resetDrainCounts,
+  videoStarvedBesideAudio,
 } from "../../protocol/mse";
 import {
   applyChromeShapes,
@@ -235,7 +236,37 @@ function unbindHtmlMediaEvents(): void {
   v["removeEventListener"]("pause", onHtmlPause);
   v["removeEventListener"]("ended", onHtmlEnded);
   v["removeEventListener"]("volumechange", onHtmlVolumechange);
+  v["removeEventListener"]("waiting", onHtmlWaiting);
   boundHtmlMedia = null;
+}
+
+// base.js leaves audio-only still asking SABR for audio alone: the video runs dry and stays stuck until a seek.
+const VIDEO_RESUME_WINDOW_MS = 300_000;
+const VIDEO_RESUME_KICKS = 2;
+let leftAudioOnlyAt = 0;
+let videoResumeKicks = 0;
+
+function watchVideoResume(): void {
+  leftAudioOnlyAt = Date.now();
+  videoResumeKicks = 0;
+}
+
+function onHtmlWaiting(): void {
+  if (!leftAudioOnlyAt || isAudioOnly() || isYmLive()) return;
+  if (
+    Date.now() - leftAudioOnlyAt > VIDEO_RESUME_WINDOW_MS ||
+    videoResumeKicks >= VIDEO_RESUME_KICKS
+  ) {
+    leftAudioOnlyAt = 0;
+    return;
+  }
+  if (!videoStarvedBesideAudio()) return;
+  const player = moviePlayer();
+  if (!player) return;
+  videoResumeKicks++;
+  const ct = __mseCurrentTime();
+  console.info("mse video-resume seek ct=" + ct.toFixed(3) + " kick=" + videoResumeKicks);
+  player["seekTo"](ct, true);
 }
 
 function bindHtmlMediaEvents(): void {
@@ -251,6 +282,7 @@ function bindHtmlMediaEvents(): void {
   v["addEventListener"]("pause", onHtmlPause);
   v["addEventListener"]("ended", onHtmlEnded);
   v["addEventListener"]("volumechange", onHtmlVolumechange);
+  v["addEventListener"]("waiting", onHtmlWaiting);
 }
 
 let iframeListenBound = false;
@@ -953,6 +985,7 @@ class Player {
     const player = moviePlayer();
     if (!player) throw new JsEngineErrorImpl("setQuality: no movie_player", "E20085");
     setYmQuality(q);
+    const wasAudioOnly = isAudioOnly();
     setAudioOnly(!!audioOnly);
     if (audioOnly) {
       /* Live: real tiny + rest decoder. VOD: fake 144p via SABR under the user's own range — base.js
@@ -961,6 +994,7 @@ class Player {
       else pinPlaybackQuality(player, this.player, q, q);
       __mseRestVideo(1);
     } else {
+      if (wasAudioOnly && !isYmLive()) watchVideoResume();
       __mseRestVideo(0);
       if (!isYmLive()) dropVideoFakeOverlay();
       bindMoviePlayerApi();

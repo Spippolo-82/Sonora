@@ -287,6 +287,41 @@ function fmtBr(
   return parts.join(",");
 }
 
+function coversTime(
+  br: { length: number; start(i: number): number; end(i: number): number } | null,
+  t: number,
+): boolean {
+  if (!br) return false;
+  const n = br["length"];
+  for (let i = 0; i < n; i++) {
+    if (t >= br["start"](i) - 0.05 && t < br["end"](i) - 0.1) return true;
+  }
+  return false;
+}
+
+/** The video SourceBuffer has nothing at the clock while the audio one plays on past it. */
+export function videoStarvedBesideAudio(): boolean {
+  const el = activeMedia;
+  const ms = el && el._ms;
+  if (!el || !ms) return false;
+  const ct = __mseCurrentTime() + 0.2;
+  let audio = false;
+  let video: boolean | null = null;
+  const bufs = ms["sourceBuffers"];
+  for (let i = 0; i < bufs.length; i++) {
+    const sb = bufs[i]!;
+    let covered = false;
+    try {
+      covered = coversTime(sb["buffered"], ct);
+    } catch (_e) {
+      covered = false;
+    }
+    if (audioFlag(sb["mimeType"]) === 1) audio = audio || covered;
+    else video = (video ?? false) || covered;
+  }
+  return audio && video === false;
+}
+
 /** YouTube `DI(buffered, t)`: leftover ms in the range that contains t, else 0. */
 function leftoverMs(
   br: { length: number; start(i: number): number; end(i: number): number } | null,
