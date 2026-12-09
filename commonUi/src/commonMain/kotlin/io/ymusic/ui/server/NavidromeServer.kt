@@ -184,6 +184,11 @@ class NavidromeServer(
 
     override val listsAlbumArtists: Boolean get() = true
 
+    override val starsArtists: Boolean get() = true
+
+    override suspend fun starredArtists(): List<ServerArtist> =
+        get("artist", query = page(0, 5000, "name", "ASC") + ("starred" to "true")).objects().map(::artist)
+
     override suspend fun albumArtists(): List<ServerArtist> =
         get("artist", query = page(0, 5000, "name", "ASC") + ("role" to "albumartist")).objects().map(::artist)
 

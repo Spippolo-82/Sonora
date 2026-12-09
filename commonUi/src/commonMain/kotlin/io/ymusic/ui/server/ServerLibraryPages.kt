@@ -147,7 +147,7 @@ internal val AlbumSort.label: StringResource
     }
 
 /** Albums or songs, the two lists a filtered page switches between. */
-internal enum class BrowseKind { Albums, Songs }
+internal enum class BrowseKind { Albums, Songs, Artists }
 
 /**
  * One list of the server's library with Rufin's tools: the order, Favorites, a genre, and for albums a grid or a
@@ -162,12 +162,18 @@ internal fun ServerBrowsePage(
     initialAlbumSort: AlbumSort?,
     lockedFilter: LibraryFilter,
     onAlbum: (ServerAlbum) -> Unit,
+    onArtist: (ServerArtist) -> Unit,
     onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
     onDownload: ((List<ServerSong>) -> Unit)?,
     offline: Set<String>,
 ) {
     val songsListed = server.songSorts.isNotEmpty()
-    var kind by remember(server) { mutableStateOf(if (songsListed) initialKind else BrowseKind.Albums) }
+    val kinds = listOfNotNull(
+        BrowseKind.Albums,
+        BrowseKind.Songs.takeIf { songsListed },
+        BrowseKind.Artists.takeIf { lockedFilter.starred && server.starsArtists },
+    )
+    var kind by remember(server) { mutableStateOf(initialKind.takeIf { it in kinds } ?: BrowseKind.Albums) }
     var songSort by remember(server) { mutableStateOf(initialSongSort?.takeIf { it in server.songSorts } ?: server.songSorts.firstOrNull() ?: SongSort.Title) }
     val albumSorts = server.albumSorts.filter { it != AlbumSort.Starred }
     var albumSort by remember(server) { mutableStateOf(initialAlbumSort?.takeIf { it in albumSorts } ?: albumSorts.firstOrNull() ?: AlbumSort.Recent) }
@@ -178,28 +184,36 @@ internal fun ServerBrowsePage(
     val filter = if (filters) LibraryFilter(starred, genre) else LibraryFilter()
 
     Column(Modifier.fillMaxSize()) {
-        if (songsListed) {
+        if (kinds.size > 1) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
-                BrowseKind.entries.forEachIndexed { index, entry ->
+                kinds.forEachIndexed { index, entry ->
                     ToggleButton(
                         checked = kind == entry,
                         onCheckedChange = { kind = entry },
                         shapes = when (index) {
                             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            BrowseKind.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            kinds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
                         modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
                     ) {
-                        Text(stringResource(if (entry == BrowseKind.Albums) Res.string.nd_tab_albums else Res.string.nd_songs))
+                        Text(
+                            stringResource(
+                                when (entry) {
+                                    BrowseKind.Albums -> Res.string.nd_tab_albums
+                                    BrowseKind.Songs -> Res.string.nd_songs
+                                    BrowseKind.Artists -> Res.string.nd_tab_artists
+                                },
+                            ),
+                        )
                     }
                 }
             }
         }
-        LazyRow(
+        if (kind != BrowseKind.Artists) LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -234,6 +248,7 @@ internal fun ServerBrowsePage(
         when (kind) {
             BrowseKind.Albums -> AlbumsList(server, albumSort, filter, grid, onAlbum)
             BrowseKind.Songs -> SongsList(server, songSort, filter, onPlay, onDownload, offline)
+            BrowseKind.Artists -> ArtistsTab(server, starred = true, onOpen = onArtist)
         }
     }
 }

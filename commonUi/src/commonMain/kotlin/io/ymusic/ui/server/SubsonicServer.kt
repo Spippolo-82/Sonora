@@ -139,6 +139,11 @@ class SubsonicServer(
         }
     }
 
+    override val starsArtists: Boolean get() = true
+
+    override suspend fun starredArtists(): List<ServerArtist> =
+        call("getStarred2").objectOrNull("starred2").list("artist").map(::artist).sortedBy { it.name.lowercase() }
+
     private suspend fun starredAlbumIds(): Set<String> =
         call("getStarred2").objectOrNull("starred2").list("album").map { it.stringOrNull("id").orEmpty() }.toSet()
 

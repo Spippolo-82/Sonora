@@ -134,6 +134,11 @@ interface MusicServer {
     /** Whether [albumArtists] lists other artists than [artists]. */
     val listsAlbumArtists: Boolean get() = false
 
+    /** Whether the user can mark artists as favorites on this server, so [starredArtists] lists them. */
+    val starsArtists: Boolean get() = false
+
+    suspend fun starredArtists(): List<ServerArtist> = emptyList()
+
     /** The song orders [songs] takes; empty where the server can't list its songs. */
     val songSorts: List<SongSort> get() = emptyList()
 

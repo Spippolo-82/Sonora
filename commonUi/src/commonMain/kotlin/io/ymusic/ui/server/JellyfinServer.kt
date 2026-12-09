@@ -170,6 +170,12 @@ class JellyfinServer(
         get("Artists", "AlbumArtists", query = mapOf("UserId" to login().userId, "SortBy" to "SortName"))
             ?.objects("Items").orEmpty().map(::artist)
 
+    override val starsArtists: Boolean get() = true
+
+    override suspend fun starredArtists(): List<ServerArtist> =
+        get("Artists", query = mapOf("UserId" to login().userId, "SortBy" to "SortName", "IsFavorite" to "true"))
+            ?.objects("Items").orEmpty().map(::artist)
+
     override suspend fun artistAlbums(artistId: String): List<ServerAlbum> = items(
         mapOf("IncludeItemTypes" to "MusicAlbum", "AlbumArtistIds" to artistId, "SortBy" to "ProductionYear,SortName"),
     ).map(::album)
