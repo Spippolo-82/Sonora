@@ -589,6 +589,10 @@
     <string name="play_again_resume_at">Riprendi da %1$s</string>
     <string name="play_again_on_device">su %1$s</string>
     <string name="play_again_track_of">%1$d di %2$d</string>
+    <string name="play_again_today">Oggi</string>
+    <string name="play_again_yesterday">Ieri</string>
+    <string name="play_again_this_week">Questa settimana</string>
+    <string name="play_again_earlier">Più indietro</string>
     <string name="video_details">Dettagli del video e commenti</string>
     <string name="video_details_description">Descrizione</string>
     <string name="video_details_comments">Commenti</string>

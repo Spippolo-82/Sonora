@@ -688,6 +688,10 @@
     <string name="play_again_resume_at">Resume at %1$s</string>
     <string name="play_again_on_device">on %1$s</string>
     <string name="play_again_track_of">%1$d of %2$d</string>
+    <string name="play_again_today">Today</string>
+    <string name="play_again_yesterday">Yesterday</string>
+    <string name="play_again_this_week">This week</string>
+    <string name="play_again_earlier">Earlier</string>
     <string name="video_details">Video details and comments</string>
     <string name="video_details_description">Description</string>
     <string name="video_details_comments">Comments</string>

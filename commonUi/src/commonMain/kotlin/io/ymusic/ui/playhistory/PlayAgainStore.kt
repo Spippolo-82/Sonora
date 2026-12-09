@@ -23,7 +23,6 @@ import projectcommon.json.longOrNull
 import projectcommon.json.string
 import projectcommon.json.stringOrNull
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 
 /**
@@ -31,7 +30,8 @@ import kotlin.time.ExperimentalTime
  * [queueIndex] of [queueSize], [positionMs] into it — keyed by the queue's [io.ymusic.player.QueueState.queueId].
  * [stripThumbs] is the art of the queue window starting at [stripStart] (around the current item);
  * [sourceToken] is the queue's [io.ymusic.player.QueueSource.resumeToken] (where its playlist continues).
- * [device] names the linked device the queue was played on, null for this one.
+ * [device] names the linked device the queue was played on, null for this one. [label] names what the queue
+ * was started from (a playlist, an album, a mix), when that was named; [sources] are where its items come from.
  */
 data class PlayAgainSession(
     val queueId: String,
@@ -46,14 +46,16 @@ data class PlayAgainSession(
     val stripThumbs: List<String?>,
     val sourceToken: String? = null,
     val device: String? = null,
+    val label: String? = null,
+    val sources: Set<PlayAgainSource> = emptySet(),
+    val updatedAt: Long = 0L,
 ) {
-    /** Resuming mid-item only pays off for long content; anything with under [RESUME_MIN_REMAINING] left
-     *  (every ordinary song) restarts. */
+    /** Resumes at the play-head, unless it sits at the item's very start or end. */
     val resumesMidItem: Boolean
-        get() = durationMs - positionMs >= RESUME_MIN_REMAINING.inWholeMilliseconds
+        get() = positionMs >= RESUME_EDGE_MS && (durationMs <= 0L || durationMs - positionMs >= RESUME_EDGE_MS)
 
     companion object {
-        val RESUME_MIN_REMAINING = 5.minutes
+        private const val RESUME_EDGE_MS = 10_000L
         const val STRIP_BEFORE = 2
         const val STRIP_SIZE = 6
 
@@ -61,6 +63,22 @@ data class PlayAgainSession(
         fun stripStart(index: Int, size: Int): Int = (index - STRIP_BEFORE).coerceIn(0, (size - STRIP_SIZE).coerceAtLeast(0))
     }
 }
+
+/** Where a saved queue's items come from, for the Play again filter; [key] is stored. */
+enum class PlayAgainSource(val key: String) {
+    YouTube("yt"),
+    Server("server"),
+    Device("device"),
+    Podcast("podcast"),
+    ;
+
+    companion object {
+        fun of(key: String): PlayAgainSource? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** A saved queue as [PlayAgainStore.load] gives it back: [serverRefs] holds, per item, its `<server id>/<song id>`. */
+class SavedQueue(val session: PlayAgainSession, val items: List<PlayableItem>, val serverRefs: List<String?>)
 
 /** Whole queues for "Play again", newest first, capped at [maxSessions]. Shares the play-history database. */
 class PlayAgainStore(
@@ -72,20 +90,24 @@ class PlayAgainStore(
     private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val changes: Flow<Unit> = _changes.asSharedFlow()
 
-    /** Insert or replace [session] with its queue [items]. */
-    suspend fun save(session: PlayAgainSession, items: List<PlayableItem>) {
+    /**
+     * Insert or replace [session] with its queue [items], [serverRefs] naming each one's server song. A session
+     * without a label keeps the one already saved: a resumed queue is no longer started from its playlist.
+     */
+    suspend fun save(session: PlayAgainSession, items: List<PlayableItem>, serverRefs: List<String?> = emptyList()) {
         require(items.size == session.queueSize)
-        val itemsJson = encodeItems(items)
+        val itemsJson = encodeItems(items, serverRefs)
         withContext(io) {
             driver.execute(
                 null,
                 """
                 INSERT OR REPLACE INTO play_again(
                     queue_id, title, subtitle, thumbnail_url, queue_index, queue_size, position_ms, duration_ms,
-                    strip_start, strip_thumbs, source_token, items, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    strip_start, strip_thumbs, source_token, items, updated_at, label, sources
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    COALESCE(?, (SELECT label FROM play_again WHERE queue_id = ?)), ?)
                 """.trimIndent(),
-                13,
+                16,
             ) {
                 bindString(0, session.queueId)
                 bindString(1, session.title)
@@ -100,6 +122,9 @@ class PlayAgainStore(
                 bindString(10, session.sourceToken)
                 bindString(11, itemsJson)
                 bindLong(12, now())
+                bindString(13, session.label)
+                bindString(14, session.queueId)
+                bindString(15, encodeSources(session.sources))
             }
             trim()
             dropRepeats()
@@ -109,23 +134,36 @@ class PlayAgainStore(
 
     /**
      * Keeps one session per list of songs: replaying a playlist from another song makes a new queue of the same
-     * songs, and an older queue whose songs a newer one all holds is that list's earlier state.
+     * songs, and an older queue whose songs a newer one all holds is that list's earlier state. A queue started
+     * again from the same named playlist, album or mix replaces the older one too, whatever songs it drew.
      */
     private fun dropRepeats() {
+        class Row(val id: String, val keys: Set<String>, val label: String?, val device: String?)
         val rows = driver.executeQuery(
             null,
-            "SELECT queue_id, items FROM play_again ORDER BY updated_at DESC",
+            "SELECT queue_id, items, label, device_id FROM play_again ORDER BY updated_at DESC",
             { cursor ->
-                val out = mutableListOf<Pair<String, Set<String>>>()
-                while (cursor.next().value) out += cursor.getString(0)!! to itemKeys(cursor.getString(1)!!)
+                val out = mutableListOf<Row>()
+                while (cursor.next().value) {
+                    out += Row(cursor.getString(0)!!, itemKeys(cursor.getString(1)!!), cursor.getString(2), cursor.getString(3))
+                }
                 QueryResult.Value(out)
             },
             0,
         ).value
         val kept = mutableListOf<Set<String>>()
+        val keptLabels = HashSet<Pair<String?, String>>()
         val repeats = mutableListOf<String>()
-        for ((id, keys) in rows) {
-            if (kept.any { it.containsAll(keys) }) repeats += id else kept += keys
+        for (row in rows) {
+            val labelKey = row.label?.let { row.device to it }
+            when {
+                labelKey != null && labelKey in keptLabels -> repeats += row.id
+                kept.any { it.containsAll(row.keys) } -> repeats += row.id
+                else -> {
+                    kept += row.keys
+                    labelKey?.let(keptLabels::add)
+                }
+            }
         }
         repeats.forEach { id -> driver.execute(null, "DELETE FROM play_again WHERE queue_id = ?", 1) { bindString(0, id) } }
     }
@@ -138,10 +176,10 @@ class PlayAgainStore(
                 """
                 UPDATE play_again SET
                     title = ?, subtitle = ?, thumbnail_url = ?, queue_index = ?, position_ms = ?, duration_ms = ?,
-                    strip_start = ?, strip_thumbs = ?, source_token = ?, updated_at = ?
+                    strip_start = ?, strip_thumbs = ?, source_token = ?, updated_at = ?, label = COALESCE(?, label)
                 WHERE queue_id = ?
                 """.trimIndent(),
-                11,
+                12,
             ) {
                 bindString(0, session.title)
                 bindString(1, session.subtitle)
@@ -153,7 +191,8 @@ class PlayAgainStore(
                 bindString(7, encodeThumbs(session.stripThumbs))
                 bindString(8, session.sourceToken)
                 bindLong(9, now())
-                bindString(10, session.queueId)
+                bindString(10, session.label)
+                bindString(11, session.queueId)
             }.value
         }
         if (updated == 0L) return false
@@ -165,10 +204,13 @@ class PlayAgainStore(
     suspend fun own(updatedAfter: Long, limit: Int): List<OwnSession> = withContext(io) {
         driver.executeQuery(
             null,
-            "SELECT $SESSION_COLUMNS, items, updated_at FROM play_again WHERE device_id IS NULL AND updated_at > ? ORDER BY updated_at LIMIT ?",
+            "SELECT $SESSION_COLUMNS, items FROM play_again WHERE device_id IS NULL AND updated_at > ? ORDER BY updated_at LIMIT ?",
             { cursor ->
                 val out = mutableListOf<OwnSession>()
-                while (cursor.next().value) out += OwnSession(cursor.toSession(), decodeItems(cursor.getString(12)!!), cursor.getLong(13)!!)
+                while (cursor.next().value) {
+                    val session = cursor.toSession()
+                    out += OwnSession(session, decodeItems(cursor.getString(ITEMS_COLUMN)!!), session.updatedAt)
+                }
                 QueryResult.Value(out)
             },
             2,
@@ -188,10 +230,10 @@ class PlayAgainStore(
                     """
                     INSERT OR REPLACE INTO play_again(
                         queue_id, title, subtitle, thumbnail_url, queue_index, queue_size, position_ms, duration_ms,
-                        strip_start, strip_thumbs, source_token, items, updated_at, device_id, device_name
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
+                        strip_start, strip_thumbs, source_token, items, updated_at, device_id, device_name, label, sources
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
                     """.trimIndent(),
-                    14,
+                    16,
                 ) {
                     bindString(0, "$deviceId/${session.queueId}")
                     bindString(1, session.title)
@@ -207,6 +249,8 @@ class PlayAgainStore(
                     bindLong(11, updatedAt)
                     bindString(12, deviceId)
                     bindString(13, deviceName)
+                    bindString(14, session.label)
+                    bindString(15, encodeSources(session.sources))
                 }
             }
             trim()
@@ -241,13 +285,18 @@ class PlayAgainStore(
     }
 
     /** The saved session and its queue; null when [queueId] is not (or no longer) saved. */
-    suspend fun load(queueId: String): Pair<PlayAgainSession, List<PlayableItem>>? = withContext(io) {
+    suspend fun load(queueId: String): SavedQueue? = withContext(io) {
         driver.executeQuery(
             null,
             "SELECT $SESSION_COLUMNS, items FROM play_again WHERE queue_id = ?",
             { cursor ->
                 QueryResult.Value(
-                    if (cursor.next().value) cursor.toSession() to decodeItems(cursor.getString(12)!!) else null,
+                    if (cursor.next().value) {
+                        val items = cursor.getString(ITEMS_COLUMN)!!
+                        SavedQueue(cursor.toSession(), decodeItems(items), decodeServerRefs(items))
+                    } else {
+                        null
+                    },
                 )
             },
             1,
@@ -268,7 +317,8 @@ class PlayAgainStore(
         const val MAX_SESSIONS = 50
         private const val SESSION_COLUMNS =
             "queue_id, title, subtitle, thumbnail_url, queue_index, queue_size, position_ms, duration_ms, " +
-                "strip_start, strip_thumbs, source_token, device_name"
+                "strip_start, strip_thumbs, source_token, device_name, label, sources, updated_at"
+        private const val ITEMS_COLUMN = 15
     }
 }
 
@@ -285,7 +335,17 @@ private fun SqlCursor.toSession() = PlayAgainSession(
     stripThumbs = decodeThumbs(getString(9)!!),
     sourceToken = getString(10),
     device = getString(11),
+    label = getString(12),
+    sources = decodeSources(getString(13)),
+    updatedAt = getLong(14)!!,
 )
+
+private fun encodeSources(sources: Set<PlayAgainSource>): String? =
+    sources.takeIf { it.isNotEmpty() }?.joinToString(",") { it.key }
+
+/** A row saved before sources were recorded holds null: no source. */
+private fun decodeSources(stored: String?): Set<PlayAgainSource> =
+    stored?.split(',')?.mapNotNullTo(LinkedHashSet(), PlayAgainSource::of).orEmpty()
 
 /** A queue of this device with its items and when it was last saved, for a linked device to copy. */
 data class OwnSession(val session: PlayAgainSession, val items: List<PlayableItem>, val updatedAt: Long)
@@ -299,14 +359,15 @@ private fun decodeThumbs(json: String): List<String?> =
 private const val TYPE_LOCAL = "local"
 private const val TYPE_YT = "yt"
 
-internal fun encodeItems(items: List<PlayableItem>): String = buildJsonArray {
-    items.forEach { item ->
+internal fun encodeItems(items: List<PlayableItem>, serverRefs: List<String?> = emptyList()): String = buildJsonArray {
+    items.forEachIndexed { index, item ->
         add(
             buildJsonObject {
                 when (item) {
                     is PlayableItem.LocalMedia -> {
                         put("type", TYPE_LOCAL)
                         put("uri", item.uri)
+                        serverRefs.getOrNull(index)?.let { put("server", it) }
                         put("mediaId", item.mediaId)
                         put("videoId", item.videoId)
                         put("title", item.title)
@@ -315,6 +376,9 @@ internal fun encodeItems(items: List<PlayableItem>): String = buildJsonArray {
                         put("thumbnailUrl", item.thumbnailUrl)
                         put("durationMs", item.durationMs)
                         put("loudnessGainDb", item.loudnessGainDb)
+                        put("albumGainDb", item.albumGainDb)
+                        put("trackPeak", item.trackPeak)
+                        put("albumPeak", item.albumPeak)
                     }
                     is PlayableItem.YtMedia -> {
                         put("type", TYPE_YT)
@@ -359,6 +423,9 @@ internal fun decodeItems(json: String): List<PlayableItem> =
                 durationMs = obj.longOrNull("durationMs"),
                 loudnessGainDb = obj.doubleOrNull("loudnessGainDb"),
                 videoId = obj.stringOrNull("videoId"),
+                albumGainDb = obj.doubleOrNull("albumGainDb"),
+                trackPeak = obj.doubleOrNull("trackPeak"),
+                albumPeak = obj.doubleOrNull("albumPeak"),
             )
             TYPE_YT -> PlayableItem.YtMedia(
                 videoId = obj.string("videoId"),
@@ -373,3 +440,7 @@ internal fun decodeItems(json: String): List<PlayableItem> =
             else -> error("Unknown play-again item type $type")
         }
     }
+
+/** Per item of a saved queue, the `<server id>/<song id>` it was saved with; null for any other item. */
+internal fun decodeServerRefs(json: String): List<String?> =
+    Json.parseToJsonElement(json).jsonArray.map { (it as JsonObject).stringOrNull("server") }

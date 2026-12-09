@@ -198,6 +198,7 @@ class HistorySync(
             put("queueId", session.queueId)
             put("title", session.title)
             session.subtitle?.let { put("subtitle", it) }
+            session.label?.let { put("label", it) }
             session.thumbnailUrl?.takeIf(::isWebUrl)?.let { put("thumb", it) }
             put("index", index - from)
             put("position", session.positionMs)
@@ -225,6 +226,7 @@ class HistorySync(
             durationMs = o.longOrNull("duration") ?: 0L,
             stripStart = start,
             stripThumbs = items.drop(start).take(PlayAgainSession.STRIP_SIZE).map { it.webThumb() },
+            label = o.stringOrNull("label"),
         )
         return OwnSession(session, items, updated)
     }

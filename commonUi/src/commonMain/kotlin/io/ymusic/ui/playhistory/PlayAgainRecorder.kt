@@ -2,6 +2,7 @@ package io.ymusic.ui.playhistory
 
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
+import io.ymusic.player.QueueOrigin
 import io.ymusic.player.QueueState
 import io.ymusic.player.isPlaying
 import kmpcommon.log.Logger
@@ -16,19 +17,27 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
- * Keeps [store] in step with the player: every queue (one [QueueState.queueId]) is a "Play again"
- * session, written when it starts, when its items or current item change, when playback pauses, every
- * [PROGRESS_EVERY] while playing, and one last time when another queue replaces it. Items [isTemporary]
- * picks are left out of the saved queue, and a queue of only those is not saved at all.
+ * Keeps [store] in step with the player: every queue (one [QueueState.queueId]) listened to for [MIN_LISTEN] is a
+ * "Play again" session, written then, when its items or current item change, when playback pauses, every
+ * [PROGRESS_EVERY] while playing, and one last time when another queue replaces it; a resumed queue is one already.
+ * Items [isTemporary] picks are left out of the saved queue, and a queue of only those is not saved at all.
+ * [labelOf] names what a queue was started from; [serverRefOf] gives a server song's `<server id>/<song id>`.
  * Exactly one recorder per player — [start] it from the composition root, not per screen.
  */
 class PlayAgainRecorder(
     private val player: Player,
     private val store: PlayAgainStore,
     private val log: Logger?,
+    private val labelOf: (queueId: String) -> String? = { null },
+    private val serverRefOf: (PlayableItem) -> String? = { null },
     private val isTemporary: (PlayableItem) -> Boolean = { false },
 ) {
     private class Snapshot(val queue: QueueState, val session: PlayAgainSession, val playing: Boolean)
+
+    private val heard = HashSet<String>()
+    private var listeningTo: String? = null
+    private var listenedMs = 0L
+    private var lastTick: TimeSource.Monotonic.ValueTimeMark? = null
 
     private var savedQueueId: String? = null
     private var savedItems: List<PlayableItem>? = null
@@ -44,10 +53,11 @@ class PlayAgainRecorder(
                     val item = queue.currentItem ?: return@combine null
                     val live = progress.isLive || (item as? PlayableItem.YtMedia)?.live == true
                     val stripStart = PlayAgainSession.stripStart(queue.currentIndex, queue.items.size)
+                    val queueId = queue.queueId ?: return@combine null
                     Snapshot(
                         queue,
                         PlayAgainSession(
-                            queueId = queue.queueId ?: return@combine null,
+                            queueId = queueId,
                             title = item.displayTitle,
                             subtitle = item.displaySubtitle,
                             thumbnailUrl = item.displayThumbnailUrl,
@@ -60,6 +70,8 @@ class PlayAgainRecorder(
                                 .subList(stripStart, (stripStart + PlayAgainSession.STRIP_SIZE).coerceAtMost(queue.items.size))
                                 .map { it.displayThumbnailUrl },
                             sourceToken = queue.more?.resumeToken,
+                            label = labelOf(queueId),
+                            sources = queue.items.mapTo(LinkedHashSet(), ::sourceOf),
                         ),
                         isPlaying(status, queue),
                     )
@@ -67,6 +79,7 @@ class PlayAgainRecorder(
                     val prev = current
                     current = next
                     when {
+                        next != null && listen(next) -> write(next)
                         next?.session?.queueId != prev?.session?.queueId -> {
                             if (prev != null) write(prev)
                             if (next != null) write(next.atItemStart())
@@ -85,6 +98,31 @@ class PlayAgainRecorder(
         }
     }
 
+    /** Counts [snapshot]'s listening time; true the moment its queue reaches [MIN_LISTEN]. */
+    private fun listen(snapshot: Snapshot): Boolean {
+        val queueId = snapshot.session.queueId
+        if (queueId != listeningTo) {
+            listeningTo = queueId
+            listenedMs = 0L
+            lastTick = null
+            if (snapshot.queue.origin == QueueOrigin.Resume) heard += queueId
+        }
+        if (snapshot.playing) {
+            lastTick?.let { listenedMs += it.elapsedNow().inWholeMilliseconds }
+            lastTick = TimeSource.Monotonic.markNow()
+        } else {
+            lastTick = null
+        }
+        return queueId !in heard && listenedMs >= MIN_LISTEN.inWholeMilliseconds && heard.add(queueId)
+    }
+
+    private fun sourceOf(item: PlayableItem): PlayAgainSource = when {
+        item is PlayableItem.YtMedia -> PlayAgainSource.YouTube
+        serverRefOf(item) != null -> PlayAgainSource.Server
+        item is PlayableItem.LocalMedia && (item.uri.startsWith("http://") || item.uri.startsWith("https://")) -> PlayAgainSource.Podcast
+        else -> PlayAgainSource.Device
+    }
+
     private fun QueueState.persistable(): QueueState? {
         if (currentIndex < 0 || items.none(isTemporary)) return this
         val kept = items.filterNot(isTemporary)
@@ -99,6 +137,7 @@ class PlayAgainRecorder(
 
     private suspend fun write(snapshot: Snapshot) {
         val session = snapshot.session
+        if (session.queueId !in heard) return
         val last = lastWritten
         if (last != null && last.copy(positionMs = session.positionMs) == session &&
             abs(last.positionMs - session.positionMs) < MIN_POSITION_DELTA_MS &&
@@ -109,7 +148,7 @@ class PlayAgainRecorder(
         try {
             val itemsSaved = session.queueId == savedQueueId && snapshot.queue.items == savedItems
             if (!itemsSaved || !store.saveProgress(session)) {
-                store.save(session, snapshot.queue.items)
+                store.save(session, snapshot.queue.items, snapshot.queue.items.map(serverRefOf))
             }
             savedQueueId = session.queueId
             savedItems = snapshot.queue.items
@@ -125,6 +164,7 @@ class PlayAgainRecorder(
 
     companion object {
         val PROGRESS_EVERY = 30.seconds
+        val MIN_LISTEN = 30.seconds
         private const val MIN_POSITION_DELTA_MS = 3_000L
     }
 }

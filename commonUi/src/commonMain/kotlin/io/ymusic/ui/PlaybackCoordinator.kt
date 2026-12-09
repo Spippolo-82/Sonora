@@ -385,10 +385,12 @@ class PlaybackCoordinator(
      */
     suspend fun playAgain(session: PlayAgainSession, fromBeginning: Boolean = false): Boolean {
         val store = playHistory?.playAgain ?: return false
-        val (saved, items) = store.load(session.queueId) ?: return false
-        if (items.isEmpty()) return false
+        val queue = store.load(session.queueId) ?: return false
+        val saved = queue.session
+        if (queue.items.isEmpty()) return false
+        val items = graph.serverRefs.refreshed(queue.items, queue.serverRefs)
         val index = saved.queueIndex.coerceIn(0, items.lastIndex)
-        startOnce(queueRequest(QueueOrigin.Resume, items, index, "resume:${saved.queueId}:$fromBeginning")) {
+        startOnce(queueRequest(QueueOrigin.Resume, items, index, "resume:${saved.queueId}:$fromBeginning"), from = saved.label) {
             player.setQueue(
                 items,
                 playIndex = index,
