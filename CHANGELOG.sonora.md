@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.8
+
+### FIXED
+- Library: mixed playlists show up under Playlists, and the device's playlists no longer stay loading ([f3d24ec](https://github.com/Spippolo-82/Sonora/commit/f3d24ecc0394c16901565899f7add878998db3e3))
+
 ## 2.2.7
 
 ### NEW
