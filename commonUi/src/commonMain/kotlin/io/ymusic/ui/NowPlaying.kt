@@ -179,6 +179,7 @@ import io.ymusic.ui.resources.error_network
 import io.ymusic.ui.resources.error_supervised_account
 import io.ymusic.ui.resources.ic_sponsor_block
 import io.ymusic.ui.resources.media_engine_unavailable
+import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_details_comments
 import io.ymusic.ui.resources.menu_go_to_album
@@ -2739,6 +2740,8 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
         value = coordinator.graph.mediaStore?.findItem(mediaId)
     }
     val addSongToPlaylist = LocalAddToPlaylist.current
+    val addToMixed = LocalAddToMixedPlaylist.current
+    val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
     val serverPlaylists = io.ymusic.ui.server.LocalServerPlaylists.current
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val goToGroup = LocalGoToLibraryGroup.current
@@ -2782,6 +2785,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
                     if (shareYoutube != null) add(shareLabel to { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
                 }
             }
+            if (addToMixed != null) add(addToMixedLabel to { addToMixed { listOf(item) } })
             add(removeFromQueue to { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) } })
         },
         title = item.displayTitle,

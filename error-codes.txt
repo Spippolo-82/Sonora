@@ -157,6 +157,8 @@ E60075 - a mixed playlist failed to load (commonUi MixedPlaylistScreen)
 E60076 - a mixed playlist failed to start playing (commonUi MixedPlaylistScreen)
 E60077 - the queue failed to save as a mixed playlist (commonUi PlayerActions)
 E60078 - a mixed playlist failed to rename, delete or drop a song (commonUi MixedPlaylistScreen)
+E60079 - mixed playlists failed to list for adding a song (commonUi AddToMixedPlaylistDialog)
+E60080 - songs failed to join a mixed playlist (commonUi AddToMixedPlaylistDialog)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)

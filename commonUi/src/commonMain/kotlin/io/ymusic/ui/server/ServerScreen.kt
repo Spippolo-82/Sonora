@@ -106,6 +106,7 @@ import io.ymusic.ui.resources.home_playlists
 import io.ymusic.ui.resources.lib_album_artists
 import io.ymusic.ui.resources.lib_genres
 import io.ymusic.ui.resources.lib_recently_played
+import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_remove_from_playlist
@@ -539,10 +540,15 @@ private fun ServerBrowser(
         }
     }
 
+    val addToMixed = io.ymusic.ui.LocalAddToMixedPlaylist.current
+    val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
     val songMenu: (ServerSong) -> ItemActions = { song ->
         val addToPlaylist = playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
         ItemActions(
-            listOfNotNull(addToPlaylist?.let { addToPlaylistLabel to it }),
+            listOfNotNull(
+                addToPlaylist?.let { addToPlaylistLabel to it },
+                addToMixed?.let { add -> addToMixedLabel to { add { server.playable(listOf(song)) } } },
+            ),
             title = song.title,
             swipe = buildMap {
                 put(SwipeAction.PlayNext) { queueSong(song, true) }

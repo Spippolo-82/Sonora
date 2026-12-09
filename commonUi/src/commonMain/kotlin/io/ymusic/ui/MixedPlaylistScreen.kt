@@ -2,6 +2,7 @@ package io.ymusic.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
@@ -30,12 +32,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.playhistory.MixedPlaylist
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.playhistory.MixedPlaylistStore
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.add_to_playlist_new
+import io.ymusic.ui.resources.dialog_cancel
+import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_remove_from_playlist
 import io.ymusic.ui.resources.menu_rename
+import io.ymusic.ui.resources.mixed_playlist_added
+import io.ymusic.ui.resources.playlist_create_confirm
+import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.playlist_no_songs
 import io.ymusic.ui.resources.playlist_rename_confirm
 import io.ymusic.ui.resources.playlist_rename_title
@@ -43,6 +52,7 @@ import io.ymusic.ui.resources.shuffle_all
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
 import projectcommon.log.captureUnlessEnvironmental
@@ -204,4 +214,82 @@ private fun sourceIcon(item: PlayableItem, onServer: Boolean): ImageVector = whe
     onServer -> AppSource.Server.icon
     item is PlayableItem.LocalMedia && item.uri.startsWith("http") -> AppSource.Podcasts.icon
     else -> AppSource.Local.icon
+}
+
+/** Adds the songs [load] gives to a mixed playlist the user picks, or to a new one. */
+@Composable
+internal fun AddToMixedPlaylistDialog(graph: AppGraph, load: suspend () -> List<PlayableItem>, onDismiss: () -> Unit) {
+    val store = graph.playHistory?.mixedPlaylists ?: return
+    val log = remember { graph.logger?.fork("mixed-playlist") }
+    val scope = rememberCoroutineScope()
+    val snackbar = LocalSnackbar.current
+    var lists by remember { mutableStateOf<List<MixedPlaylist>?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    LaunchedEffect(store) {
+        lists = try {
+            store.playlists()
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            log?.captureUnlessEnvironmental(TechnicalException("E60079", "mixed playlists failed to list for adding a song", cause = e))
+            snackbar(errorText("E60079").load())
+            onDismiss()
+            return@LaunchedEffect
+        }
+    }
+
+    suspend fun add(name: String, into: Long?) {
+        try {
+            val items = load()
+            val refs = items.map(graph.serverRefs::refOf)
+            if (into == null) store.create(name, items, refs) else store.append(into, items, refs)
+            snackbar(getString(Res.string.mixed_playlist_added, name))
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            log?.captureError(TechnicalException("E60080", "songs failed to join a mixed playlist", cause = e))
+            snackbar(errorText("E60080").load())
+        }
+    }
+
+    if (creating) {
+        PlaylistNameDialog(
+            title = stringResource(Res.string.playlist_create_title),
+            confirmLabel = stringResource(Res.string.playlist_create_confirm),
+            initial = "",
+            existingNames = lists.orEmpty().map { it.name },
+            onDismiss = onDismiss,
+            onConfirm = { name -> add(name, null) },
+        )
+        return
+    }
+    val listState = rememberLazyListState()
+    ElevatedBarDialog(
+        title = stringResource(Res.string.menu_add_to_mixed),
+        onDismiss = onDismiss,
+        canScrollBackward = listState.canScrollBackward,
+        canScrollForward = listState.canScrollForward,
+        buttons = { DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = onDismiss) },
+    ) {
+        val loaded = lists
+        if (loaded == null) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                PageLoadingIndicator(Modifier.size(40.dp))
+            }
+        } else {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+                item("new") {
+                    PlaylistPickRow(Symbols.Default.Add, stringResource(Res.string.add_to_playlist_new), DesignColors.Accent) { creating = true }
+                }
+                items(loaded, key = { it.id }) { playlist ->
+                    PlaylistPickRow(Symbols.AutoMirrored.Filled.PlaylistPlay, playlist.name, DesignColors.Ink) {
+                        scope.launch {
+                            add(playlist.name, playlist.id)
+                            onDismiss()
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

@@ -52,6 +52,7 @@ import io.ymusic.ui.resources.cd_sleep_timer
 import io.ymusic.ui.resources.download_quality
 import io.ymusic.ui.resources.ic_sleep_timer
 import io.ymusic.ui.resources.lyrics_title
+import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_details_comments
 import io.ymusic.ui.resources.menu_go_to_artist
@@ -89,6 +90,7 @@ enum class PlayerAction(val key: String, internal val label: StringResource, pri
     Details("details", Res.string.menu_details_comments, Symbols.Outlined.Info),
     Speed("speed", Res.string.menu_speed_pitch, Symbols.Outlined.Speed),
     Equalizer("equalizer", Res.string.sound_eq, Symbols.Outlined.Equalizer),
+    AddToMixed("add_to_mixed", Res.string.menu_add_to_mixed, Symbols.AutoMirrored.Outlined.PlaylistAdd),
     SaveQueue("save_queue", Res.string.queue_save_as_playlist, Symbols.AutoMirrored.Outlined.PlaylistAdd),
     SaveQueueToYoutube("save_queue_yt", Res.string.queue_save_as_yt_playlist, Symbols.AutoMirrored.Outlined.QueueMusic),
     Reload("reload", Res.string.menu_reload_player, Symbols.Outlined.Refresh),
@@ -186,6 +188,7 @@ internal fun PlayerActionButtons(
     val current = queue.currentItem
     val status by player.status.collectAsStateWithLifecycle()
     val ytPlaylists = LocalYtPlaylistActions.current
+    val addToMixed = LocalAddToMixedPlaylist.current
     val queueVideoIds = remember(queue.items) { queue.items.mapNotNull { it.videoId }.distinct() }
     val songActions = rememberPlayerSongActions(coordinator, current)
     val targets = goToTargets(coordinator, current, status)
@@ -213,6 +216,7 @@ internal fun PlayerActionButtons(
             PlayerAction.GoToArtist -> if (current != null && (targets.artistSubject != null || targets.channel != null)) ({ open = action }) else null
             PlayerAction.Details -> video?.let { { open = action } }
             PlayerAction.Speed, PlayerAction.Equalizer -> ({ open = action })
+            PlayerAction.AddToMixed -> addToMixed?.let { add -> current?.let { item -> { add { listOf(item) } } } }
             PlayerAction.SaveQueue -> if (graph.playHistory != null && queue.items.isNotEmpty()) ({ open = action }) else null
             PlayerAction.SaveQueueToYoutube -> ytPlaylists?.takeIf { queueVideoIds.isNotEmpty() }?.let { yt ->
                 { scope.launch { yt.saveAsPlaylist(queueVideoIds) } }

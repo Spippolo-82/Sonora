@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.link_copied
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,9 @@ internal val LocalGoToLibraryGroup = compositionLocalOf<((LibraryGroupKind, Medi
 internal val LocalEditTags = compositionLocalOf<((MediaStoreItem) -> Unit)?> { null }
 
 internal val LocalShareYoutube = compositionLocalOf<((kind: String, id: String) -> Unit)?> { null }
+
+/** Opens the mixed playlist picker for the songs [load] gives; null where there is no play history. */
+internal val LocalAddToMixedPlaylist = compositionLocalOf<((suspend () -> List<PlayableItem>) -> Unit)?> { null }
 
 /** The app-wide [SongActions], for screens that need more than a menu's request (e.g. a follow-up after a delete). */
 internal val LocalSongActions = compositionLocalOf<SongActions?> { null }
@@ -74,6 +78,7 @@ internal class SongActions(
     private val goToGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
 ) {
     private var addingToPlaylist by mutableStateOf<MediaStoreItem?>(null)
+    private var addingToMixed by mutableStateOf<(suspend () -> List<PlayableItem>)?>(null)
     private var confirmingDelete by mutableStateOf<Pair<MediaStoreItem, (suspend () -> Unit)?>?>(null)
     private var editingTags by mutableStateOf<MediaStoreItem?>(null)
 
@@ -88,6 +93,10 @@ internal class SongActions(
 
     fun addToPlaylist(song: MediaStoreItem) {
         addingToPlaylist = song
+    }
+
+    fun addToMixed(load: suspend () -> List<PlayableItem>) {
+        addingToMixed = load
     }
 
     /** Opens the remove-from-disk confirm; [afterDelete] runs once the file and its library row are gone. */
@@ -114,6 +123,7 @@ internal class SongActions(
         return arrayOf(
             LocalSongActions provides this,
             LocalAddToPlaylist provides if (store != null) ::addToPlaylist else null,
+            LocalAddToMixedPlaylist provides if (graph.playHistory != null) ::addToMixed else null,
             LocalLibraryDelete provides if (canDelete) ({ song -> requestDelete(song) }) else null,
             LocalLibraryReveal provides if (store != null) reveal else null,
             LocalRevealInFileManager provides revealInFileManager,
@@ -125,6 +135,7 @@ internal class SongActions(
 
     @Composable
     fun Dialogs() {
+        addingToMixed?.let { load -> AddToMixedPlaylistDialog(graph, load) { addingToMixed = null } }
         val store = graph.mediaStore ?: return
         addingToPlaylist?.let { song ->
             AddToPlaylistDialog(store, listOf(song), onDismiss = { addingToPlaylist = null })
