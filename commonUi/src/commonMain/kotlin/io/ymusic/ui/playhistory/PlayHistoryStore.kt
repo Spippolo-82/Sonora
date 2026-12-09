@@ -30,6 +30,9 @@ class PlayHistoryStore(
     /** "Play again" saved queues — same database file. */
     val playAgain = PlayAgainStore(driver)
 
+    /** Playlists mixing songs of every source — same database file. */
+    val mixedPlaylists = MixedPlaylistStore(driver)
+
     /** Every listen with its time, for the listening overview — same database file. */
     val listens = ListenLog(driver)
 
