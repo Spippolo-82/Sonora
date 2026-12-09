@@ -101,7 +101,7 @@ internal class AndroidLocalPlayer(
                         .setAudioProcessorChain(AudioFxProcessorChain(fxProcessor))
                         .build(),
                 ).also { fxTiming = it }
-            },
+            }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
         )
         .setLoadControl(
             DefaultLoadControl.Builder()
