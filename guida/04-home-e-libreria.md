@@ -34,7 +34,8 @@ Il pulsante **☰** apre il menu:
 - **Playlist**: le tue playlist, per aprirle al volo;
 - **Riascolta**, **Panoramica ascolti**, **Gestione download**, **Impostazioni**, **Segnala un problema**.
 
-L'ordine delle voci si sceglie in **Impostazioni → Personalizzazione → Menu**.
+L'ordine delle voci si sceglie in **Impostazioni → Personalizzazione → Menu**. Lì scegli anche quale pagina del menu
+fa da terzo pulsante della barra in basso (all'inizio **Riascolta**).
 
 ## La Libreria
 
