@@ -653,6 +653,7 @@ private fun ServerBrowser(
                                 initialAlbumSort = route.albumSort,
                                 lockedFilter = route.filter,
                                 onAlbum = { stack.add(ServerRoute.Album(it)) },
+                                onArtist = { stack.add(ServerRoute.Artist(it)) },
                                 onPlay = play,
                                 onDownload = download,
                                 offline = offline,
@@ -1489,8 +1490,13 @@ private fun AlbumsTab(server: MusicServer, initialSort: AlbumSort? = null, onOpe
 }
 
 @Composable
-private fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, onOpen: (ServerArtist) -> Unit) {
-    Loaded(key = server to albumArtists, load = { if (albumArtists) server.albumArtists() else server.artists() }) { artists ->
+internal fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, starred: Boolean = false, onOpen: (ServerArtist) -> Unit) {
+    val load: suspend () -> List<ServerArtist> = when {
+        starred -> server::starredArtists
+        albumArtists -> server::albumArtists
+        else -> server::artists
+    }
+    Loaded(key = Triple(server, albumArtists, starred), load = load) { artists ->
         if (artists.isEmpty()) {
             Empty()
         } else {
