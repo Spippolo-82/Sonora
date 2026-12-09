@@ -1,5 +1,7 @@
 # La pagina di riproduzione
 
+<img src="img/player.png" alt="La pagina di riproduzione" width="270">
+
 Tocca il mini player in basso per aprire la pagina di riproduzione. Scorrendo verso l'alto trovi la coda.
 
 ## Titolo, artista e album
@@ -37,17 +39,22 @@ quello dei dispositivi si colora mentre trasmetti. Un pulsante che non vale per 
 successivo: con un brano musicale, per esempio, Qualità e Condividi non ci sono ed entrano quelli dopo. Il pulsante
 **⋮** è sempre l'ultimo e raccoglie, come tessere in cima al suo foglio, gli altri pulsanti attivi.
 
-Per scegliere i pulsanti e il loro ordine: **Impostazioni → Personalizzazione → In riproduzione → Pulsanti azione**.
+Per scegliere i pulsanti e il loro ordine: **Impostazioni → Personalizzazione → In riproduzione → Pulsanti azione**
+(vedi [Impostazioni e personalizzazione](09-impostazioni.md#personalizzazione)).
 Accendi o spegni ogni pulsante e trascinalo per spostarlo; **Ripristina** torna all'ordine iniziale.
 
 ## Il foglio ⋮
 
+<img src="img/player-altro.png" alt="Il foglio ⋮" width="270"> <img src="img/salva-coda.png" alt="Salva la coda come playlist" width="270">
+
 Il pulsante ⋮ apre un foglio con:
 
-- in cima, i pulsanti attivi che non stanno nella fila;
+- in cima, come tessere, i pulsanti attivi che non stanno nella fila e le azioni sul brano e sulla coda:
+  **Aggiungi a playlist mista**, **Salva la coda come playlist** (una nuova
+  [playlist mista](04-home-e-libreria.md#le-playlist-miste) con tutta la coda), **Salva la coda come playlist
+  YouTube** e **Ricarica il player**; ognuna compare solo quando vale per quello che suona;
 - le impostazioni di riproduzione: velocità e intonazione, equalizzatore, qualità, traccia audio, Auto DJ e
-  SponsorBlock per i video;
-- le opzioni della coda: salvarla come playlist di YouTube, ricaricare il player.
+  SponsorBlock per i video.
 
 ## La coda
 
