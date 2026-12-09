@@ -48,7 +48,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
@@ -129,6 +128,12 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val answers = remember { mutableStateMapOf<String, LibraryAnswer>() }
     fun slot(source: LibrarySource) = source.key + "|" + kind.name
     val holders = sources.filter { kind in it.kinds }
+    LaunchedEffect(graph) {
+        graph.playHistory?.mixedPlaylists?.changes?.collect {
+            answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
+            reloads++
+        }
+    }
     LaunchedEffect(kind, holders.map { it.key }, reloads, refresh.attempt) {
         coroutineScope {
             holders.forEach { source ->
@@ -290,16 +295,10 @@ internal fun localLibrarySource(
             val device = withContext(Dispatchers.IO) { store.playlists() }.map { playlist ->
                 SearchHit("l:p:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, null, null) { onPlaylist(playlist.id, playlist.name) }
             }
-            if (mixed == null) {
-                emit(device)
-                return@flow
+            val mixedHits = mixed?.playlists().orEmpty().map { playlist ->
+                SearchHit("l:x:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, mixedLabel, playlist.thumbnailUrl) { onMixed(playlist.id) }
             }
-            mixed.changes.onStart { emit(Unit) }.collect {
-                val mixedHits = mixed.playlists().map { playlist ->
-                    SearchHit("l:x:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, mixedLabel, playlist.thumbnailUrl) { onMixed(playlist.id) }
-                }
-                emit(mixedHits + device)
-            }
+            emit(mixedHits + device)
             return@flow
         }
         val all = withContext(Dispatchers.IO) { store.allItems() }
