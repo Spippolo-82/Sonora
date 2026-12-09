@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.4
+
+### IMPROVED
+- Light, dark and AMOLED themes now follow Material 3: backgrounds and cards take a soft tint of your accent color ([9cdaf79](https://github.com/Spippolo-82/Sonora/commit/9cdaf79fa5d5db82207953878195c099033c8daf))
+- Selected items and the song playing stand out more clearly in every theme ([51a03b2](https://github.com/Spippolo-82/Sonora/commit/51a03b23051294e1fe2f55e8dbea7f6417e9a247))
+
 ## 2.2.3
 
 ### IMPROVED
