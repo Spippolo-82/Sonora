@@ -18,6 +18,7 @@ import io.ymusic.player.QueueOrigin
 import io.ymusic.player.QueueSource
 import io.ymusic.player.QueueState
 import io.ymusic.player.isEnded
+import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.playhistory.PlayAgainSession
 import io.ymusic.ui.server.AutoDj
 import io.ymusic.ui.server.ServerScrobbler
@@ -289,6 +290,17 @@ class PlaybackCoordinator(
         startOnce(queueRequest(QueueOrigin.Playlist, items, index, null, shuffle), from) {
             shuffle?.let(player::setShuffle)
             player.setQueue(items, playIndex = index, origin = QueueOrigin.Playlist)
+        }
+    }
+
+    /** Play a mixed playlist's [songs] from [index], its server songs first matched to the current server account. */
+    suspend fun playMixed(songs: MixedPlaylistSongs, index: Int, shuffle: Boolean? = null) {
+        if (songs.items.isEmpty()) return
+        val items = graph.serverRefs.refreshed(songs.items, songs.serverRefs)
+        val start = index.coerceIn(0, items.lastIndex)
+        startOnce(queueRequest(QueueOrigin.Playlist, items, start, null, shuffle), from = songs.name) {
+            shuffle?.let(player::setShuffle)
+            player.setQueue(items, playIndex = start, origin = QueueOrigin.Playlist)
         }
     }
 

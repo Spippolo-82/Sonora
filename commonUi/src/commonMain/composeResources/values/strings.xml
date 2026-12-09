@@ -163,6 +163,9 @@
     <string name="yt_playlist_privacy_private">Private</string>
     <string name="yt_playlist_from_queue">%1$d videos from the queue will be added</string>
     <string name="queue_save_as_yt_playlist">Save queue as YouTube playlist</string>
+    <string name="queue_save_as_playlist">Save queue as playlist</string>
+    <string name="mixed_playlist_saved">Playlist saved: %1$s</string>
+    <string name="mixed_playlist_label">Mixed playlist</string>
     <string name="yt_playlist_queue_empty">The queue has no YouTube videos</string>
     <string name="yt_playlist_removed_video">Removed %1$s from the playlist</string>
     <string name="cd_add_to_playlist">Add to playlist</string>

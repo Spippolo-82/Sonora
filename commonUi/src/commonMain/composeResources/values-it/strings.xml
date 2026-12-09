@@ -121,6 +121,9 @@
     <string name="yt_playlist_privacy_private">Privata</string>
     <string name="yt_playlist_from_queue">Verranno aggiunti %1$d video dalla coda</string>
     <string name="queue_save_as_yt_playlist">Salva la coda come playlist di YouTube</string>
+    <string name="queue_save_as_playlist">Salva la coda come playlist</string>
+    <string name="mixed_playlist_saved">Playlist salvata: %1$s</string>
+    <string name="mixed_playlist_label">Playlist mista</string>
     <string name="yt_playlist_queue_empty">La coda non contiene video di YouTube</string>
     <string name="yt_playlist_removed_video">%1$s rimosso dalla playlist</string>
     <string name="cd_add_to_playlist">Aggiungi a playlist</string>
