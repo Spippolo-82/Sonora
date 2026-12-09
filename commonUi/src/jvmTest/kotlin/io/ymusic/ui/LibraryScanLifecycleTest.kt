@@ -55,6 +55,7 @@ class LibraryScanLifecycleTest {
                 setContent { App(graph, section) }
 
                 waitUntilAtLeastOneExists(hasText("Folders"), 20_000)
+                onNodeWithText("Folders").performClick()
                 onNodeWithActionLabel("Rescan folders").performClick()
                 waitUntilAtLeastOneExists(hasText("Scanning 129…"), 10_000)
 
