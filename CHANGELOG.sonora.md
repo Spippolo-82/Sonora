@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## 2.2.10
+## 2.3.0
 
 ### NEW
 - Android Auto: Album artists in the music server tab ([750c106](https://github.com/Spippolo-82/Sonora/commit/750c1063091b7b1c32896e6a0a0a5b2a98072cd5))
