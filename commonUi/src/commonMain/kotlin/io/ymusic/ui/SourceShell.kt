@@ -115,26 +115,43 @@ internal fun moreSections(listed: List<AppSection>): List<AppSection> =
 /** Material 3 Expressive's short navigation bar: a pill behind the selected icon, the label under it. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ShellBottomBar(selected: ShellTab?, onSelect: (ShellTab) -> Unit) {
+internal fun ShellBottomBar(
+    selected: ShellTab?,
+    onSelect: (ShellTab) -> Unit,
+    third: AppSection?,
+    thirdSelected: Boolean,
+    onThird: (AppSection) -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
+    val colors = ShortNavigationBarItemDefaults.colors(
+        selectedIconColor = scheme.onPrimaryContainer,
+        selectedTextColorTopIconPosition = DesignColors.Accent,
+        unselectedIconColor = DesignColors.InkSecondary,
+        unselectedTextColor = DesignColors.InkSecondary,
+        selectedIndicatorColor = scheme.primaryContainer,
+    )
+
+    @Composable
+    fun Item(icon: ImageVector, label: StringResource, isSelected: Boolean, onClick: () -> Unit) {
+        ShortNavigationBarItem(
+            selected = isSelected,
+            onClick = onClick,
+            icon = { Icon(icon, contentDescription = null) },
+            label = { Text(stringResource(label), maxLines = 1, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+            colors = colors,
+        )
+    }
     ShortNavigationBar(containerColor = DesignColors.SurfaceDim, windowInsets = androidx.compose.foundation.layout.WindowInsets(0)) {
-        ShellTab.entries.filter { it != ShellTab.More }.forEach { tab ->
-            ShortNavigationBarItem(
-                selected = selected == tab,
-                onClick = { onSelect(tab) },
-                icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(stringResource(tab.label), maxLines = 1, fontWeight = if (selected == tab) FontWeight.Bold else FontWeight.Medium) },
-                colors = ShortNavigationBarItemDefaults.colors(
-                    selectedIconColor = scheme.onPrimaryContainer,
-                    selectedTextColorTopIconPosition = DesignColors.Accent,
-                    unselectedIconColor = DesignColors.InkSecondary,
-                    unselectedTextColor = DesignColors.InkSecondary,
-                    selectedIndicatorColor = scheme.primaryContainer,
-                ),
-            )
+        listOf(ShellTab.Home, ShellTab.Library).forEach { tab ->
+            Item(tab.icon, tab.label, !thirdSelected && selected == tab) { onSelect(tab) }
         }
+        if (third != null) Item(third.icon, third.label, thirdSelected) { onThird(third) }
     }
 }
+
+/** The bottom bar's third button: the stored page, else Play again, else the menu's first page. */
+internal fun bottomBarSection(stored: String, sections: List<AppSection>): AppSection? =
+    sections.firstOrNull { it.key == stored } ?: sections.firstOrNull { it == AppSection.PlayAgain } ?: sections.firstOrNull()
 
 /** The app bar's title on a source's pages: the source's name, which opens the source picker. */
 @Composable

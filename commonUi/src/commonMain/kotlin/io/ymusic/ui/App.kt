@@ -908,6 +908,8 @@ private fun AppRoot(
         val uriHandler = LocalUriHandler.current
         val config by remember(graph) { graph.remoteConfig ?: emptyFlow() }.collectAsStateWithLifecycle(initialValue = null)
         var checkingUpdate by remember { mutableStateOf(false) }
+        var searchReturn by remember { mutableStateOf<AppSection?>(null) }
+        val closeSearch: () -> Unit = { onSection(searchReturn ?: sourceHome) }
         fun openTab(tab: ShellTab, from: AppSource, merged: Boolean = mergedHome) {
             when (tab) {
                 ShellTab.Home, ShellTab.Library -> {
@@ -924,7 +926,10 @@ private fun AppRoot(
                     if (target == section && highlightedTab == tab) sectionLayers[target]?.clear()
                     onSection(target)
                 }
-                ShellTab.Search -> onSection(AppSection.Search)
+                ShellTab.Search -> {
+                    if (section != AppSection.Search) searchReturn = section
+                    onSection(AppSection.Search)
+                }
                 ShellTab.More -> onSection(AppSection.More)
             }
         }
@@ -1201,6 +1206,7 @@ private fun AppRoot(
                 nestedBack.active -> nestedBack.back()
                 atServerSubPage -> serverPage = ServerPage.Home
                 atPodcastSubPage -> podcastPage = PodcastTab.Home
+                section == AppSection.Search -> closeSearch()
                 else -> onSection(rootSection)
             }
         }
@@ -1376,7 +1382,18 @@ private fun AppRoot(
                             ) {
                                 Column(Modifier.fillMaxSize()) {
                                     Box(Modifier.weight(1f).fillMaxWidth()) { shell() }
-                                    ShellBottomBar(shownTab) { openTab(it, source) }
+                                    val bottomBarStored by remember(graph) { graph.settings.flow(AppSettings.bottomBarPage) }.collectAsStateWithLifecycle()
+                                    val third = bottomBarSection(bottomBarStored, allMenuSections)
+                                    ShellBottomBar(
+                                        selected = shownTab,
+                                        onSelect = { openTab(it, source) },
+                                        third = third,
+                                        thirdSelected = third != null && section == third,
+                                        onThird = { target ->
+                                            if (section == target) sectionLayers[target]?.clear()
+                                            onSection(target)
+                                        },
+                                    )
                                 }
                             }
                         }
@@ -1557,8 +1574,8 @@ private fun AppRoot(
                                                         )
                                                     },
                                                     onMenu = if (phoneShell) ({ scope.launch { drawer.open() } }) else null,
-                                                    onSearch = if (phoneShell || highlightedTab == ShellTab.More) null else ({ openTab(ShellTab.Search, source) }),
-                                                    searchHint = if (platformUsesTouch) null else stringResource(Res.string.search_everywhere_hint),
+                                                    onSearch = if (phoneShell || highlightedTab != ShellTab.More) ({ openTab(ShellTab.Search, source) }) else null,
+                                                    searchHint = if (phoneShell || !platformUsesTouch) stringResource(Res.string.search_everywhere_hint) else null,
                                                     // With a rail the source picker sits in it; on a phone the menu and the source chips pick it.
                                                     titleContent = if (highlightedTab != ShellTab.More && section != AppSection.MergedHome && section != AppSection.MergedLibrary && !railWindow && !phoneShell) {
                                                         {
@@ -1765,7 +1782,7 @@ private fun AppRoot(
                                                         onYouTubeItem = openItem,
                                                     )
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources)
-                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys })
+                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys }, onClose = closeSearch, autoFocus = phoneShell)
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(
                                                         graph,

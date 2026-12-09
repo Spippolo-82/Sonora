@@ -106,6 +106,8 @@ internal fun UnifiedSearchScreen(
     graph: AppGraph,
     sources: List<SearchSource>,
     onSearchYouTube: ((String) -> Unit)?,
+    onClose: () -> Unit,
+    autoFocus: Boolean = false,
 ) {
     val settings = graph.settings
     val scope = rememberCoroutineScope()
@@ -147,8 +149,8 @@ internal fun UnifiedSearchScreen(
             value = field,
             onValue = { field = it },
             onSubmit = { if (it.isNotBlank()) keep(it.trim()) },
-            onBack = { field = TextFieldValue("") },
-            autoFocus = false,
+            onBack = { if (field.text.isEmpty()) onClose() else field = TextFieldValue("") },
+            autoFocus = autoFocus,
             placeholder = stringResource(Res.string.search_everywhere_hint),
         )
         if (query.isEmpty()) {

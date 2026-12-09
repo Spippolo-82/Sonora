@@ -43,6 +43,7 @@ import io.ymusic.ui.resources.personalization
 import io.ymusic.ui.resources.personalization_covers
 import io.ymusic.ui.resources.personalization_home
 import io.ymusic.ui.resources.personalization_home_blocks_hint
+import io.ymusic.ui.resources.settings_bottom_bar_page
 import io.ymusic.ui.resources.settings_cover_favorite
 import io.ymusic.ui.resources.settings_cover_favorite_hint
 import io.ymusic.ui.resources.settings_cover_rating
@@ -85,8 +86,10 @@ internal fun PersonalizationDialog(graph: AppGraph, onDismiss: () -> Unit) {
                         PersonalizationTab.Home -> HomeLookRows(graph)
                         PersonalizationTab.Player -> SettingsSection(Res.string.settings_section_player_look) { PlayerLookRows(graph) }
                         PersonalizationTab.Menus -> {
+                            val menuSections = moreSections(listedSections(false, graph.guest, graph.openDonation != null, graph.connectTransport != null))
                             SettingsSection(Res.string.settings_section_menus) {
-                                MenuSettingsRows(graph, moreSections(listedSections(false, graph.guest, graph.openDonation != null, graph.connectTransport != null)))
+                                if (platformUsesTouch) BottomBarPageRow(graph, menuSections)
+                                MenuSettingsRows(graph, menuSections)
                             }
                             if (platformUsesTouch) SettingsSection(Res.string.settings_section_swipe) { SwipeSettingsRows(graph) }
                         }
@@ -120,5 +123,15 @@ private fun HomeLookRows(graph: AppGraph) {
     SettingsSection(Res.string.personalization_covers) {
         ToggleRow(graph, AppSettings.coverFavoriteBadge, Res.string.settings_cover_favorite, Res.string.settings_cover_favorite_hint)
         ToggleRow(graph, AppSettings.coverRatingStars, Res.string.settings_cover_rating, Res.string.settings_cover_rating_hint)
+    }
+}
+
+@Composable
+private fun BottomBarPageRow(graph: AppGraph, sections: List<AppSection>) {
+    val scope = rememberCoroutineScope()
+    val stored by remember(graph) { graph.settings.flow(AppSettings.bottomBarPage) }.collectAsStateWithLifecycle()
+    val current = bottomBarSection(stored, sections) ?: return
+    ChoiceRow(Res.string.settings_bottom_bar_page, current, sections, { stringResource(it.label) }) {
+        scope.launch { graph.settings.put(AppSettings.bottomBarPage, it.key) }
     }
 }
