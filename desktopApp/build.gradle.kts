@@ -353,7 +353,7 @@ compose.desktop {
         // Release packaging (packageReleaseDmg etc.) runs ProGuard SHRINK-ONLY: no obfuscation, no
         // optimization — dead-code removal is the point. Reflection/JNI/ServiceLoader keeps: proguard-rules.pro.
         buildTypes.release.proguard {
-            version.set("7.7.0")
+            version.set("7.10.0")
             optimize.set(false)
             obfuscate.set(false)
             configurationFiles.from(project.file("proguard-rules.pro"))
