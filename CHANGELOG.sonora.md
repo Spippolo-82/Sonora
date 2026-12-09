@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 2.2.6
+
+### FIXED
+- Android Auto: the server's mixes showed a triangle instead of a picture ([e48f179](https://github.com/Spippolo-82/Sonora/commit/e48f1792d0794c0f68536dc8682febab7b07da09))
+- Fewer "Botguard bypass failed" (E60065) errors on YouTube, from YMusic 4.0.28 ([a964507](https://github.com/Spippolo-82/Sonora/commit/a9645073213b8b5401b50b53f8d7bbf13abae12e))
+
 ## 2.2.5
 
 ### NEW
