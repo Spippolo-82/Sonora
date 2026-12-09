@@ -692,6 +692,7 @@
     <string name="play_again_yesterday">Yesterday</string>
     <string name="play_again_this_week">This week</string>
     <string name="play_again_earlier">Earlier</string>
+    <string name="play_again_removed">Removed from Play again</string>
     <string name="video_details">Video details and comments</string>
     <string name="video_details_description">Description</string>
     <string name="video_details_comments">Comments</string>
@@ -1259,6 +1260,8 @@
     <string name="settings_skip_unplayable">Skip songs that can't play</string>
     <string name="settings_skip_unplayable_hint">A missing or unreadable song gives way to the next one.</string>
     <string name="drawer_sources">Sources</string>
+    <string name="a11y_expanded">Expanded</string>
+    <string name="a11y_collapsed">Collapsed</string>
     <string name="drawer_manage_servers">Manage servers</string>
     <string name="drawer_playlists">Playlists</string>
     <string name="merged_home_all">All</string>

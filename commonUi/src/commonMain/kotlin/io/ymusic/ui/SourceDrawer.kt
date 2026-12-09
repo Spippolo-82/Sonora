@@ -1,5 +1,11 @@
 package io.ymusic.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,12 +34,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.a11y_collapsed
+import io.ymusic.ui.resources.a11y_expanded
 import io.ymusic.ui.resources.app_name
 import io.ymusic.ui.resources.drawer_manage_servers
 import io.ymusic.ui.resources.drawer_playlists
@@ -88,6 +98,8 @@ internal fun SourceDrawer(
     onToggle: (DrawerSource) -> Unit,
     onManageServers: (() -> Unit)?,
     onAddServer: () -> Unit,
+    sourcesOpen: Boolean,
+    onSourcesOpen: (Boolean) -> Unit,
     playlists: List<DrawerPlaylist>,
     sections: List<AppSection>,
     /** The blocks and pages in the order they show, by [drawerOrder]'s keys. */
@@ -112,10 +124,11 @@ internal fun SourceDrawer(
                 when (key) {
                     DrawerSourcesKey -> {
                         if (previousWasPage != null) DrawerDivider()
-                        DrawerHeading(stringResource(Res.string.drawer_sources))
-                        sources.forEach { source -> SourceRow(source, { onPick(source) }, { onToggle(source) }) }
-                        DrawerLinkRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), onAddServer)
-                        onManageServers?.let { DrawerLinkRow(Symbols.Outlined.Edit, stringResource(Res.string.drawer_manage_servers), it) }
+                        DrawerSourcesBlock(sources, sourcesOpen, onSourcesOpen) {
+                            sources.forEach { source -> SourceRow(source, { onPick(source) }, { onToggle(source) }) }
+                            DrawerLinkRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), onAddServer)
+                            onManageServers?.let { DrawerLinkRow(Symbols.Outlined.Edit, stringResource(Res.string.drawer_manage_servers), it) }
+                        }
                         previousWasPage = false
                     }
                     DrawerPlaylistsKey -> if (playlists.isNotEmpty()) {
@@ -144,6 +157,41 @@ internal fun DrawerHeading(text: String) {
         style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DesignColors.Accent),
         modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 12.dp, bottom = 6.dp).semantics { heading() },
     )
+}
+
+/** The sources' heading, which folds [content] away; folded, it names the source shown. */
+@Composable
+internal fun DrawerSourcesBlock(sources: List<DrawerSource>, open: Boolean, onOpen: (Boolean) -> Unit, content: @Composable () -> Unit) {
+    val rotation by animateFloatAsState(if (open) 180f else 0f)
+    val state = stringResource(if (open) Res.string.a11y_expanded else Res.string.a11y_collapsed)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(CircleShape)
+            .clickable(role = Role.Button) { onOpen(!open) }
+            .semantics {
+                heading()
+                stateDescription = state
+            }
+            .heightIn(min = 40.dp).padding(start = 16.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(Res.string.drawer_sources),
+            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DesignColors.Accent),
+        )
+        val current = sources.firstOrNull { it.current }
+        Text(
+            if (!open && current != null) current.title else "",
+            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = DesignColors.InkSecondary),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(Symbols.Default.ExpandMore, null, Modifier.size(20.dp).rotate(rotation), tint = DesignColors.InkSecondary)
+    }
+    AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        Column { content() }
+    }
 }
 
 @Composable

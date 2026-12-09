@@ -82,7 +82,6 @@ import io.ymusic.ui.resources.cd_next
 import io.ymusic.ui.resources.cd_pause
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_stop_dismiss
-import io.ymusic.ui.resources.drawer_sources
 import io.ymusic.ui.resources.queue_closed
 import io.ymusic.ui.resources.source_add_server
 import org.jetbrains.compose.resources.stringResource
@@ -180,6 +179,8 @@ internal class RailSource(
     val onSource: (DrawerSource) -> Unit,
     val onToggleSource: (DrawerSource) -> Unit,
     val onAddServer: () -> Unit,
+    val sourcesOpen: Boolean,
+    val onSourcesOpen: (Boolean) -> Unit,
     val tab: ShellTab?,
     val onTab: (ShellTab) -> Unit,
 )
@@ -561,9 +562,10 @@ private fun ColumnScope.RailSections(
                     modifier = Modifier.padding(horizontal = if (expanded) 0.dp else DesignSpacing.Space8, vertical = DesignSpacing.Space4),
                 )
                 if (expanded) {
-                    DrawerHeading(stringResource(Res.string.drawer_sources))
-                    source.sources.forEach { entry -> SourceRow(entry, { source.onSource(entry) }, { source.onToggleSource(entry) }) }
-                    DrawerLinkRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), source.onAddServer)
+                    DrawerSourcesBlock(source.sources, source.sourcesOpen, source.onSourcesOpen) {
+                        source.sources.forEach { entry -> SourceRow(entry, { source.onSource(entry) }, { source.onToggleSource(entry) }) }
+                        DrawerLinkRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), source.onAddServer)
+                    }
                 } else {
                     source.sources.filter { it.active }.forEach { entry ->
                         RailIconItem(entry.icon, entry.title, entry.current, focusRequester = null) { source.onSource(entry) }

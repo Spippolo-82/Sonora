@@ -18,7 +18,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +31,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +53,7 @@ import io.ymusic.ui.resources.menu_remove
 import io.ymusic.ui.resources.play_again_earlier
 import io.ymusic.ui.resources.play_again_empty
 import io.ymusic.ui.resources.play_again_on_device
+import io.ymusic.ui.resources.play_again_removed
 import io.ymusic.ui.resources.play_again_resume
 import io.ymusic.ui.resources.play_again_resume_at
 import io.ymusic.ui.resources.play_again_this_week
@@ -58,6 +65,7 @@ import io.ymusic.ui.resources.source_podcasts
 import io.ymusic.ui.resources.source_server
 import io.ymusic.ui.resources.source_youtube
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -68,6 +76,7 @@ import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
 import projectcommon.log.captureUnlessEnvironmental
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** "Play again" (legacy Rewind playlist): the queues played lately, newest first; a tap resumes one. */
@@ -82,6 +91,9 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     var actionError by remember { mutableStateOf<String?>(null) }
     var reloads by remember { mutableIntStateOf(0) }
     var filter by remember { mutableStateOf<PlayAgainSource?>(null) }
+    var hidden by remember { mutableStateOf(emptySet<String>()) }
+    val showUndo = LocalUndoSnackbar.current
+    val removedLabel = stringResource(Res.string.play_again_removed)
 
     if (store == null) {
         EmptyState(stringResource(Res.string.play_again_empty), icon = Symbols.Outlined.History, onReload = null)
@@ -121,6 +133,27 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
         }
     }
 
+    fun remove(session: PlayAgainSession) {
+        val id = session.queueId
+        hidden = hidden + id
+        // Deleted once the undo can no longer come, on the app's scope so leaving the page still deletes it.
+        val pending = graph.processScope.launch {
+            delay(UNDO_WINDOW)
+            try {
+                store.delete(id)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                log?.captureError(TechnicalException("E60062", "play-again session failed to delete", cause = e), prop = mapOf("queueId" to id))
+                hidden = hidden - id
+            }
+        }
+        showUndo(removedLabel) {
+            pending.cancel()
+            hidden = hidden - id
+        }
+    }
+
     fun restore(session: PlayAgainSession, fromBeginning: Boolean) =
         runAction(session, "E60061", "play-again queue failed to restore") {
             coordinator.playAgain(session, fromBeginning)
@@ -129,7 +162,7 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val gridState = rememberLazyGridState()
     TrackScroll { gridState.canScrollBackward }
     val code = errorCode
-    val all = sessions
+    val all = sessions?.filter { it.queueId !in hidden }
     val present = all.orEmpty().flatMapTo(LinkedHashSet()) { it.sources }
     val active = filter?.takeIf { it in present }
     val list = all?.filter { active == null || active in it.sources }
@@ -189,21 +222,46 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                         Text(stringResource(age.label), style = ShelfTitleStyle, modifier = Modifier.padding(top = DesignSpacing.Space8))
                     }
                     items(group, key = { it.queueId }) { session ->
-                        PlayAgainCard(
-                            session,
-                            modifier = Modifier.animateItem(),
-                            onPlay = { restore(session, fromBeginning = false) },
-                            onPlayFromBeginning = { restore(session, fromBeginning = true) },
-                            onRemove = {
-                                runAction(session, "E60062", "play-again session failed to delete") {
-                                    store.delete(session.queueId)
-                                }
-                            },
-                        )
+                        SwipeToRemove(onRemove = { remove(session) }, modifier = Modifier.animateItem()) {
+                            PlayAgainCard(
+                                session,
+                                modifier = Modifier,
+                                onPlay = { restore(session, fromBeginning = false) },
+                                onPlayFromBeginning = { restore(session, fromBeginning = true) },
+                                onRemove = { remove(session) },
+                            )
+                        }
                     }
                 }
         }
     }
+}
+
+private val UNDO_WINDOW = 11.seconds
+
+/** A card that a swipe either way removes, showing a delete mark in the space it leaves. */
+@Composable
+private fun SwipeToRemove(onRemove: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState()
+    val remove by rememberUpdatedState(onRemove)
+    LaunchedEffect(state.currentValue) {
+        if (state.currentValue != SwipeToDismissBoxValue.Settled) remove()
+    }
+    val shape = RoundedCornerShape(MediaCardCorner)
+    SwipeToDismissBox(
+        state,
+        modifier = modifier,
+        backgroundContent = {
+            val direction = state.dismissDirection
+            if (direction == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer, shape).padding(horizontal = DesignSpacing.Space24),
+                contentAlignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd,
+            ) {
+                Icon(Symbols.Outlined.Delete, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        },
+    ) { content() }
 }
 
 /** How long ago a card was last played, as its heading groups it. */

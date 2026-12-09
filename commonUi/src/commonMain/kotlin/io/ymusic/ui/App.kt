@@ -1290,6 +1290,8 @@ private fun AppRoot(
                     val drawerPref by remember(graph) { graph.settings.flow(AppSettings.drawerLayout) }.collectAsStateWithLifecycle()
                     val allMenuSections = moreSections(listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null))
                     val menuSections = arrangedSections(drawerPref, allMenuSections)
+                    val sourcesOpen by remember(graph) { graph.settings.flow(AppSettings.drawerSourcesOpen) }.collectAsStateWithLifecycle()
+                    val onSourcesOpen: (Boolean) -> Unit = { scope.launch { graph.settings.put(AppSettings.drawerSourcesOpen, it) } }
                     val navFrame: @Composable (@Composable () -> Unit) -> Unit = if (railWindow) {
                         { shell ->
                             AppRail(
@@ -1310,6 +1312,8 @@ private fun AppRoot(
                                             addingServer = true
                                             pickSource(AppSource.Server)
                                         },
+                                        sourcesOpen = sourcesOpen,
+                                        onSourcesOpen = onSourcesOpen,
                                         tab = shownTab.takeIf { it != ShellTab.More },
                                         onTab = { openTab(it, source) },
                                     ),
@@ -1351,6 +1355,8 @@ private fun AppRoot(
                                             addingServer = true
                                             pickSource(AppSource.Server)
                                         },
+                                        sourcesOpen = sourcesOpen,
+                                        onSourcesOpen = onSourcesOpen,
                                         playlists = drawerPlaylists,
                                         sections = menuSections,
                                         order = drawerOrder(drawerPref, allMenuSections),

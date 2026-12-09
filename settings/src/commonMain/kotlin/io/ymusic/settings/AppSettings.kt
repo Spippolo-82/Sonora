@@ -139,6 +139,8 @@ object AppSettings {
     val swipeRight = StringSetting("swipe.right", "none")
     val swipeLeft = StringSetting("swipe.left", "none")
 
+    val drawerSourcesOpen = BoolSetting("drawer.sources_open", true)
+
     /**
      * The song menu's and the YouTube video menu's common actions and the side menu's entries, each as keys in order, a hidden one prefixed
      * with `-`; what is not named keeps its place after them.
