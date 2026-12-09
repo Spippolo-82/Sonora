@@ -602,17 +602,45 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         return server.albums(sort, 0, HOME_SHELF_SIZE).map { albumItem(server, it, group) }
     }
 
-    /** The server's ready-made mixes as folders of songs; a radio needs a song to grow from, so it has none. */
-    /** The server's mixes; with a server song playing, a radio from it comes first. */
+    /**
+     * The server's mixes, each pictured by an album it draws from (Android Auto shows a blank triangle for none);
+     * with a server song playing, a radio from it comes first, pictured by that song.
+     */
     private suspend fun serverMixItems(group: String): List<MediaItem> {
         val server = server() ?: return emptyList()
-        val seed = serverSongOf(graph.player.queue.value.currentItem)?.second
+        val current = graph.player.queue.value.currentItem
+        val seed = serverSongOf(current)?.second
         val radio = seed?.let {
-            browsable(SMART_MIX_PREFIX + SmartMix.Radio.name + RADIO_SEED + it, getString(SmartMix.Radio.title), group = group, style = LIST, playableStyle = LIST)
+            browsable(
+                SMART_MIX_PREFIX + SmartMix.Radio.name + RADIO_SEED + it,
+                getString(SmartMix.Radio.title),
+                artUrl = (current as? PlayableItem.LocalMedia)?.thumbnailUrl,
+                group = group,
+                style = LIST,
+                playableStyle = LIST,
+            )
         }
-        return listOfNotNull(radio) + SmartMix.entries
-            .filter { it != SmartMix.Radio && (it.needs == null || it.needs in server.albumSorts) }
-            .map { browsable(SMART_MIX_PREFIX + it.name, getString(it.title), group = group, style = LIST, playableStyle = LIST) }
+        val mixes = SmartMix.entries.filter { it != SmartMix.Radio && (it.needs == null || it.needs in server.albumSorts) }
+        val covers = coroutineScope { mixes.map { async { mixCover(server, it) } }.awaitAll() }
+        return listOfNotNull(radio) + mixes.zip(covers) { mix, cover ->
+            browsable(SMART_MIX_PREFIX + mix.name, getString(mix.title), artUrl = cover, group = group, style = LIST, playableStyle = LIST)
+        }
+    }
+
+    /** A cover from the albums [mix] picks its songs from; null when the server has none or fails to list them. */
+    private suspend fun mixCover(server: MusicServer, mix: SmartMix): String? {
+        val sort = mix.needs ?: return null
+        val offset = if (mix == SmartMix.Rediscover) MIX_REDISCOVER_OFFSET else 0
+        val album = try {
+            server.albums(sort, offset, 1).firstOrNull { it.coverId != null }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            graph.logger?.fork("auto-mix-cover", mapOf("mix" to mix.name))
+                ?.log(Logger.Level.WARN, "a mix cover failed to load, showing the mix without one", e)
+            null
+        }
+        return album?.coverId?.let { server.coverUrl(it, ART_SIZE) }
     }
 
     /** The phone's smart playlists, and with [withComputed] the Recent-play and Top-tracks lists after them. */
@@ -926,6 +954,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
         /** Browsable server mix: `smix:<SmartMix name>`; also the play context of its songs. */
         const val SMART_MIX_PREFIX = "smix:"
+        private const val MIX_REDISCOVER_OFFSET = 12
 
         /** Between a radio mix and the song it grows from: `smix:Radio@<songId>`. */
         private const val RADIO_SEED = "@"
