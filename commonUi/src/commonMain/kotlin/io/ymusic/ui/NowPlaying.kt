@@ -183,7 +183,6 @@ import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_details_comments
 import io.ymusic.ui.resources.menu_go_to_album
 import io.ymusic.ui.resources.menu_go_to_artist
-import io.ymusic.ui.resources.menu_reload_player
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.np_from_downloads
@@ -208,14 +207,12 @@ import io.ymusic.ui.resources.queue_load_more
 import io.ymusic.ui.resources.queue_loading_more
 import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.queue_removed
-import io.ymusic.ui.resources.queue_save_as_yt_playlist
 import io.ymusic.ui.resources.remove_from_queue
 import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.rotation_free
 import io.ymusic.ui.resources.rotation_lock_landscape
 import io.ymusic.ui.resources.rotation_lock_portrait
 import io.ymusic.ui.resources.settings_section_playback
-import io.ymusic.ui.resources.settings_section_queue
 import io.ymusic.ui.resources.settings_sponsor_block
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.sound_eq
@@ -223,7 +220,6 @@ import io.ymusic.ui.resources.sponsor_block_excluded
 import io.ymusic.ui.resources.sponsor_block_included
 import io.ymusic.ui.resources.up_next
 import io.ymusic.ui.resources.video_quality_auto
-import io.ymusic.ui.resources.yt_playlist_queue_empty
 import io.ymusic.ui.sponsorblock.SponsorBlockState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -2055,7 +2051,6 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<Play
     val sponsorIncluded = stringResource(Res.string.sponsor_block_included)
     val sponsorExcluded = stringResource(Res.string.sponsor_block_excluded)
     val snackbar = LocalSnackbar.current
-    val noVideos = stringResource(Res.string.yt_playlist_queue_empty)
     val scope = rememberCoroutineScope()
     var tracksOpen by remember { mutableStateOf(false) }
     val config by player.config.collectAsStateWithLifecycle()
@@ -2150,22 +2145,6 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<Play
                                 if (included) sb.addToWhitelist(videoId) else sb.removeFromWhitelist(videoId)
                             }
                         }
-                    }
-                }
-                OptionsHeader(stringResource(Res.string.settings_section_queue))
-                SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    if (ytPlaylists != null) {
-                        OptionRow(Symbols.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.queue_save_as_yt_playlist), null) {
-                            open = false
-                            scope.launch {
-                                val videoIds = player.queue.value.items.mapNotNull { it.videoId }.distinct()
-                                if (videoIds.isEmpty()) snackbar(noVideos) else ytPlaylists.saveAsPlaylist(videoIds)
-                            }
-                        }
-                    }
-                    OptionRow(Symbols.Outlined.Refresh, stringResource(Res.string.menu_reload_player), null) {
-                        open = false
-                        player.reload()
                     }
                 }
             }
