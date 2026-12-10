@@ -1457,4 +1457,14 @@
     <string name="rating_stars">%1$d stelle su 5</string>
     <string name="rating_title">Valuta</string>
     <string name="rating_menu">Valuta…</string>
+    <string name="settings_page_appearance_hint">Tema, colori e lingua</string>
+    <string name="settings_page_playback_hint">Audio, video, volume, transizioni e coda</string>
+    <string name="settings_page_autodj_hint">Continua la musica con brani simili</string>
+    <string name="settings_page_streaming">Streaming e download</string>
+    <string name="settings_page_streaming_hint">Qualità dello streaming dal server e brani salvati</string>
+    <string name="settings_page_content">Contenuti YouTube</string>
+    <string name="settings_page_content_hint">La regione da cui arrivano i suggerimenti di YouTube</string>
+    <string name="settings_page_about">Info e aggiornamenti</string>
+    <string name="settings_page_about_hint">Versione, aggiornamenti, codice sorgente e licenze</string>
+    <string name="settings_section_audio_video">Audio e video</string>
 </resources>

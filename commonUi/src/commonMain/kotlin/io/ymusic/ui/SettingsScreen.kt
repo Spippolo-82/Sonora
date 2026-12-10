@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +19,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -26,10 +30,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -48,6 +54,7 @@ import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.cd_back
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.personalization
 import io.ymusic.ui.resources.personalization_hint
@@ -66,8 +73,19 @@ import io.ymusic.ui.resources.settings_eq_hint
 import io.ymusic.ui.resources.settings_language
 import io.ymusic.ui.resources.settings_licenses
 import io.ymusic.ui.resources.settings_licenses_intro
+import io.ymusic.ui.resources.settings_page_about
+import io.ymusic.ui.resources.settings_page_about_hint
+import io.ymusic.ui.resources.settings_page_appearance_hint
+import io.ymusic.ui.resources.settings_page_autodj_hint
+import io.ymusic.ui.resources.settings_page_content
+import io.ymusic.ui.resources.settings_page_content_hint
+import io.ymusic.ui.resources.settings_page_playback_hint
+import io.ymusic.ui.resources.settings_page_streaming
+import io.ymusic.ui.resources.settings_page_streaming_hint
 import io.ymusic.ui.resources.settings_section_about
 import io.ymusic.ui.resources.settings_section_appearance
+import io.ymusic.ui.resources.settings_section_audio_video
+import io.ymusic.ui.resources.settings_section_autodj
 import io.ymusic.ui.resources.settings_section_content
 import io.ymusic.ui.resources.settings_section_downloads
 import io.ymusic.ui.resources.settings_section_playback
@@ -88,7 +106,6 @@ import io.ymusic.ui.resources.settings_versions_engine
 import io.ymusic.ui.resources.settings_versions_player
 import io.ymusic.ui.resources.sound_eq
 import io.ymusic.ui.resources.sound_speed
-import io.ymusic.ui.resources.sources_manage
 import io.ymusic.ui.resources.sources_manage_hint
 import kmpcommon.log.Logger
 import kotlinx.coroutines.NonCancellable
@@ -140,107 +157,174 @@ fun SettingsScreen(
         scope.launch { applyLocale(gl) }
     }
 
-    // Report scroll to the shell so the app bar lifts once the content scrolls under it (every other
-    // scrolling screen does this via TrackScroll; without it the bar never elevates).
-    val scrollState = rememberScrollState()
+    var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    NestedBackHandler(enabled = page != null) { page = null }
+    val scrollState = rememberScrollState(0)
+    LaunchedEffect(page) { scrollState.scrollTo(0) }
+    // Report scroll to the shell so the app bar lifts once the content scrolls under it.
     TrackScroll { scrollState.canScrollBackward }
     Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = DesignSpacing.SettingsSectionGap + LocalMiniPlayerInset.current)) {
-        SettingsSection(Res.string.section_sources) {
-            SettingsLinkRow(Res.string.sources_manage, Res.string.sources_manage_hint, onManageSources)
-        }
-        SettingsSection(Res.string.settings_section_appearance) {
-            ThemeRow(
-                current = theme,
-                accentHex = accent,
-                onSelect = { value ->
-                    scope.launch {
-                        if (value != theme) graph.settings.put(AppSettings.themePresetAccent, "")
-                        graph.settings.put(AppSettings.theme, value)
-                    }
-                },
-            )
-            val preset = themePresetOf(theme)
-            val fromWallpaper by remember(graph) { graph.settings.flow(AppSettings.themeFromWallpaper) }.collectAsStateWithLifecycle()
-            val wallpaperBase = theme == MaterialYouTheme && fromWallpaper && graph.systemAccent != null
-            if (preset != null) {
-                PresetAccentRow(preset, presetAccent) { hex -> scope.launch { graph.settings.put(AppSettings.themePresetAccent, hex) } }
-            } else if (!wallpaperBase) {
-                AccentRow(
-                    current = accentColorOf(accent),
-                    onPick = { color ->
-                        val hex = accentHexOf(color).takeIf { it != accentHexOf(DefaultAccent) }.orEmpty()
-                        scope.launch { graph.settings.put(AppSettings.themeAccent, hex) }
-                    },
-                )
-            }
-            if (theme == MaterialYouTheme) {
-                if (graph.systemAccent != null) {
-                    ToggleRow(graph, AppSettings.themeFromWallpaper, Res.string.settings_theme_wallpaper, Res.string.settings_theme_wallpaper_hint)
+        when (page) {
+            null -> {
+                Spacer(Modifier.height(DesignSpacing.Space8))
+                SegmentedList(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsCardInset)) {
+                    SettingsCategoryRow(Symbols.Default.Tune, Res.string.section_sources, Res.string.sources_manage_hint, onManageSources)
+                    SettingsPage.entries
+                        .filter { it != SettingsPage.Streaming || hasServer || graph.downloads != null }
+                        .forEach { entry -> SettingsCategoryRow(entry.icon, entry.title, entry.hint) { page = entry } }
                 }
-                ToggleRow(graph, AppSettings.themeFromArtwork, Res.string.settings_theme_artwork, Res.string.settings_theme_artwork_hint)
             }
-            LanguageRow(
-                current = uiLanguage.ifBlank { defaultUiLanguageTag() },
-                onSelect = { tag ->
-                    scope.launch {
-                        // The put rebuilds the app under key(tag), cancelling this screen's scope —
-                        // the engine notify must outlive it.
-                        withContext(NonCancellable) {
-                            // Persist FIRST: apply is only the notify — the engine re-pulls this setting.
-                            graph.settings.put(AppSettings.uiLanguage, tag)
-                            applyLocale(gl = null)
-                        }
+            else -> SettingsPageHeader(page!!.title) { page = null }
+        }
+        when (page) {
+            null -> {}
+            SettingsPage.Appearance -> {
+                SettingsSection(Res.string.settings_section_appearance) {
+                    ThemeRow(
+                        current = theme,
+                        accentHex = accent,
+                        onSelect = { value ->
+                            scope.launch {
+                                if (value != theme) graph.settings.put(AppSettings.themePresetAccent, "")
+                                graph.settings.put(AppSettings.theme, value)
+                            }
+                        },
+                    )
+                    val preset = themePresetOf(theme)
+                    val fromWallpaper by remember(graph) { graph.settings.flow(AppSettings.themeFromWallpaper) }.collectAsStateWithLifecycle()
+                    val wallpaperBase = theme == MaterialYouTheme && fromWallpaper && graph.systemAccent != null
+                    if (preset != null) {
+                        PresetAccentRow(preset, presetAccent) { hex -> scope.launch { graph.settings.put(AppSettings.themePresetAccent, hex) } }
+                    } else if (!wallpaperBase) {
+                        AccentRow(
+                            current = accentColorOf(accent),
+                            onPick = { color ->
+                                val hex = accentHexOf(color).takeIf { it != accentHexOf(DefaultAccent) }.orEmpty()
+                                scope.launch { graph.settings.put(AppSettings.themeAccent, hex) }
+                            },
+                        )
                     }
-                },
-            )
-            var personalizing by remember { mutableStateOf(false) }
-            SettingsLinkRow(Res.string.personalization, Res.string.personalization_hint) { personalizing = true }
-            if (personalizing) PersonalizationDialog(graph) { personalizing = false }
-        }
-        SettingsSection(Res.string.settings_section_content) {
-            ContentLocaleRow(
-                title = stringResource(Res.string.settings_content_region),
-                subtitle = stringResource(Res.string.settings_content_locale_hint),
-                current = options.gl,
-                options = options.regions,
-                loading = loadingOptions,
-                onSelect = { code -> pickLocale(gl = code) },
-            )
-        }
-        SettingsSection(Res.string.settings_section_playback) {
-            SoundRow(graph, speed = true)
-            SoundRow(graph, speed = false)
-            CaptionStyleRow(graph)
-            ToggleRow(graph, AppSettings.enablePip, Res.string.settings_enable_pip, Res.string.settings_enable_pip_hint)
-            if (graph.audioFocusSetting) AudioFocusRow(graph)
-            ToggleRow(
-                graph,
-                AppSettings.sponsorBlockEnabled,
-                Res.string.settings_sponsor_block,
-                Res.string.settings_sponsor_block_hint,
-            )
-            if (hasServer) {
-                ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
+                    if (theme == MaterialYouTheme) {
+                        if (graph.systemAccent != null) {
+                            ToggleRow(graph, AppSettings.themeFromWallpaper, Res.string.settings_theme_wallpaper, Res.string.settings_theme_wallpaper_hint)
+                        }
+                        ToggleRow(graph, AppSettings.themeFromArtwork, Res.string.settings_theme_artwork, Res.string.settings_theme_artwork_hint)
+                    }
+                    LanguageRow(
+                        current = uiLanguage.ifBlank { defaultUiLanguageTag() },
+                        onSelect = { tag ->
+                            scope.launch {
+                                // The put rebuilds the app under key(tag), cancelling this screen's scope —
+                                // the engine notify must outlive it.
+                                withContext(NonCancellable) {
+                                    // Persist FIRST: apply is only the notify — the engine re-pulls this setting.
+                                    graph.settings.put(AppSettings.uiLanguage, tag)
+                                    applyLocale(gl = null)
+                                }
+                            }
+                        },
+                    )
+                }
             }
-            PlayerCacheRow(graph)
-        }
-        PlaybackSettingsSections(graph, hasServer)
-        if (graph.downloads != null) {
-            SettingsSection(Res.string.settings_section_downloads) { DownloadSettingsRows(graph) }
-        }
-        SettingsSection(Res.string.settings_section_about) {
-            VersionsRow(graph)
-            // Download updates in the background (on by default); installing still waits for a tap.
-            if (graph.updates != null) {
-                ToggleRow(graph, AppSettings.autoDownloadUpdates, Res.string.settings_auto_update, Res.string.settings_auto_update_hint)
+            SettingsPage.Personalization -> PersonalizationSections(graph)
+            SettingsPage.Playback -> {
+                SettingsSection(Res.string.settings_section_audio_video) {
+                    SoundRow(graph, speed = true)
+                    SoundRow(graph, speed = false)
+                    CaptionStyleRow(graph)
+                    ToggleRow(graph, AppSettings.enablePip, Res.string.settings_enable_pip, Res.string.settings_enable_pip_hint)
+                    if (graph.audioFocusSetting) AudioFocusRow(graph)
+                    ToggleRow(
+                        graph,
+                        AppSettings.sponsorBlockEnabled,
+                        Res.string.settings_sponsor_block,
+                        Res.string.settings_sponsor_block_hint,
+                    )
+                    if (hasServer) {
+                        ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
+                    }
+                    PlayerCacheRow(graph)
+                }
+                NormalizationSettings(graph)
+                TransitionSettings(graph)
+                QueueSettings(graph)
             }
-            val config by remember(graph) { graph.remoteConfig ?: emptyFlow() }.collectAsStateWithLifecycle(initialValue = null)
-            config?.features?.changelogUrl?.let { LinkRow(Res.string.settings_changelog, it) }
-            val links = AppLinks(config)
-            LinkRow(Res.string.settings_source_code, links.sourceCode)
-            LinkRow(Res.string.settings_terms, links.terms)
-            LicensesRow()
+            SettingsPage.AutoDj -> AutoDjSettings(graph, hasServer)
+            SettingsPage.Streaming -> {
+                if (hasServer) StreamingSettings(graph)
+                if (graph.downloads != null) {
+                    SettingsSection(Res.string.settings_section_downloads) { DownloadSettingsRows(graph) }
+                }
+            }
+            SettingsPage.Content -> {
+                SettingsSection(Res.string.settings_section_content) {
+                    ContentLocaleRow(
+                        title = stringResource(Res.string.settings_content_region),
+                        subtitle = stringResource(Res.string.settings_content_locale_hint),
+                        current = options.gl,
+                        options = options.regions,
+                        loading = loadingOptions,
+                        onSelect = { code -> pickLocale(gl = code) },
+                    )
+                }
+            }
+            SettingsPage.About -> {
+                SettingsSection(Res.string.settings_section_about) {
+                    VersionsRow(graph)
+                    // Download updates in the background (on by default); installing still waits for a tap.
+                    if (graph.updates != null) {
+                        ToggleRow(graph, AppSettings.autoDownloadUpdates, Res.string.settings_auto_update, Res.string.settings_auto_update_hint)
+                    }
+                    val config by remember(graph) { graph.remoteConfig ?: emptyFlow() }.collectAsStateWithLifecycle(initialValue = null)
+                    config?.features?.changelogUrl?.let { LinkRow(Res.string.settings_changelog, it) }
+                    val links = AppLinks(config)
+                    LinkRow(Res.string.settings_source_code, links.sourceCode)
+                    LinkRow(Res.string.settings_terms, links.terms)
+                    LicensesRow()
+                }
+            }
         }
+    }
+}
+
+private enum class SettingsPage(val title: StringResource, val hint: StringResource, val icon: ImageVector) {
+    Appearance(Res.string.settings_section_appearance, Res.string.settings_page_appearance_hint, Symbols.Outlined.Palette),
+    Personalization(Res.string.personalization, Res.string.personalization_hint, Symbols.Outlined.ViewAgenda),
+    Playback(Res.string.settings_section_playback, Res.string.settings_page_playback_hint, Symbols.Outlined.Headphones),
+    AutoDj(Res.string.settings_section_autodj, Res.string.settings_page_autodj_hint, Symbols.Default.AutoAwesome),
+    Streaming(Res.string.settings_page_streaming, Res.string.settings_page_streaming_hint, Symbols.Outlined.Download),
+    Content(Res.string.settings_page_content, Res.string.settings_page_content_hint, Symbols.Outlined.Public),
+    About(Res.string.settings_page_about, Res.string.settings_page_about_hint, Symbols.Outlined.Info),
+}
+
+@Composable
+private fun SettingsCategoryRow(icon: ImageVector, title: StringResource, hint: StringResource, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = DesignColors.Accent)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+            Text(
+                stringResource(hint),
+                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                modifier = Modifier.padding(top = DesignSpacing.Space2),
+            )
+        }
+        Icon(Symbols.Default.ChevronRight, null, tint = DesignColors.InkSecondary)
+    }
+}
+
+@Composable
+private fun SettingsPageHeader(title: StringResource, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) { Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back)) }
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, color = DesignColors.Ink)
     }
 }
 
