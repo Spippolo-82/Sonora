@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Adding a music server: the server type can be chosen again ([b6251f1](https://github.com/Spippolo-82/Sonora/commit/b6251f118d4f23ba24198829b0c7778de0e5fd52))
+
 ## 2.4.0
 
 ### NEW
