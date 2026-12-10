@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +21,16 @@ import androidx.compose.ui.graphics.graphicsLayer
  */
 @Composable
 internal fun LazyItemScope.refreshMotion(): Modifier {
+    val motion = MaterialTheme.motionScheme
+    return Modifier.animateItem(
+        fadeInSpec = motion.defaultEffectsSpec(),
+        placementSpec = motion.defaultSpatialSpec(),
+        fadeOutSpec = motion.fastEffectsSpec(),
+    )
+}
+
+@Composable
+internal fun LazyGridItemScope.refreshMotion(): Modifier {
     val motion = MaterialTheme.motionScheme
     return Modifier.animateItem(
         fadeInSpec = motion.defaultEffectsSpec(),
