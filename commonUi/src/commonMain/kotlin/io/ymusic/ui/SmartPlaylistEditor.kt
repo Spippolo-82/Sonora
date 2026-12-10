@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -192,11 +191,12 @@ internal fun SmartPlaylistEditor(
                 }
             }
             Text(pluralStringResource(Res.plurals.smart_matches, matching, matching), color = DesignColors.InkSoft)
-            Button(
-                onClick = { onSave(draft.copy(id = initial?.id ?: SmartPlaylist.newId())) },
+            FormActions(
+                confirmLabel = stringResource(Res.string.smart_save),
+                onConfirm = { onSave(draft.copy(id = initial?.id ?: SmartPlaylist.newId())) },
+                onCancel = onDismiss,
                 enabled = draft.name.isNotEmpty() && draft.rules.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(Res.string.smart_save)) }
+            )
         }
     }
 }
