@@ -30,12 +30,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -70,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
+import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CompactSwitch
@@ -282,27 +278,12 @@ internal fun ServerAccountForm(
             stringResource(if (editing == null) Res.string.server_login_title else Res.string.server_edit_title),
             style = MaterialTheme.typography.headlineSmall,
         )
-        var picking by remember { mutableStateOf(false) }
-        ExposedDropdownMenuBox(expanded = picking, onExpandedChange = { picking = it }) {
-            OutlinedTextField(
-                value = kind.label,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(Res.string.server_kind)) },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = picking) },
-                modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-            )
-            ExposedDropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-                ServerKind.entries.forEach { k ->
-                    DropdownMenuItem(
-                        text = { Text(k.label) },
-                        onClick = {
-                            kind = k
-                            picking = false
-                        },
-                    )
-                }
-            }
+        Text(stringResource(Res.string.server_kind), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ServerKind.entries.forEach { k -> AppChip(k.label, selected = k == kind) { kind = k } }
         }
         if (kind == ServerKind.Plex) {
             Text(stringResource(Res.string.server_plex_hint), style = MaterialTheme.typography.bodySmall)
