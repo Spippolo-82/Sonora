@@ -5,12 +5,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,20 +34,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistStore
 import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.podcast.Podcast
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_empty_kind
+import io.ymusic.ui.resources.library_sort
+import io.ymusic.ui.resources.library_sort_artist
+import io.ymusic.ui.resources.library_sort_name
+import io.ymusic.ui.resources.library_sort_name_desc
+import io.ymusic.ui.resources.library_sort_source
 import io.ymusic.ui.resources.library_source_failed
+import io.ymusic.ui.resources.library_sources_all
+import io.ymusic.ui.resources.library_view_grid
+import io.ymusic.ui.resources.library_view_list
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.LibraryFilter
@@ -51,6 +75,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.TimeSource
@@ -126,7 +151,10 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val kinds = MergedLibraryKinds.filter { k -> sources.any { k in it.kinds } }
     var picked by rememberSaveable { mutableStateOf(MergedLibraryKinds.first()) }
     val kind = picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: return
-    var only by rememberSaveable { mutableStateOf<String?>(null) }
+    var off by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var sortKey by rememberSaveable { mutableStateOf(LibrarySort.Name.name) }
+    val sort = LibrarySort.entries.firstOrNull { it.name == sortKey } ?: LibrarySort.Name
+    var grid by rememberSaveable { mutableStateOf(false) }
     var reloads by remember { mutableStateOf(0) }
     val refresh = remember { ShelfRefresh() }
     val answers = remember { mutableStateMapOf<String, LibraryAnswer>() }
@@ -174,46 +202,141 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
             }
         }
     }
-    val shownSources = holders.filter { only == null || it.key == only }
+    val shownSources = holders.filter { it.key !in off }
     val shownAnswers = shownSources.map { answers[slot(it)] }
-    val hits = remember(shownAnswers) {
-        shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    val order = holders.map { it.key }
+    val hits = remember(shownAnswers, sort) {
+        val byTitle = compareBy(String.CASE_INSENSITIVE_ORDER) { hit: SearchHit -> hit.title }
+        val comparator = when (sort) {
+            LibrarySort.Name -> byTitle
+            LibrarySort.NameDesc -> byTitle.reversed()
+            LibrarySort.Artist -> compareBy(String.CASE_INSENSITIVE_ORDER) { hit: SearchHit -> hit.subtitle.orEmpty() }.then(byTitle)
+            LibrarySort.Source -> compareBy { hit: SearchHit -> order.indexOf(hit.source) }.then(byTitle)
+        }
+        shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }.sortedWith(comparator)
     }
     val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
     val icons = sources.associate { it.key to it.icon }
 
     Column(Modifier.fillMaxSize()) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(kinds) { entry ->
-                AppChip(stringResource(entry.label), selected = kind == entry, icon = entry.icon) { picked = entry }
-            }
-            if (holders.size > 1) {
-                items(holders, key = { "src:" + it.key }) { source ->
-                    AppChip(source.label, selected = only == source.key, icon = source.icon) { only = if (only == source.key) null else source.key }
+        if (sources.size > 1) {
+            LazyRow(
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item(key = "src:all") {
+                    AppChip(stringResource(Res.string.library_sources_all), selected = off.isEmpty(), icon = Symbols.Default.AllInclusive) { off = emptyList() }
                 }
+                items(sources, key = { "src:" + it.key }) { source ->
+                    val on = source.key !in off
+                    AppChip(source.label, selected = on, icon = source.icon) {
+                        off = if (on) (off + source.key).takeIf { it.size < sources.size } ?: off else off - source.key
+                    }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(kinds) { entry ->
+                    AppChip(stringResource(entry.label), selected = kind == entry, icon = entry.icon) { picked = entry }
+                }
+            }
+            LibrarySortButton(sort) { sortKey = it.name }
+            IconButton(onClick = { grid = !grid }) {
+                Icon(
+                    if (grid) Symbols.AutoMirrored.Outlined.List else Symbols.Outlined.GridView,
+                    stringResource(if (grid) Res.string.library_view_list else Res.string.library_view_grid),
+                    tint = DesignColors.InkSecondary,
+                )
             }
         }
         when {
             hits.isEmpty() && loading -> CenteredBox { PageLoadingIndicator() }
             hits.isEmpty() && failed.isEmpty() -> EmptyState(stringResource(Res.string.library_empty_kind), icon = kind.icon, onReload = null)
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
-                if (shownSources.any { refresh.stale.containsKey(slot(it)) }) item(key = "stale") { StaleShelvesNotice(refresh) }
-                items(failed, key = { "failed:" + it.key }) { source ->
+            else -> LazyVerticalGrid(
+                columns = if (grid) GridCells.Adaptive(112.dp) else GridCells.Fixed(1),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = if (grid) 12.dp else 0.dp, end = if (grid) 12.dp else 0.dp, bottom = LocalMiniPlayerInset.current),
+                horizontalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
+            ) {
+                val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
+                if (shownSources.any { refresh.stale.containsKey(slot(it)) }) item(key = "stale", span = full) { StaleShelvesNotice(refresh) }
+                items(failed, key = { "failed:" + it.key }, span = { GridItemSpan(maxLineSpan) }) { source ->
                     Text(
                         stringResource(Res.string.library_source_failed, source.label),
                         style = TextStyle(fontSize = 13.5.sp, color = DesignColors.InkSecondary),
                         modifier = Modifier.fillMaxWidth().clickable { reloads++ }.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
-                items(hits, key = { it.key }) { hit -> Box(refreshMotion()) { HitRow(hit, icons[hit.source], hit.open) } }
+                items(hits, key = { it.key }) { hit ->
+                    Box(refreshMotion()) { if (grid) HitTile(hit, icons[hit.source], hit.open) else HitRow(hit, icons[hit.source], hit.open) }
+                }
                 if (loading) {
-                    item(key = "loading") { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
+                    item(key = "loading", span = full) { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
                 }
             }
+        }
+    }
+}
+
+private enum class LibrarySort(val label: StringResource) {
+    Name(Res.string.library_sort_name),
+    NameDesc(Res.string.library_sort_name_desc),
+    Artist(Res.string.library_sort_artist),
+    Source(Res.string.library_sort_source),
+}
+
+@Composable
+private fun LibrarySortButton(sort: LibrarySort, onSort: (LibrarySort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Symbols.AutoMirrored.Filled.Sort, stringResource(Res.string.library_sort), tint = DesignColors.InkSecondary)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            LibrarySort.entries.forEach { entry ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(entry.label)) },
+                    trailingIcon = if (entry == sort) ({ Icon(Symbols.Default.Check, null) }) else null,
+                    onClick = {
+                        open = false
+                        onSort(entry)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** A library item as a grid tile: its art square (round for an artist), its name and subtitle under it. */
+@Composable
+private fun HitTile(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+    val shape = if (hit.round) CircleShape else RoundedCornerShape(14.dp)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(bottom = 4.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape), contentAlignment = Alignment.Center) {
+            ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 40.dp) }
+        }
+        Text(
+            hit.title,
+            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp),
+        )
+        Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            sourceIcon?.let { Icon(it, null, Modifier.size(12.dp), tint = DesignColors.InkFaint) }
+            Text(
+                hit.subtitle.orEmpty(),
+                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

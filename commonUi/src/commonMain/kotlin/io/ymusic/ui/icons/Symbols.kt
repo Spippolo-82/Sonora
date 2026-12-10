@@ -106,6 +106,7 @@ object Symbols {
         val FilterAlt: ImageVector by lazy { symbol("FilterAlt", P_FILTER_ALT, autoMirror = false) }
         val Folder: ImageVector by lazy { symbol("Folder", P_FOLDER, autoMirror = false) }
         val GraphicEq: ImageVector by lazy { symbol("GraphicEq", P_GRAPHIC_EQ, autoMirror = false) }
+        val GridView: ImageVector by lazy { symbol("GridView", P_GRID_VIEW, autoMirror = false) }
         val Groups: ImageVector by lazy { symbol("Groups", P_GROUPS, autoMirror = false) }
         val Headphones: ImageVector by lazy { symbol("Headphones", P_HEADPHONES, autoMirror = false) }
         val HighQuality: ImageVector by lazy { symbol("HighQuality", P_HIGH_QUALITY, autoMirror = false) }
@@ -193,6 +194,7 @@ private fun symbol(name: String, symbol: SymbolPaths, autoMirror: Boolean): Imag
         .clearGroup()
         .build()
 
+private val P_GRID_VIEW = SymbolPaths(960, listOf("M200-520q-33 0-56.5-23.5T120-600v-160q0-33 23.5-56.5T200-840h160q33 0 56.5 23.5T440-760v160q0 33-23.5 56.5T360-520H200Zm0 400q-33 0-56.5-23.5T120-200v-160q0-33 23.5-56.5T200-440h160q33 0 56.5 23.5T440-360v160q0 33-23.5 56.5T360-120H200Zm400-400q-33 0-56.5-23.5T520-600v-160q0-33 23.5-56.5T600-840h160q33 0 56.5 23.5T840-760v160q0 33-23.5 56.5T760-520H600Zm0 400q-33 0-56.5-23.5T520-200v-160q0-33 23.5-56.5T600-440h160q33 0 56.5 23.5T840-360v160q0 33-23.5 56.5T760-120H600ZM200-600h160v-160H200v160Zm400 0h160v-160H600v160Zm0 400h160v-160H600v160Zm-400 0h160v-160H200v160Zm400-400Zm0 240Zm-240 0Zm0-240Z"))
 private val P_ACCOUNT_CIRCLE = SymbolPaths(960, listOf("M234-276q51-39 114-61.5T480-360q69 0 132 22.5T726-276q35-41 54.5-93T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 59 19.5 111t54.5 93Zm246-164q-59 0-99.5-40.5T340-580q0-59 40.5-99.5T480-720q59 0 99.5 40.5T620-580q0 59-40.5 99.5T480-440Zm0 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q53 0 100-15.5t86-44.5q-39-29-86-44.5T480-280q-53 0-100 15.5T294-220q39 29 86 44.5T480-160Zm0-360q26 0 43-17t17-43q0-26-17-43t-43-17q-26 0-43 17t-17 43q0 26 17 43t43 17Zm0-60Zm0 360Z"))
 private val P_ADD = SymbolPaths(960, listOf("M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z"))
 private val P_ADD_FILL = SymbolPaths(960, listOf("M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z"))

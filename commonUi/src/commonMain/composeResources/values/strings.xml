@@ -1496,4 +1496,12 @@
     <string name="server_home_wifi_unreadable">Can't read the Wi-Fi name: allow location, turn it on and connect to Wi-Fi</string>
     <string name="server_home_probe_hint">Without a Wi-Fi name (a cable, a computer) the app tries the home address and uses it when it answers.</string>
     <string name="sources_server_home">at home</string>
+    <string name="library_sources_all">All</string>
+    <string name="library_sort">Sort</string>
+    <string name="library_sort_name">Name (A–Z)</string>
+    <string name="library_sort_name_desc">Name (Z–A)</string>
+    <string name="library_sort_artist">Artist</string>
+    <string name="library_sort_source">Source</string>
+    <string name="library_view_grid">Show as grid</string>
+    <string name="library_view_list">Show as list</string>
 </resources>
