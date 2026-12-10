@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilterChip
@@ -72,6 +71,7 @@ import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.DetailCoverSize
 import io.ymusic.ui.DetailHero
+import io.ymusic.ui.FormActions
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalScanController
@@ -149,7 +149,6 @@ import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.nd_username
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.rating_menu
-import io.ymusic.ui.resources.server_add_cancel
 import io.ymusic.ui.resources.server_edit_save
 import io.ymusic.ui.resources.server_edit_title
 import io.ymusic.ui.resources.server_home_auto
@@ -371,9 +370,12 @@ internal fun ServerAccountForm(
             Text(stringResource(Res.string.server_home_probe_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-        Button(
+        FormActions(
+            confirmLabel = stringResource(if (editing == null) Res.string.nd_sign_in else Res.string.server_edit_save),
+            onCancel = onCancel,
+            busy = busy,
             enabled = !busy && url.isNotEmpty() && user.isNotEmpty() && password.isNotEmpty(),
-            onClick = {
+            onConfirm = {
                 busy = true
                 error = null
                 val account = ServerAccount(
@@ -397,16 +399,7 @@ internal fun ServerAccountForm(
                     }
                 }
             },
-        ) {
-            if (busy) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else {
-                Text(stringResource(if (editing == null) Res.string.nd_sign_in else Res.string.server_edit_save))
-            }
-        }
-        if (onCancel != null) {
-            TextButton(onClick = onCancel) { Text(stringResource(Res.string.server_add_cancel)) }
-        }
+        )
     }
 }
 
