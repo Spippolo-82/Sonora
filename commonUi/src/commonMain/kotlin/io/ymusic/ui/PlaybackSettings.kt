@@ -61,12 +61,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The playback sections Rufin has too: Auto DJ, volume normalization, transitions, streaming quality, the queue. */
 @Composable
-internal fun PlaybackSettingsSections(graph: AppGraph, hasServer: Boolean) {
+internal fun AutoDjSettings(graph: AppGraph, hasServer: Boolean) {
     val settings = graph.settings
     val scope = rememberCoroutineScope()
-
     SettingsSection(Res.string.settings_section_autodj) {
         ToggleRow(graph, AppSettings.autoDj, Res.string.settings_autodj, Res.string.settings_autodj_hint)
         val threshold by remember(graph) { settings.flow(AppSettings.autoDjThreshold) }.collectAsStateWithLifecycle()
@@ -87,7 +85,12 @@ internal fun PlaybackSettingsSections(graph: AppGraph, hasServer: Boolean) {
             ToggleRow(graph, AppSettings.autoDjAllSources, Res.string.settings_autodj_all_sources, Res.string.settings_autodj_all_sources_hint)
         }
     }
+}
 
+@Composable
+internal fun NormalizationSettings(graph: AppGraph) {
+    val settings = graph.settings
+    val scope = rememberCoroutineScope()
     SettingsSection(Res.string.settings_section_normalization) {
         val mode by remember(graph) { settings.flow(AppSettings.normalization) }.collectAsStateWithLifecycle()
         ChoiceRow(
@@ -106,7 +109,12 @@ internal fun PlaybackSettingsSections(graph: AppGraph, hasServer: Boolean) {
         ToggleRow(graph, AppSettings.preventClipping, Res.string.settings_prevent_clipping, Res.string.settings_prevent_clipping_hint)
         ToggleRow(graph, AppSettings.stableVolume, Res.string.settings_yt_stable_volume, Res.string.settings_yt_stable_volume_hint)
     }
+}
 
+@Composable
+internal fun TransitionSettings(graph: AppGraph) {
+    val settings = graph.settings
+    val scope = rememberCoroutineScope()
     SettingsSection(Res.string.settings_section_transitions) {
         val seconds by remember(graph) { settings.flow(AppSettings.crossfadeSeconds) }.collectAsStateWithLifecycle()
         ChoiceRow(
@@ -120,8 +128,13 @@ internal fun PlaybackSettingsSections(graph: AppGraph, hasServer: Boolean) {
         ToggleRow(graph, AppSettings.crossfadeSameAlbum, Res.string.settings_crossfade_same_album, Res.string.settings_crossfade_same_album_hint)
         ToggleRow(graph, AppSettings.fadeOnPause, Res.string.settings_fade_on_pause, Res.string.settings_fade_on_pause_hint)
     }
+}
 
-    if (hasServer) SettingsSection(Res.string.settings_section_streaming) {
+@Composable
+internal fun StreamingSettings(graph: AppGraph) {
+    val settings = graph.settings
+    val scope = rememberCoroutineScope()
+    SettingsSection(Res.string.settings_section_streaming) {
         for ((title, setting) in listOf(
             Res.string.settings_stream_wifi to AppSettings.streamKbps,
             Res.string.settings_stream_mobile to AppSettings.streamKbpsMobile,
@@ -135,7 +148,10 @@ internal fun PlaybackSettingsSections(graph: AppGraph, hasServer: Boolean) {
             ) { scope.launch { settings.put(setting, it) } }
         }
     }
+}
 
+@Composable
+internal fun QueueSettings(graph: AppGraph) {
     SettingsSection(Res.string.settings_section_queue) {
         ToggleRow(graph, AppSettings.skipUnplayable, Res.string.settings_skip_unplayable, Res.string.settings_skip_unplayable_hint)
     }
