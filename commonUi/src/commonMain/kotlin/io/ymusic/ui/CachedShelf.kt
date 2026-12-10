@@ -30,9 +30,15 @@ import io.ymusic.ui.resources.nd_retry
 import io.ymusic.ui.resources.shelves_refresh_failed
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 internal val LocalScreenCache = staticCompositionLocalOf<ScreenCache?> { null }
+
+/** How long a screen keeps showing its saved content before fresh content replaces it. */
+internal val CALM_REFRESH = 3.seconds
 
 internal val LocalShelfLog = staticCompositionLocalOf<Logger?> { null }
 
@@ -72,6 +78,7 @@ internal fun <T> rememberCachedLoad(
     var error by remember(key) { mutableStateOf<Throwable?>(null) }
     var stale by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key, retry, attempt) {
+        val opened = TimeSource.Monotonic.markNow()
         if (value == null) cache?.read(key)?.let { decodeSaved(codec, key, it, log) }?.let { value = it }
         val fresh = try {
             load()
@@ -86,12 +93,22 @@ internal fun <T> rememberCachedLoad(
             error = e
             return@LaunchedEffect
         }
-        value = fresh
+        val text = try {
+            codec.encode(fresh)
+        } catch (e: Exception) {
+            log?.log(Logger.Level.WARN, "shelf $key could not be encoded", e)
+            null
+        }
+        val unchanged = value != null && text != null && text == cache?.peek(key)
+        if (!unchanged) {
+            if (value != null) delay(CALM_REFRESH - opened.elapsedNow())
+            value = fresh
+        }
         error = null
         stale = false
         refresh?.stale?.remove(key)
         try {
-            cache?.write(key, codec.encode(fresh))
+            if (text != null) cache?.write(key, text)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
