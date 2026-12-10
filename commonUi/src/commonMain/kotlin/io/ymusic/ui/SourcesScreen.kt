@@ -56,6 +56,7 @@ import io.ymusic.ui.resources.sources_open
 import io.ymusic.ui.resources.sources_podcasts_hint
 import io.ymusic.ui.resources.sources_remove_body
 import io.ymusic.ui.resources.sources_remove_title
+import io.ymusic.ui.resources.sources_server_home
 import io.ymusic.ui.resources.sources_test
 import io.ymusic.ui.resources.sources_test_ok
 import io.ymusic.ui.resources.sources_youtube_signed_out
@@ -119,7 +120,7 @@ internal fun SourcesScreen(
             },
             onEdit = { account ->
                 acting = null
-                form = ServerForm.Edit(account)
+                form = ServerForm.Edit(ServerSettings.storedAccountById(graph.settings, account.id) ?: account)
             },
             onRemove = { account ->
                 acting = null
@@ -170,7 +171,12 @@ private sealed interface ServerForm {
 
 @Composable
 private fun sourceStatus(source: DrawerSource, server: ServerAccount?, youtube: YouTubeAccountControls?): String? = when {
-    server != null -> listOfNotNull(server.kind.label, server.username, server.baseUrl.substringAfter("://").trimEnd('/')).joinToString(" · ")
+    server != null -> listOfNotNull(
+        server.kind.label,
+        server.username,
+        server.baseUrl.substringAfter("://").trimEnd('/'),
+        stringResource(Res.string.sources_server_home).takeIf { server.mainUrl.isNotBlank() },
+    ).joinToString(" · ")
     source.key == AppSource.YouTube.key -> youtube?.let { yt ->
         val name = yt.account?.let { it.name ?: it.handle ?: it.email }
         when {

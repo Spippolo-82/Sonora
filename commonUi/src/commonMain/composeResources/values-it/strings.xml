@@ -1467,4 +1467,15 @@
     <string name="settings_page_about">Info e aggiornamenti</string>
     <string name="settings_page_about_hint">Versione, aggiornamenti, codice sorgente e licenze</string>
     <string name="settings_section_audio_video">Audio e video</string>
+    <string name="server_home_title">Rete di casa</string>
+    <string name="server_home_auto">Cambio automatico dell'indirizzo</string>
+    <string name="server_home_auto_hint">A casa usa l'indirizzo locale, fuori casa quello principale</string>
+    <string name="server_home_url">Indirizzo di casa</string>
+    <string name="server_home_url_hint">http://192.168.1.10:4533</string>
+    <string name="server_home_wifi">Reti Wi-Fi di casa</string>
+    <string name="server_home_wifi_hint">Più nomi separati da virgola</string>
+    <string name="server_home_wifi_current">Usa la rete Wi-Fi attuale</string>
+    <string name="server_home_wifi_unreadable">Non riesco a leggere il nome della rete: consenti l'accesso alla posizione, attivala e collegati al Wi-Fi</string>
+    <string name="server_home_probe_hint">Senza nome di rete (cavo, computer) l'app prova l'indirizzo di casa e lo usa se risponde.</string>
+    <string name="sources_server_home">a casa</string>
 </resources>

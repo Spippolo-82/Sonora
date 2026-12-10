@@ -1485,4 +1485,15 @@
     <string name="settings_page_about">About and updates</string>
     <string name="settings_page_about_hint">Version, updates, source code and licenses</string>
     <string name="settings_section_audio_video">Audio and video</string>
+    <string name="server_home_title">Home network</string>
+    <string name="server_home_auto">Switch address automatically</string>
+    <string name="server_home_auto_hint">At home use the local address, elsewhere the main one</string>
+    <string name="server_home_url">Home address</string>
+    <string name="server_home_url_hint">http://192.168.1.10:4533</string>
+    <string name="server_home_wifi">Home Wi-Fi networks</string>
+    <string name="server_home_wifi_hint">Separate several names with commas</string>
+    <string name="server_home_wifi_current">Use the current Wi-Fi</string>
+    <string name="server_home_wifi_unreadable">Can't read the Wi-Fi name: allow location, turn it on and connect to Wi-Fi</string>
+    <string name="server_home_probe_hint">Without a Wi-Fi name (a cable, a computer) the app tries the home address and uses it when it answers.</string>
+    <string name="sources_server_home">at home</string>
 </resources>
