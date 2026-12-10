@@ -790,6 +790,8 @@ internal fun PlayActions(
     inline: Boolean = false,
     starred: Boolean? = null,
     onStar: () -> Unit = {},
+    /** The favorite and download buttons; a narrow page shows them under its header with [DetailExtras]. */
+    withExtras: Boolean = true,
 ) {
     Row(
         if (inline) Modifier.padding(top = 20.dp) else Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -800,25 +802,41 @@ internal fun PlayActions(
         Button(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, 0, false) } }, modifier = grow) {
             Icon(Symbols.Default.PlayArrow, null)
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(Res.string.nd_play_all))
+            Text(stringResource(Res.string.nd_play_all), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let { onPlay(it, it.indices.random(), true) } }, modifier = grow) {
             Icon(Symbols.Default.Shuffle, null)
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(Res.string.nd_shuffle))
+            Text(stringResource(Res.string.nd_shuffle), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        starred?.let { on ->
-            FilledTonalIconToggleButton(checked = on, onCheckedChange = { onStar() }) {
-                Icon(
-                    if (on) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
-                    stringResource(if (on) Res.string.favorite_remove else Res.string.favorite_add),
-                )
-            }
+        if (withExtras) DetailExtrasButtons(starred, onStar, onDownload?.let { download -> { songs()?.takeIf { it.isNotEmpty() }?.let(download) } })
+    }
+}
+
+/** A narrow page's favorite and download buttons, centered under its title. */
+@Composable
+private fun DetailExtras(starred: Boolean?, onStar: () -> Unit, onDownload: (() -> Unit)?) {
+    if (starred == null && onDownload == null) return
+    Row(
+        Modifier.padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { DetailExtrasButtons(starred, onStar, onDownload) }
+}
+
+@Composable
+private fun DetailExtrasButtons(starred: Boolean?, onStar: () -> Unit, onDownload: (() -> Unit)?) {
+    starred?.let { on ->
+        FilledTonalIconToggleButton(checked = on, onCheckedChange = { onStar() }) {
+            Icon(
+                if (on) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
+                stringResource(if (on) Res.string.favorite_remove else Res.string.favorite_add),
+            )
         }
-        if (onDownload != null) {
-            IconButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let(onDownload) }) {
-                Icon(Symbols.Outlined.Download, stringResource(Res.string.nd_download))
-            }
+    }
+    if (onDownload != null) {
+        IconButton(onClick = onDownload) {
+            Icon(Symbols.Outlined.Download, stringResource(Res.string.nd_download))
         }
     }
 }
@@ -940,9 +958,10 @@ private fun SongsDetail(
                         if (meta != null) {
                             Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         }
+                        DetailExtras(starred, toggleStar, onDownload?.let { download -> { songs?.takeIf { it.isNotEmpty() }?.let(download) } })
                     }
                 }
-                item { PlayActions({ songs }, onPlay, onDownload, starred = starred, onStar = toggleStar) }
+                item { PlayActions({ songs }, onPlay, onDownload, withExtras = false) }
             }
             when {
                 state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
@@ -1124,21 +1143,14 @@ private fun ArtistDetail(
             Button(onClick = { playAll(false) }, enabled = albums != null && !playing, modifier = grow) {
                 Icon(Symbols.Default.PlayArrow, null)
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.nd_play_all))
+                Text(stringResource(Res.string.nd_play_all), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(onClick = { playAll(true) }, enabled = albums != null && !playing, modifier = grow) {
                 Icon(Symbols.Default.Shuffle, null)
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.nd_shuffle))
+                Text(stringResource(Res.string.nd_shuffle), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            starred?.let { on ->
-                FilledTonalIconToggleButton(checked = on, onCheckedChange = { toggleStar() }) {
-                    Icon(
-                        if (on) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
-                        stringResource(if (on) Res.string.favorite_remove else Res.string.favorite_add),
-                    )
-                }
-            }
+            if (inline) DetailExtrasButtons(starred, toggleStar, null)
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -1176,6 +1188,7 @@ private fun ArtistDetail(
                         albumCount?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         }
+                        DetailExtras(starred, toggleStar, null)
                     }
                 }
                 item { PlayButtons(inline = false) }
