@@ -1788,6 +1788,9 @@ private fun AppRoot(
                                                         graph,
                                                         signedIn = signedIn,
                                                         onLogin = openLogin,
+                                                        account = account,
+                                                        onSwitchAccount = openSwitchAccount,
+                                                        onSignOut = { accountController.signOut() },
                                                     )
                                                     AppSection.Catalogue ->
                                                         if (catalogue != null) catalogue() else ComingSoon(section)
