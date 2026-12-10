@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### IMPROVED
+- Pages: switching page no longer reloads every cover, and fresh content arrives calmly a few seconds later ([4d71159](https://github.com/Spippolo-82/Sonora/commit/4d7115959b10bba08d4f23b5f67904566627441f))
+
 ## 2.3.1
 
 ### FIXED
