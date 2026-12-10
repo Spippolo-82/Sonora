@@ -4,6 +4,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ## Unreleased
 
+### IMPROVED
+- Forms: Cancel and Save side by side, Save last, in the music server form and the smart playlist editor ([0724d88](https://github.com/Spippolo-82/Sonora/commit/0724d880811cd76b39c407b44cc58f02024b7c7e))
+
 ### FIXED
 - Adding a music server: the server type can be chosen again ([b6251f1](https://github.com/Spippolo-82/Sonora/commit/b6251f118d4f23ba24198829b0c7778de0e5fd52))
 
