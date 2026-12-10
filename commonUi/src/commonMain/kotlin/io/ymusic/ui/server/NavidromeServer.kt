@@ -314,6 +314,15 @@ class NavidromeServer(
         subsonicCall(if (starred) "star" else "unstar", mapOf("artistId" to artistId))
     }
 
+    override val starsAlbums: Boolean get() = true
+
+    override suspend fun isAlbumStarred(albumId: String): Boolean =
+        (get("album", albumId) as? JsonObject)?.boolOrNull("starred") == true
+
+    override suspend fun setAlbumStarred(albumId: String, starred: Boolean) {
+        subsonicCall(if (starred) "star" else "unstar", mapOf("albumId" to albumId))
+    }
+
     override suspend fun scrobble(songId: String, submission: Boolean) {
         subsonicCall("scrobble", mapOf("id" to songId, "submission" to "$submission"))
     }

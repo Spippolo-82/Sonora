@@ -263,6 +263,12 @@ class JellyfinServer(
 
     override suspend fun setArtistStarred(artistId: String, starred: Boolean) = setStarred(artistId, starred)
 
+    override val starsAlbums: Boolean get() = true
+
+    override suspend fun isAlbumStarred(albumId: String): Boolean = isStarred(albumId)
+
+    override suspend fun setAlbumStarred(albumId: String, starred: Boolean) = setStarred(albumId, starred)
+
     /** Jellyfin keeps no "now playing" without a playback session, so only a finished play is reported. */
     override suspend fun scrobble(songId: String, submission: Boolean) {
         if (submission) send("POST", "Users", USER, "PlayedItems", songId)

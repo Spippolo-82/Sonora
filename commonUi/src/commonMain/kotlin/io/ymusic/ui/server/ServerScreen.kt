@@ -689,6 +689,8 @@ private fun ServerBrowser(
                             onDownload = download,
                             onBack = { stack.removeAt(stack.lastIndex) },
                             songMenu = { _, song -> songMenu(song) },
+                            starAlbumId = route.album.id.takeIf { server.starsAlbums },
+                            onError = { playError = errorText(it) },
                         )
                         is ServerRoute.Playlist -> SongsDetail(
                             server,
@@ -786,6 +788,8 @@ internal fun PlayActions(
     onDownload: ((List<ServerSong>) -> Unit)?,
     /** Buttons at their own width from the start, as in a page's wide header. */
     inline: Boolean = false,
+    starred: Boolean? = null,
+    onStar: () -> Unit = {},
 ) {
     Row(
         if (inline) Modifier.padding(top = 20.dp) else Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -802,6 +806,14 @@ internal fun PlayActions(
             Icon(Symbols.Default.Shuffle, null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(Res.string.nd_shuffle))
+        }
+        starred?.let { on ->
+            FilledTonalIconToggleButton(checked = on, onCheckedChange = { onStar() }) {
+                Icon(
+                    if (on) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
+                    stringResource(if (on) Res.string.favorite_remove else Res.string.favorite_add),
+                )
+            }
         }
         if (onDownload != null) {
             IconButton(onClick = { songs()?.takeIf { it.isNotEmpty() }?.let(onDownload) }) {
@@ -830,8 +842,30 @@ private fun SongsDetail(
     onBack: () -> Unit,
     menu: ItemActions? = null,
     songMenu: (index: Int, ServerSong) -> ItemActions? = { _, _ -> null },
+    /** The album whose favorite toggle shows, on a server that keeps favorite albums. */
+    starAlbumId: String? = null,
+    onError: (Throwable) -> Unit = {},
 ) {
     val state = rememberLoad(key, load)
+    val scope = rememberCoroutineScope()
+    val storedStar = starAlbumId?.let { id -> rememberLoad("album-star-$id") { server.isAlbumStarred(id) }.result?.getOrNull() }
+    var starred by remember(starAlbumId, storedStar) { mutableStateOf(storedStar) }
+    val toggleStar: () -> Unit = {
+        val now = starred
+        if (now != null && starAlbumId != null) {
+            starred = !now
+            scope.launch {
+                try {
+                    server.setAlbumStarred(starAlbumId, !now)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    starred = now
+                    onError(e)
+                }
+            }
+        }
+    }
     val songs = state.result?.getOrNull()
     val cover = rememberCover(server, coverId ?: songs?.firstOrNull()?.coverId)
     val meta = songs?.let {
@@ -880,7 +914,7 @@ private fun SongsDetail(
                             if (meta != null) {
                                 Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                             }
-                            PlayActions({ songs }, onPlay, onDownload, inline = true)
+                            PlayActions({ songs }, onPlay, onDownload, inline = true, starred = starred, onStar = toggleStar)
                         }
                     }
                 }
@@ -908,7 +942,7 @@ private fun SongsDetail(
                         }
                     }
                 }
-                item { PlayActions({ songs }, onPlay, onDownload) }
+                item { PlayActions({ songs }, onPlay, onDownload, starred = starred, onStar = toggleStar) }
             }
             when {
                 state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }

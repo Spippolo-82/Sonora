@@ -143,6 +143,13 @@ interface MusicServer {
 
     suspend fun setArtistStarred(artistId: String, starred: Boolean) {}
 
+    /** Whether the user can mark albums as favorites on this server. */
+    val starsAlbums: Boolean get() = false
+
+    suspend fun isAlbumStarred(albumId: String): Boolean = false
+
+    suspend fun setAlbumStarred(albumId: String, starred: Boolean) {}
+
     /** The song orders [songs] takes; empty where the server can't list its songs. */
     val songSorts: List<SongSort> get() = emptyList()
 
