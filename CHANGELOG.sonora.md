@@ -7,7 +7,6 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ### NEW
 - Sources and accounts: one page, from the menu and Settings, to turn sources on or off, sign in to YouTube, link Last.fm and ListenBrainz ([ce7fd7c](https://github.com/Spippolo-82/Sonora/commit/ce7fd7ca1587e6a5ada6cfdbafd3f839ef844d85))
 - Music servers: edit a server's address, user or password, and test its connection ([ce7fd7c](https://github.com/Spippolo-82/Sonora/commit/ce7fd7ca1587e6a5ada6cfdbafd3f839ef844d85))
-
 - Music servers: rate songs, albums and artists with 1 to 5 stars, from their pages, the song menu and Now Playing ([55a8256](https://github.com/Spippolo-82/Sonora/commit/55a8256215f928bd9077d8cac801caefada36c45))
 
 ### FIXED
