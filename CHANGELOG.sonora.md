@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Music server: a heart on the album page adds the album to your favorites ([2e94426](https://github.com/Spippolo-82/Sonora/commit/2e944266421a378cbeda4f72579d7c88d95c246e))
+
 ## 2.3.3
 
 ### FIXED
