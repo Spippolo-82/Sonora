@@ -51,6 +51,7 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.personalization
 import io.ymusic.ui.resources.personalization_hint
+import io.ymusic.ui.resources.section_sources
 import io.ymusic.ui.resources.settings_audio_focus
 import io.ymusic.ui.resources.settings_audio_focus_apps
 import io.ymusic.ui.resources.settings_audio_focus_calls
@@ -68,11 +69,8 @@ import io.ymusic.ui.resources.settings_licenses_intro
 import io.ymusic.ui.resources.settings_section_about
 import io.ymusic.ui.resources.settings_section_appearance
 import io.ymusic.ui.resources.settings_section_content
-import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_section_downloads
 import io.ymusic.ui.resources.settings_section_playback
-import io.ymusic.ui.resources.settings_section_scrobbling
-import io.ymusic.ui.resources.settings_section_youtube
 import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_source_code
@@ -90,6 +88,8 @@ import io.ymusic.ui.resources.settings_versions_engine
 import io.ymusic.ui.resources.settings_versions_player
 import io.ymusic.ui.resources.sound_eq
 import io.ymusic.ui.resources.sound_speed
+import io.ymusic.ui.resources.sources_manage
+import io.ymusic.ui.resources.sources_manage_hint
 import kmpcommon.log.Logger
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.emptyFlow
@@ -104,11 +104,7 @@ import projectcommon.log.captureUnlessEnvironmental
 @Composable
 fun SettingsScreen(
     graph: AppGraph,
-    signedIn: Boolean = false,
-    onLogin: () -> Unit = {},
-    account: io.ymusic.dynamicengine.yt.YtAccountInfo? = null,
-    onSwitchAccount: () -> Unit = {},
-    onSignOut: () -> Unit = {},
+    onManageSources: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val servers by remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
@@ -149,10 +145,8 @@ fun SettingsScreen(
     val scrollState = rememberScrollState()
     TrackScroll { scrollState.canScrollBackward }
     Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = DesignSpacing.SettingsSectionGap + LocalMiniPlayerInset.current)) {
-        if (!graph.guest) {
-            SettingsSection(Res.string.settings_section_youtube) {
-                YouTubeAccountRows(signedIn, account, onLogin, onSwitchAccount, onSignOut)
-            }
+        SettingsSection(Res.string.section_sources) {
+            SettingsLinkRow(Res.string.sources_manage, Res.string.sources_manage_hint, onManageSources)
         }
         SettingsSection(Res.string.settings_section_appearance) {
             ThemeRow(
@@ -231,22 +225,8 @@ fun SettingsScreen(
             PlayerCacheRow(graph)
         }
         PlaybackSettingsSections(graph, hasServer)
-        SettingsSection(Res.string.settings_section_scrobbling) {
-            io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
-        }
         if (graph.downloads != null) {
             SettingsSection(Res.string.settings_section_downloads) { DownloadSettingsRows(graph) }
-        }
-        if (graph.exportSessionCookies != null && graph.confirmDeviceOwner != null &&
-            graph.scanQrCode != null && (graph.api != null || graph.deviceConnect != null)
-        ) {
-            SettingsSection(Res.string.settings_section_devices) {
-                LinkDevicesRow(graph, signedIn = signedIn, onLogin = onLogin)
-            }
-        } else if (graph.scanQrCode == null && graph.deviceConnect != null) {
-            SettingsSection(Res.string.settings_section_devices) {
-                ReceiveAccountsRow(graph, graph.deviceConnect!!)
-            }
         }
         SettingsSection(Res.string.settings_section_about) {
             VersionsRow(graph)

@@ -1075,7 +1075,6 @@
     <string name="connect_room_closed">The host closed the room</string>
     <string name="source_podcasts">Podcasts</string>
     <string name="podcast_latest">Latest episodes</string>
-    <string name="settings_section_scrobbling">Scrobbling</string>
     <string name="scrobble_not_connected">Not connected</string>
     <string name="scrobble_connected">Connected as %1$s</string>
     <string name="scrobble_waiting">%1$d listens waiting to be sent</string>
@@ -1230,10 +1229,8 @@
     <string name="smart_server_new">New smart playlist</string>
     <string name="smart_server_hint">The server keeps it up to date: it shows in every app connected to it.</string>
     <string name="smart_server_foreign">This playlist\'s rules were made in another app: edit them there.</string>
-    <string name="source_rename_server">Rename server</string>
     <string name="server_name">Name</string>
     <string name="server_name_optional">Name (optional)</string>
-    <string name="server_name_hint">Shown when you pick a source. Leave it empty to show the server address.</string>
     <string name="settings_section_autodj">Auto DJ</string>
     <string name="settings_autodj">Auto DJ</string>
     <string name="settings_autodj_hint">When the queue is about to end, adds songs like the last one: your music server's mix, or the same artist and genre from the phone's library.</string>
@@ -1267,7 +1264,6 @@
     <string name="drawer_sources">Sources</string>
     <string name="a11y_expanded">Expanded</string>
     <string name="a11y_collapsed">Collapsed</string>
-    <string name="drawer_manage_servers">Manage servers</string>
     <string name="drawer_playlists">Playlists</string>
     <string name="merged_home_all">All</string>
     <string name="merged_home_open_source">Open %1$s</string>
@@ -1456,12 +1452,24 @@
     <string name="settings_auto_lyric_line_hint">The synced line being sung shows where the artist is, in the car and in the notification</string>
     <string name="settings_receive_accounts">Receive from a phone</string>
     <string name="settings_receive_accounts_hint">Shows a code to scan with Sonora on the phone, to bring over the YouTube sign-in, music servers, scrobbling and podcasts</string>
-    <string name="settings_section_youtube">YouTube</string>
     <string name="settings_youtube_sign_in">Sign in to YouTube</string>
-    <string name="settings_youtube_sign_in_hint">Your mixes, subscriptions, playlists and likes</string>
-    <string name="settings_youtube_account">YouTube account</string>
     <string name="settings_youtube_signed_in">Signed in as %1$s</string>
-    <string name="settings_youtube_switch_hint">Use another Google account</string>
     <string name="settings_youtube_sign_out_title">Sign out of YouTube?</string>
     <string name="settings_youtube_sign_out_body">Your mixes, subscriptions and YouTube playlists stay hidden until you sign in again.</string>
+    <string name="section_sources">Sources and accounts</string>
+    <string name="sources_music">Music sources</string>
+    <string name="sources_linked">Linked services</string>
+    <string name="sources_manage">Manage sources and accounts</string>
+    <string name="sources_manage_hint">Turn sources on or off, edit servers, sign in to YouTube</string>
+    <string name="sources_open">Open</string>
+    <string name="sources_edit">Edit</string>
+    <string name="sources_test">Test connection</string>
+    <string name="sources_test_ok">The server answers and accepts your sign-in</string>
+    <string name="sources_remove_title">Remove %1$s?</string>
+    <string name="sources_remove_body">You can add it again at any time.</string>
+    <string name="sources_youtube_signed_out">Not signed in</string>
+    <string name="sources_local_hint">Music saved on this device</string>
+    <string name="sources_podcasts_hint">The shows you follow</string>
+    <string name="server_edit_title">Edit music server</string>
+    <string name="server_edit_save">Save</string>
 </resources>

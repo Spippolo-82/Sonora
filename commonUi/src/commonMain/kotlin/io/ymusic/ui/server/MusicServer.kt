@@ -302,9 +302,11 @@ object ServerSettings {
         settings.putString(LAST_USER, saved.username)
     }
 
-    /** Names server [id] as the user wants it shown; a blank [name] shows its address again. */
-    suspend fun rename(settings: SettingsStore, id: String, name: String) {
-        store(settings, accounts(settings).map { if (it.id == id) it.copy(name = name.trim()) else it })
+    /** Replaces the server with [account]'s id, keeping its place in the list, the active server and its source key. */
+    suspend fun update(settings: SettingsStore, account: ServerAccount) {
+        store(settings, accounts(settings).map { if (it.id == account.id) account else it })
+        settings.putString(LAST_KIND, account.kind.key)
+        settings.putString(LAST_USER, account.username)
     }
 
     suspend fun setActive(settings: SettingsStore, id: String) {

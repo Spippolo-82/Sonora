@@ -148,6 +148,8 @@ import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.nd_username
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.server_add_cancel
+import io.ymusic.ui.resources.server_edit_save
+import io.ymusic.ui.resources.server_edit_title
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
@@ -213,9 +215,6 @@ fun ServerScreen(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
     page: ServerPage = ServerPage.Home,
-    /** Shows the sign-in form for another server, over the active one. */
-    adding: Boolean = false,
-    onAddFinished: () -> Unit = {},
 ) {
     val settings = graph.settings
     LaunchedEffect(settings) { ServerSettings.migrate(settings) }
@@ -224,11 +223,8 @@ fun ServerScreen(
     val scope = rememberCoroutineScope()
 
     val signedIn = account
-    if (signedIn == null || adding) {
-        ServerLogin(settings, onCancel = if (signedIn != null) onAddFinished else null) {
-            ServerSettings.save(settings, it)
-            onAddFinished()
-        }
+    if (signedIn == null) {
+        ServerAccountForm(settings, editing = null, onCancel = null) { ServerSettings.save(settings, it) }
         return
     }
     val server = remember(signedIn) { MusicServer.create(signedIn, settings) }
@@ -242,13 +238,18 @@ fun ServerScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ServerLogin(settings: SettingsStore, onCancel: (() -> Unit)?, onSignedIn: suspend (ServerAccount) -> Unit) {
+internal fun ServerAccountForm(
+    settings: SettingsStore,
+    editing: ServerAccount?,
+    onCancel: (() -> Unit)?,
+    onSignedIn: suspend (ServerAccount) -> Unit,
+) {
     val last = remember(settings) { ServerSettings.lastServer(settings) }
-    var kind by remember { mutableStateOf(last.first) }
-    var url by remember { mutableStateOf(last.second) }
-    var user by remember { mutableStateOf(last.third) }
-    var password by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(editing?.kind ?: last.first) }
+    var url by remember { mutableStateOf(editing?.baseUrl ?: last.second) }
+    var user by remember { mutableStateOf(editing?.username ?: last.third) }
+    var password by remember { mutableStateOf(editing?.password.orEmpty()) }
+    var name by remember { mutableStateOf(editing?.name.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<StringResource?>(null) }
     val scope = rememberCoroutineScope()
@@ -257,7 +258,10 @@ private fun ServerLogin(settings: SettingsStore, onCancel: (() -> Unit)?, onSign
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(Res.string.server_login_title), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            stringResource(if (editing == null) Res.string.server_login_title else Res.string.server_edit_title),
+            style = MaterialTheme.typography.headlineSmall,
+        )
         var picking by remember { mutableStateOf(false) }
         ExposedDropdownMenuBox(expanded = picking, onExpandedChange = { picking = it }) {
             OutlinedTextField(
@@ -321,7 +325,7 @@ private fun ServerLogin(settings: SettingsStore, onCancel: (() -> Unit)?, onSign
             onClick = {
                 busy = true
                 error = null
-                val account = ServerAccount(kind, normalizeBaseUrl(url), user, password, name = name.trim())
+                val account = ServerAccount(kind, normalizeBaseUrl(url), user, password, id = editing?.id.orEmpty(), name = name.trim())
                 scope.launch {
                     try {
                         MusicServer.create(account, settings).signIn()
@@ -336,7 +340,11 @@ private fun ServerLogin(settings: SettingsStore, onCancel: (() -> Unit)?, onSign
                 }
             },
         ) {
-            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(Res.string.nd_sign_in))
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Text(stringResource(if (editing == null) Res.string.nd_sign_in else Res.string.server_edit_save))
+            }
         }
         if (onCancel != null) {
             TextButton(onClick = onCancel) { Text(stringResource(Res.string.server_add_cancel)) }
