@@ -7,6 +7,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ### FIXED
 - Settings: sign in to YouTube, switch account or sign out from the new YouTube section ([ae6374f](https://github.com/Spippolo-82/Sonora/commit/ae6374ff88a2b0a5beaee77c4f6a9a7188b5ff83))
 
+### IMPROVED
+- Menu: sign in to YouTube from the Sources, beside adding a music server ([076088d](https://github.com/Spippolo-82/Sonora/commit/076088d2fb7631219b51a41fda410a00015038d8))
+
 ## 2.3.2
 
 ### IMPROVED
