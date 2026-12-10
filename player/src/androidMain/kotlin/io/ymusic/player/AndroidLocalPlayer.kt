@@ -20,6 +20,8 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -114,7 +116,11 @@ internal class AndroidLocalPlayer(
                 .setTargetBufferBytes(TARGET_BUFFER_BYTES)
                 .build(),
         )
-        .setMediaSourceFactory(DefaultMediaSourceFactory(appContext).setLoadErrorHandlingPolicy(PatientLoadErrorPolicy()))
+        // Follows 308 and http→https redirects itself: HttpURLConnection follows neither.
+        .setMediaSourceFactory(
+            DefaultMediaSourceFactory(DefaultDataSource.Factory(appContext, DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)))
+                .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy()),
+        )
         .build()
 
     private var released = false
