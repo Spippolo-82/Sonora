@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Library: opening Songs no longer crashes the app with a large music server library ([86917cb](https://github.com/Spippolo-82/Sonora/commit/86917cbbb6b577f69cd810a5cdb2112b16d03c4f))
+
 ## 2.3.0
 
 ### NEW
