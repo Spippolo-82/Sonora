@@ -6,6 +6,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ### FIXED
 - Settings: sign in to YouTube, switch account or sign out from the new YouTube section ([ae6374f](https://github.com/Spippolo-82/Sonora/commit/ae6374ff88a2b0a5beaee77c4f6a9a7188b5ff83))
+- Search: voice dictation no longer empties the bar with no results, and Search everywhere has its own microphone ([47ce0ae](https://github.com/Spippolo-82/Sonora/commit/47ce0aecd06fb8825d3551fb800c3da5eaf8f286))
 
 ### IMPROVED
 - Menu: sign in to YouTube from the Sources, beside adding a music server ([076088d](https://github.com/Spippolo-82/Sonora/commit/076088d2fb7631219b51a41fda410a00015038d8))
