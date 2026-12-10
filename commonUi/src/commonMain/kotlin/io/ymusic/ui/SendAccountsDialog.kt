@@ -72,7 +72,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
     val scope = rememberCoroutineScope()
     val log = remember(graph) { graph.logger?.fork("send-accounts") }
     val settings = graph.settings
-    val servers = remember { ServerSettings.accounts(settings) }
+    val servers = remember { ServerSettings.storedAccounts(settings) }
     val scrobbles = remember { Scrobbling.storedAccounts(settings).values.toList() }
     val podcasts = remember { PodcastStore(settings).subscriptionsNow() }
     val picked = remember {

@@ -12,7 +12,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import projectcommon.json.stringOrNull
 import kotlin.random.Random
@@ -39,7 +42,16 @@ data class ServerAccount(
     val password: String,
     val id: String = "",
     val name: String = "",
-)
+    /** The address to use at home, on one of [homeWifi] (or, without a Wi-Fi name, when it answers). */
+    val localUrl: String = "",
+    val homeWifi: List<String> = emptyList(),
+    val autoLocal: Boolean = false,
+    /** The saved [baseUrl] while [baseUrl] is the home one; never stored. */
+    val mainUrl: String = "",
+) {
+    /** Every address the server answers on, so a stream saved under either is still the server's. */
+    val addresses: List<String> get() = listOf(baseUrl, localUrl, mainUrl).filter { it.isNotBlank() }.map { it.trimEnd('/') }.distinct()
+}
 
 enum class RatedKind { Song, Album, Artist }
 
@@ -273,11 +285,20 @@ object ServerSettings {
     private const val LEGACY_USER = "navidrome.user"
     private const val LEGACY_PASSWORD = "navidrome.password"
 
-    fun accounts(settings: SettingsStore): List<ServerAccount> {
+    /** The servers, each at the address to use now: the home one where [ServerEndpoints] found the home network. */
+    fun accounts(settings: SettingsStore): List<ServerAccount> = storedAccounts(settings).map(ServerEndpoints::effective)
+
+    /** The servers as the user saved them, each at its main address. */
+    fun storedAccounts(settings: SettingsStore): List<ServerAccount> {
         val stored = settings.string(ACCOUNTS, "").value
         if (stored.isNotEmpty()) return parse(stored)
         return listOfNotNull(singleAccount(settings))
     }
+
+    fun storedAccountsFlow(settings: SettingsStore): Flow<List<ServerAccount>> =
+        combine(storedKeys.map { settings.string(it, "") }) { storedAccounts(settings) }.distinctUntilChanged()
+
+    fun storedAccountById(settings: SettingsStore, id: String): ServerAccount? = storedAccounts(settings).firstOrNull { it.id == id }
 
     /** The active server, or null when none was added. */
     fun account(settings: SettingsStore): ServerAccount? {
@@ -287,10 +308,10 @@ object ServerSettings {
     }
 
     fun accountsFlow(settings: SettingsStore): Flow<List<ServerAccount>> =
-        combine(storedKeys.map { settings.string(it, "") }) { accounts(settings) }.distinctUntilChanged()
+        combine(storedKeys.map { settings.string(it, "") } + ServerEndpoints.home) { accounts(settings) }.distinctUntilChanged()
 
     fun accountFlow(settings: SettingsStore): Flow<ServerAccount?> =
-        combine(storedKeys.map { settings.string(it, "") }) { account(settings) }.distinctUntilChanged()
+        combine(storedKeys.map { settings.string(it, "") } + ServerEndpoints.home) { account(settings) }.distinctUntilChanged()
 
     fun accountById(settings: SettingsStore, id: String): ServerAccount? = accounts(settings).firstOrNull { it.id == id }
 
@@ -303,7 +324,7 @@ object ServerSettings {
 
     /** Adds [account] (replacing one with the same server and user) and makes it the active one. */
     suspend fun save(settings: SettingsStore, account: ServerAccount) {
-        val existing = accounts(settings)
+        val existing = storedAccounts(settings)
         val same = existing.firstOrNull { it.kind == account.kind && it.baseUrl == account.baseUrl && it.username == account.username }
         val saved = account.copy(id = same?.id ?: account.id.ifEmpty { newId() }, name = account.name.ifBlank { same?.name.orEmpty() })
         val list = existing.map { if (it.id == saved.id) saved else it }.let { if (same == null) it + saved else it }
@@ -315,7 +336,7 @@ object ServerSettings {
 
     /** Replaces the server with [account]'s id, keeping its place in the list, the active server and its source key. */
     suspend fun update(settings: SettingsStore, account: ServerAccount) {
-        store(settings, accounts(settings).map { if (it.id == account.id) account else it })
+        store(settings, storedAccounts(settings).map { if (it.id == account.id) account else it })
         settings.putString(LAST_KIND, account.kind.key)
         settings.putString(LAST_USER, account.username)
     }
@@ -325,7 +346,7 @@ object ServerSettings {
     }
 
     suspend fun remove(settings: SettingsStore, id: String) {
-        val list = accounts(settings).filter { it.id != id }
+        val list = storedAccounts(settings).filter { it.id != id }
         store(settings, list)
         if (settings.string(ACTIVE, "").value == id) settings.putString(ACTIVE, list.firstOrNull()?.id.orEmpty())
     }
@@ -355,6 +376,9 @@ object ServerSettings {
                         put("user", a.username)
                         put("password", a.password)
                         if (a.name.isNotEmpty()) put("name", a.name)
+                        if (a.localUrl.isNotEmpty()) put("localUrl", a.localUrl)
+                        if (a.homeWifi.isNotEmpty()) put("homeWifi", JsonArray(a.homeWifi.map(::JsonPrimitive)))
+                        if (a.autoLocal) put("autoLocal", true)
                     }
                 },
             ).toString(),
@@ -372,6 +396,9 @@ object ServerSettings {
                 password = o.stringOrNull("password").orEmpty(),
                 id = o.stringOrNull("id") ?: return@mapNotNull null,
                 name = o.stringOrNull("name").orEmpty(),
+                localUrl = o.stringOrNull("localUrl").orEmpty(),
+                homeWifi = (o["homeWifi"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                autoLocal = (o["autoLocal"] as? JsonPrimitive)?.booleanOrNull == true,
             )
         }
 

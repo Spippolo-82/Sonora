@@ -246,8 +246,8 @@ class JellyfinServer(
     }
 
     override fun songIdOf(uri: String): String? {
-        if (!uri.startsWith("$base/Audio/")) return null
-        return uri.removePrefix("$base/Audio/").substringBefore('/').takeIf { it.isNotEmpty() }
+        val prefix = account.addresses.map { "$it/Audio/" }.firstOrNull { uri.startsWith(it) } ?: return null
+        return uri.removePrefix(prefix).substringBefore('/').takeIf { it.isNotEmpty() }
     }
 
     override suspend fun song(songId: String): ServerSong? = get("Users", USER, "Items", songId)?.let(::song)

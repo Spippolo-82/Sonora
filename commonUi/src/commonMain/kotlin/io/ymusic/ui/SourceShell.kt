@@ -169,9 +169,9 @@ internal fun sourceTitle(source: AppSource, server: ServerAccount?, servers: Lis
 /** The name the user gave the server, else its host, with its port and path only where another server shares it. */
 private fun serverName(server: ServerAccount, servers: List<ServerAccount>): String {
     if (server.name.isNotBlank()) return server.name
-    val address = server.baseUrl.substringAfter("://").trimEnd('/')
+    val address = server.mainUrl.ifBlank { server.baseUrl }.substringAfter("://").trimEnd('/')
     val host = address.substringBefore('/').substringBefore(':')
-    return if (servers.count { it.baseUrl.substringAfter("://").substringBefore('/').substringBefore(':') == host } > 1) address else host
+    return if (servers.count { it.mainUrl.ifBlank { it.baseUrl }.substringAfter("://").substringBefore('/').substringBefore(':') == host } > 1) address else host
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -205,7 +205,7 @@ internal fun SourcePickerSheet(
                     subtitle = listOfNotNull(
                         server.kind.label,
                         server.username,
-                        server.baseUrl.substringAfter("://").trimEnd('/').takeIf { server.name.isNotBlank() },
+                        server.mainUrl.ifBlank { server.baseUrl }.substringAfter("://").trimEnd('/').takeIf { server.name.isNotBlank() },
                     ).joinToString(" · "),
                     selected = current == AppSource.Server && server.id == activeServer?.id,
                     onClick = { onPickServer(server) },

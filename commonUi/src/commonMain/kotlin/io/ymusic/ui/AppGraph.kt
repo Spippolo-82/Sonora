@@ -354,6 +354,7 @@ class AppGraph(
         // Settings reach the player, cache and locale here, not in App: the process also runs without the UI
         // (Android Auto, media buttons, the playback service).
         val bindings = processScope
+        io.ymusic.ui.server.ServerEndpoints.start(settings, processScope)
         bindings.launch {
             settings.flow(AppSettings.uiLanguage).map { uiLanguageTag(settings) }.distinctUntilChanged().collect { tag ->
                 applyUiLocale(tag)

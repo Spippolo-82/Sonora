@@ -427,6 +427,6 @@ class ListeningRooms(
 
         /** Tells guests on the same server apart without telling anyone where it is. */
         fun serverTag(account: ServerAccount): String =
-            (account.kind.key + "|" + account.baseUrl.trimEnd('/').lowercase()).encodeUtf8().sha256().hex().take(16)
+            (account.kind.key + "|" + account.mainUrl.ifBlank { account.baseUrl }.trimEnd('/').lowercase()).encodeUtf8().sha256().hex().take(16)
     }
 }

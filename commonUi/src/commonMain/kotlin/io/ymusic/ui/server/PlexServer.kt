@@ -196,7 +196,7 @@ class PlexServer(
     override suspend fun lyrics(songId: String): List<LyricLine>? = null
 
     override fun songIdOf(uri: String): String? {
-        if (!uri.startsWith("$base/library/parts/")) return null
+        if (account.addresses.none { uri.startsWith("$it/library/parts/") }) return null
         return uri.toHttpUrlOrNull()?.queryParameter(SONG_ID)
     }
 

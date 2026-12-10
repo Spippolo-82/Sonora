@@ -294,7 +294,7 @@ class NavidromeServer(
     }
 
     override fun songIdOf(uri: String): String? {
-        if (!uri.startsWith("$base/rest/stream?")) return null
+        if (account.addresses.none { uri.startsWith("$it/rest/stream?") }) return null
         return uri.toHttpUrlOrNull()?.queryParameter("id")
     }
 

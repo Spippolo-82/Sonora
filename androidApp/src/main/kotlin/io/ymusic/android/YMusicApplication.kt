@@ -178,6 +178,47 @@ class YMusicApplication : Application() {
     var resumedActivity: WeakReference<Activity>? = null
 
     /** The system share sheet, over the visible activity when there is one. */
+    private fun bindHomeNetwork(connectivity: android.net.ConnectivityManager?) {
+        val wifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+        val home = io.ymusic.ui.server.HomeNetwork
+        home.namesWifi = wifi != null
+        home.wifiName = { currentWifiName(connectivity, wifi) }
+        home.requestAccess = {
+            hasLocation() || permissionRequester?.invoke(android.Manifest.permission.ACCESS_FINE_LOCATION) == true
+        }
+        var last: String? = null
+        connectivity?.registerDefaultNetworkCallback(
+            object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) = changed(network)
+
+                override fun onLost(network: android.net.Network) = changed(null)
+
+                override fun onCapabilitiesChanged(network: android.net.Network, capabilities: android.net.NetworkCapabilities) =
+                    changed(network)
+
+                // Capabilities change with every signal tick: only a different network or Wi-Fi name counts.
+                private fun changed(network: android.net.Network?) {
+                    val key = "$network/${currentWifiName(connectivity, wifi)}"
+                    if (key == last) return
+                    last = key
+                    home.changes.value++
+                }
+            },
+        )
+    }
+
+    private fun hasLocation(): Boolean =
+        checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** The Wi-Fi network's name; Android hides it without the location permission. */
+    @Suppress("DEPRECATION")
+    private fun currentWifiName(connectivity: android.net.ConnectivityManager?, wifi: android.net.wifi.WifiManager?): String? {
+        val capabilities = connectivity?.getNetworkCapabilities(connectivity.activeNetwork) ?: return null
+        if (!capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || !hasLocation()) return null
+        val ssid = wifi?.connectionInfo?.ssid?.removeSurrounding("\"") ?: return null
+        return ssid.takeIf { it.isNotBlank() && it != "<unknown ssid>" }
+    }
+
     private fun startShare(intent: Intent) {
         val chooser = Intent.createChooser(intent, null)
         val activity = resumedActivity?.get()
@@ -709,6 +750,7 @@ class YMusicApplication : Application() {
         val television = AndroidInputMode.isTelevision
         val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
         io.ymusic.ui.server.NetworkMetering.metered = { connectivity?.isActiveNetworkMetered == true }
+        bindHomeNetwork(connectivity)
         return AppGraph(
             shared.engines,
             player,
