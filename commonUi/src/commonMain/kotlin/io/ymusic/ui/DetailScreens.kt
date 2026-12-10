@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,10 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,7 +47,6 @@ import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.cd_remove_playlist_from_library
 import io.ymusic.ui.resources.cd_save_playlist
 import io.ymusic.ui.resources.cd_share
-import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.channel_sign_in_to_subscribe
 import io.ymusic.ui.resources.detail_playlist
 import io.ymusic.ui.resources.local_playlist_create
@@ -217,6 +211,18 @@ fun PlaylistDetailScreen(
                     PlaylistHeader(
                         title = title,
                         meta = ready?.pageHeader?.subtitleLine1 ?: item.subtitleLine1,
+                        thumbs = ready?.pageHeader?.thumbs?.takeIf { it.isNotEmpty() } ?: item.thumbs,
+                        onPlay = if (videos.isEmpty()) {
+                            null
+                        } else {
+                            {
+                                coordinator.playAll(
+                                    videos,
+                                    source = ready.queueSource(coordinator.graph.engines, s.url, videos, s.log),
+                                    from = ready?.pageHeader?.title ?: item.title,
+                                )
+                            }
+                        },
                         onShuffle = if (videos.isEmpty()) {
                             null
                         } else {
@@ -254,55 +260,39 @@ internal fun sharePlaylist(item: YtFeedItem, header: YtPageHeader?): (() -> Unit
     return { share(YtFeedItem.KIND_PLAYLIST, playlistId) }
 }
 
-/** Title + meta, the actions row and the
- *  shuffle FAB, closed by the 16dp-inset divider. Shared by the WEB playlist detail and the YT Music
- *  album/playlist detail so both read identically. [save] (the save-to-library toggle) leads the
- *  row only when the playlist can be saved. */
+/** The hero of a YouTube playlist or album: its cover, title and meta, the save/share/download actions, then
+ *  Play and Shuffle. [save] leads the actions only when the playlist can be saved. */
 @Composable
 internal fun PlaylistHeader(
     title: String,
     meta: String?,
     onShuffle: (() -> Unit)?,
+    thumbs: List<io.ymusic.dynamicengine.yt.YtThumb> = emptyList(),
+    onPlay: (() -> Unit)? = null,
     onDownload: (() -> Unit)? = null,
     onCreateLocal: (() -> Unit)? = null,
     save: (@Composable () -> Unit)? = null,
     onShare: (() -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
-            Text(
-                title,
-                style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = DesignColors.Ink, lineHeight = 25.sp),
-            )
-            meta?.let {
-                Text(
-                    it,
-                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        DetailHero(
+            title = title,
+            cover = { shape -> ThumbImage(thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
+            meta = meta,
+            onPlay = onPlay,
+            onShuffle = onShuffle,
         ) {
-            save?.invoke()
-            ActionIcon(Symbols.Outlined.Share, stringResource(Res.string.cd_share), enabled = onShare != null, onClick = { onShare?.invoke() })
-            ActionIcon(Symbols.Outlined.FileDownload, stringResource(Res.string.cd_download), enabled = onDownload != null, onClick = { onDownload?.invoke() })
-            if (onCreateLocal != null) ActionIcon(Symbols.Outlined.LibraryAdd, stringResource(Res.string.local_playlist_create), onClick = onCreateLocal)
-            Box(Modifier.weight(1f))
-            Box(
-                Modifier.size(46.dp).clip(CircleShape).background(DesignColors.Accent)
-                    .clickable(enabled = onShuffle != null, role = Role.Button, onClick = { onShuffle?.invoke() })
-                    .a11yActionLabel(stringResource(Res.string.cd_shuffle)),
-                contentAlignment = Alignment.Center,
+            Row(
+                Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Symbols.Default.Shuffle, null, Modifier.size(20.dp), tint = DesignColors.OnAccent)
+                save?.invoke()
+                ActionIcon(Symbols.Outlined.Share, stringResource(Res.string.cd_share), enabled = onShare != null, onClick = { onShare?.invoke() })
+                ActionIcon(Symbols.Outlined.FileDownload, stringResource(Res.string.cd_download), enabled = onDownload != null, onClick = { onDownload?.invoke() })
+                if (onCreateLocal != null) ActionIcon(Symbols.Outlined.LibraryAdd, stringResource(Res.string.local_playlist_create), onClick = onCreateLocal)
             }
         }
-        // 8dp under the divider + the first row's own 8dp = the list's 16dp item rhythm; without
-        // it the first video hugs the divider at half the spacing of every following row.
         HorizontalDivider(color = DesignColors.StackNear, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
 }
@@ -523,56 +513,15 @@ private fun ChannelHeader(
     subscribing: Boolean,
     onToggleSubscription: (channelId: String) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        val banner = header?.banner.orEmpty()
-        if (banner.isNotEmpty()) {
-            Box(
-                Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-                    .fillMaxWidth()
-                    .height(96.dp)
-                    .clip(RoundedCornerShape(20.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                ThumbImage(banner, RoundedCornerShape(20.dp)) {
-                    ThumbPlaceholder(Symbols.Outlined.Image, 26.dp)
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(64.dp).clip(CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                ThumbImage(header?.thumbs ?: fallback.thumbs, CircleShape) {
-                    ThumbPlaceholder(Symbols.Outlined.Person, 26.dp, DesignColors.PlaceholderDim)
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    header?.title ?: fallback.title,
-                    style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = DesignColors.Ink),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val meta = header?.subtitleLine2 ?: header?.subtitleLine1 ?: fallback.subtitleLine1
-                meta?.let {
-                    Text(
-                        it,
-                        style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-            header?.channelId?.let { channelId ->
-                SubscribePill(subscribed, subscribing) { onToggleSubscription(channelId) }
-            }
+    DetailHero(
+        title = header?.title ?: fallback.title,
+        cover = { shape -> ThumbImage(header?.thumbs ?: fallback.thumbs, shape) { ThumbPlaceholder(Symbols.Outlined.Person, 64.dp, DesignColors.PlaceholderDim) } },
+        meta = header?.subtitleLine2 ?: header?.subtitleLine1 ?: fallback.subtitleLine1,
+        round = true,
+        coverSize = 180.dp,
+    ) {
+        header?.channelId?.let { channelId ->
+            Box(Modifier.padding(top = 12.dp, bottom = 8.dp)) { SubscribePill(subscribed, subscribing) { onToggleSubscription(channelId) } }
         }
     }
 }

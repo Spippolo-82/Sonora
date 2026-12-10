@@ -280,7 +280,19 @@ fun MusicDetailScreen(
                     PlaylistHeader(
                         title = title,
                         meta = ready?.pageHeader?.subtitleLine1 ?: session.item.subtitleLine1,
+                        thumbs = ready?.pageHeader?.thumbs?.takeIf { it.isNotEmpty() } ?: session.item.thumbs,
                         onShare = sharePlaylist(session.item, ready?.pageHeader),
+                        onPlay = if (videos.isEmpty()) {
+                            null
+                        } else {
+                            {
+                                coordinator.playAll(
+                                    videos,
+                                    source = ready.queueSource(coordinator.graph.engines, session.url, videos, session.log),
+                                    from = ready?.pageHeader?.title ?: session.item.title,
+                                )
+                            }
+                        },
                         onShuffle = if (videos.isEmpty()) {
                             null
                         } else {
