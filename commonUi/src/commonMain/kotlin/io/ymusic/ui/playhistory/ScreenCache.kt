@@ -39,6 +39,13 @@ class ScreenCache(private val driver: SqlDriver) {
         }
     }
 
+    suspend fun remove(key: String) {
+        memory = memory - key
+        withContext(io) {
+            driver.execute(null, "DELETE FROM screen_cache WHERE key = ?", 1) { bindString(0, key) }
+        }
+    }
+
     private fun remember(key: String, value: String) {
         memory = memory + (key to value)
     }
