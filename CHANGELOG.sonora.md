@@ -10,6 +10,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Music servers: rate songs, albums and artists with 1 to 5 stars, from their pages, the song menu and Now Playing ([55a8256](https://github.com/Spippolo-82/Sonora/commit/55a8256215f928bd9077d8cac801caefada36c45))
 - Settings: grouped into categories, each on its own page ([c3b9065](https://github.com/Spippolo-82/Sonora/commit/c3b90654af85e271dffd39676bebfb51acda8f34))
 - Music servers: a home address used automatically on your home Wi-Fi (or, on a computer, when it answers) ([2993744](https://github.com/Spippolo-82/Sonora/commit/2993744515afdf991bbd04665679f7bb6b6e671c))
+- Library: sources on their own row, several at once, then kinds, a sort menu and a grid view ([e119aad](https://github.com/Spippolo-82/Sonora/commit/e119aad935f35ac9cd090e93037b8d7ebed6ef38))
 
 ### FIXED
 - Music server: songs play again from a server added with an http:// address that redirects to https:// (error E60010) ([7b662b6](https://github.com/Spippolo-82/Sonora/commit/7b662b6fe303b6b27b60889f1322b9747dc7a401))
