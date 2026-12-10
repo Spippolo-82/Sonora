@@ -11,6 +11,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Settings: grouped into categories, each on its own page ([c3b9065](https://github.com/Spippolo-82/Sonora/commit/c3b90654af85e271dffd39676bebfb51acda8f34))
 - Music servers: a home address used automatically on your home Wi-Fi (or, on a computer, when it answers) ([2993744](https://github.com/Spippolo-82/Sonora/commit/2993744515afdf991bbd04665679f7bb6b6e671c))
 - Library: sources on their own row, several at once, then kinds, a sort menu and a grid view ([e119aad](https://github.com/Spippolo-82/Sonora/commit/e119aad935f35ac9cd090e93037b8d7ebed6ef38))
+- Album, playlist and artist pages look the same for every source: large cover, details, Play and Shuffle ([7b92032](https://github.com/Spippolo-82/Sonora/commit/7b92032d99b03a0e66bfaef7a9f7a5a7d9b91bd3))
 
 ### FIXED
 - Music server: songs play again from a server added with an http:// address that redirects to https:// (error E60010) ([7b662b6](https://github.com/Spippolo-82/Sonora/commit/7b662b6fe303b6b27b60889f1322b9747dc7a401))
