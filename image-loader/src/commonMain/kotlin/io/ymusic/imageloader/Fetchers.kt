@@ -99,13 +99,17 @@ private fun Uri.isHttp(): Boolean = scheme?.toString().let { it == "http" || it 
 fun imageCacheKey(url: String): String {
     val query = url.substringAfter('?', missingDelimiterValue = "")
     if (query.isEmpty()) return url
-    val kept = query.split('&').filter { it.substringBefore('=') !in ROTATING_QUERY_PARAMS }
+    val rotating = if (url.contains("/rest/getCoverArt")) SUBSONIC_ROTATING_QUERY_PARAMS else ROTATING_QUERY_PARAMS
+    val kept = query.split('&').filter { it.substringBefore('=') !in rotating }
     val base = url.substringBefore('?')
     return if (kept.isEmpty()) base else base + "?" + kept.joinToString("&")
 }
 
 /** ytimg's `rs` is a per-response signature over the other params; it changes, the image doesn't. */
 private val ROTATING_QUERY_PARAMS = setOf("rs")
+
+/** A Subsonic call signs itself with a fresh salt `s` and its token `t`; the cover is the same. */
+private val SUBSONIC_ROTATING_QUERY_PARAMS = setOf("rs", "s", "t")
 
 /** Executes [url], enforces success + the declared-length cap, and closes the response. */
 private suspend fun <T> executeChecked(

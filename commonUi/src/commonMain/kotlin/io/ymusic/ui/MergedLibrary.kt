@@ -46,12 +46,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.TimeSource
 
 /**
  * One source's share of the Library: for each of its [kinds], [load] tells what it listed last and lists it again.
@@ -143,6 +145,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
                 if (answers[slot]?.let { it.done && !it.failed && !it.saved } == true) return@forEach
                 val load = source.load(kind)
                 launch {
+                    val opened = TimeSource.Monotonic.markNow()
                     val shown = answers[slot]?.hits?.takeIf { it.isNotEmpty() }
                     val saved = shown ?: load.saved()
                     answers[slot] = LibraryAnswer(saved.orEmpty(), done = false, failed = false, saved = saved != null)
@@ -152,6 +155,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
                             fresh = it
                             if (saved == null) answers[slot] = LibraryAnswer(it, done = false, failed = false)
                         }
+                        if (saved != null) delay(CALM_REFRESH - opened.elapsedNow())
                         answers[slot] = LibraryAnswer(fresh, done = true, failed = false)
                         refresh.stale.remove(slot)
                     } catch (e: CancellationException) {
