@@ -151,6 +151,15 @@ class SubsonicServer(
         call(if (starred) "star" else "unstar", mapOf("artistId" to artistId))
     }
 
+    override val starsAlbums: Boolean get() = true
+
+    override suspend fun isAlbumStarred(albumId: String): Boolean =
+        call("getAlbum", mapOf("id" to albumId)).objectOrNull("album")?.stringOrNull("starred") != null
+
+    override suspend fun setAlbumStarred(albumId: String, starred: Boolean) {
+        call(if (starred) "star" else "unstar", mapOf("albumId" to albumId))
+    }
+
     private suspend fun starredAlbumIds(): Set<String> =
         call("getStarred2").objectOrNull("starred2").list("album").map { it.stringOrNull("id").orEmpty() }.toSet()
 
