@@ -55,6 +55,7 @@ import io.ymusic.ui.resources.app_name
 import io.ymusic.ui.resources.drawer_manage_servers
 import io.ymusic.ui.resources.drawer_playlists
 import io.ymusic.ui.resources.drawer_sources
+import io.ymusic.ui.resources.settings_youtube_sign_in
 import io.ymusic.ui.resources.source_add_server
 import io.ymusic.ui.resources.update_check
 import org.jetbrains.compose.resources.stringResource
@@ -98,6 +99,7 @@ internal fun SourceDrawer(
     onToggle: (DrawerSource) -> Unit,
     onManageServers: (() -> Unit)?,
     onAddServer: () -> Unit,
+    onYouTubeSignIn: (() -> Unit)?,
     sourcesOpen: Boolean,
     onSourcesOpen: (Boolean) -> Unit,
     playlists: List<DrawerPlaylist>,
@@ -126,6 +128,7 @@ internal fun SourceDrawer(
                         if (previousWasPage != null) DrawerDivider()
                         DrawerSourcesBlock(sources, sourcesOpen, onSourcesOpen) {
                             sources.forEach { source -> SourceRow(source, { onPick(source) }, { onToggle(source) }) }
+                            onYouTubeSignIn?.let { DrawerLinkRow(Symbols.Outlined.AccountCircle, stringResource(Res.string.settings_youtube_sign_in), it) }
                             DrawerLinkRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), onAddServer)
                             onManageServers?.let { DrawerLinkRow(Symbols.Outlined.Edit, stringResource(Res.string.drawer_manage_servers), it) }
                         }

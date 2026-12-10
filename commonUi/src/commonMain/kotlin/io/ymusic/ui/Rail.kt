@@ -83,6 +83,7 @@ import io.ymusic.ui.resources.cd_pause
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_stop_dismiss
 import io.ymusic.ui.resources.queue_closed
+import io.ymusic.ui.resources.settings_youtube_sign_in
 import io.ymusic.ui.resources.source_add_server
 import org.jetbrains.compose.resources.stringResource
 
@@ -179,6 +180,7 @@ internal class RailSource(
     val onSource: (DrawerSource) -> Unit,
     val onToggleSource: (DrawerSource) -> Unit,
     val onAddServer: () -> Unit,
+    val onYouTubeSignIn: (() -> Unit)?,
     val sourcesOpen: Boolean,
     val onSourcesOpen: (Boolean) -> Unit,
     val tab: ShellTab?,
@@ -564,6 +566,7 @@ private fun ColumnScope.RailSections(
                 if (expanded) {
                     DrawerSourcesBlock(source.sources, source.sourcesOpen, source.onSourcesOpen) {
                         source.sources.forEach { entry -> SourceRow(entry, { source.onSource(entry) }, { source.onToggleSource(entry) }) }
+                        source.onYouTubeSignIn?.let { DrawerLinkRow(Symbols.Outlined.AccountCircle, stringResource(Res.string.settings_youtube_sign_in), it) }
                         DrawerLinkRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), source.onAddServer)
                     }
                 } else {

@@ -1056,7 +1056,8 @@ private fun AppRoot(
         val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
         val drawerSources = buildList {
             listOfNotNull(AppSource.YouTube, AppSource.Local.takeIf { graph.mediaStore != null }, AppSource.Podcasts).forEach { entry ->
-                add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), null, entry.key in activeKeys, entry.key == currentSourceKey))
+                val subtitle = if (entry == AppSource.YouTube && signedIn) account?.let { it.name ?: it.handle ?: it.email } else null
+                add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), subtitle, entry.key in activeKeys, entry.key == currentSourceKey))
             }
             servers.forEach { account ->
                 val key = serverSourceKey(account)
@@ -1326,6 +1327,7 @@ private fun AppRoot(
                                             addingServer = true
                                             pickSource(AppSource.Server)
                                         },
+                                        onYouTubeSignIn = openLogin.takeIf { !signedIn && !graph.guest },
                                         sourcesOpen = sourcesOpen,
                                         onSourcesOpen = onSourcesOpen,
                                         tab = shownTab.takeIf { it != ShellTab.More },
@@ -1369,6 +1371,10 @@ private fun AppRoot(
                                             addingServer = true
                                             pickSource(AppSource.Server)
                                         },
+                                        onYouTubeSignIn = if (!signedIn && !graph.guest) ({
+                                            scope.launch { drawer.close() }
+                                            openLogin()
+                                        }) else null,
                                         sourcesOpen = sourcesOpen,
                                         onSourcesOpen = onSourcesOpen,
                                         playlists = drawerPlaylists,
