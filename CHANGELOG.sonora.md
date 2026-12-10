@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Music server: songs play again from a server added with an http:// address that redirects to https:// (error E60010) ([7b662b6](https://github.com/Spippolo-82/Sonora/commit/7b662b6fe303b6b27b60889f1322b9747dc7a401))
+
 ## 2.3.5
 
 ### FIXED
