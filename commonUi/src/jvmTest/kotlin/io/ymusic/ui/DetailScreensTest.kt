@@ -5,10 +5,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import io.ymusic.dynamicengine.DynamicEngineManager
@@ -153,6 +156,7 @@ class DetailScreensTest {
 
                 // The infinite mix pages: Show more slides the window and appends ONLY the fresh
                 // items (the overlap video is not duplicated). The token is the engine's own.
+                onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Show more"))
                 onNodeWithText("Show more").performClick()
                 waitUntilAtLeastOneExists(hasText("Rihanna - Diamonds", substring = true), 20_000)
                 onNodeWithText("OneRepublic - Counting Stars", substring = true).assertExists()

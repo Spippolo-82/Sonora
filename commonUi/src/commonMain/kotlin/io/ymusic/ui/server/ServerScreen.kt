@@ -74,6 +74,8 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.CoverBadgeMarks
+import io.ymusic.ui.DetailCoverSize
+import io.ymusic.ui.DetailHero
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalScanController
@@ -1047,30 +1049,19 @@ private fun SongsDetail(
                 item { TrackTableHeader(showArtists) }
             } else {
                 item {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(DETAIL_COVER).clip(RoundedCornerShape(20.dp))) {
-                            ArtImage(cover, RoundedCornerShape(20.dp)) { ThumbPlaceholder(placeholder, 64.dp) }
-                        }
-                        Spacer(Modifier.height(16.dp))
-                        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (subtitle != null) {
-                            Text(
-                                subtitle,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 4.dp).then(subtitleModifier),
-                            )
-                        }
-                        if (meta != null) {
-                            Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-                        }
+                    DetailHero(
+                        title = title,
+                        cover = { shape -> ArtImage(cover, shape) { ThumbPlaceholder(placeholder, 64.dp) } },
+                        subtitle = subtitle,
+                        onSubtitle = onSubtitle,
+                        meta = meta,
+                        onPlay = songs?.takeIf { it.isNotEmpty() }?.let { { onPlay(it, 0, false) } },
+                        onShuffle = songs?.takeIf { it.isNotEmpty() }?.let { { onPlay(it, it.indices.random(), true) } },
+                    ) {
                         albumStars?.let { RatingStars(it, rateAlbumStars, Modifier.padding(top = 6.dp), size = 20.dp) }
                         DetailExtras(starred, toggleStar, onDownload?.let { download -> { songs?.takeIf { it.isNotEmpty() }?.let(download) } })
                     }
                 }
-                item { PlayActions({ songs }, onPlay, onDownload, withExtras = false) }
             }
             when {
                 state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
@@ -1290,20 +1281,20 @@ private fun ArtistDetail(
                 }
             } else {
                 item {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(ARTIST_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)) {
-                            ArtImage(picture, androidx.compose.foundation.shape.CircleShape) { ThumbPlaceholder(Symbols.Outlined.Person, 64.dp) }
-                        }
-                        Spacer(Modifier.height(16.dp))
-                        Text(artist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        albumCount?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-                        }
+                    val ready = albums != null && !playing
+                    DetailHero(
+                        title = artist.name,
+                        cover = { shape -> ArtImage(picture, shape) { ThumbPlaceholder(Symbols.Outlined.Person, 64.dp) } },
+                        meta = albumCount,
+                        round = true,
+                        coverSize = ARTIST_PICTURE,
+                        onPlay = if (ready) ({ playAll(false) }) else null,
+                        onShuffle = if (ready) ({ playAll(true) }) else null,
+                    ) {
                         artistStars?.let { RatingStars(it, rateArtist, Modifier.padding(top = 6.dp), size = 20.dp) }
                         DetailExtras(starred, toggleStar, null)
                     }
                 }
-                item { PlayButtons(inline = false) }
             }
             playFailed?.let { item { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) } }
             val biography = info?.biography ?: wiki?.extract
@@ -1413,7 +1404,7 @@ internal fun GridAlbum(server: MusicServer, album: ServerAlbum, showArtist: Bool
     }
 }
 
-private val DETAIL_COVER = 220.dp
+private val DETAIL_COVER = DetailCoverSize
 private val ARTIST_PICTURE = 180.dp
 
 /** A server's Home: shelves of its albums, newest, most played, random and favorites, as far as it can sort. */

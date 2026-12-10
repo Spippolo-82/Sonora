@@ -43,16 +43,17 @@ import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_remove_from_playlist
 import io.ymusic.ui.resources.menu_rename
 import io.ymusic.ui.resources.mixed_playlist_added
+import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.playlist_no_songs
 import io.ymusic.ui.resources.playlist_rename_confirm
 import io.ymusic.ui.resources.playlist_rename_title
-import io.ymusic.ui.resources.shuffle_all
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
 import projectcommon.log.captureUnlessEnvironmental
@@ -127,14 +128,9 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
     TrackScroll { listState.canScrollBackward }
     Column(Modifier.fillMaxSize()) {
         DrillDownHeader(
-            loaded?.name.orEmpty(),
+            "",
             onBack = onBack,
             trailing = {
-                if (loaded != null && loaded.items.isNotEmpty()) {
-                    ActionIcon(Symbols.Default.Shuffle, stringResource(Res.string.shuffle_all), tint = DesignColors.InkSoft) {
-                        play(loaded, loaded.items.indices.random(), shuffle = true)
-                    }
-                }
                 if (loaded != null) {
                     MoreMenu(
                         ItemActions(
@@ -162,6 +158,15 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                 state = listState,
                 contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current),
             ) {
+                item {
+                    DetailHero(
+                        title = loaded.name,
+                        cover = { shape -> ArtImage(loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl }, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
+                        meta = pluralStringResource(Res.plurals.n_songs, loaded.items.size, loaded.items.size),
+                        onPlay = { play(loaded, 0) },
+                        onShuffle = { play(loaded, loaded.items.indices.random(), shuffle = true) },
+                    )
+                }
                 itemsIndexed(loaded.items) { index, item ->
                     MixedSongRow(
                         item,

@@ -95,6 +95,7 @@ import io.ymusic.ui.resources.cd_back
 import io.ymusic.ui.resources.delete_from_disk_confirm
 import io.ymusic.ui.resources.delete_from_disk_message
 import io.ymusic.ui.resources.delete_from_disk_title
+import io.ymusic.ui.resources.detail_minutes
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.downloads_action_select
 import io.ymusic.ui.resources.library_add_folder
@@ -1337,24 +1338,32 @@ private fun PlaylistsTab(
         if (open == null) {
             PlaylistsToolbar(sort, transferMenu, onCreateSmart = newRule) { showCreate = true }
         } else {
-            DrillDownHeader(
-                open.second,
-                onBack = { selected = null },
-                trailing = {
-                    if (songs.isNotEmpty()) ShuffleAllButton(songs, coordinator)
-                    openRule?.let { rule ->
-                        ActionIcon(Symbols.Default.Edit, stringResource(Res.string.smart_edit), tint = DesignColors.InkSoft) { editingRule = rule }
-                    }
-                    if (isUser) {
-                        SortControl(
-                            playlistSongSortOptions.map { it.label },
-                            playlistSongSort,
-                            manualIndex = PLAYLIST_MANUAL_SORT,
-                            onArrange = { arranging = true },
-                        )
-                    }
-                },
-            )
+            Column {
+                DrillDownHeader(
+                    "",
+                    onBack = { selected = null },
+                    trailing = {
+                        openRule?.let { rule ->
+                            ActionIcon(Symbols.Default.Edit, stringResource(Res.string.smart_edit), tint = DesignColors.InkSoft) { editingRule = rule }
+                        }
+                        if (isUser) {
+                            SortControl(
+                                playlistSongSortOptions.map { it.label },
+                                playlistSongSort,
+                                manualIndex = PLAYLIST_MANUAL_SORT,
+                                onArrange = { arranging = true },
+                            )
+                        }
+                    },
+                )
+                DetailHero(
+                    title = open.second,
+                    cover = { shape -> ArtImage(songs.firstOrNull(::hasArtSource)?.let(::localArtUrl), shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
+                    meta = songsMeta(songs),
+                    onPlay = songs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, 0) } },
+                    onShuffle = songs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, it.indices.random(), shuffle = true) } },
+                )
+            }
         }
     }
     if (arranging && open != null && isUser) {
@@ -2238,14 +2247,18 @@ private fun GroupedList(
         if (selected == null) {
             SortBar(groupSortOptions.map { it.label }, sort)
         } else {
-            DrillDownHeader(
-                selected,
-                onBack = { group = null },
-                trailing = {
-                    if (groupSongs.isNotEmpty()) ShuffleAllButton(groupSongs, coordinator)
-                    SortControl(songSortOptions.map { it.label }, songSort)
-                },
-            )
+            Column {
+                DrillDownHeader("", onBack = { group = null }, trailing = { SortControl(songSortOptions.map { it.label }, songSort) })
+                DetailHero(
+                    title = selected,
+                    cover = { shape -> ArtImage(groupSongs.firstOrNull(::hasArtSource)?.let(::localArtUrl), shape) { ThumbPlaceholder(icon, 64.dp) } },
+                    subtitle = if (icon == Symbols.Default.Album) groupSongs.mapNotNull { it.artist?.takeIf(String::isNotBlank) }.distinct().singleOrNull() else null,
+                    meta = songsMeta(groupSongs),
+                    round = icon == Symbols.Default.Person,
+                    onPlay = groupSongs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, 0) } },
+                    onShuffle = groupSongs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, it.indices.random(), shuffle = true) } },
+                )
+            }
         }
     }
 
@@ -2411,12 +2424,14 @@ internal fun DrillDownHeader(title: String, onBack: () -> Unit, trailing: (@Comp
     }
 }
 
-/** Plays [songs] shuffled from a random one — the icon-only twin of the Songs tab's Shuffle all chip. */
+/** "12 songs · 48 min" for a page of [songs]. */
 @Composable
-private fun ShuffleAllButton(songs: List<MediaStoreItem>, coordinator: PlaybackCoordinator) {
-    ActionIcon(Symbols.Default.Shuffle, stringResource(Res.string.shuffle_all), tint = DesignColors.InkSoft) {
-        coordinator.playLocal(songs, songs.indices.random(), shuffle = true)
-    }
+private fun songsMeta(songs: List<MediaStoreItem>): String {
+    val minutes = (songs.sumOf { it.durationMs ?: 0L } / 60_000L).toInt()
+    return listOfNotNull(
+        pluralStringResource(Res.plurals.n_songs, songs.size, songs.size),
+        stringResource(Res.string.detail_minutes, minutes).takeIf { minutes > 0 },
+    ).joinToString(" · ")
 }
 
 @Composable
