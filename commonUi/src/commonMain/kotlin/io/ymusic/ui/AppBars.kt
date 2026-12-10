@@ -508,7 +508,8 @@ internal fun SearchInputBar(
         ) {
             BasicTextField(
                 value = value,
-                onValueChange = onValue,
+                // Dictation can insert line breaks, which a one-line field hides and a search never matches.
+                onValueChange = { onValue(if ('\n' in it.text || '\r' in it.text) it.copy(text = it.text.replace('\n', ' ').replace('\r', ' ')) else it) },
                 singleLine = true,
                 textStyle = TextStyle(fontSize = 15.sp, color = DesignColors.Ink),
                 cursorBrush = SolidColor(DesignColors.Accent),

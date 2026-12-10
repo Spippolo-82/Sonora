@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -63,8 +65,10 @@ import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.ServerSong
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -122,6 +126,47 @@ internal fun UnifiedSearchScreen(
         val next = (listOf(term) + recent.filter { !it.equals(term, ignoreCase = true) }).take(RECENT_MAX)
         scope.launch { settings.put(AppSettings.recentSearches, next.joinToString("\n")) }
     }
+    var voiceStatus by remember { mutableStateOf(VoiceStatus.Idle) }
+    val voiceLevel = remember { mutableFloatStateOf(0f) }
+    var voiceJob by remember { mutableStateOf<Job?>(null) }
+    fun setField(text: String) {
+        field = TextFieldValue(text, TextRange(text.length))
+    }
+    fun toggleVoice(listen: () -> Flow<SpeechEvent>) {
+        val wasListening = voiceStatus == VoiceStatus.Listening
+        voiceJob?.cancel()
+        voiceJob = null
+        voiceStatus = VoiceStatus.Idle
+        if (wasListening) return
+        voiceStatus = VoiceStatus.Listening
+        voiceLevel.floatValue = 0f
+        voiceJob = scope.launch {
+            graph.player.setVoiceDucked(true)
+            try {
+                listen().collect { event ->
+                    when (event) {
+                        is SpeechEvent.Level -> voiceLevel.floatValue = event.value
+                        is SpeechEvent.Partial -> setField(event.text)
+                        is SpeechEvent.Final -> {
+                            val term = event.text.trim()
+                            setField(term)
+                            if (term.isNotEmpty()) keep(term)
+                            voiceStatus = VoiceStatus.Idle
+                        }
+                        SpeechEvent.NoMatch -> voiceStatus = VoiceStatus.Missed
+                    }
+                }
+                if (voiceStatus == VoiceStatus.Listening) voiceStatus = VoiceStatus.Idle
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                graph.logger?.fork("unified-search")?.log(Logger.Level.WARN, "speech to text failed", e)
+                voiceStatus = VoiceStatus.Missed
+            } finally {
+                graph.player.setVoiceDucked(false)
+            }
+        }
+    }
     val sourceKeys = sources.map { it.key }
     LaunchedEffect(query, sourceKeys) {
         answers.clear()
@@ -152,6 +197,9 @@ internal fun UnifiedSearchScreen(
             onBack = { if (field.text.isEmpty()) onClose() else field = TextFieldValue("") },
             autoFocus = autoFocus,
             placeholder = stringResource(Res.string.search_everywhere_hint),
+            onVoice = graph.speechToText?.let { listen -> { toggleVoice(listen) } },
+            voiceListening = voiceStatus == VoiceStatus.Listening,
+            voiceLevel = { voiceLevel.floatValue },
         )
         if (query.isEmpty()) {
             RecentSearches(recent) { term ->
