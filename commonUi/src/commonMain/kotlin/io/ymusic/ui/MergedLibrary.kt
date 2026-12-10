@@ -83,13 +83,13 @@ private fun <M> savedLibrary(
     hits: suspend (List<M>) -> List<SearchHit>,
 ) = LibraryLoad(
     saved = {
-        cache?.read(key)?.let { text ->
-            try {
-                codec.decode(text)
-            } catch (e: Exception) {
-                log?.log(Logger.Level.WARN, "saved library $key could not be read", e)
-                null
-            }
+        try {
+            cache?.read(key)?.let { codec.decode(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log?.log(Logger.Level.WARN, "saved library $key could not be read", e)
+            null
         }?.let { hits(it) }
     },
     fresh = flow {
@@ -99,7 +99,9 @@ private fun <M> savedLibrary(
             emit(hits(it))
         }
         try {
-            cache?.write(key, codec.encode(last))
+            val text = codec.encode(last)
+            // Android cannot read back a row bigger than its 2 MB cursor window.
+            if (text.length <= MAX_SAVED_LIBRARY_CHARS) cache?.write(key, text) else cache?.remove(key)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -368,3 +370,4 @@ internal fun podcastLibrarySource(label: String, coordinator: PlaybackCoordinato
     }
 
 private const val SERVER_PAGE = 500
+private const val MAX_SAVED_LIBRARY_CHARS = 600_000
