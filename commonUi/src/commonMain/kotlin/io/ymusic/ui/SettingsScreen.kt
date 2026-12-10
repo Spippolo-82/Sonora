@@ -72,6 +72,7 @@ import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_section_downloads
 import io.ymusic.ui.resources.settings_section_playback
 import io.ymusic.ui.resources.settings_section_scrobbling
+import io.ymusic.ui.resources.settings_section_youtube
 import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_source_code
@@ -101,7 +102,14 @@ import projectcommon.error.runSuspendCatching
 import projectcommon.log.captureUnlessEnvironmental
 
 @Composable
-fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Unit = {}) {
+fun SettingsScreen(
+    graph: AppGraph,
+    signedIn: Boolean = false,
+    onLogin: () -> Unit = {},
+    account: io.ymusic.dynamicengine.yt.YtAccountInfo? = null,
+    onSwitchAccount: () -> Unit = {},
+    onSignOut: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val servers by remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
         .collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
@@ -141,6 +149,11 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
     val scrollState = rememberScrollState()
     TrackScroll { scrollState.canScrollBackward }
     Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = DesignSpacing.SettingsSectionGap + LocalMiniPlayerInset.current)) {
+        if (!graph.guest) {
+            SettingsSection(Res.string.settings_section_youtube) {
+                YouTubeAccountRows(signedIn, account, onLogin, onSwitchAccount, onSignOut)
+            }
+        }
         SettingsSection(Res.string.settings_section_appearance) {
             ThemeRow(
                 current = theme,

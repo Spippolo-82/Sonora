@@ -1438,4 +1438,12 @@
     <string name="settings_auto_lyric_line_hint">La riga del testo sincronizzato che si sta cantando compare al posto dell’artista, in auto e nella notifica</string>
     <string name="settings_receive_accounts">Ricevi dal telefono</string>
     <string name="settings_receive_accounts_hint">Mostra un codice da scansionare con Sonora sul telefono, per portare qui l’accesso a YouTube, i server musicali, lo scrobbling e i podcast</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_youtube_sign_in">Accedi a YouTube</string>
+    <string name="settings_youtube_sign_in_hint">I tuoi mix, le iscrizioni, le playlist e i Mi piace</string>
+    <string name="settings_youtube_account">Account YouTube</string>
+    <string name="settings_youtube_signed_in">Accesso eseguito come %1$s</string>
+    <string name="settings_youtube_switch_hint">Usa un altro account Google</string>
+    <string name="settings_youtube_sign_out_title">Uscire da YouTube?</string>
+    <string name="settings_youtube_sign_out_body">Mix, iscrizioni e playlist di YouTube restano nascosti finché non accedi di nuovo.</string>
 </resources>
