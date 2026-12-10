@@ -1472,4 +1472,7 @@
     <string name="sources_podcasts_hint">The shows you follow</string>
     <string name="server_edit_title">Edit music server</string>
     <string name="server_edit_save">Save</string>
+    <string name="rating_stars">%1$d of 5 stars</string>
+    <string name="rating_title">Rate</string>
+    <string name="rating_menu">Rate…</string>
 </resources>

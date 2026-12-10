@@ -202,6 +202,16 @@ class PlexServer(
 
     override suspend fun song(songId: String): ServerSong? = metadata("library/metadata/$songId").firstOrNull()?.let(::song)
 
+    override val ratesItems: Boolean get() = true
+
+    override suspend fun rating(kind: RatedKind, id: String): Int? =
+        metadata("library/metadata/$id").firstOrNull()?.let(::plexStars)
+
+    override suspend fun setRating(kind: RatedKind, id: String, stars: Int) {
+        val plex = stars.coerceIn(0, 5).let { if (it == 0) -1 else it * 2 }
+        get(":/rate", mapOf("key" to id, "identifier" to LIBRARY_ID, "rating" to "$plex"), method = "PUT")
+    }
+
     override suspend fun isStarred(songId: String): Boolean =
         (metadata("library/metadata/$songId").firstOrNull()?.doubleOrNull("userRating") ?: 0.0) >= LOVED
 

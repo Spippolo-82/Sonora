@@ -1454,4 +1454,7 @@
     <string name="sources_podcasts_hint">I podcast che segui</string>
     <string name="server_edit_title">Modifica server musicale</string>
     <string name="server_edit_save">Salva</string>
+    <string name="rating_stars">%1$d stelle su 5</string>
+    <string name="rating_title">Valuta</string>
+    <string name="rating_menu">Valuta…</string>
 </resources>

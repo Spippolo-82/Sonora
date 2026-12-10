@@ -147,6 +147,7 @@ import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.nd_username
 import io.ymusic.ui.resources.playlist_create_title
+import io.ymusic.ui.resources.rating_menu
 import io.ymusic.ui.resources.server_add_cancel
 import io.ymusic.ui.resources.server_edit_save
 import io.ymusic.ui.resources.server_edit_title
@@ -553,11 +554,15 @@ private fun ServerBrowser(
 
     val addToMixed = io.ymusic.ui.LocalAddToMixedPlaylist.current
     val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
+    val rateLabel = stringResource(Res.string.rating_menu)
+    var ratingSong by remember(server) { mutableStateOf<ServerSong?>(null) }
+    ratingSong?.let { RateSongDialog(server, it) { ratingSong = null } }
     val songMenu: (ServerSong) -> ItemActions = { song ->
         val addToPlaylist = playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
         ItemActions(
             listOfNotNull(
                 addToPlaylist?.let { addToPlaylistLabel to it },
+                (rateLabel to { ratingSong = song }).takeIf { server.ratesItems },
                 addToMixed?.let { add -> addToMixedLabel to { add { server.playable(listOf(song)) } } },
             ),
             title = song.title,
@@ -698,6 +703,7 @@ private fun ServerBrowser(
                             onBack = { stack.removeAt(stack.lastIndex) },
                             songMenu = { _, song -> songMenu(song) },
                             starAlbumId = route.album.id.takeIf { server.starsAlbums },
+                            rateAlbum = route.album,
                             onError = { playError = errorText(it) },
                         )
                         is ServerRoute.Playlist -> SongsDetail(
@@ -870,9 +876,12 @@ private fun SongsDetail(
     songMenu: (index: Int, ServerSong) -> ItemActions? = { _, _ -> null },
     /** The album whose favorite toggle shows, on a server that keeps favorite albums. */
     starAlbumId: String? = null,
+    /** The album whose stars show, on a server that keeps ratings. */
+    rateAlbum: ServerAlbum? = null,
     onError: (Throwable) -> Unit = {},
 ) {
     val state = rememberLoad(key, load)
+    val (albumStars, rateAlbumStars) = rememberRating(server, RatedKind.Album, rateAlbum?.id, rateAlbum?.rating)
     val scope = rememberCoroutineScope()
     val storedStar = starAlbumId?.let { id -> rememberLoad("album-star-$id") { server.isAlbumStarred(id) }.result?.getOrNull() }
     var starred by remember(starAlbumId, storedStar) { mutableStateOf(storedStar) }
@@ -940,6 +949,7 @@ private fun SongsDetail(
                             if (meta != null) {
                                 Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                             }
+                            albumStars?.let { RatingStars(it, rateAlbumStars, Modifier.padding(top = 8.dp).offset(x = (-6).dp), size = 20.dp) }
                             PlayActions({ songs }, onPlay, onDownload, inline = true, starred = starred, onStar = toggleStar)
                         }
                     }
@@ -966,6 +976,7 @@ private fun SongsDetail(
                         if (meta != null) {
                             Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         }
+                        albumStars?.let { RatingStars(it, rateAlbumStars, Modifier.padding(top = 6.dp), size = 20.dp) }
                         DetailExtras(starred, toggleStar, onDownload?.let { download -> { songs?.takeIf { it.isNotEmpty() }?.let(download) } })
                     }
                 }
@@ -1121,6 +1132,7 @@ private fun ArtistDetail(
         }
     }
     val albumCount = albums?.let { stringResource(Res.string.nd_album_count, it.size) }
+    val (artistStars, rateArtist) = rememberRating(server, RatedKind.Artist, artist.id)
     val storedStar = if (server.starsArtists) rememberLoad("star-${artist.id}") { server.isArtistStarred(artist.id) }.result?.getOrNull() else null
     var starred by remember(artist.id, storedStar) { mutableStateOf(storedStar) }
     val toggleStar: () -> Unit = {
@@ -1181,6 +1193,7 @@ private fun ArtistDetail(
                             albumCount?.let {
                                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                             }
+                            artistStars?.let { RatingStars(it, rateArtist, Modifier.padding(top = 8.dp).offset(x = (-6).dp), size = 20.dp) }
                             PlayButtons(inline = true)
                         }
                     }
@@ -1196,6 +1209,7 @@ private fun ArtistDetail(
                         albumCount?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         }
+                        artistStars?.let { RatingStars(it, rateArtist, Modifier.padding(top = 6.dp), size = 20.dp) }
                         DetailExtras(starred, toggleStar, null)
                     }
                 }
