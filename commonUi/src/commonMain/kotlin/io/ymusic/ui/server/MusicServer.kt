@@ -41,6 +41,8 @@ data class ServerAccount(
     val name: String = "",
 )
 
+enum class RatedKind { Song, Album, Artist }
+
 /** [coverId] is what [MusicServer.coverUrl] takes; null when the server has no art for it. */
 data class ServerArtist(val id: String, val name: String, val albumCount: Int?, val coverId: String? = null)
 
@@ -149,6 +151,15 @@ interface MusicServer {
     suspend fun isAlbumStarred(albumId: String): Boolean = false
 
     suspend fun setAlbumStarred(albumId: String, starred: Boolean) {}
+
+    /** Whether the user can give songs, albums and artists 1 to 5 stars on this server. */
+    val ratesItems: Boolean get() = false
+
+    /** The user's stars for [id], a song, album or artist as [kind] says; null when unrated. */
+    suspend fun rating(kind: RatedKind, id: String): Int? = null
+
+    /** Gives [id] [stars] from 1 to 5; 0 takes its rating away. */
+    suspend fun setRating(kind: RatedKind, id: String, stars: Int) {}
 
     /** The song orders [songs] takes; empty where the server can't list its songs. */
     val songSorts: List<SongSort> get() = emptyList()

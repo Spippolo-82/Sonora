@@ -805,6 +805,7 @@ private fun PortraitNowPlaying(
                                     TextStyle(fontSize = 12.sp, color = DesignColors.InkFaint),
                                     Modifier.padding(top = 2.dp),
                                 )
+                                io.ymusic.ui.server.NowPlayingRating(coordinator, Modifier.padding(top = 2.dp))
                             }
                             Box(Modifier.align(Alignment.CenterEnd)) {
                                 io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)

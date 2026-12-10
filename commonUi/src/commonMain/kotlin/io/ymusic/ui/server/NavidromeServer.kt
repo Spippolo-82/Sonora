@@ -323,6 +323,21 @@ class NavidromeServer(
         subsonicCall(if (starred) "star" else "unstar", mapOf("albumId" to albumId))
     }
 
+    override val ratesItems: Boolean get() = true
+
+    override suspend fun rating(kind: RatedKind, id: String): Int? {
+        val path = when (kind) {
+            RatedKind.Song -> "song"
+            RatedKind.Album -> "album"
+            RatedKind.Artist -> "artist"
+        }
+        return (get(path, id) as? JsonObject)?.intOrNull("rating")?.takeIf { it in 1..5 }
+    }
+
+    override suspend fun setRating(kind: RatedKind, id: String, stars: Int) {
+        subsonicCall("setRating", mapOf("id" to id, "rating" to "${stars.coerceIn(0, 5)}"))
+    }
+
     override suspend fun scrobble(songId: String, submission: Boolean) {
         subsonicCall("scrobble", mapOf("id" to songId, "submission" to "$submission"))
     }

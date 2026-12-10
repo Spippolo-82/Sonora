@@ -260,6 +260,21 @@ class SubsonicServer(
         call(if (starred) "star" else "unstar", mapOf("id" to songId))
     }
 
+    override val ratesItems: Boolean get() = true
+
+    override suspend fun rating(kind: RatedKind, id: String): Int? {
+        val (method, key) = when (kind) {
+            RatedKind.Song -> "getSong" to "song"
+            RatedKind.Album -> "getAlbum" to "album"
+            RatedKind.Artist -> "getArtist" to "artist"
+        }
+        return call(method, mapOf("id" to id)).objectOrNull(key)?.intOrNull("userRating")?.takeIf { it in 1..5 }
+    }
+
+    override suspend fun setRating(kind: RatedKind, id: String, stars: Int) {
+        call("setRating", mapOf("id" to id, "rating" to "${stars.coerceIn(0, 5)}"))
+    }
+
     override suspend fun scrobble(songId: String, submission: Boolean) {
         call("scrobble", mapOf("id" to songId, "submission" to "$submission"))
     }
