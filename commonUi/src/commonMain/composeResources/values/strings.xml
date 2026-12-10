@@ -1228,7 +1228,7 @@
     <string name="smart_date_hint">YYYY-MM-DD</string>
     <string name="smart_server_new">New smart playlist</string>
     <string name="smart_server_hint">The server keeps it up to date: it shows in every app connected to it.</string>
-    <string name="smart_server_foreign">This playlist\'s rules were made in another app: edit them there.</string>
+    <string name="smart_server_foreign">This playlist's rules were made in another app: edit them there.</string>
     <string name="server_name">Name</string>
     <string name="server_name_optional">Name (optional)</string>
     <string name="settings_section_autodj">Auto DJ</string>
@@ -1279,7 +1279,7 @@
     <string name="search_everywhere_hint">Search everywhere</string>
     <string name="search_empty_hint">Songs, albums, artists and videos from all your sources.</string>
     <string name="library_empty_kind">Nothing here yet.</string>
-    <string name="library_source_failed">%1$s couldn\'t be loaded. Tap to try again.</string>
+    <string name="library_source_failed">%1$s couldn't be loaded. Tap to try again.</string>
     <string name="search_kind_podcasts">Podcasts</string>
     <string name="search_kind_videos">Videos</string>
     <string name="search_recent">Recent searches</string>
