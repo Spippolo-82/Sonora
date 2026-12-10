@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 2.3.5
 
 ### FIXED
 - Music server: on a phone the album and artist pages show the heart and download under the title, so Play and Shuffle fit ([bd9d5a4](https://github.com/Spippolo-82/Sonora/commit/bd9d5a44b115498eb3cd29ccc0af9aeb24c0c0cb))
