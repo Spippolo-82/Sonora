@@ -17,19 +17,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,22 +40,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.dialog_cancel
-import io.ymusic.ui.resources.dialog_save
-import io.ymusic.ui.resources.server_name
-import io.ymusic.ui.resources.server_name_hint
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_library
 import io.ymusic.ui.resources.shell_tab_search
-import io.ymusic.ui.resources.source_add_server
 import io.ymusic.ui.resources.source_local
 import io.ymusic.ui.resources.source_pick
 import io.ymusic.ui.resources.source_podcasts
-import io.ymusic.ui.resources.source_remove_server
-import io.ymusic.ui.resources.source_rename_server
 import io.ymusic.ui.resources.source_server
 import io.ymusic.ui.resources.source_youtube
+import io.ymusic.ui.resources.sources_manage
 import io.ymusic.ui.resources.update_check
 import io.ymusic.ui.server.ServerAccount
 import org.jetbrains.compose.resources.StringResource
@@ -194,18 +183,9 @@ internal fun SourcePickerSheet(
     showLocal: Boolean,
     onPick: (AppSource) -> Unit,
     onPickServer: (ServerAccount) -> Unit,
-    onAddServer: () -> Unit,
-    onRemoveServer: (ServerAccount) -> Unit,
-    onRenameServer: (ServerAccount, String) -> Unit,
+    onManageSources: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var renaming by remember { mutableStateOf<ServerAccount?>(null) }
-    renaming?.let { server ->
-        ServerNameDialog(server, onDismiss = { renaming = null }) { name ->
-            renaming = null
-            onRenameServer(server, name)
-        }
-    }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(
@@ -229,44 +209,11 @@ internal fun SourcePickerSheet(
                     ).joinToString(" · "),
                     selected = current == AppSource.Server && server.id == activeServer?.id,
                     onClick = { onPickServer(server) },
-                    trailing = {
-                        IconButton(onClick = { renaming = server }) {
-                            Icon(Symbols.Outlined.Edit, stringResource(Res.string.source_rename_server), tint = DesignColors.InkSecondary)
-                        }
-                        IconButton(onClick = { onRemoveServer(server) }) {
-                            Icon(Symbols.Outlined.DeleteOutline, stringResource(Res.string.source_remove_server), tint = DesignColors.InkSecondary)
-                        }
-                    },
                 )
             }
-            SheetRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server), null, selected = false, onClick = onAddServer)
+            SheetRow(Symbols.Default.Tune, stringResource(Res.string.sources_manage), null, selected = false, onClick = onManageSources)
         }
     }
-}
-
-/** Names a server; an empty name shows its address again. */
-@Composable
-private fun ServerNameDialog(server: ServerAccount, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var name by remember(server.id) { mutableStateOf(server.name) }
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = { onSave(name.trim()) }) { Text(stringResource(Res.string.dialog_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) } },
-        title = { Text(stringResource(Res.string.source_rename_server)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(Res.string.server_name)) },
-                    placeholder = { Text(server.baseUrl.substringAfter("://").trimEnd('/')) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(stringResource(Res.string.server_name_hint), style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
-            }
-        },
-    )
 }
 
 @Composable
@@ -276,7 +223,6 @@ private fun SheetRow(
     subtitle: String?,
     selected: Boolean,
     onClick: () -> Unit,
-    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
@@ -296,7 +242,7 @@ private fun SheetRow(
             }
         }
         if (selected) Icon(Symbols.Default.Check, null, tint = DesignColors.Accent, modifier = Modifier.size(20.dp))
-        trailing?.invoke() ?: Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(12.dp))
     }
 }
 

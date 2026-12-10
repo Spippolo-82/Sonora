@@ -138,6 +138,7 @@ import io.ymusic.ui.resources.section_podcasts
 import io.ymusic.ui.resources.section_report_problem
 import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
+import io.ymusic.ui.resources.section_sources
 import io.ymusic.ui.resources.section_telegram
 import io.ymusic.ui.resources.section_yt_music
 import io.ymusic.ui.resources.shell_more
@@ -189,6 +190,9 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     ListeningOverview("listening_overview", Res.string.section_listening_overview, Symbols.Outlined.Equalizer, 1),
     Downloads("downloads", Res.string.section_downloads, Symbols.Outlined.FileDownload, 1),
     Settings("settings", Res.string.section_settings, Symbols.Outlined.Settings, 1),
+
+    /** Every source and account; the menu's sources block and Settings open it, so no list shows it. */
+    Sources("sources", Res.string.section_sources, Symbols.Default.Tune, 1),
     Catalogue("catalogue", Res.string.section_catalogue, Symbols.Outlined.Palette, 1),
     Donate("donate", Res.string.section_donate, Symbols.Outlined.FavoriteBorder, 2),
     Telegram("telegram", Res.string.section_telegram, TelegramIcon, 2),
@@ -425,7 +429,6 @@ private fun AppRoot(
         val serverAccount by serverAccountFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.account(graph.settings))
         val serversFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
         val servers by serversFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
-        var addingServer by rememberSaveable { mutableStateOf(false) }
         var reportingProblem by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(graph) { io.ymusic.ui.server.ServerSettings.migrate(graph.settings) }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
@@ -910,6 +913,11 @@ private fun AppRoot(
         var checkingUpdate by remember { mutableStateOf(false) }
         var searchReturn by remember { mutableStateOf<AppSection?>(null) }
         val closeSearch: () -> Unit = { onSection(searchReturn ?: sourceHome) }
+        var sourcesReturn by remember { mutableStateOf<AppSection?>(null) }
+        val openSources: () -> Unit = {
+            if (section != AppSection.Sources) sourcesReturn = section
+            onSection(AppSection.Sources)
+        }
         fun openTab(tab: ShellTab, from: AppSource, merged: Boolean = mergedHome) {
             when (tab) {
                 ShellTab.Home, ShellTab.Library -> {
@@ -1208,6 +1216,7 @@ private fun AppRoot(
                 atServerSubPage -> serverPage = ServerPage.Home
                 atPodcastSubPage -> podcastPage = PodcastTab.Home
                 section == AppSection.Search -> closeSearch()
+                section == AppSection.Sources -> onSection(sourcesReturn ?: rootSection)
                 else -> onSection(rootSection)
             }
         }
@@ -1323,11 +1332,7 @@ private fun AppRoot(
                                         sources = drawerSources,
                                         onSource = { pickDrawerSource(it.key) },
                                         onToggleSource = { toggleDrawerSource(it.key) },
-                                        onAddServer = {
-                                            addingServer = true
-                                            pickSource(AppSource.Server)
-                                        },
-                                        onYouTubeSignIn = openLogin.takeIf { !signedIn && !graph.guest },
+                                        onManageSources = openSources,
                                         sourcesOpen = sourcesOpen,
                                         onSourcesOpen = onSourcesOpen,
                                         tab = shownTab.takeIf { it != ShellTab.More },
@@ -1362,19 +1367,10 @@ private fun AppRoot(
                                             pickDrawerSource(picked.key)
                                         },
                                         onToggle = { toggled -> toggleDrawerSource(toggled.key) },
-                                        onManageServers = if (servers.isNotEmpty()) ({
+                                        onManageSources = {
                                             scope.launch { drawer.close() }
-                                            pickingSource = true
-                                        }) else null,
-                                        onAddServer = {
-                                            scope.launch { drawer.close() }
-                                            addingServer = true
-                                            pickSource(AppSource.Server)
+                                            openSources()
                                         },
-                                        onYouTubeSignIn = if (!signedIn && !graph.guest) ({
-                                            scope.launch { drawer.close() }
-                                            openLogin()
-                                        }) else null,
                                         sourcesOpen = sourcesOpen,
                                         onSourcesOpen = onSourcesOpen,
                                         playlists = drawerPlaylists,
@@ -1749,8 +1745,6 @@ private fun AppRoot(
                                                         graph,
                                                         coordinator,
                                                         page = serverPage,
-                                                        adding = addingServer,
-                                                        onAddFinished = { addingServer = false },
                                                     )
                                                     AppSection.More -> MoreScreen(
                                                         menuSections,
@@ -1790,13 +1784,31 @@ private fun AppRoot(
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources)
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys }, onClose = closeSearch, autoFocus = phoneShell)
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
-                                                    AppSection.Settings -> SettingsScreen(
+                                                    AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources)
+                                                    AppSection.Sources -> SourcesScreen(
                                                         graph,
-                                                        signedIn = signedIn,
-                                                        onLogin = openLogin,
-                                                        account = account,
-                                                        onSwitchAccount = openSwitchAccount,
-                                                        onSignOut = { accountController.signOut() },
+                                                        sources = drawerSources,
+                                                        servers = servers,
+                                                        youtube = if (graph.guest) {
+                                                            null
+                                                        } else {
+                                                            YouTubeAccountControls(
+                                                                signedIn = signedIn,
+                                                                account = account,
+                                                                onSignIn = openLogin,
+                                                                onSwitch = openSwitchAccount,
+                                                                onSignOut = { accountController.signOut() },
+                                                            )
+                                                        },
+                                                        onToggle = ::toggleDrawerSource,
+                                                        onOpen = ::pickDrawerSource,
+                                                        onServerAdded = { added ->
+                                                            val key = serverSourceKey(added)
+                                                            val stored = activeSourceKeys(activeSourcesStored)
+                                                            if (stored.isNotEmpty() && key !in stored) {
+                                                                scope.launch { graph.settings.put(AppSettings.activeSources, toggledSources(activeSourcesStored, allSourceKeys + key, key)) }
+                                                            }
+                                                        },
                                                     )
                                                     AppSection.Catalogue ->
                                                         if (catalogue != null) catalogue() else ComingSoon(section)
@@ -1870,21 +1882,14 @@ private fun AppRoot(
                         servers = servers,
                         activeServer = serverAccount,
                         showLocal = graph.mediaStore != null,
-                        onPick = { addingServer = false; pickSource(it) },
+                        onPick = pickSource,
                         onPickServer = { picked ->
-                            addingServer = false
                             scope.launch { io.ymusic.ui.server.ServerSettings.setActive(graph.settings, picked.id) }
                             pickSource(AppSource.Server)
                         },
-                        onAddServer = {
-                            addingServer = true
-                            pickSource(AppSource.Server)
-                        },
-                        onRemoveServer = { removed ->
-                            scope.launch { io.ymusic.ui.server.ServerSettings.remove(graph.settings, removed.id) }
-                        },
-                        onRenameServer = { renamed, name ->
-                            scope.launch { io.ymusic.ui.server.ServerSettings.rename(graph.settings, renamed.id, name) }
+                        onManageSources = {
+                            pickingSource = false
+                            openSources()
                         },
                         onDismiss = { pickingSource = false },
                     )

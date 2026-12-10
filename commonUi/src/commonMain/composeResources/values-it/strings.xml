@@ -932,7 +932,6 @@
     <string name="connect_room_closed">Chi ospitava ha chiuso la stanza</string>
     <string name="source_podcasts">Podcast</string>
     <string name="podcast_latest">Ultimi episodi</string>
-    <string name="settings_section_scrobbling">Scrobbling</string>
     <string name="scrobble_not_connected">Non collegato</string>
     <string name="scrobble_connected">Collegato come %1$s</string>
     <string name="scrobble_waiting">%1$d ascolti in attesa di invio</string>
@@ -1089,10 +1088,8 @@
     <string name="smart_server_new">Nuova playlist smart</string>
     <string name="smart_server_hint">La aggiorna il server da solo: la vedi in tutte le app collegate.</string>
     <string name="smart_server_foreign">Le regole di questa playlist sono state fatte con un'altra app: modificale lì.</string>
-    <string name="source_rename_server">Rinomina server</string>
     <string name="server_name">Nome</string>
     <string name="server_name_optional">Nome (facoltativo)</string>
-    <string name="server_name_hint">Si vede quando scegli la fonte. Lascialo vuoto per mostrare l'indirizzo del server.</string>
     <string name="settings_section_autodj">Auto DJ</string>
     <string name="settings_autodj">Auto DJ</string>
     <string name="settings_autodj_hint">Quando la coda sta per finire aggiunge brani simili all'ultimo: il mix del tuo server musicale, o lo stesso artista e genere dalla libreria del telefono.</string>
@@ -1126,7 +1123,6 @@
     <string name="drawer_sources">Fonti</string>
     <string name="a11y_expanded">Espanso</string>
     <string name="a11y_collapsed">Compresso</string>
-    <string name="drawer_manage_servers">Gestisci server</string>
     <string name="drawer_playlists">Playlist</string>
     <string name="merged_home_all">Tutte</string>
     <string name="merged_home_open_source">Apri %1$s</string>
@@ -1438,12 +1434,24 @@
     <string name="settings_auto_lyric_line_hint">La riga del testo sincronizzato che si sta cantando compare al posto dell’artista, in auto e nella notifica</string>
     <string name="settings_receive_accounts">Ricevi dal telefono</string>
     <string name="settings_receive_accounts_hint">Mostra un codice da scansionare con Sonora sul telefono, per portare qui l’accesso a YouTube, i server musicali, lo scrobbling e i podcast</string>
-    <string name="settings_section_youtube">YouTube</string>
     <string name="settings_youtube_sign_in">Accedi a YouTube</string>
-    <string name="settings_youtube_sign_in_hint">I tuoi mix, le iscrizioni, le playlist e i Mi piace</string>
-    <string name="settings_youtube_account">Account YouTube</string>
     <string name="settings_youtube_signed_in">Accesso eseguito come %1$s</string>
-    <string name="settings_youtube_switch_hint">Usa un altro account Google</string>
     <string name="settings_youtube_sign_out_title">Uscire da YouTube?</string>
     <string name="settings_youtube_sign_out_body">Mix, iscrizioni e playlist di YouTube restano nascosti finché non accedi di nuovo.</string>
+    <string name="section_sources">Fonti e account</string>
+    <string name="sources_music">Fonti musicali</string>
+    <string name="sources_linked">Servizi collegati</string>
+    <string name="sources_manage">Gestisci fonti e account</string>
+    <string name="sources_manage_hint">Attiva o disattiva le fonti, modifica i server, accedi a YouTube</string>
+    <string name="sources_open">Apri</string>
+    <string name="sources_edit">Modifica</string>
+    <string name="sources_test">Prova connessione</string>
+    <string name="sources_test_ok">Il server risponde e accetta le tue credenziali</string>
+    <string name="sources_remove_title">Rimuovere %1$s?</string>
+    <string name="sources_remove_body">Potrai aggiungerlo di nuovo in qualsiasi momento.</string>
+    <string name="sources_youtube_signed_out">Accesso non effettuato</string>
+    <string name="sources_local_hint">La musica salvata su questo dispositivo</string>
+    <string name="sources_podcasts_hint">I podcast che segui</string>
+    <string name="server_edit_title">Modifica server musicale</string>
+    <string name="server_edit_save">Salva</string>
 </resources>
