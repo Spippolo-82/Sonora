@@ -2428,7 +2428,9 @@ private fun TransportButtons(
         val haptic = LocalHapticFeedback.current
         val stopAfterOn = stringResource(Res.string.sleep_pausing_after_track)
         val stopAfterOff = stringResource(Res.string.np_stop_after_off)
-        val ring by animateDpAsState(if (stopAfter) 4.dp else 0.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "stopAfterRing")
+        val ringSpring by animateDpAsState(if (stopAfter) 4.dp else 0.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "stopAfterRing")
+        // The spring overshoots below zero on the way out; padding and border reject negative widths.
+        val ring = ringSpring.coerceAtLeast(0.dp)
         val corner by animateFloatAsState(if (playing || playPressed) 24f else 50f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "playShape")
         val playWidth by animateDpAsState(if (playPressed) circle * GroupPressGrowth else circle, MaterialTheme.motionScheme.fastSpatialSpec(), label = "playWidth")
         Box(
