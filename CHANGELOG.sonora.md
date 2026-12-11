@@ -8,6 +8,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Desktop: the log now records app crashes and unexpected closes ([9c29a1a](https://github.com/Spippolo-82/Sonora/commit/9c29a1aad86ee8c6994d2169f1fd762d712b3535))
 - Desktop: Report a problem can save the app log to a file ([3dff988](https://github.com/Spippolo-82/Sonora/commit/3dff988364e6457fd0fe671aa9f4e057193b4eec))
 - Desktop: the server's home Wi-Fi can be picked on Linux and Windows ([c7cbcee](https://github.com/Spippolo-82/Sonora/commit/c7cbceed39d57fbbc1dfa04dc8f31b76bb8f1bdd))
+- Desktop: window buttons can sit on the left or right, and the window corners can be rounded ([d21c37f](https://github.com/Spippolo-82/Sonora/commit/d21c37f81cd4729c148cd5fbfecb3849e71d58a8))
 
 ### FIXED
 - Desktop: the live bars beside the cover move smoothly again ([5de17bd](https://github.com/Spippolo-82/Sonora/commit/5de17bd52e3b1b0d16af0629c8dda601e180d694))
