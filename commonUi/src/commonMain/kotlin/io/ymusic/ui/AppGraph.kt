@@ -257,6 +257,8 @@ class AppGraph(
     val systemAudioEffects: Boolean = false,
     /** The shell honors [io.ymusic.settings.AppSettings.audioFocus] (Android); false hides the setting. */
     val audioFocusSetting: Boolean = false,
+    /** The shell draws its own window frame and honors the window button side and rounded corners settings (desktop). */
+    val windowStyleSettings: Boolean = false,
     /** The shell serves Android Auto's browser, laid out by [io.ymusic.ui.auto.AutoConfig]; false hides its settings. */
     val carBrowser: Boolean = false,
     /** The shell honors [io.ymusic.settings.AppSettings.connectStayReachable] (Android); false hides the setting. */

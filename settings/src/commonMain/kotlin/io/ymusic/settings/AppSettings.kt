@@ -251,6 +251,12 @@ object AppSettings {
      */
     val theme = StringSetting("app.theme", "dark")
 
+    /** Desktop title bar: the window buttons on the right instead of the left. */
+    val windowButtonsRight = BoolSetting("desktop.windowButtonsRight", false)
+
+    /** Desktop: round the window's corners while it is neither maximized nor fullscreen. */
+    val windowRoundedCorners = BoolSetting("desktop.windowRoundedCorners", false)
+
     /** Whether anonymous usage stats (app opens and the like) may be sent to the service, when the build has one. */
     val stats = BoolSetting("telemetry.stats", true)
 
