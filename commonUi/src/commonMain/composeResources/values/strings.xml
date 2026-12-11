@@ -1508,5 +1508,11 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+    <string name="quick_controls">Quick controls</string>
+    <string name="quick_off">Off</string>
+    <string name="quick_this_device">This device</string>
+    <string name="quick_casting">Playing elsewhere</string>
+    <string name="quick_end_of_track">End of track</string>
+    <string name="quick_stop_after">Stops after it</string>
     <string name="np_stop_after_off">Playing on after this track</string>
 </resources>
