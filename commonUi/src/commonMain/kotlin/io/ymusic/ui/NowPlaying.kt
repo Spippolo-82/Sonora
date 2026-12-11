@@ -212,6 +212,7 @@ import io.ymusic.ui.resources.queue_load_more
 import io.ymusic.ui.resources.queue_loading_more
 import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.queue_removed
+import io.ymusic.ui.resources.quick_controls
 import io.ymusic.ui.resources.remove_from_queue
 import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.rotation_free
@@ -288,6 +289,10 @@ fun MiniPlayer(
     val item = queue.currentItem ?: return
     val showUndo = LocalUndoSnackbar.current
     val queueClosed = stringResource(Res.string.queue_closed)
+    var quickOpen by remember { mutableStateOf(false) }
+    if (quickOpen) QuickControlsSheet(coordinator) { quickOpen = false }
+    val haptic = LocalHapticFeedback.current
+    val quickLabel = stringResource(Res.string.quick_controls)
 
     val density = LocalDensity.current
     var colH by remember { mutableIntStateOf(0) }
@@ -308,7 +313,14 @@ fun MiniPlayer(
                 .shadow(6.dp, MiniPlayerShape)
                 .clip(MiniPlayerShape)
                 .background(DesignColors.SurfaceDim)
-                .clickable(onClick = onExpand),
+                .combinedClickable(
+                    onLongClickLabel = quickLabel,
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        quickOpen = true
+                    },
+                    onClick = onExpand,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MiniArtTile(coordinator, item, surface, onExpand, Modifier.height(tileH).aspectRatio(16f / 9f))
@@ -2819,6 +2831,8 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             add(removeFromQueue to { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) } })
         },
         title = item.displayTitle,
+        mark = markTargetOf(item, server),
+        art = { item.displayThumbnailUrl },
     )
 }
 

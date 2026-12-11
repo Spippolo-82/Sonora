@@ -95,6 +95,7 @@ import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.pickDownloadFolder
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
@@ -148,7 +149,6 @@ import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.nd_username
 import io.ymusic.ui.resources.playlist_create_title
-import io.ymusic.ui.resources.rating_menu
 import io.ymusic.ui.resources.server_edit_save
 import io.ymusic.ui.resources.server_edit_title
 import io.ymusic.ui.resources.server_home_auto
@@ -620,15 +620,11 @@ private fun ServerBrowser(
 
     val addToMixed = io.ymusic.ui.LocalAddToMixedPlaylist.current
     val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
-    val rateLabel = stringResource(Res.string.rating_menu)
-    var ratingSong by remember(server) { mutableStateOf<ServerSong?>(null) }
-    ratingSong?.let { RateSongDialog(server, it) { ratingSong = null } }
     val songMenu: (ServerSong) -> ItemActions = { song ->
         val addToPlaylist = playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
         ItemActions(
             listOfNotNull(
                 addToPlaylist?.let { addToPlaylistLabel to it },
-                (rateLabel to { ratingSong = song }).takeIf { server.ratesItems },
                 addToMixed?.let { add -> addToMixedLabel to { add { server.playable(listOf(song)) } } },
             ),
             title = song.title,
@@ -640,6 +636,8 @@ private fun ServerBrowser(
                 download?.let { put(SwipeAction.Download) { it(listOf(song)) } }
             },
             kinds = mapOf(addToPlaylistLabel to SwipeAction.AddToPlaylist),
+            mark = io.ymusic.ui.MarkTarget.Song(server, song.id),
+            art = { song.coverId?.let { server.coverUrl(it, 300) } },
         )
     }
 
@@ -1082,7 +1080,7 @@ private fun TrackTableHeader(showArtists: Boolean) {
 private fun TableTrackRow(song: ServerSong, number: Int, showArtists: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().itemPress(onClick, menu).padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(number.toString(), style = MaterialTheme.typography.bodyMedium, color = muted, textAlign = TextAlign.Center, modifier = Modifier.width(32.dp))
@@ -1115,7 +1113,7 @@ private fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downloa
 @Composable
 private fun TrackRowContent(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().itemPress(onClick, menu).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1806,6 +1804,7 @@ private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boole
         leading = if (showArt) null else song.track?.toString(),
         downloaded = downloaded,
         onClick = onClick,
+        menu = LocalServerSongMenu.current?.invoke(song),
     )
 }
 
@@ -1833,9 +1832,10 @@ private fun ListRow(
     onClick: () -> Unit,
     leading: String? = null,
     downloaded: Boolean = false,
+    menu: ItemActions? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().itemPress(onClick, menu).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when {

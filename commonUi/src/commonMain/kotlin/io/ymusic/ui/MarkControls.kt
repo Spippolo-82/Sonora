@@ -20,7 +20,9 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,6 +79,7 @@ import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.rating_menu
 import io.ymusic.ui.resources.rating_stars
 import io.ymusic.ui.server.RatingGold
+import io.ymusic.ui.server.RatingStars
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
@@ -311,5 +314,16 @@ private class AboveEndPosition(private val gap: Int) : PopupPositionProvider {
         val x = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.right - popupContentSize.width else anchorBounds.left
         val y = anchorBounds.top - popupContentSize.height - gap
         return IntOffset(x.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), y.coerceAtLeast(0))
+    }
+}
+
+/** An item's heart and five stars side by side, heading its menu; a control the item's source cannot keep is left out. */
+@Composable
+internal fun MarkRow(mark: ItemMarkState, modifier: Modifier = Modifier) {
+    if (mark.liked == null && mark.rating == null) return
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        mark.liked?.let { AnimatedHeart(it, mark.toggleLike, iconSize = 26.dp, hitSize = 48.dp) }
+        Spacer(Modifier.weight(1f))
+        mark.rating?.let { RatingStars(it, mark.rate, size = 26.dp) }
     }
 }

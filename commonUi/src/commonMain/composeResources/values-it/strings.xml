@@ -1454,7 +1454,6 @@
     <string name="server_edit_title">Modifica server musicale</string>
     <string name="server_edit_save">Salva</string>
     <string name="rating_stars">%1$d stelle su 5</string>
-    <string name="rating_title">Valuta</string>
     <string name="rating_menu">Valuta…</string>
     <string name="settings_page_appearance_hint">Tema, colori e lingua</string>
     <string name="settings_page_playback_hint">Audio, video, volume, transizioni e coda</string>
@@ -1491,5 +1490,11 @@
         <item quantity="one">%1$d elemento</item>
         <item quantity="other">%1$d elementi</item>
     </plurals>
+    <string name="quick_controls">Comandi rapidi</string>
+    <string name="quick_off">Spento</string>
+    <string name="quick_this_device">Questo dispositivo</string>
+    <string name="quick_casting">In riproduzione altrove</string>
+    <string name="quick_end_of_track">Fine brano</string>
+    <string name="quick_stop_after">Si ferma dopo</string>
     <string name="np_stop_after_off">Continua dopo questo brano</string>
 </resources>
