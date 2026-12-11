@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### IMPROVED
+- Report a problem: the log now records app crashes and how the app last closed ([4ee099e](https://github.com/Spippolo-82/Sonora/commit/4ee099e9681f29ee9c6868889ba188a1be65e453))
+
 ## 2.5.1
 
 ### FIXED
