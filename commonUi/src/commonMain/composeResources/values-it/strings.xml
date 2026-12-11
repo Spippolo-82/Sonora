@@ -1454,7 +1454,6 @@
     <string name="server_edit_title">Modifica server musicale</string>
     <string name="server_edit_save">Salva</string>
     <string name="rating_stars">%1$d stelle su 5</string>
-    <string name="rating_title">Valuta</string>
     <string name="rating_menu">Valuta…</string>
     <string name="settings_page_appearance_hint">Tema, colori e lingua</string>
     <string name="settings_page_playback_hint">Audio, video, volume, transizioni e coda</string>

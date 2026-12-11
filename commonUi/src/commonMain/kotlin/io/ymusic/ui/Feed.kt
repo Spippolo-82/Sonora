@@ -936,7 +936,7 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
                 quickLabel?.let { put(it, VideoMenuAction.QuickDownload) }
             }
         }
-        ItemActions(entries, title = item.title, swipe = swipe, videoKinds = kinds)
+        ItemActions(entries, title = item.title, swipe = swipe, videoKinds = kinds, mark = MarkTarget.Video(item.id).takeIf { item.kind == YtFeedItem.KIND_VIDEO }, art = { item.thumbs.lastOrNull()?.url })
     }
 }
 

@@ -8,11 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.dynamicengine.yt.YtVideoDetails
 import io.ymusic.dynamicengine.yt.extractVideoDetails
 import io.ymusic.dynamicengine.yt.rateVideo
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.RatedKind
 import io.ymusic.ui.server.errorText
 import io.ymusic.ui.server.rememberRating
@@ -33,17 +35,46 @@ internal class ItemMarkState(val liked: Boolean?, val rating: Int?, val toggleLi
  */
 @Composable
 internal fun rememberItemMark(coordinator: PlaybackCoordinator, item: PlayableItem?): ItemMarkState {
-    val graph = coordinator.graph
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
+    val target = item?.let { markTargetOf(it, server) }
+    return rememberItemMark(coordinator, target)
+}
+
+/** [item] as a [MarkTarget]: a song of [server] when its uri is one of that server's songs. */
+internal fun markTargetOf(item: PlayableItem, server: MusicServer?): MarkTarget? {
+    val songId = (item as? PlayableItem.LocalMedia)?.let { server?.songIdOf(it.uri) }
+    val videoId = item.videoId
+    return when {
+        songId != null && server != null -> MarkTarget.Song(server, songId)
+        videoId != null -> MarkTarget.Video(videoId)
+        item is PlayableItem.LocalMedia -> MarkTarget.File(item.uri)
+        else -> null
+    }
+}
+
+/** The app's playback, for the heart and stars of an item's menu; null where no app is around it, as in a preview. */
+internal val LocalPlayback = staticCompositionLocalOf<PlaybackCoordinator?> { null }
+
+/** What a heart and stars belong to: a song of a music server, a YouTube video, or any other file or stream by its uri. */
+internal sealed interface MarkTarget {
+    data class Song(val server: MusicServer, val songId: String) : MarkTarget
+    data class Video(val videoId: String) : MarkTarget
+    data class File(val uri: String) : MarkTarget
+}
+
+@Composable
+internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarget?): ItemMarkState {
+    val graph = coordinator.graph
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
-    val songId = (item as? PlayableItem.LocalMedia)?.let { server?.songIdOf(it.uri) }
-    val videoId = item?.videoId
-    val key = when {
-        songId != null -> "srv:${server?.account?.id}:$songId"
-        videoId != null -> "yt:$videoId"
-        item is PlayableItem.LocalMedia -> "uri:${item.uri}"
-        else -> null
+    val serverNow = (target as? MarkTarget.Song)?.server
+    val songId = (target as? MarkTarget.Song)?.songId
+    val videoId = (target as? MarkTarget.Video)?.videoId
+    val key = when (target) {
+        is MarkTarget.Song -> "srv:${target.server.account.id}:${target.songId}"
+        is MarkTarget.Video -> "yt:${target.videoId}"
+        is MarkTarget.File -> "uri:${target.uri}"
+        null -> null
     }
     val local = graph.playHistory?.marks
     val stored by remember(local, key) { key?.let { local?.mark(it) } ?: flowOf(null) }.collectAsState(null)
@@ -54,7 +85,6 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, item: PlayableIt
         snackbar(getString(errorText(e)))
     }
 
-    val serverNow = server
     var serverLiked by remember(serverNow, songId) { mutableStateOf<Boolean?>(null) }
     if (serverNow != null && songId != null) {
         LaunchedEffect(serverNow, songId) {

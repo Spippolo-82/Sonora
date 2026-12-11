@@ -1472,7 +1472,6 @@
     <string name="server_edit_title">Edit music server</string>
     <string name="server_edit_save">Save</string>
     <string name="rating_stars">%1$d of 5 stars</string>
-    <string name="rating_title">Rate</string>
     <string name="rating_menu">Rate…</string>
     <string name="settings_page_appearance_hint">Theme, colors and language</string>
     <string name="settings_page_playback_hint">Sound, video, volume, transitions and queue</string>

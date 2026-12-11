@@ -291,6 +291,7 @@ fun App(
                 val songMenu by remember(graph) { graph.settings.flow(AppSettings.songMenu) }.collectAsStateWithLifecycle()
                 val videoMenu by remember(graph) { graph.settings.flow(AppSettings.videoMenu) }.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
+                    LocalPlayback provides graph.playback,
                     LocalSongMenu provides remember(songMenu) { arrangeToggled(songMenu, SongMenuActions) { it.key } },
                     LocalVideoMenu provides remember(videoMenu) { arrangeToggled(videoMenu, VideoMenuAction.entries) { it.key } },
                     LocalSeekStyle provides SeekStyle.of(seekStyle),

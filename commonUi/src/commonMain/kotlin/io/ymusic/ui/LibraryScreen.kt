@@ -2189,6 +2189,7 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
             if (addToPlaylist != null) put(SwipeAction.AddToPlaylist) { addToPlaylist(song) }
         },
         kinds = mapOf(next to SwipeAction.PlayNext, last to SwipeAction.AddToQueue, addToPlaylistLabel to SwipeAction.AddToPlaylist),
+        mark = markTargetOf(song.toLocalMedia(), coordinator.autoDj.server.value),
     )
 }
 

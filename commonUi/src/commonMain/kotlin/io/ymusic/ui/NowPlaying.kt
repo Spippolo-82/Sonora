@@ -2819,6 +2819,8 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             add(removeFromQueue to { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) } })
         },
         title = item.displayTitle,
+        mark = markTargetOf(item, server),
+        art = { item.displayThumbnailUrl },
     )
 }
 

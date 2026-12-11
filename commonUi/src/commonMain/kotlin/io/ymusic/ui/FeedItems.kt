@@ -3,6 +3,7 @@ package io.ymusic.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,7 +53,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -111,7 +115,7 @@ internal val GridTitleStyle: TextStyle @Composable get() =
 internal val GridSubStyle: TextStyle @Composable get() = TextStyle(fontSize = 11.sp, color = DesignColors.InkSecondary)
 
 /** What the ⋮ overflow offers for an item; empty = no overflow shown. */
-class ItemActions(
+class ItemActions internal constructor(
     val entries: List<Pair<String, () -> Unit>>,
     /** Labels drawn with a trailing check — toggle-state items (e.g. "Download location"). */
     val checked: Set<String> = emptySet(),
@@ -123,6 +127,10 @@ class ItemActions(
     val kinds: Map<String, SwipeAction> = emptyMap(),
     /** The entries of a YouTube video's menu, by label: the video-menu setting hides and orders these. */
     val videoKinds: Map<String, VideoMenuAction> = emptyMap(),
+    /** The item whose heart and stars head the menu. */
+    internal val mark: MarkTarget? = null,
+    /** Loads the item's cover, shown beside [title] at the head of the sheet. */
+    internal val art: (suspend () -> String?)? = null,
 )
 
 /**
@@ -270,7 +278,7 @@ private fun FeedListItemContent(item: YtFeedItem, actions: ItemActions, onClick:
     Row(
         modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .itemPress(onClick, actions)
             .a11yRowLabel(feedItemLabel(item))
             // The trailing inset is the ⋮ button's own touch padding, so the row stops 4dp short of
             // the edge — same as the Library song row, so the two lists' dots align.
@@ -324,7 +332,7 @@ fun FeedGridCard(
     Column(
         modifier
             .clip(RoundedCornerShape(20.dp))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .itemPress(onClick, actions)
             .a11yRowLabel(feedItemLabel(item))
             .padding(inset),
     ) {
@@ -397,7 +405,7 @@ private fun ChannelGridCard(
     Box(
         modifier
             .clip(RoundedCornerShape(20.dp))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .itemPress(onClick, actions)
             .a11yRowLabel(feedItemLabel(item))
             .padding(inset),
     ) {
@@ -524,6 +532,30 @@ private fun TagPill(label: String, accent: String?, modifier: Modifier, onClick:
 
 internal val MoreMenuHitSize = 40.dp
 
+/** A tap runs [onClick]; on touch screens a long press opens [actions] as their sheet. */
+@Composable
+internal fun Modifier.itemPress(onClick: (() -> Unit)?, actions: ItemActions?): Modifier {
+    val longPress = rememberLongPressSheet(actions)
+    return when {
+        onClick != null && longPress != null -> this.combinedClickable(onLongClick = longPress, onClick = onClick)
+        onClick != null -> this.clickable(onClick = onClick)
+        else -> this
+    }
+}
+
+/** On touch screens, what a long press on an item does: open [actions] as the ⋮ sheet; null where there is none. */
+@Composable
+internal fun rememberLongPressSheet(actions: ItemActions?): (() -> Unit)? {
+    if (!sheetMenus || actions == null || actions.entries.isEmpty()) return null
+    var open by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    if (open) ActionSheet(actions) { open = false }
+    return {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        open = true
+    }
+}
+
 /** Touch screens open an item's actions as a sheet from the bottom, where the thumb is; pointers and TV keep the menu. */
 internal val sheetMenus: Boolean get() = platformUsesTouch && !platformIsTelevision
 
@@ -538,14 +570,27 @@ internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
             actions.title?.let {
-                Text(
-                    it,
-                    style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
-                )
-                HorizontalDivider(color = DesignColors.Divider)
+                Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    actions.art?.let { load ->
+                        val url by produceState<String?>(null, load) { value = runCatching { load() }.getOrNull() }
+                        Box(Modifier.padding(end = 16.dp).size(64.dp).clip(RoundedCornerShape(12.dp)).background(DesignColors.Placeholder)) {
+                            ArtImage(url, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 28.dp) }
+                        }
+                    }
+                    Text(
+                        it,
+                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (actions.mark == null) HorizontalDivider(color = DesignColors.Divider)
+            }
+            actions.mark?.let { target ->
+                LocalPlayback.current?.let { playback ->
+                    MarkRow(rememberItemMark(playback, target), Modifier.padding(horizontal = 12.dp))
+                    HorizontalDivider(color = DesignColors.Divider)
+                }
             }
             actions.arranged().forEach { (label, action) ->
                 Row(
@@ -621,6 +666,9 @@ internal fun MoreMenu(
         }
         DropdownMenu(expanded = open, onDismissRequest = dismiss) {
             val firstEntry = remember { FocusRequester() }
+            actions.mark?.let { target ->
+                LocalPlayback.current?.let { playback -> MarkRow(rememberItemMark(playback, target), Modifier.padding(horizontal = 4.dp)) }
+            }
             actions.arranged().forEachIndexed { index, (label, action) ->
                 DropdownMenuItem(
                     text = { Text(label) },
