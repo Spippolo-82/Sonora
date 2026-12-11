@@ -28,12 +28,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -96,6 +98,13 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean) {
                     .heightIn(min = coverShownHeight * 0.9f - 20.dp),
                 contentAlignment = Alignment.BottomStart,
             ) {
+                // Reserves the tallest text block, so every page has the same height and its actions sit at the same
+                // place: a crossfade between two pages then never shows two sets of buttons.
+                Column(Modifier.alpha(0f).clearAndSetSemantics {}) {
+                    Text("", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, minLines = 2)
+                    Text("", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
+                    Text("", style = MaterialTheme.typography.bodySmall, minLines = 2, modifier = Modifier.padding(top = 6.dp))
+                }
                 Column {
                     Text(
                         slide.title,
