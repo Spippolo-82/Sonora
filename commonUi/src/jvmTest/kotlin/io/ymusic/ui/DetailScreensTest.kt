@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -104,7 +105,7 @@ class DetailScreensTest {
                 assertTrue(queue.all { it is PlayableItem.YtMedia }, "$queue")
 
                 // The FAB shuffles the whole playlist, starting anywhere in it.
-                onNodeWithText("Shuffle").performClick()
+                onNodeWithContentDescription("Shuffle").performClick()
                 assertEquals(true, player.lastShuffle)
                 assertTrue(player.lastPlayIndex in 0..3, "${player.lastPlayIndex}")
             }
