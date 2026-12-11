@@ -1,9 +1,18 @@
 package io.ymusic.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -11,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -19,11 +27,14 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,14 +64,17 @@ import io.ymusic.ui.playhistory.MixedPlaylistStore
 import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.podcast.Podcast
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.library_all_sources
 import io.ymusic.ui.resources.library_empty_kind
+import io.ymusic.ui.resources.library_filters_clear
+import io.ymusic.ui.resources.library_items
 import io.ymusic.ui.resources.library_sort
 import io.ymusic.ui.resources.library_sort_artist
 import io.ymusic.ui.resources.library_sort_name
 import io.ymusic.ui.resources.library_sort_name_desc
 import io.ymusic.ui.resources.library_sort_source
 import io.ymusic.ui.resources.library_source_failed
-import io.ymusic.ui.resources.library_sources_all
+import io.ymusic.ui.resources.library_view
 import io.ymusic.ui.resources.library_view_grid
 import io.ymusic.ui.resources.library_view_list
 import io.ymusic.ui.resources.n_songs
@@ -77,6 +94,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.TimeSource
 
@@ -151,7 +169,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val kinds = MergedLibraryKinds.filter { k -> sources.any { k in it.kinds } }
     var picked by rememberSaveable { mutableStateOf(MergedLibraryKinds.first()) }
     val kind = picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: return
-    var off by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var sortKey by rememberSaveable { mutableStateOf(LibrarySort.Name.name) }
     val sort = LibrarySort.entries.firstOrNull { it.name == sortKey } ?: LibrarySort.Name
     var grid by rememberSaveable { mutableStateOf(false) }
@@ -202,7 +220,8 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
             }
         }
     }
-    val shownSources = holders.filter { it.key !in off }
+    val picks = chosen.filter { key -> sources.any { it.key == key } }
+    val shownSources = if (picks.isEmpty()) holders else holders.filter { it.key in picks }
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val order = holders.map { it.key }
     val hits = remember(shownAnswers, sort) {
@@ -220,40 +239,40 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val icons = sources.associate { it.key to it.icon }
 
     Column(Modifier.fillMaxSize()) {
-        if (sources.size > 1) {
-            LazyRow(
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item(key = "src:all") {
-                    AppChip(stringResource(Res.string.library_sources_all), selected = off.isEmpty(), icon = Symbols.Default.AllInclusive) { off = emptyList() }
+        LibraryKindGroup(kinds, kind) { picked = it }
+        FlowRow(
+            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedVisibility(picks.isNotEmpty(), enter = scaleIn(spring(dampingRatio = 0.5f)) + fadeIn(), exit = scaleOut() + fadeOut()) {
+                FilledTonalIconButton(onClick = { chosen = emptyList() }, Modifier.size(36.dp)) {
+                    Icon(Symbols.Default.Close, stringResource(Res.string.library_filters_clear), Modifier.size(18.dp))
                 }
-                items(sources, key = { "src:" + it.key }) { source ->
-                    val on = source.key !in off
-                    AppChip(source.label, selected = on, icon = source.icon) {
-                        off = if (on) (off + source.key).takeIf { it.size < sources.size } ?: off else off - source.key
+            }
+            if (sources.size > 1) {
+                sources.forEach { source ->
+                    val on = source.key in picks
+                    AppChip(source.label, selected = on, icon = source.icon.takeUnless { on }) {
+                        chosen = if (on) picks - source.key else picks + source.key
                     }
                 }
             }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                LibrarySortButton(sort, grid, onSort = { sortKey = it.name }, onGrid = { grid = it })
+            }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LazyRow(
-                Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(kinds) { entry ->
-                    AppChip(stringResource(entry.label), selected = kind == entry, icon = entry.icon) { picked = entry }
-                }
-            }
-            LibrarySortButton(sort) { sortKey = it.name }
-            IconButton(onClick = { grid = !grid }) {
-                Icon(
-                    if (grid) Symbols.AutoMirrored.Outlined.List else Symbols.Outlined.GridView,
-                    stringResource(if (grid) Res.string.library_view_list else Res.string.library_view_grid),
-                    tint = DesignColors.InkSecondary,
-                )
-            }
+        val count = pluralStringResource(Res.plurals.library_items, hits.size, hits.size)
+        val from = if (picks.isEmpty()) stringResource(Res.string.library_all_sources) else sources.filter { it.key in picks }.joinToString { it.label }
+        AnimatedContent("$count · $from · ${stringResource(sort.label)}", transitionSpec = { fadeIn() togetherWith fadeOut() }) { line ->
+            Text(
+                line,
+                style = TextStyle(fontSize = 12.5.sp, color = DesignColors.InkSecondary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            )
         }
         when {
             hits.isEmpty() && loading -> CenteredBox { PageLoadingIndicator() }
@@ -292,14 +311,43 @@ private enum class LibrarySort(val label: StringResource) {
     Source(Res.string.library_sort_source),
 }
 
+/** The kinds as one connected button group, the picked one morphing into the pill. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LibrarySortButton(sort: LibrarySort, onSort: (LibrarySort) -> Unit) {
+private fun LibraryKindGroup(kinds: List<SearchKind>, kind: SearchKind, onPick: (SearchKind) -> Unit) {
+    if (kinds.size < 2) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        kinds.forEachIndexed { index, entry ->
+            ToggleButton(
+                checked = kind == entry,
+                onCheckedChange = { onPick(entry) },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    kinds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                contentPadding = PaddingValues(horizontal = 4.dp),
+                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+            ) {
+                Text(stringResource(entry.label), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LibrarySortButton(sort: LibrarySort, grid: Boolean, onSort: (LibrarySort) -> Unit, onGrid: (Boolean) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Symbols.AutoMirrored.Filled.Sort, stringResource(Res.string.library_sort), tint = DesignColors.InkSecondary)
+        FilledTonalIconButton(onClick = { open = true }, Modifier.size(width = 44.dp, height = 36.dp), shape = RoundedCornerShape(12.dp)) {
+            Icon(Symbols.AutoMirrored.Filled.Sort, stringResource(Res.string.library_sort), Modifier.size(20.dp))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(18.dp)) {
+            MenuHeader(stringResource(Res.string.library_sort))
             LibrarySort.entries.forEach { entry ->
                 DropdownMenuItem(
                     text = { Text(stringResource(entry.label)) },
@@ -310,8 +358,34 @@ private fun LibrarySortButton(sort: LibrarySort, onSort: (LibrarySort) -> Unit) 
                     },
                 )
             }
+            MenuHeader(stringResource(Res.string.library_view))
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                listOf(false to Res.string.library_view_list, true to Res.string.library_view_grid).forEachIndexed { index, (value, label) ->
+                    ToggleButton(
+                        checked = grid == value,
+                        onCheckedChange = {
+                            open = false
+                            onGrid(value)
+                        },
+                        shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                    ) {
+                        Icon(if (value) Symbols.Outlined.GridView else Symbols.AutoMirrored.Outlined.List, null, Modifier.size(18.dp))
+                        Text(stringResource(label), Modifier.padding(start = 6.dp), maxLines = 1)
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun MenuHeader(text: String) {
+    Text(
+        text.uppercase(),
+        style = TextStyle(fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Medium, color = DesignColors.InkSecondary),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+    )
 }
 
 /** A library item as a grid tile: its art square (round for an artist), its name and subtitle under it. */

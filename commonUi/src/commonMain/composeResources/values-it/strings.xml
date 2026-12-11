@@ -1477,12 +1477,18 @@
     <string name="server_home_wifi_unreadable">Non riesco a leggere il nome della rete: consenti l'accesso alla posizione, attivala e collegati al Wi-Fi</string>
     <string name="server_home_probe_hint">Senza nome di rete (cavo, computer) l'app prova l'indirizzo di casa e lo usa se risponde.</string>
     <string name="sources_server_home">a casa</string>
-    <string name="library_sources_all">Tutte</string>
     <string name="library_sort">Ordina</string>
     <string name="library_sort_name">Nome (A–Z)</string>
     <string name="library_sort_name_desc">Nome (Z–A)</string>
     <string name="library_sort_artist">Artista</string>
     <string name="library_sort_source">Fonte</string>
-    <string name="library_view_grid">Mostra a griglia</string>
-    <string name="library_view_list">Mostra a elenco</string>
+    <string name="library_view_grid">Griglia</string>
+    <string name="library_view_list">Elenco</string>
+    <string name="library_all_sources">tutte le fonti</string>
+    <string name="library_filters_clear">Togli i filtri</string>
+    <string name="library_view">Vista</string>
+    <plurals name="library_items">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementi</item>
+    </plurals>
 </resources>
