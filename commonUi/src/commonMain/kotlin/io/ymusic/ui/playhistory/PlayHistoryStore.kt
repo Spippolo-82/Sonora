@@ -36,6 +36,9 @@ class PlayHistoryStore(
     /** Every listen with its time, for the listening overview — same database file. */
     val listens = ListenLog(driver)
 
+    /** Hearts and stars kept on this device — same database file. */
+    val marks = ItemMarks(driver)
+
     /** The last content of a screen's shelves — same database file. */
     val screenCache = ScreenCache(driver)
 

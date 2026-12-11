@@ -103,8 +103,8 @@ E20162 D player/setAudioTrack: the video has no audio track with the requested i
 E20163 D player/setAudioTrack called without an id (engine-js logic/player.ts)
 E20164 D player/setAudioTrack before Application.create (no movie_player) (engine-js logic/player/boot.ts)
 E20165 D a PO token re-mint ran before the player session's first mint left anything to re-mint from (engine-js logic/player/pot.ts remint)
-E20166 D loading a video's details for Now Playing's like heart failed with an uncoded error (commonUi YtLikeButton.kt)
-E20167 D liking or unliking a video from Now Playing's heart failed with an uncoded error (commonUi YtLikeButton.kt)
+E20166 D loading a video's details for Now Playing's like heart failed with an uncoded error (commonUi YtLikeButton.kt, removed)
+E20167 D liking or unliking a video from Now Playing's heart failed with an uncoded error (commonUi ItemMarkState.kt)
 E24242 - (example) dynamic-engine HostCommandTest fixture
 E29999 - (example) EngineErrorDecodeTest / HOST_PROTOCOLS.md fixture
 

@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
@@ -100,15 +99,13 @@ internal fun rememberRating(server: MusicServer, kind: RatedKind, id: String?, k
     return stars to rate
 }
 
-/** The playing server song's stars, under its title in Now Playing. */
+/** The playing item's stars, under its title in Now Playing. */
 @Composable
 internal fun NowPlayingRating(coordinator: PlaybackCoordinator, modifier: Modifier = Modifier) {
-    val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
-    val current = server?.takeIf { it.ratesItems } ?: return
-    val songId = (queue.currentItem as? PlayableItem.LocalMedia)?.let { current.songIdOf(it.uri) } ?: return
-    val (stars, rate) = rememberRating(current, RatedKind.Song, songId)
-    RatingStars(stars ?: 0, rate, modifier, size = 18.dp)
+    val mark = io.ymusic.ui.rememberItemMark(coordinator, queue.currentItem)
+    val stars = mark.rating ?: return
+    RatingStars(stars, mark.rate, modifier, size = 18.dp)
 }
 
 /** Rates one song from its menu. */

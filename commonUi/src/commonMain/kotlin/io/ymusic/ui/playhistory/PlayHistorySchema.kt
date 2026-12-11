@@ -9,10 +9,11 @@ import app.cash.sqldelight.db.SqlSchema
  * Watch-time tables are accumulators; [yt_video_metadata] is a display snapshot for the YouTube
  * chart (legacy split: YtPlayHistoryDb vs YtVideoMetadataDb). [play_again] holds whole saved queues
  * ([PlayAgainStore]). [listen_log] has one row per listen, with its time ([ListenLog]); rows of either may come from a linked device.
+ * [item_marks] holds the heart and stars given to items whose source keeps none ([ItemMarks]).
  * [screen_cache] keeps the last content of a screen's shelves, shown at once while they refresh ([ScreenCache]).
  */
 object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version: Long get() = 10
+    override val version: Long get() = 11
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         driver.exec(
@@ -36,6 +37,7 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         createScreenCache(driver)
         addPlayAgainLabel(driver)
         createMixedPlaylists(driver)
+        createItemMarks(driver)
         return QueryResult.Unit
     }
 
@@ -101,6 +103,9 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         if (oldVersion < 10) {
             createMixedPlaylists(driver)
         }
+        if (oldVersion < 11) {
+            createItemMarks(driver)
+        }
         return QueryResult.Unit
     }
 
@@ -112,6 +117,19 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
                 name TEXT NOT NULL,
                 items TEXT NOT NULL,
                 created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+    }
+
+    private fun createItemMarks(driver: SqlDriver) {
+        driver.exec(
+            """
+            CREATE TABLE IF NOT EXISTS item_marks (
+                key TEXT PRIMARY KEY NOT NULL,
+                liked INTEGER NOT NULL,
+                rating INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL
             )
             """.trimIndent(),
