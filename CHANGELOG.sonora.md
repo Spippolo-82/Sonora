@@ -5,9 +5,11 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### NEW
+- Hold the mini player for quick controls: heart and stars, sleep timer, speed, device, stop after this track ([af579f4](https://github.com/Spippolo-82/Sonora/commit/af579f4515d990fd702f3bcf5f90fa57d093030b))
 - Heart and stars for every song, video and podcast episode: kept on the phone when the source has no favorites or ratings ([a67ddfc](https://github.com/Spippolo-82/Sonora/commit/a67ddfc6787262b71dc1373c096c1e72d60906d6))
 
 ### IMPROVED
+- Song menus open with the cover, heart and stars; slide along the stars to rate; hold a YouTube card or server song to open its menu ([af579f4](https://github.com/Spippolo-82/Sonora/commit/af579f4515d990fd702f3bcf5f90fa57d093030b))
 - Now Playing: the heart pops, the star opens a bar to slide a rating, the sleep timer sits up top, hold Play to stop after this track ([c91df5d](https://github.com/Spippolo-82/Sonora/commit/c91df5d92eeeff50c76926f2388b7e5131104490))
 - Library: every source is a filter (none picked shows everything), sort and list/grid in one menu ([6849ffe](https://github.com/Spippolo-82/Sonora/commit/6849ffe25e13f421c10e137f329e8fba34bdc201))
 - Forms: Cancel and Save side by side, Save last, in the music server form and the smart playlist editor ([0724d88](https://github.com/Spippolo-82/Sonora/commit/0724d880811cd76b39c407b44cc58f02024b7c7e))
