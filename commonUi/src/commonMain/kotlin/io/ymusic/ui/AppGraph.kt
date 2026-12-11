@@ -150,6 +150,8 @@ class AppGraph(
     val shareImage: (suspend (image: androidx.compose.ui.graphics.ImageBitmap) -> Unit)? = null,
     /** Writes the app log to a file and opens the system share sheet with it, for a problem report. Null hides it. */
     val shareLog: (suspend () -> Unit)? = null,
+    /** Writes the app log to a file the user picks, where there is no share sheet; false when the pick was canceled. */
+    val saveLog: (suspend () -> Boolean)? = null,
     /** Renames downloaded files in place (Downloads' "Rename"); null hides the action. */
     val fileRenaming: FileRenaming? = null,
     /** Rewrites a library file's tags and cover (the song menu's "Edit tags"); null hides the action. */

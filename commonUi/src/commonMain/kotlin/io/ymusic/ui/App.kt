@@ -1297,7 +1297,7 @@ private fun AppRoot(
                         when (selected) {
                             AppSection.Donate -> graph.openDonation?.invoke()
                             AppSection.Telegram -> uriHandler.openUri(AppLinks(config).telegram)
-                            AppSection.Feedback -> if (graph.shareLog != null) {
+                            AppSection.Feedback -> if (graph.shareLog != null || graph.saveLog != null) {
                                 reportingProblem = true
                             } else {
                                 uriHandler.openUri(reportProblemUrl(graph, AppLinks(config).feedbackIssue))
