@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 2.5.0
 
 ### NEW
 - Hold the mini player for quick controls: heart and stars, sleep timer, speed, device, stop after this track ([af579f4](https://github.com/Spippolo-82/Sonora/commit/af579f4515d990fd702f3bcf5f90fa57d093030b))
