@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Now Playing: holding Play again to turn off stop after this track no longer crashes the app ([95216d1](https://github.com/Spippolo-82/Sonora/commit/95216d1892223f30bf5b7ab1f92de1aee22756cc))
+
 ## 2.5.2
 
 ### IMPROVED
