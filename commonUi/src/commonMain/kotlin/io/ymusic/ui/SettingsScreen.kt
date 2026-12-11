@@ -17,13 +17,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +41,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,6 +109,11 @@ import io.ymusic.ui.resources.settings_versions
 import io.ymusic.ui.resources.settings_versions_app
 import io.ymusic.ui.resources.settings_versions_engine
 import io.ymusic.ui.resources.settings_versions_player
+import io.ymusic.ui.resources.settings_window_buttons
+import io.ymusic.ui.resources.settings_window_buttons_left
+import io.ymusic.ui.resources.settings_window_buttons_right
+import io.ymusic.ui.resources.settings_window_rounded
+import io.ymusic.ui.resources.settings_window_rounded_hint
 import io.ymusic.ui.resources.sound_eq
 import io.ymusic.ui.resources.sound_speed
 import io.ymusic.ui.resources.sources_manage_hint
@@ -209,6 +219,10 @@ fun SettingsScreen(
                             ToggleRow(graph, AppSettings.themeFromWallpaper, Res.string.settings_theme_wallpaper, Res.string.settings_theme_wallpaper_hint)
                         }
                         ToggleRow(graph, AppSettings.themeFromArtwork, Res.string.settings_theme_artwork, Res.string.settings_theme_artwork_hint)
+                    }
+                    if (graph.windowStyleSettings) {
+                        WindowButtonsRow(graph)
+                        ToggleRow(graph, AppSettings.windowRoundedCorners, Res.string.settings_window_rounded, Res.string.settings_window_rounded_hint)
                     }
                     LanguageRow(
                         current = uiLanguage.ifBlank { defaultUiLanguageTag() },
@@ -389,6 +403,35 @@ private val AudioFocusOptions: List<Pair<String, StringResource>> = listOf(
     AppSettings.AUDIO_FOCUS_APPS to Res.string.settings_audio_focus_apps,
     AppSettings.AUDIO_FOCUS_CALLS to Res.string.settings_audio_focus_calls,
 )
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WindowButtonsRow(graph: AppGraph) {
+    val scope = rememberCoroutineScope()
+    val right by remember(graph) { graph.settings.flow(AppSettings.windowButtonsRight) }.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical)) {
+        Text(
+            stringResource(Res.string.settings_window_buttons),
+            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = DesignSpacing.Space2),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        ) {
+            listOf(false to Res.string.settings_window_buttons_left, true to Res.string.settings_window_buttons_right)
+                .forEachIndexed { index, (value, label) ->
+                    ToggleButton(
+                        checked = right == value,
+                        onCheckedChange = { scope.launch { graph.settings.put(AppSettings.windowButtonsRight, value) } },
+                        shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                    ) {
+                        Text(stringResource(label), maxLines = 1)
+                    }
+                }
+        }
+    }
+}
 
 @Composable
 private fun AudioFocusRow(graph: AppGraph) {

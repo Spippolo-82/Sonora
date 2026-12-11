@@ -1517,4 +1517,9 @@
     <string name="quick_end_of_track">End of track</string>
     <string name="quick_stop_after">Stops after it</string>
     <string name="np_stop_after_off">Playing on after this track</string>
+    <string name="settings_window_buttons">Window buttons</string>
+    <string name="settings_window_buttons_left">Left</string>
+    <string name="settings_window_buttons_right">Right</string>
+    <string name="settings_window_rounded">Rounded corners</string>
+    <string name="settings_window_rounded_hint">Round the window's corners when it is not maximized</string>
 </resources>

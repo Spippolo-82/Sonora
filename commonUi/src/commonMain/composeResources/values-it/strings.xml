@@ -1499,4 +1499,9 @@
     <string name="quick_end_of_track">Fine brano</string>
     <string name="quick_stop_after">Si ferma dopo</string>
     <string name="np_stop_after_off">Continua dopo questo brano</string>
+    <string name="settings_window_buttons">Pulsanti della finestra</string>
+    <string name="settings_window_buttons_left">A sinistra</string>
+    <string name="settings_window_buttons_right">A destra</string>
+    <string name="settings_window_rounded">Angoli arrotondati</string>
+    <string name="settings_window_rounded_hint">Arrotonda gli angoli della finestra quando non è ingrandita</string>
 </resources>

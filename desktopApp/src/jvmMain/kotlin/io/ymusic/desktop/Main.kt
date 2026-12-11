@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -543,6 +544,10 @@ fun main(args: Array<String>) {
             val palette = designPaletteFor(themePref, isSystemInDarkTheme(), accentPref, presetAccentPref)
             val frameBorder =
                 if (darkBar) Color.White.copy(alpha = 0.14f) else palette.OutlineSoft
+            val buttonsRight by settings.flow(AppSettings.windowButtonsRight).collectAsState()
+            val roundedPref by settings.flow(AppSettings.windowRoundedCorners).collectAsState()
+            val rounded = roundedPref && !frame.fullscreen && !frame.zoomed
+            if (!isMac) RoundedWindowShape(window, rounded, rootLogger)
             CompositionLocalProvider(LocalAppWindow provides window) {
                 EscapeCascade(graph?.pip?.nowPlayingOpen, frame)
                 DisposableEffect(window) {
@@ -568,7 +573,13 @@ fun main(args: Array<String>) {
                 val rootFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
                 Column(
                     Modifier.fillMaxSize()
-                        .then(if (frame.fullscreen) Modifier else Modifier.border(1.dp, frameBorder))
+                        .then(
+                            when {
+                                frame.fullscreen -> Modifier
+                                rounded -> Modifier.clip(WindowCornerShape).border(1.dp, frameBorder, WindowCornerShape)
+                                else -> Modifier.border(1.dp, frameBorder)
+                            },
+                        )
                         // Arrows nothing inside consumed (lists, text fields) move focus geometrically;
                         // with Ctrl/Cmd/Alt they go on to the window's media shortcuts.
                         .onKeyEvent { event ->
@@ -600,18 +611,18 @@ fun main(args: Array<String>) {
                             },
                     ) {
                         WindowDraggableArea(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) }
-                        Row(
-                            Modifier.align(Alignment.CenterStart).padding(start = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        val closeLight: @Composable () -> Unit = {
                             MacTrafficLight(Color(0xFFFF5F57), stringResource(Res.string.cd_close), TrafficGlyph.Close, closeApp)
+                        }
+                        val minimizeLight: @Composable () -> Unit = {
                             MacTrafficLight(
                                 Color(0xFFFEBC2E),
                                 stringResource(Res.string.cd_minimize),
                                 TrafficGlyph.Minimize,
                             ) { window.extendedState = java.awt.Frame.ICONIFIED }
-                            // Elsewhere than macOS the green light maximizes, keeping these controls on screen.
+                        }
+                        // Elsewhere than macOS the green light maximizes, keeping these controls on screen.
+                        val zoomLight: @Composable () -> Unit = {
                             if (isMac) {
                                 MacTrafficLight(
                                     Color(0xFF28C840),
@@ -627,6 +638,19 @@ fun main(args: Array<String>) {
                                     onClick = { frame.toggleZoom() },
                                 )
                             }
+                        }
+                        Row(
+                            if (buttonsRight) {
+                                Modifier.align(Alignment.CenterEnd).padding(end = 10.dp)
+                            } else {
+                                Modifier.align(Alignment.CenterStart).padding(start = 10.dp)
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            // On the right, close goes last, at the window's edge.
+                            val lights = if (buttonsRight) listOf(minimizeLight, zoomLight, closeLight) else listOf(closeLight, minimizeLight, zoomLight)
+                            lights.forEach { it() }
                         }
                         Text(
                             DevInstance.appTitle,
@@ -650,7 +674,11 @@ fun main(args: Array<String>) {
                         ActionIcon(
                             icon = if (alwaysOnTop) Symbols.Default.PushPin else Symbols.Outlined.PushPin,
                             contentDescription = stringResource(Res.string.cd_always_on_top),
-                            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp),
+                            modifier = if (buttonsRight) {
+                                Modifier.align(Alignment.CenterStart).padding(start = 6.dp)
+                            } else {
+                                Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
+                            },
                             iconSize = 14.dp,
                             hitSize = 28.dp,
                             tint = when {
@@ -1264,6 +1292,7 @@ private suspend fun buildGraph(
         api = api,
         remoteConfig = remoteConfig.config,
         platformInfo = "${System.getProperty("os.name")} ${System.getProperty("os.version")} · ${desktopArch()}",
+        windowStyleSettings = true,
         saveLog = {
             val file = pickSaveFile("sonora-log.txt.gz", getString(Res.string.report_problem_save_log))
             if (file != null) logStore.exportGzip(FileSystem.SYSTEM, file.toOkioPath())
@@ -1950,5 +1979,39 @@ private fun VideoFullscreenWindow(graph: AppGraph, frame: DesktopFrame) {
             if (frame.fullscreen) frame.toggleFullscreen()
             entered = false
         }
+    }
+}
+
+private const val WINDOW_CORNER_RADIUS = 10
+
+private val WindowCornerShape = RoundedCornerShape(WINDOW_CORNER_RADIUS.dp)
+
+/**
+ * Cuts the window itself to the rounded corners: where the window has no alpha (Linux, Windows off
+ * Direct3D) the clipped Compose corners would otherwise show the window's own ground.
+ */
+@Composable
+private fun RoundedWindowShape(window: java.awt.Window, rounded: Boolean, logger: Logger) {
+    DisposableEffect(window, rounded) {
+        val device = window.graphicsConfiguration?.device
+        val supported = device?.isWindowTranslucencySupported(java.awt.GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT) == true
+        fun apply() {
+            val shape = if (rounded) {
+                val arc = 2.0 * WINDOW_CORNER_RADIUS
+                java.awt.geom.RoundRectangle2D.Double(0.0, 0.0, window.width.toDouble(), window.height.toDouble(), arc, arc)
+            } else {
+                null
+            }
+            runCatching { window.shape = shape }
+                .onFailure { logger.fork("window-shape").log(Logger.Level.WARN, "window shape not applied", it) }
+        }
+        val listener = object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) = apply()
+        }
+        if (supported) {
+            apply()
+            if (rounded) window.addComponentListener(listener)
+        }
+        onDispose { window.removeComponentListener(listener) }
     }
 }
