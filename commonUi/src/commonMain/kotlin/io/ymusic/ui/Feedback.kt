@@ -18,7 +18,9 @@ import androidx.compose.ui.unit.dp
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.report_problem_log_hint
+import io.ymusic.ui.resources.report_problem_log_saved
 import io.ymusic.ui.resources.report_problem_open
+import io.ymusic.ui.resources.report_problem_save_log
 import io.ymusic.ui.resources.report_problem_share_log
 import io.ymusic.ui.resources.report_problem_text
 import io.ymusic.ui.resources.section_report_problem
@@ -47,7 +49,10 @@ internal fun reportProblemUrl(graph: AppGraph, issueUrl: String): String {
  */
 @Composable
 internal fun ReportProblemDialog(graph: AppGraph, onOpenReport: () -> Unit, onDismiss: () -> Unit) {
-    val share = graph.shareLog ?: return
+    val share = graph.shareLog
+    val save = graph.saveLog
+    if (share == null && save == null) return
+    val savedText = stringResource(Res.string.report_problem_log_saved)
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     var sharing by remember { mutableStateOf(false) }
@@ -73,7 +78,7 @@ internal fun ReportProblemDialog(graph: AppGraph, onOpenReport: () -> Unit, onDi
                         sharing = true
                         scope.launch {
                             try {
-                                share()
+                                if (share != null) share() else if (save?.invoke() == true) snackbar(savedText)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -84,7 +89,7 @@ internal fun ReportProblemDialog(graph: AppGraph, onOpenReport: () -> Unit, onDi
                             }
                         }
                     },
-                ) { Text(stringResource(Res.string.report_problem_share_log)) }
+                ) { Text(stringResource(if (share != null) Res.string.report_problem_share_log else Res.string.report_problem_save_log)) }
                 TextButton(onClick = {
                     onOpenReport()
                     onDismiss()

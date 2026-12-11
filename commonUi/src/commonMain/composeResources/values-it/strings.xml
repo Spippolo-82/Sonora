@@ -1422,6 +1422,8 @@
     <string name="report_problem_text">Descrivi cosa è successo nella pagina che si apre. Se puoi, condividi prima il log dell'app e allegalo: mostra cosa ha fatto l'app subito prima del problema.</string>
     <string name="report_problem_log_hint">Il log elenca i passi e gli errori recenti dell'app e può contenere titoli dei brani e indirizzi dei server che usi. Controllalo prima di inviarlo.</string>
     <string name="report_problem_share_log">Condividi log</string>
+    <string name="report_problem_save_log">Salva log</string>
+    <string name="report_problem_log_saved">Log salvato</string>
     <string name="report_problem_open">Apri segnalazione</string>
     <string name="shelves_refresh_failed">Impossibile aggiornare, mostro i contenuti salvati</string>
     <string name="playback_connection_lost">Server non raggiungibile. Controlla la connessione</string>

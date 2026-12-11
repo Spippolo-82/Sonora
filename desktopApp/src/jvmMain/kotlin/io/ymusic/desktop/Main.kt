@@ -169,6 +169,7 @@ import io.ymusic.ui.resources.error_generic
 import io.ymusic.ui.resources.folder_picker_title
 import io.ymusic.ui.resources.playlist_menu_backup
 import io.ymusic.ui.resources.playlist_menu_restore
+import io.ymusic.ui.resources.report_problem_save_log
 import io.ymusic.ui.resources.sound_volume
 import io.ymusic.ui.resources.ymusic_logo
 import io.ymusic.ui.showsPause
@@ -1259,6 +1260,11 @@ private suspend fun buildGraph(
         api = api,
         remoteConfig = remoteConfig.config,
         platformInfo = "${System.getProperty("os.name")} ${System.getProperty("os.version")} · ${desktopArch()}",
+        saveLog = {
+            val file = pickSaveFile("sonora-log.txt.gz", getString(Res.string.report_problem_save_log))
+            if (file != null) logStore.exportGzip(FileSystem.SYSTEM, file.toOkioPath())
+            file != null
+        },
         createDocument = { name, _ -> pickSaveFile(name)?.let { file -> withContext(Dispatchers.IO) { FileSystem.SYSTEM.sink(file.toOkioPath()) } } },
         openDocument = { _ -> pickOpenFile()?.let { file -> withContext(Dispatchers.IO) { FileSystem.SYSTEM.source(file.toOkioPath()) } } },
         windowResizing = windowResizing,
@@ -1687,9 +1693,9 @@ private fun saveWindowPrefs(size: DpSize, position: WindowPosition) {
     }
 }
 
-/** The "save as" dialog for a playlist backup; null when canceled. */
-private suspend fun pickSaveFile(suggestedName: String): File? {
-    val title = getString(Res.string.playlist_menu_backup)
+/** The "save as" dialog, for a playlist backup unless [title] says otherwise; null when canceled. */
+private suspend fun pickSaveFile(suggestedName: String, title: String? = null): File? {
+    val title = title ?: getString(Res.string.playlist_menu_backup)
     return withContext(Dispatchers.Main) {
         val dialog = FileDialog(mainWindow, title, FileDialog.SAVE)
         dialog.file = suggestedName
