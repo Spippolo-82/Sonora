@@ -63,6 +63,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistStore
 import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.podcast.Podcast
+import io.ymusic.ui.podcast.PodcastLibraryActions
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_all_sources
 import io.ymusic.ui.resources.library_empty_kind
@@ -106,6 +107,8 @@ internal class LibrarySource(
     val icon: ImageVector,
     val label: String,
     val kinds: Set<SearchKind>,
+    /** Extra buttons beside Sort while [SearchKind] is shown, such as adding a podcast. */
+    val actions: (@Composable (SearchKind) -> Unit)? = null,
     val load: (SearchKind) -> LibraryLoad,
 )
 
@@ -259,7 +262,8 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
                     }
                 }
             }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                holders.forEach { source -> source.actions?.invoke(kind) }
                 LibrarySortButton(sort, grid, onSort = { sortKey = it.name }, onGrid = { grid = it })
             }
         }
@@ -559,8 +563,20 @@ internal fun youtubeLibrarySource(label: String, graph: AppGraph, onOpen: (YtFee
     }
 
 /** The podcasts followed; a tap opens the podcast's episodes. */
-internal fun podcastLibrarySource(label: String, coordinator: PlaybackCoordinator, onOpen: (Podcast) -> Unit): LibrarySource =
-    LibrarySource(AppSource.Podcasts.key, AppSource.Podcasts.icon, label, setOf(SearchKind.Podcasts)) {
+internal fun podcastLibrarySource(
+    graph: AppGraph,
+    label: String,
+    coordinator: PlaybackCoordinator,
+    onAdd: () -> Unit,
+    onOpen: (Podcast) -> Unit,
+): LibrarySource =
+    LibrarySource(
+        AppSource.Podcasts.key,
+        AppSource.Podcasts.icon,
+        label,
+        setOf(SearchKind.Podcasts),
+        actions = { kind -> if (kind == SearchKind.Podcasts) PodcastLibraryActions(graph, coordinator, onAdd) },
+    ) {
         liveLibrary(flow {
             emit(
                 coordinator.podcasts.subscriptionsNow().map { podcast ->
