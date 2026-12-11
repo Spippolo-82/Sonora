@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Now Playing: sliding along the rating bar picks the star under the finger ([c0bc966](https://github.com/Spippolo-82/Sonora/commit/c0bc966be2f556904f44dfd726dca1607c77e807))
+
 ## 2.5.0
 
 ### NEW
