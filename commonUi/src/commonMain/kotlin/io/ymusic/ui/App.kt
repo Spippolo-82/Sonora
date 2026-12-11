@@ -1136,6 +1136,11 @@ private fun AppRoot(
             podcastPage = PodcastTab.Home
             onSection(AppSection.Podcasts)
         }
+        val addPodcast: () -> Unit = {
+            scope.launch { graph.settings.put(AppSettings.source, AppSource.Podcasts.key) }
+            podcastPage = PodcastTab.Search
+            onSection(AppSection.Podcasts)
+        }
         val searchSources = buildList {
             val server = searchServer
             if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
@@ -1185,7 +1190,7 @@ private fun AppRoot(
                 )
             }
             if (AppSource.YouTube.key in activeKeys && signedIn) add(youtubeLibrarySource(youtubeLabel, graph, openItem))
-            if (AppSource.Podcasts.key in activeKeys) add(podcastLibrarySource(podcastsLabel, coordinator, revealPodcast))
+            if (AppSource.Podcasts.key in activeKeys) add(podcastLibrarySource(graph, podcastsLabel, coordinator, addPodcast, revealPodcast))
         }
         val premium by graph.premium.collectAsStateWithLifecycle()
         var updateRecheck by remember { mutableStateOf(0) }

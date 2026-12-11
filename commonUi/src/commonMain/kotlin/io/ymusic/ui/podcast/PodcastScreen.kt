@@ -661,6 +661,15 @@ private const val MAX_QUEUE = 50
 private const val PER_PODCAST = 10
 
 /** Import and export of subscriptions as OPML, where the platform can open and create files. */
+/** The Library's Podcast tab: import or export OPML, and + to find a podcast to follow. */
+@Composable
+internal fun PodcastLibraryActions(graph: AppGraph, coordinator: PlaybackCoordinator, onAdd: () -> Unit) {
+    val store = coordinator.podcasts
+    val subscriptions by store.subscriptions.collectAsState(store.subscriptionsNow())
+    OpmlButtons(graph, coordinator, subscriptions)
+    ActionIcon(Symbols.Default.Add, stringResource(Res.string.podcast_add), tint = DesignColors.Accent, onClick = onAdd)
+}
+
 @Composable
 private fun OpmlButtons(graph: AppGraph, coordinator: PlaybackCoordinator, subscriptions: List<Podcast>) {
     val showSnackbar = LocalSnackbar.current
