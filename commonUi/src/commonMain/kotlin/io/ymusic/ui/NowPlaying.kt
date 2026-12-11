@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -93,6 +94,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -102,6 +104,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -190,6 +193,7 @@ import io.ymusic.ui.resources.np_from_downloads
 import io.ymusic.ui.resources.np_from_library
 import io.ymusic.ui.resources.np_from_radio
 import io.ymusic.ui.resources.np_playing_from
+import io.ymusic.ui.resources.np_stop_after_off
 import io.ymusic.ui.resources.play_again_track_of
 import io.ymusic.ui.resources.playback_add_folder_again
 import io.ymusic.ui.resources.playback_botguard_failed
@@ -216,6 +220,7 @@ import io.ymusic.ui.resources.rotation_lock_portrait
 import io.ymusic.ui.resources.settings_section_playback
 import io.ymusic.ui.resources.settings_sponsor_block
 import io.ymusic.ui.resources.signin_button
+import io.ymusic.ui.resources.sleep_pausing_after_track
 import io.ymusic.ui.resources.sound_eq
 import io.ymusic.ui.resources.sponsor_block_excluded
 import io.ymusic.ui.resources.sponsor_block_included
@@ -805,10 +810,13 @@ private fun PortraitNowPlaying(
                                     TextStyle(fontSize = 12.sp, color = DesignColors.InkFaint),
                                     Modifier.padding(top = 2.dp),
                                 )
-                                io.ymusic.ui.server.NowPlayingRating(coordinator, Modifier.padding(top = 2.dp))
                             }
-                            Box(Modifier.align(Alignment.CenterEnd)) {
-                                io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
+                            val mark = rememberItemMark(coordinator, current)
+                            mark.liked?.let { liked ->
+                                AnimatedHeart(liked, mark.toggleLike, Modifier.align(Alignment.CenterStart), iconSize = 26.dp, hitSize = PlayerActionHit)
+                            }
+                            mark.rating?.let { stars ->
+                                HoldRatingStar(stars, mark.rate, Modifier.align(Alignment.CenterEnd), hitSize = PlayerActionHit)
                             }
                         }
                         val lyricLine by remember(graph) { graph.settings.flow(AppSettings.playerLyricLine) }.collectAsStateWithLifecycle()
@@ -1678,7 +1686,9 @@ private fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit, 
                 )
             }
         }
-        Spacer(Modifier.size(PlayerActionHit))
+        Box(Modifier.widthIn(min = PlayerActionHit), contentAlignment = Alignment.Center) {
+            PlayerSleepTimerButton(coordinator, hitSize = PlayerActionHit, countdown = true)
+        }
     }
 }
 
@@ -2401,12 +2411,31 @@ private fun TransportButtons(
         // Material 3 Expressive: round while paused, a rounded square while playing, morphing on a spring.
         val playInteraction = remember { MutableInteractionSource() }
         val playPressed by playInteraction.collectIsPressedAsState()
+        val stopAfter by player.sleepAfterCurrent.collectAsStateWithLifecycle()
+        val snackbar = LocalSnackbar.current
+        val haptic = LocalHapticFeedback.current
+        val stopAfterOn = stringResource(Res.string.sleep_pausing_after_track)
+        val stopAfterOff = stringResource(Res.string.np_stop_after_off)
+        val ring by animateDpAsState(if (stopAfter) 4.dp else 0.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "stopAfterRing")
         val corner by animateFloatAsState(if (playing || playPressed) 24f else 50f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "playShape")
         val playWidth by animateDpAsState(if (playPressed) circle * GroupPressGrowth else circle, MaterialTheme.motionScheme.fastSpatialSpec(), label = "playWidth")
         Box(
-            Modifier.size(playWidth, circle).clip(RoundedCornerShape(CornerSize(corner))).background(playBackground)
+            Modifier.size(playWidth, circle)
+                .border(ring, playBackground.copy(alpha = 0.35f), RoundedCornerShape(CornerSize(corner)))
+                .padding(ring)
+                .clip(RoundedCornerShape(CornerSize(corner))).background(playBackground)
                 .then(LocalOverlayEntryFocus.current?.let { Modifier.focusRequester(it) } ?: Modifier)
-                .clickable(interactionSource = playInteraction, indication = ripple(), role = Role.Button) { player.togglePlay() }
+                .combinedClickable(
+                    interactionSource = playInteraction,
+                    indication = ripple(),
+                    role = Role.Button,
+                    onLongClickLabel = stopAfterOn,
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        player.setSleepAfterCurrent(!stopAfter)
+                        snackbar(if (stopAfter) stopAfterOff else stopAfterOn)
+                    },
+                ) { player.togglePlay() }
                 .a11yActionLabel(stringResource(if (playing) Res.string.cd_pause else Res.string.cd_play)),
             contentAlignment = Alignment.Center,
         ) {

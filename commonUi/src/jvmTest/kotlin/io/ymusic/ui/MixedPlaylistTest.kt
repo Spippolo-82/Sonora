@@ -68,7 +68,7 @@ class MixedPlaylistTest {
 
                 // The action row's ⋮ sits above the queue rows' own ⋮.
                 val mores = onAllNodesWithActionLabel("More")
-                val top = mores.fetchSemanticsNodes().withIndex().minBy { it.value.boundsInRoot.top }.index
+                val top = mores.fetchSemanticsNodes().withIndex().filter { !it.value.boundsInRoot.isEmpty }.minBy { it.value.boundsInRoot.top }.index
                 mores[top].performClick()
                 waitUntilAtLeastOneExists(hasActionLabel("Save queue as playlist"), 10_000)
                 onAllNodesWithActionLabel("Save queue as playlist").onFirst().performClick()
