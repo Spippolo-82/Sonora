@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 2.5.3
 
 ### FIXED
 - Play again and Home: the top card no longer shows two Play buttons for a moment when it changes item ([6225c50](https://github.com/Spippolo-82/Sonora/commit/6225c5042baf667becefda843bc16f6bbf3b50ea))
