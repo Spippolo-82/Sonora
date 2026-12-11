@@ -9,6 +9,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Desktop: Report a problem can save the app log to a file ([3dff988](https://github.com/Spippolo-82/Sonora/commit/3dff988364e6457fd0fe671aa9f4e057193b4eec))
 
 ### FIXED
+- Desktop: the live bars beside the cover move smoothly again ([5de17bd](https://github.com/Spippolo-82/Sonora/commit/5de17bd52e3b1b0d16af0629c8dda601e180d694))
 - Album and library cards no longer cut the start of the artist name at the corner ([ad20d5e](https://github.com/Spippolo-82/Sonora/commit/ad20d5e37903c649f3b6e6995b4b87bb2ef9dc9b))
 - Home: server shelves such as Recently added refresh without restarting the app ([b9523b8](https://github.com/Spippolo-82/Sonora/commit/b9523b8bb9c87f9a9c4414197ac7c323bcd3c301))
 
