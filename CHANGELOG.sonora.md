@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### IMPROVED
+- Desktop: Report a problem can save the app log to a file ([3dff988](https://github.com/Spippolo-82/Sonora/commit/3dff988364e6457fd0fe671aa9f4e057193b4eec))
+
+### FIXED
+- Home: server shelves such as Recently added refresh without restarting the app ([b9523b8](https://github.com/Spippolo-82/Sonora/commit/b9523b8bb9c87f9a9c4414197ac7c323bcd3c301))
+
 ## 2.5.3
 
 ### FIXED
