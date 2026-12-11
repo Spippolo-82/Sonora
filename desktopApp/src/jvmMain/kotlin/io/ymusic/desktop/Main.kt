@@ -311,6 +311,7 @@ fun main(args: Array<String>) {
             flushLogBeforeExit()
             exitProcess(1)
         }
+    DesktopCrashCapture.installHandler(rootLogger, ::flushLogBeforeExit)
     // The log moved to logs.db: the text log files of older builds go.
     File(ymusicDataDir(), "logs").listFiles { file -> file.name.startsWith("ymusic.log") }?.forEach { it.delete() }
     val launchFiles = launchFileUris(args.toList())
@@ -338,6 +339,8 @@ fun main(args: Array<String>) {
     } else {
         null
     }
+
+    DesktopCrashCapture.checkPreviousRun(ymusicDataDir(), rootLogger)
 
     fun stopInstanceListening() {
         try {
