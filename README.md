@@ -64,8 +64,10 @@ Sonora non nasce da zero: deve molto a due progetti open source.
     <td width="50%" valign="top">
       <h3><a href="https://ymusic.io">YMusic</a></h3>
       <p>Il codice di partenza. Sonora è un fork di <a href="https://github.com/ymusic-io/YMusicV4">YMusic V4</a>
-      (GPL-3.0) e ne tiene il motore: Kotlin Multiplatform, il player, YouTube e YouTube Music, i download, la libreria
-      locale. Il remote <code>upstream</code> tiene il fork allineato con le correzioni di YMusic.</p>
+      (GPL-3.0) di <a href="https://github.com/Khang-NT">Khang NT</a> e ne tiene il motore: Kotlin Multiplatform, il
+      player, YouTube e YouTube Music, i download, la libreria locale. Il remote <code>upstream</code> tiene il fork
+      allineato con le correzioni di YMusic. Grazie anche a <a href="https://github.com/Oleghishak">Oleghishak</a> per la
+      traduzione ucraina di YMusic, che Sonora eredita.</p>
     </td>
     <td width="50%" valign="top">
       <h3><a href="https://rufin.app">Rufin</a></h3>
