@@ -159,8 +159,17 @@ internal fun AudioOnlyArtWave(
         }
         val art = rememberArtTransition(url, decodeSize)
         PrefetchNextArt(player, decodeSize)
-        Box(Modifier.matchParentSize().blur(28.dp)) {
-            ArtBackdrop(art)
+        if (blursStill) {
+            val density = LocalDensity.current
+            val hole = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
+            val radius = with(density) { BACKDROP_BLUR.toPx() }
+            Box(Modifier.matchParentSize()) {
+                ArtBackdrop(art) { bitmap -> rememberStillBlur(bitmap, hole, radius) }
+            }
+        } else {
+            Box(Modifier.matchParentSize().blur(BACKDROP_BLUR)) {
+                ArtBackdrop(art) { it }
+            }
         }
         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.36f)))
         Row(
@@ -309,12 +318,25 @@ private fun BoxScope.ArtImageLayer(bitmap: ImageBitmap?, alpha: () -> Float) {
     )
 }
 
+private val BACKDROP_BLUR = 28.dp
+
+/**
+ * [bitmap] blurred as `Modifier.blur(radiusPx)` would show it once cropped to [hole]: the same Gaussian,
+ * computed once per picture.
+ */
+@Composable
+private fun rememberStillBlur(bitmap: ImageBitmap?, hole: Size, radiusPx: Float): ImageBitmap? {
+    val crop = if (bitmap == null) 0f else maxOf(hole.width / bitmap.width, hole.height / bitmap.height)
+    val sigma = if (crop <= 0f) 0f else (0.57735f * radiusPx + 0.5f) / crop
+    return remember(bitmap, sigma) { bitmap?.let { stillBlur(it, sigma) } }
+}
+
 /** The backdrop keeps the outgoing picture (dimmed) under the incoming one's fade-in. */
 @Composable
-private fun BoxScope.ArtBackdrop(art: ArtTransition) {
+private fun BoxScope.ArtBackdrop(art: ArtTransition, shown: @Composable (ImageBitmap?) -> ImageBitmap?) {
     if (art.failed) ArtPlaceholder()
-    ArtImageLayer(art.previous) { 1f }
-    ArtImageLayer(art.current) { art.inAlpha.value }
+    ArtImageLayer(shown(art.previous)) { 1f }
+    ArtImageLayer(shown(art.current)) { art.inAlpha.value }
     Box(Modifier.matchParentSize().graphicsLayer { alpha = art.dim.value }.background(Color.Black))
 }
 
