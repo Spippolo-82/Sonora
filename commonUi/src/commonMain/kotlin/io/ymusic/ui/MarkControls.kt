@@ -35,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,8 +50,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -150,13 +147,14 @@ internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifi
     var open by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var hover by remember { mutableIntStateOf(0) }
-    var anchorX by remember { mutableFloatStateOf(0f) }
-    var barX by remember { mutableFloatStateOf(0f) }
-    var barWidth by remember { mutableFloatStateOf(1f) }
     val density = LocalDensity.current
+    val placement = remember(density) { AboveEndPosition(with(density) { 6.dp.roundToPx() }) }
     val barPad = with(density) { 8.dp.toPx() }
 
-    fun pick(x: Float): Int = ceil((anchorX + x - barX - barPad) / ((barWidth - 2 * barPad) / 5f)).toInt().coerceIn(1, 5)
+    fun pick(x: Float): Int {
+        val barWidth = placement.barWidth.coerceAtLeast(1) - 2 * barPad
+        return ceil((placement.anchorX + x - placement.barX - barPad) / (barWidth / 5f)).toInt().coerceIn(1, 5)
+    }
 
     fun hoverTo(stars: Int) {
         if (stars != hover) {
@@ -170,7 +168,6 @@ internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifi
         modifier
             .height(hitSize)
             .clip(RoundedCornerShape(hitSize / 2))
-            .onGloballyPositioned { anchorX = it.positionInWindow().x }
             .pointerInput(rating) {
                 awaitEachGesture {
                     awaitFirstDown()
@@ -202,11 +199,10 @@ internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifi
                 contentDescription = label
                 role = Role.Button
                 onClick { hover = rating; open = true; true }
-            }
-            .padding(horizontal = 8.dp),
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             val starScale by animateFloatAsState(if (open) 1.2f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "starScale")
             Icon(
                 if (rating > 0) Symbols.Filled.Star else Symbols.Outlined.StarBorder,
@@ -222,26 +218,23 @@ internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifi
                 if (shown > 0) Text("$shown", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DesignColors.InkStrong))
             }
         }
-    }
-    if (open) {
-        Popup(
-            popupPositionProvider = remember(density) { AboveEndPosition(with(density) { 6.dp.roundToPx() }) },
-            onDismissRequest = { open = false },
-            properties = PopupProperties(focusable = !dragging),
-        ) {
-            RatingBar(
-                shown = hover,
-                tappable = !dragging,
-                modifier = Modifier.onGloballyPositioned {
-                    barX = it.positionInWindow().x
-                    barWidth = it.size.width.toFloat()
-                },
-                onTap = { stars ->
-                    open = false
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onRate(if (stars == rating) 0 else stars)
-                },
-            )
+        if (open) {
+            Popup(
+                popupPositionProvider = placement,
+                onDismissRequest = { open = false },
+                properties = PopupProperties(focusable = !dragging),
+            ) {
+                RatingBar(
+                    shown = hover,
+                    tappable = !dragging,
+                    modifier = Modifier,
+                    onTap = { stars ->
+                        open = false
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onRate(if (stars == rating) 0 else stars)
+                    },
+                )
+            }
         }
     }
 }
@@ -308,12 +301,23 @@ private fun RatingBar(shown: Int, tappable: Boolean, modifier: Modifier, onTap: 
     }
 }
 
-/** Puts a popup above its anchor, its end edge on the anchor's, kept inside the window. */
+/**
+ * Puts a popup above its anchor, its end edge on the anchor's, kept inside the window. It keeps where it put both, in
+ * the anchor's window: on Android the popup is a window of its own, so the bar cannot measure itself against the star.
+ */
 private class AboveEndPosition(private val gap: Int) : PopupPositionProvider {
+    var anchorX = 0
+    var barX = 0
+    var barWidth = 0
+
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val x = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.right - popupContentSize.width else anchorBounds.left
         val y = anchorBounds.top - popupContentSize.height - gap
-        return IntOffset(x.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), y.coerceAtLeast(0))
+        val placedX = x.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        anchorX = anchorBounds.left
+        barX = placedX
+        barWidth = popupContentSize.width
+        return IntOffset(placedX, y.coerceAtLeast(0))
     }
 }
 
