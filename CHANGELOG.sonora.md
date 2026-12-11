@@ -9,6 +9,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Heart and stars for every song, video and podcast episode: kept on the phone when the source has no favorites or ratings ([a67ddfc](https://github.com/Spippolo-82/Sonora/commit/a67ddfc6787262b71dc1373c096c1e72d60906d6))
 
 ### IMPROVED
+- Album, playlist and artist pages: dark header with the cover, a Play row with heart and stars, Download as a chip ([a583443](https://github.com/Spippolo-82/Sonora/commit/a5834437aa38d6d3ea63e685a237682a609ab32b))
 - Song menus open with the cover, heart and stars; slide along the stars to rate; hold a YouTube card or server song to open its menu ([af579f4](https://github.com/Spippolo-82/Sonora/commit/af579f4515d990fd702f3bcf5f90fa57d093030b))
 - Now Playing: the heart pops, the star opens a bar to slide a rating, the sleep timer sits up top, hold Play to stop after this track ([c91df5d](https://github.com/Spippolo-82/Sonora/commit/c91df5d92eeeff50c76926f2388b7e5131104490))
 - Library: every source is a filter (none picked shows everything), sort and list/grid in one menu ([6849ffe](https://github.com/Spippolo-82/Sonora/commit/6849ffe25e13f421c10e137f329e8fba34bdc201))
