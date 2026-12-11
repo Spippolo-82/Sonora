@@ -249,6 +249,8 @@ class YMusicApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashCapture.installHandler({ rootLogger }, { logStore })
+        scope.launch(Dispatchers.IO) { CrashCapture.logPreviousExits(this@YMusicApplication, rootLogger) }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) = startedActivities.update { it + 1 }
             override fun onActivityStopped(activity: Activity) = startedActivities.update { it - 1 }
