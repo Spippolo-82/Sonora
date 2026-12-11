@@ -74,12 +74,21 @@ internal fun <T> rememberCachedLoad(
     val cache = LocalScreenCache.current
     val log = LocalShelfLog.current
     val attempt = refresh?.attempt ?: 0
-    var value by remember(key) { mutableStateOf(cache?.peek(key)?.let { decodeSaved(codec, key, it, log) }) }
+    // The text [value] was decoded from or encoded to: another screen may write a newer text under the same key.
+    var shownText by remember(key) { mutableStateOf(cache?.peek(key)) }
+    var value by remember(key) { mutableStateOf(shownText?.let { decodeSaved(codec, key, it, log) }) }
     var error by remember(key) { mutableStateOf<Throwable?>(null) }
     var stale by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key, retry, attempt) {
         val opened = TimeSource.Monotonic.markNow()
-        if (value == null) cache?.read(key)?.let { decodeSaved(codec, key, it, log) }?.let { value = it }
+        if (value == null) {
+            cache?.read(key)?.let { text ->
+                decodeSaved(codec, key, text, log)?.let {
+                    value = it
+                    shownText = text
+                }
+            }
+        }
         val fresh = try {
             load()
         } catch (e: CancellationException) {
@@ -99,10 +108,11 @@ internal fun <T> rememberCachedLoad(
             log?.log(Logger.Level.WARN, "shelf $key could not be encoded", e)
             null
         }
-        val unchanged = value != null && text != null && text == cache?.peek(key)
+        val unchanged = value != null && text != null && text == shownText
         if (!unchanged) {
             if (value != null) delay(CALM_REFRESH - opened.elapsedNow())
             value = fresh
+            shownText = text
         }
         error = null
         stale = false
