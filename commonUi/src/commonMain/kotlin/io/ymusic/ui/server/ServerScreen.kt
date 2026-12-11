@@ -67,6 +67,8 @@ import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.CardTextBottom
+import io.ymusic.ui.CardTextInset
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.DetailChip
@@ -1361,15 +1363,17 @@ private fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
 @Composable
 internal fun GridAlbum(server: MusicServer, album: ServerAlbum, showArtist: Boolean = false, onClick: () -> Unit) {
     val cover = rememberCover(server, album.coverId)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
             ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
             CoverBadgeMarks(album.starred, album.rating)
         }
-        Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-        val line = if (showArtist) listOfNotNull(album.artist, album.year?.toString()).joinToString(" · ") else album.year?.toString()
-        line?.takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.padding(horizontal = CardTextInset)) {
+            Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            val line = if (showArtist) listOfNotNull(album.artist, album.year?.toString()).joinToString(" · ") else album.year?.toString()
+            line?.takeIf { it.isNotEmpty() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -1494,12 +1498,14 @@ private fun PlaylistShelf(
                 item(key = "new-smart") { NewPlaylistCard(Symbols.Default.AutoAwesome, stringResource(Res.string.smart_server_new), onNewSmart) }
             }
             items(playlists, key = { it.id }) { playlist ->
-                Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable { onOpen(playlist) }) {
+                Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable { onOpen(playlist) }.padding(bottom = CardTextBottom)) {
                     Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(12.dp))) {
                         ArtImage(null, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 40.dp) }
                     }
-                    Text(playlist.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                    Text(stringResource(Res.string.nd_song_count, playlist.songCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Column(Modifier.padding(horizontal = CardTextInset)) {
+                        Text(playlist.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        Text(stringResource(Res.string.nd_song_count, playlist.songCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
                 }
             }
         }
@@ -1508,7 +1514,7 @@ private fun PlaylistShelf(
 
 @Composable
 private fun NewPlaylistCard(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+    Column(Modifier.width(CARD_SIZE).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
         Box(Modifier.size(CARD_SIZE).clip(RoundedCornerShape(12.dp))) {
             ArtImage(null, RoundedCornerShape(12.dp)) { ThumbPlaceholder(icon, 40.dp) }
         }
@@ -1518,7 +1524,7 @@ private fun NewPlaylistCard(icon: ImageVector, label: String, onClick: () -> Uni
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = 6.dp, start = CardTextInset, end = CardTextInset),
         )
     }
 }
@@ -1527,14 +1533,16 @@ private fun NewPlaylistCard(icon: ImageVector, label: String, onClick: () -> Uni
 private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
     val cover = rememberCover(server, album.coverId)
     val size = CARD_SIZE * LocalShelfLayout.current.scale
-    Column(Modifier.width(size).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+    Column(Modifier.width(size).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
         Box(Modifier.size(size).clip(RoundedCornerShape(12.dp))) {
             ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
             CoverBadgeMarks(album.starred, album.rating)
         }
-        Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-        album.artist?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.padding(horizontal = CardTextInset)) {
+            Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            album.artist?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

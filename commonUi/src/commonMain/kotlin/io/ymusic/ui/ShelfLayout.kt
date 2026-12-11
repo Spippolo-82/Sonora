@@ -92,3 +92,7 @@ internal fun <T> ShelfItems(
         }
     }
 }
+
+/** Keeps a card's text clear of the rounded corners its whole-card press area is clipped to. */
+internal val CardTextInset = 4.dp
+internal val CardTextBottom = 6.dp

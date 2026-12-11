@@ -392,7 +392,7 @@ private fun MenuHeader(text: String) {
 @Composable
 private fun HitTile(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
     val shape = if (hit.round) CircleShape else RoundedCornerShape(14.dp)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape), contentAlignment = Alignment.Center) {
             ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 40.dp) }
         }
@@ -401,9 +401,9 @@ private fun HitTile(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Uni
             style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp),
+            modifier = Modifier.padding(top = 6.dp, start = CardTextInset, end = CardTextInset),
         )
-        Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.padding(horizontal = CardTextInset), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             sourceIcon?.let { Icon(it, null, Modifier.size(12.dp), tint = DesignColors.InkFaint) }
             Text(
                 hit.subtitle.orEmpty(),
