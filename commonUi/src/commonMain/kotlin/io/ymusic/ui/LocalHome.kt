@@ -284,13 +284,15 @@ private val ShelfCardSize = 140.dp
 private fun ShelfCard(art: String?, title: String, subtitle: String?, placeholder: ImageVector, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     val size = ShelfCardSize * LocalShelfLayout.current.scale
-    Column(Modifier.width(size).clip(shape).clickable(onClick = onClick)) {
+    Column(Modifier.width(size).clip(shape).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
         Box(Modifier.size(size).clip(shape)) {
             ArtImage(art, shape) { ThumbPlaceholder(placeholder, 40.dp) }
         }
-        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-        subtitle?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.padding(horizontal = CardTextInset)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            subtitle?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
