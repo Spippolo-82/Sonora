@@ -341,6 +341,7 @@ fun main(args: Array<String>) {
     }
 
     DesktopCrashCapture.checkPreviousRun(ymusicDataDir(), rootLogger)
+    DesktopWifi.bind(rootLogger)
 
     fun stopInstanceListening() {
         try {
