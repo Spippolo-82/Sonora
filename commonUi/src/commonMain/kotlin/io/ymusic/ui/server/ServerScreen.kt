@@ -69,6 +69,7 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.CoverBadgeMarks
+import io.ymusic.ui.DetailChip
 import io.ymusic.ui.DetailCoverSize
 import io.ymusic.ui.DetailHero
 import io.ymusic.ui.FormActions
@@ -891,17 +892,6 @@ internal fun PlayActions(
     }
 }
 
-/** A narrow page's favorite and download buttons, centered under its title. */
-@Composable
-private fun DetailExtras(starred: Boolean?, onStar: () -> Unit, onDownload: (() -> Unit)?) {
-    if (starred == null && onDownload == null) return
-    Row(
-        Modifier.padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) { DetailExtrasButtons(starred, onStar, onDownload) }
-}
-
 @Composable
 private fun DetailExtrasButtons(starred: Boolean?, onStar: () -> Unit, onDownload: (() -> Unit)?) {
     starred?.let { on ->
@@ -966,6 +956,7 @@ private fun SongsDetail(
         }
     }
     val songs = state.result?.getOrNull()
+    val downloadLabel = stringResource(Res.string.nd_download)
     val cover = rememberCover(server, coverId ?: songs?.firstOrNull()?.coverId)
     val meta = songs?.let {
         val minutes = (it.sumOf { song -> song.durationMs ?: 0L } / 60_000L).toInt()
@@ -1029,10 +1020,16 @@ private fun SongsDetail(
                         meta = meta,
                         onPlay = songs?.takeIf { it.isNotEmpty() }?.let { { onPlay(it, 0, false) } },
                         onShuffle = songs?.takeIf { it.isNotEmpty() }?.let { { onPlay(it, it.indices.random(), true) } },
-                    ) {
-                        albumStars?.let { RatingStars(it, rateAlbumStars, Modifier.padding(top = 6.dp), size = 20.dp) }
-                        DetailExtras(starred, toggleStar, onDownload?.let { download -> { songs?.takeIf { it.isNotEmpty() }?.let(download) } })
-                    }
+                        liked = starred,
+                        onLike = toggleStar,
+                        rating = albumStars,
+                        onRate = rateAlbumStars,
+                        chips = listOfNotNull(
+                            onDownload?.let { download ->
+                                DetailChip(Symbols.Outlined.Download, downloadLabel) { songs?.takeIf { it.isNotEmpty() }?.let(download) }
+                            },
+                        ),
+                    )
                 }
             }
             when {
@@ -1262,10 +1259,11 @@ private fun ArtistDetail(
                         coverSize = ARTIST_PICTURE,
                         onPlay = if (ready) ({ playAll(false) }) else null,
                         onShuffle = if (ready) ({ playAll(true) }) else null,
-                    ) {
-                        artistStars?.let { RatingStars(it, rateArtist, Modifier.padding(top = 6.dp), size = 20.dp) }
-                        DetailExtras(starred, toggleStar, null)
-                    }
+                        liked = starred,
+                        onLike = toggleStar,
+                        rating = artistStars,
+                        onRate = rateArtist,
+                    )
                 }
             }
             playFailed?.let { item { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) } }
