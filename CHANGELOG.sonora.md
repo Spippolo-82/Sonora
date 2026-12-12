@@ -14,6 +14,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ### FIXED
 - The mini player no longer covers the Save button of the server settings ([1b84843](https://github.com/Spippolo-82/Sonora/commit/1b84843572366defca068d9890dcfcc8f9bd39ab))
+- Linking a device by QR code now also brings each server's home address and Wi-Fi networks ([3226c32](https://github.com/Spippolo-82/Sonora/commit/3226c3225fb010e85cf641c1addcdee6f70cd674))
 
 ## 2.5.4
 
