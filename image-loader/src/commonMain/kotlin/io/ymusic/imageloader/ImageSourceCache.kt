@@ -33,6 +33,8 @@ class ImageSourceCache(
     )
 
     /** The committed entry's file (LRU-refreshed), or null on a miss. [key] is a [sourceCacheKey]. */
+    suspend fun clear() = withContext(Dispatchers.IO) { cache.evictAll() }
+
     suspend fun filePath(key: String): Path? = withContext(Dispatchers.IO) {
         cache.get(key)?.use { it.getPath(0) }
     }

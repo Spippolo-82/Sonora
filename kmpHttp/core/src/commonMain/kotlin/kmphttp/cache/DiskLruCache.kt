@@ -482,6 +482,15 @@ class DiskLruCache(
         return null
     }
 
+    /** Removes every entry; one being written stays until its editor ends. */
+    suspend fun evictAll() {
+        state.withState {
+            initializeInState()
+            if (isClosed()) return@withState
+            entriesIterator().asSequence().toList().forEach { removeEntryInState(it) }
+        }
+    }
+
     suspend fun remove(key: String): Boolean {
         return state.withState {
             initializeInState()

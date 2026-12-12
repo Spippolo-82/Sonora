@@ -67,6 +67,11 @@ class ImageLoader(
     @Volatile private var memoryBudget = memoryCacheBytes
 
     /** New steady-state memory-cache budget (device class changed, user setting); evicts to it now. */
+    /** Empties the scaled disk cache; fetchers' own caches are their owners' to clear. */
+    suspend fun clearDiskCache() {
+        scaledCache?.clear()
+    }
+
     fun setMemoryCacheBudget(bytes: Long) {
         memoryBudget = bytes
         memory.setBudget(bytes)
