@@ -38,7 +38,7 @@ internal class ScanController(private val scope: CoroutineScope, private val log
     private val _summaries = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val summaries: SharedFlow<String> = _summaries.asSharedFlow()
 
-    private val queued = mutableListOf<ScanAction>()
+    private val queued = mutableListOf<Pair<ScanAction, Boolean>>()
 
     /** Shows [message] in the app snackbar, like a scan summary. */
     fun notify(message: String) {
@@ -46,17 +46,22 @@ internal class ScanController(private val scope: CoroutineScope, private val log
     }
 
     /** Start [action], or queue it behind the running scan; each one's summary (or error) surfaces on [summaries]. */
-    fun start(action: ScanAction) {
+    fun start(action: ScanAction) = start(action, quiet = false)
+
+    /** [start], but only an error surfaces. */
+    fun startQuietly(action: ScanAction) = start(action, quiet = true)
+
+    private fun start(action: ScanAction, quiet: Boolean) {
         if (running) {
-            queued += action
+            queued += action to quiet
             return
         }
         running = true
         scope.launch {
             try {
-                var next: ScanAction? = action
+                var next: Pair<ScanAction, Boolean>? = action to quiet
                 while (next != null) {
-                    run(next)
+                    run(next.first, next.second)
                     next = if (queued.isEmpty()) null else queued.removeAt(0)
                 }
             } finally {
@@ -67,10 +72,11 @@ internal class ScanController(private val scope: CoroutineScope, private val log
         }
     }
 
-    private suspend fun run(action: ScanAction) {
+    private suspend fun run(action: ScanAction, quiet: Boolean) {
         scanned = null
         try {
-            action { count -> scanned = count }?.let { _summaries.tryEmit(summaryOf(it)) }
+            val result = action { count -> scanned = count }
+            if (result != null && !quiet) _summaries.tryEmit(summaryOf(result))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

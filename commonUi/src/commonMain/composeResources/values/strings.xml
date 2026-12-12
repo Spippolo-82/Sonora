@@ -1556,4 +1556,29 @@
     <string name="device_transfer_not_offering">That device is not sending. Open Send to another device there, tap Show a code to scan and try again.</string>
     <string name="device_transfer_received">Accounts added from the other device</string>
     <string name="device_transfer_pick_settings">App settings (look, Home, menus, player, Android Auto)</string>
+    <string name="sync_section">Sync</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_now_hint">Rescans the music folders, rereads the podcasts and reloads the server and YouTube</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_last_never">Never synced</string>
+    <string name="sync_last_now">Synced just now</string>
+    <string name="sync_auto">Automatic sync</string>
+    <string name="sync_auto_hint">While Sonora is open, and at start when one is due</string>
+    <string name="sync_off">Off</string>
+    <string name="sync_6h">Every 6 hours</string>
+    <string name="sync_12h">Every 12 hours</string>
+    <string name="sync_daily">Daily</string>
+    <string name="sync_weekly">Weekly</string>
+    <plurals name="sync_last_minutes">
+        <item quantity="one">Synced %1$d minute ago</item>
+        <item quantity="other">Synced %1$d minutes ago</item>
+    </plurals>
+    <plurals name="sync_last_hours">
+        <item quantity="one">Synced %1$d hour ago</item>
+        <item quantity="other">Synced %1$d hours ago</item>
+    </plurals>
+    <plurals name="sync_last_days">
+        <item quantity="one">Synced %1$d day ago</item>
+        <item quantity="other">Synced %1$d days ago</item>
+    </plurals>
 </resources>

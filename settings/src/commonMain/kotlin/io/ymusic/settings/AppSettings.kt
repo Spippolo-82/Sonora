@@ -133,6 +133,12 @@ object AppSettings {
     val homeLayout = StringSetting("home.layout", "")
     val homeQuickMixes = StringSetting("home.quick_mixes", "")
 
+    /** How often the sources sync on their own: off, 6h, 12h, 24h or 7d. */
+    val syncInterval = StringSetting("sync.interval", "off")
+
+    /** When the sources last synced, in epoch ms; empty = never. */
+    val syncLast = StringSetting("sync.last", "")
+
     /** The ListenBrainz artist suggestions, reused for two weeks; empty = none saved. */
     val homeLbArtists = StringSetting("home.lb_artists", "")
     val homeSize = StringSetting("home.size", "default")

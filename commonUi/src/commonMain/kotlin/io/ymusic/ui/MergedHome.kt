@@ -141,6 +141,7 @@ internal fun MergedHomeScreen(
     val showPodcasts = AppSource.Podcasts.key in keys
     val showYouTube = AppSource.YouTube.key in keys
     val refresh = remember { ShelfRefresh() }
+    LaunchedEffect(refresh) { graph.refreshRequests.collect { refresh.attempt++ } }
     val openYouTubeItem: (YtFeedItem) -> Unit = { item ->
         if (item.kind == YtFeedItem.KIND_VIDEO) coordinator.playNow(item) else onYouTubeItem(item)
     }

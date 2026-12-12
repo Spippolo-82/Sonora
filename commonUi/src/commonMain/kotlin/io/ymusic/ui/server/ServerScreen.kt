@@ -77,6 +77,7 @@ import io.ymusic.ui.DetailHero
 import io.ymusic.ui.FormActions
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalRefreshRequests
 import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalShelfLayout
 import io.ymusic.ui.LocalShelfRefresh
@@ -1398,6 +1399,8 @@ private fun ServerHome(
         AlbumSort.Starred to Res.string.server_home_starred,
     ).filter { it.first in server.albumSorts }
     val refresh = remember(server) { ShelfRefresh() }
+    val refreshRequests = LocalRefreshRequests.current
+    LaunchedEffect(refresh, refreshRequests) { refreshRequests?.collect { refresh.attempt++ } }
     CompositionLocalProvider(LocalShelfRefresh provides refresh) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
             StaleShelvesNotice(refresh)

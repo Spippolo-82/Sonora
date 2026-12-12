@@ -333,6 +333,9 @@ class AppGraph(
     /** Library scans, one per process so a scan outlives the screen and the activity that started it. */
     internal val scans by lazy { ScanController(processScope, logger?.fork("library-scan")) }
 
+    /** "Sync now" and the automatic sync of every source. */
+    internal val sync by lazy { SyncController(this, processScope) }
+
     /**
      * Applies a folder pick whose caller is gone: Android killed the process (or the screen) while the picker
      * covered it, then delivered the picked [uri] to a fresh one. [asDownloadLocation] makes it the download
@@ -382,6 +385,7 @@ class AppGraph(
             }.collect { player.setNormalization(it) }
         }
         bindPlayerCacheLimit(bindings)
+        sync.start()
         SponsorBlockCoordinator(this, bindings)
         bindings.launch {
             player.watchNextSeen.collect { seen ->
