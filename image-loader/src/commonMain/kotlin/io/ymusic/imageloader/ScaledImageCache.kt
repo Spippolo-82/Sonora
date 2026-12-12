@@ -23,6 +23,8 @@ interface ScaledImageCache {
 
     suspend fun put(key: String, bitmap: ImageBitmap)
 
+    suspend fun clear() {}
+
     /** The committed entry's backing FILE (LRU-refreshed), or null on a miss — for consumers that
      *  serve bytes across a process boundary instead of drawing (see [ImageLoader.loadFile]).
      *  Null also when the implementation has no file-backed storage. */
@@ -67,6 +69,8 @@ class DiskScaledImageCache(
 
     /** Flush the journal and release the cache; the directory stays valid for a new instance. */
     suspend fun close() = withContext(Dispatchers.IO) { cache.close() }
+
+    override suspend fun clear() = withContext(Dispatchers.IO) { cache.evictAll() }
 
     override suspend fun get(key: String): ImageBitmap? = withContext(Dispatchers.IO) {
         cache.get(key)?.use { snapshot ->

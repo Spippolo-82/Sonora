@@ -163,6 +163,7 @@ class SharedServices(
     /** The MSE player bundle, upgraded between player sessions. */
     val playerJs: JsSourceProvider,
     val imageLoader: ImageLoader,
+    val clearImageCaches: suspend () -> Unit,
     val stats: StatUsage,
     val updates: AndroidAppUpdates,
     /** The YMusic service; null when this build has no service url. */
@@ -460,11 +461,9 @@ class YMusicApplication : Application() {
         // scales with the device's heap class; onTrimMemory (below) sheds it under pressure.
         val ffmpegBin = File(applicationInfo.nativeLibraryDir, "libffmpeg.so")
             .takeIf { it.exists() }?.absolutePath
-        val imageNetworkFetcher = networkFetcher(
-            http.image,
-            FileSystem.SYSTEM,
-            cacheDir.resolve("image-source-cache").toOkioPath(),
-        )
+        val imageSourceCache = ImageSourceCache(FileSystem.SYSTEM, cacheDir.resolve("image-source-cache").toOkioPath())
+        val imageCoverCache = ImageSourceCache(FileSystem.SYSTEM, cacheDir.resolve("image-cover-cache").toOkioPath(), 32L * 1024 * 1024)
+        val imageNetworkFetcher = networkFetcher(http.image, imageSourceCache)
         var loaderRef: ImageLoader? = null
         val imageLoader = ImageLoader(
             fetchers = listOfNotNull(
@@ -477,7 +476,7 @@ class YMusicApplication : Application() {
                         mediaStore,
                         loaderYoutubeArt { checkNotNull(loaderRef) },
                         artLogger,
-                        coverCache = ImageSourceCache(FileSystem.SYSTEM, cacheDir.resolve("image-cover-cache").toOkioPath(), 32L * 1024 * 1024),
+                        coverCache = imageCoverCache,
                         frameFallback = PlatformVideoFrameExtractor(this, artLogger),
                         extractorVersion = BuildConfig.VERSION_CODE.toString(),
                     )
@@ -517,7 +516,12 @@ class YMusicApplication : Application() {
             configUpdates = updateFeed.latest,
         )
         updates.pruneDownloads()
-        return SharedServices(http, cookies, settings, engines, cacheStore, mediaStore, playerJs, imageLoader, stats, updates, api, remoteConfig, runningBundles)
+        val clearImageCaches: suspend () -> Unit = {
+            imageSourceCache.clear()
+            imageCoverCache.clear()
+            imageLoader.clearDiskCache()
+        }
+        return SharedServices(http, cookies, settings, engines, cacheStore, mediaStore, playerJs, imageLoader, clearImageCaches, stats, updates, api, remoteConfig, runningBundles)
     }
 
     private suspend fun buildGraph(): AppGraph {
@@ -880,6 +884,13 @@ class YMusicApplication : Application() {
             exportSessionCookies = { shared.cookies.exportSessionCookies() },
             importSessionCookies = { list -> shared.cookies.importSessionCookies(list) },
             scanQrCode = { qrScanner?.invoke() },
+            clearImageCaches = shared.clearImageCaches,
+            measureStorage = {
+                withContext(Dispatchers.IO) {
+                    val roots = listOfNotNull(File(applicationInfo.dataDir), getExternalFilesDir(null)?.parentFile)
+                    io.ymusic.ui.measureStorage(roots, rootLogger.fork("storage"))
+                }
+            },
             speechToText = if (speechRecognitionAvailable()) {
                 {
                     val appLanguage = shared.settings.string(AppSettings.uiLanguage.key, "").value

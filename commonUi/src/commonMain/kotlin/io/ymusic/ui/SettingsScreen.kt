@@ -117,6 +117,8 @@ import io.ymusic.ui.resources.settings_window_rounded_hint
 import io.ymusic.ui.resources.sound_eq
 import io.ymusic.ui.resources.sound_speed
 import io.ymusic.ui.resources.sources_manage_hint
+import io.ymusic.ui.resources.storage_page_hint
+import io.ymusic.ui.resources.storage_title
 import kmpcommon.log.Logger
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.emptyFlow
@@ -181,6 +183,7 @@ fun SettingsScreen(
                     SettingsCategoryRow(Symbols.Default.Tune, Res.string.section_sources, Res.string.sources_manage_hint, onManageSources)
                     SettingsPage.entries
                         .filter { it != SettingsPage.Streaming || hasServer || graph.downloads != null }
+                        .filter { it != SettingsPage.Storage || graph.measureStorage != null }
                         .forEach { entry -> SettingsCategoryRow(entry.icon, entry.title, entry.hint) { page = entry } }
                 }
             }
@@ -282,6 +285,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            SettingsPage.Storage -> StorageSettings(graph)
             SettingsPage.About -> {
                 SettingsSection(Res.string.settings_section_about) {
                     VersionsRow(graph)
@@ -308,6 +312,7 @@ private enum class SettingsPage(val title: StringResource, val hint: StringResou
     AutoDj(Res.string.settings_section_autodj, Res.string.settings_page_autodj_hint, Symbols.Default.AutoAwesome),
     Streaming(Res.string.settings_page_streaming, Res.string.settings_page_streaming_hint, Symbols.Outlined.Download),
     Content(Res.string.settings_page_content, Res.string.settings_page_content_hint, Symbols.Outlined.Public),
+    Storage(Res.string.storage_title, Res.string.storage_page_hint, Symbols.Outlined.Folder),
     About(Res.string.settings_page_about, Res.string.settings_page_about_hint, Symbols.Outlined.Info),
 }
 

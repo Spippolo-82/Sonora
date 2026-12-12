@@ -201,6 +201,10 @@ class AppGraph(
      * Null hides Settings → Link devices together with [exportSessionCookies].
      */
     val scanQrCode: (suspend () -> String?)? = null,
+    /** What the app's own files take, by category; null hides Settings › Storage. */
+    val measureStorage: (suspend () -> List<StorageUsage>)? = null,
+    /** Empties the cover and image caches on disk; null leaves them out of Settings › Storage's clearing. */
+    val clearImageCaches: (suspend () -> Unit)? = null,
     /** Listens for one spoken query (see [SpeechEvent]); canceling the collection stops listening.
      *  Null hides the search field's mic. */
     val speechToText: (() -> kotlinx.coroutines.flow.Flow<SpeechEvent>)? = null,

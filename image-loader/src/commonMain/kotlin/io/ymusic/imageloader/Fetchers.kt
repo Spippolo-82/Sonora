@@ -31,8 +31,15 @@ fun networkFetcher(
     cacheDir: Path,
     cacheMaxBytes: Long = 128L * 1024 * 1024,
     maxImageBytes: Long = 32L * 1024 * 1024,
+): ImageFetcher = networkFetcher(client, ImageSourceCache(fileSystem, cacheDir, cacheMaxBytes), maxImageBytes)
+
+/** http/https over [client], originals kept in [cache] and decoded from the file. */
+fun networkFetcher(
+    client: KmpHttpClient,
+    cache: ImageSourceCache,
+    maxImageBytes: Long = 32L * 1024 * 1024,
 ): ImageFetcher {
-    val cache = ImageSourceCache(fileSystem, cacheDir, cacheMaxBytes)
+    val fileSystem = cache.fileSystem
     return ImageFetcher { uri, size, scale ->
         if (!uri.isHttp()) return@ImageFetcher null
         val url = uri.toString()

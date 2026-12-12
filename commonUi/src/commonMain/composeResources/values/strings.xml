@@ -1610,4 +1610,25 @@
     <string name="backup_restored">Backup restored</string>
     <string name="backup_restored_from">Saved on %1$s.</string>
     <string name="backup_youtube_failed">The YouTube sign-in in the backup has expired: sign in to YouTube again.</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_page_hint">What Sonora takes on this device, and emptying its caches</string>
+    <string name="storage_total">In all: %1$s</string>
+    <string name="storage_hint_downloads">Songs downloaded to a folder you chose are not counted here.</string>
+    <string name="storage_clear">Empty %1$s</string>
+    <string name="storage_clear_all">Empty all caches</string>
+    <string name="storage_size_kb">%1$s kB</string>
+    <string name="storage_player_cache">YouTube song cache</string>
+    <string name="storage_images">Covers and images</string>
+    <string name="storage_web_cache">Web cache</string>
+    <string name="storage_library">Device music library</string>
+    <string name="storage_history">Listening history and saved pages</string>
+    <string name="storage_downloads">Downloads in progress and their index</string>
+    <string name="storage_logs">App log</string>
+    <string name="storage_app_parts">App components</string>
+    <string name="storage_updates">Downloaded updates</string>
+    <string name="storage_other">Other</string>
+    <plurals name="storage_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
 </resources>
