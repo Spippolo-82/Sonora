@@ -36,6 +36,7 @@ import io.ymusic.dynamicengine.yt.ytLoginStatus
 import io.ymusic.ui.connect.AccountOutbox
 import io.ymusic.ui.connect.ConnectException
 import io.ymusic.ui.connect.DeviceConnect
+import io.ymusic.ui.connect.SettingsTransfer
 import io.ymusic.ui.connect.SharedAccounts
 import io.ymusic.ui.connect.errorText
 import io.ymusic.ui.podcast.PodcastStore
@@ -51,6 +52,7 @@ import io.ymusic.ui.resources.device_transfer_empty_cookies
 import io.ymusic.ui.resources.device_transfer_not_signed_in
 import io.ymusic.ui.resources.device_transfer_nothing
 import io.ymusic.ui.resources.device_transfer_pick
+import io.ymusic.ui.resources.device_transfer_pick_settings
 import io.ymusic.ui.resources.device_transfer_refused
 import io.ymusic.ui.resources.device_transfer_same_network
 import io.ymusic.ui.resources.device_transfer_scan
@@ -71,6 +73,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val YOUTUBE = "youtube"
 private const val PODCASTS = "podcasts"
+private const val SETTINGS = "settings"
 
 @Composable
 internal fun SendAccountsRow(graph: AppGraph, connect: DeviceConnect, signedIn: Boolean) {
@@ -91,6 +94,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
     val servers = remember { ServerSettings.storedAccounts(settings) }
     val scrobbles = remember { Scrobbling.storedAccounts(settings).values.toList() }
     val podcasts = remember { PodcastStore(settings).subscriptionsNow() }
+    val prefs = remember { SettingsTransfer.collect(settings) }
     val canSendYoutube = signedIn && graph.exportSessionCookies != null
     val picked = remember {
         mutableStateMapOf<String, Boolean>().apply {
@@ -98,6 +102,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
             servers.forEach { put("server:${it.id}", true) }
             scrobbles.forEach { put("scrobble:${it.service.id}", true) }
             if (podcasts.isNotEmpty()) put(PODCASTS, true)
+            if (prefs.isNotEmpty()) put(SETTINGS, true)
         }
     }
     var showing by remember { mutableStateOf<SharedAccounts?>(null) }
@@ -143,6 +148,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
             servers = servers.filter { picked["server:${it.id}"] == true },
             scrobbles = scrobbles.filter { picked["scrobble:${it.service.id}"] == true },
             podcasts = if (picked[PODCASTS] == true) podcasts else emptyList(),
+            settings = if (picked[SETTINGS] == true) prefs else emptyMap(),
         )
     }
 
@@ -244,6 +250,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
                     servers.forEach { PickRow("server:${it.id}", "${it.kind.label} · ${it.username}@${it.baseUrl.substringAfter("://")}", picked) }
                     scrobbles.forEach { PickRow("scrobble:${it.service.id}", "${it.service.label} · ${it.user}", picked) }
                     if (podcasts.isNotEmpty()) PickRow(PODCASTS, stringResource(Res.string.device_link_pick_podcasts, podcasts.size), picked)
+                    if (prefs.isNotEmpty()) PickRow(SETTINGS, stringResource(Res.string.device_transfer_pick_settings), picked)
                     if (picked.isEmpty()) {
                         Text(stringResource(Res.string.device_transfer_nothing), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted), modifier = inset)
                     }

@@ -1452,7 +1452,7 @@
     <string name="settings_auto_lyric_line">Lyrics in place of the artist</string>
     <string name="settings_auto_lyric_line_hint">The synced line being sung shows where the artist is, in the car and in the notification</string>
     <string name="settings_receive_accounts">Receive from another device</string>
-    <string name="settings_receive_accounts_hint">Bring here the YouTube sign-in, music servers, scrobbling and podcasts set up on another device, with a QR code</string>
+    <string name="settings_receive_accounts_hint">Bring here the YouTube sign-in, music servers, scrobbling, podcasts and app settings of another device, with a QR code</string>
     <string name="settings_youtube_sign_in">Sign in to YouTube</string>
     <string name="settings_youtube_signed_in">Signed in as %1$s</string>
     <string name="settings_youtube_sign_out_title">Sign out of YouTube?</string>
@@ -1537,7 +1537,7 @@
     <string name="lb_artists_new">To discover</string>
     <string name="lb_similar_to">Like %1$s</string>
     <string name="settings_send_accounts">Send to another device</string>
-    <string name="settings_send_accounts_hint">Hand your YouTube sign-in, music servers, scrobbling and podcasts to another device with a QR code</string>
+    <string name="settings_send_accounts_hint">Hand your YouTube sign-in, music servers, scrobbling, podcasts and app settings to another device with a QR code</string>
     <string name="device_transfer_pick">Choose what to send</string>
     <string name="device_transfer_nothing">Nothing to send yet: add a server or connect an account first.</string>
     <string name="device_transfer_same_network">Both devices need Sonora open and the same network.</string>
@@ -1555,4 +1555,5 @@
     <string name="device_transfer_scan_sender">Scan the code of a sending device</string>
     <string name="device_transfer_not_offering">That device is not sending. Open Send to another device there, tap Show a code to scan and try again.</string>
     <string name="device_transfer_received">Accounts added from the other device</string>
+    <string name="device_transfer_pick_settings">App settings (look, Home, menus, player, Android Auto)</string>
 </resources>

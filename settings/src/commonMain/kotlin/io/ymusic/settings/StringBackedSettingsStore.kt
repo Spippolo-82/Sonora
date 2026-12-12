@@ -43,6 +43,8 @@ abstract class StringBackedSettingsStore : SettingsStore {
         if (before[key] != value) commit(key)
     }
 
+    override fun snapshot(): Map<String, String> = data.value
+
     override suspend fun remove(key: String) {
         val before = data.getAndUpdate { it - key }
         if (key in before) commit(key)
