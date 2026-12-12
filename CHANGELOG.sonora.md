@@ -5,6 +5,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### NEW
+- Backup: save accounts, servers, scrobbling, podcasts and settings to a password-protected file and restore it on any device ([7dee2a2](https://github.com/Spippolo-82/Sonora/commit/7dee2a233e9a566908e2f81fabb8c37ad277ec6f))
 - Sync now in Fonti e account, plus a choice of when pages update: every time they open, at intervals, or only by hand ([b148238](https://github.com/Spippolo-82/Sonora/commit/b148238ba752e0768a84575cba7ce82ac74cb5e5))
 - Home: playlists recommended by ListenBrainz, played from your server, device or YouTube ([066b2f1](https://github.com/Spippolo-82/Sonora/commit/066b2f10142d1feb5a4eaa63c449c3e5d0795633))
 - Home: artists recommended by ListenBrainz, split into those already in your sources and those to discover ([5ed4873](https://github.com/Spippolo-82/Sonora/commit/5ed4873917491be2d71a4d804161bebb89fe713e))
