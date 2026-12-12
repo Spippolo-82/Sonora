@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 2.5.5
 
 ### NEW
 - Backup: save accounts, servers, scrobbling, podcasts and settings to a password-protected file and restore it on any device ([7dee2a2](https://github.com/Spippolo-82/Sonora/commit/7dee2a233e9a566908e2f81fabb8c37ad277ec6f))
