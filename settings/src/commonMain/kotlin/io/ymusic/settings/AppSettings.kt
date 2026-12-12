@@ -132,6 +132,9 @@ object AppSettings {
      */
     val homeLayout = StringSetting("home.layout", "")
     val homeQuickMixes = StringSetting("home.quick_mixes", "")
+
+    /** The ListenBrainz artist suggestions, reused for two weeks; empty = none saved. */
+    val homeLbArtists = StringSetting("home.lb_artists", "")
     val homeSize = StringSetting("home.size", "default")
     val homeSpacing = StringSetting("home.spacing", "default")
 

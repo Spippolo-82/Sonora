@@ -27,14 +27,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
+import io.ymusic.settings.put
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.lb_artists
 import io.ymusic.ui.resources.lb_artists_new
 import io.ymusic.ui.resources.lb_artists_owned
 import io.ymusic.ui.resources.lb_similar_to
+import io.ymusic.ui.scrobble.LB_ARTISTS_REFRESH_MS
 import io.ymusic.ui.scrobble.LbArtistPick
 import io.ymusic.ui.scrobble.ListenBrainzApi
+import io.ymusic.ui.scrobble.SavedLbArtists
 import io.ymusic.ui.scrobble.ScrobbleService
+import io.ymusic.ui.scrobble.decodeLbArtists
+import io.ymusic.ui.scrobble.encodeLbArtists
 import io.ymusic.ui.scrobble.recommendArtists
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerArtist
@@ -49,6 +56,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 
 /** A suggested artist the user's sources already hold: on the server ([serverArtist], with its [art]) or the device ([song]). */
 internal class OwnedArtist(val pick: LbArtistPick, val serverArtist: ServerArtist?, val song: MediaStoreItem?, val art: String?)
@@ -77,7 +85,7 @@ internal fun ListenBrainzArtistsShelf(graph: AppGraph, coordinator: PlaybackCoor
     var suggestions by remember(account, actions.server, actions.local) { mutableStateOf<ArtistSuggestions?>(null) }
     LaunchedEffect(account, actions.server, actions.local) {
         suggestions = try {
-            val picks = recommendArtists(ListenBrainzApi(account.secret), account.user)
+            val picks = savedOrFreshPicks(graph, account.secret, account.user)
             splitByOwnership(graph, actions, picks, log)
         } catch (e: CancellationException) {
             throw e
@@ -135,6 +143,18 @@ private suspend fun splitByOwnership(graph: AppGraph, actions: LbArtistActions, 
         }
     }.awaitAll()
     ArtistSuggestions(owned.filterNotNull(), picks.filterIndexed { index, _ -> owned[index] == null })
+}
+
+/** The saved suggestions while younger than two weeks, else fresh ones (saved unless empty, so no stats yet retries). */
+private suspend fun savedOrFreshPicks(graph: AppGraph, token: String, user: String): List<LbArtistPick> {
+    val now = Clock.System.now().toEpochMilliseconds()
+    val saved = decodeLbArtists(graph.settings.flow(AppSettings.homeLbArtists).value)
+    if (saved != null && saved.user == user && saved.picks.isNotEmpty() && now - saved.savedAtMs in 0 until LB_ARTISTS_REFRESH_MS) {
+        return saved.picks
+    }
+    val fresh = recommendArtists(ListenBrainzApi(token), user)
+    if (fresh.isNotEmpty()) graph.settings.put(AppSettings.homeLbArtists, encodeLbArtists(SavedLbArtists(now, user, fresh)))
+    return fresh
 }
 
 @Composable
