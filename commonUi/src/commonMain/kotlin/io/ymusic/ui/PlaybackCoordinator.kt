@@ -99,7 +99,16 @@ class PlaybackCoordinator(
     private suspend fun importAccounts(accounts: io.ymusic.ui.connect.SharedAccounts) {
         val settings = graph.settings
         val active = io.ymusic.ui.server.ServerSettings.account(settings)
-        accounts.servers.forEach { io.ymusic.ui.server.ServerSettings.save(settings, it) }
+        val stored = io.ymusic.ui.server.ServerSettings.storedAccounts(settings)
+        accounts.servers.forEach { incoming ->
+            val same = stored.firstOrNull { it.kind == incoming.kind && it.baseUrl == incoming.baseUrl && it.username == incoming.username }
+            val merged = if (same != null && incoming.localUrl.isEmpty() && !incoming.autoLocal) {
+                incoming.copy(localUrl = same.localUrl, homeWifi = same.homeWifi, autoLocal = same.autoLocal)
+            } else {
+                incoming
+            }
+            io.ymusic.ui.server.ServerSettings.save(settings, merged)
+        }
         active?.let { io.ymusic.ui.server.ServerSettings.setActive(settings, it.id) }
         accounts.scrobbles.forEach { scrobbling.adopt(it) }
         if (accounts.podcasts.isNotEmpty()) podcasts.subscribeAll(accounts.podcasts)

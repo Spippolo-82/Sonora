@@ -8,9 +8,13 @@ import io.ymusic.ui.scrobble.ScrobbleAccount
 import io.ymusic.ui.scrobble.ScrobbleService
 import io.ymusic.ui.server.ServerAccount
 import io.ymusic.ui.server.ServerKind
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import projectcommon.json.objects
@@ -35,6 +39,9 @@ data class SharedAccounts(
                     put("user", s.username)
                     put("password", s.password)
                     if (s.name.isNotEmpty()) put("name", s.name)
+                    if (s.localUrl.isNotEmpty()) put("localUrl", s.localUrl)
+                    if (s.homeWifi.isNotEmpty()) putJsonArray("homeWifi") { s.homeWifi.forEach { add(JsonPrimitive(it)) } }
+                    if (s.autoLocal) put("autoLocal", true)
                 }
             }
         }
@@ -71,6 +78,9 @@ data class SharedAccounts(
                     s.stringOrNull("user").orEmpty(),
                     s.stringOrNull("password").orEmpty(),
                     name = s.stringOrNull("name").orEmpty(),
+                    localUrl = s.stringOrNull("localUrl").orEmpty(),
+                    homeWifi = (s["homeWifi"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                    autoLocal = (s["autoLocal"] as? JsonPrimitive)?.booleanOrNull == true,
                 )
             },
             scrobbles = o.objects("scrobbles").mapNotNull { a ->
