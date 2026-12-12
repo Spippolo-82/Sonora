@@ -4,6 +4,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ## Unreleased
 
+### NEW
+- Home: playlists recommended by ListenBrainz, played from your server, device or YouTube ([066b2f1](https://github.com/Spippolo-82/Sonora/commit/066b2f10142d1feb5a4eaa63c449c3e5d0795633))
+
 ### IMPROVED
 - Library: the Podcasts tab can add a podcast and import or export an OPML list ([b5d1e2e](https://github.com/Spippolo-82/Sonora/commit/b5d1e2e0d217ef5cb6e51d95005004650246da3a))
 
