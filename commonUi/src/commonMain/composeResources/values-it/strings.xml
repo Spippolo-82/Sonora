@@ -1434,7 +1434,7 @@
     <string name="settings_auto_lyric_line">Testo al posto dell’artista</string>
     <string name="settings_auto_lyric_line_hint">La riga del testo sincronizzato che si sta cantando compare al posto dell’artista, in auto e nella notifica</string>
     <string name="settings_receive_accounts">Ricevi da un altro dispositivo</string>
-    <string name="settings_receive_accounts_hint">Porta qui l'accesso a YouTube, i server musicali, lo scrobbling e i podcast configurati su un altro dispositivo, con un codice QR</string>
+    <string name="settings_receive_accounts_hint">Porta qui l'accesso a YouTube, i server musicali, lo scrobbling, i podcast e le impostazioni dell'app di un altro dispositivo, con un codice QR</string>
     <string name="settings_youtube_sign_in">Accedi a YouTube</string>
     <string name="settings_youtube_signed_in">Accesso eseguito come %1$s</string>
     <string name="settings_youtube_sign_out_title">Uscire da YouTube?</string>
@@ -1520,7 +1520,7 @@
     <string name="lb_artists_new">Da scoprire</string>
     <string name="lb_similar_to">Simile a %1$s</string>
     <string name="settings_send_accounts">Invia a un altro dispositivo</string>
-    <string name="settings_send_accounts_hint">Passa a un altro dispositivo l'accesso a YouTube, i server musicali, lo scrobbling e i podcast con un codice QR</string>
+    <string name="settings_send_accounts_hint">Passa a un altro dispositivo l'accesso a YouTube, i server musicali, lo scrobbling, i podcast e le impostazioni dell'app con un codice QR</string>
     <string name="device_transfer_pick">Scegli cosa inviare</string>
     <string name="device_transfer_nothing">Ancora niente da inviare: prima aggiungi un server o collega un account.</string>
     <string name="device_transfer_same_network">Sonora deve essere aperta su entrambi i dispositivi, sulla stessa rete.</string>
@@ -1538,4 +1538,5 @@
     <string name="device_transfer_scan_sender">Scansiona il codice di un dispositivo che invia</string>
     <string name="device_transfer_not_offering">Quel dispositivo non sta inviando. Apri lì Invia a un altro dispositivo, tocca Mostra un codice da scansionare e riprova.</string>
     <string name="device_transfer_received">Account aggiunti dall'altro dispositivo</string>
+    <string name="device_transfer_pick_settings">Impostazioni dell'app (aspetto, Home, menu, player, Android Auto)</string>
 </resources>

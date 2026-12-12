@@ -26,8 +26,10 @@ data class SharedAccounts(
     val servers: List<ServerAccount> = emptyList(),
     val scrobbles: List<ScrobbleAccount> = emptyList(),
     val podcasts: List<Podcast> = emptyList(),
+    /** App preferences picked by [SettingsTransfer]; empty when not sent. */
+    val settings: Map<String, String> = emptyMap(),
 ) {
-    fun isEmpty() = youtube.isEmpty() && servers.isEmpty() && scrobbles.isEmpty() && podcasts.isEmpty()
+    fun isEmpty() = youtube.isEmpty() && servers.isEmpty() && scrobbles.isEmpty() && podcasts.isEmpty() && settings.isEmpty()
 
     fun toJson(): JsonObject = buildJsonObject {
         if (youtube.isNotEmpty()) put("youtube", encodeCookies(youtube).decodeToString())
@@ -56,6 +58,7 @@ data class SharedAccounts(
                 }
             }
         }
+        if (settings.isNotEmpty()) put("settings", JsonObject(settings.mapValues { JsonPrimitive(it.value) }))
         putJsonArray("podcasts") {
             podcasts.forEach { p ->
                 addJsonObject {
@@ -92,6 +95,7 @@ data class SharedAccounts(
                     a.stringOrNull("apiSecret"),
                 )
             },
+            settings = (o["settings"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap(),
             podcasts = o.objects("podcasts").mapNotNull { p ->
                 Podcast(p.stringOrNull("feed") ?: return@mapNotNull null, p.stringOrNull("title").orEmpty(), p.stringOrNull("author").orEmpty(), p.stringOrNull("image"))
             },

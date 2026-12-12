@@ -112,6 +112,7 @@ class PlaybackCoordinator(
         active?.let { io.ymusic.ui.server.ServerSettings.setActive(settings, it.id) }
         accounts.scrobbles.forEach { scrobbling.adopt(it) }
         if (accounts.podcasts.isNotEmpty()) podcasts.subscribeAll(accounts.podcasts)
+        io.ymusic.ui.connect.SettingsTransfer.apply(settings, accounts.settings)
     }
 
     val rooms = graph.connectTransport?.let {
