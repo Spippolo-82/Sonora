@@ -1532,4 +1532,8 @@
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>
     </plurals>
+    <string name="lb_artists">Artists for you</string>
+    <string name="lb_artists_owned">In your sources</string>
+    <string name="lb_artists_new">To discover</string>
+    <string name="lb_similar_to">Like %1$s</string>
 </resources>
