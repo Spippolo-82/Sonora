@@ -1539,4 +1539,36 @@
     <string name="device_transfer_not_offering">Quel dispositivo non sta inviando. Apri lì Invia a un altro dispositivo, tocca Mostra un codice da scansionare e riprova.</string>
     <string name="device_transfer_received">Account aggiunti dall'altro dispositivo</string>
     <string name="device_transfer_pick_settings">Impostazioni dell'app (aspetto, Home, menu, player, Android Auto)</string>
+    <string name="sync_section">Sincronizzazione</string>
+    <string name="sync_now">Sincronizza ora</string>
+    <string name="sync_now_hint">Ripete la scansione delle cartelle, rilegge i podcast e ricarica server e YouTube</string>
+    <string name="sync_running">Sincronizzazione…</string>
+    <string name="sync_last_never">Mai sincronizzato</string>
+    <string name="sync_last_now">Sincronizzato adesso</string>
+    <string name="sync_6h">Ogni 6 ore</string>
+    <string name="sync_12h">Ogni 12 ore</string>
+    <string name="sync_daily">Ogni giorno</string>
+    <string name="sync_weekly">Ogni settimana</string>
+    <plurals name="sync_last_minutes">
+        <item quantity="one">Sincronizzato %1$d minuto fa</item>
+        <item quantity="many">Sincronizzato %1$d minuti fa</item>
+        <item quantity="other">Sincronizzato %1$d minuti fa</item>
+    </plurals>
+    <plurals name="sync_last_hours">
+        <item quantity="one">Sincronizzato %1$d ora fa</item>
+        <item quantity="many">Sincronizzato %1$d ore fa</item>
+        <item quantity="other">Sincronizzato %1$d ore fa</item>
+    </plurals>
+    <plurals name="sync_last_days">
+        <item quantity="one">Sincronizzato %1$d giorno fa</item>
+        <item quantity="many">Sincronizzato %1$d giorni fa</item>
+        <item quantity="other">Sincronizzato %1$d giorni fa</item>
+    </plurals>
+    <string name="sync_mode">Quando aggiornare</string>
+    <string name="sync_mode_open">A ogni apertura di una pagina</string>
+    <string name="sync_mode_interval">A intervalli</string>
+    <string name="sync_mode_manual">Solo a mano</string>
+    <string name="sync_mode_open_hint">Ogni pagina carica i contenuti aggiornati ogni volta che la apri.</string>
+    <string name="sync_mode_interval_hint">Le pagine mantengono quello che mostravano e si aggiornano tutte insieme all'intervallo scelto, mentre Sonora è aperta e all'avvio se è il momento.</string>
+    <string name="sync_mode_manual_hint">Le pagine mantengono quello che mostravano finché non premi Sincronizza ora.</string>
 </resources>

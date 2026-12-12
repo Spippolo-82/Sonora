@@ -60,6 +60,7 @@ import io.ymusic.ui.resources.sources_server_home
 import io.ymusic.ui.resources.sources_test
 import io.ymusic.ui.resources.sources_test_ok
 import io.ymusic.ui.resources.sources_youtube_signed_out
+import io.ymusic.ui.resources.sync_section
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerAccount
 import io.ymusic.ui.server.ServerAccountForm
@@ -149,6 +150,9 @@ internal fun SourcesScreen(
         }
         SettingsSection(Res.string.sources_linked) {
             io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
+        }
+        SettingsSection(Res.string.sync_section) {
+            SyncRows(graph)
         }
         val connect = graph.deviceConnect
         if (graph.api != null && graph.exportSessionCookies != null && graph.confirmDeviceOwner != null && graph.scanQrCode != null) {

@@ -12,7 +12,7 @@ internal object SettingsTransfer {
         "theme.", "captions.", "home.layout", "home.quick_mixes", "home.size", "home.spacing", "swipe.", "menu.",
         "player.", "covers.", "downloads.smart", "download.quickPreset", "playback.", "autodj.", "auto.",
         "lyrics.karaoke", "lyrics.translate", "smart_playlists", "overview.autoPlay", "desktop.windowButtonsRight",
-        "desktop.windowRoundedCorners", "server.streamKbps", "server.scrobble", "server.queueSync", "sync.interval",
+        "desktop.windowRoundedCorners", "server.streamKbps", "server.scrobble", "server.queueSync", "sync.interval", "sync.mode",
     )
     private val exact = setOf("app.uiLanguage", "app.theme", "connect.syncHistory")
     private val excluded = setOf("player.volume", "player.loopMode", "player.shuffle", "playback.sleepTimerMinutes")
