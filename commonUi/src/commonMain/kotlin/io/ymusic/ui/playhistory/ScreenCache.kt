@@ -28,15 +28,34 @@ class ScreenCache(private val driver: SqlDriver) {
 
     @OptIn(ExperimentalTime::class)
     suspend fun write(key: String, value: String) {
-        if (memory[key] == value) return
+        val now = Clock.System.now().toEpochMilliseconds()
+        if (memory[key] == value) {
+            withContext(io) {
+                driver.execute(null, "UPDATE screen_cache SET saved_at = ? WHERE key = ?", 2) {
+                    bindLong(0, now)
+                    bindString(1, key)
+                }
+            }
+            return
+        }
         remember(key, value)
         withContext(io) {
             driver.execute(null, "INSERT OR REPLACE INTO screen_cache(key, value, saved_at) VALUES (?, ?, ?)", 3) {
                 bindString(0, key)
                 bindString(1, value)
-                bindLong(2, Clock.System.now().toEpochMilliseconds())
+                bindLong(2, now)
             }
         }
+    }
+
+    /** When [key] was last saved, in epoch ms; null when it holds nothing. */
+    suspend fun savedAt(key: String): Long? = withContext(io) {
+        driver.executeQuery(
+            null,
+            "SELECT saved_at FROM screen_cache WHERE key = ?",
+            { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null) },
+            1,
+        ) { bindString(0, key) }.value
     }
 
     suspend fun remove(key: String) {
