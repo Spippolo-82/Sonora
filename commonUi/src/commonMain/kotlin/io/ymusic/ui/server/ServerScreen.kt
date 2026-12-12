@@ -273,7 +273,7 @@ internal fun ServerAccountForm(
     val scope = rememberCoroutineScope()
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).padding(bottom = LocalMiniPlayerInset.current),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
