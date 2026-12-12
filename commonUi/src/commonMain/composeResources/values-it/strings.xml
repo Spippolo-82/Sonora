@@ -1504,4 +1504,15 @@
     <string name="settings_window_buttons_right">A destra</string>
     <string name="settings_window_rounded">Angoli arrotondati</string>
     <string name="settings_window_rounded_hint">Arrotonda gli angoli della finestra quando non è ingrandita</string>
+    <string name="lb_playlists">Consigliate da ListenBrainz</string>
+    <string name="lb_finding">Cerco i brani… %1$d di %2$d</string>
+    <string name="lb_found">Trovati %1$d brani su %2$d</string>
+    <string name="lb_none_found">Nessuno di questi brani è nelle tue fonti</string>
+    <string name="lb_save">Salva come playlist</string>
+    <string name="lb_saved">Playlist salvata</string>
+    <plurals name="lb_songs">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="many">%1$d brani</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
 </resources>

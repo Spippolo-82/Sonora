@@ -201,8 +201,11 @@ internal fun MergedHomeScreen(
                 if (showPodcasts) put(HomeBlockSource.Podcasts, sourceOf(HomeBlockSource.Podcasts)?.title)
                 if (showYouTube) put(HomeBlockSource.YouTube, sourceOf(HomeBlockSource.YouTube)?.title)
             }
+            val scrobbleAccounts by coordinator.scrobbling.accounts.collectAsState(emptyMap())
+            val listenBrainz = io.ymusic.ui.scrobble.ScrobbleService.ListenBrainz in scrobbleAccounts
             val offered: (HomeBlock) -> Boolean = { block ->
                 when (block) {
+                    HomeBlock.ListenBrainz -> listenBrainz
                     HomeBlock.ServerRecent -> server != null && AlbumSort.Recent in server.albumSorts
                     HomeBlock.ServerMostPlayed -> server != null && AlbumSort.MostPlayed in server.albumSorts
                     HomeBlock.ServerStarred -> server != null && AlbumSort.Starred in server.albumSorts
@@ -211,7 +214,7 @@ internal fun MergedHomeScreen(
                     else -> true
                 }
             }
-            val shown = remember(layout, available, server) {
+            val shown = remember(layout, available, server, listenBrainz) {
                 parseHomeLayout(layout).filter { it.shown && it.block.source in available.keys && offered(it.block) }
             }
             val size by remember(graph) { graph.settings.flow(AppSettings.homeSize) }.collectAsStateWithLifecycle()
@@ -236,6 +239,7 @@ internal fun MergedHomeScreen(
                     when (block) {
                         HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast) }
                         HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
+                        HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, showYouTube))
                         HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openSource) }
                         HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openSource) }
                         HomeBlock.ServerStarred -> server?.let { AlbumShelf(it, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count, openSource) }

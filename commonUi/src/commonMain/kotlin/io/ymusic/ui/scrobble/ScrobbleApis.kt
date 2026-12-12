@@ -20,6 +20,7 @@ import okio.ByteString.Companion.encodeUtf8
 import okio.use
 import projectcommon.json.intOrNull
 import projectcommon.json.objectOrNull
+import projectcommon.json.objects
 import projectcommon.json.stringOrNull
 import kotlin.time.Duration.Companion.seconds
 
@@ -133,6 +134,19 @@ internal class ListenBrainzApi(private val token: String) {
 
     suspend fun nowPlaying(s: Scrobble) = submit("playing_now", listOf(s))
 
+    /** The playlists ListenBrainz made for [user] (Daily Jams, Weekly Exploration…), without their tracks. */
+    suspend fun createdFor(user: String): List<LbPlaylist> {
+        val answer = send(get("$BASE/1/user/${formEncode(user)}/playlists/createdfor?count=$CREATED_FOR_COUNT"))
+        return answer.objects("playlists").mapNotNull { it.objectOrNull("playlist")?.let(::parseLbPlaylist) }
+    }
+
+    suspend fun tracks(playlistId: String): List<LbTrack> {
+        val answer = send(get("$BASE/1/playlist/${formEncode(playlistId)}"))
+        return answer.objectOrNull("playlist")?.objects("track").orEmpty().mapNotNull(::parseLbTrack)
+    }
+
+    private fun get(url: String) = RequestBuilder().url(url).header("Authorization", "Token $token").header("User-Agent", USER_AGENT).get().build()
+
     /** At most [BATCH] listens. */
     suspend fun scrobble(listens: List<Scrobble>) = submit(if (listens.size == 1) "single" else "import", listens)
 
@@ -182,6 +196,7 @@ internal class ListenBrainzApi(private val token: String) {
     companion object {
         const val BATCH = 100
         private const val BASE = "https://api.listenbrainz.org"
+        private const val CREATED_FOR_COUNT = 25
     }
 }
 
