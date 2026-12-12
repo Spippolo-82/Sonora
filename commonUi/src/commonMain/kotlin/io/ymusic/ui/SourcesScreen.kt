@@ -150,15 +150,15 @@ internal fun SourcesScreen(
         SettingsSection(Res.string.sources_linked) {
             io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
         }
-        if (graph.exportSessionCookies != null && graph.confirmDeviceOwner != null &&
-            graph.scanQrCode != null && (graph.api != null || graph.deviceConnect != null)
-        ) {
+        val connect = graph.deviceConnect
+        if (graph.api != null && graph.exportSessionCookies != null && graph.confirmDeviceOwner != null && graph.scanQrCode != null) {
             SettingsSection(Res.string.settings_section_devices) {
                 LinkDevicesRow(graph, signedIn = youtube?.signedIn == true, onLogin = youtube?.onSignIn ?: {})
             }
-        } else if (graph.scanQrCode == null && graph.deviceConnect != null) {
+        } else if (connect != null) {
             SettingsSection(Res.string.settings_section_devices) {
-                ReceiveAccountsRow(graph, graph.deviceConnect!!)
+                SendAccountsRow(graph, connect, signedIn = youtube?.signedIn == true)
+                ReceiveAccountsRow(graph, connect)
             }
         }
     }

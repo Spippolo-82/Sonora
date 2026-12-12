@@ -971,7 +971,7 @@
     <string name="showcase_latest_episode">Ultimo episodio</string>
     <string name="showcase_episodes">Episodi</string>
     <string name="signin_linked_title">Scansiona con Sonora sul telefono</string>
-    <string name="signin_linked_hint">Sul telefono apri Sonora → Impostazioni → Collega dispositivi → Scansiona codice, poi scegli gli account da portare qui. I due dispositivi devono essere sulla stessa rete.</string>
+    <string name="signin_linked_hint">Sul telefono apri Sonora, Impostazioni, Fonti e account, Invia a un altro dispositivo, scegli gli account e tocca Scansiona il codice dell'altro dispositivo. I due dispositivi devono essere sulla stessa rete.</string>
     <string name="device_link_intro_connect">Scansiona il codice che Sonora mostra sul computer, poi scegli gli account da inviare. I due dispositivi devono essere sulla stessa rete.</string>
     <string name="device_link_refused">Quel dispositivo non sta aspettando un accesso. Apri Accedi lì e riprova.</string>
     <string name="signin_linked_no_network">Collega questo computer a una rete Wi-Fi o via cavo per mostrare il codice.</string>
@@ -1433,8 +1433,8 @@
     <string name="settings_autodj_all_sources_hint">Aggiunge anche i brani dello stesso artista dal server musicale e dal telefono; un brano presente su entrambi suona dal telefono</string>
     <string name="settings_auto_lyric_line">Testo al posto dell’artista</string>
     <string name="settings_auto_lyric_line_hint">La riga del testo sincronizzato che si sta cantando compare al posto dell’artista, in auto e nella notifica</string>
-    <string name="settings_receive_accounts">Ricevi dal telefono</string>
-    <string name="settings_receive_accounts_hint">Mostra un codice da scansionare con Sonora sul telefono, per portare qui l’accesso a YouTube, i server musicali, lo scrobbling e i podcast</string>
+    <string name="settings_receive_accounts">Ricevi da un altro dispositivo</string>
+    <string name="settings_receive_accounts_hint">Porta qui l'accesso a YouTube, i server musicali, lo scrobbling e i podcast configurati su un altro dispositivo, con un codice QR</string>
     <string name="settings_youtube_sign_in">Accedi a YouTube</string>
     <string name="settings_youtube_signed_in">Accesso eseguito come %1$s</string>
     <string name="settings_youtube_sign_out_title">Uscire da YouTube?</string>
@@ -1519,4 +1519,23 @@
     <string name="lb_artists_owned">Nelle tue fonti</string>
     <string name="lb_artists_new">Da scoprire</string>
     <string name="lb_similar_to">Simile a %1$s</string>
+    <string name="settings_send_accounts">Invia a un altro dispositivo</string>
+    <string name="settings_send_accounts_hint">Passa a un altro dispositivo l'accesso a YouTube, i server musicali, lo scrobbling e i podcast con un codice QR</string>
+    <string name="device_transfer_pick">Scegli cosa inviare</string>
+    <string name="device_transfer_nothing">Ancora niente da inviare: prima aggiungi un server o collega un account.</string>
+    <string name="device_transfer_same_network">Sonora deve essere aperta su entrambi i dispositivi, sulla stessa rete.</string>
+    <string name="device_transfer_scan">Scansiona il codice dell'altro dispositivo</string>
+    <string name="device_transfer_show">Mostra un codice da scansionare</string>
+    <string name="device_transfer_show_title">Scansiona questo codice con l'altro dispositivo</string>
+    <string name="device_transfer_show_hint">Sull'altro dispositivo apri Impostazioni, Fonti e account, Ricevi da un altro dispositivo, poi tocca Scansiona il codice di un dispositivo che invia.</string>
+    <string name="device_transfer_unlock_hint">Sblocca questo dispositivo per inviare i tuoi account.</string>
+    <string name="device_transfer_not_signed_in">Su questo dispositivo non hai effettuato l'accesso a YouTube. Togli la spunta o accedi prima.</string>
+    <string name="device_transfer_empty_cookies">Nessun accesso YouTube da inviare. Accedi su questo dispositivo o togli la spunta a YouTube.</string>
+    <string name="device_transfer_bad_code">Questo non è un codice di Sonora. Scansiona quello che Sonora mostra sull'altro dispositivo.</string>
+    <string name="device_transfer_refused">Quel dispositivo non sta aspettando account. Apri lì Ricevi da un altro dispositivo e riprova.</string>
+    <string name="device_transfer_receive_title">Scansiona questo codice con l'altro dispositivo</string>
+    <string name="device_transfer_receive_hint">Sull'altro dispositivo apri Impostazioni, Fonti e account, Invia a un altro dispositivo, scegli cosa inviare e tocca Scansiona il codice dell'altro dispositivo. I due dispositivi devono essere sulla stessa rete.</string>
+    <string name="device_transfer_scan_sender">Scansiona il codice di un dispositivo che invia</string>
+    <string name="device_transfer_not_offering">Quel dispositivo non sta inviando. Apri lì Invia a un altro dispositivo, tocca Mostra un codice da scansionare e riprova.</string>
+    <string name="device_transfer_received">Account aggiunti dall'altro dispositivo</string>
 </resources>

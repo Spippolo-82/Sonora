@@ -1114,7 +1114,7 @@
     <string name="showcase_latest_episode">Latest episode</string>
     <string name="showcase_episodes">Episodes</string>
     <string name="signin_linked_title">Scan with Sonora on your phone</string>
-    <string name="signin_linked_hint">On your phone open Sonora → Settings → Link devices → Scan code, then pick the accounts to bring here. Both devices must be on the same network.</string>
+    <string name="signin_linked_hint">On the phone open Sonora, Settings, Sources and accounts, Send to another device, choose the accounts and tap Scan the other device's code. Both devices need the same network.</string>
     <string name="device_link_intro_connect">Scan the code Sonora shows on the computer, then pick the accounts to send. Both devices must be on the same network.</string>
     <string name="device_link_refused">That device isn’t waiting for a sign-in. Open Sign in there, then try again.</string>
     <string name="signin_linked_no_network">Connect this computer to a Wi-Fi or wired network to show the code.</string>
@@ -1451,8 +1451,8 @@
     <string name="settings_autodj_all_sources_hint">Also adds the same artist’s songs from your music server and the phone; a song on both plays from the phone</string>
     <string name="settings_auto_lyric_line">Lyrics in place of the artist</string>
     <string name="settings_auto_lyric_line_hint">The synced line being sung shows where the artist is, in the car and in the notification</string>
-    <string name="settings_receive_accounts">Receive from a phone</string>
-    <string name="settings_receive_accounts_hint">Shows a code to scan with Sonora on the phone, to bring over the YouTube sign-in, music servers, scrobbling and podcasts</string>
+    <string name="settings_receive_accounts">Receive from another device</string>
+    <string name="settings_receive_accounts_hint">Bring here the YouTube sign-in, music servers, scrobbling and podcasts set up on another device, with a QR code</string>
     <string name="settings_youtube_sign_in">Sign in to YouTube</string>
     <string name="settings_youtube_signed_in">Signed in as %1$s</string>
     <string name="settings_youtube_sign_out_title">Sign out of YouTube?</string>
@@ -1536,4 +1536,23 @@
     <string name="lb_artists_owned">In your sources</string>
     <string name="lb_artists_new">To discover</string>
     <string name="lb_similar_to">Like %1$s</string>
+    <string name="settings_send_accounts">Send to another device</string>
+    <string name="settings_send_accounts_hint">Hand your YouTube sign-in, music servers, scrobbling and podcasts to another device with a QR code</string>
+    <string name="device_transfer_pick">Choose what to send</string>
+    <string name="device_transfer_nothing">Nothing to send yet: add a server or connect an account first.</string>
+    <string name="device_transfer_same_network">Both devices need Sonora open and the same network.</string>
+    <string name="device_transfer_scan">Scan the other device's code</string>
+    <string name="device_transfer_show">Show a code to scan</string>
+    <string name="device_transfer_show_title">Scan this code with the other device</string>
+    <string name="device_transfer_show_hint">On the other device open Settings, Sources and accounts, Receive from another device, then tap Scan the code of a sending device.</string>
+    <string name="device_transfer_unlock_hint">Unlock this device to send your accounts.</string>
+    <string name="device_transfer_not_signed_in">YouTube is not signed in on this device. Untick it or sign in first.</string>
+    <string name="device_transfer_empty_cookies">No YouTube sign-in to send. Sign in on this device, or untick YouTube.</string>
+    <string name="device_transfer_bad_code">This is not a Sonora code. Scan the one Sonora shows on the other device.</string>
+    <string name="device_transfer_refused">That device is not waiting for accounts. Open Receive from another device there and try again.</string>
+    <string name="device_transfer_receive_title">Scan this code with the other device</string>
+    <string name="device_transfer_receive_hint">On the other device open Settings, Sources and accounts, Send to another device, choose what to send, then tap Scan the other device's code. Both devices need the same network.</string>
+    <string name="device_transfer_scan_sender">Scan the code of a sending device</string>
+    <string name="device_transfer_not_offering">That device is not sending. Open Send to another device there, tap Show a code to scan and try again.</string>
+    <string name="device_transfer_received">Accounts added from the other device</string>
 </resources>
