@@ -4,6 +4,7 @@ import io.ymusic.remoteconfig.ApiService
 import kmphttp.CookieBuilder
 import kmphttp.CookieJar
 import kmphttp.HttpStatusException
+import kmphttp.loadForRequest
 import kmphttp.saveFromResponse
 import kmphttp.toHttpUrl
 import kotlinx.coroutines.CancellationException
@@ -140,6 +141,33 @@ suspend fun CookieJar.importSessionCookies(cookies: List<SessionCookie>) {
         saveFromResponse("https://www.youtube.com/".toHttpUrl(), built)
     }
 }
+
+/** The YouTube and Google sign-in cookies this jar holds, to hand to another device. */
+suspend fun CookieJar.exportSessionCookies(): List<SessionCookie> = withContext(Dispatchers.IO) {
+    val seen = LinkedHashMap<Triple<String, String, String>, SessionCookie>()
+    for (url in SESSION_COOKIE_URLS) {
+        for (c in loadForRequest(url.toHttpUrl())) {
+            seen[Triple(c.name, c.domain, c.path)] = SessionCookie(
+                name = c.name,
+                value = c.value,
+                domain = c.domain,
+                path = c.path,
+                secure = c.secure,
+                httpOnly = c.httpOnly,
+                expiresAt = c.expiresAt.takeIf { c.persistent },
+            )
+        }
+    }
+    seen.values.toList()
+}
+
+private val SESSION_COOKIE_URLS = listOf(
+    "https://www.youtube.com/",
+    "https://m.youtube.com/",
+    "https://accounts.youtube.com/",
+    "https://www.google.com/",
+    "https://accounts.google.com/",
+)
 
 fun parseCookiePaste(text: String): List<SessionCookie> {
     val trimmed = text.trim()

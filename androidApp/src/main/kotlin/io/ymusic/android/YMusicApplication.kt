@@ -878,6 +878,7 @@ class YMusicApplication : Application() {
                 }
             },
             exportSessionCookies = { shared.cookies.exportSessionCookies() },
+            importSessionCookies = { list -> shared.cookies.importSessionCookies(list) },
             scanQrCode = { qrScanner?.invoke() },
             speechToText = if (speechRecognitionAvailable()) {
                 {
