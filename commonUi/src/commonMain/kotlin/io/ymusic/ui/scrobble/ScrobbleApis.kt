@@ -145,6 +145,25 @@ internal class ListenBrainzApi(private val token: String) {
         return answer.objectOrNull("playlist")?.objects("track").orEmpty().mapNotNull(::parseLbTrack)
     }
 
+    /** [user]'s most listened artists over [range] ("quarter", "all_time"…), most listened first; empty without stats yet. */
+    suspend fun topArtists(user: String, range: String, count: Int): List<LbArtist> {
+        val answer = send(get("$BASE/1/stats/user/${formEncode(user)}/artists?count=$count&range=$range"))
+        return answer.objectOrNull("payload")?.objects("artists").orEmpty().mapNotNull { artist ->
+            val mbid = artist.stringOrNull("artist_mbid")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            LbArtist(mbid, artist.stringOrNull("artist_name") ?: return@mapNotNull null)
+        }
+    }
+
+    /** Artists like [mbid], from ListenBrainz Radio's similar-artist graph; may include [mbid] itself. */
+    suspend fun similarArtists(mbid: String, count: Int): List<LbArtist> {
+        val answer = send(get("$BASE/1/lb-radio/artist/${formEncode(mbid)}?mode=easy&max_similar_artists=$count&max_recordings_per_artist=1&pop_begin=0&pop_end=100"))
+        return answer.values.mapNotNull { recordings ->
+            val first = (recordings as? kotlinx.serialization.json.JsonArray)?.firstOrNull() as? JsonObject ?: return@mapNotNull null
+            val id = first.stringOrNull("similar_artist_mbid")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            LbArtist(id, first.stringOrNull("similar_artist_name") ?: return@mapNotNull null)
+        }
+    }
+
     private fun get(url: String) = RequestBuilder().url(url).header("Authorization", "Token $token").header("User-Agent", USER_AGENT).get().build()
 
     /** At most [BATCH] listens. */

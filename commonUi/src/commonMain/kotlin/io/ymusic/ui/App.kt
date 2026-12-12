@@ -1786,6 +1786,12 @@ private fun AppRoot(
                                                             onSection(AppSection.Discover)
                                                         },
                                                         onYouTubeItem = openItem,
+                                                        onServerArtist = { artist -> revealServer(ServerReveal.Artist(artist)) },
+                                                        onLocalArtist = { song ->
+                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+                                                            goToLibraryGroup(LibraryGroupKind.Artist, song)
+                                                        },
+                                                        onSearchOnline = searchOnline,
                                                     )
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources)
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys }, onClose = closeSearch, autoFocus = phoneShell)

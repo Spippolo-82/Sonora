@@ -1515,4 +1515,8 @@
         <item quantity="many">%1$d brani</item>
         <item quantity="other">%1$d brani</item>
     </plurals>
+    <string name="lb_artists">Artisti consigliati</string>
+    <string name="lb_artists_owned">Nelle tue fonti</string>
+    <string name="lb_artists_new">Da scoprire</string>
+    <string name="lb_similar_to">Simile a %1$s</string>
 </resources>
