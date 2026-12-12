@@ -245,5 +245,7 @@ E95003 D podcasts: importing subscriptions from an OPML file failed (PodcastScre
 E95004 D podcasts: exporting subscriptions to an OPML file failed (PodcastScreen)
 E93002 D connect: resuming the play queue saved on the music server failed (ConnectScreen)
 E93003 D connect: a listening room stopped for a technical reason (ConnectScreen RoomsSection; ListeningRooms logs the cause)
+E93004 - backup: saving a backup file failed (BackupSettings ExportBackupDialog)
+E93005 - backup: reading or restoring a backup file failed (BackupSettings RestoreBackupDialog)
 E97001 D scrobbling: connecting a Last.fm, Libre.fm or ListenBrainz account failed for a technical reason (ScrobbleSettings)
 E97002 - listenbrainz: a recommended playlist could not be matched to the user's sources for a technical reason (ListenBrainzShelf)

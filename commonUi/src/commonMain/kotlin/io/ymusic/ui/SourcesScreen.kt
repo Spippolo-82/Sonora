@@ -36,10 +36,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.dynamicengine.yt.YtAccountInfo
+import io.ymusic.ui.connect.backupCipher
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.account_sign_out
 import io.ymusic.ui.resources.account_switch
+import io.ymusic.ui.resources.backup_section
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_youtube_sign_in
@@ -163,6 +165,11 @@ internal fun SourcesScreen(
             SettingsSection(Res.string.settings_section_devices) {
                 SendAccountsRow(graph, connect, signedIn = youtube?.signedIn == true)
                 ReceiveAccountsRow(graph, connect)
+            }
+        }
+        if (backupCipher != null && (graph.createDocument != null || graph.openDocument != null)) {
+            SettingsSection(Res.string.backup_section) {
+                BackupRows(graph, signedIn = youtube?.signedIn == true)
             }
         }
     }

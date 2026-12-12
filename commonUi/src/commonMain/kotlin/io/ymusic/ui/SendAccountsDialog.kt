@@ -90,21 +90,7 @@ internal fun SendAccountsRow(graph: AppGraph, connect: DeviceConnect, signedIn: 
 internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedIn: Boolean, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val log = remember(graph) { graph.logger?.fork("send-accounts") }
-    val settings = graph.settings
-    val servers = remember { ServerSettings.storedAccounts(settings) }
-    val scrobbles = remember { Scrobbling.storedAccounts(settings).values.toList() }
-    val podcasts = remember { PodcastStore(settings).subscriptionsNow() }
-    val prefs = remember { SettingsTransfer.collect(settings) }
-    val canSendYoutube = signedIn && graph.exportSessionCookies != null
-    val picked = remember {
-        mutableStateMapOf<String, Boolean>().apply {
-            if (canSendYoutube) put(YOUTUBE, true)
-            servers.forEach { put("server:${it.id}", true) }
-            scrobbles.forEach { put("scrobble:${it.service.id}", true) }
-            if (podcasts.isNotEmpty()) put(PODCASTS, true)
-            if (prefs.isNotEmpty()) put(SETTINGS, true)
-        }
-    }
+    val picks = remember(graph) { AccountPicks(graph, signedIn) }
     var showing by remember { mutableStateOf<SharedAccounts?>(null) }
     var invite by remember { mutableStateOf<String?>(null) }
     var missing by remember { mutableStateOf(false) }
@@ -124,33 +110,8 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
         }
     }
 
-    /** What the user ticked, once they unlocked the device; null when they backed out or it could not be read. */
-    suspend fun collect(): SharedAccounts? {
-        graph.confirmDeviceOwner?.let { unlock ->
-            if (!unlock(getString(Res.string.device_link_unlock_title), getString(Res.string.device_transfer_unlock_hint))) return null
-        }
-        val youtube = if (picked[YOUTUBE] == true) {
-            if (!graph.engines.ytLoginStatus()) {
-                error = getString(Res.string.device_transfer_not_signed_in)
-                return null
-            }
-            graph.exportSessionCookies!!().also {
-                if (!it.looksSignedIn()) {
-                    error = getString(Res.string.device_transfer_empty_cookies)
-                    return null
-                }
-            }
-        } else {
-            emptyList()
-        }
-        return SharedAccounts(
-            youtube = youtube,
-            servers = servers.filter { picked["server:${it.id}"] == true },
-            scrobbles = scrobbles.filter { picked["scrobble:${it.service.id}"] == true },
-            podcasts = if (picked[PODCASTS] == true) podcasts else emptyList(),
-            settings = if (picked[SETTINGS] == true) prefs else emptyMap(),
-        )
-    }
+    suspend fun collect(): SharedAccounts? =
+        picks.collect(graph, getString(Res.string.device_transfer_unlock_hint)) { error = it }
 
     suspend fun scanAndSend() {
         error = null
@@ -246,16 +207,9 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
                         style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
                         modifier = inset,
                     )
-                    if (canSendYoutube) PickRow(YOUTUBE, stringResource(Res.string.device_link_pick_youtube), picked)
-                    servers.forEach { PickRow("server:${it.id}", "${it.kind.label} · ${it.username}@${it.baseUrl.substringAfter("://")}", picked) }
-                    scrobbles.forEach { PickRow("scrobble:${it.service.id}", "${it.service.label} · ${it.user}", picked) }
-                    if (podcasts.isNotEmpty()) PickRow(PODCASTS, stringResource(Res.string.device_link_pick_podcasts, podcasts.size), picked)
-                    if (prefs.isNotEmpty()) PickRow(SETTINGS, stringResource(Res.string.device_transfer_pick_settings), picked)
-                    if (picked.isEmpty()) {
-                        Text(stringResource(Res.string.device_transfer_nothing), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted), modifier = inset)
-                    }
+                    AccountPickList(picks)
                     Text(stringResource(Res.string.device_transfer_same_network), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted), modifier = inset)
-                    val ready = !busy && picked.values.any { it }
+                    val ready = !busy && picks.any
                     Column(inset.padding(top = DesignSpacing.Space8), verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
                         if (graph.scanQrCode != null) {
                             AccentButton(stringResource(Res.string.device_transfer_scan), enabled = ready) { scope.launch { scanAndSend() } }
@@ -272,6 +226,69 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
             }
             error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error), modifier = inset) }
         }
+    }
+}
+
+/** What this device can hand over (to another device or a backup file), and which of it the user ticked. */
+internal class AccountPicks(graph: AppGraph, signedIn: Boolean) {
+    val servers = ServerSettings.storedAccounts(graph.settings)
+    val scrobbles = Scrobbling.storedAccounts(graph.settings).values.toList()
+    val podcasts = PodcastStore(graph.settings).subscriptionsNow()
+    val prefs = SettingsTransfer.collect(graph.settings)
+    val canSendYoutube = signedIn && graph.exportSessionCookies != null
+    val picked = mutableStateMapOf<String, Boolean>().apply {
+        if (canSendYoutube) put(YOUTUBE, true)
+        servers.forEach { put("server:${it.id}", true) }
+        scrobbles.forEach { put("scrobble:${it.service.id}", true) }
+        if (podcasts.isNotEmpty()) put(PODCASTS, true)
+        if (prefs.isNotEmpty()) put(SETTINGS, true)
+    }
+    val any: Boolean get() = picked.values.any { it }
+
+    /** What the user ticked, once they unlocked the device; null when they backed out or it could not be read. */
+    suspend fun collect(graph: AppGraph, unlockHint: String, onError: (String) -> Unit): SharedAccounts? {
+        graph.confirmDeviceOwner?.let { unlock ->
+            if (!unlock(getString(Res.string.device_link_unlock_title), unlockHint)) return null
+        }
+        val youtube = if (picked[YOUTUBE] == true) {
+            if (!graph.engines.ytLoginStatus()) {
+                onError(getString(Res.string.device_transfer_not_signed_in))
+                return null
+            }
+            graph.exportSessionCookies!!().also {
+                if (!it.looksSignedIn()) {
+                    onError(getString(Res.string.device_transfer_empty_cookies))
+                    return null
+                }
+            }
+        } else {
+            emptyList()
+        }
+        return SharedAccounts(
+            youtube = youtube,
+            servers = servers.filter { picked["server:${it.id}"] == true },
+            scrobbles = scrobbles.filter { picked["scrobble:${it.service.id}"] == true },
+            podcasts = if (picked[PODCASTS] == true) podcasts else emptyList(),
+            settings = if (picked[SETTINGS] == true) prefs else emptyMap(),
+        )
+    }
+}
+
+/** One checkbox row per thing [picks] can hand over. */
+@Composable
+internal fun AccountPickList(picks: AccountPicks) {
+    val picked = picks.picked
+    if (picks.canSendYoutube) PickRow(YOUTUBE, stringResource(Res.string.device_link_pick_youtube), picked)
+    picks.servers.forEach { PickRow("server:${it.id}", "${it.kind.label} · ${it.username}@${it.baseUrl.substringAfter("://")}", picked) }
+    picks.scrobbles.forEach { PickRow("scrobble:${it.service.id}", "${it.service.label} · ${it.user}", picked) }
+    if (picks.podcasts.isNotEmpty()) PickRow(PODCASTS, stringResource(Res.string.device_link_pick_podcasts, picks.podcasts.size), picked)
+    if (picks.prefs.isNotEmpty()) PickRow(SETTINGS, stringResource(Res.string.device_transfer_pick_settings), picked)
+    if (picked.isEmpty()) {
+        Text(
+            stringResource(Res.string.device_transfer_nothing),
+            style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
+            modifier = Modifier.padding(horizontal = DesignSpacing.DialogRowHorizontal),
+        )
     }
 }
 
