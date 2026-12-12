@@ -11,6 +11,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ### IMPROVED
 - Library: the Podcasts tab can add a podcast and import or export an OPML list ([b5d1e2e](https://github.com/Spippolo-82/Sonora/commit/b5d1e2e0d217ef5cb6e51d95005004650246da3a))
 - Home: the recommended artists change every two weeks instead of on every open ([a9c231f](https://github.com/Spippolo-82/Sonora/commit/a9c231f677a5067610cbff119a759cbc83ecedd5))
+- Accounts, servers, scrobbling and podcasts can be sent from any device to any other with a QR code, so a computer can set up a new phone ([6b74590](https://github.com/Spippolo-82/Sonora/commit/6b7459005cd0fd94123cba7e59a0df73c8c51c76))
 
 ### FIXED
 - The mini player no longer covers the Save button of the server settings ([1b84843](https://github.com/Spippolo-82/Sonora/commit/1b84843572366defca068d9890dcfcc8f9bd39ab))
