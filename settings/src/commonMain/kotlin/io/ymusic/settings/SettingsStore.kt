@@ -19,6 +19,9 @@ interface SettingsStore {
     /** Deletes [key]; reads fall back to their default. */
     suspend fun remove(key: String)
 
+    /** Every stored key and its value as text. */
+    fun snapshot(): Map<String, String>
+
     /** The store held nothing when it was opened: nothing was ever saved here (a fresh install). */
     val startedEmpty: Boolean
 }
