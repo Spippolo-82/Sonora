@@ -7,6 +7,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ### IMPROVED
 - Library: the Podcasts tab can add a podcast and import or export an OPML list ([b5d1e2e](https://github.com/Spippolo-82/Sonora/commit/b5d1e2e0d217ef5cb6e51d95005004650246da3a))
 
+### FIXED
+- The mini player no longer covers the Save button of the server settings ([1b84843](https://github.com/Spippolo-82/Sonora/commit/1b84843572366defca068d9890dcfcc8f9bd39ab))
+
 ## 2.5.4
 
 ### IMPROVED
