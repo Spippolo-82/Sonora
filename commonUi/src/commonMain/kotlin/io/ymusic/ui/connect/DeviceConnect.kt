@@ -51,12 +51,31 @@ class DeviceConnect(val transport: ConnectTransport, private val player: Player)
     /** Set while a screen of this device waits for a linked device's accounts. */
     var accountInbox: AccountInbox? = null
 
+    /** Set while a screen of this device shows its code to hand accounts to the device that scans it. */
+    var accountOutbox: AccountOutbox? = null
+
     /** Saves the accounts besides YouTube; the app sets it. */
     var accountImporter: (suspend (SharedAccounts) -> Unit)? = null
 
     /** Hands [peerId] the accounts the user picked; refused unless a screen there waits for them. */
     suspend fun sendAccounts(peerId: String, accounts: SharedAccounts) {
         transport.request(peerId, buildJsonObject { put("t", "accounts"); put("accounts", accounts.toJson()) })
+    }
+
+    /** Takes the accounts [peerId] offers on its screen and saves them here, as [receive] does; returns them. */
+    suspend fun pullAccounts(peerId: String, inbox: AccountInbox): SharedAccounts {
+        val answer = transport.request(peerId, buildJsonObject { put("t", "accounts.pull") })
+        val accounts = SharedAccounts.parse(answer["accounts"] as? JsonObject ?: JsonObject(emptyMap()))
+        receive(inbox, accounts)
+        return accounts
+    }
+
+    private suspend fun receive(inbox: AccountInbox, accounts: SharedAccounts) {
+        accountImporter?.invoke(accounts.copy(youtube = emptyList()))
+        if (accounts.youtube.isNotEmpty() && !inbox.youtube(accounts.youtube)) {
+            throw ConnectException(ConnectException.Reason.Refused, "accounts: the YouTube cookies were turned down")
+        }
+        inbox.received(accounts)
     }
 
     suspend fun playback(peerId: String): RemotePlayback? {
@@ -98,13 +117,13 @@ class DeviceConnect(val transport: ConnectTransport, private val player: Player)
             }
             "accounts" -> {
                 val inbox = accountInbox ?: throw ConnectException(ConnectException.Reason.Refused, "accounts: no screen waits for them")
-                val accounts = SharedAccounts.parse(message["accounts"] as? JsonObject ?: JsonObject(emptyMap()))
-                accountImporter?.invoke(accounts.copy(youtube = emptyList()))
-                if (accounts.youtube.isNotEmpty() && !inbox.youtube(accounts.youtube)) {
-                    throw ConnectException(ConnectException.Reason.Refused, "accounts: the YouTube cookies were turned down")
-                }
-                inbox.received(accounts)
+                receive(inbox, SharedAccounts.parse(message["accounts"] as? JsonObject ?: JsonObject(emptyMap())))
                 JsonObject(emptyMap())
+            }
+            "accounts.pull" -> {
+                val outbox = accountOutbox ?: throw ConnectException(ConnectException.Reason.Refused, "accounts.pull: no screen offers them")
+                outbox.sent(transport.peers.value.firstOrNull { it.id == peerId }?.name ?: peerId)
+                buildJsonObject { put("accounts", outbox.accounts.toJson()) }
             }
             "control" -> {
                 when (message.stringOrNull("action")) {
