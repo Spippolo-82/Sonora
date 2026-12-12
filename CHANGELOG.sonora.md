@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 2.5.6
 
 ### NEW
 - Settings: a Storage page showing what Sonora takes on the device, with buttons to empty the song and image caches ([4a88f0f](https://github.com/Spippolo-82/Sonora/commit/4a88f0f29efd6d354aacd1d5bdb11a439ad77c2b))
