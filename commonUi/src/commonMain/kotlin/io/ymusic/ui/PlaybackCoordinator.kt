@@ -96,7 +96,7 @@ class PlaybackCoordinator(
     }
 
     /** Saves accounts a linked device sent, leaving the active server as it was when there is one. */
-    private suspend fun importAccounts(accounts: io.ymusic.ui.connect.SharedAccounts) {
+    internal suspend fun importAccounts(accounts: io.ymusic.ui.connect.SharedAccounts) {
         val settings = graph.settings
         val active = io.ymusic.ui.server.ServerSettings.account(settings)
         val stored = io.ymusic.ui.server.ServerSettings.storedAccounts(settings)
