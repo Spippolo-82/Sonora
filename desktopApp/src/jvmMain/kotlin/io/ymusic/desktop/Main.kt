@@ -151,6 +151,7 @@ import io.ymusic.ui.bundleConfig
 import io.ymusic.ui.designPaletteFor
 import io.ymusic.ui.downloadLocationFolder
 import io.ymusic.ui.ensureAppLanguage
+import io.ymusic.ui.exportSessionCookies
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.importSessionCookies
 import io.ymusic.ui.isDarkTheme
@@ -1270,6 +1271,7 @@ private suspend fun buildGraph(
         loginBrowser = null,
         guest = session.isGuest,
         importSessionCookies = if (session.isGuest) null else { list -> cookies.importSessionCookies(list) },
+        exportSessionCookies = if (session.isGuest) null else { { cookies.exportSessionCookies() } },
         cookieSignIn = if (session.isGuest) null else { onComplete, onBack ->
             CookieSignInScreen(
                 api = api,

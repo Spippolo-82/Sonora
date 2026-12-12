@@ -449,15 +449,18 @@ internal fun LinkedDeviceSignIn(
     received: Boolean,
     error: String?,
     onRetry: () -> Unit,
+    title: String = stringResource(Res.string.signin_linked_title),
+    hint: String = stringResource(Res.string.signin_linked_hint),
+    receivedText: String = stringResource(Res.string.signin_linked_received),
 ) {
     Text(
-        stringResource(Res.string.signin_linked_title),
+        title,
         style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
-        stringResource(Res.string.signin_linked_hint),
+        hint,
         style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
@@ -487,7 +490,7 @@ internal fun LinkedDeviceSignIn(
             else -> PageLoadingIndicator(Modifier.size(40.dp))
         }
     }
-    val note = error ?: if (received) stringResource(Res.string.signin_linked_received) else null
+    val note = error ?: if (received) receivedText else null
     note?.let {
         Text(
             it,

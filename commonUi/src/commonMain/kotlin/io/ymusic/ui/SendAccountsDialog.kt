@@ -15,7 +15,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.dynamicengine.yt.ytLoginStatus
+import io.ymusic.ui.connect.AccountOutbox
 import io.ymusic.ui.connect.ConnectException
 import io.ymusic.ui.connect.DeviceConnect
 import io.ymusic.ui.connect.SharedAccounts
@@ -36,22 +41,26 @@ import io.ymusic.ui.connect.errorText
 import io.ymusic.ui.podcast.PodcastStore
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_close
-import io.ymusic.ui.resources.device_link_bad_code
-import io.ymusic.ui.resources.device_link_empty_cookies
-import io.ymusic.ui.resources.device_link_intro_connect
-import io.ymusic.ui.resources.device_link_not_signed_in
 import io.ymusic.ui.resources.device_link_pick_podcasts
-import io.ymusic.ui.resources.device_link_pick_title
 import io.ymusic.ui.resources.device_link_pick_youtube
-import io.ymusic.ui.resources.device_link_refused
-import io.ymusic.ui.resources.device_link_scan
-import io.ymusic.ui.resources.device_link_send_selected
 import io.ymusic.ui.resources.device_link_sending
 import io.ymusic.ui.resources.device_link_sent
-import io.ymusic.ui.resources.device_link_title
-import io.ymusic.ui.resources.device_link_unlock_hint
 import io.ymusic.ui.resources.device_link_unlock_title
+import io.ymusic.ui.resources.device_transfer_bad_code
+import io.ymusic.ui.resources.device_transfer_empty_cookies
+import io.ymusic.ui.resources.device_transfer_not_signed_in
+import io.ymusic.ui.resources.device_transfer_nothing
+import io.ymusic.ui.resources.device_transfer_pick
+import io.ymusic.ui.resources.device_transfer_refused
+import io.ymusic.ui.resources.device_transfer_same_network
+import io.ymusic.ui.resources.device_transfer_scan
+import io.ymusic.ui.resources.device_transfer_show
+import io.ymusic.ui.resources.device_transfer_show_hint
+import io.ymusic.ui.resources.device_transfer_show_title
+import io.ymusic.ui.resources.device_transfer_unlock_hint
 import io.ymusic.ui.resources.dialog_cancel
+import io.ymusic.ui.resources.settings_send_accounts
+import io.ymusic.ui.resources.settings_send_accounts_hint
 import io.ymusic.ui.scrobble.Scrobbling
 import io.ymusic.ui.server.ServerSettings
 import kmpcommon.log.Logger
@@ -63,9 +72,16 @@ import org.jetbrains.compose.resources.stringResource
 private const val YOUTUBE = "youtube"
 private const val PODCASTS = "podcasts"
 
+@Composable
+internal fun SendAccountsRow(graph: AppGraph, connect: DeviceConnect, signedIn: Boolean) {
+    var open by remember { mutableStateOf(false) }
+    SettingsLinkRow(Res.string.settings_send_accounts, Res.string.settings_send_accounts_hint) { open = true }
+    if (open) SendAccountsDialog(graph, connect, signedIn) { open = false }
+}
+
 /**
- * Settings › Link devices without the QR relay: scan the code a computer shows on its Sign in screen, which pairs the
- * two over Sonora Connect on this network, then send the accounts the user ticks.
+ * Settings › Send to another device: the user ticks the accounts, then either scans the other device's Receive code
+ * or shows a code here for the other device to scan. Both pair the two over Sonora Connect on this network.
  */
 @Composable
 internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedIn: Boolean, onDismiss: () -> Unit) {
@@ -75,85 +91,75 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
     val servers = remember { ServerSettings.storedAccounts(settings) }
     val scrobbles = remember { Scrobbling.storedAccounts(settings).values.toList() }
     val podcasts = remember { PodcastStore(settings).subscriptionsNow() }
+    val canSendYoutube = signedIn && graph.exportSessionCookies != null
     val picked = remember {
         mutableStateMapOf<String, Boolean>().apply {
-            if (signedIn) put(YOUTUBE, true)
+            if (canSendYoutube) put(YOUTUBE, true)
             servers.forEach { put("server:${it.id}", true) }
             scrobbles.forEach { put("scrobble:${it.service.id}", true) }
             if (podcasts.isNotEmpty()) put(PODCASTS, true)
         }
     }
-    var peer by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showing by remember { mutableStateOf<SharedAccounts?>(null) }
+    var invite by remember { mutableStateOf<String?>(null) }
+    var missing by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var sentTo by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    val connectOn by connect.transport.enabled.collectAsState()
     val scroll = rememberScrollState()
 
     suspend fun fail(t: Throwable, what: String) {
-        when (t) {
-            is ConnectException -> {
-                log?.log(Logger.Level.WARN, "$what failed", t)
-                error = if (t.reason == ConnectException.Reason.Refused) getString(Res.string.device_link_refused) else errorText(t)
-            }
-            else -> {
-                log?.log(Logger.Level.WARN, "$what failed", t)
-                error = deviceLinkErrorText(t)
-            }
+        log?.log(Logger.Level.WARN, "$what failed", t)
+        error = when {
+            t is ConnectException && t.reason == ConnectException.Reason.Refused -> getString(Res.string.device_transfer_refused)
+            t is ConnectException -> errorText(t)
+            else -> deviceLinkErrorText(t)
         }
     }
 
-    suspend fun scan() {
-        error = null
-        val raw = graph.scanQrCode?.invoke() ?: return
-        if (!raw.startsWith("sonora-pair:")) {
-            error = getString(Res.string.device_link_bad_code)
-            return
+    /** What the user ticked, once they unlocked the device; null when they backed out or it could not be read. */
+    suspend fun collect(): SharedAccounts? {
+        graph.confirmDeviceOwner?.let { unlock ->
+            if (!unlock(getString(Res.string.device_link_unlock_title), getString(Res.string.device_transfer_unlock_hint))) return null
         }
+        val youtube = if (picked[YOUTUBE] == true) {
+            if (!graph.engines.ytLoginStatus()) {
+                error = getString(Res.string.device_transfer_not_signed_in)
+                return null
+            }
+            graph.exportSessionCookies!!().also {
+                if (!it.looksSignedIn()) {
+                    error = getString(Res.string.device_transfer_empty_cookies)
+                    return null
+                }
+            }
+        } else {
+            emptyList()
+        }
+        return SharedAccounts(
+            youtube = youtube,
+            servers = servers.filter { picked["server:${it.id}"] == true },
+            scrobbles = scrobbles.filter { picked["scrobble:${it.service.id}"] == true },
+            podcasts = if (picked[PODCASTS] == true) podcasts else emptyList(),
+        )
+    }
+
+    suspend fun scanAndSend() {
+        error = null
         busy = true
         try {
+            val accounts = collect() ?: return
+            val raw = graph.scanQrCode?.invoke() ?: return
+            if (!raw.startsWith("sonora-pair:")) {
+                error = getString(Res.string.device_transfer_bad_code)
+                return
+            }
             if (!connect.transport.enabled.value) connect.transport.setEnabled(true)
             val id = connect.transport.pairWithQr(raw)
-            peer = id to (connect.transport.peers.value.firstOrNull { it.id == id }?.name ?: id)
-        } catch (c: CancellationException) {
-            throw c
-        } catch (t: Throwable) {
-            fail(t, "pairing by QR")
-        } finally {
-            busy = false
-        }
-    }
-
-    suspend fun send() {
-        val (id, name) = peer ?: return
-        error = null
-        busy = true
-        try {
-            val unlock = graph.confirmDeviceOwner ?: error("no-lock")
-            if (!unlock(getString(Res.string.device_link_unlock_title), getString(Res.string.device_link_unlock_hint))) return
-            val youtube = if (picked[YOUTUBE] == true) {
-                if (!graph.engines.ytLoginStatus()) {
-                    error = getString(Res.string.device_link_not_signed_in)
-                    return
-                }
-                graph.exportSessionCookies!!().also {
-                    if (!it.looksSignedIn()) {
-                        error = getString(Res.string.device_link_empty_cookies)
-                        return
-                    }
-                }
-            } else {
-                emptyList()
-            }
-            connect.sendAccounts(
-                id,
-                SharedAccounts(
-                    youtube = youtube,
-                    servers = servers.filter { picked["server:${it.id}"] == true },
-                    scrobbles = scrobbles.filter { picked["scrobble:${it.service.id}"] == true },
-                    podcasts = if (picked[PODCASTS] == true) podcasts else emptyList(),
-                ),
-            )
-            sentTo = name
+            connect.sendAccounts(id, accounts)
+            sentTo = connect.transport.peers.value.firstOrNull { it.id == id }?.name ?: id
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
@@ -163,8 +169,40 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
         }
     }
 
+    suspend fun showCode() {
+        error = null
+        busy = true
+        try {
+            showing = collect() ?: return
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            fail(t, "reading the accounts to send")
+        } finally {
+            busy = false
+        }
+    }
+
+    val offered = showing
+    if (offered != null && sentTo == null) {
+        DisposableEffect(connect, offered) {
+            connect.accountOutbox = AccountOutbox(offered) { name -> sentTo = name }
+            onDispose { connect.accountOutbox = null }
+        }
+        LaunchedEffect(connect, connectOn, attempt) {
+            invite = null
+            missing = false
+            if (!connectOn) {
+                connect.transport.setEnabled(true)
+                return@LaunchedEffect
+            }
+            invite = connect.transport.newQrInvite()
+            missing = invite == null
+        }
+    }
+
     ElevatedBarDialog(
-        title = stringResource(Res.string.device_link_title),
+        title = stringResource(Res.string.settings_send_accounts),
         onDismiss = onDismiss,
         canScrollBackward = scroll.canScrollBackward,
         canScrollForward = scroll.canScrollForward,
@@ -177,31 +215,45 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
             verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
         ) {
             val inset = Modifier.padding(horizontal = DesignSpacing.DialogRowHorizontal)
-            val current = peer
             when {
                 sentTo != null -> Text(
                     stringResource(Res.string.device_link_sent, sentTo!!),
                     style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
                     modifier = inset,
                 )
-                current == null -> {
-                    Text(stringResource(Res.string.device_link_intro_connect), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted), modifier = inset)
-                    Column(inset.padding(top = DesignSpacing.Space8)) {
-                        AccentButton(stringResource(Res.string.device_link_scan), enabled = !busy) { scope.launch { scan() } }
-                    }
+                offered != null -> Column(inset, verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
+                    LinkedDeviceSignIn(
+                        connectOff = false,
+                        onUsePhone = {},
+                        invite = invite,
+                        missing = missing,
+                        received = false,
+                        error = null,
+                        onRetry = { attempt++ },
+                        title = stringResource(Res.string.device_transfer_show_title),
+                        hint = stringResource(Res.string.device_transfer_show_hint),
+                    )
                 }
                 else -> {
                     Text(
-                        stringResource(Res.string.device_link_pick_title, current.second),
+                        stringResource(Res.string.device_transfer_pick),
                         style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
                         modifier = inset,
                     )
-                    if (signedIn) PickRow(YOUTUBE, stringResource(Res.string.device_link_pick_youtube), picked)
+                    if (canSendYoutube) PickRow(YOUTUBE, stringResource(Res.string.device_link_pick_youtube), picked)
                     servers.forEach { PickRow("server:${it.id}", "${it.kind.label} · ${it.username}@${it.baseUrl.substringAfter("://")}", picked) }
                     scrobbles.forEach { PickRow("scrobble:${it.service.id}", "${it.service.label} · ${it.user}", picked) }
                     if (podcasts.isNotEmpty()) PickRow(PODCASTS, stringResource(Res.string.device_link_pick_podcasts, podcasts.size), picked)
-                    Column(inset.padding(top = DesignSpacing.Space8)) {
-                        AccentButton(stringResource(Res.string.device_link_send_selected), enabled = !busy && picked.values.any { it }) { scope.launch { send() } }
+                    if (picked.isEmpty()) {
+                        Text(stringResource(Res.string.device_transfer_nothing), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted), modifier = inset)
+                    }
+                    Text(stringResource(Res.string.device_transfer_same_network), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted), modifier = inset)
+                    val ready = !busy && picked.values.any { it }
+                    Column(inset.padding(top = DesignSpacing.Space8), verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
+                        if (graph.scanQrCode != null) {
+                            AccentButton(stringResource(Res.string.device_transfer_scan), enabled = ready) { scope.launch { scanAndSend() } }
+                        }
+                        AccentButton(stringResource(Res.string.device_transfer_show), enabled = ready) { scope.launch { showCode() } }
                     }
                 }
             }

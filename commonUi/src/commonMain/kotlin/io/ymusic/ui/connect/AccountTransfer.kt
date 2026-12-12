@@ -104,3 +104,9 @@ data class SharedAccounts(
  * says whether that worked; [received] hears what came, once it is saved.
  */
 class AccountInbox(val youtube: suspend (List<SessionCookie>) -> Boolean, val received: (SharedAccounts) -> Unit = {})
+
+/**
+ * Open while a screen of this device shows its code to hand [accounts] to the device that scans it; [sent] hears
+ * the name of the device that took them.
+ */
+class AccountOutbox(val accounts: SharedAccounts, val sent: (peerName: String) -> Unit = {})
