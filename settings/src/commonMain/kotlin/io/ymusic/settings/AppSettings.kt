@@ -133,8 +133,11 @@ object AppSettings {
     val homeLayout = StringSetting("home.layout", "")
     val homeQuickMixes = StringSetting("home.quick_mixes", "")
 
-    /** How often the sources sync on their own: off, 6h, 12h, 24h or 7d. */
-    val syncInterval = StringSetting("sync.interval", "off")
+    /** When pages fetch fresh content: open (each time one opens), interval or manual (only after a sync). */
+    val syncMode = StringSetting("sync.mode", "open")
+
+    /** How often the sources sync on their own in interval mode: 6h, 12h, 24h or 7d. */
+    val syncInterval = StringSetting("sync.interval", "24h")
 
     /** When the sources last synced, in epoch ms; empty = never. */
     val syncLast = StringSetting("sync.last", "")

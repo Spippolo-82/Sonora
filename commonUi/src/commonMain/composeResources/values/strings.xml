@@ -1562,9 +1562,6 @@
     <string name="sync_running">Syncing…</string>
     <string name="sync_last_never">Never synced</string>
     <string name="sync_last_now">Synced just now</string>
-    <string name="sync_auto">Automatic sync</string>
-    <string name="sync_auto_hint">While Sonora is open, and at start when one is due</string>
-    <string name="sync_off">Off</string>
     <string name="sync_6h">Every 6 hours</string>
     <string name="sync_12h">Every 12 hours</string>
     <string name="sync_daily">Daily</string>
@@ -1581,4 +1578,11 @@
         <item quantity="one">Synced %1$d day ago</item>
         <item quantity="other">Synced %1$d days ago</item>
     </plurals>
+    <string name="sync_mode">When to update</string>
+    <string name="sync_mode_open">Every time a page opens</string>
+    <string name="sync_mode_interval">At intervals</string>
+    <string name="sync_mode_manual">Only by hand</string>
+    <string name="sync_mode_open_hint">Each page loads fresh content every time you open it.</string>
+    <string name="sync_mode_interval_hint">Pages keep what they showed and all update together at the chosen interval, while Sonora is open and at start when one is due.</string>
+    <string name="sync_mode_manual_hint">Pages keep what they showed until you tap Sync now.</string>
 </resources>

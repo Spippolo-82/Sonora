@@ -1545,9 +1545,6 @@
     <string name="sync_running">Sincronizzazione…</string>
     <string name="sync_last_never">Mai sincronizzato</string>
     <string name="sync_last_now">Sincronizzato adesso</string>
-    <string name="sync_auto">Sincronizzazione automatica</string>
-    <string name="sync_auto_hint">Mentre Sonora è aperta, e all'avvio se è il momento</string>
-    <string name="sync_off">No</string>
     <string name="sync_6h">Ogni 6 ore</string>
     <string name="sync_12h">Ogni 12 ore</string>
     <string name="sync_daily">Ogni giorno</string>
@@ -1567,4 +1564,11 @@
         <item quantity="many">Sincronizzato %1$d giorni fa</item>
         <item quantity="other">Sincronizzato %1$d giorni fa</item>
     </plurals>
+    <string name="sync_mode">Quando aggiornare</string>
+    <string name="sync_mode_open">A ogni apertura di una pagina</string>
+    <string name="sync_mode_interval">A intervalli</string>
+    <string name="sync_mode_manual">Solo a mano</string>
+    <string name="sync_mode_open_hint">Ogni pagina carica i contenuti aggiornati ogni volta che la apri.</string>
+    <string name="sync_mode_interval_hint">Le pagine mantengono quello che mostravano e si aggiornano tutte insieme all'intervallo scelto, mentre Sonora è aperta e all'avvio se è il momento.</string>
+    <string name="sync_mode_manual_hint">Le pagine mantengono quello che mostravano finché non premi Sincronizza ora.</string>
 </resources>

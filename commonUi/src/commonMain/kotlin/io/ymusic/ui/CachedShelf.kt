@@ -79,6 +79,8 @@ internal fun <T> rememberCachedLoad(
     var value by remember(key) { mutableStateOf(shownText?.let { decodeSaved(codec, key, it, log) }) }
     var error by remember(key) { mutableStateOf<Throwable?>(null) }
     var stale by remember(key) { mutableStateOf(false) }
+    val policy = LocalSyncPolicy.current
+    val openedWith = remember(key) { retry to attempt }
     LaunchedEffect(key, retry, attempt) {
         val opened = TimeSource.Monotonic.markNow()
         if (value == null) {
@@ -88,6 +90,9 @@ internal fun <T> rememberCachedLoad(
                     shownText = text
                 }
             }
+        }
+        if (value != null && openedWith == (retry to attempt) && policy != null && policy.keepsSaved(cache?.savedAt(key))) {
+            return@LaunchedEffect
         }
         val fresh = try {
             load()

@@ -32,17 +32,21 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.sync_12h
 import io.ymusic.ui.resources.sync_6h
-import io.ymusic.ui.resources.sync_auto
-import io.ymusic.ui.resources.sync_auto_hint
 import io.ymusic.ui.resources.sync_daily
 import io.ymusic.ui.resources.sync_last_days
 import io.ymusic.ui.resources.sync_last_hours
 import io.ymusic.ui.resources.sync_last_minutes
 import io.ymusic.ui.resources.sync_last_never
 import io.ymusic.ui.resources.sync_last_now
+import io.ymusic.ui.resources.sync_mode
+import io.ymusic.ui.resources.sync_mode_interval
+import io.ymusic.ui.resources.sync_mode_interval_hint
+import io.ymusic.ui.resources.sync_mode_manual
+import io.ymusic.ui.resources.sync_mode_manual_hint
+import io.ymusic.ui.resources.sync_mode_open
+import io.ymusic.ui.resources.sync_mode_open_hint
 import io.ymusic.ui.resources.sync_now
 import io.ymusic.ui.resources.sync_now_hint
-import io.ymusic.ui.resources.sync_off
 import io.ymusic.ui.resources.sync_running
 import io.ymusic.ui.resources.sync_weekly
 import kotlinx.coroutines.delay
@@ -51,12 +55,13 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
-/** Sources and accounts › Sync: a "Sync now" row with when it last ran, and how often it runs on its own. */
+/** Sources and accounts › Sync: a "Sync now" row with when it last ran, and when pages fetch fresh content. */
 @Composable
 internal fun SyncRows(graph: AppGraph) {
     val running by graph.sync.running.collectAsState()
     val last by remember(graph) { graph.settings.flow(AppSettings.syncLast) }.collectAsState()
     val interval by remember(graph) { graph.settings.flow(AppSettings.syncInterval) }.collectAsState()
+    val modeKey by remember(graph) { graph.settings.flow(AppSettings.syncMode) }.collectAsState()
     val scope = rememberCoroutineScope()
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
     LaunchedEffect(Unit) {
@@ -92,30 +97,56 @@ internal fun SyncRows(graph: AppGraph) {
             Icon(Symbols.Outlined.Refresh, contentDescription = null, tint = DesignColors.Ink)
         }
     }
+    val mode = SyncMode.of(modeKey)
     Column(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical)) {
-        Text(stringResource(Res.string.sync_auto), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
-        Text(
-            stringResource(Res.string.sync_auto_hint),
-            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-            modifier = Modifier.padding(top = DesignSpacing.Space2),
-        )
-        FlowRow(
-            Modifier.padding(top = DesignSpacing.Space8),
-            horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-            verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-        ) {
-            val current = SyncInterval.of(interval)
-            SyncInterval.entries.forEach { option ->
-                AppChip(label = stringResource(option.label()), selected = option == current) {
-                    scope.launch { graph.settings.put(AppSettings.syncInterval, option.key) }
+        Text(stringResource(Res.string.sync_mode), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+        ChipRow {
+            SyncMode.entries.forEach { option ->
+                AppChip(label = stringResource(option.label()), selected = option == mode) {
+                    scope.launch { graph.settings.put(AppSettings.syncMode, option.key) }
                 }
             }
         }
+        if (mode == SyncMode.Interval) {
+            ChipRow {
+                val current = SyncInterval.of(interval)
+                SyncInterval.entries.forEach { option ->
+                    AppChip(label = stringResource(option.label()), selected = option == current) {
+                        scope.launch { graph.settings.put(AppSettings.syncInterval, option.key) }
+                    }
+                }
+            }
+        }
+        Text(
+            stringResource(mode.hint()),
+            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+            modifier = Modifier.padding(top = DesignSpacing.Space8),
+        )
     }
 }
 
+@Composable
+private fun ChipRow(content: @Composable () -> Unit) {
+    FlowRow(
+        Modifier.padding(top = DesignSpacing.Space8),
+        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
+        verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
+    ) { content() }
+}
+
+private fun SyncMode.label() = when (this) {
+    SyncMode.OnOpen -> Res.string.sync_mode_open
+    SyncMode.Interval -> Res.string.sync_mode_interval
+    SyncMode.Manual -> Res.string.sync_mode_manual
+}
+
+private fun SyncMode.hint() = when (this) {
+    SyncMode.OnOpen -> Res.string.sync_mode_open_hint
+    SyncMode.Interval -> Res.string.sync_mode_interval_hint
+    SyncMode.Manual -> Res.string.sync_mode_manual_hint
+}
+
 private fun SyncInterval.label() = when (this) {
-    SyncInterval.Off -> Res.string.sync_off
     SyncInterval.SixHours -> Res.string.sync_6h
     SyncInterval.TwelveHours -> Res.string.sync_12h
     SyncInterval.Daily -> Res.string.sync_daily
