@@ -182,7 +182,7 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
 }
 
 @Composable
-private fun ShelfTitle(title: String, onSeeAll: (() -> Unit)?) {
+internal fun ShelfTitle(title: String, onSeeAll: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = ShelfTitleStyle, modifier = Modifier.weight(1f))
         if (onSeeAll != null) TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
@@ -281,7 +281,7 @@ private fun PlaylistShelf(graph: AppGraph, playlists: List<LocalPlaylist>, onCha
 private val ShelfCardSize = 140.dp
 
 @Composable
-private fun ShelfCard(art: String?, title: String, subtitle: String?, placeholder: ImageVector, onClick: () -> Unit) {
+internal fun ShelfCard(art: String?, title: String, subtitle: String?, placeholder: ImageVector, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     val size = ShelfCardSize * LocalShelfLayout.current.scale
     Column(Modifier.width(size).clip(shape).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {

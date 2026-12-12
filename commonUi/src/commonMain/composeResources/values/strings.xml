@@ -1522,4 +1522,14 @@
     <string name="settings_window_buttons_right">Right</string>
     <string name="settings_window_rounded">Rounded corners</string>
     <string name="settings_window_rounded_hint">Round the window's corners when it is not maximized</string>
+    <string name="lb_playlists">Recommended by ListenBrainz</string>
+    <string name="lb_finding">Finding the songs… %1$d of %2$d</string>
+    <string name="lb_found">Found %1$d of %2$d songs</string>
+    <string name="lb_none_found">None of these songs is in your sources</string>
+    <string name="lb_save">Save as playlist</string>
+    <string name="lb_saved">Playlist saved</string>
+    <plurals name="lb_songs">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
 </resources>
