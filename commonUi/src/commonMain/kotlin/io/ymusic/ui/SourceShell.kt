@@ -250,7 +250,9 @@ private fun SheetRow(
 @Composable
 internal fun MoreScreen(sections: List<AppSection>, onSelect: (AppSection) -> Unit, onCheckUpdate: (() -> Unit)?) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = DesignSpacing.Space16, vertical = 8.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = DesignSpacing.Space16, vertical = 8.dp)
+            .padding(bottom = LocalMiniPlayerInset.current),
         verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
     ) {
         sections.groupBy { it.group }.values.forEach { group ->
