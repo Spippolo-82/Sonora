@@ -1001,11 +1001,9 @@ private suspend fun buildGraph(
     }
 
     // Without ffmpeg no fetcher takes art:// at all, so every art:// url (even art://yt) shows the view's placeholder.
-    val imageNetworkFetcher = networkFetcher(
-        http.image,
-        FileSystem.SYSTEM,
-        File(dataDir, "image-source-cache").absolutePath.toPath(),
-    )
+    val imageSourceCache = ImageSourceCache(FileSystem.SYSTEM, File(dataDir, "image-source-cache").absolutePath.toPath())
+    val imageCoverCache = ImageSourceCache(FileSystem.SYSTEM, File(dataDir, "image-cover-cache").absolutePath.toPath(), 64L * 1024 * 1024)
+    val imageNetworkFetcher = networkFetcher(http.image, imageSourceCache)
     var loaderRef: ImageLoader? = null
     val imageLoader = ImageLoader(
         fetchers = listOfNotNull(
@@ -1017,7 +1015,7 @@ private suspend fun buildGraph(
                     mediaStore,
                     loaderYoutubeArt { checkNotNull(loaderRef) },
                     rootLogger.fork("local-art"),
-                    coverCache = ImageSourceCache(FileSystem.SYSTEM, File(dataDir, "image-cover-cache").absolutePath.toPath(), 64L * 1024 * 1024),
+                    coverCache = imageCoverCache,
                     extractorVersion = APP_VERSION_CODE.toString(),
                 )
             },
@@ -1301,6 +1299,12 @@ private suspend fun buildGraph(
             file != null
         },
         createDocument = { name, _ -> pickSaveFile(name)?.let { file -> withContext(Dispatchers.IO) { FileSystem.SYSTEM.sink(file.toOkioPath()) } } },
+        clearImageCaches = {
+            imageSourceCache.clear()
+            imageCoverCache.clear()
+            imageLoader.clearDiskCache()
+        },
+        measureStorage = { withContext(Dispatchers.IO) { io.ymusic.ui.measureStorage(listOf(ymusicDataDir()), rootLogger.fork("storage")) } },
         openDocument = { _ -> pickOpenFile()?.let { file -> withContext(Dispatchers.IO) { FileSystem.SYSTEM.source(file.toOkioPath()) } } },
         windowResizing = windowResizing,
     ) { modifier ->

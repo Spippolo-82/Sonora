@@ -1596,4 +1596,26 @@
     <string name="backup_restored">Backup ripristinato</string>
     <string name="backup_restored_from">Salvato il %1$s.</string>
     <string name="backup_youtube_failed">L'accesso a YouTube nel backup è scaduto: accedi di nuovo a YouTube.</string>
+    <string name="storage_title">Spazio occupato</string>
+    <string name="storage_page_hint">Quanto occupa Sonora su questo dispositivo, e svuotare le cache</string>
+    <string name="storage_total">In tutto: %1$s</string>
+    <string name="storage_hint_downloads">I brani scaricati in una cartella scelta da te non sono contati qui.</string>
+    <string name="storage_clear">Svuota %1$s</string>
+    <string name="storage_clear_all">Svuota tutte le cache</string>
+    <string name="storage_size_kb">%1$s kB</string>
+    <string name="storage_player_cache">Cache brani YouTube</string>
+    <string name="storage_images">Copertine e immagini</string>
+    <string name="storage_web_cache">Cache web</string>
+    <string name="storage_library">Libreria musicale del dispositivo</string>
+    <string name="storage_history">Cronologia ascolti e pagine salvate</string>
+    <string name="storage_downloads">Download in corso e loro indice</string>
+    <string name="storage_logs">Registro dell'app</string>
+    <string name="storage_app_parts">Componenti dell'app</string>
+    <string name="storage_updates">Aggiornamenti scaricati</string>
+    <string name="storage_other">Altro</string>
+    <plurals name="storage_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="many">%1$d file</item>
+        <item quantity="other">%1$d file</item>
+    </plurals>
 </resources>

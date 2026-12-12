@@ -104,7 +104,7 @@ private fun maxLabel(mb: Int): String =
 
 /** Binary units, like the size choices: "2 GB", "1.4 GB", "512 MB". */
 @Composable
-private fun cacheSizeLabel(bytes: Long): String {
+internal fun cacheSizeLabel(bytes: Long): String {
     val mb = bytes / (1024.0 * 1024.0)
     if (mb < 1024) return stringResource(Res.string.download_size_mb, mb.roundToLong().toString())
     val tenths = (mb / 1024 * 10).roundToLong()
