@@ -87,7 +87,7 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
     TrackScroll { listState.canScrollBackward }
     Column(Modifier.fillMaxSize()) {
         DrillDownHeader(
-            "",
+            if (loaded?.items.isNullOrEmpty()) playlist?.name.orEmpty() else "",
             onBack = onBack,
             trailing = {
                 if (playlist != null) {
