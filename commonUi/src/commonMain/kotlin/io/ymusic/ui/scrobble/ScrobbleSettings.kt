@@ -30,10 +30,15 @@ import androidx.compose.ui.unit.sp
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppTextField
+import io.ymusic.ui.BadgeFamily
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
+import io.ymusic.ui.SourceBadge
 import io.ymusic.ui.errorText
+import io.ymusic.ui.icons.BrandIcon
+import io.ymusic.ui.icons.BrandIcons
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
@@ -83,8 +88,10 @@ internal fun ScrobbleRows(graph: AppGraph, scrobbling: Scrobbling) {
         }
         Row(
             Modifier.fillMaxWidth().padding(start = DesignSpacing.SettingsRowHorizontal, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            SourceBadge(service.brand, Symbols.Outlined.GraphicEq, BadgeFamily.Service)
             Column(Modifier.weight(1f)) {
                 Text(service.label, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
                 Text(
@@ -204,3 +211,10 @@ private fun ConnectDialog(graph: AppGraph, scrobbling: Scrobbling, service: Scro
 }
 
 private const val CONNECT_FAILED = "E97001"
+
+private val ScrobbleService.brand: BrandIcon?
+    get() = when (this) {
+        ScrobbleService.LastFm -> BrandIcons.LastFm
+        ScrobbleService.ListenBrainz -> BrandIcons.ListenBrainz
+        ScrobbleService.LibreFm -> null
+    }

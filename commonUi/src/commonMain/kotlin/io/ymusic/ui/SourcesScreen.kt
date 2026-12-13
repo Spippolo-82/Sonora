@@ -49,6 +49,7 @@ import io.ymusic.ui.resources.settings_youtube_sign_out_body
 import io.ymusic.ui.resources.settings_youtube_sign_out_title
 import io.ymusic.ui.resources.settings_youtube_signed_in
 import io.ymusic.ui.resources.source_add_server
+import io.ymusic.ui.resources.source_add_title
 import io.ymusic.ui.resources.source_remove_server
 import io.ymusic.ui.resources.sources_edit
 import io.ymusic.ui.resources.sources_linked
@@ -66,6 +67,7 @@ import io.ymusic.ui.resources.sync_section
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerAccount
 import io.ymusic.ui.server.ServerAccountForm
+import io.ymusic.ui.server.ServerKind
 import io.ymusic.ui.server.ServerSettings
 import io.ymusic.ui.server.errorText
 import kotlinx.coroutines.CancellationException
@@ -96,10 +98,16 @@ internal fun SourcesScreen(
     val scope = rememberCoroutineScope()
     var form by remember { mutableStateOf<ServerForm?>(null) }
     var acting by remember { mutableStateOf<DrawerSource?>(null) }
+    var adding by remember { mutableStateOf(false) }
     NestedBackHandler(enabled = form != null) { form = null }
 
     form?.let { shown ->
-        ServerAccountForm(graph.settings, editing = (shown as? ServerForm.Edit)?.account, onCancel = { form = null }) { account ->
+        ServerAccountForm(
+            graph.settings,
+            editing = (shown as? ServerForm.Edit)?.account,
+            onCancel = { form = null },
+            newKind = (shown as? ServerForm.Add)?.kind,
+        ) { account ->
             if (shown is ServerForm.Edit) {
                 ServerSettings.update(graph.settings, account)
             } else {
@@ -109,6 +117,16 @@ internal fun SourcesScreen(
             form = null
         }
         return
+    }
+
+    if (adding) {
+        AddSourceSheet(
+            onPick = { kind ->
+                adding = false
+                form = ServerForm.Add(kind)
+            },
+            onDismiss = { adding = false },
+        )
     }
 
     acting?.let { source ->
@@ -140,7 +158,7 @@ internal fun SourcesScreen(
             sources.forEach { source ->
                 val server = servers.firstOrNull { serverSourceKey(it) == source.key }
                 SourceSettingsRow(
-                    icon = source.icon,
+                    badge = { DrawerSourceBadge(source, server) },
                     title = source.title,
                     subtitle = sourceStatus(source, server, youtube),
                     active = source.active,
@@ -148,7 +166,7 @@ internal fun SourcesScreen(
                     onToggle = { onToggle(source.key) },
                 )
             }
-            ActionRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server)) { form = ServerForm.Add }
+            ActionRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server)) { adding = true }
         }
         SettingsSection(Res.string.sources_linked) {
             io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
@@ -176,7 +194,7 @@ internal fun SourcesScreen(
 }
 
 private sealed interface ServerForm {
-    data object Add : ServerForm
+    data class Add(val kind: ServerKind) : ServerForm
     data class Edit(val account: ServerAccount) : ServerForm
 }
 
@@ -202,7 +220,7 @@ private fun sourceStatus(source: DrawerSource, server: ServerAccount?, youtube: 
 }
 
 @Composable
-private fun SourceSettingsRow(icon: ImageVector, title: String, subtitle: String?, active: Boolean, onClick: () -> Unit, onToggle: () -> Unit) {
+private fun SourceSettingsRow(badge: @Composable () -> Unit, title: String, subtitle: String?, active: Boolean, onClick: () -> Unit, onToggle: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -211,7 +229,7 @@ private fun SourceSettingsRow(icon: ImageVector, title: String, subtitle: String
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = if (active) DesignColors.Accent else DesignColors.InkSecondary)
+        badge()
         Column(Modifier.weight(1f)) {
             Text(title, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
@@ -299,7 +317,7 @@ private fun SourceActionsSheet(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(source.icon, null, tint = DesignColors.Accent)
+                DrawerSourceBadge(source, server, size = 48.dp)
                 Column(Modifier.weight(1f)) {
                     Text(source.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     sourceStatus(source, server, youtube)?.let {
@@ -369,5 +387,39 @@ private fun SourceActionsSheet(
                 }
             }
         }
+    }
+}
+
+/** Every kind of source that can be added, each with its logo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddSourceSheet(onPick: (ServerKind) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(
+                stringResource(Res.string.source_add_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            SegmentedList(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsCardInset)) {
+                ServerKind.entries.forEach { kind -> AddSourceRow(kind) { onPick(kind) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddSourceRow(kind: ServerKind, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SourceBadge(kind.brand, kind.icon, BadgeFamily.Server)
+        Text(kind.label, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
     }
 }
