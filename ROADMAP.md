@@ -65,7 +65,7 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [x] La stessa radio per le cartelle di file (WebDAV, archivi cloud)
 - [x] Modifica dei tag anche per WebDAV: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
 - [ ] Modifica dei tag anche per gli archivi cloud
-- [ ] YouTube nelle playlist smart, accanto a dispositivo e server
+- [x] YouTube nelle playlist smart, accanto a dispositivo e server
 
 ### Icone dei servizi
 - [ ] Il logo di ogni fonte e servizio dove compare il suo nome: Navidrome, Subsonic, Jellyfin, Plex, YouTube, WebDAV e gli archivi cloud

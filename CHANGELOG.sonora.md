@@ -5,6 +5,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### NEW
+- Smart playlists can take YouTube songs: your liked songs and those heard in Sonora ([aa5ae17](https://github.com/Spippolo-82/Sonora/commit/aa5ae172f3249757568b6a47938af370f5115c20))
 - Radio for songs in a WebDAV folder: similar artists, genre and era, like the device radio ([69bc2d5](https://github.com/Spippolo-82/Sonora/commit/69bc2d5d12ee431d5d2faae0e506b6d5d7ca0c58))
 
 ## 2.5.7
