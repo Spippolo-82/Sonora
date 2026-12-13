@@ -73,6 +73,7 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [ ] Il logo di ogni fonte e servizio dove compare il suo nome: Navidrome, Subsonic, Jellyfin, Emby, Plex, YouTube, WebDAV, Samba e gli archivi cloud
 - [ ] Lo stesso per scrobbling e consigli: Last.fm, Libre.fm, ListenBrainz
 - [ ] Icone nei menu fonti, in Fonti e account, nei chip delle playlist smart e accanto ai brani; una versione monocromatica dove serve (Android Auto, notifiche)
+- [ ] Stile Material 3 Expressive: logo dentro una forma espressiva su contenitore tonale del tema (logo a colori solo dove si sceglie o si gestisce la fonte, monocromatico tinto col colore del tema nelle liste e nei chip), con dimensioni e forme comuni a tutte le icone
 
 ### Documentazione
 - [x] Pagina del progetto su GitHub aggiornata con tutte le funzioni
