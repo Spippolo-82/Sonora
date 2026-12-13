@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.SqlDriver
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtThumb
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.files.FolderIndex
 import io.ymusic.ui.youtubeThumbUrl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -38,6 +39,9 @@ class PlayHistoryStore(
 
     /** Hearts and stars kept on this device — same database file. */
     val marks = ItemMarks(driver)
+
+    /** The songs of the user's network folders — same database file. */
+    val folderIndex = FolderIndex(driver)
 
     /** The last content of a screen's shelves — same database file. */
     val screenCache = ScreenCache(driver)

@@ -10,10 +10,11 @@ import app.cash.sqldelight.db.SqlSchema
  * chart (legacy split: YtPlayHistoryDb vs YtVideoMetadataDb). [play_again] holds whole saved queues
  * ([PlayAgainStore]). [listen_log] has one row per listen, with its time ([ListenLog]); rows of either may come from a linked device.
  * [item_marks] holds the heart and stars given to items whose source keeps none ([ItemMarks]).
+ * [folder_track] and [folder_playlist] index the music of network folders ([io.ymusic.ui.files.FolderIndex]).
  * [screen_cache] keeps the last content of a screen's shelves, shown at once while they refresh ([ScreenCache]).
  */
 object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version: Long get() = 11
+    override val version: Long get() = 12
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         driver.exec(
@@ -38,6 +39,7 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         addPlayAgainLabel(driver)
         createMixedPlaylists(driver)
         createItemMarks(driver)
+        createFolderIndex(driver)
         return QueryResult.Unit
     }
 
@@ -106,6 +108,9 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         if (oldVersion < 11) {
             createItemMarks(driver)
         }
+        if (oldVersion < 12) {
+            createFolderIndex(driver)
+        }
         return QueryResult.Unit
     }
 
@@ -131,6 +136,36 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
                 liked INTEGER NOT NULL,
                 rating INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+    }
+
+    private fun createFolderIndex(driver: SqlDriver) {
+        driver.exec(
+            """
+            CREATE TABLE IF NOT EXISTS folder_track (
+                account_id TEXT NOT NULL,
+                path TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                modified INTEGER NOT NULL,
+                added_at INTEGER NOT NULL,
+                tags TEXT NOT NULL,
+                starred INTEGER NOT NULL DEFAULT 0,
+                rating INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (account_id, path)
+            )
+            """.trimIndent(),
+        )
+        driver.exec(
+            """
+            CREATE TABLE IF NOT EXISTS folder_playlist (
+                account_id TEXT NOT NULL,
+                id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                paths TEXT NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (account_id, id)
             )
             """.trimIndent(),
         )
