@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Smart playlists can mix sources: this device and your music servers together, picked in the editor ([70446c7](https://github.com/Spippolo-82/Sonora/commit/70446c755d0a114f2eff41f215c1db5b1e1d124f))
+
 ## 2.5.6
 
 ### NEW
