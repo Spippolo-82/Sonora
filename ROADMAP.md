@@ -62,7 +62,7 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [ ] Regola per ogni fonte nuova: è finita solo quando funziona con tutte le funzioni di Sonora (Libreria e Cerca, playlist smart e miste, radio, Mix rapidi, Riascolta, Home, scrobbling e panoramica ascolti, testi, cuore e voto, download, Ascolta insieme, Android Auto, widget)
 - [x] Indice comune per le cartelle di file (WebDAV, archivi cloud): tag letti una volta e tenuti aggiornati
 - [x] Radio calcolata in Sonora per i brani del dispositivo: brani simili per artista, genere ed epoca, più gli artisti simili di Last.fm o ListenBrainz presenti nella libreria
-- [ ] La stessa radio per le cartelle di file (WebDAV, archivi cloud)
+- [x] La stessa radio per le cartelle di file (WebDAV, archivi cloud)
 - [x] Modifica dei tag anche per WebDAV: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
 - [ ] Modifica dei tag anche per gli archivi cloud
 - [ ] YouTube nelle playlist smart, accanto a dispositivo e server

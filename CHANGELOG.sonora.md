@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Radio for songs in a WebDAV folder: similar artists, genre and era, like the device radio ([69bc2d5](https://github.com/Spippolo-82/Sonora/commit/69bc2d5d12ee431d5d2faae0e506b6d5d7ca0c58))
+
 ## 2.5.7
 
 ### NEW
