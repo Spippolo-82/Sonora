@@ -88,6 +88,14 @@ internal class DBusConnection private constructor(private val channel: SocketCha
         }
     }
 
+    /** A call whose answer is not awaited: the receive thread drops replies and errors alike. */
+    fun callNoReply(destination: String, path: String, iface: String, member: String, signature: String = "", args: List<Any?> = emptyList()) {
+        send(
+            DBusMessage.METHOD_CALL, DBusMessage.NO_REPLY_EXPECTED, path = path, iface = iface, member = member,
+            destination = destination, signature = signature, args = args,
+        )
+    }
+
     fun reply(to: DBusMessage, signature: String = "", args: List<Any?> = emptyList()) {
         if (!to.expectsReply) return
         send(
