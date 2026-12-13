@@ -24,6 +24,7 @@ kotlin {
             api(project(":kmpCommon"))
             implementation(project(":kmpHttp:core")) // codedError(): a transport failure is the "network" category
             api(Libs.Kotlinx.serializationJson)
+            implementation(Libs.Kotlinx.atomicfu) // SynchronizedObject for HostCredentials
         }
 
         commonTest.dependencies {

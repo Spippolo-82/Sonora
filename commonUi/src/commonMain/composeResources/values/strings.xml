@@ -988,6 +988,7 @@
     <string name="artist_similar">Similar artists</string>
     <string name="source_remove_server">Remove server</string>
     <string name="server_plex_hint">Sign in with your Plex account (email or username; with two-step verification, put the code right after the password). The address is your Plex server's, for example http://192.168.1.10:32400.</string>
+    <string name="server_webdav_hint">The address of the folder with your music, for example https://cloud.example.com/remote.php/dav/files/name/Music for Nextcloud. Sonora reads the tags once, then keeps them up to date; leave user and password empty if the folder needs none.</string>
     <string name="settings_server_scrobble">Report plays to the server</string>
     <string name="settings_server_scrobble_hint">Your music server shows what you are listening to and counts the plays, also for downloaded songs.</string>
     <string name="settings_crossfade_off">Off: songs follow each other without gaps</string>
@@ -1634,5 +1635,20 @@
     <plurals name="storage_files">
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="folder_scan_running">Reading the folder: %1$d songs found, %2$d read</string>
+    <string name="folder_scan_failed">Folder not read: %1$s</string>
+    <string name="folder_rescan">Read the folder again</string>
+    <plurals name="folder_songs">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="folder_unlisted">
+        <item quantity="one">%1$d folder not read</item>
+        <item quantity="other">%1$d folders not read</item>
+    </plurals>
+    <plurals name="folder_unread">
+        <item quantity="one">%1$d file without tags</item>
+        <item quantity="other">%1$d files without tags</item>
     </plurals>
 </resources>

@@ -366,6 +366,7 @@ class AppGraph(
         // (Android Auto, media buttons, the playback service).
         val bindings = processScope
         io.ymusic.ui.server.ServerEndpoints.start(settings, processScope)
+        io.ymusic.ui.files.FolderLibraries.start(playHistory, settings, processScope, logger)
         bindings.launch {
             settings.flow(AppSettings.uiLanguage).map { uiLanguageTag(settings) }.distinctUntilChanged().collect { tag ->
                 applyUiLocale(tag)

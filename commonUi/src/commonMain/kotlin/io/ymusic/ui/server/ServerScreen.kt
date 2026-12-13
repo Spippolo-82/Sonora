@@ -175,6 +175,7 @@ import io.ymusic.ui.resources.server_login_title
 import io.ymusic.ui.resources.server_name_optional
 import io.ymusic.ui.resources.server_plex_hint
 import io.ymusic.ui.resources.server_see_all
+import io.ymusic.ui.resources.server_webdav_hint
 import io.ymusic.ui.resources.smart_edit
 import io.ymusic.ui.resources.smart_server_foreign
 import io.ymusic.ui.resources.smart_server_new
@@ -293,6 +294,9 @@ internal fun ServerAccountForm(
         if (kind == ServerKind.Plex) {
             Text(stringResource(Res.string.server_plex_hint), style = MaterialTheme.typography.bodySmall)
         }
+        if (kind == ServerKind.WebDav) {
+            Text(stringResource(Res.string.server_webdav_hint), style = MaterialTheme.typography.bodySmall)
+        }
         OutlinedTextField(
             value = url,
             onValueChange = { url = it.trim() },
@@ -380,7 +384,7 @@ internal fun ServerAccountForm(
             confirmLabel = stringResource(if (editing == null) Res.string.nd_sign_in else Res.string.server_edit_save),
             onCancel = onCancel,
             busy = busy,
-            enabled = !busy && url.isNotEmpty() && user.isNotEmpty() && password.isNotEmpty(),
+            enabled = !busy && url.isNotEmpty() && (kind == ServerKind.WebDav || (user.isNotEmpty() && password.isNotEmpty())),
             onConfirm = {
                 busy = true
                 error = null

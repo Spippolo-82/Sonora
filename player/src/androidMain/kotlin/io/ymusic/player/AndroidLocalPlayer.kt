@@ -22,6 +22,7 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -48,6 +49,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import projectcommon.net.HostCredentials
 import java.io.FileNotFoundException
 
 /**
@@ -118,7 +120,15 @@ internal class AndroidLocalPlayer(
         )
         // Follows 308 and http→https redirects itself: HttpURLConnection follows neither.
         .setMediaSourceFactory(
-            DefaultMediaSourceFactory(DefaultDataSource.Factory(appContext, DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)))
+            DefaultMediaSourceFactory(
+                DefaultDataSource.Factory(
+                    appContext,
+                    ResolvingDataSource.Factory(DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)) { spec ->
+                        HostCredentials.authorizationFor(spec.uri.toString())
+                            ?.let { spec.withAdditionalHeaders(mapOf("Authorization" to it)) } ?: spec
+                    },
+                ),
+            )
                 .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy()),
         )
         .build()

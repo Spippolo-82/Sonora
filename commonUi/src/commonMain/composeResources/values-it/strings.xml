@@ -845,6 +845,7 @@
     <string name="artist_similar">Artisti simili</string>
     <string name="source_remove_server">Rimuovi server</string>
     <string name="server_plex_hint">Accedi con il tuo account Plex (email o nome utente; con la verifica in due passaggi, scrivi il codice subito dopo la password). L'indirizzo è quello del tuo server Plex, per esempio http://192.168.1.10:32400.</string>
+    <string name="server_webdav_hint">L'indirizzo della cartella con la musica, per esempio https://cloud.example.com/remote.php/dav/files/nome/Musica per Nextcloud. Sonora legge i tag una volta e poi li tiene aggiornati; lascia vuoti utente e password se la cartella non li chiede.</string>
     <string name="settings_server_scrobble">Comunica gli ascolti al server</string>
     <string name="settings_server_scrobble_hint">Il tuo server musicale mostra cosa stai ascoltando e conta gli ascolti, anche dei brani scaricati.</string>
     <string name="settings_crossfade_off">Disattivata: i brani si susseguono senza pause</string>
@@ -1621,5 +1622,23 @@
         <item quantity="one">%1$d file</item>
         <item quantity="many">%1$d file</item>
         <item quantity="other">%1$d file</item>
+    </plurals>
+    <string name="folder_scan_running">Lettura della cartella: %1$d brani trovati, %2$d letti</string>
+    <string name="folder_scan_failed">Cartella non letta: %1$s</string>
+    <string name="folder_rescan">Rileggi la cartella</string>
+    <plurals name="folder_songs">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="many">%1$d brani</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
+    <plurals name="folder_unlisted">
+        <item quantity="one">%1$d cartella non letta</item>
+        <item quantity="many">%1$d cartelle non lette</item>
+        <item quantity="other">%1$d cartelle non lette</item>
+    </plurals>
+    <plurals name="folder_unread">
+        <item quantity="one">%1$d file senza tag</item>
+        <item quantity="many">%1$d file senza tag</item>
+        <item quantity="other">%1$d file senza tag</item>
     </plurals>
 </resources>

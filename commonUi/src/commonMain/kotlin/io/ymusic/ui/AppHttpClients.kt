@@ -8,6 +8,8 @@ import kmphttp.KmpHttpClient
 import kmphttp.create
 import okio.FileSystem
 import okio.Path
+import projectcommon.net.ByteRangeFragment
+import projectcommon.net.HostCredentials
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -40,6 +42,8 @@ class AppHttpClients(
         defaultExecuteTimeout = APP_HTTP_TIMEOUT
         cache = diskCache
         this.logger = httpLogger // `logger` alone resolves to the constructor parameter
+        interceptors += HostCredentials.interceptor
+        interceptors += ByteRangeFragment.interceptor
     }
 
     val engine: KmpHttpClient = base.newBuilder().apply {

@@ -21,6 +21,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,12 +38,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.ui.connect.backupCipher
+import io.ymusic.ui.files.FolderLibraries
+import io.ymusic.ui.files.FolderLibraryServer
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.account_sign_out
 import io.ymusic.ui.resources.account_switch
 import io.ymusic.ui.resources.backup_section
 import io.ymusic.ui.resources.dialog_cancel
+import io.ymusic.ui.resources.folder_rescan
+import io.ymusic.ui.resources.folder_scan_failed
+import io.ymusic.ui.resources.folder_scan_running
+import io.ymusic.ui.resources.folder_songs
+import io.ymusic.ui.resources.folder_unlisted
+import io.ymusic.ui.resources.folder_unread
 import io.ymusic.ui.resources.settings_section_devices
 import io.ymusic.ui.resources.settings_youtube_sign_in
 import io.ymusic.ui.resources.settings_youtube_sign_out_body
@@ -73,6 +82,7 @@ import io.ymusic.ui.server.errorText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The YouTube account as the sources page shows and changes it; null for a guest build, which has no account. */
@@ -202,9 +212,10 @@ private sealed interface ServerForm {
 private fun sourceStatus(source: DrawerSource, server: ServerAccount?, youtube: YouTubeAccountControls?): String? = when {
     server != null -> listOfNotNull(
         server.kind.label,
-        server.username,
+        server.username.takeIf { it.isNotEmpty() },
         server.baseUrl.substringAfter("://").trimEnd('/'),
         stringResource(Res.string.sources_server_home).takeIf { server.mainUrl.isNotBlank() },
+        if (server.kind == ServerKind.WebDav) folderScanStatus(server.id) else null,
     ).joinToString(" · ")
     source.key == AppSource.YouTube.key -> youtube?.let { yt ->
         val name = yt.account?.let { it.name ?: it.handle ?: it.email }
@@ -344,6 +355,11 @@ private fun SourceActionsSheet(
                 }
                 if (server != null) {
                     ActionRow(Symbols.Outlined.Edit, stringResource(Res.string.sources_edit)) { onEdit(server) }
+                    if (server.kind == ServerKind.WebDav) {
+                        ActionRow(Symbols.Outlined.Folder, stringResource(Res.string.folder_rescan)) {
+                            (MusicServer.create(server, graph.settings) as? FolderLibraryServer)?.rescan()
+                        }
+                    }
                     ActionRow(Symbols.Outlined.Refresh, stringResource(Res.string.sources_test)) {
                         if (testing) return@ActionRow
                         testing = true
@@ -387,6 +403,21 @@ private fun SourceActionsSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun folderScanStatus(accountId: String): String? {
+    val state = FolderLibraries.states.collectAsState().value[accountId] ?: return null
+    return when {
+        state.running -> stringResource(Res.string.folder_scan_running, state.found, state.read)
+        state.failed != null -> stringResource(Res.string.folder_scan_failed, stringResource(errorText(state.failed)))
+        state.tracks != null -> listOfNotNull(
+            pluralStringResource(Res.plurals.folder_songs, state.tracks, state.tracks),
+            pluralStringResource(Res.plurals.folder_unlisted, state.unlisted, state.unlisted).takeIf { state.unlisted > 0 },
+            pluralStringResource(Res.plurals.folder_unread, state.unread, state.unread).takeIf { state.unread > 0 },
+        ).joinToString(" · ")
+        else -> null
     }
 }
 
