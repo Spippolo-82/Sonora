@@ -1258,7 +1258,8 @@ private fun PlaylistsTab(
         val accounts by remember(graph) { ServerSettings.accountsFlow(graph.settings) }.collectAsStateWithLifecycle(emptyList())
         val deviceLabel = stringResource(AppSource.Local.label)
         val sources = listOf(SmartSourceOption(SmartPlaylist.DEVICE, deviceLabel, AppSource.Local.icon)) +
-            accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) }
+            accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) } +
+            SmartSourceOption(SmartPlaylist.YOUTUBE, stringResource(AppSource.YouTube.label), AppSource.YouTube.icon)
         val editorSnackbar = LocalSnackbar.current
         val editorLog = remember(graph) { graph.logger?.fork("smart-playlist") }
         SmartPlaylistEditor(
@@ -1266,12 +1267,12 @@ private fun PlaylistsTab(
             library = content.songs,
             stats = stats,
             sources = sources,
-            loadServer = { id -> smartEditorServerSongs(graph, id, editorLog) { editorSnackbar(it) } },
+            loadSource = { id -> smartEditorSourceSongs(graph, id, editorLog) { editorSnackbar(it) } },
             onDismiss = { editingRule = null },
             onSave = { saved ->
                 editingRule = null
                 scope.launch { SmartPlaylistStore.save(graph.settings, saved) }
-                if (selected?.first == saved.id) selected = if (saved.serverIds.isEmpty()) saved.id to saved.name else null
+                if (selected?.first == saved.id) selected = if (saved.onlyDevice) saved.id to saved.name else null
             },
         )
     }
@@ -1288,7 +1289,7 @@ private fun PlaylistsTab(
     val newRule = { editingRule = SmartPlaylist(0L, "", emptyList(), true, SmartSort.Random, 0) }
     val openEntry: (Pair<Long, String>) -> Unit = { picked ->
         val rule = rulePlaylists.firstOrNull { it.id == picked.first }
-        if (rule != null && rule.serverIds.isNotEmpty()) coordinator.goTo.tryEmit(GoToRequest.SmartPlaylist(rule.id)) else selected = picked
+        if (rule != null && !rule.onlyDevice) coordinator.goTo.tryEmit(GoToRequest.SmartPlaylist(rule.id)) else selected = picked
     }
     if (showCreate) {
         PlaylistNameDialog(

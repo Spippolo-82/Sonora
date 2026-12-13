@@ -90,8 +90,9 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
             initial = playlist,
             library = library,
             stats = stats,
-            sources = device + accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) },
-            loadServer = { accountId -> smartEditorServerSongs(graph, accountId, log) { snackbar(it) } },
+            sources = device + accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) } +
+                SmartSourceOption(SmartPlaylist.YOUTUBE, stringResource(AppSource.YouTube.label), AppSource.YouTube.icon),
+            loadSource = { key -> smartEditorSourceSongs(graph, key, log) { snackbar(it) } },
             onDismiss = { editing = false },
             onSave = { saved ->
                 editing = false

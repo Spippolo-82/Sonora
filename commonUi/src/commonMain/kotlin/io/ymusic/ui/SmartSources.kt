@@ -1,5 +1,10 @@
 package io.ymusic.ui
 
+import io.ymusic.dynamicengine.yt.YtFeedItem
+import io.ymusic.dynamicengine.yt.extractMusicBrowse
+import io.ymusic.dynamicengine.yt.extractMusicLibrary
+import io.ymusic.dynamicengine.yt.extractPlaylistDetail
+import io.ymusic.dynamicengine.yt.ytLoginStatus
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.playhistory.ListenKind
 import io.ymusic.ui.playhistory.LocalPlayStat
@@ -19,11 +24,16 @@ import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 import io.ymusic.ui.server.errorText as serverErrorText
 
-/** The listening a smart playlist's rules read: device songs by their play-history code, server songs by artist and title. */
-internal class SmartStats(val device: Map<String, LocalPlayStat>, val server: Map<String, LocalPlayStat>) {
+/** The listening a smart playlist's rules read: device songs by their play-history code, server and YouTube songs by artist and title. */
+internal class SmartStats(
+    val device: Map<String, LocalPlayStat>,
+    val server: Map<String, LocalPlayStat>,
+    val youtube: Map<String, LocalPlayStat> = emptyMap(),
+) {
     fun of(song: SmartSong): LocalPlayStat? = when (song) {
         is SmartSong.Device -> device[song.item.playlistCode]
         is SmartSong.Server -> server[titleKey(song.artist, song.title)]
+        is SmartSong.YouTube -> youtube[titleKey(song.artist, song.title)]
     }
 
     companion object {
@@ -31,9 +41,49 @@ internal class SmartStats(val device: Map<String, LocalPlayStat>, val server: Ma
 
         suspend fun load(graph: AppGraph): SmartStats {
             val history = graph.playHistory ?: return None
-            return SmartStats(history.localStats(), history.listens.titleStats(ListenKind.Server))
+            return SmartStats(history.localStats(), history.listens.titleStats(ListenKind.Server), history.listens.titleStats(ListenKind.YouTube))
         }
     }
+}
+
+/** YouTube's songs for smart playlists: the signed-in account's liked songs and every YouTube song heard in Sonora. */
+internal object SmartYouTubeSongs {
+    private val lock = Mutex()
+    private var memory: Pair<Long, List<SmartSong.YouTube>>? = null
+
+    suspend fun load(graph: AppGraph, log: Logger?): List<SmartSong.YouTube> {
+        val now = Clock.System.now().toEpochMilliseconds()
+        lock.withLock { memory }?.takeIf { now - it.first < MEMORY_MS }?.let { return it.second }
+        val heard = graph.playHistory?.listens?.heard(ListenKind.YouTube).orEmpty().mapNotNull { listen ->
+            (listen.item as? PlayableItem.YtMedia)?.let { SmartSong.YouTube(it, listen.album, listen.at) }
+        }
+        val firstHeard = heard.associateBy { it.item.videoId }
+        val liked = if (graph.engines.ytLoginStatus()) likedSongs(graph, log) else emptyList()
+        val songs = (liked.map { item -> firstHeard[item.videoId] ?: SmartSong.YouTube(item, null, null) } + heard).distinctBy { it.item.videoId }
+        lock.withLock { memory = now to songs }
+        return songs
+    }
+
+    private suspend fun likedSongs(graph: AppGraph, log: Logger?): List<PlayableItem.YtMedia> {
+        val library = graph.engines.extractMusicLibrary(logger = log).sections.flatMap { it.items }
+        val url = library.firstOrNull { it.kind == YtFeedItem.KIND_PLAYLIST && it.id.removePrefix("VL") == LIKED }?.url ?: return emptyList()
+        val out = mutableListOf<PlayableItem.YtMedia>()
+        var continuation: String? = null
+        repeat(MAX_PAGES) {
+            val page = if (url.startsWith(MusicBrowsePrefix)) {
+                graph.engines.extractMusicBrowse(url, continuation, logger = log)
+            } else {
+                graph.engines.extractPlaylistDetail(url, continuation, logger = log)
+            }
+            page.sections.flatMap { it.items }.filter { it.kind == YtFeedItem.KIND_VIDEO }.forEach { out += it.toYtMedia() }
+            continuation = page.continuation ?: return out
+        }
+        return out
+    }
+
+    private const val LIKED = "LM"
+    private const val MAX_PAGES = 40
+    private const val MEMORY_MS = 10 * 60_000L
 }
 
 /** Every song of a music server, for smart playlists: the saved library list while it is fresh, else fetched again. */
@@ -77,6 +127,7 @@ internal object SmartServerSongs {
 /** The songs of [playlist]'s sources its rules pick; a server that is gone adds nothing. */
 internal suspend fun smartCandidates(graph: AppGraph, playlist: SmartPlaylist, log: Logger?): List<SmartSong> = buildList {
     if (SmartPlaylist.DEVICE in playlist.sources) graph.mediaStore?.allItems()?.forEach { add(SmartSong.Device(it)) }
+    if (SmartPlaylist.YOUTUBE in playlist.sources) addAll(SmartYouTubeSongs.load(graph, log))
     for (accountId in playlist.serverIds) {
         val server = graph.serverRefs.server(accountId) ?: continue
         SmartServerSongs.load(graph, server, log).forEach { add(SmartSong.Server(accountId, it)) }
@@ -105,21 +156,27 @@ internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist
                 items += it
                 refs += "${song.accountId}/${song.song.id}"
             }
+            is SmartSong.YouTube -> {
+                items += song.item
+                refs += null
+            }
         }
     }
     return MixedPlaylistSongs(playlist.name, items, refs)
 }
 
-/** Server [accountId]'s songs for the editor; a failure is told through [notice] and reads as no songs. */
-internal suspend fun smartEditorServerSongs(graph: AppGraph, accountId: String, log: Logger?, notice: suspend (String) -> Unit): List<ServerSong> {
-    val server = graph.serverRefs.server(accountId) ?: return emptyList()
-    return try {
-        SmartServerSongs.load(graph, server, log)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        log?.log(Logger.Level.WARN, "smart playlist editor could not read a server's songs", e)
-        notice(getString(serverErrorText(e)))
-        emptyList()
+/** Source [key]'s songs for the editor (YouTube or a server account); a failure is told through [notice] and reads as no songs. */
+internal suspend fun smartEditorSourceSongs(graph: AppGraph, key: String, log: Logger?, notice: suspend (String) -> Unit): List<SmartSong> = try {
+    if (key == SmartPlaylist.YOUTUBE) {
+        SmartYouTubeSongs.load(graph, log)
+    } else {
+        val server = graph.serverRefs.server(key)
+        server?.let { SmartServerSongs.load(graph, it, log).map { song -> SmartSong.Server(key, song) } }.orEmpty()
     }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    log?.log(Logger.Level.WARN, "smart playlist editor could not read a source's songs", e)
+    notice(getString(serverErrorText(e)))
+    emptyList()
 }

@@ -86,7 +86,6 @@ import io.ymusic.ui.resources.tag_artist
 import io.ymusic.ui.resources.tag_genre
 import io.ymusic.ui.resources.tag_title
 import io.ymusic.ui.resources.tag_year
-import io.ymusic.ui.server.ServerSong
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -132,7 +131,7 @@ private val SmartSort.label: StringResource
 /**
  * The smart playlist editor, a bottom sheet: sources, name, rules (all or any), order and limit, with how many songs
  * match as the rules change. [sources] are the keys and names to pick from ([library] is the device's songs,
- * [loadServer] gives a server's); [initial] null makes a new one.
+ * [loadSource] gives YouTube's or a server's); [initial] null makes a new one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -141,7 +140,7 @@ internal fun SmartPlaylistEditor(
     library: List<MediaStoreItem>,
     stats: SmartStats,
     sources: List<SmartSourceOption>,
-    loadServer: suspend (String) -> List<ServerSong>,
+    loadSource: suspend (String) -> List<SmartSong>,
     onDismiss: () -> Unit,
     onSave: (SmartPlaylist) -> Unit,
 ) {
@@ -151,15 +150,15 @@ internal fun SmartPlaylistEditor(
     var sort by remember { mutableStateOf(initial?.sort ?: SmartSort.Random) }
     var limit by remember { mutableStateOf(initial?.limit ?: 0) }
     var picked by remember { mutableStateOf(initial?.sources ?: setOf(sources.firstOrNull()?.key ?: SmartPlaylist.DEVICE)) }
-    val serverSongs = remember { mutableStateMapOf<String, List<ServerSong>>() }
-    picked.filter { it != SmartPlaylist.DEVICE && it !in serverSongs }.forEach { id ->
-        key(id) { LaunchedEffect(id) { serverSongs[id] = loadServer(id) } }
+    val sourceSongs = remember { mutableStateMapOf<String, List<SmartSong>>() }
+    picked.filter { it != SmartPlaylist.DEVICE && it !in sourceSongs }.forEach { id ->
+        key(id) { LaunchedEffect(id) { sourceSongs[id] = loadSource(id) } }
     }
-    val loading = picked.any { it != SmartPlaylist.DEVICE && it !in serverSongs }
-    val candidates = remember(picked, library, serverSongs.toMap()) {
+    val loading = picked.any { it != SmartPlaylist.DEVICE && it !in sourceSongs }
+    val candidates = remember(picked, library, sourceSongs.toMap()) {
         buildList {
             if (SmartPlaylist.DEVICE in picked) library.forEach { add(SmartSong.Device(it)) }
-            picked.forEach { id -> serverSongs[id]?.forEach { add(SmartSong.Server(id, it)) } }
+            picked.forEach { id -> sourceSongs[id]?.let { addAll(it) } }
         }
     }
     val draft = SmartPlaylist(initial?.id ?: 0L, name.trim(), rules.toList(), matchAll, sort, limit, picked)
