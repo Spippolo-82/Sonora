@@ -1818,7 +1818,7 @@ private fun AppRoot(
                                                         },
                                                         onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
                                                     )
-                                                    AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources)
+                                                    AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources) { id -> layers.add(AppLayer.MixedPlaylist(id)) }
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys }, onClose = closeSearch, autoFocus = phoneShell)
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources)

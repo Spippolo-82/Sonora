@@ -126,6 +126,9 @@
     <string name="mixed_playlist_label">Playlist mista</string>
     <string name="menu_add_to_mixed">Aggiungi a playlist mista</string>
     <string name="mixed_playlist_added">Aggiunto a %1$s</string>
+    <string name="mixed_new">+  Playlist mista</string>
+    <string name="mixed_new_title">Nuova playlist mista</string>
+    <string name="mixed_empty_hint">Aggiungi brani da qualsiasi fonte con Aggiungi a playlist mista nel menu del brano.</string>
     <string name="yt_playlist_queue_empty">La coda non contiene video di YouTube</string>
     <string name="yt_playlist_removed_video">%1$s rimosso dalla playlist</string>
     <string name="cd_add_to_playlist">Aggiungi a playlist</string>
