@@ -883,6 +883,9 @@
     <string name="podcast_not_a_feed">Questo indirizzo non è un feed di podcast</string>
     <string name="podcast_network">Impossibile raggiungere il podcast. Controlla la connessione e riprova.</string>
     <string name="tag_network">Impossibile raggiungere MusicBrainz. Controlla la connessione e riprova.</string>
+    <string name="tag_read_only">Questa cartella non permette al tuo account di modificare i file. Puoi vedere i tag, non salvarli.</string>
+    <string name="tag_remote_changed">Il file è cambiato nella cartella dopo che l'hai aperto. Chiudi e riaprilo per modificare la nuova versione.</string>
+    <string name="tag_remote_denied">La cartella ha rifiutato la modifica: il tuo account può leggere questo file ma non scriverlo.</string>
     <string name="cast_hint">Qui compaiono i dispositivi Chromecast e DLNA della tua rete Wi-Fi.</string>
     <string name="cast_searching">Ricerca dispositivi…</string>
     <string name="cast_connecting">Connessione…</string>

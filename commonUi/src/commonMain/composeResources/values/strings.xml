@@ -1026,6 +1026,9 @@
     <string name="podcast_not_a_feed">That address isn’t a podcast feed</string>
     <string name="podcast_network">Couldn’t reach the podcast. Check your connection and try again.</string>
     <string name="tag_network">Couldn’t reach MusicBrainz. Check your connection and try again.</string>
+    <string name="tag_read_only">This folder doesn't let your account change files. You can look at the tags, not save them.</string>
+    <string name="tag_remote_changed">The file changed on the folder after you opened it. Close and open it again to edit the new version.</string>
+    <string name="tag_remote_denied">The folder refused the change: your account can read this file but not write it.</string>
     <string name="cast_hint">Chromecast and DLNA devices on your Wi-Fi network show here.</string>
     <string name="cast_searching">Looking for devices…</string>
     <string name="cast_connecting">Connecting…</string>

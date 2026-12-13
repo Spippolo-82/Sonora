@@ -99,6 +99,15 @@ object FolderLibraries {
         _changes.update { it + 1 }
     }
 
+    /** Writes a file's new version, read after Sonora rewrote it, to the index; its hearts and stars stay. */
+    suspend fun replaceTrack(accountId: String, path: String, change: (IndexedTrack) -> IndexedTrack) {
+        val track = tracks(accountId).firstOrNull { it.path == path } ?: return
+        val next = change(track)
+        requireIndex().update(accountId, listOf(next), emptyList())
+        loading.withLock { loaded[accountId]?.let { all -> loaded[accountId] = all.map { if (it.path == path) next else it } } }
+        _changes.update { it + 1 }
+    }
+
     /** Scans [folder] unless a scan runs already, or one finished within [SCAN_EVERY_MS] and [force] is false. */
     fun scan(accountId: String, folder: RemoteFolder, force: Boolean = false) {
         val scope = scope ?: return

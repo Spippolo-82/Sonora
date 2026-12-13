@@ -181,6 +181,7 @@ import io.ymusic.ui.resources.smart_server_foreign
 import io.ymusic.ui.resources.smart_server_new
 import io.ymusic.ui.resources.tag_album
 import io.ymusic.ui.resources.tag_artist
+import io.ymusic.ui.resources.tag_edit
 import io.ymusic.ui.resources.tag_title
 import kmpcommon.log.Logger
 import kmpcommon.log.info
@@ -630,12 +631,18 @@ private fun ServerBrowser(
 
     val addToMixed = io.ymusic.ui.LocalAddToMixedPlaylist.current
     val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
+    val songActions = io.ymusic.ui.LocalSongActions.current
+    val editTagsLabel = stringResource(Res.string.tag_edit)
+    val tagEditor = graph.tagEditor
     val songMenu: (ServerSong) -> ItemActions = { song ->
         val addToPlaylist = playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
+        val editTags = (server as? io.ymusic.ui.files.FolderLibraryServer)?.takeIf { songActions != null && tagEditor != null }
+            ?.tagTarget(song.id, tagEditor!!)
         ItemActions(
             listOfNotNull(
                 addToPlaylist?.let { addToPlaylistLabel to it },
                 addToMixed?.let { add -> addToMixedLabel to { add { server.playable(listOf(song)) } } },
+                editTags?.let { target -> editTagsLabel to { songActions!!.editTags(target) } },
             ),
             title = song.title,
             swipe = buildMap {

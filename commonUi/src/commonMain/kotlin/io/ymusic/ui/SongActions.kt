@@ -80,7 +80,7 @@ internal class SongActions(
     private var addingToPlaylist by mutableStateOf<MediaStoreItem?>(null)
     private var addingToMixed by mutableStateOf<(suspend () -> List<PlayableItem>)?>(null)
     private var confirmingDelete by mutableStateOf<Pair<MediaStoreItem, (suspend () -> Unit)?>?>(null)
-    private var editingTags by mutableStateOf<MediaStoreItem?>(null)
+    private var editingTags by mutableStateOf<io.ymusic.ui.tags.TagTarget?>(null)
 
     val canDelete: Boolean get() = graph.deleteFromDisk != null && graph.mediaStore != null
 
@@ -102,6 +102,11 @@ internal class SongActions(
     /** Opens the remove-from-disk confirm; [afterDelete] runs once the file and its library row are gone. */
     fun requestDelete(song: MediaStoreItem, afterDelete: (suspend () -> Unit)? = null) {
         if (canDelete) confirmingDelete = song to afterDelete
+    }
+
+    /** Opens the tag editor on a song outside the device library, such as a network folder's. */
+    fun editTags(target: io.ymusic.ui.tags.TagTarget) {
+        editingTags = target
     }
 
     fun shareYoutube(kind: String, id: String) {
@@ -129,21 +134,21 @@ internal class SongActions(
             LocalRevealInFileManager provides revealInFileManager,
             LocalGoToLibraryGroup provides if (store != null) goToGroup else null,
             LocalShareYoutube provides ::shareYoutube,
-            LocalEditTags provides if (graph.tagEditor != null && store != null) ({ song -> editingTags = song }) else null,
+            LocalEditTags provides graph.tagEditor?.takeIf { store != null }?.let { editor -> { song -> editingTags = io.ymusic.ui.tags.LibraryTagTarget(editor, song) } },
         )
     }
 
     @Composable
     fun Dialogs() {
         addingToMixed?.let { load -> AddToMixedPlaylistDialog(graph, load) { addingToMixed = null } }
-        val store = graph.mediaStore ?: return
-        addingToPlaylist?.let { song ->
-            AddToPlaylistDialog(store, listOf(song), onDismiss = { addingToPlaylist = null })
-        }
         val editor = graph.tagEditor
         val editing = editingTags
         if (editor != null && editing != null) {
             io.ymusic.ui.tags.TagEditorDialog(graph, editor, editing, onDismiss = { editingTags = null })
+        }
+        val store = graph.mediaStore ?: return
+        addingToPlaylist?.let { song ->
+            AddToPlaylistDialog(store, listOf(song), onDismiss = { addingToPlaylist = null })
         }
         confirmingDelete?.let { (doomed, afterDelete) ->
             DeleteFromDiskDialog(
