@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 2.5.9
 
 ### NEW
 - Lyrics for songs in a WebDAV folder, from a .lrc file beside the song or from its tags ([97d41d0](https://github.com/Spippolo-82/Sonora/commit/97d41d08ee91c8d4b08b2169aa04327ca39b9e1e))
