@@ -57,8 +57,10 @@ import io.ymusic.ui.resources.settings_youtube_sign_in
 import io.ymusic.ui.resources.settings_youtube_sign_out_body
 import io.ymusic.ui.resources.settings_youtube_sign_out_title
 import io.ymusic.ui.resources.settings_youtube_signed_in
-import io.ymusic.ui.resources.source_add_server
+import io.ymusic.ui.resources.source_add_builtin
+import io.ymusic.ui.resources.source_add_servers
 import io.ymusic.ui.resources.source_add_title
+import io.ymusic.ui.resources.source_add_turn_on
 import io.ymusic.ui.resources.source_remove_server
 import io.ymusic.ui.resources.sources_edit
 import io.ymusic.ui.resources.sources_linked
@@ -131,9 +133,19 @@ internal fun SourcesScreen(
 
     if (adding) {
         AddSourceSheet(
+            builtIns = sources.filter { source ->
+                (source.key == AppSource.YouTube.key && youtube?.signedIn == false) ||
+                    (!source.active && servers.none { serverSourceKey(it) == source.key })
+            },
+            youtube = youtube,
             onPick = { kind ->
                 adding = false
                 form = ServerForm.Add(kind)
+            },
+            onPickBuiltIn = { source ->
+                adding = false
+                if (!source.active) onToggle(source.key)
+                if (source.key == AppSource.YouTube.key && youtube?.signedIn == false) youtube.onSignIn() else onOpen(source.key)
             },
             onDismiss = { adding = false },
         )
@@ -176,7 +188,7 @@ internal fun SourcesScreen(
                     onToggle = { onToggle(source.key) },
                 )
             }
-            ActionRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_server)) { adding = true }
+            ActionRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_title)) { adding = true }
         }
         SettingsSection(Res.string.sources_linked) {
             io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
@@ -421,27 +433,54 @@ private fun folderScanStatus(accountId: String): String? {
     }
 }
 
-/** Every kind of source that can be added, each with its logo. */
+/** Every kind of source that can be added, each with its logo: the music servers, then Sonora's own sources that are off or signed out. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddSourceSheet(onPick: (ServerKind) -> Unit, onDismiss: () -> Unit) {
+private fun AddSourceSheet(
+    builtIns: List<DrawerSource>,
+    youtube: YouTubeAccountControls?,
+    onPick: (ServerKind) -> Unit,
+    onPickBuiltIn: (DrawerSource) -> Unit,
+    onDismiss: () -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(
                 stringResource(Res.string.source_add_title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
-            Spacer(Modifier.height(8.dp))
+            AddSourceHeading(Res.string.source_add_servers)
             SegmentedList(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsCardInset)) {
-                ServerKind.entries.forEach { kind -> AddSourceRow(kind) { onPick(kind) } }
+                ServerKind.entries.forEach { kind ->
+                    AddSourceRow({ SourceBadge(kind.brand, kind.icon, BadgeFamily.Server) }, kind.label, null) { onPick(kind) }
+                }
+            }
+            if (builtIns.isNotEmpty()) {
+                AddSourceHeading(Res.string.source_add_builtin)
+                SegmentedList(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsCardInset)) {
+                    builtIns.forEach { source ->
+                        val signIn = source.key == AppSource.YouTube.key && youtube?.signedIn == false
+                        val hint = stringResource(if (signIn) Res.string.settings_youtube_sign_in else Res.string.source_add_turn_on)
+                        AddSourceRow({ DrawerSourceBadge(source, null) }, source.title, hint) { onPickBuiltIn(source) }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AddSourceRow(kind: ServerKind, onClick: () -> Unit) {
+private fun AddSourceHeading(text: StringResource) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.labelLarge.copy(color = DesignColors.Accent),
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun AddSourceRow(badge: @Composable () -> Unit, title: String, hint: String?, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -450,7 +489,10 @@ private fun AddSourceRow(kind: ServerKind, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SourceBadge(kind.brand, kind.icon, BadgeFamily.Server)
-        Text(kind.label, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+        badge()
+        Column {
+            Text(title, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+            if (hint != null) Text(hint, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
+        }
     }
 }
