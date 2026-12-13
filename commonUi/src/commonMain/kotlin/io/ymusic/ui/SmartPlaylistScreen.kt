@@ -85,12 +85,12 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
             stats = SmartStats.load(graph)
         }
         val accounts by remember(graph) { ServerSettings.accountsFlow(graph.settings) }.collectAsState(emptyList())
-        val device = if (graph.mediaStore != null) listOf(SmartPlaylist.DEVICE to stringResource(AppSource.Local.label)) else emptyList()
+        val device = if (graph.mediaStore != null) listOf(SmartSourceOption(SmartPlaylist.DEVICE, stringResource(AppSource.Local.label), AppSource.Local.icon)) else emptyList()
         SmartPlaylistEditor(
             initial = playlist,
             library = library,
             stats = stats,
-            sources = device + accounts.map { it.id to sourceTitle(AppSource.Server, it, accounts) },
+            sources = device + accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) },
             loadServer = { accountId -> smartEditorServerSongs(graph, accountId, log) { snackbar(it) } },
             onDismiss = { editing = false },
             onSave = { saved ->
@@ -148,7 +148,7 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                     )
                 }
                 itemsIndexed(loaded.items) { index, item ->
-                    MixedSongRow(item, onServer = loaded.serverRefs.getOrNull(index) != null, onPlay = { play(loaded, index) }, onRemove = null)
+                    MixedSongRow(item, server = serverIconOf(graph, loaded.serverRefs.getOrNull(index)), onPlay = { play(loaded, index) }, onRemove = null)
                 }
             }
         }

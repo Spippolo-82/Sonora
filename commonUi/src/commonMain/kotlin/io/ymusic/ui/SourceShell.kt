@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.ymusic.ui.icons.BrandIcons
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.shell_more
@@ -57,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Where Home, Library and Search draw from, picked in the app bar's title. [key] is persisted. */
 enum class AppSource(val key: String, val label: StringResource, val icon: ImageVector) {
-    YouTube("youtube", Res.string.source_youtube, Symbols.Outlined.OndemandVideo),
+    YouTube("youtube", Res.string.source_youtube, BrandIcons.YouTube.mono),
     Local("local", Res.string.source_local, Symbols.Outlined.PhoneAndroid),
     Server("server", Res.string.source_server, Symbols.Outlined.CloudQueue),
     Podcasts("podcasts", Res.string.source_podcasts, Symbols.Outlined.Podcasts),
@@ -200,7 +201,7 @@ internal fun SourcePickerSheet(
             SheetRow(AppSource.Podcasts.icon, stringResource(AppSource.Podcasts.label), null, current == AppSource.Podcasts, { onPick(AppSource.Podcasts) })
             servers.forEach { server ->
                 SheetRow(
-                    icon = AppSource.Server.icon,
+                    icon = server.kind.icon,
                     title = serverName(server, servers),
                     subtitle = listOfNotNull(
                         server.kind.label,

@@ -1079,7 +1079,7 @@ private fun AppRoot(
                 val key = serverSourceKey(account)
                 add(
                     DrawerSource(
-                        key, AppSource.Server.icon, sourceTitle(AppSource.Server, account, servers),
+                        key, account.kind.icon, sourceTitle(AppSource.Server, account, servers),
                         listOfNotNull(account.kind.label, account.username).joinToString(" · "),
                         key in activeKeys, key == currentSourceKey,
                     ),

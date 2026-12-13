@@ -98,6 +98,7 @@ import io.ymusic.ui.SwipeAction
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.hasUsableDownloadLocation
+import io.ymusic.ui.icon
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemPress
 import io.ymusic.ui.pickDownloadFolder
@@ -257,10 +258,11 @@ internal fun ServerAccountForm(
     settings: SettingsStore,
     editing: ServerAccount?,
     onCancel: (() -> Unit)?,
+    newKind: ServerKind? = null,
     onSignedIn: suspend (ServerAccount) -> Unit,
 ) {
     val last = remember(settings) { ServerSettings.lastServer(settings) }
-    var kind by remember { mutableStateOf(editing?.kind ?: last.first) }
+    var kind by remember { mutableStateOf(editing?.kind ?: newKind ?: last.first) }
     var url by remember { mutableStateOf(editing?.baseUrl ?: last.second) }
     var user by remember { mutableStateOf(editing?.username ?: last.third) }
     var password by remember { mutableStateOf(editing?.password.orEmpty()) }
@@ -286,7 +288,7 @@ internal fun ServerAccountForm(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ServerKind.entries.forEach { k -> AppChip(k.label, selected = k == kind) { kind = k } }
+            ServerKind.entries.forEach { k -> AppChip(k.label, selected = k == kind, icon = k.icon) { kind = k } }
         }
         if (kind == ServerKind.Plex) {
             Text(stringResource(Res.string.server_plex_hint), style = MaterialTheme.typography.bodySmall)

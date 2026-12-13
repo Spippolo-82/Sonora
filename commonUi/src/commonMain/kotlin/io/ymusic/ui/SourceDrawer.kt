@@ -304,7 +304,7 @@ internal fun rememberDrawerPlaylists(
                     "s:${playlist.id}",
                     playlist.name,
                     if (playlist.smart) Symbols.Default.AutoAwesome else Symbols.AutoMirrored.Outlined.QueueMusic,
-                    AppSource.Server.icon,
+                    server?.kind?.icon ?: AppSource.Server.icon,
                 ) {
                     coordinator.serverReveal.value = ServerReveal.Playlist(playlist)
                     onOpenServer()
