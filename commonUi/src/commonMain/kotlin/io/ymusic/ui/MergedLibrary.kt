@@ -79,6 +79,7 @@ import io.ymusic.ui.resources.library_source_failed
 import io.ymusic.ui.resources.library_view
 import io.ymusic.ui.resources.library_view_grid
 import io.ymusic.ui.resources.library_view_list
+import io.ymusic.ui.resources.mixed_new
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
@@ -177,7 +178,7 @@ internal val MergedLibraryKinds = listOf(SearchKind.Playlists, SearchKind.Albums
  * the same chips as Search to keep one kind or one source. A kind loads when it is first shown.
  */
 @Composable
-internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) {
+internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, onMixedPlaylist: (Long) -> Unit = {}) {
     val kinds = MergedLibraryKinds.filter { k -> sources.any { k in it.kinds } }
     var picked by rememberSaveable { mutableStateOf(MergedLibraryKinds.first()) }
     val kind = picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: return
@@ -252,6 +253,8 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val icons = sources.associate { it.key to it.icon }
     var creatingPlain by remember { mutableStateOf(false) }
     var creatingSmart by remember { mutableStateOf(false) }
+    var creatingMixed by remember { mutableStateOf(false) }
+    if (creatingMixed) NewMixedPlaylistDialog(graph, onDismiss = { creatingMixed = false }, onCreated = onMixedPlaylist)
     val store = graph.mediaStore
     if (creatingPlain && store != null) {
         PlaylistNameDialog(
@@ -296,8 +299,13 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
             }
         }
         if (kind == SearchKind.Playlists) {
-            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (store != null) LibraryChip(stringResource(Res.string.playlist_new), selected = false) { creatingPlain = true }
+                if (graph.playHistory?.mixedPlaylists != null) LibraryChip(stringResource(Res.string.mixed_new), selected = false) { creatingMixed = true }
                 LibraryChip(stringResource(Res.string.smart_new), selected = false) { creatingSmart = true }
             }
         }

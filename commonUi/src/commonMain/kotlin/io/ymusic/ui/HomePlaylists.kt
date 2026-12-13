@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.home_playlists
+import io.ymusic.ui.resources.mixed_new_title
 import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
@@ -21,6 +22,20 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.onStart
 import org.jetbrains.compose.resources.stringResource
+
+/** Names a new, empty mixed playlist and hands its id to [onCreated]; songs join it from any song's menu. */
+@Composable
+internal fun NewMixedPlaylistDialog(graph: AppGraph, onDismiss: () -> Unit, onCreated: (Long) -> Unit) {
+    val store = graph.playHistory?.mixedPlaylists ?: return
+    PlaylistNameDialog(
+        title = stringResource(Res.string.mixed_new_title),
+        confirmLabel = stringResource(Res.string.playlist_create_confirm),
+        initial = "",
+        existingNames = emptyList(),
+        onDismiss = onDismiss,
+        onConfirm = { name -> onCreated(store.create(name, emptyList(), emptyList())) },
+    )
+}
 
 private class HomePlaylistCard(val key: String, val title: String, val subtitle: String?, val art: String?, val icon: ImageVector, val open: () -> Unit)
 
@@ -42,6 +57,7 @@ internal fun HomePlaylistsShelf(
     val smart by remember(graph) { SmartPlaylistStore.flow(graph.settings) }.collectAsState(SmartPlaylistStore.all(graph.settings))
     var creatingPlain by remember { mutableStateOf(false) }
     var creatingSmart by remember { mutableStateOf(false) }
+    var creatingMixed by remember { mutableStateOf(false) }
     var created by remember { mutableStateOf(0) }
     var device by remember { mutableStateOf(emptyList<HomePlaylistCard>()) }
     var mixed by remember { mutableStateOf(emptyList<HomePlaylistCard>()) }
@@ -84,10 +100,14 @@ internal fun HomePlaylistsShelf(
         )
     }
     if (creatingSmart) SmartPlaylistSheet(graph, initial = null, onDismiss = { creatingSmart = false })
+    if (creatingMixed) NewMixedPlaylistDialog(graph, onDismiss = { creatingMixed = false }, onCreated = onMixed)
 
     val smartLabel = stringResource(Res.string.smart_desc)
     val cards = buildList {
         if (store != null) add(HomePlaylistCard("new", stringResource(Res.string.playlist_create_title), null, null, Symbols.Default.Add) { creatingPlain = true })
+        if (mixedStore != null) {
+            add(HomePlaylistCard("new-mixed", stringResource(Res.string.mixed_new_title), null, null, Symbols.Default.Add) { creatingMixed = true })
+        }
         add(HomePlaylistCard("new-smart", stringResource(Res.string.smart_server_new), null, null, Symbols.Default.AutoAwesome) { creatingSmart = true })
         smart.forEach { p -> add(HomePlaylistCard("s:${p.id}", p.name, smartLabel, null, Symbols.Default.AutoAwesome) { onSmart(p.id) }) }
         addAll(mixed)

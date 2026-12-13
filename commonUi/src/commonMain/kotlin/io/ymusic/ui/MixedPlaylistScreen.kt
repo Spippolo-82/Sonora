@@ -42,6 +42,7 @@ import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_remove_from_playlist
 import io.ymusic.ui.resources.menu_rename
+import io.ymusic.ui.resources.mixed_empty_hint
 import io.ymusic.ui.resources.mixed_playlist_added
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_create_confirm
@@ -128,7 +129,7 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
     TrackScroll { listState.canScrollBackward }
     Column(Modifier.fillMaxSize()) {
         DrillDownHeader(
-            "",
+            if (loaded?.items.isNullOrEmpty()) loaded?.name.orEmpty() else "",
             onBack = onBack,
             trailing = {
                 if (loaded != null) {
@@ -148,8 +149,9 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
             code != null -> ErrorState(code) { reloads++ }
             loaded == null -> CenteredBox { PageLoadingIndicator() }
             loaded.items.isEmpty() -> EmptyState(
-                stringResource(Res.string.playlist_no_songs),
+                stringResource(Res.string.mixed_empty_hint),
                 Modifier.fillMaxWidth().height(320.dp),
+                title = stringResource(Res.string.playlist_no_songs),
                 icon = Symbols.AutoMirrored.Outlined.QueueMusic,
                 onReload = null,
             )
