@@ -366,7 +366,9 @@ class AppGraph(
         // (Android Auto, media buttons, the playback service).
         val bindings = processScope
         io.ymusic.ui.server.ServerEndpoints.start(settings, processScope)
-        io.ymusic.ui.files.FolderLibraries.start(playHistory, settings, processScope, logger)
+        io.ymusic.ui.files.FolderLibraries.start(playHistory, settings, processScope, logger) { artist ->
+            similarArtistsOf(this, artist, logger?.fork("folder-radio"))
+        }
         bindings.launch {
             settings.flow(AppSettings.uiLanguage).map { uiLanguageTag(settings) }.distinctUntilChanged().collect { tag ->
                 applyUiLocale(tag)

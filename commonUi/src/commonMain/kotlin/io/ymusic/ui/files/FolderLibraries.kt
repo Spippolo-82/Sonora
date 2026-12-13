@@ -43,6 +43,7 @@ object FolderLibraries {
     private var settings: SettingsStore? = null
     private var scope: CoroutineScope? = null
     private var logger: Logger? = null
+    private var similarArtists: (suspend (String?) -> List<String>)? = null
 
     private val loaded = HashMap<String, List<IndexedTrack>>()
     private val loading = Mutex()
@@ -56,8 +57,15 @@ object FolderLibraries {
     /** Bumps whenever an account's songs change; screens reload on it. */
     val changes: StateFlow<Int> = _changes.asStateFlow()
 
-    fun start(history: PlayHistoryStore?, settings: SettingsStore, scope: CoroutineScope, logger: Logger?) {
+    fun start(
+        history: PlayHistoryStore?,
+        settings: SettingsStore,
+        scope: CoroutineScope,
+        logger: Logger?,
+        similarArtists: (suspend (String?) -> List<String>)? = null,
+    ) {
         this.index = history?.folderIndex
+        this.similarArtists = similarArtists
         this.settings = settings
         this.scope = scope
         this.logger = logger?.fork("folder-library")
@@ -84,6 +92,9 @@ object FolderLibraries {
             known = ids
         }
     }
+
+    /** Artists like [artist] from Last.fm or ListenBrainz when connected; empty otherwise. */
+    suspend fun similarArtistsOf(artist: String?): List<String> = similarArtists?.invoke(artist).orEmpty()
 
     fun requireIndex(): FolderIndex = index ?: error("folder library: no index on this shell")
 

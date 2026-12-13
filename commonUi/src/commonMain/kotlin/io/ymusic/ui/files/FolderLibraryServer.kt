@@ -2,6 +2,8 @@ package io.ymusic.ui.files
 
 import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.LocalRadio
+import io.ymusic.ui.RadioTraits
 import io.ymusic.ui.lyrics.LyricLine
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.ArtistInfo
@@ -18,6 +20,8 @@ import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.server.SongSort
 import io.ymusic.ui.tags.TagEditor
 import io.ymusic.ui.tags.TagTarget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import projectcommon.net.ByteRangeFragment
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -222,17 +226,16 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
         val c = catalog()
         val seed = c.byPath[songId] ?: return c.tracks.shuffled().take(count).map { song(it) }
-        val genres = genresOf(seed)
-        return c.tracks.asSequence().filter { it.path != songId }.map { t ->
-            var score = Random.nextDouble(1.5)
-            if (t.tags.artist != null && t.tags.artist.equals(seed.tags.artist, true)) score += 3
-            if (genresOf(t).any { it in genres }) score += 2
-            val y1 = t.tags.year
-            val y2 = seed.tags.year
-            if (y1 != null && y2 != null && kotlin.math.abs(y1 - y2) <= 5) score += 1
-            t to score
-        }.filter { it.second >= 2 }.sortedByDescending { it.second }.take(count).map { song(it.first) }.toList()
+        val similar = FolderLibraries.similarArtistsOf(seed.tags.artist)
+        val now = now()
+        val picked = withContext(Dispatchers.Default) {
+            LocalRadio.pick(seed, c.tracks, { radioTraits(it) }, { null }, similar, now, count)
+        }
+        return picked.map { song(it) }
     }
+
+    private fun radioTraits(t: IndexedTrack) =
+        RadioTraits(t.path, t.tags.artist, t.tags.genre, albumNameOf(t), t.tags.year)
 
     override suspend fun song(songId: String): ServerSong? = catalog().byPath[songId]?.let { song(it) }
 
