@@ -352,7 +352,7 @@ class JellyfinServer(
         const val VERSION = "1.0"
         const val USER = "{user}"
         const val TICKS_PER_MS = 10_000L
-        const val FIELDS = "ChildCount,ProductionYear,PrimaryImageAspectRatio"
+        const val FIELDS = "ChildCount,ProductionYear,PrimaryImageAspectRatio,DateCreated"
 
         fun JsonObject.hasPrimaryImage(): Boolean = objectOrNull("ImageTags")?.stringOrNull("Primary") != null
 
@@ -397,6 +397,8 @@ class JellyfinServer(
                     ?: ((o["AlbumArtists"] as? JsonArray)?.firstOrNull() as? JsonObject)?.stringOrNull("Id"),
                 track = o.intOrNull("IndexNumber"),
                 disc = o.intOrNull("ParentIndexNumber"),
+                year = o.intOrNull("ProductionYear")?.takeIf { it > 0 },
+                addedAt = o.stringOrNull("DateCreated")?.let(::isoMillis),
                 coverId = when {
                     albumId != null && o.stringOrNull("AlbumPrimaryImageTag") != null -> albumId
                     o.hasPrimaryImage() -> id

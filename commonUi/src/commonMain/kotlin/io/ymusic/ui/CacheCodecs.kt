@@ -196,6 +196,8 @@ internal val ServerSongsCodec = listCodec<ServerSong>(
         putOpt("genre", s.genre)
         if (s.starred) put("starred", true)
         putOpt("rating", s.rating)
+        putOpt("year", s.year)
+        putOpt("addedAt", s.addedAt)
     },
     decode = { o ->
         ServerSong(
@@ -216,6 +218,8 @@ internal val ServerSongsCodec = listCodec<ServerSong>(
             genre = o.str("genre"),
             starred = o.bool("starred"),
             rating = o.int("rating"),
+            year = o.int("year"),
+            addedAt = o.long("addedAt"),
         )
     },
 )
