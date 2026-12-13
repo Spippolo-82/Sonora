@@ -170,7 +170,7 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                 itemsIndexed(loaded.items) { index, item ->
                     MixedSongRow(
                         item,
-                        onServer = loaded.serverRefs.getOrNull(index) != null,
+                        server = serverIconOf(graph, loaded.serverRefs.getOrNull(index)),
                         onPlay = { play(loaded, index) },
                         onRemove = {
                             run("E60078", "mixed playlist failed to drop a song") {
@@ -190,7 +190,7 @@ private suspend fun removeAt(store: MixedPlaylistStore, id: Long, songs: MixedPl
 }
 
 @Composable
-internal fun MixedSongRow(item: PlayableItem, onServer: Boolean, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
+internal fun MixedSongRow(item: PlayableItem, server: ImageVector?, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPlay)
             .padding(start = DesignSpacing.Space16, end = DesignSpacing.Space4, top = DesignSpacing.Space8, bottom = DesignSpacing.Space8),
@@ -201,7 +201,7 @@ internal fun MixedSongRow(item: PlayableItem, onServer: Boolean, onPlay: () -> U
         Column(Modifier.weight(1f)) {
             Text(item.displayTitle, style = ListTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space4)) {
-                Icon(sourceIcon(item, onServer), null, Modifier.size(14.dp), tint = DesignColors.InkSecondary)
+                Icon(sourceIcon(item, server), null, Modifier.size(14.dp), tint = DesignColors.InkSecondary)
                 Text(
                     listOfNotNull(item.displaySubtitle, item.displayDuration).joinToString(" · "),
                     style = ListSubStyle,
@@ -214,9 +214,9 @@ internal fun MixedSongRow(item: PlayableItem, onServer: Boolean, onPlay: () -> U
     }
 }
 
-private fun sourceIcon(item: PlayableItem, onServer: Boolean): ImageVector = when {
+private fun sourceIcon(item: PlayableItem, server: ImageVector?): ImageVector = when {
     item is PlayableItem.YtMedia -> AppSource.YouTube.icon
-    onServer -> AppSource.Server.icon
+    server != null -> server
     item is PlayableItem.LocalMedia && item.uri.startsWith("http") -> AppSource.Podcasts.icon
     else -> AppSource.Local.icon
 }
@@ -298,3 +298,7 @@ internal fun AddToMixedPlaylistDialog(graph: AppGraph, load: suspend () -> List<
         }
     }
 }
+
+/** The logo of the server [ref] (`<server id>/<song id>`) streams from; null for a song of no server. */
+internal fun serverIconOf(graph: AppGraph, ref: String?): ImageVector? =
+    ref?.let { graph.serverRefs.server(it.substringBefore('/'))?.account?.kind?.icon ?: AppSource.Server.icon }

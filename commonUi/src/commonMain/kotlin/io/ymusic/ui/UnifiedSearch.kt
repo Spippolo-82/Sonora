@@ -337,7 +337,7 @@ internal fun serverSearchSource(
     coordinator: PlaybackCoordinator,
     scope: kotlinx.coroutines.CoroutineScope,
     onReveal: (ServerReveal) -> Unit,
-): SearchSource = SearchSource(key, AppSource.Server.icon, label) { query ->
+): SearchSource = SearchSource(key, server.account.kind.icon, label) { query ->
     val found = server.search(query)
     suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
     buildList {

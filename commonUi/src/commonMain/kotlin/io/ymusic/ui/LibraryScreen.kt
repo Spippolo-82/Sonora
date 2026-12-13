@@ -1256,7 +1256,8 @@ private fun PlaylistsTab(
         LaunchedEffect(playHistory) { stats = SmartStats.load(graph) }
         val accounts by remember(graph) { ServerSettings.accountsFlow(graph.settings) }.collectAsStateWithLifecycle(emptyList())
         val deviceLabel = stringResource(AppSource.Local.label)
-        val sources = listOf(SmartPlaylist.DEVICE to deviceLabel) + accounts.map { it.id to sourceTitle(AppSource.Server, it, accounts) }
+        val sources = listOf(SmartSourceOption(SmartPlaylist.DEVICE, deviceLabel, AppSource.Local.icon)) +
+            accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) }
         val editorSnackbar = LocalSnackbar.current
         val editorLog = remember(graph) { graph.logger?.fork("smart-playlist") }
         SmartPlaylistEditor(

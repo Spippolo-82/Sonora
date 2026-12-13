@@ -428,7 +428,7 @@ internal fun serverLibrarySource(
     coordinator: PlaybackCoordinator,
     scope: CoroutineScope,
     onReveal: (ServerReveal) -> Unit,
-): LibrarySource = LibrarySource(key, AppSource.Server.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs)) { kind ->
+): LibrarySource = LibrarySource(key, server.account.kind.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs)) { kind ->
     suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
     val cache = graph.playHistory?.screenCache
     val log = graph.logger?.fork("merged-library", mapOf("source" to key))

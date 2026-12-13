@@ -829,6 +829,7 @@
     <string name="source_local">Su questo dispositivo</string>
     <string name="source_server">Server musicale</string>
     <string name="source_add_server">Aggiungi un server musicale</string>
+    <string name="source_add_title">Aggiungi una fonte</string>
     <string name="source_pick">Scegli la sorgente</string>
     <string name="server_home_recent">Aggiunti di recente</string>
     <string name="server_home_most_played">I più ascoltati</string>

@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -139,7 +140,7 @@ internal fun SmartPlaylistEditor(
     initial: SmartPlaylist?,
     library: List<MediaStoreItem>,
     stats: SmartStats,
-    sources: List<Pair<String, String>>,
+    sources: List<SmartSourceOption>,
     loadServer: suspend (String) -> List<ServerSong>,
     onDismiss: () -> Unit,
     onSave: (SmartPlaylist) -> Unit,
@@ -149,7 +150,7 @@ internal fun SmartPlaylistEditor(
     var matchAll by remember { mutableStateOf(initial?.matchAll ?: true) }
     var sort by remember { mutableStateOf(initial?.sort ?: SmartSort.Random) }
     var limit by remember { mutableStateOf(initial?.limit ?: 0) }
-    var picked by remember { mutableStateOf(initial?.sources ?: setOf(sources.firstOrNull()?.first ?: SmartPlaylist.DEVICE)) }
+    var picked by remember { mutableStateOf(initial?.sources ?: setOf(sources.firstOrNull()?.key ?: SmartPlaylist.DEVICE)) }
     val serverSongs = remember { mutableStateMapOf<String, List<ServerSong>>() }
     picked.filter { it != SmartPlaylist.DEVICE && it !in serverSongs }.forEach { id ->
         key(id) { LaunchedEffect(id) { serverSongs[id] = loadServer(id) } }
@@ -184,9 +185,9 @@ internal fun SmartPlaylistEditor(
             if (sources.size > 1) {
                 Text(stringResource(Res.string.smart_sources), color = DesignColors.InkSoft)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    sources.forEach { (key, label) ->
+                    sources.forEach { (key, label, icon) ->
                         val on = key in picked
-                        LibraryChip(label, selected = on) {
+                        LibraryChip(label, selected = on, icon = icon.takeUnless { on }) {
                             picked = if (!on) picked + key else (picked - key).ifEmpty { picked }
                         }
                     }
@@ -348,3 +349,6 @@ internal fun SuggestingTextField(value: String, onValueChange: (String) -> Unit,
 }
 
 private const val MAX_SUGGESTIONS = 60
+
+/** A source the editor offers: its [key] in [SmartPlaylist.sources], name and icon. */
+internal data class SmartSourceOption(val key: String, val label: String, val icon: ImageVector)
