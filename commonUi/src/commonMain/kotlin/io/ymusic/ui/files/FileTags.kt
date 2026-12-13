@@ -19,6 +19,8 @@ data class FileTags(
     val trackPeak: Double? = null,
     val albumPeak: Double? = null,
     val picture: EmbeddedPicture? = null,
+    /** Only read by [TagReader.lyrics]; the index never keeps it. */
+    val lyrics: String? = null,
 )
 
 /** Reads [length] bytes of a file from [offset]; fewer at its end. */

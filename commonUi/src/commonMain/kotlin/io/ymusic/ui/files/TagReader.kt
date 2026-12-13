@@ -5,21 +5,26 @@ package io.ymusic.ui.files
  * and MP4/M4A files through ranged reads, so a file in a network folder is read in a few small requests.
  */
 object TagReader {
-    suspend fun read(name: String, size: Long, read: RangeRead): FileTags {
+    suspend fun read(name: String, size: Long, read: RangeRead): FileTags = read(name, size, read, withLyrics = false)
+
+    /** The lyrics written in the file's tags (ID3 USLT, Vorbis LYRICS, MP4 ©lyr), or null. */
+    suspend fun lyrics(name: String, size: Long, read: RangeRead): String? = read(name, size, read, withLyrics = true).lyrics
+
+    private suspend fun read(name: String, size: Long, read: RangeRead, withLyrics: Boolean): FileTags {
         val file = Chunks(read, size)
         val head = file.bytes(0, 12)
         val tags = when {
             head.startsWith("fLaC") -> flac(file, 0)
             head.startsWith("ID3") -> {
                 val end = id3End(head)
-                if (file.bytes(end, 4).startsWith("fLaC")) flac(file, end) else mp3(file, size)
+                if (file.bytes(end, 4).startsWith("fLaC")) flac(file, end) else mp3(file, size, withLyrics)
             }
             head.startsWith("OggS") -> ogg(file, size)
             head.size >= 8 && head.ascii(4, 4) == "ftyp" -> mp4(file, size)
-            name.audioExtension() == "mp3" -> mp3(file, size)
+            name.audioExtension() == "mp3" -> mp3(file, size, withLyrics)
             else -> FileTags()
         }
-        return tags
+        return if (withLyrics) tags else tags.copy(lyrics = null)
     }
 
     // ---- MP3 ----
@@ -29,7 +34,7 @@ object TagReader {
         return 10L + syncsafe(head, 6) + footer
     }
 
-    private suspend fun mp3(file: Chunks, size: Long): FileTags {
+    private suspend fun mp3(file: Chunks, size: Long, withLyrics: Boolean): FileTags {
         val head = file.bytes(0, 10)
         val fields = HashMap<String, String>()
         var picture: EmbeddedPicture? = null
@@ -58,6 +63,9 @@ object TagReader {
                 val body = pos + headerSize
                 when (id) {
                     "APIC", "PIC" -> if (picture == null) picture = id3Picture(file, body, frameSize.toInt(), version == 2)
+                    "USLT", "ULT" -> if (withLyrics && frameSize <= TEXT_MAX && "LYRICS" !in fields) {
+                        id3Lyrics(file.bytes(body, frameSize.toInt()))?.let { fields["LYRICS"] = it }
+                    }
                     "TXXX", "TXX" -> {
                         val text = id3Text(file.bytes(body, frameSize.toInt().coerceAtMost(TEXT_MAX)))
                         val (key, value) = text.split('\u0000', limit = 2).let { it[0] to it.getOrNull(1).orEmpty() }
@@ -110,6 +118,29 @@ object TagReader {
         }
         if (i >= size) return null
         return EmbeddedPicture(body + i, size - i, mime.ifBlank { null })
+    }
+
+    /** An USLT frame: encoding, language, a description ended by a zero, then the text. */
+    private fun id3Lyrics(bytes: ByteArray): String? {
+        if (bytes.size < 5) return null
+        val encoding = bytes[0].toInt()
+        val wide = encoding == 1 || encoding == 2
+        var i = 4
+        if (wide) {
+            while (i + 1 < bytes.size && !(bytes[i].toInt() == 0 && bytes[i + 1].toInt() == 0)) i += 2
+            i += 2
+        } else {
+            while (i < bytes.size && bytes[i].toInt() != 0) i++
+            i += 1
+        }
+        if (i >= bytes.size) return null
+        val text = bytes.copyOfRange(i, bytes.size)
+        return when (encoding) {
+            1 -> utf16(text, bigEndian = null)
+            2 -> utf16(text, bigEndian = true)
+            3 -> text.decodeToString()
+            else -> latin1(text)
+        }.trimEnd('\u0000')
     }
 
     private fun id3Text(bytes: ByteArray): String {
@@ -418,6 +449,7 @@ object TagReader {
         trackPeak = f["REPLAYGAIN_TRACK_PEAK"]?.trim()?.toDoubleOrNull(),
         albumPeak = f["REPLAYGAIN_ALBUM_PEAK"]?.trim()?.toDoubleOrNull(),
         picture = picture?.takeIf { it.length > 0 },
+        lyrics = (f["LYRICS"] ?: f["UNSYNCEDLYRICS"] ?: f["UNSYNCED LYRICS"] ?: f["USLT"])?.removePrefix("\uFEFF").clean(),
     )
 
     private fun String?.clean(): String? = this?.trim()?.trimEnd('\u0000')?.takeIf { it.isNotEmpty() }
@@ -549,6 +581,7 @@ object TagReader {
 
     private val MP4_KEYS = mapOf(
         "©nam" to "TITLE",
+        "©lyr" to "LYRICS",
         "©ART" to "ARTIST",
         "©alb" to "ALBUM",
         "aART" to "ALBUMARTIST",
