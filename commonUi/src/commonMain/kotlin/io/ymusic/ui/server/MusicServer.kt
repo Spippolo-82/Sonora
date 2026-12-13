@@ -92,6 +92,9 @@ data class ServerSong(
     val starred: Boolean = false,
     /** The user's 1-5 stars; null when unrated or the server keeps no ratings. */
     val rating: Int? = null,
+    val year: Int? = null,
+    /** When the server added the song, in epoch ms. */
+    val addedAt: Long? = null,
 )
 
 /** The queue a server keeps for its user across clients: [positionMs] into [currentId], saved by [changedBy]. */
@@ -444,4 +447,11 @@ internal val serverHttp: KmpHttpClient by lazy { KmpHttpClient.create { defaultE
 internal fun normalizeBaseUrl(input: String): String {
     val trimmed = input.trim().trimEnd('/')
     return if ("://" in trimmed) trimmed else "https://$trimmed"
+}
+
+@OptIn(kotlin.time.ExperimentalTime::class)
+internal fun isoMillis(text: String): Long? = try {
+    kotlin.time.Instant.parse(text).toEpochMilliseconds()
+} catch (e: IllegalArgumentException) {
+    null
 }

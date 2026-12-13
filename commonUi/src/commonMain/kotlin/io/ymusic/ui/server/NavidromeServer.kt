@@ -476,6 +476,8 @@ class NavidromeServer(
                 genre = o.stringOrNull("genre"),
                 starred = o.boolOrNull("starred") == true,
                 rating = o.intOrNull("rating")?.takeIf { it in 1..5 },
+                year = o.intOrNull("year")?.takeIf { it > 0 },
+                addedAt = o.stringOrNull("createdAt")?.let(::isoMillis),
             )
         }
 

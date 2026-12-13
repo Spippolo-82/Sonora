@@ -999,6 +999,8 @@
     <string name="smart_new">+  Playlist smart</string>
     <string name="smart_title_new">Nuova playlist smart</string>
     <string name="smart_title_edit">Modifica playlist smart</string>
+    <string name="smart_sources">Fonti</string>
+    <string name="smart_loading_sources">Lettura dei brani dei server…</string>
     <string name="smart_name">Nome</string>
     <string name="smart_match_all">Tutte le regole</string>
     <string name="smart_match_any">Almeno una regola</string>

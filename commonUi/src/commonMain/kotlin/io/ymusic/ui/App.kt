@@ -363,6 +363,9 @@ private sealed interface AppLayer {
     /** A playlist of songs from any source ([io.ymusic.ui.playhistory.MixedPlaylistStore]). */
     class MixedPlaylist(val id: Long) : AppLayer
 
+    /** A smart playlist over several sources. */
+    class SmartPlaylist(val id: Long) : AppLayer
+
     /** The YouTube sign-in browser. Holds its [LoginWebViewState] so the back gesture can walk the
      *  page's own history (canGoBack) before popping the layer. */
     /** [switchAccount]: the browser opens YouTube's channel switcher instead of sign-in — no cookie
@@ -382,7 +385,7 @@ private val AppLayer.log: kmpcommon.log.Logger?
         is AppLayer.Channel -> session.log
         is AppLayer.Feed -> session.log
         is AppLayer.MusicBrowse -> session.log
-        is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload, is AppLayer.MixedPlaylist -> null
+        is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload, is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist -> null
     }
 
 /** Tells the player whether the picture is on screen. */
@@ -704,7 +707,7 @@ private fun AppRoot(
                 is AppLayer.Channel -> top.session.close()
                 is AppLayer.Feed -> top.session.close()
                 is AppLayer.MusicBrowse -> top.session.close()
-                is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload, is AppLayer.MixedPlaylist -> Unit
+                is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload, is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist -> Unit
             }
             if (top is AppLayer.Login) afterSignIn = null
             // Closing the account-switcher browser IS its completion (no cookie gate flips while
@@ -1035,6 +1038,7 @@ private fun AppRoot(
                             ),
                         )
                     }
+                    is GoToRequest.SmartPlaylist -> layers.add(AppLayer.SmartPlaylist(request.id))
                     is GoToRequest.ServerSong -> scope.launch {
                         val reveal = try {
                             serverReveal(coordinator, request)
@@ -1642,6 +1646,9 @@ private fun AppRoot(
                                             }
                                             is AppLayer.MixedPlaylist -> key(top) {
                                                 MixedPlaylistScreen(graph, coordinator, top.id, onBack = popLayer)
+                                            }
+                                            is AppLayer.SmartPlaylist -> key(top) {
+                                                SmartPlaylistScreen(graph, coordinator, top.id, onBack = popLayer)
                                             }
                                             is AppLayer.PlaylistDownload -> key(top) {
                                                 PlaylistDownloadScreen(graph, top.session, onBack = popLayer)

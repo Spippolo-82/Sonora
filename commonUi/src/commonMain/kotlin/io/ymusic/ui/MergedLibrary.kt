@@ -432,7 +432,7 @@ internal fun serverLibrarySource(
     suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
     val cache = graph.playHistory?.screenCache
     val log = graph.logger?.fork("merged-library", mapOf("source" to key))
-    val saveKey = "library:${server.account.id}:${kind.name}"
+    val saveKey = librarySaveKey(server.account.id, kind)
     fun <M> paged(page: suspend (start: Int) -> List<M>): Flow<List<M>> = flow {
         val all = mutableListOf<M>()
         while (true) {
@@ -586,5 +586,8 @@ internal fun podcastLibrarySource(
         })
     }
 
-private const val SERVER_PAGE = 500
+internal const val SERVER_PAGE = 500
 private const val MAX_SAVED_LIBRARY_CHARS = 600_000
+
+/** Where a server's [kind] list is saved in the screen cache. */
+internal fun librarySaveKey(accountId: String, kind: SearchKind) = "library:$accountId:${kind.name}"

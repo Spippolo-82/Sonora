@@ -19,6 +19,9 @@ class ServerRefs(private val settings: SettingsStore, scope: CoroutineScope, pri
         .map { accounts -> accounts.map { MusicServer.create(it, settings) } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    /** The added server [accountId] names, null once it is removed. */
+    fun server(accountId: String): MusicServer? = servers.value.firstOrNull { it.account.id == accountId }
+
     /** The ref of [item] when it streams from one of the added servers, else null. */
     fun refOf(item: PlayableItem): String? {
         val uri = (item as? PlayableItem.LocalMedia)?.uri ?: return null

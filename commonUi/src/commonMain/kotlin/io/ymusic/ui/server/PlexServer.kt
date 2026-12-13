@@ -326,6 +326,8 @@ class PlexServer(
             durationMs = o.longOrNull("duration"),
             track = o.intOrNull("index"),
             disc = o.intOrNull("parentIndex"),
+            year = o.intOrNull("parentYear")?.takeIf { it > 0 } ?: o.intOrNull("year")?.takeIf { it > 0 },
+            addedAt = o.longOrNull("addedAt")?.let { it * 1000 },
             coverId = o.stringOrNull("parentThumb") ?: o.stringOrNull("thumb"),
             artistId = o.stringOrNull("grandparentRatingKey"),
             starred = (o.doubleOrNull("userRating") ?: 0.0) >= LOVED,

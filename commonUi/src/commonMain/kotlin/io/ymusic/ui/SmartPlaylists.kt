@@ -3,6 +3,7 @@ package io.ymusic.ui
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.playhistory.LocalPlayStat
+import io.ymusic.ui.server.ServerSong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -82,7 +83,10 @@ internal enum class SmartSort(val key: String) {
 
 internal data class SmartRule(val field: SmartField, val op: SmartOp, val value: String)
 
-/** A playlist whose songs are the library's songs matching its rules. [id] is negative, below the system lists'. */
+/**
+ * A playlist whose songs are the songs of its [sources] matching its rules: [SmartPlaylist.DEVICE] and server account
+ * ids. [id] is negative, below the system lists'.
+ */
 internal data class SmartPlaylist(
     val id: Long,
     val name: String,
@@ -90,21 +94,30 @@ internal data class SmartPlaylist(
     val matchAll: Boolean,
     val sort: SmartSort,
     val limit: Int,
+    val sources: Set<String> = setOf(DEVICE),
 ) {
-    fun songs(library: List<MediaStoreItem>, stats: Map<String, LocalPlayStat>, now: Long): List<MediaStoreItem> {
-        val matching = library.filter { item ->
-            val stat = stats[item.playlistCode]
-            if (matchAll) rules.all { it.matches(item, stat, now) } else rules.any { it.matches(item, stat, now) }
+    val serverIds: Set<String> get() = sources - DEVICE
+
+    fun songs(library: List<MediaStoreItem>, stats: Map<String, LocalPlayStat>, now: Long): List<MediaStoreItem> =
+        pick(library.map(SmartSong::Device), { stats[(it as SmartSong.Device).item.playlistCode] }, now).map { (it as SmartSong.Device).item }
+
+    /** The [candidates] matching the rules, in [sort] order and cut to [limit]; [stat] is each one's listening. */
+    fun pick(candidates: List<SmartSong>, stat: (SmartSong) -> LocalPlayStat?, now: Long): List<SmartSong> {
+        val stats = HashMap<SmartSong, LocalPlayStat?>()
+        fun statOf(song: SmartSong) = stats.getOrPut(song) { stat(song) }
+        val matching = candidates.filter { song ->
+            val played = statOf(song)
+            if (matchAll) rules.all { it.matches(song, played, now) } else rules.any { it.matches(song, played, now) }
         }
         val sorted = when (sort) {
             SmartSort.Random -> matching.shuffled()
             SmartSort.Title -> matching.sortedBy { it.title.lowercase() }
-            SmartSort.Artist -> matching.sortedWith(compareBy({ it.artist?.lowercase() ?: "￿" }, { it.album?.lowercase() }, { it.trackNumber ?: Int.MAX_VALUE }))
-            SmartSort.Album -> matching.sortedWith(compareBy({ it.album?.lowercase() ?: "￿" }, { it.trackNumber ?: Int.MAX_VALUE }))
+            SmartSort.Artist -> matching.sortedWith(compareBy({ it.artist?.lowercase() ?: "\uFFFF" }, { it.album?.lowercase() }, { it.trackNumber ?: Int.MAX_VALUE }))
+            SmartSort.Album -> matching.sortedWith(compareBy({ it.album?.lowercase() ?: "\uFFFF" }, { it.trackNumber ?: Int.MAX_VALUE }))
             SmartSort.Year -> matching.sortedByDescending { it.year ?: Int.MIN_VALUE }
-            SmartSort.Added -> matching.sortedByDescending { it.createdAt }
-            SmartSort.MostPlayed -> matching.sortedByDescending { stats[it.playlistCode]?.watchTimeMs ?: 0L }
-            SmartSort.RecentlyPlayed -> matching.sortedByDescending { stats[it.playlistCode]?.lastPlayedAt ?: 0L }
+            SmartSort.Added -> matching.sortedByDescending { it.addedAt ?: Long.MIN_VALUE }
+            SmartSort.MostPlayed -> matching.sortedByDescending { statOf(it)?.watchTimeMs ?: 0L }
+            SmartSort.RecentlyPlayed -> matching.sortedByDescending { statOf(it)?.lastPlayedAt ?: 0L }
         }
         return if (limit > 0) sorted.take(limit) else sorted
     }
@@ -112,13 +125,47 @@ internal data class SmartPlaylist(
     companion object {
         const val FIRST_ID = -1000L
 
+        /** The [sources] key of this device's library. */
+        const val DEVICE = "device"
+
         fun newId(): Long = FIRST_ID - Random.nextLong(1, Long.MAX_VALUE / 2)
+    }
+}
+
+/** A song a smart playlist's rules read, from this device's library or a music server's. */
+internal sealed interface SmartSong {
+    val title: String
+    val artist: String?
+    val album: String?
+    val genre: String?
+    val year: Int?
+    val addedAt: Long?
+    val trackNumber: Int?
+
+    data class Device(val item: MediaStoreItem) : SmartSong {
+        override val title get() = item.title
+        override val artist get() = item.artist
+        override val album get() = item.album
+        override val genre get() = item.genre
+        override val year get() = item.year
+        override val addedAt: Long get() = item.createdAt
+        override val trackNumber get() = item.trackNumber
+    }
+
+    data class Server(val accountId: String, val song: ServerSong) : SmartSong {
+        override val title get() = song.title
+        override val artist get() = song.artist
+        override val album get() = song.album
+        override val genre get() = song.genre
+        override val year get() = song.year
+        override val addedAt get() = song.addedAt
+        override val trackNumber get() = song.track
     }
 }
 
 private const val DAY_MS = 86_400_000L
 
-internal fun SmartRule.matches(item: MediaStoreItem, stat: LocalPlayStat?, now: Long): Boolean = when (field.kind) {
+internal fun SmartRule.matches(item: SmartSong, stat: LocalPlayStat?, now: Long): Boolean = when (field.kind) {
     SmartFieldKind.Text -> {
         val text = when (field) {
             SmartField.Title -> item.title
@@ -147,7 +194,7 @@ internal fun SmartRule.matches(item: MediaStoreItem, stat: LocalPlayStat?, now: 
         if (days == null) {
             false
         } else {
-            val at = if (field == SmartField.Added) item.createdAt else stat?.lastPlayedAt
+            val at = if (field == SmartField.Added) item.addedAt else stat?.lastPlayedAt
             val within = at != null && at >= now - days * DAY_MS
             if (op == SmartOp.NotInLast) !within else within
         }
@@ -186,6 +233,7 @@ internal object SmartPlaylistStore {
                 put("all", p.matchAll)
                 put("sort", p.sort.key)
                 put("limit", p.limit)
+                if (p.sources != setOf(SmartPlaylist.DEVICE)) put("sources", JsonArray(p.sources.map(::JsonPrimitive)))
                 put(
                     "rules",
                     JsonArray(
@@ -219,6 +267,8 @@ internal object SmartPlaylistStore {
                 matchAll = o.string("all") != "false",
                 sort = SmartSort.of(o.string("sort")) ?: SmartSort.Random,
                 limit = o.long("limit")?.toInt() ?: 0,
+                sources = (o["sources"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.toSet()
+                    ?.takeIf { it.isNotEmpty() } ?: setOf(SmartPlaylist.DEVICE),
             )
         }
     }
@@ -234,9 +284,9 @@ fun smartPlaylistNames(settings: SettingsStore): List<Pair<Long, String>> = Smar
 /** True for an id [smartPlaylistNames] gives: smart playlists sit below the system lists. */
 fun isSmartPlaylistId(id: Long): Boolean = id <= SmartPlaylist.FIRST_ID
 
-/** The songs of smart playlist [id] right now; empty when it is gone or there is no library. */
+/** The device songs of smart playlist [id] right now; empty when it is gone, reads no device songs or there is no library. */
 suspend fun smartPlaylistSongs(graph: AppGraph, id: Long): List<MediaStoreItem> {
-    val playlist = SmartPlaylistStore.all(graph.settings).firstOrNull { it.id == id } ?: return emptyList()
+    val playlist = SmartPlaylistStore.all(graph.settings).firstOrNull { it.id == id }?.takeIf { SmartPlaylist.DEVICE in it.sources } ?: return emptyList()
     val store = graph.mediaStore ?: return emptyList()
     val stats = graph.playHistory?.localStats().orEmpty()
     val library = store.allItems()

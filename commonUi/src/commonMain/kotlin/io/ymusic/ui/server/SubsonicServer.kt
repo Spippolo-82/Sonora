@@ -438,6 +438,8 @@ class SubsonicServer(
             genre = o.stringOrNull("genre"),
             starred = o.stringOrNull("starred") != null,
             rating = o.intOrNull("userRating")?.takeIf { it in 1..5 },
+            year = o.intOrNull("year")?.takeIf { it > 0 },
+            addedAt = o.stringOrNull("created")?.let(::isoMillis),
         )
 
         private fun playlist(o: JsonObject) = ServerPlaylist(
