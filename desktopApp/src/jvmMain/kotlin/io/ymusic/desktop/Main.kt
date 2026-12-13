@@ -84,6 +84,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
+import io.sonora.core.SonoraCoreContainer
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
 import io.ymusic.desktop.resources.ymusic_logo_dock
@@ -1242,6 +1243,7 @@ private suspend fun buildGraph(
         fileRenaming = DesktopFileRenaming,
         castPlatform = desktopCastPlatform(rootLogger),
         connectTransport = io.ymusic.ui.connect.SonoraConnect(settings, rootLogger, desktopDeviceName()),
+        core = SonoraCoreContainer(),
         tagEditor = resolveFfmpeg()?.let { bin ->
             val metadata = FfmpegMetadataGetter(bin)
             io.ymusic.ui.tags.TagEditor(

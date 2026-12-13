@@ -1,0 +1,130 @@
+package io.sonora.core.playback
+
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.MutablePlaybackEventStream
+import io.sonora.core.spi.PlaybackEvent
+import io.ymusic.player.PlayableItem
+import io.ymusic.player.PlaybackStatus
+import io.ymusic.player.Player
+import io.ymusic.player.Progress
+import io.ymusic.player.QueueState
+import io.ymusic.player.isEnded
+import io.ymusic.player.isPlaying
+import io.ymusic.ui.server.MusicServer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
+
+/**
+ * Turns the player's queue, status and play-head into canonical [PlaybackEvent]s on [stream],
+ * beside the app's own listeners; it never drives the player. One collector sees every input in
+ * order, so the per-track bookkeeping needs no lock.
+ */
+internal class PlaybackEventEmitter(
+    private val player: Player,
+    private val stream: MutablePlaybackEventStream,
+    private val server: StateFlow<MusicServer?>,
+    scope: CoroutineScope,
+    private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+) {
+    private sealed interface Input {
+        class Queue(val state: QueueState) : Input
+
+        class Status(val status: PlaybackStatus) : Input
+
+        class Head(val progress: Progress) : Input
+    }
+
+    /** One play of a queue entry; [started] once the player actually plays it. */
+    private class Play(val key: Any, val track: CanonicalTrack) {
+        var started = false
+        var finished = false
+        var headMs = 0L
+        var playedMs = 0L
+        var reportedSecond = -1L
+    }
+
+    private var queue: Pair<List<MediaUri>, Int>? = null
+    private var play: Play? = null
+
+    init {
+        scope.launch {
+            merge(
+                player.queue.map { Input.Queue(it) },
+                player.status.map { Input.Status(it) },
+                player.progress.map { Input.Head(it) },
+            ).collect { input ->
+                when (input) {
+                    is Input.Queue -> onQueue(input.state)
+                    is Input.Status -> onStatus(input.status)
+                    is Input.Head -> onHead(input.progress)
+                }
+            }
+        }
+    }
+
+    fun liked(track: MediaUri, liked: Boolean) = stream.emit(PlaybackEvent.TrackLiked(track, liked, now()))
+
+    private fun onQueue(state: QueueState) {
+        val activeServer = server.value
+        val mapped = state.items.mapIndexedNotNull { index, item -> item.mediaUri(activeServer)?.let { index to it } }
+        val current = mapped.indexOfFirst { it.first == state.currentIndex }
+        val next = mapped.map { it.second } to current
+        if (next != queue) {
+            queue = next
+            stream.emit(PlaybackEvent.QueueChanged(next.first, current, now()))
+        }
+        val item = state.currentItem
+        val key = Triple(state.queueId, state.currentIndex, item)
+        if (play?.key == key) return
+        finish()
+        play = item?.let { playOf(key, it, activeServer) }
+    }
+
+    private fun playOf(key: Any, item: PlayableItem, activeServer: MusicServer?): Play? =
+        item.mediaUri(activeServer)?.let { Play(key, item.canonicalTrack(it)) }
+
+    private fun onStatus(status: PlaybackStatus) {
+        val current = play ?: return
+        when {
+            status.state.isEnded() -> finish()
+            status.state.isPlaying() && (!current.started || current.finished) -> start(current)
+        }
+    }
+
+    private fun start(current: Play) {
+        current.started = true
+        current.finished = false
+        current.playedMs = 0L
+        current.headMs = player.progress.value.positionMs
+        current.reportedSecond = -1L
+        stream.emit(PlaybackEvent.TrackStarted(current.track, current.headMs, now()))
+    }
+
+    private fun onHead(progress: Progress) {
+        val current = play?.takeIf { it.started && !it.finished } ?: return
+        val step = progress.positionMs - current.headMs
+        if (step in 1..MAX_PLAYED_STEP_MS) current.playedMs += step
+        current.headMs = progress.positionMs
+        val second = progress.positionMs / 1000
+        if (second == current.reportedSecond) return
+        current.reportedSecond = second
+        val duration = progress.durationMs.takeIf { it > 0 }
+        stream.emit(PlaybackEvent.TrackProgress(current.track.uri, progress.positionMs, duration, now()))
+    }
+
+    private fun finish() {
+        val current = play?.takeIf { it.started && !it.finished } ?: return
+        current.finished = true
+        stream.emit(PlaybackEvent.TrackCompleted(current.track, current.playedMs, now()))
+    }
+
+    private companion object {
+        /** A larger forward jump of the play-head between two updates is a seek, not listening. */
+        const val MAX_PLAYED_STEP_MS = 3_000L
+    }
+}

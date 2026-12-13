@@ -51,6 +51,7 @@ kotlin {
 
                 api(project(":kmpFfmpeg"))
                 api(project(":download"))
+                api(project(":core-design"))
                 implementation(compose.runtime)
                 implementation(compose.foundation)
                 implementation(Libs.Material3.material3)

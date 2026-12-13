@@ -1,0 +1,53 @@
+package io.sonora.core.playback
+
+import io.sonora.core.model.AlbumRef
+import io.sonora.core.model.ArtistRef
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.model.MediaUri
+import io.ymusic.player.PlayableItem
+import io.ymusic.ui.MarkTarget
+import io.ymusic.ui.markTargetOf
+import io.ymusic.ui.server.MusicServer
+
+/** The source types of the music the app plays before the sources are modules of their own. */
+internal object LegacySourceTypes {
+    const val YOUTUBE = "youtube"
+    const val DEVICE = "device"
+}
+
+private const val SINGLE_INSTANCE = "default"
+
+/** Null for a target with an empty id, which no [MediaUri] can carry. */
+internal fun MarkTarget.mediaUri(): MediaUri? = when (this) {
+    is MarkTarget.Song -> server.account.let { account ->
+        val instance = account.id.ifEmpty { account.baseUrl }.ifEmpty { SINGLE_INSTANCE }
+        trackUri(account.kind.key, instance, songId)
+    }
+    is MarkTarget.Video -> trackUri(LegacySourceTypes.YOUTUBE, SINGLE_INSTANCE, videoId)
+    is MarkTarget.File -> trackUri(LegacySourceTypes.DEVICE, SINGLE_INSTANCE, uri)
+}
+
+/** [server] is the active music server, whose songs are told apart from other streams by their uri. */
+internal fun PlayableItem.mediaUri(server: MusicServer?): MediaUri? = markTargetOf(this, server)?.mediaUri()
+
+internal fun PlayableItem.canonicalTrack(uri: MediaUri): CanonicalTrack = when (this) {
+    is PlayableItem.LocalMedia -> CanonicalTrack(
+        uri = uri,
+        title = displayTitle,
+        artists = listOfNotNull(artist?.takeIf { it.isNotBlank() }?.let { ArtistRef(it) }),
+        album = album?.takeIf { it.isNotBlank() }?.let { AlbumRef(it) },
+        durationMs = durationMs,
+        artworkUrl = displayThumbnailUrl,
+    )
+    is PlayableItem.YtMedia -> CanonicalTrack(
+        uri = uri,
+        title = displayTitle,
+        artists = listOfNotNull(artist?.takeIf { it.isNotBlank() }?.let { ArtistRef(it) }),
+        durationMs = durationMs,
+        artworkUrl = displayThumbnailUrl,
+    )
+}
+
+private fun trackUri(sourceType: String, instance: String, id: String): MediaUri? =
+    if (id.isEmpty()) null else MediaUri(sourceType, instance, MediaEntityType.Track, id)
