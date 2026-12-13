@@ -2,6 +2,7 @@ package io.ymusic.player
 
 import androidx.annotation.Keep
 import io.ymusic.mse.FileAvSource
+import projectcommon.net.HostCredentials
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -90,6 +91,7 @@ internal class HttpStreamSource(private val url: String) : FileAvSource {
         c.readTimeout = READ_TIMEOUT_MS
         c.instanceFollowRedirects = true
         c.setRequestProperty("User-Agent", "Sonora")
+        HostCredentials.authorizationFor(url)?.let { c.setRequestProperty("Authorization", it) }
         if (from > 0) c.setRequestProperty("Range", "bytes=$from-")
         connection = c
         if (cancelled) {

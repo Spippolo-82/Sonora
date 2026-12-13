@@ -442,7 +442,10 @@ internal fun plainBiography(html: String?): String? = html
 
 internal val serverJson = Json { ignoreUnknownKeys = true }
 
-internal val serverHttp: KmpHttpClient by lazy { KmpHttpClient.create { defaultExecuteTimeout = 30.seconds } }
+internal val serverHttp: KmpHttpClient by lazy { KmpHttpClient.create {
+    defaultExecuteTimeout = 30.seconds
+    interceptors += projectcommon.net.HostCredentials.interceptor
+} }
 
 internal fun normalizeBaseUrl(input: String): String {
     val trimmed = input.trim().trimEnd('/')
