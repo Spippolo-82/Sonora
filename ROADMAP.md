@@ -65,7 +65,8 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [ ] "Aggiungi fonte" come un unico elenco di tutti i tipi, ognuno con la sua icona
 - [ ] Regola per ogni fonte nuova: è finita solo quando funziona con tutte le funzioni di Sonora (Libreria e Cerca, playlist smart e miste, radio, Mix rapidi, Riascolta, Home, scrobbling e panoramica ascolti, testi, cuore e voto, download, Ascolta insieme, Android Auto, widget)
 - [ ] Indice comune per le cartelle di file (WebDAV, Samba, archivi cloud): tag letti una volta e tenuti aggiornati, sullo scanner della libreria del dispositivo
-- [ ] Radio calcolata in Sonora per cartelle di file e brani del dispositivo: brani simili per artista, genere ed epoca, più gli artisti simili di Last.fm o ListenBrainz presenti nella libreria
+- [x] Radio calcolata in Sonora per i brani del dispositivo: brani simili per artista, genere ed epoca, più gli artisti simili di Last.fm o ListenBrainz presenti nella libreria
+- [ ] La stessa radio per le cartelle di file (WebDAV, Samba, cloud), quando arrivano
 - [ ] Modifica dei tag anche per WebDAV, Samba e archivi cloud: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
 - [ ] YouTube nelle playlist smart, accanto a dispositivo e server
 
