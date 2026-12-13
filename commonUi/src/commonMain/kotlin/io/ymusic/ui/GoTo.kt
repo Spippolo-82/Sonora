@@ -56,6 +56,9 @@ internal sealed interface GoToRequest {
 
     /** The Devices page: linking devices and listening rooms. */
     data object Devices : GoToRequest
+
+    /** A smart playlist that reads music servers' songs too. */
+    data class SmartPlaylist(val id: Long) : GoToRequest
 }
 
 /** What the server page opens over its root, once it composes. */

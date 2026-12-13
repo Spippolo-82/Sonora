@@ -190,7 +190,7 @@ private suspend fun removeAt(store: MixedPlaylistStore, id: Long, songs: MixedPl
 }
 
 @Composable
-private fun MixedSongRow(item: PlayableItem, onServer: Boolean, onPlay: () -> Unit, onRemove: () -> Unit) {
+internal fun MixedSongRow(item: PlayableItem, onServer: Boolean, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPlay)
             .padding(start = DesignSpacing.Space16, end = DesignSpacing.Space4, top = DesignSpacing.Space8, bottom = DesignSpacing.Space8),
@@ -210,7 +210,7 @@ private fun MixedSongRow(item: PlayableItem, onServer: Boolean, onPlay: () -> Un
                 )
             }
         }
-        MoreMenu(ItemActions(listOf(stringResource(Res.string.menu_remove_from_playlist) to onRemove)))
+        if (onRemove != null) MoreMenu(ItemActions(listOf(stringResource(Res.string.menu_remove_from_playlist) to onRemove)))
     }
 }
 

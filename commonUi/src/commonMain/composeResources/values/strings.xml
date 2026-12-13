@@ -1142,6 +1142,8 @@
     <string name="smart_new">+  Smart playlist</string>
     <string name="smart_title_new">New smart playlist</string>
     <string name="smart_title_edit">Edit smart playlist</string>
+    <string name="smart_sources">Sources</string>
+    <string name="smart_loading_sources">Reading the songs of the servers…</string>
     <string name="smart_name">Name</string>
     <string name="smart_match_all">All rules</string>
     <string name="smart_match_any">Any rule</string>

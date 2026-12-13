@@ -170,6 +170,7 @@ import io.ymusic.ui.resources.tag_edit
 import io.ymusic.ui.resources.unknown_album
 import io.ymusic.ui.resources.unknown_artist
 import io.ymusic.ui.resources.unknown_genre
+import io.ymusic.ui.server.ServerSettings
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -1251,17 +1252,24 @@ private fun PlaylistsTab(
     var editingRule by remember { mutableStateOf<SmartPlaylist?>(null) }
     var deletingRule by remember { mutableStateOf<SmartPlaylist?>(null) }
     editingRule?.let { rule ->
-        var stats by remember { mutableStateOf<Map<String, LocalPlayStat>>(emptyMap()) }
-        LaunchedEffect(playHistory) { stats = playHistory?.localStats().orEmpty() }
+        var stats by remember { mutableStateOf(SmartStats.None) }
+        LaunchedEffect(playHistory) { stats = SmartStats.load(graph) }
+        val accounts by remember(graph) { ServerSettings.accountsFlow(graph.settings) }.collectAsStateWithLifecycle(emptyList())
+        val deviceLabel = stringResource(AppSource.Local.label)
+        val sources = listOf(SmartPlaylist.DEVICE to deviceLabel) + accounts.map { it.id to sourceTitle(AppSource.Server, it, accounts) }
+        val editorSnackbar = LocalSnackbar.current
+        val editorLog = remember(graph) { graph.logger?.fork("smart-playlist") }
         SmartPlaylistEditor(
             initial = rule.takeIf { it.id != 0L },
             library = content.songs,
             stats = stats,
+            sources = sources,
+            loadServer = { id -> smartEditorServerSongs(graph, id, editorLog) { editorSnackbar(it) } },
             onDismiss = { editingRule = null },
             onSave = { saved ->
                 editingRule = null
                 scope.launch { SmartPlaylistStore.save(graph.settings, saved) }
-                if (selected?.first == saved.id) selected = saved.id to saved.name
+                if (selected?.first == saved.id) selected = if (saved.serverIds.isEmpty()) saved.id to saved.name else null
             },
         )
     }
@@ -1276,6 +1284,10 @@ private fun PlaylistsTab(
         )
     }
     val newRule = { editingRule = SmartPlaylist(0L, "", emptyList(), true, SmartSort.Random, 0) }
+    val openEntry: (Pair<Long, String>) -> Unit = { picked ->
+        val rule = rulePlaylists.firstOrNull { it.id == picked.first }
+        if (rule != null && rule.serverIds.isNotEmpty()) coordinator.goTo.tryEmit(GoToRequest.SmartPlaylist(rule.id)) else selected = picked
+    }
     if (showCreate) {
         PlaylistNameDialog(
             title = stringResource(Res.string.playlist_create_title),
@@ -1464,7 +1476,7 @@ private fun PlaylistsTab(
                     item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.bleedGridPadding()) { header() } }
                     if (open == null) {
                         items(entries, key = { it.id }) { entry ->
-                            PlaylistCard(entry, onOpen = { selected = it }, onRename = { renaming = it }, onDelete = { deleting = it }, onEditRule = { editingRule = it }, onDeleteRule = { deletingRule = it })
+                            PlaylistCard(entry, onOpen = openEntry, onRename = { renaming = it }, onDelete = { deleting = it }, onEditRule = { editingRule = it }, onDeleteRule = { deletingRule = it })
                         }
                         if (showEmptyHint) item("empty", span = { GridItemSpan(maxLineSpan) }) { NoPlaylistsHint(transfer) }
                     } else {
@@ -1487,7 +1499,7 @@ private fun PlaylistsTab(
                     item { header() }
                     if (open == null) {
                         items(entries, key = { it.id }) { entry ->
-                            PlaylistRow(entry, onOpen = { selected = it }, onRename = { renaming = it }, onDelete = { deleting = it }, onEditRule = { editingRule = it }, onDeleteRule = { deletingRule = it })
+                            PlaylistRow(entry, onOpen = openEntry, onRename = { renaming = it }, onDelete = { deleting = it }, onEditRule = { editingRule = it }, onDeleteRule = { deletingRule = it })
                         }
                         if (showEmptyHint) item("empty") { NoPlaylistsHint(transfer) }
                     } else {

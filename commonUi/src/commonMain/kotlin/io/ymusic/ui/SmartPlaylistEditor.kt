@@ -28,8 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.playhistory.LocalPlayStat
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.smart_add_rule
 import io.ymusic.ui.resources.smart_days
@@ -49,6 +51,7 @@ import io.ymusic.ui.resources.smart_field_added
 import io.ymusic.ui.resources.smart_field_listened
 import io.ymusic.ui.resources.smart_field_played
 import io.ymusic.ui.resources.smart_limit
+import io.ymusic.ui.resources.smart_loading_sources
 import io.ymusic.ui.resources.smart_match_all
 import io.ymusic.ui.resources.smart_match_any
 import io.ymusic.ui.resources.smart_matches
@@ -73,6 +76,7 @@ import io.ymusic.ui.resources.smart_sort_random
 import io.ymusic.ui.resources.smart_sort_recently_played
 import io.ymusic.ui.resources.smart_sort_title
 import io.ymusic.ui.resources.smart_sort_year
+import io.ymusic.ui.resources.smart_sources
 import io.ymusic.ui.resources.smart_title_edit
 import io.ymusic.ui.resources.smart_title_new
 import io.ymusic.ui.resources.smart_value
@@ -81,6 +85,7 @@ import io.ymusic.ui.resources.tag_artist
 import io.ymusic.ui.resources.tag_genre
 import io.ymusic.ui.resources.tag_title
 import io.ymusic.ui.resources.tag_year
+import io.ymusic.ui.server.ServerSong
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -124,15 +129,18 @@ private val SmartSort.label: StringResource
     }
 
 /**
- * The smart playlist editor, a bottom sheet: name, rules (all or any), order and limit, with how many of [library]'s
- * songs match as the rules change. [initial] null makes a new one.
+ * The smart playlist editor, a bottom sheet: sources, name, rules (all or any), order and limit, with how many songs
+ * match as the rules change. [sources] are the keys and names to pick from ([library] is the device's songs,
+ * [loadServer] gives a server's); [initial] null makes a new one.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun SmartPlaylistEditor(
     initial: SmartPlaylist?,
     library: List<MediaStoreItem>,
-    stats: Map<String, LocalPlayStat>,
+    stats: SmartStats,
+    sources: List<Pair<String, String>>,
+    loadServer: suspend (String) -> List<ServerSong>,
     onDismiss: () -> Unit,
     onSave: (SmartPlaylist) -> Unit,
 ) {
@@ -141,9 +149,23 @@ internal fun SmartPlaylistEditor(
     var matchAll by remember { mutableStateOf(initial?.matchAll ?: true) }
     var sort by remember { mutableStateOf(initial?.sort ?: SmartSort.Random) }
     var limit by remember { mutableStateOf(initial?.limit ?: 0) }
-    val draft = SmartPlaylist(initial?.id ?: 0L, name.trim(), rules.toList(), matchAll, sort, limit)
+    var picked by remember { mutableStateOf(initial?.sources ?: setOf(sources.firstOrNull()?.first ?: SmartPlaylist.DEVICE)) }
+    val serverSongs = remember { mutableStateMapOf<String, List<ServerSong>>() }
+    picked.filter { it != SmartPlaylist.DEVICE && it !in serverSongs }.forEach { id ->
+        key(id) { LaunchedEffect(id) { serverSongs[id] = loadServer(id) } }
+    }
+    val loading = picked.any { it != SmartPlaylist.DEVICE && it !in serverSongs }
+    val candidates = remember(picked, library, serverSongs.toMap()) {
+        buildList {
+            if (SmartPlaylist.DEVICE in picked) library.forEach { add(SmartSong.Device(it)) }
+            picked.forEach { id -> serverSongs[id]?.forEach { add(SmartSong.Server(id, it)) } }
+        }
+    }
+    val draft = SmartPlaylist(initial?.id ?: 0L, name.trim(), rules.toList(), matchAll, sort, limit, picked)
     val now = remember { Clock.System.now().toEpochMilliseconds() }
-    val matching = remember(draft.rules, draft.matchAll, draft.limit, library, stats) { draft.copy(sort = SmartSort.Title).songs(library, stats, now).size }
+    val matching = remember(draft.rules, draft.matchAll, draft.limit, candidates, stats) {
+        draft.copy(sort = SmartSort.Title).pick(candidates, stats::of, now).size
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -159,11 +181,22 @@ internal fun SmartPlaylistEditor(
                 fontWeight = FontWeight.Bold,
             )
             AppTextField(name, { name = it }, stringResource(Res.string.smart_name), Modifier.fillMaxWidth())
+            if (sources.size > 1) {
+                Text(stringResource(Res.string.smart_sources), color = DesignColors.InkSoft)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sources.forEach { (key, label) ->
+                        val on = key in picked
+                        LibraryChip(label, selected = on) {
+                            picked = if (!on) picked + key else (picked - key).ifEmpty { picked }
+                        }
+                    }
+                }
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibraryChip(stringResource(Res.string.smart_match_all), selected = matchAll) { matchAll = true }
                 LibraryChip(stringResource(Res.string.smart_match_any), selected = !matchAll) { matchAll = false }
             }
-            val suggestions = remember(library) { librarySuggestions(library) }
+            val suggestions = remember(candidates) { librarySuggestions(candidates) }
             rules.forEachIndexed { index, rule ->
                 RuleRow(
                     rule,
@@ -190,7 +223,11 @@ internal fun SmartPlaylistEditor(
                     }
                 }
             }
-            Text(pluralStringResource(Res.plurals.smart_matches, matching, matching), color = DesignColors.InkSoft)
+            if (loading) {
+                Text(stringResource(Res.string.smart_loading_sources), color = DesignColors.InkSoft)
+            } else {
+                Text(pluralStringResource(Res.plurals.smart_matches, matching, matching), color = DesignColors.InkSoft)
+            }
             FormActions(
                 confirmLabel = stringResource(Res.string.smart_save),
                 onConfirm = { onSave(draft.copy(id = initial?.id ?: SmartPlaylist.newId())) },
@@ -257,8 +294,8 @@ internal fun SmartChoicePicker(current: String, choices: List<Pair<String, () ->
 }
 
 /** The values each text field takes in [library], to pick from in a rule. */
-private fun librarySuggestions(library: List<MediaStoreItem>): Map<SmartField, List<String>> {
-    fun values(of: (MediaStoreItem) -> String?) =
+private fun librarySuggestions(library: List<SmartSong>): Map<SmartField, List<String>> {
+    fun values(of: (SmartSong) -> String?) =
         library.mapNotNull { of(it)?.trim()?.takeIf(String::isNotEmpty) }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
     return mapOf(
         SmartField.Artist to values { it.artist },
