@@ -161,6 +161,7 @@ E60079 - mixed playlists failed to list for adding a song (commonUi AddToMixedPl
 E60080 - songs failed to join a mixed playlist (commonUi AddToMixedPlaylistDialog)
 E60081 - a smart playlist over several sources failed to load its songs (commonUi SmartPlaylistScreen)
 E60082 - a smart playlist over several sources failed to start playing (commonUi SmartPlaylistScreen)
+E60083 - a radio from a library song failed to start (commonUi LocalRadio)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)

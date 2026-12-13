@@ -355,6 +355,21 @@ class PlaybackCoordinator(
         }
     }
 
+    /** A radio from [seed]: [seed], then [songs]. */
+    fun playLocalRadio(seed: MediaStoreItem, songs: List<MediaStoreItem>) {
+        val items = (listOf(seed) + songs).map { it.toLocalMedia() }
+        startOnce(queueRequest(QueueOrigin.Radio, items, 0, "radio:local:${seed.id}"), from = seed.title) {
+            player.setQueue(items, origin = QueueOrigin.Radio)
+        }
+    }
+
+    /** The playing song goes on and [songs] replace what was queued after it. */
+    fun continueWithRadio(songs: List<MediaStoreItem>) {
+        val queue = player.queue.value
+        if (queue.currentIndex + 1 < queue.items.size) player.remove(queue.currentIndex + 1, queue.items.size)
+        player.add(songs.map { it.toLocalMedia() }, null)
+    }
+
     /** Play just [song] now (queue of one). */
     fun playLocalSingle(song: MediaStoreItem) {
         val items = listOf(song.toLocalMedia())
