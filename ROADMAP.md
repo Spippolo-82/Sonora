@@ -66,7 +66,8 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [x] Indice comune per le cartelle di file (WebDAV, archivi cloud): tag letti una volta e tenuti aggiornati
 - [x] Radio calcolata in Sonora per i brani del dispositivo: brani simili per artista, genere ed epoca, più gli artisti simili di Last.fm o ListenBrainz presenti nella libreria
 - [ ] La stessa radio per le cartelle di file (WebDAV, archivi cloud)
-- [ ] Modifica dei tag anche per WebDAV e archivi cloud: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
+- [x] Modifica dei tag anche per WebDAV: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
+- [ ] Modifica dei tag anche per gli archivi cloud
 - [ ] YouTube nelle playlist smart, accanto a dispositivo e server
 
 ### Icone dei servizi

@@ -5,6 +5,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### NEW
+- Edit the tags and cover of songs in a WebDAV folder; a file changed on the folder meanwhile is never overwritten ([058b7c5](https://github.com/Spippolo-82/Sonora/commit/058b7c54cb423c4b696b1e36f7c3356993f13f34))
 - WebDAV folders as a source (Nextcloud, ownCloud, a NAS): albums, artists and covers from the files' tags, read once and kept up to date ([edbdaec](https://github.com/Spippolo-82/Sonora/commit/edbdaec51f7d548c79c8cb598690b7ce2550aab5))
 - Radio from any song on the device: similar songs from your library, helped by Last.fm or ListenBrainz when connected ([b532e39](https://github.com/Spippolo-82/Sonora/commit/b532e39d4d54ac5e3d2946da39f70c4e05780bad))
 - Every source and linked service shows its own logo: Navidrome, Jellyfin, Plex, YouTube, Last.fm, ListenBrainz; adding a source starts from a list of every kind ([0f745d3](https://github.com/Spippolo-82/Sonora/commit/0f745d3c0ecfc4abf9a345f35e337745c9cb41e8))
