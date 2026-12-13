@@ -1,6 +1,7 @@
 package io.ymusic.ui
 
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.playhistory.LocalPlayStat
 import io.ymusic.ui.server.ServerSong
@@ -96,7 +97,10 @@ internal data class SmartPlaylist(
     val limit: Int,
     val sources: Set<String> = setOf(DEVICE),
 ) {
-    val serverIds: Set<String> get() = sources - DEVICE
+    val serverIds: Set<String> get() = sources - DEVICE - YOUTUBE
+
+    /** True when every song is a device one, so the Library can list it as its own. */
+    val onlyDevice: Boolean get() = sources == setOf(DEVICE)
 
     fun songs(library: List<MediaStoreItem>, stats: Map<String, LocalPlayStat>, now: Long): List<MediaStoreItem> =
         pick(library.map(SmartSong::Device), { stats[(it as SmartSong.Device).item.playlistCode] }, now).map { (it as SmartSong.Device).item }
@@ -128,11 +132,14 @@ internal data class SmartPlaylist(
         /** The [sources] key of this device's library. */
         const val DEVICE = "device"
 
+        /** The [sources] key of YouTube: the account's liked songs and the YouTube songs heard in Sonora. */
+        const val YOUTUBE = "youtube"
+
         fun newId(): Long = FIRST_ID - Random.nextLong(1, Long.MAX_VALUE / 2)
     }
 }
 
-/** A song a smart playlist's rules read, from this device's library or a music server's. */
+/** A song a smart playlist's rules read, from this device's library, a music server's or YouTube. */
 internal sealed interface SmartSong {
     val title: String
     val artist: String?
@@ -160,6 +167,15 @@ internal sealed interface SmartSong {
         override val year get() = song.year
         override val addedAt get() = song.addedAt
         override val trackNumber get() = song.track
+    }
+
+    /** YouTube tells no genre, year or track number; [addedAt] is when Sonora first heard it, null for a liked song not heard yet. */
+    data class YouTube(val item: PlayableItem.YtMedia, override val album: String?, override val addedAt: Long?) : SmartSong {
+        override val title get() = item.title.orEmpty()
+        override val artist get() = item.artist
+        override val genre: String? get() = null
+        override val year: Int? get() = null
+        override val trackNumber: Int? get() = null
     }
 }
 
