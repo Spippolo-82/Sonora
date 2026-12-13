@@ -29,11 +29,11 @@ internal val ServerKind.brand: BrandIcon?
         ServerKind.Navidrome -> BrandIcons.Navidrome
         ServerKind.Jellyfin -> BrandIcons.Jellyfin
         ServerKind.Plex -> BrandIcons.Plex
-        ServerKind.Subsonic -> null
+        ServerKind.Subsonic, ServerKind.WebDav -> null
     }
 
 /** The server kind's logo to tint like any icon. */
-internal val ServerKind.icon: ImageVector get() = brand?.mono ?: Symbols.Outlined.CloudQueue
+internal val ServerKind.icon: ImageVector get() = brand?.mono ?: if (this == ServerKind.WebDav) Symbols.Outlined.Folder else Symbols.Outlined.CloudQueue
 
 /** A source or service where it is picked or managed: its logo in its own colors, on a tonal expressive shape. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

@@ -3,6 +3,8 @@ package io.ymusic.ui.server
 import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
+import io.ymusic.ui.files.FolderLibraryServer
+import io.ymusic.ui.files.WebDavFolder
 import io.ymusic.ui.lyrics.LyricLine
 import kmphttp.KmpHttpClient
 import kmphttp.create
@@ -26,6 +28,7 @@ enum class ServerKind(val key: String, val label: String) {
     Subsonic("subsonic", "Subsonic"),
     Jellyfin("jellyfin", "Jellyfin / Emby"),
     Plex("plex", "Plex"),
+    WebDav("webdav", "WebDAV"),
     ;
 
     companion object {
@@ -265,6 +268,7 @@ interface MusicServer {
             ServerKind.Subsonic -> SubsonicServer(account, streamKbps = { streamKbps(settings) })
             ServerKind.Jellyfin -> JellyfinServer(account, deviceId = { ServerSettings.deviceId(settings) }, streamKbps = { streamKbps(settings) })
             ServerKind.Plex -> PlexServer(account) { ServerSettings.deviceId(settings) }
+            ServerKind.WebDav -> FolderLibraryServer(account, WebDavFolder(account, serverHttp))
         }
     }
 }
@@ -445,6 +449,7 @@ internal val serverJson = Json { ignoreUnknownKeys = true }
 internal val serverHttp: KmpHttpClient by lazy { KmpHttpClient.create {
     defaultExecuteTimeout = 30.seconds
     interceptors += projectcommon.net.HostCredentials.interceptor
+    interceptors += projectcommon.net.ByteRangeFragment.interceptor
 } }
 
 internal fun normalizeBaseUrl(input: String): String {
