@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import io.sonora.core.design.SonoraTheme
 import io.sonora.ui.navigation.AppLayer
 import io.sonora.ui.navigation.GoToHandler
 import io.sonora.ui.navigation.LayerActions
@@ -308,7 +309,9 @@ fun App(
                     LocalSyncPolicy provides remember(syncMode, syncLast) { SyncPolicy(SyncMode.of(syncMode), syncLast.toLongOrNull()) },
                     LocalUriHandler provides uriHandler,
                 ) {
-                    AppRoot(graph, section, catalogue, uriFailures = uriHandler.failures, onSectionChange = { section = it })
+                    SonoraTheme(graph.core.uiExtensions) {
+                        AppRoot(graph, section, catalogue, uriFailures = uriHandler.failures, onSectionChange = { section = it })
+                    }
                 }
             }
         }
