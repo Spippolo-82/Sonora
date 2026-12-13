@@ -129,6 +129,8 @@ internal fun rememberPlayerSongActions(coordinator: PlaybackCoordinator, current
     val onServer = server
     val serverSong = songId
     val downloadable = coordinator.downloadable(current)
+    val localRadio = rememberLocalRadio(coordinator)
+    val librarySong = (current as? PlayableItem.LocalMedia)?.mediaId?.takeIf { coordinator.graph.mediaStore != null }
     return PlayerSongActions(
         addToPlaylist = when {
             video != null && ytPlaylists != null -> ({ ytPlaylists.addToPlaylist(video.videoId) })
@@ -145,6 +147,13 @@ internal fun rememberPlayerSongActions(coordinator: PlaybackCoordinator, current
                     } catch (e: Exception) {
                         snackbar(getString(io.ymusic.ui.server.errorText(e)))
                     }
+                }
+            }
+        } else if (librarySong != null) {
+            {
+                scope.launch {
+                    val seed = coordinator.graph.mediaStore?.findItem(librarySong)
+                    if (seed == null) snackbar(radioEmpty) else localRadio(seed, true)
                 }
             }
         } else {

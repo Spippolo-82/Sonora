@@ -132,6 +132,7 @@ import io.ymusic.ui.resources.menu_remove_from_disk
 import io.ymusic.ui.resources.menu_remove_from_playlist
 import io.ymusic.ui.resources.menu_rename
 import io.ymusic.ui.resources.menu_show_in_folder
+import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
@@ -2174,11 +2175,14 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
     val goToArtist = stringResource(Res.string.menu_go_to_artist)
     val goToAlbum = stringResource(Res.string.menu_go_to_album)
     val selectLabel = stringResource(Res.string.downloads_action_select)
+    val radioLabel = stringResource(Res.string.menu_start_radio)
+    val radio = rememberLocalRadio(coordinator)
     return ItemActions(
         buildList {
             add(play to { coordinator.playLocalSingle(song) })
             add(next to { coordinator.queueLocalNext(listOf(song)) })
             add(last to { coordinator.queueLocalLast(listOf(song)) })
+            add(radioLabel to { radio(song, false) })
             if (addToPlaylist != null) add(addToPlaylistLabel to { addToPlaylist(song) })
             if (addToMixed != null) add(addToMixedLabel to { addToMixed { listOf(song.toLocalMedia()) } })
             if (removeFromPlaylist != null) add(removeFromPlaylistLabel to { removeFromPlaylist(song) })
@@ -2199,9 +2203,15 @@ private fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator, 
         swipe = buildMap {
             put(SwipeAction.PlayNext) { coordinator.queueLocalNext(listOf(song)) }
             put(SwipeAction.AddToQueue) { coordinator.queueLocalLast(listOf(song)) }
+            put(SwipeAction.Radio) { radio(song, false) }
             if (addToPlaylist != null) put(SwipeAction.AddToPlaylist) { addToPlaylist(song) }
         },
-        kinds = mapOf(next to SwipeAction.PlayNext, last to SwipeAction.AddToQueue, addToPlaylistLabel to SwipeAction.AddToPlaylist),
+        kinds = mapOf(
+            next to SwipeAction.PlayNext,
+            last to SwipeAction.AddToQueue,
+            radioLabel to SwipeAction.Radio,
+            addToPlaylistLabel to SwipeAction.AddToPlaylist,
+        ),
         mark = markTargetOf(song.toLocalMedia(), coordinator.autoDj.server.value),
     )
 }
