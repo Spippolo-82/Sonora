@@ -57,8 +57,18 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 
 ### Fonti
 - [ ] Cartelle WebDAV come fonte: brani letti in rete, con copertine e tag, senza scaricarli prima
-- [ ] Cartelle Samba (SMB) come fonte, come per WebDAV: per NAS e PC di casa
+- [ ] Cartelle Samba (SMB v2/v3) come fonte, come per WebDAV: per NAS e PC di casa
+- [ ] Emby come voce a sé, separata da Jellyfin, verificata su un server Emby
+- [ ] AudioBookShelf: audiolibri e podcast del proprio server
+- [ ] Kodi (19 e successivi): la libreria musicale di Kodi come fonte
+- [ ] Archivi cloud come fonte: Google Drive, OneDrive, Dropbox, Box, pCloud (ognuno chiede la registrazione dell'app presso il servizio per l'accesso)
+- [ ] "Aggiungi fonte" come un unico elenco di tutti i tipi, ognuno con la sua icona
 - [ ] YouTube nelle playlist smart, accanto a dispositivo e server
+
+### Icone dei servizi
+- [ ] Il logo di ogni fonte e servizio dove compare il suo nome: Navidrome, Subsonic, Jellyfin, Emby, Plex, YouTube, WebDAV, Samba e gli archivi cloud
+- [ ] Lo stesso per scrobbling e consigli: Last.fm, Libre.fm, ListenBrainz
+- [ ] Icone nei menu fonti, in Fonti e account, nei chip delle playlist smart e accanto ai brani; una versione monocromatica dove serve (Android Auto, notifiche)
 
 ### Documentazione
 - [x] Pagina del progetto su GitHub aggiornata con tutte le funzioni
