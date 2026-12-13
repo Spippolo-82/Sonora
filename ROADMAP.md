@@ -56,7 +56,7 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [x] "Ascolta lì" e "Ascolta qui" come schede che mostrano dove va la musica, sotto il nome del dispositivo
 
 ### Fonti
-- [ ] Cartelle WebDAV come fonte: brani letti in rete, con copertine e tag, senza scaricarli prima
+- [x] Cartelle WebDAV come fonte: brani letti in rete, con copertine e tag, senza scaricarli prima
 - [ ] Cartelle Samba (SMB v2/v3) come fonte, come per WebDAV: per NAS e PC di casa
 - [ ] Emby come voce a sé, separata da Jellyfin, verificata su un server Emby
 - [ ] AudioBookShelf: audiolibri e podcast del proprio server
@@ -64,7 +64,7 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [ ] Archivi cloud come fonte: Google Drive, OneDrive, Dropbox, Box, pCloud (ognuno chiede la registrazione dell'app presso il servizio per l'accesso)
 - [ ] "Aggiungi fonte" come un unico elenco di tutti i tipi, ognuno con la sua icona
 - [ ] Regola per ogni fonte nuova: è finita solo quando funziona con tutte le funzioni di Sonora (Libreria e Cerca, playlist smart e miste, radio, Mix rapidi, Riascolta, Home, scrobbling e panoramica ascolti, testi, cuore e voto, download, Ascolta insieme, Android Auto, widget)
-- [ ] Indice comune per le cartelle di file (WebDAV, Samba, archivi cloud): tag letti una volta e tenuti aggiornati, sullo scanner della libreria del dispositivo
+- [x] Indice comune per le cartelle di file (WebDAV, Samba, archivi cloud): tag letti una volta e tenuti aggiornati, sullo scanner della libreria del dispositivo
 - [x] Radio calcolata in Sonora per i brani del dispositivo: brani simili per artista, genere ed epoca, più gli artisti simili di Last.fm o ListenBrainz presenti nella libreria
 - [ ] La stessa radio per le cartelle di file (WebDAV, Samba, cloud), quando arrivano
 - [ ] Modifica dei tag anche per WebDAV, Samba e archivi cloud: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
