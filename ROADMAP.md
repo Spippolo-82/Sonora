@@ -57,6 +57,7 @@ Ottimizzazione della UX e dell'usabilità.
 
 ### Fonti
 - [x] Cartelle WebDAV come fonte: brani letti in rete, con copertine e tag, senza scaricarli prima
+- [x] Testi per i brani WebDAV: dal file .lrc accanto al brano o dai tag
 - [ ] Archivi cloud come fonte: Google Drive, OneDrive, Dropbox, Box, pCloud (ognuno chiede la registrazione dell'app presso il servizio per l'accesso) · *rimandato*
 - [x] "Aggiungi fonte" come un unico elenco di tutti i tipi, ognuno con la sua icona
 - [ ] Regola per ogni fonte nuova: è finita solo quando funziona con tutte le funzioni di Sonora (Libreria e Cerca, playlist smart e miste, radio, Mix rapidi, Riascolta, Home, scrobbling e panoramica ascolti, testi, cuore e voto, download, Ascolta insieme, Android Auto, widget)
