@@ -5,6 +5,7 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.ui.LocalRadio
 import io.ymusic.ui.RadioTraits
 import io.ymusic.ui.lyrics.LyricLine
+import io.ymusic.ui.lyrics.LyricsParser
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.ArtistInfo
 import io.ymusic.ui.server.LibraryFilter
@@ -200,7 +201,23 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
         )
     }
 
-    override suspend fun lyrics(songId: String): List<LyricLine>? = null
+    /** The `.lrc` file beside the song, else the lyrics in its tags. */
+    override suspend fun lyrics(songId: String): List<LyricLine>? {
+        val text = sidecarLyrics(songId) ?: embeddedLyrics(songId) ?: return null
+        return LyricsParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
+    }
+
+    private suspend fun sidecarLyrics(path: String): String? {
+        val dir = path.substringBeforeLast('/', "")
+        val wanted = path.substringAfterLast('/').substringBeforeLast('.') + ".lrc"
+        val lrc = folder.list(dir).firstOrNull { !it.folder && it.name.equals(wanted, ignoreCase = true) && it.size <= LRC_MAX } ?: return null
+        return folder.read(lrc.path, 0, (if (lrc.size > 0) lrc.size else LRC_MAX).toInt()).decodeToString().removePrefix("\uFEFF").takeIf { it.isNotBlank() }
+    }
+
+    private suspend fun embeddedLyrics(path: String): String? {
+        val track = catalog().byPath[path] ?: return null
+        return TagReader.lyrics(path.substringAfterLast('/'), track.size) { offset, length -> folder.read(path, offset, length) }
+    }
 
     override fun songIdOf(uri: String): String? = folder.pathOf(uri)
 
@@ -306,7 +323,8 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
         private const val ALBUM = "album:"
         private const val SEARCH_SONGS = 50
         private const val SEARCH_OTHERS = 20
-        private const val COVER_SIZE = 600
+        private const val LRC_MAX = 1024 * 1024L
+        const val COVER_SIZE = 600
 
         fun hasCover(t: IndexedTrack) = t.cover != null || t.tags.picture != null
 
