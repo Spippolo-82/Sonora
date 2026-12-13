@@ -2,16 +2,22 @@ package io.ymusic.ui.files
 
 import io.ymusic.ui.server.ServerAccount
 import io.ymusic.ui.server.ServerAuthException
+import kmpcommon.io.writeAll
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
 import kmphttp.MediaTypeX.toMediaType
+import kmphttp.RequestBodyX.asRequestBody
 import kmphttp.RequestBodyX.toRequestBody
 import kmphttp.RequestBuilder
+import kmphttp.asyncSource
 import kmphttp.byteString
 import kmphttp.utf8String
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path
+import okio.buffer
 import okio.use
 import projectcommon.net.HostCredentials
 
@@ -50,6 +56,62 @@ class WebDavFolder(account: ServerAccount, private val http: KmpHttpClient) : Re
         }
     }
 
+    override suspend fun stat(path: String): RemoteStat {
+        val request = RequestBuilder().url(url(path))
+            .header("Depth", "0")
+            .method("PROPFIND", STAT_BODY.toRequestBody("application/xml; charset=utf-8".toMediaType()))
+            .build()
+        val (code, text) = withContext(Dispatchers.IO) { http.execute(request).use { it.code to it.body.utf8String() } }
+        if (code == 401) throw ServerAuthException()
+        if (code != 207 && code !in 200..299) throw HttpStatusException(code)
+        val r = parseMultistatus(text).firstOrNull() ?: throw HttpStatusException(code)
+        return RemoteStat(r.size, r.modified, r.etag, r.permissions?.let { if (r.folder) 'C' in it else 'W' in it })
+    }
+
+    override suspend fun download(path: String, target: Path, fileSystem: FileSystem) {
+        val request = RequestBuilder().url(url(path)).get().build()
+        withContext(Dispatchers.IO) {
+            http.execute(request).use { response ->
+                check(response.code, "download")
+                fileSystem.sink(target).buffer().use { sink ->
+                    sink.writeAll(response.body.asyncSource())
+                    sink.flush()
+                }
+            }
+        }
+    }
+
+    override suspend fun upload(path: String, source: Path, fileSystem: FileSystem) {
+        val request = RequestBuilder().url(url(path))
+            .put(source.asRequestBody(fileSystem, "application/octet-stream".toMediaType()))
+            .build()
+        withContext(Dispatchers.IO) { http.execute(request).use { check(it.code, "upload") } }
+    }
+
+    override suspend fun move(from: String, to: String) {
+        val request = RequestBuilder().url(url(from))
+            .header("Destination", url(to))
+            .header("Overwrite", "T")
+            .method("MOVE", null)
+            .build()
+        withContext(Dispatchers.IO) { http.execute(request).use { check(it.code, "move") } }
+    }
+
+    override suspend fun delete(path: String) {
+        val request = RequestBuilder().url(url(path)).method("DELETE", null).build()
+        withContext(Dispatchers.IO) { http.execute(request).use { if (it.code != 404) check(it.code, "delete") } }
+    }
+
+    private fun check(code: Int, what: String) {
+        when {
+            code in 200..299 -> Unit
+            code == 401 -> throw ServerAuthException()
+            code == 403 || code == 405 || code == 423 -> throw RemoteDeniedException("webdav $what: HTTP $code")
+            code == 412 -> throw RemoteChangedException("webdav $what: HTTP $code")
+            else -> throw HttpStatusException(code)
+        }
+    }
+
     override suspend fun read(path: String, offset: Long, length: Int): ByteArray {
         val request = RequestBuilder().url(url(path)).header("Range", "bytes=$offset-${offset + length - 1}").get().build()
         return withContext(Dispatchers.IO) {
@@ -67,11 +129,21 @@ class WebDavFolder(account: ServerAccount, private val http: KmpHttpClient) : Re
         }
     }
 
-    internal data class DavResponse(val href: String, val folder: Boolean, val size: Long, val modified: Long)
+    internal data class DavResponse(
+        val href: String,
+        val folder: Boolean,
+        val size: Long,
+        val modified: Long,
+        val etag: String? = null,
+        val permissions: String? = null,
+    )
 
     internal companion object {
         private const val PROPFIND_BODY =
             """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>"""
+
+        private const val STAT_BODY =
+            """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getetag/><oc:permissions/></d:prop></d:propfind>"""
 
         private val RESPONSE = Regex("""<(?:[\w.-]+:)?response\b[^>]*>(.*?)</(?:[\w.-]+:)?response>""", RegexOption.DOT_MATCHES_ALL)
         private fun element(name: String) = Regex("""<(?:[\w.-]+:)?$name\b[^>]*>(.*?)</(?:[\w.-]+:)?$name>""", RegexOption.DOT_MATCHES_ALL)
@@ -80,6 +152,8 @@ class WebDavFolder(account: ServerAccount, private val http: KmpHttpClient) : Re
         private val MODIFIED = element("getlastmodified")
         private val COLLECTION = Regex("""<(?:[\w.-]+:)?collection\b""")
         private val PROPSTAT = element("propstat")
+        private val ETAG = element("getetag")
+        private val PERMISSIONS = element("permissions")
         private val STATUS = element("status")
 
         fun parseMultistatus(xml: String): List<DavResponse> = RESPONSE.findAll(xml).mapNotNull { m ->
@@ -94,6 +168,8 @@ class WebDavFolder(account: ServerAccount, private val http: KmpHttpClient) : Re
                 folder = COLLECTION.containsMatchIn(ok),
                 size = LENGTH.find(ok)?.groupValues?.get(1)?.trim()?.toLongOrNull() ?: 0,
                 modified = MODIFIED.find(ok)?.groupValues?.get(1)?.trim()?.let(::httpDate) ?: 0,
+                etag = ETAG.find(ok)?.groupValues?.get(1)?.trim()?.let(::unescapeXml)?.takeIf { it.isNotEmpty() },
+                permissions = PERMISSIONS.find(ok)?.groupValues?.get(1)?.trim(),
             )
         }.toList()
 

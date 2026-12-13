@@ -6,6 +6,7 @@ import io.ymusic.mediastore.model.MediaStoreItem
 import kmpcommon.WorkerThread
 import kmpcommon.uri.Uri
 import kmpcommon.uri.filePath
+import kmpcommon.uri.fileUri
 import kmpffmpeg.metadata.FfmpegMetadataGetter
 import kmpffmpeg.metadata.MediaFileMetadata
 import kmpffmpeg.metadata.StreamMetadata
@@ -33,8 +34,8 @@ data class TrackTags(
     val genre: String = "",
 )
 
-/** A file's tags as read, and whether its format can carry a cover and already does. */
-data class TagSnapshot(val tags: TrackTags, val coverSupported: Boolean, val hasCover: Boolean)
+/** A file's tags as read, whether its format can carry a cover and already does, and whether the user may change it. */
+data class TagSnapshot(val tags: TrackTags, val coverSupported: Boolean, val hasCover: Boolean, val writable: Boolean = true)
 
 /** What happens to a file's embedded picture on save. */
 sealed interface CoverChange {
@@ -87,8 +88,20 @@ class TagEditor(
         files.readSibling(uri, "lrc") ?: files.readSibling(uri, "LRC")
     }
 
-    suspend fun read(item: MediaStoreItem): TagSnapshot {
-        val info = metadata.getMetadata(item.uri, timeoutMs = 10_000)
+    suspend fun read(item: MediaStoreItem): TagSnapshot = snapshotOf(metadata.getMetadata(item.uri, timeoutMs = 10_000))
+
+    /** The tags of a work copy, as [workFile] named it. */
+    suspend fun readCopy(path: Path): TagSnapshot = snapshotOf(metadata.getMetadata(fileUri(path.toString()), timeoutMs = 10_000))
+
+    /** A fresh path in the work directory for a copy of a remote file. */
+    suspend fun workFile(name: String): Path = withContext(Dispatchers.IO) {
+        fileSystem.createDirectories(workDir)
+        workDir / "$name-${staged++}"
+    }
+
+    suspend fun deleteWorkFile(path: Path) = withContext(Dispatchers.IO) { fileSystem.delete(path, mustExist = false) }
+
+    private fun snapshotOf(info: MediaFileMetadata): TagSnapshot {
         val tags = info.container.metadataMap
         fun tag(vararg keys: String) = keys.firstNotNullOfOrNull { key -> tags.all.entries.firstOrNull { it.key.equals(key, ignoreCase = true) }?.value }
             ?.trim().orEmpty()
@@ -113,8 +126,6 @@ class TagEditor(
     }
 
     suspend fun write(item: MediaStoreItem, tags: TrackTags, cover: CoverChange) {
-        val info = metadata.getMetadata(item.uri, timeoutMs = 10_000)
-        val format = formatOf(info) ?: throw TechnicalException("E94001", "no tag writer for container ${info.container.name}")
         val input = workDir / "tag-in"
         val output = workDir / "tag-out"
         withContext(Dispatchers.IO) {
@@ -122,7 +133,7 @@ class TagEditor(
             files.copyOut(item.uri.toString(), input)
         }
         try {
-            ffmpeg.run(args(input, output, info, format, tags, cover))
+            rewrite(input, output, tags, cover)
             withContext(Dispatchers.IO) { files.replace(item.uri.toString(), output) }
         } finally {
             withContext(Dispatchers.IO) {
@@ -132,6 +143,13 @@ class TagEditor(
         }
         scanner.scan(item.uri, intoBucket = item.bucketId).collect()
         if (cover is CoverChange.Replace) withContext(Dispatchers.IO) { fileSystem.delete(cover.path, mustExist = false) }
+    }
+
+    /** Writes [input] with [tags] and [cover] to [output], the audio copied as it is. */
+    suspend fun rewrite(input: Path, output: Path, tags: TrackTags, cover: CoverChange) {
+        val info = metadata.getMetadata(fileUri(input.toString()), timeoutMs = 10_000)
+        val format = formatOf(info) ?: throw TechnicalException("E94001", "no tag writer for container ${info.container.name}")
+        ffmpeg.run(args(input, output, info, format, tags, cover))
     }
 
     private fun args(input: Path, output: Path, info: MediaFileMetadata, format: Format, tags: TrackTags, cover: CoverChange) = buildList {

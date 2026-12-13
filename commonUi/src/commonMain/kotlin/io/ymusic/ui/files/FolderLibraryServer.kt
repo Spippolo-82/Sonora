@@ -16,6 +16,8 @@ import io.ymusic.ui.server.ServerPlaylist
 import io.ymusic.ui.server.ServerSearchResults
 import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.server.SongSort
+import io.ymusic.ui.tags.TagEditor
+import io.ymusic.ui.tags.TagTarget
 import projectcommon.net.ByteRangeFragment
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -45,6 +47,10 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
     fun rescan() {
         if (account.id.isNotEmpty()) FolderLibraries.scan(account.id, folder, force = true)
     }
+
+    /** The tag editor's view of the song [songId]; null where this shell cannot rewrite tags. */
+    fun tagTarget(songId: String, editor: TagEditor): TagTarget? =
+        if (account.id.isEmpty()) null else FolderTagTarget(account.id, folder, songId, editor)
 
     override suspend fun signIn() {
         folder.list("")

@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +33,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ArtImage
@@ -42,12 +42,14 @@ import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.errorText
+import io.ymusic.ui.files.RemoteChangedException
+import io.ymusic.ui.files.RemoteDeniedException
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
-import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.download_save
+import io.ymusic.ui.resources.nd_bad_credentials
 import io.ymusic.ui.resources.tag_album
 import io.ymusic.ui.resources.tag_album_artist
 import io.ymusic.ui.resources.tag_artist
@@ -62,10 +64,14 @@ import io.ymusic.ui.resources.tag_lookup_busy
 import io.ymusic.ui.resources.tag_lookup_hint
 import io.ymusic.ui.resources.tag_lookup_none
 import io.ymusic.ui.resources.tag_network
+import io.ymusic.ui.resources.tag_read_only
+import io.ymusic.ui.resources.tag_remote_changed
+import io.ymusic.ui.resources.tag_remote_denied
 import io.ymusic.ui.resources.tag_saved
 import io.ymusic.ui.resources.tag_title
 import io.ymusic.ui.resources.tag_track
 import io.ymusic.ui.resources.tag_year
+import io.ymusic.ui.server.ServerAuthException
 import kmpcommon.log.Logger
 import kmpcommon.uri.fileUri
 import kmphttp.HttpStatusException
@@ -76,15 +82,16 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.errorCode
 
-/** Edits a library song's tags and cover, with MusicBrainz and the Cover Art Archive to fill them in. */
+/** Edits a song's tags and cover, with MusicBrainz and the Cover Art Archive to fill them in. */
 @Composable
-internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStoreItem, onDismiss: () -> Unit) {
+internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, target: TagTarget, onDismiss: () -> Unit) {
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
-    val log = remember(item.id) { graph.logger?.fork("tag-editor", mapOf("mediaId" to item.id.toString())) }
-    var snapshot by remember(item.id) { mutableStateOf<TagSnapshot?>(null) }
-    var tags by remember(item.id) { mutableStateOf(TrackTags()) }
-    var cover by remember(item.id) { mutableStateOf<CoverChange>(CoverChange.Keep) }
+    val log = remember(target.key) { graph.logger?.fork("tag-editor", target.logProps) }
+    var snapshot by remember(target.key) { mutableStateOf<TagSnapshot?>(null) }
+    var currentArt by remember(target.key) { mutableStateOf<String?>(null) }
+    var tags by remember(target.key) { mutableStateOf(TrackTags()) }
+    var cover by remember(target.key) { mutableStateOf<CoverChange>(CoverChange.Keep) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var matches by remember { mutableStateOf<List<LookupMatch>?>(null) }
@@ -92,15 +99,24 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
 
     suspend fun failure(e: Throwable, fallbackCode: String, what: String): String {
         log?.log(Logger.Level.WARN, what, e)
-        if (e is IOException) return getString(Res.string.tag_network)
+        when (e) {
+            is RemoteChangedException -> return getString(Res.string.tag_remote_changed)
+            is RemoteDeniedException -> return getString(Res.string.tag_remote_denied)
+            is ServerAuthException -> return getString(Res.string.nd_bad_credentials)
+            is IOException -> return getString(Res.string.tag_network)
+        }
         return errorText(e.errorCode() ?: fallbackCode).load()
     }
 
-    LaunchedEffect(item.id) {
+    DisposableEffect(target.key) {
+        onDispose { graph.processScope.launch { target.close() } }
+    }
+    LaunchedEffect(target.key) {
         try {
-            val read = editor.read(item)
+            val read = target.read()
+            if (read.hasCover) currentArt = target.artUrl()
             snapshot = read
-            tags = read.tags.copy(title = read.tags.title.ifEmpty { item.title })
+            tags = read.tags.copy(title = read.tags.title.ifEmpty { target.fallbackTitle })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -119,13 +135,13 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
             TextButton(
-                enabled = read != null && !busy,
+                enabled = read != null && read.writable && !busy,
                 onClick = {
                     busy = true
                     error = null
                     scope.launch {
                         try {
-                            editor.write(item, tags, cover)
+                            target.write(tags, cover)
                             snackbar(getString(Res.string.tag_saved))
                             onDismiss()
                         } catch (e: CancellationException) {
@@ -137,7 +153,7 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
                         }
                     }
                 },
-            ) { Text(stringResource(Res.string.download_save), color = if (read != null && !busy) DesignColors.Accent else DesignColors.InkFaint) }
+            ) { Text(stringResource(Res.string.download_save), color = if (read != null && read.writable && !busy) DesignColors.Accent else DesignColors.InkFaint) }
         },
     ) {
         if (read == null) {
@@ -145,10 +161,13 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, item: MediaStor
             return@ElevatedBarDialog
         }
         Column(Modifier.verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!read.writable) {
+                Text(stringResource(Res.string.tag_read_only), style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error))
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(96.dp).clip(RoundedCornerShape(12.dp))) {
                     val url = when (val c = cover) {
-                        CoverChange.Keep -> if (read.hasCover) localArtUrl(item) else null
+                        CoverChange.Keep -> currentArt
                         CoverChange.Remove -> null
                         is CoverChange.Replace -> fileUri(c.path.toString()).toString()
                     }
