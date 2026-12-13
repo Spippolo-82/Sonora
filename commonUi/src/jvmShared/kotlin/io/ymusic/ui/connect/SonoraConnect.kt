@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -229,6 +230,7 @@ class SonoraConnect(
             }
             launch { active.collect(onLocalNetwork) }
             tcpPort = server.localPort
+            log?.log(Logger.Level.INFO, "connect: listening on tcp ${server.localPort} and udp $BEACON_PORT")
             launch { acceptLoop(server) }
             launch { listenLoop(udp, myId) }
             launch { beaconLoop(udp, myId, server.localPort) }
@@ -287,7 +289,8 @@ class SonoraConnect(
             val name = beacon.stringOrNull("name")?.take(NAME_MAX) ?: continue
             val every = beacon.longOrNull("every")?.coerceIn(BEACON_INTERVAL_MS, IDLE_BEACON_INTERVAL_MS) ?: BEACON_INTERVAL_MS
             val onlineMs = PEER_ONLINE_MS + 3 * (every - BEACON_INTERVAL_MS)
-            seen.update { it + (id to Seen(name, packet.address, port, System.currentTimeMillis(), onlineMs)) }
+            val before = seen.getAndUpdate { it + (id to Seen(name, packet.address, port, System.currentTimeMillis(), onlineMs)) }
+            if (id !in before) log?.log(Logger.Level.INFO, "connect: a device is beaconing on the local network")
         }
     }
 
