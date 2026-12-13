@@ -18,6 +18,11 @@ import projectcommon.error.TechnicalException
 import kotlin.random.Random
 import kotlin.time.Clock
 
+/** What a radio compares of a song; [key] is the same for two copies of one song. */
+internal class RadioTraits(val key: String, val artist: String?, val genre: String?, val album: String?, val year: Int?)
+
+private fun MediaStoreItem.radioTraits() = RadioTraits(playlistCode, artist, genre, album, year)
+
 /**
  * A radio from a library song, made on the device: songs by the same and by similar artists, of the same genre and
  * era, weighted by how they were listened to, with no artist crowding the list.
@@ -37,15 +42,29 @@ internal object LocalRadio {
         now: Long,
         size: Int = SIZE,
         random: Random = Random.Default,
-    ): List<MediaStoreItem> {
-        val seedArtists = artistsOf(seed.artist)
-        val seedGenres = genresOf(seed.genre)
+    ): List<MediaStoreItem> = pick(seed, library, { it.radioTraits() }, { stats[it.playlistCode] }, similar, now, size, random)
+
+    /** [pick] over any kind of song, through what [traits] reads of it; [stat] is its listening, null when unknown. */
+    fun <T> pick(
+        seed: T,
+        library: List<T>,
+        traits: (T) -> RadioTraits,
+        stat: (T) -> LocalPlayStat?,
+        similar: List<String>,
+        now: Long,
+        size: Int = SIZE,
+        random: Random = Random.Default,
+    ): List<T> {
+        val seedTraits = traits(seed)
+        val seedArtists = artistsOf(seedTraits.artist)
+        val seedGenres = genresOf(seedTraits.genre)
         val similarRank = HashMap<String, Int>()
         similar.forEachIndexed { index, name -> artistsOf(name).forEach { similarRank.putIfAbsent(it, index) } }
         val scored = library.asSequence()
-            .filter { it.id != seed.id && it.playlistCode != seed.playlistCode }
-            .map { song ->
-                val artists = artistsOf(song.artist)
+            .map { it to traits(it) }
+            .filter { (_, t) -> t.key != seedTraits.key }
+            .map { (song, t) ->
+                val artists = artistsOf(t.artist)
                 var score = 0.0
                 when {
                     artists.any { it in seedArtists } -> score += SAME_ARTIST
@@ -53,40 +72,41 @@ internal object LocalRadio {
                         score += SIMILAR_ARTIST_TOP - (SIMILAR_ARTIST_TOP - SIMILAR_ARTIST_LAST) * rank / similar.size.coerceAtLeast(1)
                     }
                 }
-                if (seedGenres.isNotEmpty() && genresOf(song.genre).any { it in seedGenres }) score += SAME_GENRE
-                if (seed.album != null && song.album.equals(seed.album, ignoreCase = true)) score += SAME_ALBUM
-                val years = if (seed.year != null && song.year != null) kotlin.math.abs(seed.year!! - song.year!!) else null
+                if (seedGenres.isNotEmpty() && genresOf(t.genre).any { it in seedGenres }) score += SAME_GENRE
+                if (seedTraits.album != null && t.album.equals(seedTraits.album, ignoreCase = true)) score += SAME_ALBUM
+                val years = if (seedTraits.year != null && t.year != null) kotlin.math.abs(seedTraits.year - t.year) else null
                 if (years != null) score += if (years <= CLOSE_YEARS) CLOSE_ERA else if (years <= NEAR_YEARS) NEAR_ERA else 0.0
-                stats[song.playlistCode]?.let { stat ->
-                    score += LISTENED * (stat.watchTimeMs / LISTENED_FULL_MS.toDouble()).coerceAtMost(1.0)
-                    if (now - stat.lastPlayedAt < JUST_HEARD_MS) score -= JUST_HEARD
+                stat(song)?.let { played ->
+                    score += LISTENED * (played.watchTimeMs / LISTENED_FULL_MS.toDouble()).coerceAtMost(1.0)
+                    if (now - played.lastPlayedAt < JUST_HEARD_MS) score -= JUST_HEARD
                 }
-                song to score
+                Triple(song, t, score)
             }
-            .filter { it.second >= MIN_SCORE }
-            .map { (song, score) -> song to score + random.nextDouble() * JITTER }
-            .sortedByDescending { it.second }
-            .map { it.first }
+            .filter { it.third >= MIN_SCORE }
+            .map { (song, t, score) -> Triple(song, t, score + random.nextDouble() * JITTER) }
+            .sortedByDescending { it.third }
             .toList()
         val perArtist = HashMap<String, Int>()
         val seedCap = (size / SEED_ARTIST_SHARE).coerceAtLeast(2)
         val otherCap = (size / OTHER_ARTIST_SHARE).coerceAtLeast(2)
-        val picked = scored.filter { song ->
-            val key = artistsOf(song.artist).firstOrNull() ?: ""
+        val picked = scored.filter { (_, t) ->
+            val key = artistsOf(t.artist).firstOrNull() ?: ""
             val cap = if (key in seedArtists) seedCap else otherCap
             val taken = perArtist[key] ?: 0
             (taken < cap).also { if (it) perArtist[key] = taken + 1 }
         }.take(size)
-        return spread(picked)
+        return spread(picked.map { it.first to it.second.artist }).map { it.first }
     }
 
     /** [songs] reordered so that no artist plays twice in a row where another can come between. */
-    internal fun spread(songs: List<MediaStoreItem>): List<MediaStoreItem> {
+    internal fun spread(songs: List<MediaStoreItem>): List<MediaStoreItem> = spread(songs.map { it to it.artist }).map { it.first }
+
+    private fun <T> spread(songs: List<Pair<T, String?>>): List<Pair<T, String?>> {
         val left = songs.toMutableList()
-        val out = ArrayList<MediaStoreItem>(songs.size)
+        val out = ArrayList<Pair<T, String?>>(songs.size)
         while (left.isNotEmpty()) {
-            val last = out.lastOrNull()?.let { artistsOf(it.artist) }.orEmpty()
-            val index = left.indexOfFirst { song -> artistsOf(song.artist).none { it in last } }.takeIf { it >= 0 } ?: 0
+            val last = out.lastOrNull()?.let { artistsOf(it.second) }.orEmpty()
+            val index = left.indexOfFirst { song -> artistsOf(song.second).none { it in last } }.takeIf { it >= 0 } ?: 0
             out += left.removeAt(index)
         }
         return out
