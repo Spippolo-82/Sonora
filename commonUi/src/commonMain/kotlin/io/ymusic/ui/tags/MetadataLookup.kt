@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonObject
 import okio.Buffer
 import okio.Source
 import okio.use
+import projectcommon.json.intOrNull
 import projectcommon.json.objects
 import projectcommon.json.stringOrNull
 import kotlin.time.TimeSource
@@ -35,6 +36,7 @@ data class LookupMatch(
 /** Looks songs up on MusicBrainz and fetches release covers from the Cover Art Archive. */
 object MetadataLookup {
     private const val USER_AGENT = "Sonora/1.0 ( https://github.com/Spippolo-82/sonora )"
+    private const val ARTIST_MIN_SCORE = 90
     private val gate = Mutex()
     private var lastCall: TimeSource.Monotonic.ValueTimeMark? = null
 
@@ -53,6 +55,13 @@ object MetadataLookup {
             if (found.isNotEmpty()) return found
         }
         return emptyList()
+    }
+
+    /** The MusicBrainz id of the artist named [name], when one matches it closely. */
+    suspend fun artistMbid(name: String): String? {
+        val json = get("https://musicbrainz.org/ws/2/artist", mapOf("query" to "artist:\"${name.replace("\"", "")}\"", "fmt" to "json", "limit" to "1"))
+        val best = json.objects("artists").firstOrNull() ?: return null
+        return best.stringOrNull("id")?.takeIf { (best.intOrNull("score") ?: 0) >= ARTIST_MIN_SCORE }
     }
 
     internal fun queries(title: String, artist: String, album: String): List<String> {

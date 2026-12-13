@@ -207,6 +207,15 @@ class Scrobbling(
         }
     }
 
+    /** Artists like [artist], from the connected Last.fm account, else ListenBrainz; empty with neither. */
+    suspend fun similarArtists(artist: String, limit: Int): List<String> {
+        val accounts = parseAccounts(settings.string(ACCOUNTS, "").value)
+        accounts[ScrobbleService.LastFm]?.takeIf { it.apiKey != null }?.let { return audioscrobbler(it).similarArtists(artist, limit) }
+        val listenBrainz = accounts[ScrobbleService.ListenBrainz] ?: return emptyList()
+        val mbid = io.ymusic.ui.tags.MetadataLookup.artistMbid(artist) ?: return emptyList()
+        return ListenBrainzApi(listenBrainz.secret).similarArtists(mbid, limit).filter { it.mbid != mbid }.map { it.name }
+    }
+
     private fun audioscrobbler(account: ScrobbleAccount) =
         audioscrobbler(account.service, account.apiKey ?: AudioscrobblerApi.LIBREFM_KEY, account.apiSecret ?: AudioscrobblerApi.LIBREFM_KEY)
 
