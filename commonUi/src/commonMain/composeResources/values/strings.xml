@@ -971,8 +971,10 @@
     <string name="source_youtube">YouTube</string>
     <string name="source_local">On this device</string>
     <string name="source_server">Music server</string>
-    <string name="source_add_server">Add a music server</string>
     <string name="source_add_title">Add a source</string>
+    <string name="source_add_servers">Music servers</string>
+    <string name="source_add_builtin">Built into Sonora</string>
+    <string name="source_add_turn_on">Off: tap to turn it on</string>
     <string name="source_pick">Choose source</string>
     <string name="server_home_recent">Recently added</string>
     <string name="server_home_most_played">Most played</string>
