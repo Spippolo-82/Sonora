@@ -96,6 +96,20 @@ class ListenLog(private val driver: SqlDriver) {
         ) { bindString(0, kind.key) }.value
     }
 
+    /** Every song of [kind] heard and saved with its item, once, as its first listen. */
+    suspend fun heard(kind: ListenKind): List<Listen> = withContext(io) {
+        driver.executeQuery(
+            null,
+            "SELECT $COLUMNS, MIN(at) FROM listen_log WHERE kind = ? AND item IS NOT NULL GROUP BY lower(coalesce(artist, '')), lower(title)",
+            { cursor ->
+                val out = mutableListOf<Listen>()
+                while (cursor.next().value) cursor.toListen()?.let { out += it }
+                QueryResult.Value(out)
+            },
+            1,
+        ) { bindString(0, kind.key) }.value
+    }
+
     /** The listens started in [fromMs] until [untilMs] (exclusive), oldest first. */
     suspend fun between(fromMs: Long, untilMs: Long): List<Listen> = withContext(io) {
         driver.executeQuery(
