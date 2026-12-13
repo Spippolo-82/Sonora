@@ -81,6 +81,12 @@ internal class AudioscrobblerApi(private val endpoint: String, private val apiKe
         )
     }
 
+    /** Artists like [artist], most alike first. */
+    suspend fun similarArtists(artist: String, limit: Int): List<String> {
+        val answer = call(mapOf("method" to "artist.getSimilar", "artist" to artist, "limit" to limit.toString(), "autocorrect" to "1"))
+        return answer.objectOrNull("similarartists")?.objects("artist").orEmpty().mapNotNull { it.stringOrNull("name")?.takeIf(String::isNotBlank) }
+    }
+
     private suspend fun call(params: Map<String, String>): JsonObject {
         val signed = params + ("api_key" to apiKey)
         val signature = (signed.toSortedMap().entries.joinToString("") { it.key + it.value } + secret).encodeUtf8().md5().hex()
