@@ -148,6 +148,7 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarg
                 scope.launch {
                     try {
                         serverNow.setStarred(songId, !on)
+                        target?.let { coordinator.reportLiked(it, !on) }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -164,6 +165,7 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarg
                 scope.launch {
                     try {
                         graph.engines.rateVideo(videoId, target, token, log)
+                        coordinator.reportLiked(MarkTarget.Video(videoId), target == YtVideoDetails.LIKE)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -173,7 +175,10 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarg
                     }
                 }
             }
-            key != null && local != null -> scope.launch { local.setLiked(key, !on) }
+            key != null && local != null -> scope.launch {
+                local.setLiked(key, !on)
+                target?.let { coordinator.reportLiked(it, !on) }
+            }
         }
     }
     val rate: (Int) -> Unit = rate@{ stars ->

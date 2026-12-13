@@ -1,5 +1,6 @@
 package io.ymusic.ui
 
+import io.sonora.core.playback.mediaUri
 import io.ymusic.download.DownloadState
 import io.ymusic.download.DownloadTask
 import io.ymusic.download.youtubeVideoId
@@ -80,6 +81,15 @@ class PlaybackCoordinator(
     }
 
     internal val goTo = io.sonora.ui.navigation.GoToRouter()
+
+    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope)
+
+    /** The canonical events of this playback, for the v3 sources and features. */
+    val events: io.sonora.core.spi.PlaybackEventStream get() = graph.core.playbackEvents
+
+    internal fun reportLiked(target: MarkTarget, liked: Boolean) {
+        target.mediaUri()?.let { canonicalEvents.liked(it, liked) }
+    }
 
     /** Set by the shell, consumed by the server page. */
     /** What each queue plays from (a playlist's, album's or artist's name), by queue id, for "Playing from". */
