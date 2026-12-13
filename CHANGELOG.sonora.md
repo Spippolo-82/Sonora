@@ -5,6 +5,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### NEW
+- Every source and linked service shows its own logo: Navidrome, Jellyfin, Plex, YouTube, Last.fm, ListenBrainz; adding a source starts from a list of every kind ([0f745d3](https://github.com/Spippolo-82/Sonora/commit/0f745d3c0ecfc4abf9a345f35e337745c9cb41e8))
 - Smart playlists can mix sources: this device and your music servers together, picked in the editor ([70446c7](https://github.com/Spippolo-82/Sonora/commit/70446c755d0a114f2eff41f215c1db5b1e1d124f))
 
 ## 2.5.6
