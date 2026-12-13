@@ -147,6 +147,7 @@ import io.ymusic.ui.resources.shell_tab_library
 import io.ymusic.ui.resources.shell_tab_search
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
+import io.ymusic.ui.resources.smart_desc
 import io.ymusic.ui.resources.tab_account_library
 import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.resources.tab_recommended
@@ -1016,6 +1017,7 @@ private fun AppRoot(
             goToGroup = ::goToLibraryGroup,
         )
         val latestOpenItem by rememberUpdatedState(openItem)
+        val latestLayers by rememberUpdatedState(layers)
         LaunchedEffect(coordinator) {
             coordinator.goTo.collect { request ->
                 when (request) {
@@ -1038,7 +1040,7 @@ private fun AppRoot(
                             ),
                         )
                     }
-                    is GoToRequest.SmartPlaylist -> layers.add(AppLayer.SmartPlaylist(request.id))
+                    is GoToRequest.SmartPlaylist -> latestLayers.add(AppLayer.SmartPlaylist(request.id))
                     is GoToRequest.ServerSong -> scope.launch {
                         val reveal = try {
                             serverReveal(coordinator, request)
@@ -1128,6 +1130,7 @@ private fun AppRoot(
         val serverLabel = serverAccount?.let { sourceTitle(AppSource.Server, it, servers) }
         val localLabel = stringResource(AppSource.Local.label)
         val mixedLabel = stringResource(Res.string.mixed_playlist_label)
+        val smartLabel = stringResource(Res.string.smart_desc)
         val podcastsLabel = stringResource(AppSource.Podcasts.label)
         val youtubeLabel = stringResource(AppSource.YouTube.label)
         fun revealServer(reveal: ServerReveal) {
@@ -1183,6 +1186,9 @@ private fun AppRoot(
                         mixed = graph.playHistory?.mixedPlaylists,
                         mixedLabel = mixedLabel,
                         onMixed = { id -> layers.add(AppLayer.MixedPlaylist(id)) },
+                        settings = graph.settings,
+                        smartLabel = smartLabel,
+                        onSmart = { id -> layers.add(AppLayer.SmartPlaylist(id)) },
                         onPlaylist = { id, name ->
                             libraryPlaylistReveal.value = id to name
                             scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }

@@ -59,6 +59,7 @@ import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistStore
 import io.ymusic.ui.playhistory.ScreenCache
@@ -90,7 +91,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
@@ -182,7 +187,8 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     fun slot(source: LibrarySource) = source.key + "|" + kind.name
     val holders = sources.filter { kind in it.kinds }
     LaunchedEffect(graph) {
-        graph.playHistory?.mixedPlaylists?.changes?.collect {
+        val mixedChanges = graph.playHistory?.mixedPlaylists?.changes ?: emptyFlow()
+        merge(mixedChanges.map { }, SmartPlaylistStore.flow(graph.settings).drop(1).map { }).collect {
             answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
             reloads++
         }
@@ -494,6 +500,9 @@ internal fun localLibrarySource(
     mixed: MixedPlaylistStore?,
     mixedLabel: String,
     onMixed: (Long) -> Unit,
+    settings: SettingsStore,
+    smartLabel: String,
+    onSmart: (Long) -> Unit,
     onPlaylist: (Long, String) -> Unit,
     onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
 ): LibrarySource = LibrarySource(AppSource.Local.key, AppSource.Local.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs)) { kind ->
@@ -505,7 +514,10 @@ internal fun localLibrarySource(
             val mixedHits = mixed?.playlists().orEmpty().map { playlist ->
                 SearchHit("l:x:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, mixedLabel, playlist.thumbnailUrl) { onMixed(playlist.id) }
             }
-            emit(mixedHits + device)
+            val smartHits = SmartPlaylistStore.all(settings).map { playlist ->
+                SearchHit("l:sm:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, smartLabel, null) { onSmart(playlist.id) }
+            }
+            emit(smartHits + mixedHits + device)
             return@flow
         }
         val all = withContext(Dispatchers.IO) { store.allItems() }
