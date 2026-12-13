@@ -79,3 +79,11 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [x] Pagina del progetto su GitHub aggiornata con tutte le funzioni
 - [x] Guida d'uso in [`guida`](guida/README.md), con immagini, anche in PDF ([`Guida-Sonora.pdf`](guida/Guida-Sonora.pdf))
 - [ ] Micro guida al primo avvio: poche schermate che presentano le funzioni principali (sorgenti, Home, Libreria e Cerca, pulsanti della riproduzione, dispositivi), da saltare o rivedere dalle impostazioni
+
+## 3.0: struttura modulare
+
+- [ ] Refactoring: ogni fonte come modulo che si aggancia a un contratto comune (libreria, ricerca, riproduzione, preferiti e voto, testi, download, modifica tag dove possibile), così che una fonte nuova funzioni con tutte le funzioni di Sonora senza toccarle una per una
+- [ ] Le funzioni (playlist smart, radio, mix, Riascolta, Home, panoramica ascolti, Android Auto) lavorano sul contratto comune, non sui tipi di fonte
+- [ ] Ogni fonte dichiara cosa sa fare; l'interfaccia mostra solo le azioni disponibili
+- [ ] Migrazione per passi, con l'app sempre funzionante tra un passo e l'altro
+
