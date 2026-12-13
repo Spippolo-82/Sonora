@@ -85,7 +85,6 @@ import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.playhistory.LocalPlayStat
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
 import io.ymusic.ui.resources.Res
@@ -171,7 +170,6 @@ import io.ymusic.ui.resources.tag_edit
 import io.ymusic.ui.resources.unknown_album
 import io.ymusic.ui.resources.unknown_artist
 import io.ymusic.ui.resources.unknown_genre
-import io.ymusic.ui.server.ServerSettings
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -1209,13 +1207,13 @@ private fun PlaylistsTab(
         if (id <= SmartPlaylist.FIRST_ID) {
             val rule = openRule
             val history = playHistory
-            fun evaluate(stats: Map<String, LocalPlayStat>) = rule?.songs(content.songs, stats, Clock.System.now().toEpochMilliseconds()).orEmpty()
+            fun evaluate(stats: SmartStats) = rule?.songs(content.songs, stats, Clock.System.now().toEpochMilliseconds()).orEmpty()
             when {
                 rule == null -> systemSongs = emptyList()
-                history == null -> systemSongs = evaluate(emptyMap())
+                history == null -> systemSongs = evaluate(SmartStats.None)
                 // A random order is drawn once: following every play would reshuffle the list under the listener.
-                rule.sort == SmartSort.Random -> systemSongs = evaluate(history.localStats())
-                else -> history.changes.onStart { emit(Unit) }.collect { systemSongs = evaluate(history.localStats()) }
+                rule.sort == SmartSort.Random -> systemSongs = evaluate(SmartStats.load(graph))
+                else -> history.changes.onStart { emit(Unit) }.collect { systemSongs = evaluate(SmartStats.load(graph)) }
             }
             return@LaunchedEffect
         }
@@ -1253,27 +1251,12 @@ private fun PlaylistsTab(
     var editingRule by remember { mutableStateOf<SmartPlaylist?>(null) }
     var deletingRule by remember { mutableStateOf<SmartPlaylist?>(null) }
     editingRule?.let { rule ->
-        var stats by remember { mutableStateOf(SmartStats.None) }
-        LaunchedEffect(playHistory) { stats = SmartStats.load(graph) }
-        val accounts by remember(graph) { ServerSettings.accountsFlow(graph.settings) }.collectAsStateWithLifecycle(emptyList())
-        val deviceLabel = stringResource(AppSource.Local.label)
-        val sources = listOf(SmartSourceOption(SmartPlaylist.DEVICE, deviceLabel, AppSource.Local.icon)) +
-            accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) } +
-            SmartSourceOption(SmartPlaylist.YOUTUBE, stringResource(AppSource.YouTube.label), AppSource.YouTube.icon)
-        val editorSnackbar = LocalSnackbar.current
-        val editorLog = remember(graph) { graph.logger?.fork("smart-playlist") }
-        SmartPlaylistEditor(
+        SmartPlaylistSheet(
+            graph,
             initial = rule.takeIf { it.id != 0L },
-            library = content.songs,
-            stats = stats,
-            sources = sources,
-            loadSource = { id -> smartEditorSourceSongs(graph, id, editorLog) { editorSnackbar(it) } },
             onDismiss = { editingRule = null },
-            onSave = { saved ->
-                editingRule = null
-                scope.launch { SmartPlaylistStore.save(graph.settings, saved) }
-                if (selected?.first == saved.id) selected = if (saved.onlyDevice) saved.id to saved.name else null
-            },
+            library = content.songs,
+            onSaved = { saved -> if (selected?.first == saved.id) selected = if (saved.onlyDevice) saved.id to saved.name else null },
         )
     }
     deletingRule?.let { rule ->

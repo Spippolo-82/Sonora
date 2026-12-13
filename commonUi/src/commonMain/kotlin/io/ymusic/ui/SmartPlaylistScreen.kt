@@ -18,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.resources.Res
@@ -26,7 +25,6 @@ import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_no_songs
 import io.ymusic.ui.resources.smart_edit
-import io.ymusic.ui.server.ServerSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -78,27 +76,7 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
     }
 
     if (editing && playlist != null) {
-        var library by remember { mutableStateOf<List<MediaStoreItem>>(emptyList()) }
-        var stats by remember { mutableStateOf(SmartStats.None) }
-        LaunchedEffect(graph) {
-            library = graph.mediaStore?.allItems().orEmpty()
-            stats = SmartStats.load(graph)
-        }
-        val accounts by remember(graph) { ServerSettings.accountsFlow(graph.settings) }.collectAsState(emptyList())
-        val device = if (graph.mediaStore != null) listOf(SmartSourceOption(SmartPlaylist.DEVICE, stringResource(AppSource.Local.label), AppSource.Local.icon)) else emptyList()
-        SmartPlaylistEditor(
-            initial = playlist,
-            library = library,
-            stats = stats,
-            sources = device + accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) } +
-                SmartSourceOption(SmartPlaylist.YOUTUBE, stringResource(AppSource.YouTube.label), AppSource.YouTube.icon),
-            loadSource = { key -> smartEditorSourceSongs(graph, key, log) { snackbar(it) } },
-            onDismiss = { editing = false },
-            onSave = { saved ->
-                editing = false
-                scope.launch { SmartPlaylistStore.save(graph.settings, saved) }
-            },
-        )
+        SmartPlaylistSheet(graph, initial = playlist, onDismiss = { editing = false })
     }
     if (deleting && playlist != null) {
         DeletePlaylistDialog(playlist.name, onDismiss = { deleting = false }, delete = { SmartPlaylistStore.delete(graph.settings, id) })

@@ -22,7 +22,7 @@ import kotlin.random.Random
 import kotlin.time.Clock
 
 /** How a rule reads its song: text, the year, a moment (added, last played) or minutes listened. */
-internal enum class SmartFieldKind { Text, Number, Days, Minutes }
+internal enum class SmartFieldKind { Text, Number, Days, Minutes, Seconds, Stars, Bool }
 
 /** [key] is stored: fixed, never renamed. */
 internal enum class SmartField(val key: String, val kind: SmartFieldKind) {
@@ -34,18 +34,29 @@ internal enum class SmartField(val key: String, val kind: SmartFieldKind) {
     Added("added", SmartFieldKind.Days),
     Played("played", SmartFieldKind.Days),
     Listened("listened", SmartFieldKind.Minutes),
+    Duration("duration", SmartFieldKind.Seconds),
+    Rating("rating", SmartFieldKind.Stars),
+    Loved("loved", SmartFieldKind.Bool),
     ;
+
+    /** False where [source] tells nothing of it: YouTube has no genre or year. */
+    fun readableFrom(source: String): Boolean = source != SmartPlaylist.YOUTUBE || (this != Genre && this != Year)
 
     val ops: List<SmartOp>
         get() = when (kind) {
             SmartFieldKind.Text -> listOf(SmartOp.Contains, SmartOp.NotContains, SmartOp.Is)
             SmartFieldKind.Number -> listOf(SmartOp.Is, SmartOp.AtLeast, SmartOp.AtMost)
             SmartFieldKind.Days -> listOf(SmartOp.InLast, SmartOp.NotInLast)
-            SmartFieldKind.Minutes -> listOf(SmartOp.AtLeast, SmartOp.AtMost)
+            SmartFieldKind.Minutes, SmartFieldKind.Seconds -> listOf(SmartOp.AtLeast, SmartOp.AtMost)
+            SmartFieldKind.Stars -> listOf(SmartOp.Is, SmartOp.AtLeast, SmartOp.AtMost)
+            SmartFieldKind.Bool -> listOf(SmartOp.Is, SmartOp.IsNot)
         }
 
     companion object {
         fun of(key: String?): SmartField? = entries.firstOrNull { it.key == key }
+
+        /** The fields every one of [sources] can answer. */
+        fun commonTo(sources: Set<String>): List<SmartField> = entries.filter { field -> sources.all(field::readableFrom) }
     }
 }
 
@@ -58,6 +69,7 @@ internal enum class SmartOp(val key: String) {
     AtMost("at_most"),
     InLast("in_last"),
     NotInLast("not_in_last"),
+    IsNot("is_not"),
     ;
 
     companion object {
@@ -75,6 +87,7 @@ internal enum class SmartSort(val key: String) {
     Added("added"),
     MostPlayed("most_played"),
     RecentlyPlayed("recently_played"),
+    Rating("rating"),
     ;
 
     companion object {
@@ -102,16 +115,16 @@ internal data class SmartPlaylist(
     /** True when every song is a device one, so the Library can list it as its own. */
     val onlyDevice: Boolean get() = sources == setOf(DEVICE)
 
-    fun songs(library: List<MediaStoreItem>, stats: Map<String, LocalPlayStat>, now: Long): List<MediaStoreItem> =
-        pick(library.map(SmartSong::Device), { stats[(it as SmartSong.Device).item.playlistCode] }, now).map { (it as SmartSong.Device).item }
+    fun songs(library: List<MediaStoreItem>, stats: SmartStats, now: Long): List<MediaStoreItem> =
+        pick(library.map(SmartSong::Device), stats, now).map { (it as SmartSong.Device).item }
 
-    /** The [candidates] matching the rules, in [sort] order and cut to [limit]; [stat] is each one's listening. */
-    fun pick(candidates: List<SmartSong>, stat: (SmartSong) -> LocalPlayStat?, now: Long): List<SmartSong> {
-        val stats = HashMap<SmartSong, LocalPlayStat?>()
-        fun statOf(song: SmartSong) = stats.getOrPut(song) { stat(song) }
+    /** The [candidates] matching the rules, in [sort] order and cut to [limit]; [stats] tells each one's listening, heart and stars. */
+    fun pick(candidates: List<SmartSong>, stats: SmartStats, now: Long): List<SmartSong> {
+        val played = HashMap<SmartSong, LocalPlayStat?>()
+        fun statOf(song: SmartSong) = played.getOrPut(song) { stats.of(song) }
         val matching = candidates.filter { song ->
-            val played = statOf(song)
-            if (matchAll) rules.all { it.matches(song, played, now) } else rules.any { it.matches(song, played, now) }
+            val stat = statOf(song)
+            if (matchAll) rules.all { it.matches(song, stat, stats, now) } else rules.any { it.matches(song, stat, stats, now) }
         }
         val sorted = when (sort) {
             SmartSort.Random -> matching.shuffled()
@@ -122,6 +135,7 @@ internal data class SmartPlaylist(
             SmartSort.Added -> matching.sortedByDescending { it.addedAt ?: Long.MIN_VALUE }
             SmartSort.MostPlayed -> matching.sortedByDescending { statOf(it)?.watchTimeMs ?: 0L }
             SmartSort.RecentlyPlayed -> matching.sortedByDescending { statOf(it)?.lastPlayedAt ?: 0L }
+            SmartSort.Rating -> matching.sortedByDescending { stats.markOf(it).rating }
         }
         return if (limit > 0) sorted.take(limit) else sorted
     }
@@ -148,6 +162,7 @@ internal sealed interface SmartSong {
     val year: Int?
     val addedAt: Long?
     val trackNumber: Int?
+    val durationMs: Long?
 
     data class Device(val item: MediaStoreItem) : SmartSong {
         override val title get() = item.title
@@ -157,6 +172,7 @@ internal sealed interface SmartSong {
         override val year get() = item.year
         override val addedAt: Long get() = item.createdAt
         override val trackNumber get() = item.trackNumber
+        override val durationMs get() = item.durationMs
     }
 
     data class Server(val accountId: String, val song: ServerSong) : SmartSong {
@@ -167,21 +183,26 @@ internal sealed interface SmartSong {
         override val year get() = song.year
         override val addedAt get() = song.addedAt
         override val trackNumber get() = song.track
+        override val durationMs get() = song.durationMs
     }
 
-    /** YouTube tells no genre, year or track number; [addedAt] is when Sonora first heard it, null for a liked song not heard yet. */
-    data class YouTube(val item: PlayableItem.YtMedia, override val album: String?, override val addedAt: Long?) : SmartSong {
+    /**
+     * YouTube tells no genre, year or track number; [addedAt] is when Sonora first heard it, null for a liked song not heard
+     * yet; [liked]: in the account's liked songs.
+     */
+    data class YouTube(val item: PlayableItem.YtMedia, override val album: String?, override val addedAt: Long?, val liked: Boolean = false) : SmartSong {
         override val title get() = item.title.orEmpty()
         override val artist get() = item.artist
         override val genre: String? get() = null
         override val year: Int? get() = null
         override val trackNumber: Int? get() = null
+        override val durationMs get() = item.durationMs
     }
 }
 
 private const val DAY_MS = 86_400_000L
 
-internal fun SmartRule.matches(item: SmartSong, stat: LocalPlayStat?, now: Long): Boolean = when (field.kind) {
+internal fun SmartRule.matches(item: SmartSong, stat: LocalPlayStat?, stats: SmartStats, now: Long): Boolean = when (field.kind) {
     SmartFieldKind.Text -> {
         val text = when (field) {
             SmartField.Title -> item.title
@@ -196,15 +217,21 @@ internal fun SmartRule.matches(item: SmartSong, stat: LocalPlayStat?, now: Long)
             else -> text.contains(wanted)
         }
     }
-    SmartFieldKind.Number -> {
-        val year = item.year
+    SmartFieldKind.Number, SmartFieldKind.Stars -> {
+        val actual = if (field == SmartField.Rating) stats.markOf(item).rating else item.year
         val n = value.trim().toIntOrNull()
-        year != null && n != null && when (op) {
-            SmartOp.AtLeast -> year >= n
-            SmartOp.AtMost -> year <= n
-            else -> year == n
+        actual != null && n != null && when (op) {
+            SmartOp.AtLeast -> actual >= n
+            SmartOp.AtMost -> actual <= n
+            else -> actual == n
         }
     }
+    SmartFieldKind.Seconds -> {
+        val seconds = item.durationMs?.div(1000)
+        val n = value.trim().toLongOrNull()
+        seconds != null && n != null && if (op == SmartOp.AtMost) seconds <= n else seconds >= n
+    }
+    SmartFieldKind.Bool -> stats.markOf(item).liked == (op == SmartOp.Is)
     SmartFieldKind.Days -> {
         val days = value.trim().toLongOrNull()
         if (days == null) {
@@ -304,7 +331,7 @@ fun isSmartPlaylistId(id: Long): Boolean = id <= SmartPlaylist.FIRST_ID
 suspend fun smartPlaylistSongs(graph: AppGraph, id: Long): List<MediaStoreItem> {
     val playlist = SmartPlaylistStore.all(graph.settings).firstOrNull { it.id == id }?.takeIf { SmartPlaylist.DEVICE in it.sources } ?: return emptyList()
     val store = graph.mediaStore ?: return emptyList()
-    val stats = graph.playHistory?.localStats().orEmpty()
+    val stats = SmartStats.load(graph)
     val library = store.allItems()
     return withContext(Dispatchers.Default) { playlist.songs(library, stats, Clock.System.now().toEpochMilliseconds()) }
 }

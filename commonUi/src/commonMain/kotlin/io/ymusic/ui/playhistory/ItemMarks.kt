@@ -28,6 +28,11 @@ class ItemMarks(private val driver: SqlDriver) {
 
     fun mark(key: String): Flow<ItemMark> = all.onStart { load() }.filterNotNull().map { it[key] ?: ItemMark() }.distinctUntilChanged()
 
+    suspend fun all(): Map<String, ItemMark> {
+        load()
+        return all.value.orEmpty()
+    }
+
     suspend fun setLiked(key: String, liked: Boolean) = update(key) { it.copy(liked = liked) }
 
     suspend fun setRating(key: String, rating: Int) = update(key) { it.copy(rating = rating.coerceIn(0, 5)) }
