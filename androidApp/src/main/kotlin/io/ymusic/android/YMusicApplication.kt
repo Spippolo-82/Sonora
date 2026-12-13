@@ -683,6 +683,7 @@ class YMusicApplication : Application() {
             }
             val sabrClient = KmpHttpClient.create {
                 interceptors += projectcommon.net.HostCredentials.interceptor
+                interceptors += projectcommon.net.ByteRangeFragment.interceptor
                 defaultExecuteTimeout = APP_HTTP_TIMEOUT
                 logger = rootLogger.fork("kmphttp")
                 cookieJar = shared.cookies

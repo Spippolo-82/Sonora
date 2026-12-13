@@ -1142,6 +1142,7 @@ private suspend fun buildGraph(
         }
         val sabrClient = KmpHttpClient.create {
             interceptors += projectcommon.net.HostCredentials.interceptor
+            interceptors += projectcommon.net.ByteRangeFragment.interceptor
             defaultExecuteTimeout = APP_HTTP_TIMEOUT
             logger = rootLogger.fork("kmphttp")
             cookieJar = cookies
