@@ -38,6 +38,7 @@ import io.ymusic.ui.resources.home_block_showcase
 import io.ymusic.ui.resources.home_block_yt_shortcuts
 import io.ymusic.ui.resources.home_customize
 import io.ymusic.ui.resources.home_customize_hint
+import io.ymusic.ui.resources.home_playlists
 import io.ymusic.ui.resources.home_size
 import io.ymusic.ui.resources.home_spacing
 import io.ymusic.ui.resources.lb_artists
@@ -74,6 +75,7 @@ internal enum class HomeBlock(
 ) {
     Showcase("showcase", HomeBlockSource.Mixed, Res.string.home_block_showcase, true, shelf = false),
     QuickMixes("quick_mixes", HomeBlockSource.Mixed, Res.string.quick_mixes, true, shelf = false),
+    Playlists("playlists", HomeBlockSource.Mixed, Res.string.home_playlists, true),
     ListenBrainzArtists("listenbrainz.artists", HomeBlockSource.Mixed, Res.string.lb_artists, true),
     ListenBrainz("listenbrainz.playlists", HomeBlockSource.Mixed, Res.string.lb_playlists, true),
     ServerRecent("server.recent", HomeBlockSource.Server, Res.string.server_home_recent, true),

@@ -80,6 +80,10 @@ import io.ymusic.ui.resources.library_view
 import io.ymusic.ui.resources.library_view_grid
 import io.ymusic.ui.resources.library_view_list
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.resources.playlist_create_confirm
+import io.ymusic.ui.resources.playlist_create_title
+import io.ymusic.ui.resources.playlist_new
+import io.ymusic.ui.resources.smart_new
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.LibraryFilter
 import io.ymusic.ui.server.MusicServer
@@ -246,6 +250,24 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
     val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
     val icons = sources.associate { it.key to it.icon }
+    var creatingPlain by remember { mutableStateOf(false) }
+    var creatingSmart by remember { mutableStateOf(false) }
+    val store = graph.mediaStore
+    if (creatingPlain && store != null) {
+        PlaylistNameDialog(
+            title = stringResource(Res.string.playlist_create_title),
+            confirmLabel = stringResource(Res.string.playlist_create_confirm),
+            initial = "",
+            existingNames = emptyList(),
+            onDismiss = { creatingPlain = false },
+            onConfirm = { name ->
+                store.createPlaylist(name)
+                answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
+                reloads++
+            },
+        )
+    }
+    if (creatingSmart) SmartPlaylistSheet(graph, initial = null, onDismiss = { creatingSmart = false })
 
     Column(Modifier.fillMaxSize()) {
         LibraryKindGroup(kinds, kind) { picked = it }
@@ -271,6 +293,12 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>) 
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 holders.forEach { source -> source.actions?.invoke(kind) }
                 LibrarySortButton(sort, grid, onSort = { sortKey = it.name }, onGrid = { grid = it })
+            }
+        }
+        if (kind == SearchKind.Playlists) {
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (store != null) LibraryChip(stringResource(Res.string.playlist_new), selected = false) { creatingPlain = true }
+                LibraryChip(stringResource(Res.string.smart_new), selected = false) { creatingSmart = true }
             }
         }
         val count = pluralStringResource(Res.plurals.library_items, hits.size, hits.size)

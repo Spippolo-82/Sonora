@@ -1808,6 +1808,15 @@ private fun AppRoot(
                                                             goToLibraryGroup(LibraryGroupKind.Artist, song)
                                                         },
                                                         onSearchOnline = searchOnline,
+                                                        onSmartPlaylist = { id -> layers.add(AppLayer.SmartPlaylist(id)) },
+                                                        onMixedPlaylist = { id -> layers.add(AppLayer.MixedPlaylist(id)) },
+                                                        onDevicePlaylist = { id, name ->
+                                                            libraryPlaylistReveal.value = id to name
+                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+                                                            sectionLayers[AppSection.Library]?.clear()
+                                                            onSection(AppSection.Library)
+                                                        },
+                                                        onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
                                                     )
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources)
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys }, onClose = closeSearch, autoFocus = phoneShell)
