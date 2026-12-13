@@ -4,7 +4,12 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ## Unreleased
 
+### NEW
+- Make a playlist or a smart playlist from the Library and from a new Your playlists shelf on the Home ([5b9ffb5](https://github.com/Spippolo-82/Sonora/commit/5b9ffb5738d947d28a75fea4080f81b044a4e8a2))
+- Smart playlists offer only the rules every chosen source can answer, plus length, rating and favorite; over Navidrome alone they take all of Navidrome's rules and are saved on the server ([5b9ffb5](https://github.com/Spippolo-82/Sonora/commit/5b9ffb5738d947d28a75fea4080f81b044a4e8a2))
+
 ### FIXED
+- Smart playlists over more than one source open again, and they show in the Library ([5b9ffb5](https://github.com/Spippolo-82/Sonora/commit/5b9ffb5738d947d28a75fea4080f81b044a4e8a2))
 - Linux: clicking the tray icon in KDE opens the mini player again, and right click shows the player menu ([36f7c65](https://github.com/Spippolo-82/Sonora/commit/36f7c6573341f728fa75c0404837d9ccaccba8ae))
 
 ## 2.5.9
