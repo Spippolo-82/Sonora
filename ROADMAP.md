@@ -55,6 +55,11 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 - [x] Il pulsante Dispositivi tra quelli configurabili, spostabile o nascondibile
 - [x] "Ascolta lì" e "Ascolta qui" come schede che mostrano dove va la musica, sotto il nome del dispositivo
 
+### Fonti
+- [ ] Cartelle WebDAV come fonte: brani letti in rete, con copertine e tag, senza scaricarli prima
+- [ ] Cartelle Samba (SMB) come fonte, come per WebDAV: per NAS e PC di casa
+- [ ] YouTube nelle playlist smart, accanto a dispositivo e server
+
 ### Documentazione
 - [x] Pagina del progetto su GitHub aggiornata con tutte le funzioni
 - [x] Guida d'uso in [`guida`](guida/README.md), con immagini, anche in PDF ([`Guida-Sonora.pdf`](guida/Guida-Sonora.pdf))
