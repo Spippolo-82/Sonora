@@ -57,21 +57,20 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 
 ### Fonti
 - [x] Cartelle WebDAV come fonte: brani letti in rete, con copertine e tag, senza scaricarli prima
-- [ ] Cartelle Samba (SMB v2/v3) come fonte, come per WebDAV: per NAS e PC di casa
 - [ ] Emby come voce a sé, separata da Jellyfin, verificata su un server Emby
 - [ ] AudioBookShelf: audiolibri e podcast del proprio server
 - [ ] Kodi (19 e successivi): la libreria musicale di Kodi come fonte
 - [ ] Archivi cloud come fonte: Google Drive, OneDrive, Dropbox, Box, pCloud (ognuno chiede la registrazione dell'app presso il servizio per l'accesso)
 - [ ] "Aggiungi fonte" come un unico elenco di tutti i tipi, ognuno con la sua icona
 - [ ] Regola per ogni fonte nuova: è finita solo quando funziona con tutte le funzioni di Sonora (Libreria e Cerca, playlist smart e miste, radio, Mix rapidi, Riascolta, Home, scrobbling e panoramica ascolti, testi, cuore e voto, download, Ascolta insieme, Android Auto, widget)
-- [x] Indice comune per le cartelle di file (WebDAV, Samba, archivi cloud): tag letti una volta e tenuti aggiornati, sullo scanner della libreria del dispositivo
+- [x] Indice comune per le cartelle di file (WebDAV, archivi cloud): tag letti una volta e tenuti aggiornati
 - [x] Radio calcolata in Sonora per i brani del dispositivo: brani simili per artista, genere ed epoca, più gli artisti simili di Last.fm o ListenBrainz presenti nella libreria
-- [ ] La stessa radio per le cartelle di file (WebDAV, Samba, cloud), quando arrivano
-- [ ] Modifica dei tag anche per WebDAV, Samba e archivi cloud: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
+- [ ] La stessa radio per le cartelle di file (WebDAV, archivi cloud)
+- [ ] Modifica dei tag anche per WebDAV e archivi cloud: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
 - [ ] YouTube nelle playlist smart, accanto a dispositivo e server
 
 ### Icone dei servizi
-- [ ] Il logo di ogni fonte e servizio dove compare il suo nome: Navidrome, Subsonic, Jellyfin, Emby, Plex, YouTube, WebDAV, Samba e gli archivi cloud
+- [ ] Il logo di ogni fonte e servizio dove compare il suo nome: Navidrome, Subsonic, Jellyfin, Emby, Plex, YouTube, WebDAV e gli archivi cloud
 - [ ] Lo stesso per scrobbling e consigli: Last.fm, Libre.fm, ListenBrainz
 - [ ] Icone nei menu fonti, in Fonti e account, nei chip delle playlist smart e accanto ai brani; una versione monocromatica dove serve (Android Auto, notifiche)
 - [ ] Stile Material 3 Expressive: logo dentro una forma espressiva su contenitore tonale del tema (logo a colori solo dove si sceglie o si gestisce la fonte, monocromatico tinto col colore del tema nelle liste e nei chip), con dimensioni e forme comuni a tutte le icone
