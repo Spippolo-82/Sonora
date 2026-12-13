@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Linux: clicking the tray icon in KDE opens the mini player again, and right click shows the player menu ([36f7c65](https://github.com/Spippolo-82/Sonora/commit/36f7c6573341f728fa75c0404837d9ccaccba8ae))
+
 ## 2.5.9
 
 ### NEW
