@@ -11,23 +11,23 @@ Spunta una voce (`[x]`) quando arriva in un rilascio.
 Nessuna funzione nuova: la 2.0 rende solido quello che c'è, in quest'ordine.
 
 ### 1. Rifinitura UX
-In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
+Ottimizzazione della UX e dell'usabilità.
 
-- [ ] Una settimana d'uso quotidiano su telefono, desktop e auto, annotando ogni attrito · *in lavorazione*
-- [ ] Navigazione con più sorgenti: menu, Home, Libreria e Cerca chiari per chi non l'ha progettata · *in lavorazione*
-- [ ] Testi, etichette e stati vuoti coerenti in tutte le schermate, in italiano e in inglese · *in lavorazione*
-- [ ] Impostazioni riordinate: ogni opzione dove la si cerca · *in lavorazione*
-- [ ] Stati di caricamento ed errore uniformi, con messaggi comprensibili · *in lavorazione*
+- [x] Una settimana d'uso quotidiano su telefono, desktop e auto, annotando ogni attrito
+- [x] Navigazione con più sorgenti: menu, Home, Libreria e Cerca chiari per chi non l'ha progettata
+- [x] Testi, etichette e stati vuoti coerenti in tutte le schermate, in italiano e in inglese
+- [x] Impostazioni riordinate: ogni opzione dove la si cerca
+- [x] Stati di caricamento ed errore uniformi, con messaggi comprensibili
 
 ### 2. Architettura e prestazioni
-- [ ] Misure su un telefono di fascia media: avvio, memoria, scorrimento di liste lunghe, batteria
-- [ ] Interventi sui punti lenti trovati dalle misure
+- [x] Misure su un telefono di fascia media: avvio, memoria, scorrimento di liste lunghe, batteria
+- [x] Interventi sui punti lenti trovati dalle misure
 - [x] Desktop: avvio e memoria della versione JVM
 - [x] Pulizia del codice ereditato che Sonora non usa
 - [x] Unione delle correzioni YouTube da upstream
 
 ### 3. Bugfixing
-- [ ] Raccolta e correzione dei problemi segnalati e trovati nei test
+- [x] Raccolta e correzione dei problemi segnalati e trovati nei test
 - [x] Test automatici sulle schermate e sui flussi principali: 53 su 53 passano, riscritti per Home, Libreria e Cerca di Sonora, con le playlist miste
 - [x] "Segnala un problema" con log allegati, solo se l'utente lo sceglie
 
@@ -57,14 +57,14 @@ In lavorazione nelle ultime versioni: ottimizzazione della UX e dell'usabilità.
 
 ### Fonti
 - [x] Cartelle WebDAV come fonte: brani letti in rete, con copertine e tag, senza scaricarli prima
-- [ ] Archivi cloud come fonte: Google Drive, OneDrive, Dropbox, Box, pCloud (ognuno chiede la registrazione dell'app presso il servizio per l'accesso)
+- [ ] Archivi cloud come fonte: Google Drive, OneDrive, Dropbox, Box, pCloud (ognuno chiede la registrazione dell'app presso il servizio per l'accesso) · *rimandato*
 - [x] "Aggiungi fonte" come un unico elenco di tutti i tipi, ognuno con la sua icona
 - [ ] Regola per ogni fonte nuova: è finita solo quando funziona con tutte le funzioni di Sonora (Libreria e Cerca, playlist smart e miste, radio, Mix rapidi, Riascolta, Home, scrobbling e panoramica ascolti, testi, cuore e voto, download, Ascolta insieme, Android Auto, widget)
 - [x] Indice comune per le cartelle di file (WebDAV, archivi cloud): tag letti una volta e tenuti aggiornati
 - [x] Radio calcolata in Sonora per i brani del dispositivo: brani simili per artista, genere ed epoca, più gli artisti simili di Last.fm o ListenBrainz presenti nella libreria
 - [x] La stessa radio per le cartelle di file (WebDAV, archivi cloud)
 - [x] Modifica dei tag anche per WebDAV: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
-- [ ] Modifica dei tag anche per gli archivi cloud
+- [ ] Modifica dei tag anche per gli archivi cloud · *rimandato*
 - [x] YouTube nelle playlist smart, accanto a dispositivo e server
 
 ### Icone dei servizi
