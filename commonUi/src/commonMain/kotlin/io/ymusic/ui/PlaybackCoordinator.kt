@@ -29,7 +29,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -80,7 +79,7 @@ class PlaybackCoordinator(
         io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> podcastProgress.isEpisode(uri) }
     }
 
-    internal val goTo = MutableSharedFlow<GoToRequest>(extraBufferCapacity = 1)
+    internal val goTo = io.sonora.ui.navigation.GoToRouter()
 
     /** Set by the shell, consumed by the server page. */
     /** What each queue plays from (a playlist's, album's or artist's name), by queue id, for "Playing from". */
