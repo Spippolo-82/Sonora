@@ -15,6 +15,21 @@ Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navi
 - The UI follows the Material 3 Expressive style guide: build on the app's own Expressive pieces (`chipSurface`/`AppChip` chips, `SegmentedList`, `ExpressiveShapes`, `expressivePressShape`, `PageLoadingIndicator`, `ShelfTitleStyle`) rather than plain Material 3 defaults.
 - Upstream is the `upstream` remote (`ymusic-io/YMusicV4`); merge it into `main` to pick up YouTube fixes.
 
+## Sonora v3 architecture (branch `v3-dev`)
+
+Work for v3 goes on `feature/v3-*` branches merged `--no-ff` into `v3-dev`. Releases from there are GitHub prereleases with `update-v3-beta.json`, so the stable app never sees them. Topology, lowest first:
+- `:core-model` holds `MediaUri` and the canonical entities, in pure KMP with no Compose.
+- `:core-spi` holds the contracts: `MusicSourceExtension` plus capabilities, `SourceRegistry`, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
+- `:core-design` holds `SonoraTheme`, its tokens and the `UiExtensionRegistry` slots (track and Now Playing actions, Library tabs, Home sections, Settings sections).
+- `:source-*` is one module per source (Navidrome, Jellyfin, device, YouTube…). It implements `MusicSourceExtension`, maps to canonical entities and registers its slots.
+- `:feature-*` is one module per optional feature (lyrics, Connect, podcasts…). It installs an `AppFeatureComponent` and registers its slots.
+- `:commonUi` is the shell. It renders what the registries hold.
+
+Rules:
+- **Isolation**: `:feature-*` and `:commonUi` never import a `:source-*` module, and a source never imports a feature or `:commonUi`. They meet only through `:core-model`, `:core-spi` and `:core-design`. Only the platform shells (`:androidApp`, `:desktopApp`) depend on `:source-*` to register them.
+- **Parity**: existing screens move out of `:commonUi` one step at a time, with no visible change per step. Upstream files are not moved or renamed.
+- **File size**: a new Kotlin file stays under ~350 lines. Split by responsibility rather than growing a file, so an agent reads only what it needs.
+
 ## Project Overview
 
 YMusic V4 is a complete rewrite of `YMusicLegacy` (the previous YMusic Android app) on new tech stacks: Kotlin Multiplatform + Compose Multiplatform, targeting Android, desktop JVM, and iOS. The legacy sources are not published; if you have a copy it sits at `YMusicLegacy/` (gitignored) for reference.
@@ -47,7 +62,7 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`:log-store`** — the app log: one SQLite table (`logs.db`) every layer writes through `DbLogger`, read by the feedback export. → [`log-store/README.md`](log-store/README.md)
 - **`:core-model`** — Sonora v3's canonical vocabulary: `MediaUri` (`sonora://<sourceType>/<instanceId>/<entityType>/<entityId>`) and the immutable canonical track/album/artist/playlist entities.
 - **`:core-spi`** — Sonora v3's contracts: `MusicSourceExtension` + capabilities, `SourceRegistry`, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
-- **`:core-design`** — Sonora v3's Compose design tokens (`SonoraSpacing`, `SonoraElevation`, via `SonoraTokens`).
+- **`:core-design`** — Sonora v3's Compose layer below `:commonUi`: `SonoraTheme` tokens (spacing, elevation, shapes) and the `UiExtensionRegistry` of typed UI slots.
 - **`:settings`** — typed key-value `SettingsStore` (StateFlow reads, per-key distinct), in-memory + JVM Properties-file impls, `AppSettings` descriptors (hl/gl/theme accent/uiLanguage — hl/gl is InnerTube content language/region, uiLanguage is the app chrome; kept independent). Android persistence = the shell's SharedPreferences-backed store (`androidApp/PrefsSettingsStore`).
 
 ## Coding Rules

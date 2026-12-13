@@ -1,0 +1,65 @@
+package io.sonora.core.design
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.sonora.core.model.CanonicalTrack
+import org.jetbrains.compose.resources.StringResource
+
+/**
+ * A piece of UI a source (`:source-*`) or a feature (`:feature-*`) adds to a screen of the app.
+ * [id] is unique within its slot type; [ownerId] is the source instance or feature that registered
+ * it, so all of its slots go when it does. Lower [order] comes first.
+ */
+interface UiExtensionSlot {
+    val id: String
+    val ownerId: String
+    val order: Int get() = 0
+}
+
+/** An entry of a track's context menu. */
+interface TrackActionSlot : UiExtensionSlot {
+    val icon: ImageVector
+    val label: StringResource
+
+    fun isAvailableFor(track: CanonicalTrack): Boolean = true
+
+    suspend fun onAction(track: CanonicalTrack)
+}
+
+/** A button of the Now Playing screen; [badge], when set, draws over it (a count, an "on" dot). */
+interface NowPlayingActionSlot : UiExtensionSlot {
+    val icon: ImageVector
+    val label: StringResource
+    val badge: (@Composable (CanonicalTrack) -> Unit)? get() = null
+
+    fun isAvailableFor(track: CanonicalTrack): Boolean = true
+
+    suspend fun onAction(track: CanonicalTrack)
+}
+
+/** An extra tab of the unified Library. */
+interface LibraryTabSlot : UiExtensionSlot {
+    val label: StringResource
+    val icon: ImageVector? get() = null
+
+    @Composable
+    fun Content()
+}
+
+/** A section of the unified Home; [title] is null for a section that draws its own. */
+interface HomeSectionSlot : UiExtensionSlot {
+    val title: StringResource?
+
+    @Composable
+    fun Content()
+}
+
+/** An entry of Settings that opens the source's or feature's own settings page. */
+interface SettingsSectionSlot : UiExtensionSlot {
+    val title: StringResource
+    val summary: StringResource? get() = null
+    val icon: ImageVector? get() = null
+
+    @Composable
+    fun Content(onBack: () -> Unit)
+}

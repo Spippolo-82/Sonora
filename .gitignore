@@ -11,6 +11,7 @@ temp
 kmpHttp/core/test-cache
 kmpHttp/test/test-cache
 design
+!/core-design/src/*/kotlin/io/sonora/core/design/
 docs
 scripts
 tools
