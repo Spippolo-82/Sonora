@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.ymusic.desktop.media.LinuxStatusNotifierItem
 import io.ymusic.imageloader.AsyncImage
 import io.ymusic.player.Player
 import io.ymusic.player.isPlaying
@@ -313,6 +314,23 @@ private fun TrayProgressRow(player: Player) {
 fun PlayerTray(icon: Painter, logger: Logger, menu: PopupMenu?, onClick: (screen: Point) -> Unit) {
     val currentOnClick by rememberUpdatedState(onClick)
     DisposableEffect(icon, menu) {
+        val notifier = if (isLinux) {
+            try {
+                LinuxStatusNotifierItem(
+                    DevInstance.appTitle,
+                    SNI_SIZES.map { icon.rasterize(it) },
+                    menu,
+                    { point -> currentOnClick(point) },
+                    logger,
+                )
+            } catch (e: Exception) {
+                logger.log(Logger.Level.INFO, "no StatusNotifierItem tray, using the XEmbed one", e)
+                null
+            }
+        } else {
+            null
+        }
+        if (notifier != null) return@DisposableEffect onDispose { notifier.close() }
         val tray = if (SystemTray.isSupported()) SystemTray.getSystemTray() else null
         val trayIcon = tray?.let {
             val px = it.trayIconSize.width
@@ -368,6 +386,8 @@ fun PlayerTray(icon: Painter, logger: Logger, menu: PopupMenu?, onClick: (screen
 private fun linuxTrayImage(icon: Painter, px: Int) = icon.rasterize(px, scale = kotlin.math.sqrt(2f))
 
 private val TRAY_SCALES = listOf(1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
+
+private val SNI_SIZES = listOf(16, 22, 24, 32, 48, 64)
 
 private const val WIDTH_DP = 340
 private const val HEIGHT_DP = 132
