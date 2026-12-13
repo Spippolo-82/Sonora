@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 2.5.7
 
 ### NEW
 - Add a source: one list with every music server kind plus YouTube, this device and podcasts when they are off ([892d2f3](https://github.com/Spippolo-82/Sonora/commit/892d2f35920d20b60643cb9e93d32b481a5cb80c))
