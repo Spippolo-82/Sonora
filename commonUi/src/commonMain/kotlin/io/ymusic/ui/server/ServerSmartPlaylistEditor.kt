@@ -58,6 +58,8 @@ import io.ymusic.ui.resources.smart_sort
 import io.ymusic.ui.resources.smart_title_edit
 import io.ymusic.ui.resources.smart_title_new
 import io.ymusic.ui.resources.smart_value
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
 private val LIMITS = listOf(0, 25, 50, 100, 250)
@@ -74,11 +76,6 @@ internal fun ServerSmartPlaylistEditor(
     onSave: (name: String, rules: SmartRules) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName.orEmpty()) }
-    val rules = remember { mutableStateListOf<SmartRuleDraft>().apply { addAll(initial.rules) } }
-    var matchAll by remember { mutableStateOf(initial.matchAll) }
-    var sort by remember { mutableStateOf(initial.sort) }
-    var descending by remember { mutableStateOf(initial.descending) }
-    var limit by remember { mutableStateOf(initial.limit) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -95,59 +92,76 @@ internal fun ServerSmartPlaylistEditor(
             )
             Text(stringResource(Res.string.smart_server_hint), color = DesignColors.InkSoft)
             AppTextField(name, { name = it }, stringResource(Res.string.smart_name), Modifier.fillMaxWidth())
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LibraryChip(stringResource(Res.string.smart_match_all), selected = matchAll) { matchAll = true }
-                LibraryChip(stringResource(Res.string.smart_match_any), selected = !matchAll) { matchAll = false }
-            }
-            val suggestions = remember { mutableStateMapOf<String, List<String>>() }
-            val keys = rules.filter { it.field.kind == SmartRuleKind.Text }.map { it.field.key }.toSet()
-            LaunchedEffect(keys) {
-                (keys - suggestions.keys).forEach { key ->
-                    suggestions[key] = emptyList()
-                    suggestions[key] = values(key)
-                }
-            }
-            rules.forEachIndexed { index, rule ->
-                RuleRow(
-                    rule,
-                    suggestions[rule.field.key].orEmpty(),
-                    canRemove = rules.size > 1,
-                    onChange = { rules[index] = it },
-                    onRemove = { rules.removeAt(index) },
-                )
-            }
-            TextButton(onClick = { rules.add(SmartRuleDraft(SmartRuleField.Artist, SmartRuleOp.Contains, "")) }) {
-                Icon(Symbols.Default.Add, null)
-                Text(stringResource(Res.string.smart_add_rule), Modifier.padding(start = 8.dp))
-            }
-            HorizontalDivider(color = DesignColors.Divider)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.smart_sort), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
-                SmartChoicePicker(
-                    stringResource(sort.label),
-                    SmartRuleSort.entries.map { option ->
-                        stringResource(option.label) to {
-                            sort = option
-                            descending = option.descending
-                        }
-                    },
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.smart_limit), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (LIMITS + limit).distinct().sorted().forEach { n ->
-                        LibraryChip(if (n == 0) stringResource(Res.string.smart_no_limit) else n.toString(), selected = limit == n) { limit = n }
-                    }
-                }
-            }
-            Button(
-                onClick = { onSave(name.trim(), SmartRules(matchAll, rules.toList(), sort, descending, limit)) },
-                enabled = name.isNotBlank() && rules.isNotEmpty() && rules.all { it.complete },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(Res.string.smart_save)) }
+            ServerSmartRulesForm(initial, values, nameOk = name.isNotBlank()) { rules -> onSave(name.trim(), rules) }
         }
     }
+}
+
+/** The tests, order, limit and save button of a server smart playlist, under a name the caller shows. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ServerSmartRulesForm(
+    initial: SmartRules,
+    values: suspend (key: String) -> List<String>,
+    nameOk: Boolean,
+    onSave: (SmartRules) -> Unit,
+) {
+    val rules = remember { mutableStateListOf<SmartRuleDraft>().apply { addAll(initial.rules) } }
+    var matchAll by remember { mutableStateOf(initial.matchAll) }
+    var sort by remember { mutableStateOf(initial.sort) }
+    var descending by remember { mutableStateOf(initial.descending) }
+    var limit by remember { mutableStateOf(initial.limit) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LibraryChip(stringResource(Res.string.smart_match_all), selected = matchAll) { matchAll = true }
+        LibraryChip(stringResource(Res.string.smart_match_any), selected = !matchAll) { matchAll = false }
+    }
+    val suggestions = remember { mutableStateMapOf<String, List<String>>() }
+    val keys = rules.filter { it.field.kind == SmartRuleKind.Text }.map { it.field.key }.toSet()
+    LaunchedEffect(keys) {
+        (keys - suggestions.keys).forEach { key ->
+            suggestions[key] = emptyList()
+            suggestions[key] = values(key)
+        }
+    }
+    rules.forEachIndexed { index, rule ->
+        RuleRow(
+            rule,
+            suggestions[rule.field.key].orEmpty(),
+            canRemove = rules.size > 1,
+            onChange = { rules[index] = it },
+            onRemove = { rules.removeAt(index) },
+        )
+    }
+    TextButton(onClick = { rules.add(SmartRuleDraft(SmartRuleField.Artist, SmartRuleOp.Contains, "")) }) {
+        Icon(Symbols.Default.Add, null)
+        Text(stringResource(Res.string.smart_add_rule), Modifier.padding(start = 8.dp))
+    }
+    HorizontalDivider(color = DesignColors.Divider)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.smart_sort), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
+        SmartChoicePicker(
+            stringResource(sort.label),
+            SmartRuleSort.entries.map { option ->
+                stringResource(option.label) to {
+                    sort = option
+                    descending = option.descending
+                }
+            },
+        )
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.smart_limit), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (LIMITS + limit).distinct().sorted().forEach { n ->
+                LibraryChip(if (n == 0) stringResource(Res.string.smart_no_limit) else n.toString(), selected = limit == n) { limit = n }
+            }
+        }
+    }
+    Button(
+        onClick = { onSave(SmartRules(matchAll, rules.toList(), sort, descending, limit)) },
+        enabled = nameOk && rules.isNotEmpty() && rules.all { it.complete },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(Res.string.smart_save)) }
 }
 
 @Composable
@@ -197,4 +211,14 @@ private fun RuleRow(rule: SmartRuleDraft, suggestions: List<String>, canRemove: 
             keyboardOptions = if (numeric || rule.op.takesDate) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
         )
     }
+}
+
+/** The values the server holds for text field [key], to suggest in a rule; empty when they can't be read, as the value can still be typed. */
+internal suspend fun ServerSmartPlaylists.suggestions(key: String, log: Logger?): List<String> = try {
+    values(key)
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    log?.fork("smart-values", mapOf("field" to key))?.log(Logger.Level.WARN, "smart playlist values failed to load", e)
+    emptyList()
 }

@@ -133,6 +133,10 @@ internal fun MergedHomeScreen(
     onServerArtist: (ServerArtist) -> Unit = {},
     onLocalArtist: (MediaStoreItem) -> Unit = {},
     onSearchOnline: ((String) -> Unit)? = null,
+    onSmartPlaylist: (Long) -> Unit = {},
+    onMixedPlaylist: (Long) -> Unit = {},
+    onDevicePlaylist: (Long, String) -> Unit = { _, _ -> },
+    onPlaylists: () -> Unit = {},
 ) {
     val log = remember { graph.logger?.fork("merged-home") }
     val keys = sources.map { it.key }
@@ -245,6 +249,7 @@ internal fun MergedHomeScreen(
                     when (block) {
                         HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast) }
                         HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
+                        HomeBlock.Playlists -> HomePlaylistsShelf(graph, onSmartPlaylist, onMixedPlaylist, onDevicePlaylist, onPlaylists)
                         HomeBlock.ListenBrainzArtists -> ListenBrainzArtistsShelf(
                             graph,
                             coordinator,
