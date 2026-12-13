@@ -8,11 +8,14 @@ name: sonora-android
 # without the signing key. Running the workflow by hand with a version (Actions, Run workflow) does the
 # same from the chosen branch, tagging it sonora-v<version>: the version must be the one in
 # gradle.properties. A failed desktop build leaves the APKs to be published alone.
+# Such a release goes to the stable channel (update.json, marked latest) only from main without the
+# prerelease input; from any other branch, v3-dev included, or with prerelease, it is a GitHub prerelease
+# carrying update-v3-beta.json instead, which the stable app never reads (it follows releases/latest).
 # Signed with the SONORA_KEYSTORE_* secrets when set (so each build installs over the last one),
 # otherwise with a throwaway debug key (uninstall the previous build first).
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main, v3-dev, 'feature/**']
     tags: ['sonora-test-*', 'sonora-v*']
   workflow_dispatch:
     inputs:
@@ -20,6 +23,11 @@ on:
         description: 'Version to release, e.g. 1.1.0 (empty: a test build only)'
         required: false
         default: ''
+      prerelease:
+        description: 'Publish to the v3 beta channel (update-v3-beta.json, prerelease) instead of the stable one'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -435,18 +443,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release != '' && format('sonora-v{0}', inputs.release) || github.ref_type == 'tag' && github.ref_name || 'sonora-test' }}
           RELEASE: ${{ inputs.release }}
+          CHANNEL: ${{ (github.ref == 'refs/heads/main' && !inputs.prerelease) && 'stable' || 'beta' }}
         run: |
           shopt -s nullglob
           # update.json: what the app's updater reads from releases/latest/download/update.json.
+          # $3 is the manifest's file name and $4 its download page.
           update_json() {
             props=$(gh api "repos/$GITHUB_REPOSITORY/contents/gradle.properties?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw')
-            VERSION_CODE=$(sed -n 's/^ymusic.versionCode=//p' <<<"$props") VERSION_NAME="$1" NOTES_FILE="$2" python3 - <<'PY'
+            VERSION_CODE=$(sed -n 's/^ymusic.versionCode=//p' <<<"$props") VERSION_NAME="$1" NOTES_FILE="$2" MANIFEST="$3" DOWNLOAD_PAGE="$4" python3 - <<'PY'
           import hashlib, json, os, re, glob
           repo, tag = os.environ["GITHUB_REPOSITORY"], os.environ["TAG"]
           base = f"https://github.com/{repo}/releases/download/{tag}/"
           android = {}
           for path in sorted(glob.glob("apks/*.apk")):
-              m = re.search(r"-([a-z0-9_-]+)-release\.apk$", os.path.basename(path))
+              m = re.search(r"-(arm64-v8a|armeabi-v7a|x86_64|x86)-release\.apk$", os.path.basename(path))
               if not m:
                   continue
               data = open(path, "rb").read()
@@ -461,9 +471,9 @@ jobs:
               "versionName": os.environ["VERSION_NAME"],
               "notes": "\n".join(notes),
               "changelogUrl": f"https://github.com/{repo}/releases/tag/{tag}",
-              "downloadPage": f"https://github.com/{repo}/releases/latest",
+              "downloadPage": os.environ["DOWNLOAD_PAGE"],
               "android": android,
-          }, open("update.json", "w"), indent=1)
+          }, open(os.environ["MANIFEST"], "w"), indent=1)
           PY
           }
           if [ -n "$RELEASE" ]; then
@@ -475,16 +485,25 @@ jobs:
             fi
             gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.sonora.md?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw' |
               awk -v v="## $RELEASE" '$0 == v { on = 1; next } on && /^## / { exit } on' > notes.md
-            update_json "$RELEASE" notes.md
+            if [ "$CHANNEL" = stable ]; then
+              update_json "$RELEASE" notes.md update.json "https://github.com/$GITHUB_REPOSITORY/releases/latest"
+            else
+              update_json "$RELEASE" notes.md update-v3-beta.json "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+            fi
             printf '\nAndroid: most phones need the arm64-v8a APK (Android 7.0 or later). Linux: the AppImage (chmod +x, then run it) or the .deb. Windows: the Setup .exe, or the portable zip.\n' >> notes.md
-            gh release create "$TAG" apks/*.apk desktop/* update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-              --title "Sonora $RELEASE" --notes-file notes.md
+            if [ "$CHANNEL" = stable ]; then
+              gh release create "$TAG" apks/*.apk desktop/* update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+                --title "Sonora $RELEASE" --notes-file notes.md
+            else
+              gh release create "$TAG" apks/*.apk desktop/* update-v3-beta.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+                --prerelease --latest=false --title "Sonora $RELEASE (beta)" --notes-file notes.md
+            fi
             exit 0
           fi
           if [[ "$TAG" == sonora-v* ]]; then
             sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)
             gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .message > notes.md
-            update_json "${TAG#sonora-v}" notes.md
+            update_json "${TAG#sonora-v}" notes.md update.json "https://github.com/$GITHUB_REPOSITORY/releases/latest"
             gh release create "$TAG" apks/*.apk desktop/* update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
               --title "Sonora ${TAG#sonora-v}" --notes-file notes.md
             exit 0

@@ -45,6 +45,9 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`:androidApp`** — the Android product shell (plain AGP 9 application module) booting the shared `App` over ExoPlayer + MSE YouTube (WebView is login + cookie store); its `res/values-*` strings follow the same every-locale rule as `:commonUi`. → [`androidApp/README.md`](androidApp/README.md)
 - **`iosApp`** *(not a Gradle module — the Xcode shell)* — the iOS product shell: SwiftUI `@main` hosting the same shared Compose `App` from the `:commonUi` framework, over AVFoundation local + MSE YouTube engines. → [`iosApp/README.md`](iosApp/README.md)
 - **`:log-store`** — the app log: one SQLite table (`logs.db`) every layer writes through `DbLogger`, read by the feedback export. → [`log-store/README.md`](log-store/README.md)
+- **`:core-model`** — Sonora v3's canonical vocabulary: `MediaUri` (`sonora://<sourceType>/<instanceId>/<entityType>/<entityId>`) and the immutable canonical track/album/artist/playlist entities.
+- **`:core-spi`** — Sonora v3's contracts: `MusicSourceExtension` + capabilities, `SourceRegistry`, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
+- **`:core-design`** — Sonora v3's Compose design tokens (`SonoraSpacing`, `SonoraElevation`, via `SonoraTokens`).
 - **`:settings`** — typed key-value `SettingsStore` (StateFlow reads, per-key distinct), in-memory + JVM Properties-file impls, `AppSettings` descriptors (hl/gl/theme accent/uiLanguage — hl/gl is InnerTube content language/region, uiLanguage is the app chrome; kept independent). Android persistence = the shell's SharedPreferences-backed store (`androidApp/PrefsSettingsStore`).
 
 ## Coding Rules
