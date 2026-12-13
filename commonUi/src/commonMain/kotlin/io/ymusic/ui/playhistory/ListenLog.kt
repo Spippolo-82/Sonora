@@ -80,6 +80,22 @@ class ListenLog(private val driver: SqlDriver) {
         _changes.tryEmit(Unit)
     }
 
+    /** Time heard and last listen of every song of [kind], keyed by [titleKey] of its artist and title. */
+    suspend fun titleStats(kind: ListenKind): Map<String, LocalPlayStat> = withContext(io) {
+        driver.executeQuery(
+            null,
+            "SELECT coalesce(artist, ''), title, SUM(listened_ms), MAX(at) FROM listen_log WHERE kind = ? GROUP BY lower(coalesce(artist, '')), lower(title)",
+            { cursor ->
+                val out = HashMap<String, LocalPlayStat>()
+                while (cursor.next().value) {
+                    out[titleKey(cursor.getString(0), cursor.getString(1).orEmpty())] = LocalPlayStat(cursor.getLong(2) ?: 0L, cursor.getLong(3) ?: 0L)
+                }
+                QueryResult.Value(out)
+            },
+            1,
+        ) { bindString(0, kind.key) }.value
+    }
+
     /** The listens started in [fromMs] until [untilMs] (exclusive), oldest first. */
     suspend fun between(fromMs: Long, untilMs: Long): List<Listen> = withContext(io) {
         driver.executeQuery(
@@ -187,3 +203,6 @@ private fun SqlCursor.toListen(): Listen? {
         device = getString(8),
     )
 }
+
+/** The key [ListenLog.titleStats] files a song under. */
+fun titleKey(artist: String?, title: String): String = "${artist.orEmpty().lowercase()}|${title.lowercase()}"
