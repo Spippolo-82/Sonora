@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.SonoraCoreContainer
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -174,6 +175,9 @@ class SharedServices(
 )
 
 class YMusicApplication : Application() {
+
+    /** The v3 registries, for the graph and every Android surface (Auto, widgets) alike. */
+    val sonoraCore = SonoraCoreContainer()
 
     /** The resumed MainActivity, for launches that must stay in YMusic's task (Donate). */
     var resumedActivity: WeakReference<Activity>? = null
@@ -765,6 +769,7 @@ class YMusicApplication : Application() {
             logger = rootLogger,
             playerCache = playerCache,
             connectTransport = connect,
+            core = sonoraCore,
             systemAudioEffects = true,
             audioFocusSetting = true,
             carBrowser = true,

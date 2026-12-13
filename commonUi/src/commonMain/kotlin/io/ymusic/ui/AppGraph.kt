@@ -3,6 +3,7 @@ package io.ymusic.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import io.sonora.core.installPlatformFeatures
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.yt.handleWebViewPlayNext
 import io.ymusic.imageloader.ImageLoader
@@ -271,6 +272,8 @@ class AppGraph(
     val playerCache: io.ymusic.ytmedia.cache.MediaCache? = null,
     /** Pairing and talking with other Sonora devices; null hides Connect. */
     val connectTransport: io.ymusic.ui.connect.ConnectTransport? = null,
+    /** The v3 registries; shells build it to register their sources and features before the UI starts. */
+    val core: io.sonora.core.SonoraCoreContainer = io.sonora.core.SonoraCoreContainer(),
     /**
      * SponsorBlock skip-segment fetch, over [api]; null (no service) skips nothing. Shells pass a
      * SQLite [sponsorBlockStore] for cache + per-video whitelist.
@@ -281,6 +284,10 @@ class AppGraph(
     val playerSurface: @Composable (modifier: Modifier) -> Unit,
 ) {
     val sponsorBlock = SponsorBlockService(sponsorBlockApi, sponsorBlockStore, settings, logger)
+
+    init {
+        core.features.installPlatformFeatures(this)
+    }
 
     /** The Quick download preset, [QuickDownloadPreset.default] until one is saved. Change it with [saveQuickDownload]. */
     val quickDownload: StateFlow<QuickDownloadPreset> =
