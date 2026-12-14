@@ -58,6 +58,7 @@ kotlin {
         dependencies {
             api(project(":commonUi"))
             implementation(project(":source-server"))
+            implementation(project(":source-youtube"))
             implementation(project(":yt-media")) // the player-cache router (LocalMediaProxy) for the WebView
             implementation(project(":kmpHttp:core"))
             implementation(project(":kmpCommon"))

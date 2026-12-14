@@ -71,6 +71,7 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`:feature-sponsorblock`** — Sonora v3's SponsorBlock adapter: compiles upstream's SponsorBlock sources in place behind `SponsorBlockFeature` and a Now Playing toggle slot, installed by the shells. → [`feature-sponsorblock/README.md`](feature-sponsorblock/README.md)
 - **`:source-local`** — Sonora v3's device-library source (`sonora://local/default/...`) over `:media-store` and `:media-scanner`, registered by the shells in `SourceRegistry`. → [`source-local/README.md`](source-local/README.md)
 - **`:source-server`** — Sonora v3's music-server source (Navidrome, Subsonic, Jellyfin, Plex; `sonora://server/<id>/...`): the protocol clients, the account store and its sign-in form behind `MusicServers`, installed by the shells. → [`source-server/README.md`](source-server/README.md)
+- **`:source-youtube`** — Sonora v3's YouTube and YouTube Music source (`sonora://youtube/default/...`): a thin adapter over `:dynamic-engine` mapping its feeds to canonical entities, registered by the shells in `SourceRegistry`. → [`source-youtube/README.md`](source-youtube/README.md)
 - **`:settings`** — typed key-value `SettingsStore` (StateFlow reads, per-key distinct), in-memory + JVM Properties-file impls, `AppSettings` descriptors (hl/gl/theme accent/uiLanguage — hl/gl is InnerTube content language/region, uiLanguage is the app chrome; kept independent). Android persistence = the shell's SharedPreferences-backed store (`androidApp/PrefsSettingsStore`).
 
 ## Coding Rules

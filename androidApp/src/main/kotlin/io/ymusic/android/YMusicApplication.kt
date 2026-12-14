@@ -40,6 +40,7 @@ import io.sonora.feature.tags.installTags
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
+import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -816,6 +817,7 @@ class YMusicApplication : Application() {
             logger = rootLogger,
         )
         installLocalSource(sonoraCore.sources, localLibrary, shared.settings, appScope)
+        installYouTubeSource(sonoraCore.sources, shared.engines, shared.settings, appScope, rootLogger)
         val graph = AppGraph(
             shared.engines,
             player,

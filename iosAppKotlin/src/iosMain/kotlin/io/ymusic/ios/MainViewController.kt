@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import io.sonora.core.SonoraCoreContainer
 import io.sonora.source.server.installServerSources
+import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.EMBEDDED_ENGINE_JS_VERSION
 import io.ymusic.dynamicengine.EMBEDDED_PLAYER_JS_VERSION
@@ -305,6 +306,7 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
 
     val core = SonoraCoreContainer()
     installServerSources(core.sources, core.features, core.uiExtensions, settings, backgroundScope)
+    installYouTubeSource(core.sources, engines, settings, backgroundScope, rootLogger)
     val graph = AppGraph(
         engines = engines,
         player = player,

@@ -299,7 +299,7 @@ class AppGraph(
         }
 
     private inline fun <reified T : SourceCapability> localCapability(): T? =
-        core.sources[LocalSource.INSTANCE_ID]?.takeIf { it.sourceType == LocalSource.SOURCE_TYPE }?.capability<T>()
+        core.sources[LocalSource.SOURCE_TYPE, LocalSource.INSTANCE_ID]?.capability<T>()
 
     init {
         core.features.installPlatformFeatures(this)
