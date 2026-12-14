@@ -17,6 +17,9 @@ sealed interface StreamSource {
     data class Remote(val url: String, val headers: Map<String, String> = emptyMap(), val mimeType: String? = null) : StreamSource
 
     data class Local(val path: Path, val mimeType: String? = null) : StreamSource
+
+    /** Played by the source's own engine, which takes [mediaId] rather than a URL (YouTube's videoId). */
+    data class Engine(val sourceType: String, val mediaId: String) : StreamSource
 }
 
 interface StreamableCapability : SourceCapability {
