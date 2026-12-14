@@ -293,6 +293,7 @@ kotlin {
                 implementation(project(":feature-sponsorblock"))
                 implementation(project(":feature-tags"))
                 implementation(project(":source-local"))
+                implementation(project(":source-server"))
                 implementation(project(":media-scanner"))
                 implementation(compose.desktop.currentOs)
                 implementation(Libs.Material3.material3)

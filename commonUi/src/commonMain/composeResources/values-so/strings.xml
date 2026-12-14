@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Hay</string>
     <string name="data_dir_unusable">Sonora ma furi karto galkadeeda xogta, %1$s. Hubi inay tahay gal aad wax ku qori karto, kadibna mar kale fur Sonora. (%2$s)</string>
     <string name="section_server">Server-ka muusigga</string>
-    <string name="server_login_title">Ku xir server-kaaga muusigga</string>
 </resources>

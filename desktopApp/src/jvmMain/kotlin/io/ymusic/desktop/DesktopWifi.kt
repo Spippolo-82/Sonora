@@ -1,6 +1,6 @@
 package io.ymusic.desktop
 
-import io.ymusic.ui.server.HomeNetwork
+import io.sonora.source.server.HomeNetwork
 import kmpcommon.log.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

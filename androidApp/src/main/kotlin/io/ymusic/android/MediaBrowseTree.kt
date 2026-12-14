@@ -11,6 +11,10 @@ import androidx.media3.session.MediaConstants
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
+import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractAccountLibrary
@@ -78,14 +82,10 @@ import io.ymusic.ui.resources.ytmusic_tab_charts
 import io.ymusic.ui.resources.ytmusic_tab_explore
 import io.ymusic.ui.resources.ytmusic_tab_home
 import io.ymusic.ui.resources.ytmusic_tab_new_releases
-import io.ymusic.ui.server.AlbumSort
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerAlbum
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.ServerSettings
-import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.server.SmartMix
 import io.ymusic.ui.server.mixSongs
+import io.ymusic.ui.server.playable
 import io.ymusic.ui.smartPlaylistNames
 import io.ymusic.ui.smartPlaylistSongs
 import io.ymusic.ui.toLocalMedia
@@ -584,9 +584,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     /** The signed-in server, rebuilt when the account changes; null when signed out. */
     @Synchronized
     private fun server(): MusicServer? {
-        val account = ServerSettings.account(graph.settings) ?: return null.also { cachedServer = null }
+        val account = graph.servers.account() ?: return null.also { cachedServer = null }
         cachedServer?.takeIf { it.account == account }?.let { return it }
-        return MusicServer.create(account, graph.settings).also { cachedServer = it }
+        return graph.servers.create(account).also { cachedServer = it }
     }
 
     /** The Home shelves the settings switch on, loaded together; one that fails is left out, and when none has

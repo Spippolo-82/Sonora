@@ -16,10 +16,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.server.ServerKind
 import io.ymusic.ui.icons.BrandIcon
 import io.ymusic.ui.icons.BrandIcons
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.server.ServerKind
 
 /** Which shape a source's badge takes, so its kind reads at a glance. */
 internal enum class BadgeFamily { Server, Device, Service }
@@ -58,7 +58,7 @@ internal fun SourceBadge(brand: BrandIcon?, fallback: ImageVector, family: Badge
 
 /** The badge of [source] as Fonti e account lists it; [server] is its account when it is a server. */
 @Composable
-internal fun DrawerSourceBadge(source: DrawerSource, server: io.ymusic.ui.server.ServerAccount?, size: Dp = 40.dp) = when {
+internal fun DrawerSourceBadge(source: DrawerSource, server: io.sonora.core.spi.server.ServerAccount?, size: Dp = 40.dp) = when {
     server != null -> SourceBadge(server.kind.brand, server.kind.icon, BadgeFamily.Server, size)
     source.key == AppSource.YouTube.key -> SourceBadge(BrandIcons.YouTube, source.icon, BadgeFamily.Server, size)
     else -> SourceBadge(null, source.icon, BadgeFamily.Device, size)

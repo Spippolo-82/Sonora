@@ -3,11 +3,11 @@ package io.ymusic.ui.accounts
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.ScrobbleAccount
 import io.sonora.core.spi.ScrobbleService
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerKind
 import io.ymusic.ui.SessionCookie
 import io.ymusic.ui.decodeCookies
 import io.ymusic.ui.encodeCookies
-import io.ymusic.ui.server.ServerAccount
-import io.ymusic.ui.server.ServerKind
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

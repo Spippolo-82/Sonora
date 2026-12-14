@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.server.ServerSmartPlaylists
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -94,7 +95,6 @@ import io.ymusic.ui.resources.tag_artist
 import io.ymusic.ui.resources.tag_genre
 import io.ymusic.ui.resources.tag_title
 import io.ymusic.ui.resources.tag_year
-import io.ymusic.ui.server.ServerSmartPlaylists
 import io.ymusic.ui.server.ServerSmartRulesForm
 import io.ymusic.ui.server.SmartRules
 import io.ymusic.ui.server.suggestions

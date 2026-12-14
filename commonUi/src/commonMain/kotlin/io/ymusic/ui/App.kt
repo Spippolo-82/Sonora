@@ -399,12 +399,12 @@ private fun AppRoot(
         val profileReady by accountController.profileReady.collectAsStateWithLifecycle()
         val loginEpoch by accountController.loginEpoch.collectAsStateWithLifecycle()
         // The phone shell: a bottom bar over the picked source's pages.
-        val serverAccountFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountFlow(graph.settings) }
-        val serverAccount by serverAccountFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.account(graph.settings))
-        val serversFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
-        val servers by serversFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
+        val serverAccountFlow = remember(graph) { graph.servers.accountFlow() }
+        val serverAccount by serverAccountFlow.collectAsStateWithLifecycle(graph.servers.account())
+        val serversFlow = remember(graph) { graph.servers.accountsFlow() }
+        val servers by serversFlow.collectAsStateWithLifecycle(graph.servers.accounts())
         var reportingProblem by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(graph) { io.ymusic.ui.server.ServerSettings.migrate(graph.settings) }
+        LaunchedEffect(graph) { graph.servers.migrate() }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
         val podcasts by remember(graph) { graph.core.features.observe<PodcastFeature>() }.collectAsStateWithLifecycle(graph.core.features.get<PodcastFeature>())
         val libraryTabs by graph.core.uiExtensions.collectSlots<LibraryTabSlot>()
@@ -914,7 +914,7 @@ private fun AppRoot(
             }
             val account = servers.firstOrNull { serverSourceKey(it) == key }
             if (account != null) {
-                scope.launch { io.ymusic.ui.server.ServerSettings.setActive(graph.settings, account.id) }
+                scope.launch { graph.servers.setActive(account.id) }
                 pickSource(AppSource.Server)
             } else {
                 AppSource.of(key)?.let(pickSource)
@@ -946,7 +946,7 @@ private fun AppRoot(
                 onSection(AppSection.Library)
             },
         )
-        val searchServer = remember(serverAccount) { serverAccount?.let { io.ymusic.ui.server.MusicServer.create(it, graph.settings) } }
+        val searchServer = remember(serverAccount) { serverAccount?.let { graph.servers.create(it) } }
         val serverLabel = serverAccount?.let { sourceTitle(AppSource.Server, it, servers) }
         val localLabel = stringResource(AppSource.Local.label)
         val mixedLabel = stringResource(Res.string.mixed_playlist_label)
@@ -1668,7 +1668,7 @@ private fun AppRoot(
                         showPodcasts = podcastsTab != null,
                         onPick = pickSource,
                         onPickServer = { picked ->
-                            scope.launch { io.ymusic.ui.server.ServerSettings.setActive(graph.settings, picked.id) }
+                            scope.launch { graph.servers.setActive(picked.id) }
                             pickSource(AppSource.Server)
                         },
                         onManageSources = {

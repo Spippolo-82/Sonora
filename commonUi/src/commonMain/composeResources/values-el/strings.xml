@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Διατήρηση</string>
     <string name="data_dir_unusable">Το Sonora δεν μπορεί να ανοίξει τον φάκελο δεδομένων του, %1$s. Βεβαιωθείτε ότι είναι φάκελος στον οποίο μπορείτε να γράψετε και ανοίξτε ξανά το Sonora. (%2$s)</string>
     <string name="section_server">Διακομιστής μουσικής</string>
-    <string name="server_login_title">Συνδέστε τον διακομιστή μουσικής σας</string>
 </resources>

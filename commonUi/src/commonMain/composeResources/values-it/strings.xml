@@ -735,11 +735,6 @@
     <string name="downloads_cancel_selected_keep">Mantieni</string>
     <string name="data_dir_unusable">Sonora non riesce ad aprire la sua cartella dei dati, %1$s. Assicurati che sia una cartella in cui puoi scrivere, poi riapri Sonora. (%2$s)</string>
     <!-- Sonora: Navidrome -->
-    <string name="nd_server_url">Indirizzo del server</string>
-    <string name="nd_server_url_hint">https://musica.esempio.it</string>
-    <string name="nd_username">Nome utente</string>
-    <string name="nd_password">Password</string>
-    <string name="nd_sign_in">Accedi</string>
     <string name="nd_sign_out">Esci</string>
     <string name="nd_signed_in_as">%1$s su %2$s</string>
     <string name="nd_bad_credentials">Nome utente o password errati</string>
@@ -768,7 +763,6 @@
     <string name="nd_song_count">%1$d brani</string>
     <string name="nd_album_count">%1$d album</string>
     <string name="section_server">Server musicale</string>
-    <string name="server_login_title">Collega il tuo server musicale</string>
     <string name="section_connect">Dispositivi</string>
     <string name="connect_this_device">Questo dispositivo</string>
     <string name="connect_take">Ascolta qui</string>
@@ -799,7 +793,6 @@
     <string name="server_home_random">Da scoprire</string>
     <string name="server_home_starred">Preferiti</string>
     <string name="server_see_all">Mostra tutto</string>
-    <string name="server_kind">Tipo di server</string>
     <string name="detail_minutes">%1$d min</string>
     <string name="artist_about">Biografia</string>
     <string name="artist_more">Mostra di più</string>
@@ -807,8 +800,6 @@
     <string name="artist_wikipedia">Leggi su Wikipedia</string>
     <string name="artist_similar">Artisti simili</string>
     <string name="source_remove_server">Rimuovi server</string>
-    <string name="server_plex_hint">Accedi con il tuo account Plex (email o nome utente; con la verifica in due passaggi, scrivi il codice subito dopo la password). L'indirizzo è quello del tuo server Plex, per esempio http://192.168.1.10:32400.</string>
-    <string name="server_webdav_hint">L'indirizzo della cartella con la musica, per esempio https://cloud.example.com/remote.php/dav/files/nome/Musica per Nextcloud. Sonora legge i tag una volta e poi li tiene aggiornati; lascia vuoti utente e password se la cartella non li chiede.</string>
     <string name="settings_server_scrobble">Comunica gli ascolti al server</string>
     <string name="settings_server_scrobble_hint">Il tuo server musicale mostra cosa stai ascoltando e conta gli ascolti, anche dei brani scaricati.</string>
     <string name="settings_crossfade_off">Disattivata: i brani si susseguono senza pause</string>
@@ -990,7 +981,6 @@
     <string name="smart_server_hint">La aggiorna il server da solo: la vedi in tutte le app collegate.</string>
     <string name="smart_server_foreign">Le regole di questa playlist sono state fatte con un'altra app: modificale lì.</string>
     <string name="server_name">Nome</string>
-    <string name="server_name_optional">Nome (facoltativo)</string>
     <string name="settings_section_autodj">Auto DJ</string>
     <string name="settings_autodj">Auto DJ</string>
     <string name="settings_autodj_hint">Quando la coda sta per finire aggiunge brani simili all'ultimo: il mix del tuo server musicale, o lo stesso artista e genere dalla libreria del telefono.</string>
@@ -1355,8 +1345,6 @@
     <string name="sources_youtube_signed_out">Accesso non effettuato</string>
     <string name="sources_local_hint">La musica salvata su questo dispositivo</string>
     <string name="sources_podcasts_hint">I podcast che segui</string>
-    <string name="server_edit_title">Modifica server musicale</string>
-    <string name="server_edit_save">Salva</string>
     <string name="rating_stars">%1$d stelle su 5</string>
     <string name="rating_menu">Valuta…</string>
     <string name="settings_page_appearance_hint">Tema, colori e lingua</string>
@@ -1369,16 +1357,6 @@
     <string name="settings_page_about">Info e aggiornamenti</string>
     <string name="settings_page_about_hint">Versione, aggiornamenti, codice sorgente e licenze</string>
     <string name="settings_section_audio_video">Audio e video</string>
-    <string name="server_home_title">Rete di casa</string>
-    <string name="server_home_auto">Cambio automatico dell'indirizzo</string>
-    <string name="server_home_auto_hint">A casa usa l'indirizzo locale, fuori casa quello principale</string>
-    <string name="server_home_url">Indirizzo di casa</string>
-    <string name="server_home_url_hint">http://192.168.1.10:4533</string>
-    <string name="server_home_wifi">Reti Wi-Fi di casa</string>
-    <string name="server_home_wifi_hint">Più nomi separati da virgola</string>
-    <string name="server_home_wifi_current">Usa la rete Wi-Fi attuale</string>
-    <string name="server_home_wifi_unreadable">Non riesco a leggere il nome della rete: consenti l'accesso alla posizione, attivala e collegati al Wi-Fi</string>
-    <string name="server_home_probe_hint">Senza nome di rete (cavo, computer) l'app prova l'indirizzo di casa e lo usa se risponde.</string>
     <string name="sources_server_home">a casa</string>
     <string name="library_sort">Ordina</string>
     <string name="library_sort_name">Nome (A–Z)</string>

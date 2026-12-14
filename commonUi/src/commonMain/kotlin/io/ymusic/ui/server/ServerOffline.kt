@@ -1,5 +1,9 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.MusicServers
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.download.DownloadFormat
 import io.ymusic.download.DownloadRequest
 import io.ymusic.download.DownloadService
@@ -8,7 +12,6 @@ import io.ymusic.download.SERVER_SONG_PREFIX
 import io.ymusic.download.ServerFile
 import io.ymusic.download.serverSongId
 import io.ymusic.player.PlayableItem
-import io.ymusic.settings.SettingsStore
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.IOException
@@ -26,13 +29,14 @@ object ServerOffline {
      * For the shell's download service: where a song's file is fetched. [ref] is `<server id>/<song id>`, or a bare
      * song id (queued before there could be several servers) for the active server.
      */
-    suspend fun file(settings: SettingsStore, ref: String): ServerFile {
+    suspend fun file(servers: MusicServers, ref: String): ServerFile {
         val accountId = ref.substringBefore('/', "")
-        val account = accountId.takeIf { it.isNotEmpty() }?.let { ServerSettings.accountById(settings, it) }
-            ?: ServerSettings.account(settings).takeIf { accountId.isEmpty() }
+        val account = accountId.takeIf { it.isNotEmpty() }?.let { servers.accountById(it) }
+            ?: servers.account().takeIf { accountId.isEmpty() }
             ?: throw TechnicalException("E93101", "server download: the song's server was removed")
-        val server = mutex.withLock { cached.getOrPut(account) { MusicServer.create(account, settings) } }
-        return server.downloadFile(songIdOf(ref))
+        val server = mutex.withLock { cached.getOrPut(account) { servers.create(account) } }
+        val file = server.downloadFile(songIdOf(ref))
+        return ServerFile(file.url, file.extension)
     }
 
     private fun songIdOf(ref: String): String = ref.substringAfter('/')

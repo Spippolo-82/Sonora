@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">राख्नुहोस्</string>
     <string name="data_dir_unusable">Sonora ले आफ्नो डेटा फोल्डर, %1$s, खोल्न सक्दैन। यो तपाईंले लेख्न सक्ने फोल्डर हो भनी सुनिश्चित गर्नुहोस्, त्यसपछि Sonora फेरि खोल्नुहोस्। (%2$s)</string>
     <string name="section_server">संगीत सर्भर</string>
-    <string name="server_login_title">आफ्नो संगीत सर्भर जोड्नुहोस्</string>
 </resources>

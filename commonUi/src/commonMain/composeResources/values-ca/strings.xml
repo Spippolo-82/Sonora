@@ -712,5 +712,4 @@
     <string name="downloads_cancel_selected_keep">Mantén</string>
     <string name="data_dir_unusable">Sonora no pot obrir la seva carpeta de dades, %1$s. Comprova que sigui una carpeta on puguis escriure i torna a obrir Sonora. (%2$s)</string>
     <string name="section_server">Servidor de música</string>
-    <string name="server_login_title">Connecta el teu servidor de música</string>
 </resources>

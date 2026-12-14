@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Usighairi</string>
     <string name="data_dir_unusable">Sonora haiwezi kufungua folda yake ya data, %1$s. Hakikisha ni folda unayoweza kuandika ndani yake, kisha ufungue Sonora tena. (%2$s)</string>
     <string name="section_server">Seva ya muziki</string>
-    <string name="server_login_title">Unganisha seva yako ya muziki</string>
 </resources>

@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Jäta alles</string>
     <string name="data_dir_unusable">Sonora ei saa avada oma andmekausta %1$s. Veendu, et see on kaust, kuhu saad kirjutada, ja ava Sonora uuesti. (%2$s)</string>
     <string name="section_server">Muusikaserver</string>
-    <string name="server_login_title">Ühenda oma muusikaserver</string>
 </resources>

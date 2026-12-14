@@ -39,6 +39,7 @@ import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
+import io.sonora.source.server.installServerSources
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -194,7 +195,7 @@ class YMusicApplication : Application() {
     /** The system share sheet, over the visible activity when there is one. */
     private fun bindHomeNetwork(connectivity: android.net.ConnectivityManager?) {
         val wifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
-        val home = io.ymusic.ui.server.HomeNetwork
+        val home = io.sonora.source.server.HomeNetwork
         home.namesWifi = wifi != null
         home.wifiName = { currentWifiName(connectivity, wifi) }
         home.requestAccess = {
@@ -633,6 +634,13 @@ class YMusicApplication : Application() {
         mseBridge: MseSurfaceBridge,
     ): AppGraph {
         val shared = services.await()
+        val servers = installServerSources(
+            sonoraCore.sources,
+            sonoraCore.features,
+            sonoraCore.uiExtensions,
+            shared.settings,
+            CoroutineScope(appScope.coroutineContext + Dispatchers.Default),
+        )
 
         // The player cache; shared read-only with the download stack so a download reuses segments already
         // cached from playback (never writing into it).
@@ -760,7 +768,7 @@ class YMusicApplication : Application() {
                 },
                 logger = rootLogger,
                 playerResponse = ytResolver::playerResponse,
-                serverFiles = { songId -> ServerOffline.file(shared.settings, songId) },
+                serverFiles = { songId -> ServerOffline.file(servers, songId) },
             )
         }
 
@@ -789,7 +797,7 @@ class YMusicApplication : Application() {
         AndroidInputMode.init(this)
         val television = AndroidInputMode.isTelevision
         val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
-        io.ymusic.ui.server.NetworkMetering.metered = { connectivity?.isActiveNetworkMetered == true }
+        projectcommon.net.NetworkMetering.metered = { connectivity?.isActiveNetworkMetered == true }
         bindHomeNetwork(connectivity)
         val tagEditor = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath?.let { bin ->
             val metadata = FfmpegMetadataGetter(bin, AndroidFfInputResolver(contentResolver))

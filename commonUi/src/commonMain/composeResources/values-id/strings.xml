@@ -686,5 +686,4 @@
     <string name="downloads_cancel_selected_keep">Pertahankan</string>
     <string name="data_dir_unusable">Sonora tidak dapat membuka folder datanya, %1$s. Pastikan itu folder yang dapat Anda tulisi, lalu buka Sonora lagi. (%2$s)</string>
     <string name="section_server">Server musik</string>
-    <string name="server_login_title">Hubungkan server musik Anda</string>
 </resources>

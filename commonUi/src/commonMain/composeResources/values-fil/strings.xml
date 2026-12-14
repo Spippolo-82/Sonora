@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Panatilihin</string>
     <string name="data_dir_unusable">Hindi mabuksan ng Sonora ang data folder nito, %1$s. Tiyaking folder ito na kaya mong sulatan, pagkatapos ay buksan muli ang Sonora. (%2$s)</string>
     <string name="section_server">Music server</string>
-    <string name="server_login_title">Ikonekta ang iyong music server</string>
 </resources>

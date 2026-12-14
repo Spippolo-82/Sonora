@@ -1,5 +1,7 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerPlayQueue
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
 import io.ymusic.player.QueueOrigin

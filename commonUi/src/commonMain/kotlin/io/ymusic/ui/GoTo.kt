@@ -32,6 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerArtist
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackStatus
@@ -41,8 +44,6 @@ import io.ymusic.ui.resources.menu_go_to_album
 import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_go_to_channel
 import io.ymusic.ui.resources.menu_go_to_named
-import io.ymusic.ui.server.ServerAlbum
-import io.ymusic.ui.server.ServerArtist
 import org.jetbrains.compose.resources.stringResource
 
 /** A page the player asks the app shell to open, leaving Now Playing. */
@@ -67,7 +68,7 @@ internal sealed interface ServerReveal {
 
     data class Artist(val artist: ServerArtist) : ServerReveal
 
-    data class Playlist(val playlist: io.ymusic.ui.server.ServerPlaylist) : ServerReveal
+    data class Playlist(val playlist: io.sonora.core.spi.server.ServerPlaylist) : ServerReveal
 
     /** The page's own root, as a second tap on its tab asks. */
     data object Root : ServerReveal

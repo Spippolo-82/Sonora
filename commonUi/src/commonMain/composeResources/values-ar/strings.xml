@@ -883,5 +883,4 @@
     <string name="downloads_cancel_selected_keep">إبقاء</string>
     <string name="data_dir_unusable">لا يمكن لـ Sonora فتح مجلد البيانات الخاص به، %1$s. تأكد من أنه مجلد يمكنك الكتابة فيه، ثم افتح Sonora مرة أخرى. (%2$s)</string>
     <string name="section_server">خادم الموسيقى</string>
-    <string name="server_login_title">اربط خادم الموسيقى الخاص بك</string>
 </resources>

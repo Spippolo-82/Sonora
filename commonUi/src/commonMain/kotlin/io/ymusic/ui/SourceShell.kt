@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.spi.server.ServerAccount
 import io.ymusic.ui.icons.BrandIcons
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -52,7 +53,6 @@ import io.ymusic.ui.resources.source_server
 import io.ymusic.ui.resources.source_youtube
 import io.ymusic.ui.resources.sources_manage
 import io.ymusic.ui.resources.update_check
-import io.ymusic.ui.server.ServerAccount
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.LbPlaylist
 import io.sonora.core.spi.LbTrack
 import io.sonora.core.spi.ScrobbleService
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.search
 import io.ymusic.player.PlayableItem
@@ -48,8 +50,7 @@ import io.ymusic.ui.resources.lb_save
 import io.ymusic.ui.resources.lb_saved
 import io.ymusic.ui.resources.lb_songs
 import io.ymusic.ui.resources.scrobble_network
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerSong
+import io.ymusic.ui.server.playable
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

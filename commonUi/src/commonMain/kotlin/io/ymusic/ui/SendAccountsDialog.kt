@@ -62,7 +62,6 @@ import io.ymusic.ui.resources.device_transfer_unlock_hint
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.settings_send_accounts
 import io.ymusic.ui.resources.settings_send_accounts_hint
-import io.ymusic.ui.server.ServerSettings
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -229,7 +228,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: AccountLink, signedIn:
 
 /** What this device can hand over (to another device or a backup file), and which of it the user ticked. */
 internal class AccountPicks(graph: AppGraph, signedIn: Boolean) {
-    val servers = ServerSettings.storedAccounts(graph.settings)
+    val servers = graph.servers.storedAccounts()
     val scrobbles = graph.scrobble?.storedAccounts()?.values?.toList().orEmpty()
     val podcasts = graph.core.features.get<PodcastFeature>()?.subscriptionsNow().orEmpty()
     val prefs = SettingsTransfer.collect(graph.settings)

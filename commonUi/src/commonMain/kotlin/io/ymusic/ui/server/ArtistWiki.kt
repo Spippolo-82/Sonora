@@ -1,5 +1,7 @@
 package io.ymusic.ui.server
 
+import io.ymusic.ui.lenientJson
+import io.ymusic.ui.mediaHttp
 import kmphttp.HttpStatusException
 import kmphttp.RequestBuilder
 import kmphttp.toHttpUrlOrNull
@@ -62,9 +64,9 @@ object ArtistWiki {
             .header("Accept", "application/json")
             .get()
             .build()
-        val (code, text) = withContext(Dispatchers.IO) { serverHttp.execute(request).use { it.code to it.body.utf8String() } }
+        val (code, text) = withContext(Dispatchers.IO) { mediaHttp.execute(request).use { it.code to it.body.utf8String() } }
         if (code == 404) return null
         if (code !in 200..299) throw HttpStatusException(code)
-        return serverJson.parseToJsonElement(text) as? JsonObject
+        return lenientJson.parseToJsonElement(text) as? JsonObject
     }
 }

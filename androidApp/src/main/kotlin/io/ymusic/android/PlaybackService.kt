@@ -67,7 +67,6 @@ import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
 import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.nd_sort_starred
-import io.ymusic.ui.server.ServerSettings
 import io.ymusic.ui.youtubeThumbUrl
 import kmpcommon.log.Logger
 import kmpcommon.log.debug
@@ -263,7 +262,7 @@ class PlaybackService : MediaLibraryService() {
         }
         // Auto caches what it browsed: a server sign-in or a new subscription shows only once it is told.
         serviceScope.launch {
-            ServerSettings.accountFlow(graph.settings).map { it != null }.distinctUntilChanged().drop(1).collect {
+            graph.servers.accountFlow().map { it != null }.distinctUntilChanged().drop(1).collect {
                 val tree = tree ?: return@collect
                 session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
             }

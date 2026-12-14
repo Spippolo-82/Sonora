@@ -1,5 +1,6 @@
 package io.ymusic.ui
 
+import io.sonora.core.spi.server.MusicServer
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
@@ -7,7 +8,6 @@ import io.ymusic.player.PlayerError
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
-import io.ymusic.ui.server.MusicServer
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

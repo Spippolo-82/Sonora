@@ -11,6 +11,8 @@ import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.SourceCapability
 import io.sonora.core.spi.backingStore
 import io.sonora.core.spi.capability
+import io.sonora.core.spi.server.MusicServers
+import io.sonora.core.spi.server.ServerKind
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.yt.handleWebViewPlayNext
 import io.ymusic.imageloader.ImageLoader
@@ -29,8 +31,11 @@ import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.mapState
 import io.ymusic.settings.put
+import io.ymusic.ui.files.FolderLibraryServer
+import io.ymusic.ui.files.WebDavFolder
 import io.ymusic.ui.playhistory.PlayAgainRecorder
 import io.ymusic.ui.playhistory.PlayHistoryStore
+import io.ymusic.ui.server.NoMusicServers
 import kmpcommon.WorkerThread
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -269,6 +274,9 @@ class AppGraph(
     /** The device library's store, from the local source the shell registered in [core] before building the graph. */
     val mediaStore: BetterMediaStore? = core.sources.backingStore(BetterMediaStore::class)
 
+    /** The music servers, from the server sources the shell installed in [core] before building the graph. */
+    val servers: MusicServers = core.features.get<MusicServers>() ?: NoMusicServers
+
     /**
      * Re-scans already-added folders in place (no folder pick). [folderUri] null means every library
      * root; otherwise only that folder and its children. Null when the local source can't scan.
@@ -295,6 +303,7 @@ class AppGraph(
 
     init {
         core.features.installPlatformFeatures(this)
+        servers.provide(ServerKind.WebDav) { FolderLibraryServer(it, WebDavFolder(it, mediaHttp)) }
         core.uiExtensions.registerConnectSections(this)
     }
 
@@ -338,7 +347,7 @@ class AppGraph(
     /** The active server's favorites and chosen playlists kept downloaded; null without downloads or for a guest. */
     val smartDownloads by lazy {
         val service = downloads?.takeUnless { guest } ?: return@lazy null
-        io.ymusic.ui.server.SmartDownloads(settings, service, processScope, logger)
+        io.ymusic.ui.server.SmartDownloads(settings, servers, service, processScope, logger)
     }
 
     /** Work that must outlive any screen or activity: the process also runs without the UI. */
@@ -348,7 +357,7 @@ class AppGraph(
     )
 
     /** Server songs by server and song id, for queues saved across a server's address or sign-in changing. */
-    val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(settings, processScope, logger?.fork("server-refs")) }
+    val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(servers, processScope, logger?.fork("server-refs")) }
 
     /** Sign-in state, one per process; probes the login on first use. */
     internal val account by lazy { AccountController(this, processScope) }
@@ -384,8 +393,7 @@ class AppGraph(
         // Settings reach the player, cache and locale here, not in App: the process also runs without the UI
         // (Android Auto, media buttons, the playback service).
         val bindings = processScope
-        io.ymusic.ui.server.ServerEndpoints.start(settings, processScope)
-        io.ymusic.ui.files.FolderLibraries.start(playHistory, settings, processScope, logger) { artist ->
+        io.ymusic.ui.files.FolderLibraries.start(playHistory, settings, servers, processScope, logger) { artist ->
             similarArtistsOf(this, artist, logger?.fork("folder-radio"))
         }
         bindings.launch {

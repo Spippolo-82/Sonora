@@ -269,24 +269,24 @@ private fun PlaylistRow(playlist: DrawerPlaylist) {
     }
 }
 
-internal fun serverSourceKey(account: io.ymusic.ui.server.ServerAccount): String = "server:${account.id}"
+internal fun serverSourceKey(account: io.sonora.core.spi.server.ServerAccount): String = "server:${account.id}"
 
 /** The playlists of the active server and of this device, reloaded whenever [reloadKey] changes (the menu opening). */
 @Composable
 internal fun rememberDrawerPlaylists(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
-    server: io.ymusic.ui.server.ServerAccount?,
+    server: io.sonora.core.spi.server.ServerAccount?,
     local: Boolean,
     reloadKey: Any?,
     onOpenServer: () -> Unit,
     onOpenLocal: (Long, String) -> Unit,
 ): List<DrawerPlaylist> {
     val store = graph.mediaStore.takeIf { local }
-    val serverLists by produceState(emptyList<io.ymusic.ui.server.ServerPlaylist>(), server, reloadKey) {
+    val serverLists by produceState(emptyList<io.sonora.core.spi.server.ServerPlaylist>(), server, reloadKey) {
         val account = server ?: return@produceState
         value = try {
-            io.ymusic.ui.server.MusicServer.create(account, graph.settings).playlists()
+            graph.servers.create(account).playlists()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {

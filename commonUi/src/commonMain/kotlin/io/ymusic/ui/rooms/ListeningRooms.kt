@@ -5,15 +5,16 @@ import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectFeature
 import io.sonora.core.spi.FeatureRegistry
 import io.sonora.core.spi.RoomLink
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.MusicServers
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
 import io.ymusic.player.QueueOrigin
 import io.ymusic.settings.SettingsStore
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerAccount
-import io.ymusic.ui.server.ServerSettings
-import io.ymusic.ui.server.ServerSong
+import io.ymusic.ui.server.playable
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +74,7 @@ class ListeningRooms(
     private val features: FeatureRegistry,
     private val player: Player,
     private val settings: SettingsStore,
+    private val servers: MusicServers,
     private val server: StateFlow<MusicServer?>,
     private val findOnYoutube: suspend (query: String) -> PlayableItem.YtMedia?,
     private val scope: CoroutineScope,
@@ -232,7 +234,7 @@ class ListeningRooms(
 
     /** The account and song id of a stream from any added server, active or not: such a URL is never shared. */
     private fun serverSongOf(uri: String): Pair<ServerAccount, String>? {
-        val servers = listOfNotNull(server.value) + ServerSettings.accounts(settings).map { MusicServer.create(it, settings) }
+        val servers = listOfNotNull(server.value) + servers.accounts().map { servers.create(it) }
         return servers.firstNotNullOfOrNull { s -> s.songIdOf(uri)?.let { s.account to it } }
     }
 

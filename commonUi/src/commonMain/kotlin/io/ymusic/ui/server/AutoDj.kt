@@ -1,5 +1,7 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.MusicServers
 import io.ymusic.download.DownloadService
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.player.LoopMode
@@ -34,6 +36,7 @@ import kotlinx.coroutines.withContext
 class AutoDj(
     private val player: Player,
     private val settings: SettingsStore,
+    servers: MusicServers,
     private val downloads: DownloadService?,
     private val library: BetterMediaStore?,
     private val scope: CoroutineScope,
@@ -41,8 +44,8 @@ class AutoDj(
 ) {
     val enabled: StateFlow<Boolean> = settings.flow(AppSettings.autoDj)
 
-    val server: StateFlow<MusicServer?> = ServerSettings.accountFlow(settings)
-        .map { account -> account?.let { MusicServer.create(it, settings) } }
+    val server: StateFlow<MusicServer?> = servers.accountFlow()
+        .map { account -> account?.let { servers.create(it) } }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     /** Whether there is anything to draw from: a signed-in server or the phone's library. */

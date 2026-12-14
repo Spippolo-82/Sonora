@@ -712,5 +712,4 @@
     <string name="downloads_cancel_selected_keep">Задржи</string>
     <string name="data_dir_unusable">Sonora не може да отвори своју фасциклу са подацима, %1$s. Проверите да ли је то фасцикла у коју можете да уписујете, па поново отворите Sonora. (%2$s)</string>
     <string name="section_server">Музички сервер</string>
-    <string name="server_login_title">Повежите свој музички сервер</string>
 </resources>

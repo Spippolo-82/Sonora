@@ -5,11 +5,11 @@ import io.sonora.core.spi.TagEditorFeature
 import io.sonora.core.spi.TagSnapshot
 import io.sonora.core.spi.TagTarget
 import io.sonora.core.spi.TrackTags
+import io.sonora.core.spi.server.ServerAuthException
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_bad_credentials
 import io.ymusic.ui.resources.tag_remote_changed
 import io.ymusic.ui.resources.tag_remote_denied
-import io.ymusic.ui.server.ServerAuthException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable

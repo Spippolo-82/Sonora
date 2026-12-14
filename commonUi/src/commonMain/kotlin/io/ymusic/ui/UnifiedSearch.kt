@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.search
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -60,9 +62,7 @@ import io.ymusic.ui.resources.search_kind_videos
 import io.ymusic.ui.resources.search_no_results
 import io.ymusic.ui.resources.search_recent
 import io.ymusic.ui.resources.search_youtube_more
-import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.ServerSong
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
