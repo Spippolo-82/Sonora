@@ -623,7 +623,7 @@ private fun ServerBrowser(
     val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
     val songActions = io.ymusic.ui.LocalSongActions.current
     val editTagsLabel = stringResource(Res.string.tag_edit)
-    val tagEditor = graph.tagEditor
+    val tagEditor = graph.core.features.get<io.sonora.core.spi.TagEditorFeature>()
     val songMenu: (ServerSong) -> ItemActions = { song ->
         val addToPlaylist = playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
         val editTags = (server as? io.ymusic.ui.files.FolderLibraryServer)?.takeIf { songActions != null && tagEditor != null }

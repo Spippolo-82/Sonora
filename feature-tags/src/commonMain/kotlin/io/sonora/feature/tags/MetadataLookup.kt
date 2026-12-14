@@ -1,13 +1,13 @@
-package io.ymusic.ui.tags
+package io.sonora.feature.tags
 
 import io.sonora.core.model.TrackTitles.DASHES
 import io.sonora.core.model.TrackTitles.cleanTitle
 import io.sonora.core.spi.TrackTags
-import io.ymusic.ui.server.serverHttp
-import io.ymusic.ui.server.serverJson
 import kmphttp.HttpStatusException
+import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
 import kmphttp.byteString
+import kmphttp.create
 import kmphttp.toHttpUrlOrNull
 import kmphttp.utf8String
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import okio.Buffer
@@ -24,6 +25,7 @@ import okio.use
 import projectcommon.json.intOrNull
 import projectcommon.json.objects
 import projectcommon.json.stringOrNull
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /** A MusicBrainz recording on one of its releases: the tags it suggests and where its cover is. */
@@ -39,6 +41,8 @@ object MetadataLookup {
     private const val USER_AGENT = "Sonora/1.0 ( https://github.com/Spippolo-82/sonora )"
     private const val ARTIST_MIN_SCORE = 90
     private val gate = Mutex()
+    private val json = Json { ignoreUnknownKeys = true }
+    private val http: KmpHttpClient by lazy { KmpHttpClient.create { defaultExecuteTimeout = 30.seconds } }
     private var lastCall: TimeSource.Monotonic.ValueTimeMark? = null
 
     /**
@@ -167,7 +171,7 @@ object MetadataLookup {
                 .get()
                 .build()
             val (code, location, bytes) = withContext(Dispatchers.IO) {
-                serverHttp.execute(request).use { response ->
+                http.execute(request).use { response ->
                     // Covers are a few hundred KB, read whole so the connection closes here.
                     Triple(response.code, response.headers["Location"], if (response.code in 200..299) Buffer().write(response.body.byteString()) else null)
                 }
@@ -196,12 +200,12 @@ object MetadataLookup {
             val (code, text) = gate.withLock {
                 lastCall?.elapsedNow()?.inWholeMilliseconds?.let { since -> if (since < 1100) delay(1100 - since) }
                 try {
-                    withContext(Dispatchers.IO) { serverHttp.execute(request).use { it.code to it.body.utf8String() } }
+                    withContext(Dispatchers.IO) { http.execute(request).use { it.code to it.body.utf8String() } }
                 } finally {
                     lastCall = TimeSource.Monotonic.markNow()
                 }
             }
-            if (code in 200..299) return serverJson.parseToJsonElement(text) as? JsonObject ?: JsonObject(emptyMap())
+            if (code in 200..299) return json.parseToJsonElement(text) as? JsonObject ?: JsonObject(emptyMap())
             // 503 is MusicBrainz turning away requests over its rate, its own or all clients' together.
             if (code != 503 || ++attempt >= BUSY_RETRIES) throw HttpStatusException(code)
             delay(1500L * attempt)

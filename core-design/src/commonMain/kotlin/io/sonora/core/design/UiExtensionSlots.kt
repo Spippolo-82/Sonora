@@ -87,3 +87,9 @@ interface LinkedServiceSlot : UiExtensionSlot {
     @Composable
     fun Content()
 }
+
+/** What a source or feature shows over the app while it needs to, such as a dialog its action opened. */
+interface OverlaySlot : UiExtensionSlot {
+    @Composable
+    fun Content()
+}

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
+import io.sonora.core.design.collectSlots
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
@@ -39,9 +39,6 @@ internal val LocalLibraryPlaylistReveal = compositionLocalOf<MutableState<Pair<L
 internal val LocalGoToLibraryGroup = compositionLocalOf<((LibraryGroupKind, MediaStoreItem) -> Unit)?> { null }
 
 /** "Share" on a YouTube video / playlist / channel ([YtFeedItem.kind] + its id); null hides the item. */
-/** Opens the tag editor for a library song; null where the platform can't rewrite files. */
-internal val LocalEditTags = compositionLocalOf<((MediaStoreItem) -> Unit)?> { null }
-
 internal val LocalShareYoutube = compositionLocalOf<((kind: String, id: String) -> Unit)?> { null }
 
 /** Opens the mixed playlist picker for the songs [load] gives; null where there is no play history. */
@@ -106,7 +103,7 @@ internal class SongActions(
 
     /** Opens the tag editor on a song outside the device library, such as a network folder's. */
     fun editTags(target: io.sonora.core.spi.TagTarget) {
-        graph.tagEditor?.edit(target)
+        graph.core.features.get<io.sonora.core.spi.TagEditorFeature>()?.edit(target)
     }
 
     fun shareYoutube(kind: String, id: String) {
@@ -134,18 +131,14 @@ internal class SongActions(
             LocalRevealInFileManager provides revealInFileManager,
             LocalGoToLibraryGroup provides if (store != null) goToGroup else null,
             LocalShareYoutube provides ::shareYoutube,
-            LocalEditTags provides graph.tagEditor?.takeIf { store != null }?.let { editor -> { song -> editor.edit(io.ymusic.ui.tags.LibraryTagTarget(editor, song)) } },
         )
     }
 
     @Composable
     fun Dialogs() {
         addingToMixed?.let { load -> AddToMixedPlaylistDialog(graph, load) { addingToMixed = null } }
-        val editor = graph.tagEditor
-        val editing = editor?.editing?.collectAsState()?.value
-        if (editor != null && editing != null) {
-            io.ymusic.ui.tags.TagEditorDialog(graph, editor, editing, onDismiss = { editor.editing.value = null })
-        }
+        val overlays by graph.core.uiExtensions.collectSlots<io.sonora.core.design.OverlaySlot>()
+        overlays.forEach { it.Content() }
         val store = graph.mediaStore ?: return
         addingToPlaylist?.let { song ->
             AddToPlaylistDialog(store, listOf(song), onDismiss = { addingToPlaylist = null })

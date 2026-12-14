@@ -33,5 +33,4 @@ internal fun FeatureRegistry.installPlatformFeatures(graph: AppGraph) {
     graph.connectTransport?.let { install(ConnectFeature(it)) }
     graph.playHistory?.let { install(PlayHistoryFeature(it)) }
     if (graph.loginBrowser != null) install(LoginBrowserFeature)
-    graph.tagEditor?.let { install<io.sonora.core.spi.TagEditorFeature>(it) }
 }

@@ -1,4 +1,4 @@
-package io.ymusic.ui.tags
+package io.sonora.feature.tags
 
 import io.sonora.core.spi.CoverChange
 import io.sonora.core.spi.TagEditorFeature

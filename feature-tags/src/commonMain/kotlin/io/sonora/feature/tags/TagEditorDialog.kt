@@ -1,4 +1,4 @@
-package io.ymusic.ui.tags
+package io.sonora.feature.tags
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,62 +30,64 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.SonoraTheme
 import io.sonora.core.spi.CoverChange
 import io.sonora.core.spi.TagSnapshot
 import io.sonora.core.spi.TagTarget
 import io.sonora.core.spi.TrackTags
-import io.ymusic.ui.AppGraph
-import io.ymusic.ui.AppTextField
-import io.ymusic.ui.ArtImage
-import io.ymusic.ui.DesignColors
-import io.ymusic.ui.DialogSecondaryButton
-import io.ymusic.ui.ElevatedBarDialog
-import io.ymusic.ui.LocalSnackbar
-import io.ymusic.ui.PageLoadingIndicator
-import io.ymusic.ui.errorText
-import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.load
-import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.dialog_cancel
-import io.ymusic.ui.resources.download_save
-import io.ymusic.ui.resources.tag_album
-import io.ymusic.ui.resources.tag_album_artist
-import io.ymusic.ui.resources.tag_artist
-import io.ymusic.ui.resources.tag_cover_none_online
-import io.ymusic.ui.resources.tag_cover_pick
-import io.ymusic.ui.resources.tag_cover_remove
-import io.ymusic.ui.resources.tag_cover_unsupported
-import io.ymusic.ui.resources.tag_edit
-import io.ymusic.ui.resources.tag_genre
-import io.ymusic.ui.resources.tag_lookup
-import io.ymusic.ui.resources.tag_lookup_busy
-import io.ymusic.ui.resources.tag_lookup_hint
-import io.ymusic.ui.resources.tag_lookup_none
-import io.ymusic.ui.resources.tag_network
-import io.ymusic.ui.resources.tag_read_only
-import io.ymusic.ui.resources.tag_saved
-import io.ymusic.ui.resources.tag_title
-import io.ymusic.ui.resources.tag_track
-import io.ymusic.ui.resources.tag_year
+import io.sonora.feature.tags.resources.Res
+import io.sonora.feature.tags.resources.dialog_cancel
+import io.sonora.feature.tags.resources.download_save
+import io.sonora.feature.tags.resources.tag_album
+import io.sonora.feature.tags.resources.tag_album_artist
+import io.sonora.feature.tags.resources.tag_artist
+import io.sonora.feature.tags.resources.tag_cover_none_online
+import io.sonora.feature.tags.resources.tag_cover_pick
+import io.sonora.feature.tags.resources.tag_cover_remove
+import io.sonora.feature.tags.resources.tag_cover_unsupported
+import io.sonora.feature.tags.resources.tag_edit
+import io.sonora.feature.tags.resources.tag_genre
+import io.sonora.feature.tags.resources.tag_lookup
+import io.sonora.feature.tags.resources.tag_lookup_busy
+import io.sonora.feature.tags.resources.tag_lookup_hint
+import io.sonora.feature.tags.resources.tag_lookup_none
+import io.sonora.feature.tags.resources.tag_network
+import io.sonora.feature.tags.resources.tag_read_only
+import io.sonora.feature.tags.resources.tag_saved
+import io.sonora.feature.tags.resources.tag_title
+import io.sonora.feature.tags.resources.tag_track
+import io.sonora.feature.tags.resources.tag_year
 import kmpcommon.log.Logger
 import kmpcommon.uri.fileUri
 import kmphttp.HttpStatusException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import okio.IOException
+import okio.Source
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.errorCode
 
 /** Edits a song's tags and cover, with MusicBrainz and the Cover Art Archive to fill them in. */
 @Composable
-internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, target: TagTarget, onDismiss: () -> Unit) {
-    val snackbar = LocalSnackbar.current
+internal fun TagEditorDialog(
+    editor: TagEditor,
+    target: TagTarget,
+    openDocument: (suspend (mimeTypes: List<String>) -> Source?)?,
+    closeScope: CoroutineScope,
+    logger: Logger?,
+    onDismiss: () -> Unit,
+) {
+    val widgets = SonoraTheme.widgets
+    val colors = SonoraTheme.colors
+    val snackbar = widgets.rememberSnackbar()
     val scope = rememberCoroutineScope()
-    val log = remember(target.key) { graph.logger?.fork("tag-editor", target.logProps) }
+    val log = remember(target.key) { logger?.fork("tag-editor", target.logProps) }
     var snapshot by remember(target.key) { mutableStateOf<TagSnapshot?>(null) }
     var currentArt by remember(target.key) { mutableStateOf<String?>(null) }
     var tags by remember(target.key) { mutableStateOf(TrackTags()) }
@@ -99,11 +101,11 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, target: TagTarg
         log?.log(Logger.Level.WARN, what, e)
         target.failureMessage(e)?.let { return it }
         if (e is IOException) return getString(Res.string.tag_network)
-        return errorText(e.errorCode() ?: fallbackCode).load()
+        return widgets.errorMessage(e.errorCode() ?: fallbackCode)
     }
 
     DisposableEffect(target.key) {
-        onDispose { graph.processScope.launch { target.close() } }
+        onDispose { closeScope.launch { target.close() } }
     }
     LaunchedEffect(target.key) {
         try {
@@ -121,13 +123,13 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, target: TagTarg
     val read = snapshot
     val dismiss = { if (!busy) onDismiss() }
     val scroll = rememberScrollState()
-    ElevatedBarDialog(
+    widgets.BarDialog(
         title = stringResource(Res.string.tag_edit),
         onDismiss = dismiss,
         canScrollBackward = scroll.canScrollBackward,
         canScrollForward = scroll.canScrollForward,
         buttons = {
-            DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
+            widgets.SecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
             TextButton(
                 enabled = read != null && read.writable && !busy,
                 onClick = {
@@ -147,31 +149,29 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, target: TagTarg
                         }
                     }
                 },
-            ) { Text(stringResource(Res.string.download_save), color = if (read != null && read.writable && !busy) DesignColors.Accent else DesignColors.InkFaint) }
+            ) { Text(stringResource(Res.string.download_save), color = if (read != null && read.writable && !busy) SonoraTheme.colors.accent else SonoraTheme.colors.inkFaint) }
         },
     ) {
         if (read == null) {
-            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
-            return@ElevatedBarDialog
+            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { widgets.LoadingIndicator(Modifier) }
+            return@BarDialog
         }
         Column(Modifier.verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!read.writable) {
                 Text(stringResource(Res.string.tag_read_only), style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.size(96.dp).clip(RoundedCornerShape(12.dp))) {
-                    val url = when (val c = cover) {
-                        CoverChange.Keep -> currentArt
-                        CoverChange.Remove -> null
-                        is CoverChange.Replace -> fileUri(c.path.toString()).toString()
-                    }
-                    ArtImage(url, RoundedCornerShape(12.dp)) {
-                        Icon(Symbols.Outlined.Album, null, tint = DesignColors.InkSecondary, modifier = Modifier.size(40.dp))
-                    }
+                val url = when (val c = cover) {
+                    CoverChange.Keep -> currentArt
+                    CoverChange.Remove -> null
+                    is CoverChange.Replace -> fileUri(c.path.toString()).toString()
+                }
+                widgets.Artwork(url, RoundedCornerShape(12.dp), Modifier.size(96.dp).clip(RoundedCornerShape(12.dp))) {
+                    Icon(AlbumIcon, null, tint = colors.inkSecondary, modifier = Modifier.size(40.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     if (read.coverSupported) {
-                        val open = graph.openDocument
+                        val open = openDocument
                         if (open != null) {
                             TextButton(enabled = !busy, onClick = {
                                 scope.launch {
@@ -184,15 +184,15 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, target: TagTarg
                                         error = failure(e, "E94004", "reading a picked cover failed")
                                     }
                                 }
-                            }) { Text(stringResource(Res.string.tag_cover_pick), color = DesignColors.Accent) }
+                            }) { Text(stringResource(Res.string.tag_cover_pick), color = SonoraTheme.colors.accent) }
                         }
                         if (cover != CoverChange.Remove && (read.hasCover || cover is CoverChange.Replace)) {
                             TextButton(enabled = !busy, onClick = { cover = CoverChange.Remove }) {
-                                Text(stringResource(Res.string.tag_cover_remove), color = DesignColors.InkSecondary)
+                                Text(stringResource(Res.string.tag_cover_remove), color = SonoraTheme.colors.inkSecondary)
                             }
                         }
                     } else {
-                        Text(stringResource(Res.string.tag_cover_unsupported), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))
+                        Text(stringResource(Res.string.tag_cover_unsupported), style = TextStyle(fontSize = 13.sp, color = SonoraTheme.colors.inkSecondary))
                     }
                 }
             }
@@ -227,12 +227,12 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, target: TagTarg
                         searching = false
                     }
                 }
-            }) { Text(stringResource(Res.string.tag_lookup), color = DesignColors.Accent) }
-            if (searching) PageLoadingIndicator(Modifier.size(40.dp).align(Alignment.CenterHorizontally))
+            }) { Text(stringResource(Res.string.tag_lookup), color = SonoraTheme.colors.accent) }
+            if (searching) widgets.LoadingIndicator(Modifier.size(40.dp).align(Alignment.CenterHorizontally))
             matches?.let { found ->
                 Text(
                     stringResource(if (found.isEmpty()) Res.string.tag_lookup_none else Res.string.tag_lookup_hint),
-                    style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
+                    style = TextStyle(fontSize = 13.sp, color = SonoraTheme.colors.inkSecondary),
                 )
                 found.forEach { match ->
                     MatchRow(match, enabled = !busy) {
@@ -271,12 +271,13 @@ private fun Field(
     number: Boolean = false,
     onChange: (String) -> Unit,
 ) {
-    AppTextField(
+    SonoraTheme.widgets.TextField(
         value = value,
         onValueChange = onChange,
         label = stringResource(label),
         modifier = modifier,
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+        visualTransformation = VisualTransformation.None,
     )
 }
 
@@ -289,13 +290,13 @@ private fun MatchRow(match: LookupMatch, enabled: Boolean, onClick: () -> Unit) 
         val t = match.tags
         Text(
             "${t.title} — ${t.artist}",
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = SonoraTheme.colors.ink),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         val detail = listOf(t.album, t.year, t.genre).filter { it.isNotBlank() }.joinToString(" · ")
         if (detail.isNotEmpty()) {
-            Text(detail, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = TextStyle(fontSize = 12.sp, color = SonoraTheme.colors.inkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
