@@ -69,6 +69,7 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`:feature-connect`** — Sonora v3's device Connect (LAN discovery, pairing, relay, hand-off and remote control) behind `ConnectFeature`, the Connect page, a `DevicesSheetSlot` and an `OverlaySlot`, installed by the shells. → [`feature-connect/README.md`](feature-connect/README.md)
 - **`:feature-podcast`** — Sonora v3's podcasts (subscriptions, RSS feeds, episode progress, OPML) behind `PodcastFeature`, a `LibraryTabSlot` and a `HomeSectionSlot`, installed by the shells. → [`feature-podcast/README.md`](feature-podcast/README.md)
 - **`:feature-sponsorblock`** — Sonora v3's SponsorBlock adapter: compiles upstream's SponsorBlock sources in place behind `SponsorBlockFeature` and a Now Playing toggle slot, installed by the shells. → [`feature-sponsorblock/README.md`](feature-sponsorblock/README.md)
+- **`:source-local`** — Sonora v3's device-library source (`sonora://local/default/...`) over `:media-store` and `:media-scanner`, registered by the shells in `SourceRegistry`. → [`source-local/README.md`](source-local/README.md)
 - **`:settings`** — typed key-value `SettingsStore` (StateFlow reads, per-key distinct), in-memory + JVM Properties-file impls, `AppSettings` descriptors (hl/gl/theme accent/uiLanguage — hl/gl is InnerTube content language/region, uiLanguage is the app chrome; kept independent). Android persistence = the shell's SharedPreferences-backed store (`androidApp/PrefsSettingsStore`).
 
 ## Coding Rules
