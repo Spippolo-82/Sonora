@@ -12,6 +12,7 @@ import io.ymusic.ui.ItemActions
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.lib_album_artists
 import io.ymusic.ui.resources.lib_genres
 import io.ymusic.ui.resources.lib_recently_played
@@ -48,6 +49,7 @@ internal fun ServerRouteContent(route: ServerRoute?, page: ServerPage, context: 
     val onAlbum: (ServerAlbum) -> Unit = { navigation.push(ServerRoute.Album(it)) }
     val onArtist: (ServerArtist) -> Unit = { navigation.push(ServerRoute.Artist(it)) }
     val back = { navigation.pop() }
+    val shareLabel = stringResource(Res.string.cd_share)
     when (route) {
         null -> ServerRootPage(page, context, radioSeed)
         is ServerRoute.Albums -> {
@@ -110,6 +112,7 @@ internal fun ServerRouteContent(route: ServerRoute?, page: ServerPage, context: 
             onDownload = download,
             onBack = back,
             songMenu = { _, song -> context.songMenu(song) },
+            menu = context.sharer?.let { sharer -> ItemActions(listOf(shareLabel to { sharer.album(route.album) }), title = route.album.name) },
             starAlbumId = route.album.id.takeIf { server.starsAlbums },
             rateAlbum = route.album,
             onError = holder::fail,
@@ -122,6 +125,7 @@ internal fun ServerRouteContent(route: ServerRoute?, page: ServerPage, context: 
             onArtist = onArtist,
             onPlay = play,
             onBack = back,
+            onShare = context.sharer?.let { sharer -> { picture -> sharer.artist(route.artist, picture) } },
         )
     }
 }
@@ -196,6 +200,8 @@ private fun ServerPlaylistPage(playlist: ServerPlaylist, context: ServerBrowserC
     val renameLabel = stringResource(Res.string.menu_rename)
     val deleteLabel = stringResource(Res.string.menu_delete_playlist)
     val editRulesLabel = stringResource(Res.string.smart_edit)
+    val shareLabel = stringResource(Res.string.cd_share)
+    val share = context.sharer?.let { sharer -> shareLabel to { sharer.playlist(playlist) } }
     SongsDetail(
         server,
         key = playlist.id to (playlistEdits?.version ?: 0),
@@ -211,16 +217,12 @@ private fun ServerPlaylistPage(playlist: ServerPlaylist, context: ServerBrowserC
         offline = offline,
         onDownload = context.download,
         onBack = { context.navigation.pop() },
-        menu = playlistEdits?.let {
-            ItemActions(
-                listOfNotNull(
-                    (editRulesLabel to { holder.editSmart(playlist) }).takeIf { playlist.smart && holder.smartPlaylists != null },
-                    renameLabel to { holder.rename(playlist) },
-                    deleteLabel to { holder.delete(playlist) },
-                ),
-                title = playlist.name,
-            )
-        },
+        menu = listOfNotNull(
+            (editRulesLabel to { holder.editSmart(playlist) }).takeIf { playlist.smart && holder.smartPlaylists != null && playlistEdits != null },
+            (renameLabel to { holder.rename(playlist) }).takeIf { playlistEdits != null },
+            (deleteLabel to { holder.delete(playlist) }).takeIf { playlistEdits != null },
+            share,
+        ).takeIf { it.isNotEmpty() }?.let { ItemActions(it, title = playlist.name) },
         songMenu = { index, song ->
             if (playlist.smart) {
                 context.songMenu(song)

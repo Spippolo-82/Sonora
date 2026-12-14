@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ import io.ymusic.ui.resources.artist_less
 import io.ymusic.ui.resources.artist_more
 import io.ymusic.ui.resources.artist_similar
 import io.ymusic.ui.resources.artist_wikipedia
+import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.nd_album_count
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_shuffle
@@ -83,6 +85,7 @@ internal fun ArtistDetail(
     onArtist: (ServerArtist) -> Unit,
     onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
     onBack: () -> Unit,
+    onShare: ((picture: String?) -> Unit)? = null,
 ) {
     val albumsState = rememberLoad(artist.id) { server.artistAlbums(artist.id) }
     val albums = albumsState.result?.getOrNull()
@@ -164,7 +167,17 @@ internal fun ArtistDetail(
         val wide = maxWidth >= WIDE_DETAIL
         val columns = if (wide) ((maxWidth - 32.dp) / WIDE_ALBUM_TILE).toInt().coerceAtLeast(3) else 2
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
-            item { BackBar(onBack) }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BackBar(onBack)
+                    Spacer(Modifier.weight(1f))
+                    onShare?.let { share ->
+                        IconButton(onClick = { share(picture) }, modifier = Modifier.padding(4.dp)) {
+                            Icon(Symbols.Outlined.Share, stringResource(Res.string.cd_share))
+                        }
+                    }
+                }
+            }
             if (wide) {
                 item {
                     Row(
