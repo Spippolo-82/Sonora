@@ -43,6 +43,13 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   package `io.sonora.ui.shell` (`ShellSources`: the menu's `DrawerSource`s and the merged Search and Library
   sources, which land through `ShellSourceRoutes`).
 
+- **Fan-out Search and Home** — the unified Search asks every switched-on source offering search at once through
+  `SourceQueries.searchEach` (`io.sonora.ui.search.SearchFanOut`), each answer shown as it comes and a failed source
+  named with its error; podcasts still search on their own. The merged Home adds, below the user's layout, the Home
+  feed of every switched-on source it does not already show (`io.sonora.ui.home.SourceFeedShelves` over
+  `SourceQueries.homeFeedsEach`). Both open what they found through `io.sonora.ui.sources.CanonicalOpener`, which
+  maps a canonical entity to the app's own pages; `SourceKeys` maps a registered source to its menu key.
+
 - **Navigation shell** — phones use the drawer and the bottom mini-player. Windows at least 750dp wide and 480dp tall
   use `AppRail` (`Rail.kt`) instead: a left rail carrying the same sections and the mini-player, which hosts the shared
   video surface in its art tile. The expanded rail always sits beside the content (expanding moves it over) and starts
