@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.0.0
+
+### IMPROVED
+- Sonora is rebuilt on separate pieces for each source and feature: same screens, a sturdier base for what comes next ([47741d5](https://github.com/Spippolo-82/Sonora/commit/47741d5113322f6bf56c09c8f5360caaed436c3b))
+- Android Auto shows the tabs and searches of the sources you have ([2b794b9](https://github.com/Spippolo-82/Sonora/commit/2b794b950fbd0a88046bf6d9f2dcc6cc2ab7caf7))
+
+### FIXED
+- Fewer network errors after the app sat idle ([dd423cb](https://github.com/Spippolo-82/Sonora/commit/dd423cb9725ff35e9bc2b237e258dd0f07c8c6d4))
+
 ## 2.5.10
 
 ### NEW
