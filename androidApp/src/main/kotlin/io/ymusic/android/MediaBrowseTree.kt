@@ -142,6 +142,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     private val podcasts: PodcastFeature? get() = graph.core.features.get<PodcastFeature>()
 
+    private val sources = AutoSources(graph)
+
     /** The tab each page served was reached from, so a tab's [AutoView] reaches every page inside it. */
     private val tabOfPage = object : LinkedHashMap<String, AutoTab>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AutoTab>?) = size > TAB_OF_PAGE_MAX
@@ -346,7 +348,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     /** The Auto search surface: each source the settings switch on, in their order, its groups titled with the
      *  source's name. A source that fails is left out. */
     suspend fun searchItems(query: String): List<MediaItem> =
-        AutoConfig.searchSources(graph.settings).filter { it.on }.flatMap { (source) ->
+        AutoConfig.searchSources(graph.settings).filter { it.on && sources.offers(it.item) }.flatMap { (source) ->
             try {
                 when (source) {
                     VoiceSource.Server -> serverSearchItems(query)
@@ -413,14 +415,11 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         }
     }
 
-    /** The tabs switched on in the settings, in their order; the server's only while signed in. */
-    private fun enabledTabs(): List<String> {
-        val hasServer = server() != null
-        return AutoConfig.tabs(graph.settings)
-            .filter { it.on && (it.item != AutoTab.Server || hasServer) }
-            .map { tabId(it.item) }
-            .ifEmpty { listOf(TAB_HOME) }
-    }
+    /** The tabs switched on in the settings, in their order, of the sources and features there are now. */
+    private fun enabledTabs(): List<String> = AutoConfig.tabs(graph.settings)
+        .filter { it.on && sources.offers(it.item) }
+        .map { tabId(it.item) }
+        .ifEmpty { listOf(TAB_HOME) }
 
     /** The root tabs: when the enabled ones outnumber [limit], the last slot becomes More, holding the rest. */
     private fun rootTabs(limit: Int): List<String> {
