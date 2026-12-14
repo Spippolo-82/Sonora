@@ -42,6 +42,7 @@ data class SharedAccounts(
                     put("password", s.password)
                     if (s.name.isNotEmpty()) put("name", s.name)
                     if (s.localUrl.isNotEmpty()) put("localUrl", s.localUrl)
+                    if (s.shareUrl.isNotEmpty()) put("shareUrl", s.shareUrl)
                     if (s.homeWifi.isNotEmpty()) putJsonArray("homeWifi") { s.homeWifi.forEach { add(JsonPrimitive(it)) } }
                     if (s.autoLocal) put("autoLocal", true)
                 }
@@ -84,6 +85,7 @@ data class SharedAccounts(
                     localUrl = s.stringOrNull("localUrl").orEmpty(),
                     homeWifi = (s["homeWifi"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
                     autoLocal = (s["autoLocal"] as? JsonPrimitive)?.booleanOrNull == true,
+                    shareUrl = s.stringOrNull("shareUrl").orEmpty(),
                 )
             },
             scrobbles = o.objects("scrobbles").mapNotNull { a ->

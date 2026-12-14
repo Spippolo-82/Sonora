@@ -31,6 +31,7 @@ import io.ymusic.ui.SwipeAction
 import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.pickDownloadFolder
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.tag_edit
@@ -54,6 +55,7 @@ internal class ServerBrowserContext(
     val play: (List<ServerSong>, Int, Boolean?) -> Unit,
     val download: ((List<ServerSong>) -> Unit)?,
     val songMenu: (ServerSong) -> ItemActions,
+    val sharer: ServerSharer?,
 ) {
     val server: MusicServer get() = holder.server
 }
@@ -102,8 +104,9 @@ internal fun ServerBrowser(
             )
         }
     }
-    val songMenu = serverSongMenu(graph, holder, download)
-    val context = ServerBrowserContext(graph, holder, navigation, play, download, songMenu)
+    val sharer = rememberServerSharer(graph, server)
+    val songMenu = serverSongMenu(graph, holder, download, sharer)
+    val context = ServerBrowserContext(graph, holder, navigation, play, download, songMenu, sharer)
     val playError by holder.playError.collectAsState()
 
     CompositionLocalProvider(LocalServerSongMenu provides songMenu) {
@@ -159,6 +162,7 @@ private fun serverSongMenu(
     graph: AppGraph,
     holder: ServerStateHolder,
     download: ((List<ServerSong>) -> Unit)?,
+    sharer: ServerSharer?,
 ): (ServerSong) -> ItemActions {
     val server = holder.server
     val playlistEdits = holder.playlistEdits
@@ -167,6 +171,7 @@ private fun serverSongMenu(
     val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
     val songActions = io.ymusic.ui.LocalSongActions.current
     val editTagsLabel = stringResource(Res.string.tag_edit)
+    val shareLabel = stringResource(Res.string.cd_share)
     val tagEditor = graph.core.features.get<io.sonora.core.spi.TagEditorFeature>()
     return { song ->
         val addToPlaylist = playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
@@ -177,6 +182,7 @@ private fun serverSongMenu(
                 addToPlaylist?.let { addToPlaylistLabel to it },
                 addToMixed?.let { add -> addToMixedLabel to { add { server.playable(listOf(song)) } } },
                 editTags?.let { target -> editTagsLabel to { songActions!!.editTags(target) } },
+                sharer?.let { shareLabel to { it.song(song) } },
             ),
             title = song.title,
             swipe = buildMap {
@@ -185,8 +191,9 @@ private fun serverSongMenu(
                 put(SwipeAction.Favorite) { holder.star(song) }
                 addToPlaylist?.let { put(SwipeAction.AddToPlaylist, it) }
                 download?.let { put(SwipeAction.Download) { it(listOf(song)) } }
+                sharer?.let { put(SwipeAction.Share) { it.song(song) } }
             },
-            kinds = mapOf(addToPlaylistLabel to SwipeAction.AddToPlaylist),
+            kinds = mapOf(addToPlaylistLabel to SwipeAction.AddToPlaylist, shareLabel to SwipeAction.Share),
             mark = io.ymusic.ui.MarkTarget.Song(server, song.id),
             art = { song.coverId?.let { server.coverUrl(it, 300) } },
         )

@@ -36,6 +36,8 @@ import io.sonora.feature.playlists.PlaylistDatabase
 import io.sonora.feature.playlists.installPlaylists
 import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
+import io.sonora.feature.share.SharePlatform
+import io.sonora.feature.share.installShare
 import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
@@ -567,6 +569,7 @@ class YMusicApplication : Application() {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
         installLyrics(graph.core.features, graph.core.sources, graph.core.uiExtensions, graph.settings, rootLogger)
+        installShare(graph.core.features, graph.core.sources, graph.core.uiExtensions, SharePlatform(graph.shareText, graph.shareImage), rootLogger)
         installPodcasts(graph.core.features, graph.core.uiExtensions, graph.settings, graph.openDocument, graph.createDocument, scope, rootLogger)
         installSponsorBlock(
             graph.core.features,

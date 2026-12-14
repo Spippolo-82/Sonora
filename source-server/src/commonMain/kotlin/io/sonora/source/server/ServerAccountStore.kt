@@ -124,6 +124,7 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                         if (a.localUrl.isNotEmpty()) put("localUrl", a.localUrl)
                         if (a.homeWifi.isNotEmpty()) put("homeWifi", JsonArray(a.homeWifi.map(::JsonPrimitive)))
                         if (a.autoLocal) put("autoLocal", true)
+                        if (a.shareUrl.isNotEmpty()) put("shareUrl", a.shareUrl)
                     }
                 },
             ).toString(),
@@ -144,6 +145,7 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                 localUrl = o.stringOrNull("localUrl").orEmpty(),
                 homeWifi = (o["homeWifi"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
                 autoLocal = (o["autoLocal"] as? JsonPrimitive)?.booleanOrNull == true,
+                shareUrl = o.stringOrNull("shareUrl").orEmpty(),
             )
         }
 

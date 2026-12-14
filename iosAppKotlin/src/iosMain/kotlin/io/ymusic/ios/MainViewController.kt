@@ -17,6 +17,8 @@ import androidx.compose.ui.window.ComposeUIViewController
 import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.playlists.PlaylistDatabase
 import io.sonora.feature.playlists.installPlaylists
+import io.sonora.feature.share.SharePlatform
+import io.sonora.feature.share.installShare
 import io.sonora.feature.tags.reader.installTagReader
 import io.sonora.source.server.installServerSources
 import io.sonora.source.youtube.installYouTubeSource
@@ -332,6 +334,7 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
     installServerSources(core.sources, core.features, core.uiExtensions, settings, backgroundScope)
     installYouTubeSource(core.sources, engines, settings, backgroundScope, rootLogger)
     installTagReader(core.features)
+    installShare(core.features, core.sources, core.uiExtensions, SharePlatform(shareText = ::iosShareText, shareImage = null), rootLogger)
     val playHistory = PlayHistoryStore(playHistoryNativeDriver())
     installPlaylists(
         core.features,

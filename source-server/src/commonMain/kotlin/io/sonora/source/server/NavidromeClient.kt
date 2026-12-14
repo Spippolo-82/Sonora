@@ -70,6 +70,9 @@ internal class NavidromeClient(
         return fallback
     }
 
+    /** The client settled on, signing in first if needed. */
+    internal suspend fun settled(): MusicServer = server()
+
     override val protocol: ServerProtocol?
         get() = when (chosen) {
             null -> null

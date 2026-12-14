@@ -28,7 +28,12 @@ data class ServerAccount(
     val autoLocal: Boolean = false,
     /** The saved [baseUrl] while [baseUrl] is the home one; never stored. */
     val mainUrl: String = "",
+    /** The address put in links shared with others, for a server known by a home address; empty when none. */
+    val shareUrl: String = "",
 ) {
+    /** Where links shared with others point: [shareUrl], else the saved address even while at home. */
+    val linkBase: String get() = shareUrl.ifBlank { mainUrl.ifBlank { baseUrl } }.trimEnd('/')
+
     /** Every address the server answers on, so a stream saved under either is still the server's. */
     val addresses: List<String> get() = listOf(baseUrl, localUrl, mainUrl).filter { it.isNotBlank() }.map { it.trimEnd('/') }.distinct()
 }

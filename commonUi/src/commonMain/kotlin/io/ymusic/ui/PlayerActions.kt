@@ -210,6 +210,7 @@ internal fun PlayerActionButtons(
     val video = current as? PlayableItem.YtMedia
     val quality = qualityChoices(player)
     val share = LocalShareYoutube.current
+    val shareTrack = io.sonora.ui.nowplaying.rememberNowPlayingShare(graph)
     val casting = coordinator.cast?.session?.collectAsStateWithLifecycle()?.value != null
     val hasDevices = coordinator.cast != null || devicesSlots(graph).isNotEmpty()
     val sleepMs by player.sleepTimerMs.collectAsStateWithLifecycle()
@@ -223,7 +224,7 @@ internal fun PlayerActionButtons(
         val run: (() -> Unit)? = when (action) {
             PlayerAction.Devices -> if (hasDevices) ({ open = action }) else null
             PlayerAction.SleepTimer -> ({ open = action })
-            PlayerAction.Share -> current?.videoId?.let { id -> share?.let { { it(YtFeedItem.KIND_VIDEO, id) } } }
+            PlayerAction.Share -> shareTrack ?: current?.videoId?.let { id -> share?.let { { it(YtFeedItem.KIND_VIDEO, id) } } }
             PlayerAction.Lyrics -> lyricsPanel?.let { current?.let { { open = action } } }
             PlayerAction.Queue -> onQueue
             PlayerAction.Quality -> quality?.let { { open = action } }
