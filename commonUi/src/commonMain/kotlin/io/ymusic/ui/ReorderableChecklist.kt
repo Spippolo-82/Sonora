@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,10 +66,14 @@ internal fun <T> ReorderableChecklist(
     locked: (T) -> Boolean = { false },
     label: @Composable RowScope.(T) -> Unit,
 ) {
-    var list by remember(entries) { mutableStateOf(entries) }
+    val state = remember(entries) { mutableStateOf(entries) }
+    var list by state
+    // The drag handle's gesture outlives recompositions: it must reach the latest list and onChange, not those it started with.
+    val current by rememberUpdatedState(state)
+    val currentOnChange by rememberUpdatedState(onChange)
     fun commit(next: List<T>) {
-        list = next
-        onChange(next)
+        current.value = next
+        currentOnChange(next)
     }
     val listState = rememberLazyListState()
     val offset = if (header != null) 1 else 0
@@ -104,14 +109,14 @@ internal fun <T> ReorderableChecklist(
                             // Keyed by the entry, not its index: a swap moves the row and must not restart the gesture.
                             .pointerInput(dragState, entryKey) {
                                 detectDragGestures(
-                                    onDragStart = { dragState.start(list.indexOfFirst { key(it) == entryKey }) },
+                                    onDragStart = { dragState.start(current.value.indexOfFirst { key(it) == entryKey }) },
                                     onDragEnd = {
                                         dragState.end()
-                                        commit(list)
+                                        commit(current.value)
                                     },
                                     onDragCancel = {
                                         dragState.end()
-                                        commit(list)
+                                        commit(current.value)
                                     },
                                 ) { change, amount ->
                                     change.consume()
