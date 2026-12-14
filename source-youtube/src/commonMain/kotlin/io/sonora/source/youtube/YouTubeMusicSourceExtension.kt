@@ -22,7 +22,7 @@ class YouTubeMusicSourceExtension internal constructor(
     /** YouTube has no name of its own beside the app's label for it. */
     override val displayName: String = ""
 
-    override val capabilities: Set<SourceCapability> = if (browsable) setOf(catalog, playlists) else emptySet()
+    override val capabilities: Set<SourceCapability> = if (browsable) setOf(catalog, playlists, YouTubeShareLinks) else setOf(YouTubeShareLinks)
 }
 
 /** One engine's catalog and playlists, shared by every registration of the source. */
