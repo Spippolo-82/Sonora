@@ -11,6 +11,7 @@ import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.server.rememberCover
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.ServerAlbumsCodec
