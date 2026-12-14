@@ -6,6 +6,7 @@ import io.sonora.core.spi.ShareLinkOffer
 import io.sonora.core.spi.ShareLinkOptions
 import io.sonora.core.spi.ShareableCapability
 import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerProtocol
 import io.sonora.core.spi.server.ServerSource
 import kotlinx.serialization.json.JsonArray
@@ -32,7 +33,7 @@ internal class ServerShareCapability(private val server: MusicServer) : Shareabl
 
     override suspend fun shareLink(uri: MediaUri, options: ShareLinkOptions): String {
         require(ownsUri(uri)) { "not an item of this server" }
-        return linkOf(server, uri.entityType, uri.entityId, options)
+        return publicLink(linkOf(server, uri.entityType, uri.entityId, options), server.account)
     }
 
     private fun ownsUri(uri: MediaUri): Boolean =
@@ -43,10 +44,19 @@ internal class ServerShareCapability(private val server: MusicServer) : Shareabl
             is NavidromeClient -> linkOf(server.settled(), type, id, options)
             is NavidromeServer -> server.createShare(id, options)
             is SubsonicServer -> server.call("createShare", subsonicShareQuery(id, options)).createdShare().url
-            is JellyfinServer -> jellyfinPage(server.account.baseUrl, id)
-            is PlexServer -> plexPage(server.account.baseUrl, server.machineId(), type, id)
+            is JellyfinServer -> jellyfinPage(server.account.linkBase, id)
+            is PlexServer -> plexPage(server.account.linkBase, server.machineId(), type, id)
             else -> error("${server.account.kind.key} has no links to share")
         }
+}
+
+/**
+ * [link] on the account's [ServerAccount.linkBase] where the server made it on an address the app knows it by;
+ * a link the server put on an address of its own (Navidrome's ShareURL) is left as it is.
+ */
+internal fun publicLink(link: String, account: ServerAccount): String {
+    val base = account.addresses.firstOrNull { link.startsWith("$it/") } ?: return link
+    return account.linkBase + link.substring(base.length)
 }
 
 internal class CreatedShare(val id: String, val url: String)

@@ -63,6 +63,9 @@ import io.sonora.source.server.resources.server_kind
 import io.sonora.source.server.resources.server_login_title
 import io.sonora.source.server.resources.server_name_optional
 import io.sonora.source.server.resources.server_plex_hint
+import io.sonora.source.server.resources.server_share_url
+import io.sonora.source.server.resources.server_share_url_hint
+import io.sonora.source.server.resources.server_share_url_placeholder
 import io.sonora.source.server.resources.server_webdav_hint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -106,6 +109,7 @@ internal fun ServerAccountForm(
     var name by remember { mutableStateOf(editing?.name.orEmpty()) }
     var autoLocal by remember { mutableStateOf(editing?.autoLocal == true) }
     var localUrl by remember { mutableStateOf(editing?.localUrl.orEmpty()) }
+    var shareUrl by remember { mutableStateOf(editing?.shareUrl.orEmpty()) }
     var homeWifi by remember { mutableStateOf(editing?.homeWifi.orEmpty().joinToString(", ")) }
     var wifiUnreadable by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -165,6 +169,18 @@ internal fun ServerAccountForm(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (kind != ServerKind.WebDav) {
+            OutlinedTextField(
+                value = shareUrl,
+                onValueChange = { shareUrl = it.trim() },
+                label = { Text(stringResource(Res.string.server_share_url)) },
+                placeholder = { Text(stringResource(Res.string.server_share_url_placeholder)) },
+                supportingText = { Text(stringResource(Res.string.server_share_url_hint)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Text(stringResource(Res.string.server_home_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         Row(
             Modifier.fillMaxWidth().toggleable(value = autoLocal, role = Role.Switch) { autoLocal = it },
@@ -231,6 +247,7 @@ internal fun ServerAccountForm(
                     localUrl = localUrl.takeIf { it.isNotBlank() }?.let(::normalizeBaseUrl).orEmpty(),
                     homeWifi = homeWifiNames(homeWifi),
                     autoLocal = autoLocal && localUrl.isNotBlank(),
+                    shareUrl = shareUrl.takeIf { it.isNotBlank() && kind != ServerKind.WebDav }?.let(::normalizeBaseUrl).orEmpty(),
                 )
                 scope.launch {
                     try {

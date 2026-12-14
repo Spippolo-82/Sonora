@@ -24,4 +24,7 @@
     <string name="server_name_optional">Name (optional)</string>
     <string name="server_plex_hint">Sign in with your Plex account (email or username; with two-step verification, put the code right after the password). The address is your Plex server's, for example http://192.168.1.10:32400.</string>
     <string name="server_webdav_hint">The address of the folder with your music, for example https://cloud.example.com/remote.php/dav/files/name/Music for Nextcloud. Sonora reads the tags once, then keeps them up to date; leave user and password empty if the folder needs none.</string>
+    <string name="server_share_url">Address for shared links</string>
+    <string name="server_share_url_placeholder">https://music.example.com</string>
+    <string name="server_share_url_hint">The public address put in the links you share, for when the server above is a home one. Leave it empty to use the server address.</string>
 </resources>
