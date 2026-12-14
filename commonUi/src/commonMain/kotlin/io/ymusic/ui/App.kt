@@ -99,8 +99,10 @@ import io.sonora.ui.navigation.LayerActions
 import io.sonora.ui.navigation.LayerScreen
 import io.sonora.ui.navigation.LegacyRouteBridge
 import io.sonora.ui.navigation.SonoraNavigator
+import io.sonora.ui.search.SearchFanOut
 import io.sonora.ui.shell.ShellSourceRoutes
 import io.sonora.ui.shell.drawerSources
+import io.sonora.ui.shell.rememberCanonicalOpener
 import io.sonora.ui.shell.shellLibrarySources
 import io.sonora.ui.shell.shellSearchSources
 import io.sonora.ui.shell.shellServer
@@ -998,7 +1000,9 @@ private fun AppRoot(
             showPodcasts = ::showPodcasts,
         )
         val shellServer = shellServer(searchServer, servers)
-        val searchSources = shellSearchSources(graph, coordinator, scope, active, shellServer, podcasts, sourceRoutes)
+        val canonicalOpener = rememberCanonicalOpener(graph, coordinator, scope, servers, sourceRoutes)
+        val searchSources = shellSearchSources(graph, active, servers, podcasts, sourceRoutes)
+        val searchFanOut = remember(canonicalOpener) { SearchFanOut(graph.core.queries, servers, canonicalOpener, graph.logger) }
         val librarySources = shellLibrarySources(graph, coordinator, scope, active, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
         val premium by graph.premium.collectAsStateWithLifecycle()
         val ymix by graph.ymix.collectAsStateWithLifecycle()
@@ -1538,9 +1542,11 @@ private fun AppRoot(
                                                         onMixedPlaylist = routes::openMixedPlaylist,
                                                         onDevicePlaylist = ::openDevicePlaylist,
                                                         onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
+                                                        servers = servers,
+                                                        opener = canonicalOpener,
                                                     )
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources, routes::openMixedPlaylist)
-                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { active.youtube }, onClose = closeSearch, autoFocus = phoneShell)
+                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, searchFanOut, onSearchYouTube = searchOnline.takeIf { active.youtube }, onClose = closeSearch, autoFocus = phoneShell)
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources)
                                                     AppSection.Sources -> SourcesScreen(

@@ -6,6 +6,7 @@ import io.sonora.core.model.CanonicalArtist
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.EntityLinkCapability
 import io.sonora.core.spi.HomeFeedCapability
 import io.sonora.core.spi.HomeShelf
 import io.sonora.core.spi.LibraryBrowsableCapability
@@ -31,12 +32,15 @@ internal class YouTubeCatalog(
 ) : StreamableCapability,
     SearchableCapability,
     HomeFeedCapability,
-    LibraryBrowsableCapability {
+    LibraryBrowsableCapability,
+    EntityLinkCapability {
 
     override suspend fun resolveStream(track: MediaUri): StreamSource {
         require(YouTubeSource.isYouTube(track) && track.entityType == MediaEntityType.Track) { "not a YouTube track" }
         return StreamSource.Engine(YouTubeSource.SOURCE_TYPE, track.entityId)
     }
+
+    override fun linkFor(uri: MediaUri): String? = links.linkFor(uri)
 
     override suspend fun search(query: String, types: Set<MediaEntityType>, limit: Int): SearchResults {
         val items = engines.musicSearch(query = query, logger = logger?.fork("youtube-search")).sections

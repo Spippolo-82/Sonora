@@ -66,6 +66,7 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.search.playServerSongs
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.mediastore.BetterMediaStore

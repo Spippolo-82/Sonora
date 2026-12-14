@@ -44,6 +44,12 @@ interface HomeFeedCapability : SourceCapability {
     suspend fun homeFeed(): List<HomeShelf>
 }
 
+/** The app link that opens an entity's page, for sources whose pages the app's own screens show. */
+interface EntityLinkCapability : SourceCapability {
+    /** Null for a track, or an entity this source has no page for. */
+    fun linkFor(uri: MediaUri): String?
+}
+
 data class PageRequest(val offset: Int, val limit: Int) {
     init {
         require(offset >= 0 && limit > 0) { "invalid page" }

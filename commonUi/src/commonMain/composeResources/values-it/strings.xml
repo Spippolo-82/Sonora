@@ -1014,6 +1014,7 @@
     <string name="a11y_collapsed">Compresso</string>
     <string name="drawer_playlists">Playlist</string>
     <string name="merged_home_all">Tutte</string>
+    <string name="search_source_failed">%1$s non ha risposto</string>
     <string name="merged_home_open_source">Apri %1$s</string>
     <string name="lib_genres">Generi</string>
     <string name="lib_genre">Genere</string>
