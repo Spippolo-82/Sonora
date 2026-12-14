@@ -1155,6 +1155,7 @@
     <string name="a11y_collapsed">Collapsed</string>
     <string name="drawer_playlists">Playlists</string>
     <string name="merged_home_all">All</string>
+    <string name="search_source_failed">%1$s didn't answer</string>
     <string name="merged_home_open_source">Open %1$s</string>
     <string name="lib_genres">Genres</string>
     <string name="lib_genre">Genre</string>

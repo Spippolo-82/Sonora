@@ -38,13 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.core.spi.Podcast
-import io.sonora.core.spi.PodcastFeature
-import io.sonora.core.spi.server.MusicServer
-import io.sonora.core.spi.server.ServerSong
-import io.ymusic.dynamicengine.yt.YtFeedItem
-import io.ymusic.dynamicengine.yt.search
-import io.ymusic.mediastore.model.MediaStoreItem
+import io.sonora.ui.search.SearchFanOut
+import io.sonora.ui.search.SourceFailedRow
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
@@ -62,7 +57,6 @@ import io.ymusic.ui.resources.search_kind_videos
 import io.ymusic.ui.resources.search_no_results
 import io.ymusic.ui.resources.search_recent
 import io.ymusic.ui.resources.search_youtube_more
-import io.ymusic.ui.server.ServerOffline
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -95,11 +89,11 @@ internal class SearchHit(
     val open: () -> Unit,
 )
 
-/** A source Search asks, keyed like [AppSettings.activeSources]. */
-internal class SearchSource(val key: String, val icon: ImageVector, val label: String, val find: suspend (String) -> List<SearchHit>)
+/** A source Search asks, keyed like [AppSettings.activeSources]; [find] is null for one [SearchFanOut] asks. */
+internal class SearchSource(val key: String, val icon: ImageVector, val label: String, val find: (suspend (String) -> List<SearchHit>)? = null)
 
-/** What a source's search answered: null while it runs. */
-internal class SourceAnswer(val hits: List<SearchHit>?, val failed: Boolean)
+/** What a source's search answered: null while it runs; [error] is why it failed, when known. */
+internal class SourceAnswer(val hits: List<SearchHit>?, val failed: Boolean, val error: Throwable? = null)
 
 /**
  * Android Auto's search on every screen: one field asks every active source at once; the results come grouped by
@@ -109,6 +103,7 @@ internal class SourceAnswer(val hits: List<SearchHit>?, val failed: Boolean)
 internal fun UnifiedSearchScreen(
     graph: AppGraph,
     sources: List<SearchSource>,
+    fanOut: SearchFanOut?,
     onSearchYouTube: ((String) -> Unit)?,
     onClose: () -> Unit,
     autoFocus: Boolean = false,
@@ -172,19 +167,29 @@ internal fun UnifiedSearchScreen(
         answers.clear()
         if (query.isEmpty()) return@LaunchedEffect
         delay(DEBOUNCE_MS)
+        sources.forEach { answers[it.key] = SourceAnswer(null, false) }
         coroutineScope {
             sources.forEach { source ->
-                answers[source.key] = SourceAnswer(null, false)
+                val find = source.find ?: return@forEach
                 launch {
                     answers[source.key] = try {
-                        SourceAnswer(source.find(query), false)
+                        SourceAnswer(find(query), false)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         graph.logger?.fork("unified-search", mapOf("source" to source.key))?.log(Logger.Level.WARN, "a source's search failed", e)
-                        SourceAnswer(emptyList(), true)
+                        SourceAnswer(emptyList(), true, e)
                     }
                 }
+            }
+            val fanOutKeys = sources.filter { it.find == null }.map { it.key }.toSet()
+            if (fanOut != null && fanOutKeys.isNotEmpty()) {
+                launch {
+                    fanOut.answers(query, fanOutKeys).collect { (key, answer) -> answers[key] = answer }
+                    fanOutKeys.forEach { key -> if (answers[key]?.hits == null) answers[key] = SourceAnswer(emptyList(), false) }
+                }
+            } else {
+                fanOutKeys.forEach { key -> answers[key] = SourceAnswer(emptyList(), false) }
             }
         }
     }
@@ -251,6 +256,9 @@ internal fun UnifiedSearchScreen(
                         hit.open()
                     }
                 }
+            }
+            sources.filter { answers[it.key]?.failed == true }.forEach { source ->
+                item(key = "failed:" + source.key) { SourceFailedRow(source, answers[source.key]?.error) }
             }
             if (loading) {
                 item(key = "loading") { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
@@ -327,112 +335,3 @@ internal fun HitRow(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Uni
 private const val PREVIEW = 4
 private const val RECENT_MAX = 10
 private const val DEBOUNCE_MS = 350L
-
-/** The active server's songs, albums and artists; a song plays the found songs from it, the rest open the server's page. */
-internal fun serverSearchSource(
-    key: String,
-    label: String,
-    server: MusicServer,
-    graph: AppGraph,
-    coordinator: PlaybackCoordinator,
-    scope: kotlinx.coroutines.CoroutineScope,
-    onReveal: (ServerReveal) -> Unit,
-): SearchSource = SearchSource(key, server.account.kind.icon, label) { query ->
-    val found = server.search(query)
-    suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
-    buildList {
-        found.songs.forEachIndexed { index, song ->
-            add(
-                SearchHit("$key:s:${song.id}", SearchKind.Songs, key, song.title, listOfNotNull(song.artist, song.album).joinToString(" · "), cover(song.coverId)) {
-                    scope.launch { playServerSongs(server, found.songs, index, graph, coordinator) }
-                },
-            )
-        }
-        found.albums.forEach { album ->
-            add(
-                SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, listOfNotNull(album.artist, album.year?.toString()).joinToString(" · "), cover(album.coverId)) {
-                    onReveal(ServerReveal.Album(album))
-                },
-            )
-        }
-        found.artists.forEach { artist ->
-            add(SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true) { onReveal(ServerReveal.Artist(artist)) })
-        }
-    }
-}
-
-internal suspend fun playServerSongs(server: MusicServer, songs: List<ServerSong>, index: Int, graph: AppGraph, coordinator: PlaybackCoordinator) {
-    try {
-        val (items, start) = ServerOffline.queue(server, songs, index, graph.downloads)
-        coordinator.playServer(items, start)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        graph.logger?.fork("unified-search")?.log(Logger.Level.WARN, "a found server song failed to play", e)
-    }
-}
-
-/** This device's songs, artists and albums, matched as the Library's own search matches them. */
-internal fun localSearchSource(
-    label: String,
-    graph: AppGraph,
-    coordinator: PlaybackCoordinator,
-    onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
-): SearchSource? {
-    val store = graph.mediaStore ?: return null
-    return SearchSource(AppSource.Local.key, AppSource.Local.icon, label) { query ->
-        val all = store.allItems()
-        val songs = all.filter { it.title.contains(query, ignoreCase = true) || it.artist.orEmpty().contains(query, ignoreCase = true) }
-        buildList {
-            songs.forEachIndexed { index, song ->
-                add(SearchHit("l:s:${song.id}", SearchKind.Songs, AppSource.Local.key, song.title, listOfNotNull(song.artist, song.album).joinToString(" · "), localArtUrl(song)) {
-                    coordinator.playLocal(songs, index)
-                })
-            }
-            all.filter { it.album.orEmpty().contains(query, ignoreCase = true) }.distinctBy { it.album!!.lowercase() }.forEach { song ->
-                add(SearchHit("l:a:${song.album}", SearchKind.Albums, AppSource.Local.key, song.album!!, song.artist, localArtUrl(song)) { onGroup(LibraryGroupKind.Album, song) })
-            }
-            all.filter { it.artist.orEmpty().contains(query, ignoreCase = true) }.distinctBy { it.artist!!.lowercase() }.forEach { song ->
-                add(SearchHit("l:r:${song.artist}", SearchKind.Artists, AppSource.Local.key, song.artist!!, null, localArtUrl(song), round = true) { onGroup(LibraryGroupKind.Artist, song) })
-            }
-        }
-    }
-}
-
-/** The subscriptions that match first, then Apple's directory. */
-internal fun podcastSearchSource(label: String, podcasts: PodcastFeature, onOpen: (Podcast) -> Unit): SearchSource =
-    SearchSource(AppSource.Podcasts.key, AppSource.Podcasts.icon, label) { query ->
-        val subscribed = podcasts.subscriptionsNow()
-            .filter { it.title.contains(query, ignoreCase = true) || it.author.contains(query, ignoreCase = true) }
-        val found = podcasts.search(query).filter { hit -> subscribed.none { it.feedUrl == hit.feedUrl } }
-        (subscribed + found).map { podcast ->
-            SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
-        }
-    }
-
-/** YouTube's first page of results: videos play, playlists and channels open their pages. */
-internal fun youtubeSearchSource(label: String, graph: AppGraph, coordinator: PlaybackCoordinator, onOpen: (YtFeedItem) -> Unit): SearchSource =
-    SearchSource(AppSource.YouTube.key, AppSource.YouTube.icon, label) { query ->
-        graph.engines.search(query = query, logger = graph.logger?.fork("unified-search"))
-            .sections.flatMap { it.items }
-            .mapNotNull { item ->
-                val kind = when (item.kind) {
-                    YtFeedItem.KIND_VIDEO -> SearchKind.Videos
-                    YtFeedItem.KIND_PLAYLIST -> if (item.album) SearchKind.Albums else SearchKind.Playlists
-                    YtFeedItem.KIND_CHANNEL -> SearchKind.Artists
-                    else -> return@mapNotNull null
-                }
-                SearchHit(
-                    "y:${item.kind}:${item.id}",
-                    kind,
-                    AppSource.YouTube.key,
-                    item.title,
-                    listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
-                    item.thumbs.largestThumbUrl(),
-                    round = kind == SearchKind.Artists,
-                ) {
-                    if (kind == SearchKind.Videos) coordinator.playNow(item) else onOpen(item)
-                }
-            }
-            .distinctBy { it.key }
-    }
