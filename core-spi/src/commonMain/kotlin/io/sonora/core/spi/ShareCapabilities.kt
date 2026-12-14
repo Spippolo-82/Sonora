@@ -39,6 +39,9 @@ interface ShareableCapability : SourceCapability {
 
 /** Sharing a track, album, artist or playlist: as a picture card, as lines of its lyrics, or as its link. */
 interface ShareFeature : AppFeatureComponent {
+    /** Whether this platform has a way to share [entity]: a picture card, or a link its source makes. */
+    fun canShare(entity: CanonicalEntity): Boolean
+
     /** Opens the share sheet for [entity]. */
     fun share(entity: CanonicalEntity)
 }
