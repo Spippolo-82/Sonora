@@ -286,6 +286,7 @@ kotlin {
             kotlin.srcDir(generateBuildConfig)
             dependencies {
                 implementation(project(":commonUi"))
+                implementation(project(":feature-connect"))
                 implementation(project(":feature-scrobble"))
                 implementation(project(":feature-lyrics"))
                 implementation(project(":feature-podcast"))

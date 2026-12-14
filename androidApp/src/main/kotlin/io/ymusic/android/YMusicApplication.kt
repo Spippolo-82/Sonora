@@ -30,6 +30,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.connect.installConnect
 import io.sonora.feature.lyrics.installLyrics
 import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
@@ -572,8 +573,6 @@ class YMusicApplication : Application() {
             rootLogger,
             artistMbid = io.sonora.feature.tags.MetadataLookup::artistMbid,
         )
-        // Built now so linked devices are answered without the Devices screen ever opening.
-        graph.deviceConnect
         // The session/notification host must be up whenever playback is — every playing transition
         // (re)starts it. Playback only ever starts from a user action with the app foregrounded, so
         // the FGS-start restriction doesn't bite; if it ever does, media3 notification actions and
@@ -764,6 +763,7 @@ class YMusicApplication : Application() {
         }
 
         val connect = androidConnect(this, shared.settings, rootLogger)
+        installConnect(sonoraCore.features, sonoraCore.uiExtensions, connect, shared.settings, stayReachable = true)
         appScope.launch {
             combine(startedActivities, player.status) { started, status -> started > 0 || status.playWhenReady }
                 .distinctUntilChanged()
@@ -804,12 +804,10 @@ class YMusicApplication : Application() {
             player,
             logger = rootLogger,
             playerCache = playerCache,
-            connectTransport = connect,
             core = sonoraCore,
             systemAudioEffects = true,
             audioFocusSetting = true,
             carBrowser = true,
-            stayReachable = true,
             stats = shared.stats,
             updates = shared.updates,
             openDonation = null,

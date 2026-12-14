@@ -1165,7 +1165,8 @@ private fun AppRoot(
                         }
                     }
                     val drawerPref by remember(graph) { graph.settings.flow(AppSettings.drawerLayout) }.collectAsStateWithLifecycle()
-                    val allMenuSections = moreSections(listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null))
+                    val connectPage = featurePage(graph, CONNECT_PAGE)
+                    val allMenuSections = moreSections(listedSections(catalogue != null, graph.guest, graph.openDonation != null, connectPage != null))
                     val menuSections = arrangedSections(drawerPref, allMenuSections)
                     val sourcesOpen by remember(graph) { graph.settings.flow(AppSettings.drawerSourcesOpen) }.collectAsStateWithLifecycle()
                     val onSourcesOpen: (Boolean) -> Unit = { scope.launch { graph.settings.put(AppSettings.drawerSourcesOpen, it) } }
@@ -1265,7 +1266,7 @@ private fun AppRoot(
                                         onSelect = selectSection,
                                         premium = premium,
                                         showDonate = graph.openDonation != null,
-                                        showConnect = graph.connectTransport != null,
+                                        showConnect = connectPage != null,
                                         websiteUrl = AppLinks(config).website,
                                         updates = graph.updates,
                                         onCheckUpdate = onCheckUpdate,
@@ -1524,7 +1525,7 @@ private fun AppRoot(
                                                     AppSection.Podcasts -> podcastsTab?.Content(
                                                         if (source == AppSource.Podcasts) podcastPage else LibraryPage.Home,
                                                     )
-                                                    AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
+                                                    AppSection.Connect -> connectPage?.Content(onBack = {})
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                     AppSection.ListeningOverview -> ListeningOverviewScreen(graph, coordinator)
                                                     AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
@@ -1658,7 +1659,6 @@ private fun AppRoot(
                         onDismiss = { reportingProblem = false },
                     )
                 }
-                io.ymusic.ui.connect.ConnectPairingHost(graph)
                 if (pickingSource) {
                     SourcePickerSheet(
                         current = source,

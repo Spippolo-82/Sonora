@@ -49,7 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.ymusic.remoteconfig.ApiService
-import io.ymusic.ui.connect.AccountInbox
+import io.ymusic.ui.accounts.AccountInbox
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
@@ -502,4 +502,4 @@ internal fun LinkedDeviceSignIn(
 }
 
 /** The Connect link a sign-in screen without a QR relay waits on. */
-internal val LocalDeviceConnect = staticCompositionLocalOf<io.ymusic.ui.connect.DeviceConnect?> { null }
+internal val LocalDeviceConnect = staticCompositionLocalOf<io.ymusic.ui.accounts.AccountLink?> { null }

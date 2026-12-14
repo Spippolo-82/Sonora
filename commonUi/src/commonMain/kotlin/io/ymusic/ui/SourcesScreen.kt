@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import io.sonora.core.design.LinkedServiceSlot
 import io.sonora.core.design.collectSlots
 import io.ymusic.dynamicengine.yt.YtAccountInfo
-import io.ymusic.ui.connect.backupCipher
+import io.ymusic.ui.backup.backupCipher
 import io.ymusic.ui.files.FolderLibraries
 import io.ymusic.ui.files.FolderLibraryServer
 import io.ymusic.ui.icons.Symbols
@@ -199,7 +199,7 @@ internal fun SourcesScreen(
         SettingsSection(Res.string.sync_section) {
             SyncRows(graph)
         }
-        val connect = graph.deviceConnect
+        val connect = graph.accountLink.collectAsState().value
         if (graph.api != null && graph.exportSessionCookies != null && graph.confirmDeviceOwner != null && graph.scanQrCode != null) {
             SettingsSection(Res.string.settings_section_devices) {
                 LinkDevicesRow(graph, signedIn = youtube?.signedIn == true, onLogin = youtube?.onSignIn ?: {})

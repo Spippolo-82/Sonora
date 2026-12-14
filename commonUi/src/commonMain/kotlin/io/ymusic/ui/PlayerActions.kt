@@ -205,6 +205,7 @@ internal fun PlayerActionButtons(
     val quality = qualityChoices(player)
     val share = LocalShareYoutube.current
     val casting = coordinator.cast?.session?.collectAsStateWithLifecycle()?.value != null
+    val hasDevices = coordinator.cast != null || devicesSlots(graph).isNotEmpty()
     val sleepMs by player.sleepTimerMs.collectAsStateWithLifecycle()
     val sleepAfterCurrent by player.sleepAfterCurrent.collectAsStateWithLifecycle()
     val lastSleepMinutes by remember(graph) { graph.settings.flow(AppSettings.sleepTimerMinutes) }.collectAsStateWithLifecycle()
@@ -214,7 +215,7 @@ internal fun PlayerActionButtons(
     HoldVideoOverlay(open != null)
     val available = layout.filter { it.on }.mapNotNull { (action) ->
         val run: (() -> Unit)? = when (action) {
-            PlayerAction.Devices -> if (coordinator.cast != null || graph.deviceConnect != null) ({ open = action }) else null
+            PlayerAction.Devices -> if (hasDevices) ({ open = action }) else null
             PlayerAction.SleepTimer -> ({ open = action })
             PlayerAction.Share -> current?.videoId?.let { id -> share?.let { { it(YtFeedItem.KIND_VIDEO, id) } } }
             PlayerAction.Lyrics -> lyricsPanel?.let { current?.let { { open = action } } }
@@ -265,7 +266,7 @@ internal fun PlayerActionButtons(
         .map { (action, run) -> PlayerOverflow(action.painter(casting), stringResource(action.label), run) }
     more(rest)
     when (open) {
-        PlayerAction.Devices -> io.ymusic.ui.connect.DevicesSheet(coordinator, casting) { open = null }
+        PlayerAction.Devices -> DevicesSheet(coordinator, casting) { open = null }
         PlayerAction.SleepTimer -> SleepTimerDialog(
             sleepMs = sleepMs,
             afterCurrent = sleepAfterCurrent,

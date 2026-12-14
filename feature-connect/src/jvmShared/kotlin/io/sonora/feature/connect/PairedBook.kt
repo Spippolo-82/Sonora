@@ -1,0 +1,56 @@
+package io.sonora.feature.connect
+
+import io.sonora.feature.connect.ConnectWire.KEY_BYTES
+import io.sonora.feature.connect.ConnectWire.PEERS
+import io.sonora.feature.connect.ConnectWire.b64
+import io.sonora.feature.connect.ConnectWire.unb64
+import io.ymusic.settings.SettingsStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.put
+import projectcommon.json.stringOrNull
+
+/** The paired devices, kept in the settings. */
+internal class PairedBook(private val settings: SettingsStore) {
+    private val state = MutableStateFlow(load())
+    val paired: StateFlow<Map<String, PairedDevice>> = state
+
+    suspend fun add(device: PairedDevice) {
+        state.update { it + (device.id to device) }
+        save()
+    }
+
+    suspend fun forget(peerId: String) {
+        state.update { it - peerId }
+        save()
+    }
+
+    private fun load(): Map<String, PairedDevice> {
+        val raw = settings.string(PEERS, "").value.ifEmpty { return emptyMap() }
+        val list = Json.parseToJsonElement(raw) as? JsonArray ?: return emptyMap()
+        return list.filterIsInstance<JsonObject>().mapNotNull { o ->
+            val id = o.stringOrNull("id") ?: return@mapNotNull null
+            val key = o.stringOrNull("key")?.let(::unb64)?.takeIf { it.size == KEY_BYTES } ?: return@mapNotNull null
+            PairedDevice(id, o.stringOrNull("name") ?: id, key)
+        }.associateBy { it.id }
+    }
+
+    private suspend fun save() {
+        val json = buildJsonArray {
+            state.value.values.forEach { p ->
+                addJsonObject {
+                    put("id", p.id)
+                    put("name", p.name)
+                    put("key", b64(p.key))
+                }
+            }
+        }
+        settings.putString(PEERS, json.toString())
+    }
+}

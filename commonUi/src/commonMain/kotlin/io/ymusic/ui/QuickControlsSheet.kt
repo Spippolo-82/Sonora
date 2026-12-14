@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
-import io.ymusic.ui.connect.DevicesSheet
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_sleep_timer
@@ -65,7 +64,7 @@ internal fun QuickControlsSheet(coordinator: PlaybackCoordinator, onDismiss: () 
     val settings = coordinator.graph.settings
     val lastSleepMinutes by remember(settings) { settings.flow(AppSettings.sleepTimerMinutes) }.collectAsStateWithLifecycle()
     val cast = coordinator.cast
-    val connect = coordinator.graph.deviceConnect
+    val connect = devicesSlots(coordinator.graph).isNotEmpty()
     val casting = cast?.session?.collectAsStateWithLifecycle()?.value != null
     val scope = rememberCoroutineScope()
     var sleepOpen by remember { mutableStateOf(false) }
@@ -113,7 +112,7 @@ internal fun QuickControlsSheet(coordinator: PlaybackCoordinator, onDismiss: () 
                         modifier = m,
                     ) { speedOpen = true }
                 }
-                if (cast != null || connect != null) {
+                if (cast != null || connect) {
                     add { m ->
                         QuickTile(
                             rememberVectorPainter(if (casting) Symbols.Default.CastConnected else Symbols.Outlined.Devices),
