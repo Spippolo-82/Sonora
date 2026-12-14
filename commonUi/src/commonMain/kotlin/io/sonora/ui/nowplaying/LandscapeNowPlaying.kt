@@ -34,16 +34,18 @@ import io.ymusic.ui.VideoOverlayNative
 internal fun LandscapeNowPlaying(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
+    holder: NowPlayingStateHolder,
     onClose: () -> Unit,
     fullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
     onHideQueue: () -> Unit,
 ) {
     val player = coordinator.player
-    val status by player.status.collectAsStateWithLifecycle()
-    val progress by player.progress.collectAsStateWithLifecycle()
-    val queue by player.queue.collectAsStateWithLifecycle()
-    val current = queue.currentItem
+    val ui by holder.state.collectAsStateWithLifecycle()
+    val status = ui.status
+    val progress by holder.progress.collectAsStateWithLifecycle()
+    val queue = ui.queue
+    val current = ui.current
     SideEffect { VideoOverlayNative.armed = true }
     LaunchedEffect(Unit) { VideoOverlayNative.show() }
 
@@ -66,7 +68,7 @@ internal fun LandscapeNowPlaying(
                     BufferingIndicator(status)
                     AutoHidingOverlay {
                         VideoOverlayControls(
-                            coordinator, status, { progress }, current,
+                            coordinator, holder, status, { progress }, current,
                             onToggleFullscreen = onToggleFullscreen,
                             fullscreen = fullscreen,
                             onHideQueue = onHideQueue,

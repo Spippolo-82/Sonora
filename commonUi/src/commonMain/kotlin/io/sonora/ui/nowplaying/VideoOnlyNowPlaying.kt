@@ -58,16 +58,18 @@ import org.jetbrains.compose.resources.stringResource
 internal fun VideoOnlyNowPlaying(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
+    holder: NowPlayingStateHolder,
     fullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
     onShowQueue: (() -> Unit)?,
     onClose: (() -> Unit)?,
 ) {
     val player = coordinator.player
-    val status by player.status.collectAsStateWithLifecycle()
-    val progress by player.progress.collectAsStateWithLifecycle()
-    val queue by player.queue.collectAsStateWithLifecycle()
-    val current = queue.currentItem
+    val ui by holder.state.collectAsStateWithLifecycle()
+    val status = ui.status
+    val progress by holder.progress.collectAsStateWithLifecycle()
+    val queue = ui.queue
+    val current = ui.current
 
     SideEffect { VideoOverlayNative.armed = true }
     LaunchedEffect(Unit) { VideoOverlayNative.show() }
@@ -92,7 +94,7 @@ internal fun VideoOnlyNowPlaying(
             BufferingIndicator(status)
             AutoHidingOverlay {
                 VideoOnlyControls(
-                    coordinator, status, { progress }, current,
+                    coordinator, holder, status, { progress }, current,
                     fullscreen = fullscreen,
                     fillScreen = fillScreen,
                     onToggleFill = { graph.videoFillScreen.value = !graph.videoFillScreen.value },
@@ -122,6 +124,7 @@ internal fun VideoOnlyNowPlaying(
 @Composable
 private fun BoxScope.VideoOnlyControls(
     coordinator: PlaybackCoordinator,
+    holder: NowPlayingStateHolder,
     status: PlaybackStatus,
     progress: () -> Progress,
     current: PlayableItem?,
@@ -140,7 +143,7 @@ private fun BoxScope.VideoOnlyControls(
     val iconSize = 24.dp * scale
     val hitSize = 40.dp * scale
     val density = LocalDensity.current
-    VideoOverlayChrome(coordinator, status, current, isFullscreen = fullscreen, onClose = onClose)
+    VideoOverlayChrome(coordinator, holder, status, current, isFullscreen = fullscreen, onClose = onClose)
 
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     Column(

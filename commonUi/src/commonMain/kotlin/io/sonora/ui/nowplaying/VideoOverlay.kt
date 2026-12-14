@@ -105,6 +105,7 @@ internal fun BoxScope.BufferingIndicator(
 @Composable
 internal fun BoxScope.VideoOverlayControls(
     coordinator: PlaybackCoordinator,
+    holder: NowPlayingStateHolder,
     status: PlaybackStatus,
     progress: () -> Progress,
     current: PlayableItem?,
@@ -116,7 +117,7 @@ internal fun BoxScope.VideoOverlayControls(
     val scale = LocalVideoOverlayScale.current
     val iconSize = 24.dp * scale
     val hitSize = 40.dp * scale
-    VideoOverlayChrome(coordinator, status, current, isFullscreen = fullscreen)
+    VideoOverlayChrome(coordinator, holder, status, current, isFullscreen = fullscreen)
 
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     Column(
@@ -142,6 +143,7 @@ internal fun BoxScope.VideoOverlayControls(
 @Composable
 internal fun BoxScope.VideoOverlayChrome(
     coordinator: PlaybackCoordinator,
+    holder: NowPlayingStateHolder,
     status: PlaybackStatus,
     current: PlayableItem?,
     isFullscreen: Boolean,
@@ -185,7 +187,7 @@ internal fun BoxScope.VideoOverlayChrome(
 
     Box(Modifier.align(Alignment.Center)) {
         TransportRow(
-            coordinator,
+            holder,
             status.showsPause(),
             iconTint = Color.White,
             playBackground = Color.Black.copy(alpha = 0.42f),

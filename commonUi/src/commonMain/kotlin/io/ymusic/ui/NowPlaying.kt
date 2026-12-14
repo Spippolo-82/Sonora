@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEventType
@@ -22,6 +23,7 @@ import io.sonora.ui.nowplaying.LandscapeNowPlaying
 import io.sonora.ui.nowplaying.LocalOpenChannel
 import io.sonora.ui.nowplaying.LocalOpenLogin
 import io.sonora.ui.nowplaying.MiniPlayerCard
+import io.sonora.ui.nowplaying.NowPlayingStateHolder
 import io.sonora.ui.nowplaying.OVERLAY_HIDE_DELAY_MS
 import io.sonora.ui.nowplaying.PortraitNowPlaying
 import io.sonora.ui.nowplaying.SideBySideMinWidth
@@ -102,10 +104,14 @@ fun NowPlayingScreen(
             graph.videoFillScreen.value = false
         }
     }
-    val status by coordinator.player.status.collectAsStateWithLifecycle()
-    val showsPause = status.showsPause()
+    val holderScope = rememberCoroutineScope()
+    val holder = remember(graph, coordinator, holderScope) {
+        NowPlayingStateHolder(coordinator.player, graph.settings, graph.core.uiExtensions, holderScope)
+    }
+    val ui by holder.state.collectAsStateWithLifecycle()
+    val showsPause = ui.showsPause
     val audioOnly = showsAudioOnly(coordinator.player)
-    KeepScreenOn(status.state.isPlaying() && !status.state.isEnded() && !audioOnly)
+    KeepScreenOn(ui.status.state.isPlaying() && !ui.status.state.isEnded() && !audioOnly)
     val armed = VideoOverlayNative.armed
     val overlayVisible = VideoOverlayNative.visible
     val showGen = VideoOverlayNative.showGen
@@ -130,6 +136,7 @@ fun NowPlayingScreen(
                 landscape && queueShown && !fullscreen -> LandscapeNowPlaying(
                     graph,
                     coordinator,
+                    holder,
                     onClose,
                     fullscreen = fullscreen,
                     onToggleFullscreen = toggleFullscreen,
@@ -138,6 +145,7 @@ fun NowPlayingScreen(
                 landscape || fullscreen -> VideoOnlyNowPlaying(
                     graph,
                     coordinator,
+                    holder,
                     fullscreen = fullscreen,
                     onToggleFullscreen = toggleFullscreen,
                     onShowQueue = if (landscape) toggleQueue else null,
@@ -146,6 +154,7 @@ fun NowPlayingScreen(
                 else -> PortraitNowPlaying(
                     graph,
                     coordinator,
+                    holder,
                     onClose,
                     onFullscreen = { fullscreen = true },
                     videoHeight = if (wide) minOf(maxWidth * 9f / 16f, maxHeight * WideStackedVideoShare) else null,

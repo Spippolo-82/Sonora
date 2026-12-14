@@ -39,11 +39,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.ymusic.player.Player
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
-import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.a11yActionLabel
 import io.ymusic.ui.expressivePressShape
 import io.ymusic.ui.icons.Symbols
@@ -63,7 +61,7 @@ import kotlin.math.roundToInt
  *  The video overlay passes white glyphs on a translucent play circle and no skip containers. */
 @Composable
 internal fun TransportRow(
-    coordinator: PlaybackCoordinator,
+    holder: NowPlayingStateHolder,
     playing: Boolean,
     iconTint: Color = DesignColors.Accent,
     playBackground: Color = DesignColors.Accent,
@@ -72,9 +70,8 @@ internal fun TransportRow(
     playSize: Dp = 64.dp,
     scale: Float = 1f,
 ) {
-    val player = coordinator.player
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        MediaLtr { TransportButtons(player, playing, iconTint, playBackground, playForeground, skipContainer, playSize, scale) }
+        MediaLtr { TransportButtons(holder, playing, iconTint, playBackground, playForeground, skipContainer, playSize, scale) }
     }
 }
 
@@ -89,7 +86,7 @@ private fun Dp.evenPx(): Dp {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TransportButtons(
-    player: Player,
+    holder: NowPlayingStateHolder,
     playing: Boolean,
     iconTint: Color,
     playBackground: Color,
@@ -118,13 +115,13 @@ private fun TransportButtons(
             iconSize = iconSize,
             hitSize = hitSize,
             tint = iconTint,
-            onClick = { player.seekTo((player.progress.value.positionMs - 10_000).coerceAtLeast(0)) },
+            onClick = holder::rewind,
         )
-        GroupedSkip(Symbols.Default.SkipPrevious, stringResource(Res.string.cd_previous), skipContainer, iconSize, skipHit, 16.dp * scale, iconTint) { player.skipPrev() }
+        GroupedSkip(Symbols.Default.SkipPrevious, stringResource(Res.string.cd_previous), skipContainer, iconSize, skipHit, 16.dp * scale, iconTint) { holder.skipPrevious() }
         // Material 3 Expressive: round while paused, a rounded square while playing, morphing on a spring.
         val playInteraction = remember { MutableInteractionSource() }
         val playPressed by playInteraction.collectIsPressedAsState()
-        val stopAfter by player.sleepAfterCurrent.collectAsStateWithLifecycle()
+        val stopAfter by holder.stopAfterCurrent.collectAsStateWithLifecycle()
         val snackbar = LocalSnackbar.current
         val haptic = LocalHapticFeedback.current
         val stopAfterOn = stringResource(Res.string.sleep_pausing_after_track)
@@ -147,10 +144,10 @@ private fun TransportButtons(
                     onLongClickLabel = stopAfterOn,
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        player.setSleepAfterCurrent(!stopAfter)
+                        holder.setStopAfterCurrent(!stopAfter)
                         snackbar(if (stopAfter) stopAfterOff else stopAfterOn)
                     },
-                ) { player.togglePlay() }
+                ) { holder.togglePlay() }
                 .a11yActionLabel(stringResource(if (playing) Res.string.cd_pause else Res.string.cd_play)),
             contentAlignment = Alignment.Center,
         ) {
@@ -161,14 +158,14 @@ private fun TransportButtons(
                 tint = playForeground,
             )
         }
-        GroupedSkip(Symbols.Default.SkipNext, stringResource(Res.string.cd_next), skipContainer, iconSize, skipHit, 16.dp * scale, iconTint) { player.skipNext() }
+        GroupedSkip(Symbols.Default.SkipNext, stringResource(Res.string.cd_next), skipContainer, iconSize, skipHit, 16.dp * scale, iconTint) { holder.skipNext() }
         ActionIcon(
             Symbols.Default.FastForward,
             stringResource(Res.string.cd_forward10),
             iconSize = iconSize,
             hitSize = hitSize,
             tint = iconTint,
-            onClick = { player.seekTo(player.progress.value.positionMs + 10_000) },
+            onClick = holder::forward,
         )
     }
 }

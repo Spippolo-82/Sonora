@@ -41,8 +41,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.ymusic.settings.AppSettings
-import io.ymusic.settings.flow
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.AnimatedHeart
 import io.ymusic.ui.AppGraph
@@ -52,7 +50,6 @@ import io.ymusic.ui.GoToArtistLine
 import io.ymusic.ui.GoToTitle
 import io.ymusic.ui.HoldRatingStar
 import io.ymusic.ui.LoadMoreFocus
-import io.ymusic.ui.NowPlayingLines
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PlayerBackdrop
 import io.ymusic.ui.PlayerBars
@@ -65,7 +62,6 @@ import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.rememberReorderDragState
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_fullscreen
-import io.ymusic.ui.showsPause
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -90,15 +86,17 @@ private fun inlineControlsClipped(listState: LazyListState): Boolean {
 internal fun PortraitNowPlaying(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
+    holder: NowPlayingStateHolder,
     onClose: () -> Unit,
     onFullscreen: () -> Unit,
     videoHeight: Dp? = null,
 ) {
     val player = coordinator.player
-    val status by player.status.collectAsStateWithLifecycle()
-    val progress by player.progress.collectAsStateWithLifecycle()
-    val queue by player.queue.collectAsStateWithLifecycle()
-    val current = queue.currentItem
+    val ui by holder.state.collectAsStateWithLifecycle()
+    val status = ui.status
+    val progress by holder.progress.collectAsStateWithLifecycle()
+    val queue = ui.queue
+    val current = ui.current
 
     val scope = rememberCoroutineScope()
     // Everything under the video scrolls as one list; once the meta/seek/transport block (item 0)
@@ -118,7 +116,7 @@ internal fun PortraitNowPlaying(
         }
     }
     // Queue rows sit after the controls item and the sticky header in this list.
-    val dragState = rememberReorderDragState(listState, indexOffset = 2) { from, to -> player.move(from, to) }
+    val dragState = rememberReorderDragState(listState, indexOffset = 2) { from, to -> holder.moveInQueue(from, to) }
     val locateCurrent = rememberLocateCurrent(listState, queue.currentIndex, indexOffset = 2)
     // Opens on item 0 (video, title, seek bar, transport): the queue shares this list, so jumping to the
     // playing row would scroll the controls away.
@@ -150,7 +148,7 @@ internal fun PortraitNowPlaying(
                 BufferingIndicator(status)
                 AutoHidingOverlay {
                     VideoOverlayControls(
-                        coordinator, status, { progress }, current,
+                        coordinator, holder, status, { progress }, current,
                         onToggleFullscreen = onFullscreen,
                     )
                 }
@@ -221,14 +219,15 @@ internal fun PortraitNowPlaying(
                                 HoldRatingStar(stars, mark.rate, Modifier.align(Alignment.CenterEnd), hitSize = PlayerActionHit)
                             }
                         }
-                        val lyricLine by remember(graph) { graph.settings.flow(AppSettings.playerLyricLine) }.collectAsStateWithLifecycle()
+                        val lyricLine by holder.lyricLine.collectAsStateWithLifecycle()
                         if (lyricLine) {
-                            NowPlayingLines(graph, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp))
+                            val lines by holder.lineSlots.collectAsStateWithLifecycle()
+                            lines.forEach { it.Content(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) }
                         }
-                        val bars by remember(graph) { graph.settings.flow(AppSettings.playerBars) }.collectAsStateWithLifecycle()
-                        if (bars) PlayerBars(status.showsPause(), Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+                        val bars by holder.bars.collectAsStateWithLifecycle()
+                        if (bars) PlayerBars(ui.showsPause, Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
                         SeekBar(player, progress)
-                        TransportRow(coordinator, status.showsPause())
+                        TransportRow(holder, ui.showsPause)
                         PlayerActionRow(coordinator, favorite = false, onQueue = { scope.launch { listState.animateScrollToItem(1) } })
                     }
                 }
@@ -246,7 +245,7 @@ internal fun PortraitNowPlaying(
                             else Modifier,
                         ),
                     ) {
-                        QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent)
+                        QueueHeader(coordinator, ui.currentIndex, ui.total, ui.shuffle, ui.loopMode, locateCurrent)
                         HorizontalDivider(color = DesignColors.Divider)
                     }
                 }
