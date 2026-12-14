@@ -124,6 +124,7 @@ dependencies {
     implementation(project(":feature-connect"))
     implementation(project(":feature-scrobble"))
     implementation(project(":feature-lyrics"))
+    implementation(project(":feature-share"))
     implementation(project(":feature-podcast"))
     implementation(project(":feature-playlists"))
     implementation(project(":feature-sponsorblock"))

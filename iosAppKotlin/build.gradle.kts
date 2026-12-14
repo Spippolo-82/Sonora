@@ -66,6 +66,7 @@ kotlin {
             implementation(project(":source-youtube"))
             implementation(project(":feature-playlists"))
             implementation(project(":feature-tags"))
+            implementation(project(":feature-share"))
             implementation(project(":yt-media")) // the player-cache router (LocalMediaProxy) for the WebView
             implementation(project(":kmpHttp:core"))
             implementation(project(":kmpCommon"))

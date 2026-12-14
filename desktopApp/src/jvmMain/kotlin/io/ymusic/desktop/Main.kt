@@ -88,6 +88,8 @@ import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.connect.SonoraConnect
 import io.sonora.feature.connect.installConnect
 import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.share.SharePlatform
+import io.sonora.feature.share.installShare
 import io.sonora.feature.playlists.PlaylistDatabase
 import io.sonora.feature.playlists.installPlaylists
 import io.sonora.feature.podcast.installPodcasts
@@ -1222,6 +1224,7 @@ private suspend fun buildGraph(
 
     val core = SonoraCoreContainer()
     installLyrics(core.features, core.sources, core.uiExtensions, settings, rootLogger)
+    installShare(core.features, core.sources, core.uiExtensions, SharePlatform(shareText = null, shareImage = null), rootLogger)
     installConnect(core.features, core.uiExtensions, SonoraConnect(settings, rootLogger, desktopDeviceName()), settings)
     installTagReader(core.features)
     installScrobbling(
