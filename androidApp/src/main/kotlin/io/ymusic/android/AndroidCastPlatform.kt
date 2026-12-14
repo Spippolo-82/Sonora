@@ -3,6 +3,7 @@ package io.ymusic.android
 import android.content.Context
 import android.net.Uri
 import android.net.wifi.WifiManager
+import io.sonora.feature.connect.cast.Chromecast
 import io.ymusic.ui.cast.JvmCastPlatform
 import io.ymusic.ui.cast.LocalMediaSource
 import kmpcommon.log.Logger
@@ -39,6 +40,7 @@ internal fun androidCastPlatform(context: Context, log: Logger?): JvmCastPlatfor
             }
         },
         log = log,
+        chromecast = Chromecast(log?.fork("cast")),
         onScanning = { scanning -> if (scanning) lock.acquire() else if (lock.isHeld) lock.release() },
     )
 }
