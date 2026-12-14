@@ -101,6 +101,8 @@ internal object SubsonicProtocol {
         coverId = o.stringOrNull("coverArt"),
         starred = o.stringOrNull("starred") != null,
         rating = o.intOrNull("userRating")?.takeIf { it in 1..5 },
+        playCount = o.intOrNull("playCount"),
+        playedAt = o.stringOrNull("played")?.let(::isoMillis),
     )
 
     /** The songs under [key] of an API response, as `getSimilarSongs2` or `getRandomSongs` lists them. */
@@ -134,6 +136,10 @@ internal object SubsonicProtocol {
         rating = o.intOrNull("userRating")?.takeIf { it in 1..5 },
         year = o.intOrNull("year")?.takeIf { it > 0 },
         addedAt = o.stringOrNull("created")?.let(::isoMillis),
+        playCount = o.intOrNull("playCount"),
+        playedAt = o.stringOrNull("played")?.let(::isoMillis),
+        bitRate = o.intOrNull("bitRate")?.takeIf { it > 0 },
+        format = o.stringOrNull("suffix")?.takeIf { it.isNotBlank() },
     )
 
     internal fun playlist(o: JsonObject) = ServerPlaylist(

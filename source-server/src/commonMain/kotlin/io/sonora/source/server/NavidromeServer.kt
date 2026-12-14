@@ -14,6 +14,7 @@ import io.sonora.core.spi.server.ServerDownload
 import io.sonora.core.spi.server.ServerGenre
 import io.sonora.core.spi.server.ServerPlayQueue
 import io.sonora.core.spi.server.ServerPlaylist
+import io.sonora.core.spi.server.ServerProtocol
 import io.sonora.core.spi.server.ServerSearchResults
 import io.sonora.core.spi.server.ServerSmartPlaylists
 import io.sonora.core.spi.server.ServerSong
@@ -22,7 +23,6 @@ import io.sonora.core.spi.server.SongSort
 import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
 import kmphttp.toHttpUrlOrNull
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -36,7 +36,8 @@ import projectcommon.json.stringOrNull
 /**
  * Navidrome's native REST API (`/auth/login` + `/api/…`, the API its own web UI uses): JWT in
  * `X-ND-Authorization`, rotated by the server on every response. Streams, cover art and lyrics go through the
- * Subsonic endpoints, signed with the login's Subsonic token.
+ * Subsonic endpoints, signed with the login's Subsonic token. Song stars and ratings try the native endpoints
+ * first and use Subsonic's where the server has none. [NavidromeClient] falls back to [SubsonicServer] whole.
  */
 internal class NavidromeServer(
     account: ServerAccount,
@@ -44,6 +45,8 @@ internal class NavidromeServer(
     private val streamKbps: () -> Int = { 0 },
 ) : NavidromeApi(account, http),
     MusicServer {
+
+    override val protocol: ServerProtocol get() = ServerProtocol.Native
 
     override val albumSorts: List<AlbumSort> = AlbumSort.entries
 
@@ -121,12 +124,11 @@ internal class NavidromeServer(
     override suspend fun albumSongs(albumId: String): List<ServerSong> =
         get("song", query = page(0, 1000, "album", "ASC") + ("album_id" to albumId)).objects().map(::song)
 
-    override suspend fun playlists(): List<ServerPlaylist> =
-        get("playlist", query = page(0, 500, "name", "ASC")).objects().map(::playlist)
+    override suspend fun playlists(): List<ServerPlaylist> = native.playlists(page(0, 500, "name", "ASC")).map(::playlist)
 
     override val smartPlaylists: ServerSmartPlaylists = object : ServerSmartPlaylists {
         override suspend fun rules(playlistId: String): JsonObject? =
-            (get("playlist", playlistId) as? JsonObject)?.get("rules") as? JsonObject
+            native.playlist(playlistId)?.takeIf(::isSmart)?.get("rules") as? JsonObject
 
         override suspend fun save(playlistId: String?, name: String, rules: JsonObject): ServerPlaylist {
             val id = if (playlistId == null) {
@@ -218,12 +220,12 @@ internal class NavidromeServer(
         return uri.toHttpUrlOrNull()?.queryParameter("id")
     }
 
-    override suspend fun song(songId: String): ServerSong? = (get("song", songId) as? JsonObject)?.let(::song)
+    override suspend fun song(songId: String): ServerSong? = native.song(songId)?.let(::song)
 
-    override suspend fun isStarred(songId: String): Boolean =
-        (get("song", songId) as? JsonObject)?.boolOrNull("starred") == true
+    override suspend fun isStarred(songId: String): Boolean = native.song(songId)?.boolOrNull("starred") == true
 
     override suspend fun setStarred(songId: String, starred: Boolean) {
+        if (native.starSong(songId, starred)) return
         subsonicCall(if (starred) "star" else "unstar", mapOf("id" to songId))
     }
 
@@ -255,6 +257,7 @@ internal class NavidromeServer(
     }
 
     override suspend fun setRating(kind: RatedKind, id: String, stars: Int) {
+        if (kind == RatedKind.Song && native.rateSong(id, stars)) return
         subsonicCall("setRating", mapOf("id" to id, "rating" to "${stars.coerceIn(0, 5)}"))
     }
 
@@ -275,7 +278,7 @@ internal class NavidromeServer(
     }
 
     override suspend fun transcodedStream(songId: String): String {
-        mutex.withLock { session = null }
+        native.reset()
         return subsonic("stream", login(), mapOf("id" to songId) + SubsonicProtocol.TRANSCODE)
     }
 

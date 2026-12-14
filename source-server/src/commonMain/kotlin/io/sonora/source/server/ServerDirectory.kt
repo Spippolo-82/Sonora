@@ -54,7 +54,7 @@ internal class ServerDirectory(private val settings: SettingsStore) : MusicServe
     fun serves(kind: ServerKind): Boolean = kind != ServerKind.WebDav || kind in provided.value
 
     override fun create(account: ServerAccount): MusicServer = when (account.kind) {
-        ServerKind.Navidrome -> NavidromeServer(account, streamKbps = { streamKbps(settings) })
+        ServerKind.Navidrome -> NavidromeClient(account, streamKbps = { streamKbps(settings) })
         ServerKind.Subsonic -> SubsonicServer(account, streamKbps = { streamKbps(settings) })
         ServerKind.Jellyfin -> JellyfinServer(account, deviceId = { store.deviceId() }, streamKbps = { streamKbps(settings) })
         ServerKind.Plex -> PlexServer(account) { store.deviceId() }
