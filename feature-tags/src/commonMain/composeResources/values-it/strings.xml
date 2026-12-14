@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_title">Titolo</string>
+    <string name="tag_artist">Artista</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Artista dell’album</string>
+    <string name="tag_year">Anno</string>
+    <string name="tag_track">Traccia</string>
+    <string name="tag_genre">Genere</string>
+    <string name="tag_lookup">Cerca online</string>
+    <string name="tag_lookup_none">Nessun risultato su MusicBrainz</string>
+    <string name="tag_lookup_busy">MusicBrainz è occupato in questo momento: riprova tra un minuto</string>
+    <string name="tag_lookup_hint">Tocca un risultato per usarne i dati e la copertina</string>
+    <string name="tag_cover_pick">Scegli immagine</string>
+    <string name="tag_cover_remove">Rimuovi copertina</string>
+    <string name="tag_cover_unsupported">Il formato di questo file non può contenere una copertina</string>
+    <string name="tag_saved">Tag salvati</string>
+    <string name="tag_cover_none_online">Nessuna copertina per questa uscita</string>
+    <string name="tag_network">Impossibile raggiungere MusicBrainz. Controlla la connessione e riprova.</string>
+    <string name="tag_read_only">Questa cartella non permette al tuo account di modificare i file. Puoi vedere i tag, non salvarli.</string>
+    <string name="tag_edit">Modifica tag</string>
+    <string name="dialog_cancel">Annulla</string>
+    <string name="download_save">Salva</string>
+</resources>

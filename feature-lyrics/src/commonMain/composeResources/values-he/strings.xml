@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_not_found">לא נמצאו מילים לשיר הזה</string>
+    <string name="lyrics_error">לא ניתן לטעון את המילים. בדקו את החיבור.</string>
+    <string name="lyrics_source">מילים: %1$s</string>
+    <string name="menu_search_lyrics">חיפוש מילות השיר</string>
+    <string name="lyrics_title">מילים</string>
+</resources>

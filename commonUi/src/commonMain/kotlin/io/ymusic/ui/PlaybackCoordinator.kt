@@ -82,6 +82,13 @@ class PlaybackCoordinator(
 
     private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope, podcastProgress::isEpisode)
 
+    init {
+        graph.core.features.install<io.sonora.core.spi.PlaybackControl>(
+            io.sonora.core.playback.AppPlaybackControl(player, autoDj.server, scope, podcastProgress::isEpisode),
+        )
+        io.sonora.core.playback.registerServerSource(graph.core.sources, autoDj.server, scope)
+    }
+
     /** The canonical events of this playback, for the v3 sources and features. */
     val events: io.sonora.core.spi.PlaybackEventStream get() = graph.core.playbackEvents
 

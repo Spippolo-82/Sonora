@@ -1,11 +1,13 @@
 package io.ymusic.ui.files
 
+import io.sonora.core.model.LrcParser
+import io.sonora.core.model.LyricLine
+import io.sonora.core.spi.TagEditorFeature
+import io.sonora.core.spi.TagTarget
 import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.LocalRadio
 import io.ymusic.ui.RadioTraits
-import io.ymusic.ui.lyrics.LyricLine
-import io.ymusic.ui.lyrics.LyricsParser
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.ArtistInfo
 import io.ymusic.ui.server.LibraryFilter
@@ -19,8 +21,6 @@ import io.ymusic.ui.server.ServerPlaylist
 import io.ymusic.ui.server.ServerSearchResults
 import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.server.SongSort
-import io.ymusic.ui.tags.TagEditor
-import io.ymusic.ui.tags.TagTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import projectcommon.net.ByteRangeFragment
@@ -54,7 +54,7 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
     }
 
     /** The tag editor's view of the song [songId]; null where this shell cannot rewrite tags. */
-    fun tagTarget(songId: String, editor: TagEditor): TagTarget? =
+    fun tagTarget(songId: String, editor: TagEditorFeature): TagTarget? =
         if (account.id.isEmpty()) null else FolderTagTarget(account.id, folder, songId, editor)
 
     override suspend fun signIn() {
@@ -204,7 +204,7 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
     /** The `.lrc` file beside the song, else the lyrics in its tags. */
     override suspend fun lyrics(songId: String): List<LyricLine>? {
         val text = sidecarLyrics(songId) ?: embeddedLyrics(songId) ?: return null
-        return LyricsParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
+        return LrcParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
     }
 
     private suspend fun sidecarLyrics(path: String): String? {

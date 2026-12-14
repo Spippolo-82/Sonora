@@ -1,9 +1,9 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.model.LrcParser
+import io.sonora.core.model.LyricLine
 import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
-import io.ymusic.ui.lyrics.LyricLine
-import io.ymusic.ui.lyrics.LyricsParser
 import kmphttp.HttpStatusException
 import kmphttp.HttpUrlBuilder
 import kmphttp.KmpHttpClient
@@ -286,9 +286,9 @@ class NavidromeServer(
         }
         val raw = (get("song", songId) as JsonObject).stringOrNull("lyrics")?.takeIf { it.isNotBlank() } ?: return null
         val lines = if (raw.trimStart().startsWith("[{")) {
-            (serverJson.parseToJsonElement(raw) as? JsonArray)?.let { LyricsParser.structured(it) }
+            (serverJson.parseToJsonElement(raw) as? JsonArray)?.let { StructuredLyrics.parse(it) }
         } else {
-            LyricsParser.parse(raw)
+            LrcParser.parse(raw)
         }
         return lines?.takeIf { it.any { line -> line.text.isNotEmpty() } }
     }

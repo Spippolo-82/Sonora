@@ -1,6 +1,7 @@
 package io.sonora.core.design
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.sonora.core.model.CanonicalTrack
 import org.jetbrains.compose.resources.StringResource
@@ -26,15 +27,32 @@ interface TrackActionSlot : UiExtensionSlot {
     suspend fun onAction(track: CanonicalTrack)
 }
 
-/** A button of the Now Playing screen; [badge], when set, draws over it (a count, an "on" dot). */
+/**
+ * A button of the Now Playing screen; [badge], when set, draws over it (a count, an "on" dot).
+ * With a [panel], the button opens it in a sheet instead of running [onAction], and the desktop
+ * side panel can show it as a tab.
+ */
 interface NowPlayingActionSlot : UiExtensionSlot {
     val icon: ImageVector
     val label: StringResource
     val badge: (@Composable (CanonicalTrack) -> Unit)? get() = null
+    val panel: NowPlayingPanel? get() = null
 
     fun isAvailableFor(track: CanonicalTrack): Boolean = true
 
-    suspend fun onAction(track: CanonicalTrack)
+    suspend fun onAction(track: CanonicalTrack) {}
+}
+
+/** What a [NowPlayingActionSlot] shows about the playing item; [showTitle] is false where a tab names it. */
+interface NowPlayingPanel {
+    @Composable
+    fun Content(showTitle: Boolean, modifier: Modifier)
+}
+
+/** A line under Now Playing's artwork about what plays; it may draw nothing. */
+interface NowPlayingLineSlot : UiExtensionSlot {
+    @Composable
+    fun Content(modifier: Modifier)
 }
 
 /** An extra tab of the unified Library. */
@@ -66,6 +84,12 @@ interface SettingsSectionSlot : UiExtensionSlot {
 
 /** Rows of the Sources page's linked services, for an account a feature signs in to (scrobbling). */
 interface LinkedServiceSlot : UiExtensionSlot {
+    @Composable
+    fun Content()
+}
+
+/** What a source or feature shows over the app while it needs to, such as a dialog its action opened. */
+interface OverlaySlot : UiExtensionSlot {
     @Composable
     fun Content()
 }

@@ -30,7 +30,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.lyrics.installLyrics
 import io.sonora.feature.scrobble.installScrobbling
+import io.sonora.feature.tags.TagEditor
+import io.sonora.feature.tags.installTags
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -547,6 +550,7 @@ class YMusicApplication : Application() {
         val graph = withContext(Dispatchers.Default) {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
+        installLyrics(graph.core.features, graph.core.sources, graph.core.uiExtensions, graph.settings, rootLogger)
         installScrobbling(
             graph.core.features,
             graph.core.uiExtensions,
@@ -554,7 +558,7 @@ class YMusicApplication : Application() {
             graph.settings,
             scope,
             rootLogger,
-            artistMbid = io.ymusic.ui.tags.MetadataLookup::artistMbid,
+            artistMbid = io.sonora.feature.tags.MetadataLookup::artistMbid,
         )
         // Built now so linked devices are answered without the Devices screen ever opening.
         graph.deviceConnect
@@ -773,7 +777,17 @@ class YMusicApplication : Application() {
         val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
         io.ymusic.ui.server.NetworkMetering.metered = { connectivity?.isActiveNetworkMetered == true }
         bindHomeNetwork(connectivity)
-        return AppGraph(
+        val tagEditor = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath?.let { bin ->
+            val metadata = FfmpegMetadataGetter(bin, AndroidFfInputResolver(contentResolver))
+            TagEditor(
+                ffmpeg = io.ymusic.download.Ffmpeg(bin),
+                metadata = metadata,
+                files = AndroidLocalMediaFiles(contentResolver),
+                scanner = MediaScanner.create(shared.mediaStore, SafDocumentsProvider(applicationContext), FfmpegMetadataExtractor(metadata)),
+                workDir = File(cacheDir, "tag-work").toOkioPath(),
+            )
+        }
+        val graph = AppGraph(
             shared.engines,
             player,
             logger = rootLogger,
@@ -816,16 +830,6 @@ class YMusicApplication : Application() {
                 )
             },
             fileRenaming = AndroidFileRenaming(contentResolver),
-            tagEditor = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath?.let { bin ->
-                val metadata = FfmpegMetadataGetter(bin, AndroidFfInputResolver(contentResolver))
-                io.ymusic.ui.tags.TagEditor(
-                    ffmpeg = io.ymusic.download.Ffmpeg(bin),
-                    metadata = metadata,
-                    files = AndroidLocalMediaFiles(contentResolver),
-                    scanner = MediaScanner.create(shared.mediaStore, SafDocumentsProvider(applicationContext), FfmpegMetadataExtractor(metadata)),
-                    workDir = File(cacheDir, "tag-work").toOkioPath(),
-                )
-            },
             castPlatform = androidCastPlatform(this, rootLogger),
             api = shared.api,
             remoteConfig = shared.remoteConfig.config,
@@ -967,6 +971,10 @@ class YMusicApplication : Application() {
                 },
             )
         }
+        tagEditor?.let { editor ->
+            installTags(graph.core.features, graph.core.uiExtensions, editor, shared.mediaStore, graph.openDocument, appScope, rootLogger)
+        }
+        return graph
     }
 
     /** Whether the document at [uri] is still there. A vanished file, or one under a vanished folder, comes

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_not_found">No lyrics found for this song</string>
+    <string name="lyrics_error">Couldn't load the lyrics. Check your connection.</string>
+    <string name="lyrics_source">Lyrics: %1$s</string>
+    <string name="lyrics_other">Other lyrics</string>
+    <string name="lyrics_timing">Timing</string>
+    <string name="lyrics_earlier">−0.5 s</string>
+    <string name="lyrics_later">+0.5 s</string>
+    <string name="lyrics_reset">Reset</string>
+    <string name="lyrics_automatic">Automatic</string>
+    <string name="lyrics_song">Song</string>
+    <string name="lyrics_artist">Artist</string>
+    <string name="lyrics_search">Search</string>
+    <string name="lyrics_none_found">No lyrics found. Try another title or artist.</string>
+    <string name="lyrics_synced">Synced</string>
+    <string name="lyrics_source_file">the song file</string>
+    <string name="lyrics_karaoke">Karaoke</string>
+    <string name="lyrics_translate">Translate</string>
+    <string name="lyrics_translating">Translating…</string>
+    <string name="lyrics_translate_failed">Couldn’t translate the lyrics. Check your connection and try again.</string>
+    <string name="lyrics_translate_same">These lyrics are already in your language.</string>
+    <string name="menu_search_lyrics">Search lyrics</string>
+    <string name="lyrics_title">Lyrics</string>
+</resources>

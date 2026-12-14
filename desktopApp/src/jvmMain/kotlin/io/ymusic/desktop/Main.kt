@@ -85,7 +85,10 @@ import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.lyrics.installLyrics
 import io.sonora.feature.scrobble.installScrobbling
+import io.sonora.feature.tags.TagEditor
+import io.sonora.feature.tags.installTags
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
 import io.ymusic.desktop.resources.ymusic_logo_dock
@@ -1218,6 +1221,7 @@ private suspend fun buildGraph(
     }
 
     val core = SonoraCoreContainer()
+    installLyrics(core.features, core.sources, core.uiExtensions, settings, rootLogger)
     installScrobbling(
         core.features,
         core.uiExtensions,
@@ -1228,10 +1232,20 @@ private suspend fun buildGraph(
                 CoroutineExceptionHandler { _, e -> rootLogger.fork("scrobble").captureError(e) },
         ),
         rootLogger,
-        artistMbid = io.ymusic.ui.tags.MetadataLookup::artistMbid,
+        artistMbid = io.sonora.feature.tags.MetadataLookup::artistMbid,
     )
+    val tagEditor = resolveFfmpeg()?.let { bin ->
+        val metadata = FfmpegMetadataGetter(bin)
+        TagEditor(
+            ffmpeg = io.ymusic.download.Ffmpeg(bin),
+            metadata = metadata,
+            files = DesktopLocalMediaFiles,
+            scanner = MediaScanner.create(mediaStore, FileSystemDocumentsProvider(FileSystem.SYSTEM), FfmpegMetadataExtractor(metadata)),
+            workDir = File(dataDir, "tag-work").absolutePath.toPath(),
+        )
+    }
     val windowResizing = MutableStateFlow(false)
-    return AppGraph(
+    val graph = AppGraph(
         engines,
         player,
         logger = rootLogger,
@@ -1259,16 +1273,6 @@ private suspend fun buildGraph(
         castPlatform = desktopCastPlatform(rootLogger),
         connectTransport = io.ymusic.ui.connect.SonoraConnect(settings, rootLogger, desktopDeviceName()),
         core = core,
-        tagEditor = resolveFfmpeg()?.let { bin ->
-            val metadata = FfmpegMetadataGetter(bin)
-            io.ymusic.ui.tags.TagEditor(
-                ffmpeg = io.ymusic.download.Ffmpeg(bin),
-                metadata = metadata,
-                files = DesktopLocalMediaFiles,
-                scanner = MediaScanner.create(mediaStore, FileSystemDocumentsProvider(FileSystem.SYSTEM), FfmpegMetadataExtractor(metadata)),
-                workDir = File(dataDir, "tag-work").absolutePath.toPath(),
-            )
-        },
         revealInFolder = { uri ->
             withContext(Dispatchers.IO) {
                 val path = Uri.parse(uri).filePath()
@@ -1329,6 +1333,13 @@ private suspend fun buildGraph(
     ) { modifier ->
         DesktopPlayerSurface(windowResizing, player.status, modifier)
     }
+    tagEditor?.let { editor ->
+        val scope = CoroutineScope(
+            SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("tags").captureError(e) },
+        )
+        installTags(core.features, core.uiExtensions, editor, mediaStore, graph.openDocument, scope, rootLogger)
+    }
+    return graph
 }
 
 /**

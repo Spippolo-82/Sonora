@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.lyrics.LyricsPane
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_close
 import io.ymusic.ui.resources.lyrics_title
@@ -65,6 +64,7 @@ internal val TouchSidePanelFrom = 900.dp
 /** The queue or the synced lyrics, beside the content as in a desktop music player. */
 @Composable
 internal fun DesktopSidePanel(coordinator: PlaybackCoordinator, panel: SidePanel, onSelect: (SidePanel) -> Unit, modifier: Modifier = Modifier) {
+    val lyrics = rememberNowPlayingPanel(coordinator.graph, LYRICS_PANEL)
     Column(modifier.width(340.dp).fillMaxHeight().background(DesignColors.Surface)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
@@ -72,13 +72,14 @@ internal fun DesktopSidePanel(coordinator: PlaybackCoordinator, panel: SidePanel
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             PanelTab(Res.string.side_panel_queue, panel == SidePanel.Queue) { onSelect(SidePanel.Queue) }
-            PanelTab(Res.string.lyrics_title, panel == SidePanel.Lyrics) { onSelect(SidePanel.Lyrics) }
+            if (lyrics != null) PanelTab(Res.string.lyrics_title, panel == SidePanel.Lyrics) { onSelect(SidePanel.Lyrics) }
             Spacer(Modifier.weight(1f))
             ActionIcon(Symbols.Outlined.Close, stringResource(Res.string.cd_close), iconSize = 20.dp, hitSize = 36.dp) { onSelect(SidePanel.Off) }
         }
-        when (panel) {
-            SidePanel.Lyrics -> LyricsPane(coordinator, showTitle = false, Modifier.weight(1f).fillMaxWidth())
-            else -> QueuePane(coordinator, largeRows = false, focusCurrent = false, modes = false)
+        if (panel == SidePanel.Lyrics && lyrics != null) {
+            lyrics.Content(showTitle = false, Modifier.weight(1f).fillMaxWidth())
+        } else {
+            QueuePane(coordinator, largeRows = false, focusCurrent = false, modes = false)
         }
     }
 }
@@ -104,18 +105,22 @@ private fun PanelTab(label: StringResource, selected: Boolean, onClick: () -> Un
 
 /** The player bar's switches for the side panel: queue and lyrics, each closing it again. */
 @Composable
-internal fun SidePanelToggles(settings: SettingsStore, iconSize: Dp) {
+internal fun SidePanelToggles(graph: AppGraph, iconSize: Dp) {
+    val settings = graph.settings
     val panel = sidePanelOf(settings)
+    val lyrics = rememberNowPlayingPanel(graph, LYRICS_PANEL)
     val scope = rememberCoroutineScope()
     fun toggle(target: SidePanel) {
         scope.launch { settings.setSidePanel(if (panel == target) SidePanel.Off else target) }
     }
-    ActionIcon(
-        Symbols.Outlined.Lyrics,
-        stringResource(Res.string.lyrics_title),
-        iconSize = iconSize,
-        tint = if (panel == SidePanel.Lyrics) DesignColors.Accent else DesignColors.InkMuted,
-    ) { toggle(SidePanel.Lyrics) }
+    if (lyrics != null) {
+        ActionIcon(
+            Symbols.Outlined.Lyrics,
+            stringResource(Res.string.lyrics_title),
+            iconSize = iconSize,
+            tint = if (panel == SidePanel.Lyrics) DesignColors.Accent else DesignColors.InkMuted,
+        ) { toggle(SidePanel.Lyrics) }
+    }
     ActionIcon(
         Symbols.AutoMirrored.Outlined.QueueMusic,
         stringResource(Res.string.side_panel_queue),

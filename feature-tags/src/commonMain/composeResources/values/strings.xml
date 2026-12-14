@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_title">Title</string>
+    <string name="tag_artist">Artist</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Album artist</string>
+    <string name="tag_year">Year</string>
+    <string name="tag_track">Track</string>
+    <string name="tag_genre">Genre</string>
+    <string name="tag_lookup">Search online</string>
+    <string name="tag_lookup_none">No matches on MusicBrainz</string>
+    <string name="tag_lookup_busy">MusicBrainz is busy right now: try again in a minute</string>
+    <string name="tag_lookup_hint">Tap a match to use its details and cover</string>
+    <string name="tag_cover_pick">Choose image</string>
+    <string name="tag_cover_remove">Remove cover</string>
+    <string name="tag_cover_unsupported">This file’s format can’t hold a cover</string>
+    <string name="tag_saved">Tags saved</string>
+    <string name="tag_cover_none_online">No cover for this release</string>
+    <string name="tag_network">Couldn’t reach MusicBrainz. Check your connection and try again.</string>
+    <string name="tag_read_only">This folder doesn't let your account change files. You can look at the tags, not save them.</string>
+    <string name="tag_edit">Edit tags</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="download_save">Save</string>
+</resources>

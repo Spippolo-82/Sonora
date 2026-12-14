@@ -1,6 +1,6 @@
 package io.ymusic.desktop
 
-import io.ymusic.ui.tags.LocalMediaFiles
+import io.sonora.feature.tags.LocalMediaFiles
 import kmpcommon.uri.Uri
 import kmpcommon.uri.filePath
 import okio.Path

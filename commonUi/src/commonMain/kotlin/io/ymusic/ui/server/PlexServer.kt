@@ -1,8 +1,8 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.model.LyricLine
 import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
-import io.ymusic.ui.lyrics.LyricLine
 import kmphttp.HttpStatusException
 import kmphttp.HttpUrlBuilder
 import kmphttp.KmpHttpClient

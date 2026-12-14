@@ -119,6 +119,8 @@ dependencies {
     coreLibraryDesugaring(Libs.desugarJdkLibs)
     implementation(project(":commonUi"))
     implementation(project(":feature-scrobble"))
+    implementation(project(":feature-lyrics"))
+    implementation(project(":feature-tags"))
     implementation(project(":media-scanner")) // pulls :media-store + :kmpFfmpeg (api) for the local Library
     implementation(Libs.AndroidX.coreKtx)
     implementation(Libs.AndroidX.activityCompose)

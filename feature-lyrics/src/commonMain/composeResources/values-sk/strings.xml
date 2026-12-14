@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_not_found">Pre túto skladbu sa nenašiel text</string>
+    <string name="lyrics_error">Text sa nepodarilo načítať. Skontrolujte pripojenie.</string>
+    <string name="lyrics_source">Text: %1$s</string>
+    <string name="menu_search_lyrics">Vyhľadať text piesne</string>
+    <string name="lyrics_title">Text piesne</string>
+</resources>
