@@ -15,9 +15,9 @@ Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navi
 - The UI follows the Material 3 Expressive style guide: build on the app's own Expressive pieces (`chipSurface`/`AppChip` chips, `SegmentedList`, `ExpressiveShapes`, `expressivePressShape`, `PageLoadingIndicator`, `ShelfTitleStyle`) rather than plain Material 3 defaults.
 - Upstream is the `upstream` remote (`ymusic-io/YMusicV4`); merge it into `main` to pick up YouTube fixes.
 
-## Sonora v3 architecture (branch `v3-dev`)
+## Sonora v3 architecture
 
-Work for v3 goes on `feature/v3-*` branches merged `--no-ff` into `v3-dev`. Releases from there are GitHub prereleases with `update-v3-beta.json`, so the stable app never sees them. Topology, lowest first:
+Work goes on `feature/<topic>` branches merged `--no-ff` into `main`. A beta build is a GitHub prerelease with `update-v3-beta.json` (the workflow's `prerelease` input), which the stable app never sees. Topology, lowest first:
 - `:core-model` holds `MediaUri` and the canonical entities, in pure KMP with no Compose.
 - `:core-spi` holds the contracts: `MusicSourceExtension` plus capabilities, `SourceRegistry`, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
 - `:core-design` holds `SonoraTheme`, its tokens and the `UiExtensionRegistry` slots (track and Now Playing actions, Library tabs, Home sections, Settings sections).

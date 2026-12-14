@@ -9,13 +9,13 @@ name: sonora-android
 # same from the chosen branch, tagging it sonora-v<version>: the version must be the one in
 # gradle.properties. A failed desktop build leaves the APKs to be published alone.
 # Such a release goes to the stable channel (update.json, marked latest) only from main without the
-# prerelease input; from any other branch, v3-dev included, or with prerelease, it is a GitHub prerelease
+# prerelease input; from any other branch, or with prerelease, it is a GitHub prerelease
 # carrying update-v3-beta.json instead, which the stable app never reads (it follows releases/latest).
 # Signed with the SONORA_KEYSTORE_* secrets when set (so each build installs over the last one),
 # otherwise with a throwaway debug key (uninstall the previous build first).
 on:
   push:
-    branches: [main, v3-dev, 'feature/**']
+    branches: [main, 'feature/**']
     tags: ['sonora-test-*', 'sonora-v*']
   workflow_dispatch:
     inputs:
