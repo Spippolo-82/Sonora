@@ -8,6 +8,8 @@ import io.sonora.core.design.NowPlayingActionSlot
 import io.sonora.core.design.NowPlayingLineSlot
 import io.sonora.core.design.NowPlayingPanel
 import io.sonora.core.design.UiExtensionRegistry
+import io.sonora.core.model.Lyrics
+import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.FeatureRegistry
 import io.sonora.core.spi.LyricsFeature
 import io.sonora.core.spi.PlaybackControl
@@ -55,6 +57,15 @@ private class LyricsLineFeed(private val features: FeatureRegistry, private val 
                     }
                 }
             }
+        }
+    }.distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun nowPlayingLyrics(): Flow<Pair<MediaUri, Lyrics>?> = features.observe<PlaybackControl>().flatMapLatest { control ->
+        if (control == null) return@flatMapLatest flowOf<Pair<MediaUri, Lyrics>?>(null)
+        control.nowPlaying.distinctUntilChanged { old, new -> old?.entry == new?.entry }.flatMapLatest { item ->
+            val uri = item?.track?.uri ?: return@flatMapLatest flowOf<Pair<MediaUri, Lyrics>?>(null)
+            flow<Pair<MediaUri, Lyrics>?> { emit(repository.find(repository.query(item)).lyrics?.takeIf { it.lines.isNotEmpty() }?.let { uri to it }) }
         }
     }.distinctUntilChanged()
 }
