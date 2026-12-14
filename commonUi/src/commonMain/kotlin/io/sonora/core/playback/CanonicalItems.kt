@@ -6,6 +6,7 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.model.TrackKind
+import io.sonora.core.spi.YouTubeSource
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSource
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -16,7 +17,6 @@ import io.ymusic.ui.toLocalMedia
 
 /** The source types of the music the app plays before the sources are modules of their own. */
 internal object LegacySourceTypes {
-    const val YOUTUBE = "youtube"
     const val DEVICE = "device"
 }
 
@@ -25,7 +25,7 @@ private const val SINGLE_INSTANCE = "default"
 /** Null for a target with an empty id, which no [MediaUri] can carry. */
 internal fun MarkTarget.mediaUri(): MediaUri? = when (this) {
     is MarkTarget.Song -> songId.takeIf { it.isNotEmpty() }?.let { ServerSource.uri(server.account, MediaEntityType.Track, it) }
-    is MarkTarget.Video -> trackUri(LegacySourceTypes.YOUTUBE, SINGLE_INSTANCE, videoId)
+    is MarkTarget.Video -> videoId.takeIf { it.isNotEmpty() }?.let(YouTubeSource::trackUri)
     is MarkTarget.File -> trackUri(LegacySourceTypes.DEVICE, SINGLE_INSTANCE, uri)
 }
 

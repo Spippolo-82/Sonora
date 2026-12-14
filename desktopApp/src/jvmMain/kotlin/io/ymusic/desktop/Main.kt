@@ -96,6 +96,7 @@ import io.sonora.feature.tags.installTags
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
+import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
 import io.ymusic.desktop.resources.ymusic_logo_dock
@@ -1269,6 +1270,7 @@ private suspend fun buildGraph(
     )
     installLocalSource(core.sources, localLibrary, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     installServerSources(core.sources, core.features, core.uiExtensions, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    installYouTubeSource(core.sources, engines, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default), rootLogger)
     val windowResizing = MutableStateFlow(false)
     val graph = AppGraph(
         engines,

@@ -294,6 +294,7 @@ kotlin {
                 implementation(project(":feature-tags"))
                 implementation(project(":source-local"))
                 implementation(project(":source-server"))
+                implementation(project(":source-youtube"))
                 implementation(project(":media-scanner"))
                 implementation(compose.desktop.currentOs)
                 implementation(Libs.Material3.material3)
