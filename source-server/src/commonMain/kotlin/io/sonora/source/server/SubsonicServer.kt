@@ -97,7 +97,7 @@ internal class SubsonicServer(
     }
 
     /** One API call's response object; throws [ServerAuthException] on bad credentials. */
-    private suspend fun call(
+    internal suspend fun call(
         endpoint: String,
         query: Map<String, String?> = emptyMap(),
         repeated: List<Pair<String, String>> = emptyList(),

@@ -76,10 +76,11 @@ internal class PlexServer(
         metadata("playlists/$playlistId/items").filter { it.stringOrNull("type") == "track" }.map(::song)
 
     /** A playlist item uri: `server://{machine}/…/library/metadata/{ids}`. */
-    private suspend fun itemsUri(songIds: List<String>): String {
-        val machine = get("identity")?.container()?.stringOrNull("machineIdentifier") ?: error("plex identity: no machineIdentifier")
-        return "server://$machine/com.plexapp.plugins.library/library/metadata/${songIds.joinToString(",")}"
-    }
+    private suspend fun itemsUri(songIds: List<String>): String =
+        "server://${machineId()}/com.plexapp.plugins.library/library/metadata/${songIds.joinToString(",")}"
+
+    internal suspend fun machineId(): String =
+        get("identity")?.container()?.stringOrNull("machineIdentifier") ?: error("plex identity: no machineIdentifier")
 
     override suspend fun createPlaylist(name: String, songIds: List<String>): ServerPlaylist {
         val query = mapOf("type" to "audio", "title" to name, "smart" to "0", "uri" to if (songIds.isEmpty()) null else itemsUri(songIds))

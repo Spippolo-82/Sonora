@@ -2,6 +2,7 @@ package io.sonora.source.server
 
 import io.sonora.core.model.LrcParser
 import io.sonora.core.model.LyricLine
+import io.sonora.core.spi.ShareLinkOptions
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.ArtistInfo
 import io.sonora.core.spi.server.LibraryFilter
@@ -52,6 +53,13 @@ internal class NavidromeServer(
 
     override suspend fun signIn() {
         login()
+    }
+
+    /** A public link the server makes for [id]; only the native API can let its visitors download. */
+    internal suspend fun createShare(id: String, options: ShareLinkOptions): String {
+        val created = subsonicCall("createShare", subsonicShareQuery(id, options).filterNotNullValues()).createdShare()
+        if (options.downloadable) native.allowShareDownloads(created.id, options.description.trim())
+        return created.url
     }
 
     override suspend fun albums(sort: AlbumSort, start: Int, count: Int): List<ServerAlbum> {

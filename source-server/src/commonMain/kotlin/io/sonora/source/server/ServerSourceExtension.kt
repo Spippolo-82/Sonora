@@ -24,6 +24,7 @@ class ServerSourceExtension(override val server: MusicServer, browsable: Boolean
 
     override val capabilities: Set<SourceCapability> = buildSet {
         add(this@ServerSourceExtension)
+        add(ServerShareCapability(server))
         if (browsable) {
             val map = ServerMappers(server)
             add(ServerCatalog(server, map))

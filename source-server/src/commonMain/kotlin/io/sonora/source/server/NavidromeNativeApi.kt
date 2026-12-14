@@ -154,6 +154,15 @@ internal class NavidromeNativeApi(private val account: ServerAccount, private va
     suspend fun starSong(id: String, starred: Boolean): Boolean =
         write(listOf("song", id, "star"), buildJsonObject { put("starred", starred) })
 
+    /** Lets the share [id]'s visitors download its songs; the update writes [description] with it. */
+    suspend fun allowShareDownloads(id: String, description: String) {
+        val (code, _) = send("PUT", listOf("share", id), emptyMap(), buildJsonObject {
+            put("description", description)
+            put("downloadable", true)
+        })
+        if (code !in 200..299) throw HttpStatusException(code)
+    }
+
     private suspend fun write(path: List<String>, body: JsonObject): Boolean {
         if (nativeWrites == false) return false
         val (code, _) = send("PUT", path, emptyMap(), body)
