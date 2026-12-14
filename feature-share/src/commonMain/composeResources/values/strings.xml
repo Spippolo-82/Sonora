@@ -29,4 +29,5 @@
     <string name="share_kind_artist">Artist</string>
     <string name="share_kind_playlist">Playlist</string>
     <string name="share_close">Close</string>
+    <string name="share_switch_hint">Show Share in the menus and in Now Playing: cards, lyrics cards and links</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import io.sonora.core.design.ExtensionSwitchSlot
 import io.sonora.core.design.OverlaySlot
 import io.sonora.core.design.TrackActionSlot
 import io.sonora.core.design.UiExtensionRegistry
@@ -18,12 +19,15 @@ import io.sonora.core.spi.ShareableCapability
 import io.sonora.core.spi.SourceRegistry
 import io.sonora.core.spi.capability
 import io.sonora.feature.share.resources.Res
+import io.sonora.feature.share.resources.share_switch_hint
 import io.sonora.feature.share.resources.share_title
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
+import io.ymusic.settings.put
 import kmpcommon.log.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.StringResource
 
 internal const val SHARE_FEATURE = "share"
@@ -50,6 +54,7 @@ fun installShare(
     features.install<ShareFeature>(sheet)
     ui.register(ShareTrackAction(sheet))
     ui.register(ShareOverlay(sheet))
+    ui.register(ShareSwitch(settings))
 }
 
 /** The entity whose sheet is open, and what the sheet needs to share it. */
@@ -92,6 +97,17 @@ private class ShareTrackAction(private val sheet: ShareSheetState) : TrackAction
     override fun isAvailableFor(track: CanonicalTrack): Boolean = sheet.canShare(track)
 
     override suspend fun onAction(track: CanonicalTrack) = sheet.share(track)
+}
+
+private class ShareSwitch(private val settings: SettingsStore) : ExtensionSwitchSlot {
+    override val id = SHARE_FEATURE
+    override val ownerId = SHARE_FEATURE
+    override val title: StringResource = Res.string.share_title
+    override val summary: StringResource = Res.string.share_switch_hint
+    override val icon: ImageVector get() = ShareIcon
+    override val enabled: StateFlow<Boolean> = settings.flow(AppSettings.shareEnabled)
+
+    override suspend fun setEnabled(enabled: Boolean) = settings.put(AppSettings.shareEnabled, enabled)
 }
 
 private class ShareOverlay(private val sheet: ShareSheetState) : OverlaySlot {

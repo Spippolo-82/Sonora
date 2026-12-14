@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerKind
+import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -17,6 +18,16 @@ interface UiExtensionSlot {
     val id: String
     val ownerId: String
     val order: Int get() = 0
+}
+
+/** A switch on the Extensions settings page that turns a feature on or off; [enabled] follows the user's choice. */
+interface ExtensionSwitchSlot : UiExtensionSlot {
+    val title: StringResource
+    val summary: StringResource
+    val icon: ImageVector? get() = null
+    val enabled: StateFlow<Boolean>
+
+    suspend fun setEnabled(enabled: Boolean)
 }
 
 /** An entry of a track's context menu. */

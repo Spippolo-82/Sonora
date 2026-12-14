@@ -29,4 +29,5 @@
     <string name="share_kind_artist">Artista</string>
     <string name="share_kind_playlist">Playlist</string>
     <string name="share_close">Chiudi</string>
+    <string name="share_switch_hint">Mostra Condividi nei menu e in Now Playing: schede, testi e link</string>
 </resources>
