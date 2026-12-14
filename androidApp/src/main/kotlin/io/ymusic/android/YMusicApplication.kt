@@ -30,6 +30,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.scrobble.installScrobbling
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -546,6 +547,15 @@ class YMusicApplication : Application() {
         val graph = withContext(Dispatchers.Default) {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
+        installScrobbling(
+            graph.core.features,
+            graph.core.uiExtensions,
+            graph.core.playbackEvents,
+            graph.settings,
+            scope,
+            rootLogger,
+            artistMbid = io.ymusic.ui.tags.MetadataLookup::artistMbid,
+        )
         // Built now so linked devices are answered without the Devices screen ever opening.
         graph.deviceConnect
         // The session/notification host must be up whenever playback is — every playing transition

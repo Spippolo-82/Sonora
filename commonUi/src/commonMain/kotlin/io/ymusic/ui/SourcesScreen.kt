@@ -36,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.LinkedServiceSlot
+import io.sonora.core.design.collectSlots
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.ui.connect.backupCipher
 import io.ymusic.ui.files.FolderLibraries
@@ -191,7 +193,8 @@ internal fun SourcesScreen(
             ActionRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_title)) { adding = true }
         }
         SettingsSection(Res.string.sources_linked) {
-            io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
+            val linked by graph.core.uiExtensions.collectSlots<LinkedServiceSlot>()
+            linked.forEach { it.Content() }
         }
         SettingsSection(Res.string.sync_section) {
             SyncRows(graph)

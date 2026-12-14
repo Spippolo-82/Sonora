@@ -14,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.LbArtistPick
+import io.sonora.core.spi.ScrobbleService
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -35,14 +36,6 @@ import io.ymusic.ui.resources.lb_artists
 import io.ymusic.ui.resources.lb_artists_new
 import io.ymusic.ui.resources.lb_artists_owned
 import io.ymusic.ui.resources.lb_similar_to
-import io.ymusic.ui.scrobble.LB_ARTISTS_REFRESH_MS
-import io.ymusic.ui.scrobble.LbArtistPick
-import io.ymusic.ui.scrobble.ListenBrainzApi
-import io.ymusic.ui.scrobble.SavedLbArtists
-import io.ymusic.ui.scrobble.ScrobbleService
-import io.ymusic.ui.scrobble.decodeLbArtists
-import io.ymusic.ui.scrobble.encodeLbArtists
-import io.ymusic.ui.scrobble.recommendArtists
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerArtist
 import kmpcommon.log.Logger
@@ -79,7 +72,7 @@ internal class LbArtistActions(
  */
 @Composable
 internal fun ListenBrainzArtistsShelf(graph: AppGraph, coordinator: PlaybackCoordinator, actions: LbArtistActions) {
-    val accounts by coordinator.scrobbling.accounts.collectAsState(emptyMap())
+    val accounts by rememberScrobbleAccounts(graph)
     val account = accounts[ScrobbleService.ListenBrainz] ?: return
     val log = remember { graph.logger?.fork("listenbrainz-artists") }
     var suggestions by remember(account, actions.server, actions.local) { mutableStateOf<ArtistSuggestions?>(null) }
@@ -152,7 +145,7 @@ private suspend fun savedOrFreshPicks(graph: AppGraph, token: String, user: Stri
     if (saved != null && saved.user == user && saved.picks.isNotEmpty() && now - saved.savedAtMs in 0 until LB_ARTISTS_REFRESH_MS) {
         return saved.picks
     }
-    val fresh = recommendArtists(ListenBrainzApi(token), user)
+    val fresh = graph.scrobble?.listenBrainz(token)?.recommendArtists(user).orEmpty()
     if (fresh.isNotEmpty()) graph.settings.put(AppSettings.homeLbArtists, encodeLbArtists(SavedLbArtists(now, user, fresh)))
     return fresh
 }

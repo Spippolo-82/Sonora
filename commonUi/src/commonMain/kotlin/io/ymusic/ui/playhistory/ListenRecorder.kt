@@ -1,8 +1,8 @@
 package io.ymusic.ui.playhistory
 
+import io.sonora.core.model.TrackTitles
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
-import io.ymusic.ui.scrobble.scrobbleMetadata
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -111,3 +111,7 @@ internal class ListenRecorder(
         const val SAVE_EVERY_MS = 30_000L
     }
 }
+
+/** A video's artist and title from its name and channel ([TrackTitles.ofVideo]); null for a live stream. */
+private fun scrobbleMetadata(item: PlayableItem.YtMedia): Pair<String, String>? =
+    if (item.live) null else TrackTitles.ofVideo(item.title.orEmpty(), item.artist.orEmpty())

@@ -286,6 +286,7 @@ kotlin {
             kotlin.srcDir(generateBuildConfig)
             dependencies {
                 implementation(project(":commonUi"))
+                implementation(project(":feature-scrobble"))
                 implementation(project(":media-scanner"))
                 implementation(compose.desktop.currentOs)
                 implementation(Libs.Material3.material3)

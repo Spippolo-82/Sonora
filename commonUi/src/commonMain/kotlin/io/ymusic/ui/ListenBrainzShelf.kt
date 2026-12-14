@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.LbPlaylist
+import io.sonora.core.spi.LbTrack
+import io.sonora.core.spi.ScrobbleService
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.search
 import io.ymusic.player.PlayableItem
@@ -46,11 +48,6 @@ import io.ymusic.ui.resources.lb_save
 import io.ymusic.ui.resources.lb_saved
 import io.ymusic.ui.resources.lb_songs
 import io.ymusic.ui.resources.scrobble_network
-import io.ymusic.ui.scrobble.LbPlaylist
-import io.ymusic.ui.scrobble.LbTrack
-import io.ymusic.ui.scrobble.ListenBrainzApi
-import io.ymusic.ui.scrobble.ScrobbleService
-import io.ymusic.ui.scrobble.newestPerKind
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerSong
 import kmpcommon.log.Logger
@@ -75,15 +72,16 @@ import projectcommon.log.captureUnlessEnvironmental
 /** The playlists ListenBrainz made for the connected account, newest of each kind; nothing without an account. */
 @Composable
 internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator, sources: LbSources) {
-    val accounts by coordinator.scrobbling.accounts.collectAsState(emptyMap())
+    val accounts by rememberScrobbleAccounts(graph)
     val account = accounts[ScrobbleService.ListenBrainz] ?: return
+    val scrobble = graph.scrobble ?: return
     val log = remember { graph.logger?.fork("listenbrainz-playlists") }
     var playlists by remember(account) { mutableStateOf<List<LbPlaylist>?>(null) }
     val tracks = remember(account) { mutableStateMapOf<String, List<LbTrack>>() }
     LaunchedEffect(account) {
-        val api = ListenBrainzApi(account.secret)
+        val api = scrobble.listenBrainz(account.secret)
         val listed = try {
-            newestPerKind(api.createdFor(account.user))
+            newestPerKind(api.playlistsCreatedFor(account.user))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -95,7 +93,7 @@ internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator
             listed.forEach { playlist ->
                 launch {
                     try {
-                        tracks[playlist.id] = api.tracks(playlist.id)
+                        tracks[playlist.id] = api.playlistTracks(playlist.id)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

@@ -1,11 +1,11 @@
 package io.ymusic.ui.connect
 
+import io.sonora.core.spi.ScrobbleAccount
+import io.sonora.core.spi.ScrobbleService
 import io.ymusic.ui.SessionCookie
 import io.ymusic.ui.decodeCookies
 import io.ymusic.ui.encodeCookies
 import io.ymusic.ui.podcast.Podcast
-import io.ymusic.ui.scrobble.ScrobbleAccount
-import io.ymusic.ui.scrobble.ScrobbleService
 import io.ymusic.ui.server.ServerAccount
 import io.ymusic.ui.server.ServerKind
 import kotlinx.serialization.json.JsonArray

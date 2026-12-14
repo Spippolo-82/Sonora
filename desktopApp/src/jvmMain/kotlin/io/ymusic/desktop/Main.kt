@@ -85,6 +85,7 @@ import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.scrobble.installScrobbling
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
 import io.ymusic.desktop.resources.ymusic_logo_dock
@@ -197,6 +198,7 @@ import kmphttp.KmpHttpClient
 import kmphttp.RedirectOptions
 import kmphttp.create
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -1215,6 +1217,19 @@ private suspend fun buildGraph(
         null
     }
 
+    val core = SonoraCoreContainer()
+    installScrobbling(
+        core.features,
+        core.uiExtensions,
+        core.playbackEvents,
+        settings,
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.Default +
+                CoroutineExceptionHandler { _, e -> rootLogger.fork("scrobble").captureError(e) },
+        ),
+        rootLogger,
+        artistMbid = io.ymusic.ui.tags.MetadataLookup::artistMbid,
+    )
     val windowResizing = MutableStateFlow(false)
     return AppGraph(
         engines,
@@ -1243,7 +1258,7 @@ private suspend fun buildGraph(
         fileRenaming = DesktopFileRenaming,
         castPlatform = desktopCastPlatform(rootLogger),
         connectTransport = io.ymusic.ui.connect.SonoraConnect(settings, rootLogger, desktopDeviceName()),
-        core = SonoraCoreContainer(),
+        core = core,
         tagEditor = resolveFfmpeg()?.let { bin ->
             val metadata = FfmpegMetadataGetter(bin)
             io.ymusic.ui.tags.TagEditor(

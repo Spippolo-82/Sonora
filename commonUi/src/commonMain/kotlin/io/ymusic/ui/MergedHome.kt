@@ -211,8 +211,8 @@ internal fun MergedHomeScreen(
                 if (showPodcasts) put(HomeBlockSource.Podcasts, sourceOf(HomeBlockSource.Podcasts)?.title)
                 if (showYouTube) put(HomeBlockSource.YouTube, sourceOf(HomeBlockSource.YouTube)?.title)
             }
-            val scrobbleAccounts by coordinator.scrobbling.accounts.collectAsState(emptyMap())
-            val listenBrainz = io.ymusic.ui.scrobble.ScrobbleService.ListenBrainz in scrobbleAccounts
+            val scrobbleAccounts by rememberScrobbleAccounts(graph)
+            val listenBrainz = io.sonora.core.spi.ScrobbleService.ListenBrainz in scrobbleAccounts
             val offered: (HomeBlock) -> Boolean = { block ->
                 when (block) {
                     HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> listenBrainz
