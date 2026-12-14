@@ -37,6 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.nowplaying.DurationLabel
+import io.sonora.ui.nowplaying.MediaLtr
+import io.sonora.ui.nowplaying.MiniArtTile
+import io.sonora.ui.nowplaying.PlayerSleepTimerButton
+import io.sonora.ui.nowplaying.SeekSlider
+import io.sonora.ui.nowplaying.showsVideoIn
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackStatus

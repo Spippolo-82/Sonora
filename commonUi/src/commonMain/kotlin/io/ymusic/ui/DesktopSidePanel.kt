@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.nowplaying.QueuePane
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
