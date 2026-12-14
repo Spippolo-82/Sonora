@@ -1885,4 +1885,5 @@
     <string name="ymix_store_app_open">Apri Google Play</string>
     <string name="settings_page_extensions">Estensioni</string>
     <string name="settings_page_extensions_hint">Attiva o disattiva le funzioni aggiuntive dell\'app</string>
+    <string name="settings_extension_on">Attiva</string>
 </resources>

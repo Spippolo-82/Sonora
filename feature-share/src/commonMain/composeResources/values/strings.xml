@@ -30,4 +30,9 @@
     <string name="share_kind_playlist">Playlist</string>
     <string name="share_close">Close</string>
     <string name="share_switch_hint">Show Share in the menus and in Now Playing: cards, lyrics cards and links</string>
+    <string name="share_cards">Card pictures</string>
+    <string name="share_cards_hint">Share a card of the cover, or of lyrics lines, as a picture</string>
+    <string name="share_links">Links</string>
+    <string name="share_links_hint">Share a link from the source: the server\'s public link or the item\'s page</string>
+    <string name="share_card_colors">Card colors</string>
 </resources>

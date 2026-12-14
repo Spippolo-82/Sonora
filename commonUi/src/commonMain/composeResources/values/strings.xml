@@ -1926,4 +1926,5 @@
     <string name="ymix_store_app_open">Open Google Play</string>
     <string name="settings_page_extensions">Extensions</string>
     <string name="settings_page_extensions_hint">Turn the app\'s extra features on or off</string>
+    <string name="settings_extension_on">On</string>
 </resources>

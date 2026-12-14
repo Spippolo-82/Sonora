@@ -54,7 +54,7 @@ internal fun ShareDialog(entity: CanonicalEntity, sheet: ShareSheetState) {
     val widgets = LocalSonoraWidgets.current
     val offer = remember(entity) { sheet.linkOffer(entity) }
     val lyrics = if (entity is CanonicalTrack) rememberPlayingLyrics(sheet.features, entity.uri) else null
-    val pictures = sheet.platform.shareImage != null
+    val pictures = remember(entity) { sheet.pictures }
     val tabs = buildList {
         if (pictures) add(ShareTab.Card)
         if (pictures && lyrics != null) add(ShareTab.Lyrics)
@@ -62,7 +62,7 @@ internal fun ShareDialog(entity: CanonicalEntity, sheet: ShareSheetState) {
     }
     var chosen by remember(entity) { mutableStateOf<ShareTab?>(null) }
     val tab = chosen?.takeIf { it in tabs } ?: tabs.firstOrNull()
-    var colors by remember { mutableStateOf(CardColors.Cover) }
+    var colors by remember { mutableStateOf(sheet.prefs.initialColors()) }
     var selection by remember(entity, lyrics) { mutableStateOf(lyrics?.let { defaultLyricsSelection(it, sheet.features) } ?: emptyList()) }
     val draft = remember(entity) { LinkDraft() }
     val layer = rememberGraphicsLayer()
