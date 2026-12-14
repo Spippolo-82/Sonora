@@ -2,6 +2,16 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.1.0
+
+### NEW
+- Search and Home show results from every source you have switched on ([04e0d47](https://github.com/Spippolo-82/Sonora/commit/04e0d47dbb2ffdb081da308f896825ec3cf1fd53))
+- Navidrome: favorites and ratings through its own API, with play counts, bitrate and format ([3ebdeac](https://github.com/Spippolo-82/Sonora/commit/3ebdeac7f576714624e97614591563c68fac27c4))
+
+### IMPROVED
+- Less memory used by large album covers ([216124e](https://github.com/Spippolo-82/Sonora/commit/216124ef4d1e62f40c86fefdd88bba0f6b38797d))
+- A smaller, leaner app inside ([9883d2e](https://github.com/Spippolo-82/Sonora/commit/9883d2e5cbfa2de743bf1733477d6df7c3fa95a1))
+
 ## 3.0.1
 
 ### FIXED
