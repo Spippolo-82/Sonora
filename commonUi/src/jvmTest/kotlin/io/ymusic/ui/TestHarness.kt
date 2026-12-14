@@ -7,6 +7,11 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.core.model.ArtistRef
+import io.sonora.core.model.CanonicalAlbum
+import io.sonora.core.model.CanonicalArtist
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.BackingStoreCapability
 import io.sonora.core.spi.FileDeletionCapability
@@ -14,6 +19,8 @@ import io.sonora.core.spi.LibraryScanCapability
 import io.sonora.core.spi.LibraryScanResult
 import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.MusicSourceExtension
+import io.sonora.core.spi.SearchResults
+import io.sonora.core.spi.SearchableCapability
 import io.sonora.core.spi.SourceCapability
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -305,6 +312,22 @@ private class FakeLocalSource(
                 },
             )
         }
+        add(
+            object : SearchableCapability {
+                override suspend fun search(query: String, types: Set<MediaEntityType>, limit: Int): SearchResults {
+                    val all = store.allItems()
+                    fun matches(value: String?) = value.orEmpty().contains(query, ignoreCase = true)
+                    fun uri(type: MediaEntityType, id: String) = MediaUri(LocalSource.SOURCE_TYPE, LocalSource.INSTANCE_ID, type, id)
+                    return SearchResults(
+                        tracks = all.filter { matches(it.title) || matches(it.artist) }.take(limit).map { item ->
+                            CanonicalTrack(LocalSource.trackUri(item.id), item.title, listOfNotNull(item.artist?.let { ArtistRef(it) }))
+                        },
+                        albums = all.mapNotNull { it.album }.filter(::matches).distinct().take(limit).map { CanonicalAlbum(uri(MediaEntityType.Album, it), it) },
+                        artists = all.mapNotNull { it.artist }.filter(::matches).distinct().take(limit).map { CanonicalArtist(uri(MediaEntityType.Artist, it), it) },
+                    )
+                }
+            },
+        )
         delete?.let { deleteFile ->
             add(
                 object : FileDeletionCapability {
