@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.nowplaying.seekBarA11y
 import io.ymusic.desktop.media.LinuxStatusNotifierItem
 import io.ymusic.imageloader.AsyncImage
 import io.ymusic.player.Player
@@ -54,7 +55,6 @@ import io.ymusic.ui.resources.cd_pause
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_previous
 import io.ymusic.ui.resources.mini_player_nothing_playing
-import io.ymusic.ui.seekBarA11y
 import io.ymusic.ui.skipSegmentFractions
 import kmpcommon.log.Logger
 import org.jetbrains.compose.resources.stringResource

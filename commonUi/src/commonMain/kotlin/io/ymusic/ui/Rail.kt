@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.nowplaying.MiniArtTile
+import io.sonora.ui.nowplaying.MiniProgress
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res

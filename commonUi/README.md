@@ -12,6 +12,15 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   pane, but only from `SideBySideMinWidth`, below which the pane would out-size the video and the layout stacks
   (video height capped so the list stays usable).
 
+- **Now Playing code** — `io/ymusic/ui/NowPlaying.kt` is only the entry point (`NowPlayingScreen`, the public
+  `MiniPlayer`, shared helpers). The screen lives in package `io.sonora.ui.nowplaying`, one concern per file:
+  `NowPlayingStateHolder` (Compose-free: status and queue as an immutable `NowPlayingUiState`, the position, the
+  Now Playing slots, the user's commands), the layouts (`PortraitNowPlaying`, `LandscapeNowPlaying`,
+  `VideoOnlyNowPlaying`), the video overlay (`VideoOverlay`, `VideoOverlayButtons`, `VideoCaptions`,
+  `PlaybackError`), the controls (`TransportControls`, `SeekBar`, `QualityControls`, `PlayerQuickActions`,
+  `PlayerTopBar`, `PlayerMoreMenu`), the queue (`QueuePane`, `QueueRow`), `MiniPlayer` and `NowPlayingFocus`. The
+  layouts read the holder; the leaves the desktop player bar shares (seek slider, queue pane) read the player.
+
 - **Navigation shell** — phones use the drawer and the bottom mini-player. Windows at least 750dp wide and 480dp tall
   use `AppRail` (`Rail.kt`) instead: a left rail carrying the same sections and the mini-player, which hosts the shared
   video surface in its art tile. The expanded rail always sits beside the content (expanding moves it over) and starts

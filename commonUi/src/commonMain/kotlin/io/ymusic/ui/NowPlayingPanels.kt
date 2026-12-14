@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import io.sonora.core.design.NowPlayingActionSlot
-import io.sonora.core.design.NowPlayingLineSlot
 import io.sonora.core.design.NowPlayingPanel
 import io.sonora.core.design.NowPlayingToggle
 import io.sonora.core.design.collectSlots
@@ -36,13 +35,6 @@ internal fun NowPlayingPanelSheet(panel: NowPlayingPanel, onDismiss: () -> Unit)
     ) {
         panel.Content(showTitle = true, Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding())
     }
-}
-
-/** The features' lines under Now Playing's artwork. */
-@Composable
-internal fun NowPlayingLines(graph: AppGraph, modifier: Modifier) {
-    val lines by graph.core.uiExtensions.collectSlots<NowPlayingLineSlot>()
-    lines.forEach { it.Content(modifier) }
 }
 
 /** Each feature's on/off button for what plays, drawn by [content]; a button with nothing to turn is left out. */

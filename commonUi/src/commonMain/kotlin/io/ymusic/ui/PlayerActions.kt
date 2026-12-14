@@ -37,6 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.nowplaying.PlayerActionHit
+import io.sonora.ui.nowplaying.QualityMenu
+import io.sonora.ui.nowplaying.VideoDetails
+import io.sonora.ui.nowplaying.applySleepChoice
+import io.sonora.ui.nowplaying.qualityChoices
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.QueueState
