@@ -1224,7 +1224,7 @@ private suspend fun buildGraph(
 
     val core = SonoraCoreContainer()
     installLyrics(core.features, core.sources, core.uiExtensions, settings, rootLogger)
-    installShare(core.features, core.sources, core.uiExtensions, SharePlatform(shareText = null, shareImage = null), rootLogger)
+    installShare(core.features, core.sources, core.uiExtensions, settings, SharePlatform(shareText = null, shareImage = null), rootLogger)
     installConnect(core.features, core.uiExtensions, SonoraConnect(settings, rootLogger, desktopDeviceName()), settings)
     installTagReader(core.features)
     installScrobbling(

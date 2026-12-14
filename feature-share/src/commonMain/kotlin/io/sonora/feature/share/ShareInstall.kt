@@ -19,6 +19,9 @@ import io.sonora.core.spi.SourceRegistry
 import io.sonora.core.spi.capability
 import io.sonora.feature.share.resources.Res
 import io.sonora.feature.share.resources.share_title
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.SettingsStore
+import io.ymusic.settings.flow
 import kmpcommon.log.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
@@ -35,8 +38,15 @@ class SharePlatform(
  * Installs sharing for the platform shell: the [ShareFeature] the app's menus open, Share in the song
  * menus that features extend, and the sheet itself over the app.
  */
-fun installShare(features: FeatureRegistry, sources: SourceRegistry, ui: UiExtensionRegistry, platform: SharePlatform, log: Logger?) {
-    val sheet = ShareSheetState(features, sources, platform, log?.fork(SHARE_FEATURE))
+fun installShare(
+    features: FeatureRegistry,
+    sources: SourceRegistry,
+    ui: UiExtensionRegistry,
+    settings: SettingsStore,
+    platform: SharePlatform,
+    log: Logger?,
+) {
+    val sheet = ShareSheetState(features, sources, settings, platform, log?.fork(SHARE_FEATURE))
     features.install<ShareFeature>(sheet)
     ui.register(ShareTrackAction(sheet))
     ui.register(ShareOverlay(sheet))
@@ -46,6 +56,7 @@ fun installShare(features: FeatureRegistry, sources: SourceRegistry, ui: UiExten
 internal class ShareSheetState(
     val features: FeatureRegistry,
     val sources: SourceRegistry,
+    private val settings: SettingsStore,
     val platform: SharePlatform,
     val log: Logger?,
 ) : ShareFeature {
@@ -59,7 +70,8 @@ internal class ShareSheetState(
         return capability.shareLink(entity.uri, options)
     }
 
-    override fun canShare(entity: CanonicalEntity): Boolean = platform.shareImage != null || linkOffer(entity) != null
+    override fun canShare(entity: CanonicalEntity): Boolean =
+        settings.flow(AppSettings.shareEnabled).value && (platform.shareImage != null || linkOffer(entity) != null)
 
     override fun share(entity: CanonicalEntity) {
         open.value = entity

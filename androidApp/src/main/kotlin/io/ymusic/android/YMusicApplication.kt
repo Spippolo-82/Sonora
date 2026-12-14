@@ -569,7 +569,7 @@ class YMusicApplication : Application() {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
         installLyrics(graph.core.features, graph.core.sources, graph.core.uiExtensions, graph.settings, rootLogger)
-        installShare(graph.core.features, graph.core.sources, graph.core.uiExtensions, SharePlatform(graph.shareText, graph.shareImage), rootLogger)
+        installShare(graph.core.features, graph.core.sources, graph.core.uiExtensions, graph.settings, SharePlatform(graph.shareText, graph.shareImage), rootLogger)
         installPodcasts(graph.core.features, graph.core.uiExtensions, graph.settings, graph.openDocument, graph.createDocument, scope, rootLogger)
         installSponsorBlock(
             graph.core.features,
