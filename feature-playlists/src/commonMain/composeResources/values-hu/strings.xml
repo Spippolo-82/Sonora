@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_playlist_new">Új lejátszási lista…</string>
+    <string name="dialog_cancel">Mégse</string>
+    <string name="playlist_create_title">Új lejátszási lista</string>
+    <string name="playlist_create_confirm">Létrehozás</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_playlist_new">Daftar putar baru…</string>
+    <string name="dialog_cancel">Batal</string>
+    <string name="playlist_create_title">Daftar putar baru</string>
+    <string name="playlist_create_confirm">Buat</string>
+</resources>

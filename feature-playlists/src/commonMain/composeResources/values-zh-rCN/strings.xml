@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_playlist_new">新建播放列表…</string>
+    <string name="dialog_cancel">取消</string>
+    <string name="playlist_create_title">新建播放列表</string>
+    <string name="playlist_create_confirm">创建</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_playlist_new">নতুন প্লেলিস্ট…</string>
+    <string name="dialog_cancel">বাতিল</string>
+    <string name="playlist_create_title">নতুন প্লেলিস্ট</string>
+    <string name="playlist_create_confirm">তৈরি করুন</string>
+</resources>

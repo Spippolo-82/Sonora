@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_playlist_new">പുതിയ പ്ലേലിസ്റ്റ്…</string>
+    <string name="dialog_cancel">റദ്ദാക്കുക</string>
+    <string name="playlist_create_title">പുതിയ പ്ലേലിസ്റ്റ്</string>
+    <string name="playlist_create_confirm">സൃഷ്ടിക്കുക</string>
+</resources>
