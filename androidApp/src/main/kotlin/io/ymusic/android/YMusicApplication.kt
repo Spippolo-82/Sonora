@@ -373,10 +373,12 @@ class YMusicApplication : Application() {
             val uiModes = getSystemService(UiModeManager::class.java)
             scope.launch {
                 settings.flow(AppSettings.theme).collect { theme ->
+                    val darkWhenSystemLight = io.ymusic.ui.isDarkTheme(theme, systemDark = false)
+                    val followsSystem = darkWhenSystemLight != io.ymusic.ui.isDarkTheme(theme, systemDark = true)
                     uiModes.setApplicationNightMode(
                         when {
-                            theme.isEmpty() -> UiModeManager.MODE_NIGHT_AUTO
-                            io.ymusic.ui.isDarkTheme(theme, systemDark = false) -> UiModeManager.MODE_NIGHT_YES
+                            followsSystem -> UiModeManager.MODE_NIGHT_AUTO
+                            darkWhenSystemLight -> UiModeManager.MODE_NIGHT_YES
                             else -> UiModeManager.MODE_NIGHT_NO
                         },
                     )
