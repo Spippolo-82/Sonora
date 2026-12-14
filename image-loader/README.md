@@ -51,7 +51,10 @@ Our own simple Compose image loader (jvm + android + compose-iOS targets).
   download never holds up a local cover. Newest request first; a load whose every caller cancelled frees its slot.
 
 - **Memory budget** — `defaultMemoryCacheBudget()`: desktop ~1/128 of physical RAM (16–30MB; 30MB when the jlinked
-  runtime lacks `jdk.management`), Android a slice of the heap class (16–256MB).
+  runtime lacks `jdk.management`), Android a slice of the heap class (16–96MB).
+
+- **Decode ceiling** — no decode's longer side exceeds `MAX_DECODE_PX` (2048), aspect kept; `AsyncImage`'s
+  `maxSizePx` lowers it per surface.
 
 - **AsyncImage** — `AsyncImage(loader, url, …)` or `AsyncImage(loader, key, sources, …)` measures itself and loads
   at its own pixel size; `ContentScale.Fit`/`Inside` decode to fit, everything else to cover.

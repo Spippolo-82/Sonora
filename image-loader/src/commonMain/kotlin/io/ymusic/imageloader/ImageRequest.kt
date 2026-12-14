@@ -39,6 +39,19 @@ class ImageSource(
     val crop: SourceCrop = SourceCrop.None,
 )
 
+/** The loader-wide ceiling on a decode's longer side: a 4K box would otherwise hold a ~60 MB bitmap. */
+const val MAX_DECODE_PX = 2048
+
+/** This size scaled down, aspect kept, so its longer side is at most [maxPx]. */
+fun IntSize.cappedTo(maxPx: Int): IntSize {
+    val longer = maxOf(width, height)
+    if (longer <= maxPx || maxPx <= 0) return this
+    return IntSize(
+        (width.toLong() * maxPx / longer).toInt().coerceAtLeast(1),
+        (height.toLong() * maxPx / longer).toInt().coerceAtLeast(1),
+    )
+}
+
 /** How the decode relates to the requested box: [Cover] fills it (for cropped views), [Fit] fits inside. */
 enum class ImageScale { Cover, Fit }
 

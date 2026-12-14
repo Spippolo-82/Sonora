@@ -324,8 +324,10 @@ private val NOT_FOUND_TTL = 10.minutes
 /** Round the target up to a 64px step: stable cache keys across ±layout-pixel jitter. */
 internal fun bucketPx(px: Int): Int = (((px.coerceIn(1, 1 shl 20) - 1) / 64) + 1) * 64
 
-internal fun requestBucket(request: ImageRequest): IntSize =
-    IntSize(bucketPx(request.size.width), bucketPx(request.size.height))
+internal fun requestBucket(request: ImageRequest): IntSize {
+    val size = request.size.cappedTo(MAX_DECODE_PX)
+    return IntSize(bucketPx(size.width), bucketPx(size.height))
+}
 
 /** `key@WxH`, plus `~fit` for a fit decode (smaller than the cover decode of the same box). */
 internal fun memoryKey(request: ImageRequest): String {
