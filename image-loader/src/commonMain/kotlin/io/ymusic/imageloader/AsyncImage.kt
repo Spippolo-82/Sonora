@@ -36,6 +36,7 @@ fun AsyncImage(
     placeholder: (@Composable BoxScope.() -> Unit)? = null,
     error: (@Composable BoxScope.() -> Unit)? = null,
     crossfadeMs: Int = 0,
+    maxSizePx: Int = MAX_DECODE_PX,
 ) {
     AsyncImage(
         loader = loader,
@@ -47,6 +48,7 @@ fun AsyncImage(
         placeholder = placeholder,
         error = error,
         crossfadeMs = crossfadeMs,
+        maxSizePx = maxSizePx,
     )
 }
 
@@ -63,7 +65,8 @@ fun AsyncImage(
  * resize to settle — every further size change restarts the wait, so a live window drag triggers
  * one reload at the end, not a stream of them. [contentScale] Fit/Inside decodes to fit the box;
  * everything else decodes to cover it. [crossfadeMs] > 0 fades an image in over the placeholder
- * when it arrives after the first frame; a memory hit still draws at once.
+ * when it arrives after the first frame; a memory hit still draws at once. [maxSizePx] caps the
+ * decode's longer side for a box larger than its picture needs to be sharp (the image upscales).
  */
 @Composable
 fun AsyncImage(
@@ -76,6 +79,7 @@ fun AsyncImage(
     placeholder: (@Composable BoxScope.() -> Unit)? = null,
     error: (@Composable BoxScope.() -> Unit)? = null,
     crossfadeMs: Int = 0,
+    maxSizePx: Int = MAX_DECODE_PX,
 ) {
     val alpha = remember(key) { Animatable(1f) }
     val scale = if (contentScale == ContentScale.Fit || contentScale == ContentScale.Inside) ImageScale.Fit else ImageScale.Cover
@@ -85,7 +89,7 @@ fun AsyncImage(
     // The size the showing bitmap was decoded for — the growth-threshold baseline.
     var loadedFor by remember(key) { mutableStateOf(IntSize.Zero) }
     val request = if (key != null && sources.isNotEmpty() && sizePx != IntSize.Zero) {
-        ImageRequest(key, sources, sizePx, scale)
+        ImageRequest(key, sources, sizePx.cappedTo(maxSizePx), scale)
     } else {
         null
     }
