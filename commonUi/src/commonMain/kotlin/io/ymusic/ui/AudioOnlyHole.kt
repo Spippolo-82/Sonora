@@ -56,6 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import io.sonora.ui.art.ArtDecodeLimits
 import io.ymusic.imageloader.ImageRequest
 import io.ymusic.player.Player
 import io.ymusic.player.VideoQualityState
@@ -155,7 +156,7 @@ internal fun AudioOnlyArtWave(
         val side = minOf(maxHeight * 0.86f, maxWidth * 0.32f)
         // The square, floored at the system artwork size; the blurred backdrop reuses this decode.
         val decodeSize = with(LocalDensity.current) {
-            maxOf(side.roundToPx(), NOW_PLAYING_ART_PX).let { IntSize(it, it) }
+            maxOf(side.roundToPx(), NOW_PLAYING_ART_PX).coerceAtMost(ArtDecodeLimits.NOW_PLAYING_PX).let { IntSize(it, it) }
         }
         val art = rememberArtTransition(url, decodeSize)
         PrefetchNextArt(player, decodeSize)

@@ -165,6 +165,9 @@ E60080 - songs failed to join a mixed playlist (feature-playlists AddToMixedDial
 E60081 - a smart playlist over several sources failed to load its songs (commonUi SmartPlaylistScreen)
 E60082 - a smart playlist over several sources failed to start playing (commonUi SmartPlaylistScreen)
 E60083 - a radio from a library song failed to start (commonUi LocalRadio)
+E60084 - a source failed to answer the unified search, the others still shown (commonUi SourceFailedRow)
+E60085 - a source failed to load its shelves on the merged Home, the others still shown (commonUi SourceFeedShelves)
+E60086 - a canonical album, artist, playlist or track found by a fan-out failed to open or play (commonUi CanonicalOpener)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)

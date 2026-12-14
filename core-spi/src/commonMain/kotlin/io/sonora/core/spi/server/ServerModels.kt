@@ -49,6 +49,9 @@ data class ServerAlbum(
     val starred: Boolean = false,
     /** The user's 1-5 stars; null when unrated or the server keeps no ratings. */
     val rating: Int? = null,
+    /** How often the user played it and when last, in epoch ms; null where the server does not say. */
+    val playCount: Int? = null,
+    val playedAt: Long? = null,
 )
 
 data class ServerSong(
@@ -75,10 +78,25 @@ data class ServerSong(
     val year: Int? = null,
     /** When the server added the song, in epoch ms. */
     val addedAt: Long? = null,
+    /** How often the user played it and when last, in epoch ms; null where the server does not say. */
+    val playCount: Int? = null,
+    val playedAt: Long? = null,
+    /** The stored file's bitrate in kbps and its format (`flac`, `mp3`…), before any transcoding. */
+    val bitRate: Int? = null,
+    val format: String? = null,
 )
 
 /** The queue a server keeps for its user across clients: [positionMs] into [currentId], saved by [changedBy]. */
 data class ServerPlayQueue(val songs: List<ServerSong>, val currentId: String?, val positionMs: Long, val changedBy: String?)
+
+/** The API a [MusicServer] client talks to its server now. */
+enum class ServerProtocol {
+    /** The server's own API (Navidrome's `/api`). */
+    Native,
+
+    /** Subsonic's `/rest`, with the OpenSubsonic extensions where the server has them. */
+    OpenSubsonic,
+}
 
 /** [smart]: filled by the server from rules, so its songs cannot be added or removed by hand. */
 data class ServerPlaylist(

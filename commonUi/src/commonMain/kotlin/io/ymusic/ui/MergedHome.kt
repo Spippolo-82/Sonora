@@ -1,28 +1,21 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,89 +23,59 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.home.MergedPick
+import io.sonora.ui.home.MergedShowcase
+import io.sonora.ui.home.ShelfLoading
+import io.sonora.ui.home.SourceFeedShelves
+import io.sonora.ui.home.SourceHeader
+import io.sonora.ui.home.YouTubeFeedShelf
 import io.sonora.ui.server.AlbumShelf
 import io.sonora.ui.server.recentlyPlayedAlbums
-import io.sonora.ui.server.rememberCover
 import io.sonora.ui.sources.ActiveSources
+import io.sonora.ui.sources.CanonicalOpener
 import io.ymusic.dynamicengine.yt.YtFeedItem
-import io.ymusic.dynamicengine.yt.YtFeedPage
-import io.ymusic.dynamicengine.yt.extractHomeFeed
-import io.ymusic.dynamicengine.yt.extractTrendingMusicFeed
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.cd_play
-import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.home_customize
 import io.ymusic.ui.resources.lib_recently_played
 import io.ymusic.ui.resources.local_home_recent
-import io.ymusic.ui.resources.merged_home_open_source
-import io.ymusic.ui.resources.n_songs
-import io.ymusic.ui.resources.nd_play_all
-import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
 import io.ymusic.ui.resources.server_home_starred
-import io.ymusic.ui.resources.server_see_all
-import io.ymusic.ui.resources.showcase_episodes
-import io.ymusic.ui.resources.showcase_latest_episode
-import io.ymusic.ui.server.ServerOffline
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** One active source on the merged Home; [key] is its menu key (youtube, local, podcasts, server:<id>). */
 internal class MergedHomeSource(val key: String, val icon: ImageVector, val title: String)
 
-private sealed interface MergedPick {
-    val key: String
-
-    class ServerPick(val album: ServerAlbum) : MergedPick {
-        override val key get() = "s:" + album.id
-    }
-
-    class LocalPick(val album: LocalAlbum) : MergedPick {
-        override val key get() = "l:" + album.name + "|" + album.artist
-    }
-
-    class EpisodePick(val podcast: Podcast, val episode: Episode) : MergedPick {
-        override val key get() = "e:" + episode.audioUrl
-    }
-}
-
 private const val PICKS_PER_SOURCE = 4
 
 /**
  * The Home of every active source at once: a showcase drawing from all of them, then each source's own shelves
- * under its name: servers, the device, podcasts, then YouTube. A source's name opens its own Home.
+ * under its name: servers, the device, podcasts, then YouTube, then every other switched-on source's own Home feed.
+ * A source's name opens its own Home.
  */
 @Composable
 internal fun MergedHomeScreen(
@@ -135,6 +98,8 @@ internal fun MergedHomeScreen(
     onMixedPlaylist: (Long) -> Unit = {},
     onDevicePlaylist: (Long, String) -> Unit = { _, _ -> },
     onPlaylists: () -> Unit = {},
+    servers: List<ServerAccount> = emptyList(),
+    opener: CanonicalOpener? = null,
 ) {
     val log = remember { graph.logger?.fork("merged-home") }
     val showServer = server != null && active.isOn(server.account)
@@ -294,6 +259,10 @@ internal fun MergedHomeScreen(
                     }
                 }
             }
+            if (opener != null) {
+                val shownElsewhere = setOfNotNull(AppSource.YouTube.key, server?.takeIf { showServer }?.let { serverSourceKey(it.account) })
+                SourceFeedShelves(graph, sources, shownElsewhere, servers, opener, onOpenSource)
+            }
             var customizing by remember { mutableStateOf(false) }
             Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
                 OutlinedButton(onClick = { customizing = true }) {
@@ -303,174 +272,6 @@ internal fun MergedHomeScreen(
                 }
             }
             if (customizing) HomeLayoutDialog(graph, available, offered) { customizing = false }
-        }
-    }
-}
-
-/** A YouTube feed's first videos and playlists, loading itself; a failure with nothing saved leaves it out, its tab shows the error. */
-@Composable
-private fun YouTubeFeedShelf(
-    graph: AppGraph,
-    tab: DiscoverTab,
-    title: String,
-    log: Logger?,
-    onItem: (YtFeedItem) -> Unit,
-    onSeeAll: () -> Unit,
-) {
-    val loaded = rememberCachedLoad("youtube:${tab.key}", YtFeedItemsCodec, 0) {
-        youTubeShelfItems(
-            when (tab) {
-                DiscoverTab.Home -> graph.engines.extractHomeFeed(logger = log)
-                DiscoverTab.Music -> graph.engines.extractTrendingMusicFeed(logger = log)
-                else -> musicFeed(graph, tab, null, log)
-            },
-        )
-    }
-    val items = loaded.value
-    when {
-        items != null -> YouTubeShelf(title, items, onItem, onSeeAll)
-        loaded.error == null -> ShelfLoading()
-    }
-}
-
-@Composable
-private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFeedItem) -> Unit, onSeeAll: () -> Unit) {
-    when {
-        items.isNullOrEmpty() -> Unit
-        else -> {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(title, style = ShelfTitleStyle, modifier = Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
-            }
-            val noActions = remember { ItemActions(emptyList()) }
-            val scale = LocalShelfLayout.current.scale
-            ShelfItems(items, key = { it.id }, horizontalPadding = 12.dp, gapTrim = 8.dp) { item ->
-                FeedGridCard(item, noActions, onClick = { onItem(item) }, modifier = Modifier.width(260.dp * scale))
-            }
-        }
-    }
-}
-
-/** A YouTube feed's videos and playlists for a Home shelf. */
-private fun youTubeShelfItems(page: YtFeedPage): List<YtFeedItem> = page.sections
-    .flatMap { it.items }
-    .filter { it.kind == YtFeedItem.KIND_VIDEO || it.kind == YtFeedItem.KIND_PLAYLIST }
-    .distinctBy { it.id }
-    .take(HomeItemChoices.last())
-
-/** A source's name over its shelves: its icon on a tonal circle, the name as a heading; a tap opens the source. */
-@Composable
-private fun SourceHeader(source: MergedHomeSource, onOpen: () -> Unit) {
-    val label = stringResource(Res.string.merged_home_open_source, source.title)
-    Row(
-        Modifier.fillMaxWidth().padding(top = 20.dp).clickable(onClickLabel = label, onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(source.icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
-        }
-        Text(
-            source.title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
-        )
-        Icon(Symbols.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun ShelfLoading() {
-    Box(Modifier.fillMaxWidth().height(190.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
-}
-
-@Composable
-private fun MergedShowcase(
-    graph: AppGraph,
-    coordinator: PlaybackCoordinator,
-    server: MusicServer?,
-    picks: List<MergedPick>,
-    onServerAlbum: (ServerAlbum) -> Unit,
-    onLocalAlbum: (LocalAlbum) -> Unit,
-    onPodcast: (Podcast) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    val snackbar = LocalSnackbar.current
-    var busy by remember { mutableStateOf(false) }
-    fun playServerAlbum(album: ServerAlbum, shuffle: Boolean) {
-        val s = server ?: return
-        if (busy) return
-        busy = true
-        scope.launch {
-            try {
-                val songs = s.albumSongs(album.id)
-                if (songs.isNotEmpty()) {
-                    val start = if (shuffle) songs.indices.random() else 0
-                    val (items, at) = ServerOffline.queue(s, songs, start, graph.downloads)
-                    coordinator.playServer(items, at, shuffle)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                graph.logger?.fork("merged-home", mapOf("album" to album.id))?.log(Logger.Level.WARN, "the merged showcase's play failed", e)
-                snackbar(org.jetbrains.compose.resources.getString(io.ymusic.ui.server.errorText(e)))
-            } finally {
-                busy = false
-            }
-        }
-    }
-    Showcase(picks, busy, key = { it.key }) { pick ->
-        when (pick) {
-            is MergedPick.ServerPick -> {
-                val album = pick.album
-                val cover = server?.let { rememberCover(it, album.coverId) }
-                ShowcaseSlide(
-                    title = album.name,
-                    subtitle = album.artist,
-                    facts = listOfNotNull(album.year?.toString(), stringResource(Res.string.nd_song_count, album.songCount)).joinToString(" · "),
-                    onOpen = { onServerAlbum(album) },
-                    primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = { playServerAlbum(album, false) }),
-                    secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { playServerAlbum(album, true) }),
-                ) { ArtImage(cover, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
-            }
-            is MergedPick.LocalPick -> {
-                val album = pick.album
-                ShowcaseSlide(
-                    title = album.name,
-                    subtitle = album.artist,
-                    facts = listOfNotNull(album.year?.toString(), pluralStringResource(Res.plurals.n_songs, album.songs.size, album.songs.size)).joinToString(" · "),
-                    onOpen = { onLocalAlbum(album) },
-                    primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.cd_play), onClick = { coordinator.playLocal(album.songs, 0, shuffle = false) }),
-                    secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { coordinator.playLocal(album.songs, album.songs.indices.random(), shuffle = true) }),
-                ) { ArtImage(localArtUrl(album.songs.first()), ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
-            }
-            is MergedPick.EpisodePick -> {
-                val podcast = pick.podcast
-                val episode = pick.episode
-                ShowcaseSlide(
-                    title = podcast.title,
-                    subtitle = episode.title,
-                    facts = podcast.author.takeIf { it.isNotBlank() },
-                    onOpen = { onPodcast(podcast) },
-                    primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.showcase_latest_episode), onClick = {
-                        coordinator.podcasts?.play(listOf(podcast to episode), 0)
-                    }),
-                    secondary = ShowcaseAction(Symbols.AutoMirrored.Outlined.List, stringResource(Res.string.showcase_episodes), onClick = { onPodcast(podcast) }),
-                ) {
-                    ArtImage(podcast.imageUrl ?: episode.imageUrl, ShowcaseCoverShape) {
-                        Icon(Symbols.Outlined.Podcasts, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
-                    }
-                }
-            }
         }
     }
 }

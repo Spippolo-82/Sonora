@@ -3,113 +3,34 @@ package io.sonora.source.server
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
-import io.sonora.core.spi.server.ServerAuthException
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.ServerSong
 import kmphttp.HttpStatusException
-import kmphttp.HttpUrlBuilder
 import kmphttp.KmpHttpClient
-import kmphttp.MediaTypeX.toMediaType
 import kmphttp.Request
-import kmphttp.RequestBodyX.toRequestBody
 import kmphttp.RequestBuilder
-import kmphttp.toHttpUrlOrNull
-import kmphttp.utf8String
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import okio.use
 import projectcommon.json.boolOrNull
 import projectcommon.json.doubleOrNull
 import projectcommon.json.intOrNull
 import projectcommon.json.objectOrNull
 import projectcommon.json.stringOrNull
 
-/** What `/auth/login` hands back: the native API's JWT and the Subsonic token pair streaming and cover art use. */
-internal data class NavidromeSession(val token: String, val subsonicSalt: String, val subsonicToken: String)
+/** Navidrome's requests: the native API through [NavidromeNativeApi], the Subsonic endpoints under its login's token. */
+internal abstract class NavidromeApi(val account: ServerAccount, http: KmpHttpClient) {
+    protected val native = NavidromeNativeApi(account, http)
 
-/** Navidrome's sign-in and requests: the native API under its rotating JWT, the Subsonic endpoints under the login's token. */
-internal abstract class NavidromeApi(val account: ServerAccount, protected val http: KmpHttpClient) {
-    protected val base: String = account.baseUrl.trimEnd('/')
-    protected val mutex = Mutex()
-    protected var session: NavidromeSession? = null
-
-    protected suspend fun login(): NavidromeSession = mutex.withLock { session ?: authenticate().also { session = it } }
-
-    protected suspend fun authenticate(): NavidromeSession {
-        val body = buildJsonObject {
-            put("username", account.username)
-            put("password", account.password)
-        }.toString()
-        val request = RequestBuilder().url(url("auth", "login").build())
-            .post(body.toRequestBody("application/json".toMediaType()))
-            .build()
-        val json = exchange(request) { code, text ->
-            when {
-                code == 401 || code == 403 -> throw ServerAuthException()
-                code !in 200..299 -> throw HttpStatusException(code)
-                else -> serverJson.parseToJsonElement(text) as JsonObject
-            }
-        }
-        return NavidromeSession(
-            token = json.stringOrNull("token") ?: error("navidrome login: no token"),
-            subsonicSalt = json.stringOrNull("subsonicSalt") ?: error("navidrome login: no subsonicSalt"),
-            subsonicToken = json.stringOrNull("subsonicToken") ?: error("navidrome login: no subsonicToken"),
-        )
-    }
+    protected suspend fun login(): NavidromeSession = native.login()
 
     protected suspend fun get(vararg path: String, query: Map<String, String?> = emptyMap()): JsonElement =
-        call("GET", path.toList(), query, body = null)
+        native.get(*path, query = query)
 
-    protected suspend fun call(method: String, path: List<String>, query: Map<String, String?>, body: JsonObject?): JsonElement {
-        var retried = false
-        while (true) {
-            val current = login()
-            val builder = url("api", *path.toTypedArray())
-            query.forEach { (k, v) -> if (v != null) builder.addQueryParameter(k, v) }
-            val request = RequestBuilder().url(builder.build())
-                .header(AUTH_HEADER, "Bearer ${current.token}")
-                .method(method, body?.toString()?.toRequestBody("application/json".toMediaType()))
-                .build()
-            val result = exchange(request) { code, text -> code to text }
-            if (result.first == 401 && !retried) {
-                retried = true
-                mutex.withLock { if (session == current) session = null }
-                continue
-            }
-            if (result.first !in 200..299) throw HttpStatusException(result.first)
-            return serverJson.parseToJsonElement(result.second)
-        }
-    }
+    protected suspend fun call(method: String, path: List<String>, query: Map<String, String?>, body: JsonObject?): JsonElement =
+        native.call(method, path, query, body)
 
-    protected suspend fun <T> exchange(request: Request, read: (Int, String) -> T): T =
-        withContext(Dispatchers.IO) {
-            http.execute(request).use { response ->
-                response.headers[AUTH_HEADER]?.removePrefix("Bearer ")?.takeIf { it.isNotBlank() }?.let { fresh ->
-                    if (mutex.tryLock()) {
-                        try {
-                            session = session?.copy(token = fresh)
-                        } finally {
-                            mutex.unlock()
-                        }
-                    }
-                }
-                read(response.code, response.body.utf8String())
-            }
-        }
-
-    protected fun url(vararg segments: String): HttpUrlBuilder {
-        val root = requireNotNull("$base/".toHttpUrlOrNull()) { "not a url: $base" }.newBuilder()
-        segments.forEach { root.addPathSegment(it) }
-        return root
-    }
+    protected suspend fun <T> exchange(request: Request, read: (Int, String) -> T): T = native.exchange(request, read)
 
     protected fun page(start: Int, count: Int, sort: String, order: String) = mapOf(
         "_start" to start.toString(),
@@ -144,7 +65,7 @@ internal abstract class NavidromeApi(val account: ServerAccount, protected val h
         extra: Map<String, String>,
         repeated: List<Pair<String, String>> = emptyList(),
     ): String {
-        val builder = url("rest", endpoint)
+        val builder = native.url("rest", endpoint)
         builder.addQueryParameter("u", account.username)
         builder.addQueryParameter("t", session.subsonicToken)
         builder.addQueryParameter("s", session.subsonicSalt)
@@ -156,7 +77,8 @@ internal abstract class NavidromeApi(val account: ServerAccount, protected val h
     }
 
     protected companion object {
-        const val AUTH_HEADER = "X-ND-Authorization"
+        /** Navidrome's smart playlists carry their `rules` (an `all`/`any` criteria object); static ones none. */
+        fun isSmart(o: JsonObject): Boolean = (o["rules"] as? JsonObject)?.isNotEmpty() == true
 
         fun JsonElement.objects(): List<JsonObject> = (this as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
@@ -179,6 +101,8 @@ internal abstract class NavidromeApi(val account: ServerAccount, protected val h
                 coverId = "al-$id",
                 starred = o.boolOrNull("starred") == true,
                 rating = o.intOrNull("rating")?.takeIf { it in 1..5 },
+                playCount = o.intOrNull("playCount"),
+                playedAt = o.stringOrNull("playDate")?.let(::isoMillis),
             )
         }
 
@@ -205,6 +129,10 @@ internal abstract class NavidromeApi(val account: ServerAccount, protected val h
                 rating = o.intOrNull("rating")?.takeIf { it in 1..5 },
                 year = o.intOrNull("year")?.takeIf { it > 0 },
                 addedAt = o.stringOrNull("createdAt")?.let(::isoMillis),
+                playCount = o.intOrNull("playCount"),
+                playedAt = o.stringOrNull("playDate")?.let(::isoMillis),
+                bitRate = o.intOrNull("bitRate")?.takeIf { it > 0 },
+                format = o.stringOrNull("suffix")?.takeIf { it.isNotBlank() },
             )
         }
 
@@ -213,7 +141,7 @@ internal abstract class NavidromeApi(val account: ServerAccount, protected val h
             name = o.stringOrNull("name").orEmpty(),
             songCount = o.intOrNull("songCount") ?: 0,
             durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
-            smart = o["rules"] is JsonObject,
+            smart = isSmart(o),
             coverId = o.stringOrNull("id")?.let { "pl-$it" },
         )
     }

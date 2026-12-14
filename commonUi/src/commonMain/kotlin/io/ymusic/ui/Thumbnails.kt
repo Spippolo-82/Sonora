@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import io.sonora.ui.art.ArtDecodeLimits
 import io.ymusic.dynamicengine.yt.YtThumb
 import io.ymusic.imageloader.AsyncImage
 import io.ymusic.imageloader.ImageLoader
@@ -91,5 +92,6 @@ private fun BoxScope.ImageLayer(
         modifier = Modifier.matchParentSize().clip(shape),
         contentScale = ContentScale.Crop,
         placeholder = placeholder,
+        maxSizePx = ArtDecodeLimits.COVER_PX,
     )
 }

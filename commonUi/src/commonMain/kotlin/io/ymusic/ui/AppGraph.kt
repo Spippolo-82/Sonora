@@ -328,6 +328,7 @@ class AppGraph(
 
     init {
         core.features.installPlatformFeatures(this)
+        io.ymusic.ui.files.TagReader.use(core.features)
         servers.provide(ServerKind.WebDav) { FolderLibraryServer(it, WebDavFolder(it, mediaHttp)) }
         core.uiExtensions.registerConnectSections(this)
     }

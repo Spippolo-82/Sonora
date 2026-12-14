@@ -1,13 +1,28 @@
 package io.sonora.ui.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.LibraryTabSlot
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
+import io.sonora.core.spi.SearchableCapability
+import io.sonora.core.spi.observeOffers
+import io.sonora.core.spi.offers
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAccount
+import io.sonora.ui.library.localLibrarySource
+import io.sonora.ui.library.podcastLibrarySource
+import io.sonora.ui.library.serverLibrarySource
+import io.sonora.ui.library.youtubeLibrarySource
+import io.sonora.ui.search.podcastSearchSource
 import io.sonora.ui.sources.ActiveSources
+import io.sonora.ui.sources.CanonicalOpener
+import io.sonora.ui.sources.asks
+import io.sonora.ui.sources.menuKeyOf
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -16,23 +31,16 @@ import io.ymusic.ui.AppSource
 import io.ymusic.ui.DrawerSource
 import io.ymusic.ui.LibraryGroupKind
 import io.ymusic.ui.LibrarySource
+import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchSource
 import io.ymusic.ui.ServerReveal
 import io.ymusic.ui.icon
-import io.ymusic.ui.localLibrarySource
-import io.ymusic.ui.localSearchSource
-import io.ymusic.ui.podcastLibrarySource
-import io.ymusic.ui.podcastSearchSource
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.smart_desc
-import io.ymusic.ui.serverLibrarySource
-import io.ymusic.ui.serverSearchSource
 import io.ymusic.ui.serverSourceKey
 import io.ymusic.ui.sourceTitle
-import io.ymusic.ui.youtubeLibrarySource
-import io.ymusic.ui.youtubeSearchSource
 import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.stringResource
 
@@ -82,28 +90,48 @@ internal fun drawerSources(
     }
 }
 
-/** What the Search tab queries: every active source, in the menu's order. */
+/** The opener of what the fan-outs found, on the routes of the latest composition; a failure shows in the snackbar. */
 @Composable
-internal fun shellSearchSources(
+internal fun rememberCanonicalOpener(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
     scope: CoroutineScope,
+    servers: List<ServerAccount>,
+    routes: ShellSourceRoutes,
+): CanonicalOpener {
+    val snackbar = LocalSnackbar.current
+    val latest by rememberUpdatedState(routes)
+    return remember(graph, coordinator, scope, servers, snackbar) { CanonicalOpener(graph, coordinator, scope, servers, { latest }, snackbar) }
+}
+
+/**
+ * What the Search tab queries, in the menu's order: every switched-on source offering search, asked together by
+ * [SearchFanOut], and the podcasts, which search on their own.
+ */
+@Composable
+internal fun shellSearchSources(
+    graph: AppGraph,
     active: ActiveSources,
-    server: ShellServer?,
+    servers: List<ServerAccount>,
     podcasts: PodcastFeature?,
     routes: ShellSourceRoutes,
 ): List<SearchSource> {
+    val queries = graph.core.queries
+    val searchable by remember(queries) { queries.observeOffers<SearchableCapability>() }
+        .collectAsStateWithLifecycle(queries.offers<SearchableCapability>().map { it.source })
+    val keys = searchable.filter { active.asks(it, servers) }.mapNotNull { menuKeyOf(it, servers) }.toSet()
     val localLabel = stringResource(AppSource.Local.label)
     val podcastsLabel = stringResource(AppSource.Podcasts.label)
     val youtubeLabel = stringResource(AppSource.YouTube.label)
-    return active.build(
-        server?.key to {
-            server?.let { serverSearchSource(it.key, it.label, it.server, graph, coordinator, scope, routes.revealServer) }
-        },
-        AppSource.Local.key to { localSearchSource(localLabel, graph, coordinator, routes.goToLocalGroup) },
-        AppSource.Podcasts.key to { podcasts?.let { podcastSearchSource(podcastsLabel, it, routes.revealPodcast) } },
-        AppSource.YouTube.key to { youtubeSearchSource(youtubeLabel, graph, coordinator, routes.openItem) },
-    )
+    return buildList {
+        servers.forEach { account ->
+            val key = serverSourceKey(account)
+            if (key in keys) add(SearchSource(key, account.kind.icon, sourceTitle(AppSource.Server, account, servers)))
+        }
+        if (AppSource.Local.key in keys) add(SearchSource(AppSource.Local.key, AppSource.Local.icon, localLabel))
+        if (active.podcasts && podcasts != null) add(podcastSearchSource(podcastsLabel, podcasts, routes.revealPodcast))
+        if (AppSource.YouTube.key in keys) add(SearchSource(AppSource.YouTube.key, AppSource.YouTube.icon, youtubeLabel))
+    }
 }
 
 /** What the merged Library lists: every active source, in the menu's order. */

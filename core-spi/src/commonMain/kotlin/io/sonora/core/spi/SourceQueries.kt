@@ -8,8 +8,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 import kotlin.reflect.safeCast
 
@@ -38,25 +40,51 @@ class SourceQueries(private val sources: SourceRegistry, private val features: F
         .map { list -> list.filter { source -> source.capabilities.any { type.isInstance(it) } } }
         .distinctUntilChanged()
 
-    /** Every source offering [type], asked with [query] together; one that fails answers with its error. */
-    suspend fun <C : SourceCapability, R> fanOut(type: KClass<C>, query: suspend (C) -> R): List<SourceAnswer<R>> = coroutineScope {
-        offers(type).map { offer ->
-            async {
-                try {
-                    SourceAnswer(offer.source, query(offer.capability), null)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    SourceAnswer(offer.source, null, e)
-                }
-            }
-        }.awaitAll()
+    /** Every source offering [type] that [include] accepts, asked with [query] together; one that fails answers with its error. */
+    suspend fun <C : SourceCapability, R> fanOut(
+        type: KClass<C>,
+        include: (MusicSourceExtension) -> Boolean = { true },
+        query: suspend (C) -> R,
+    ): List<SourceAnswer<R>> = coroutineScope {
+        offers(type).filter { include(it.source) }.map { offer -> async { answer(offer, query) } }.awaitAll()
     }
 
-    suspend fun search(query: String, types: Set<MediaEntityType>, limit: Int): List<SourceAnswer<SearchResults>> =
-        fanOut(SearchableCapability::class) { it.search(query, types, limit) }
+    /** As [fanOut], each answer as soon as its source gives it; collecting again asks again, cancelling stops every source. */
+    fun <C : SourceCapability, R> fanOutEach(
+        type: KClass<C>,
+        include: (MusicSourceExtension) -> Boolean = { true },
+        query: suspend (C) -> R,
+    ): Flow<SourceAnswer<R>> = channelFlow {
+        offers(type).filter { include(it.source) }.forEach { offer -> launch { send(answer(offer, query)) } }
+    }
 
-    suspend fun homeFeeds(): List<SourceAnswer<List<HomeShelf>>> = fanOut(HomeFeedCapability::class) { it.homeFeed() }
+    suspend fun search(
+        query: String,
+        types: Set<MediaEntityType>,
+        limit: Int,
+        include: (MusicSourceExtension) -> Boolean = { true },
+    ): List<SourceAnswer<SearchResults>> = fanOut(SearchableCapability::class, include) { it.search(query, types, limit) }
+
+    fun searchEach(
+        query: String,
+        types: Set<MediaEntityType>,
+        limit: Int,
+        include: (MusicSourceExtension) -> Boolean = { true },
+    ): Flow<SourceAnswer<SearchResults>> = fanOutEach(SearchableCapability::class, include) { it.search(query, types, limit) }
+
+    suspend fun homeFeeds(include: (MusicSourceExtension) -> Boolean = { true }): List<SourceAnswer<List<HomeShelf>>> =
+        fanOut(HomeFeedCapability::class, include) { it.homeFeed() }
+
+    fun homeFeedsEach(include: (MusicSourceExtension) -> Boolean = { true }): Flow<SourceAnswer<List<HomeShelf>>> =
+        fanOutEach(HomeFeedCapability::class, include) { it.homeFeed() }
+
+    private suspend fun <C : SourceCapability, R> answer(offer: SourceOffer<C>, query: suspend (C) -> R): SourceAnswer<R> = try {
+        SourceAnswer(offer.source, query(offer.capability), null)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        SourceAnswer(offer.source, null, e)
+    }
 
     /** Null where no shell installed [PlaylistsFeature]. */
     suspend fun playlists(): SourcePlaylistList? = features.get<PlaylistsFeature>()?.sources?.playlists()

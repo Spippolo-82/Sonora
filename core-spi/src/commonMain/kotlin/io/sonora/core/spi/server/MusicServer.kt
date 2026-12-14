@@ -10,6 +10,9 @@ interface MusicServer {
     /** The album orders this server can list; the first is the default. */
     val albumSorts: List<AlbumSort>
 
+    /** The API this client settled on at [signIn]; null where the server has only one. */
+    val protocol: ServerProtocol? get() = null
+
     /** Signs in if not signed in yet; throws [ServerAuthException] on bad credentials. */
     suspend fun signIn()
 

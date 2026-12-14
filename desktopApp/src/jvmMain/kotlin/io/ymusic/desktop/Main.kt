@@ -95,6 +95,7 @@ import io.sonora.feature.scrobble.installScrobbling
 import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
+import io.sonora.feature.tags.reader.installTagReader
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
@@ -1222,6 +1223,7 @@ private suspend fun buildGraph(
     val core = SonoraCoreContainer()
     installLyrics(core.features, core.sources, core.uiExtensions, settings, rootLogger)
     installConnect(core.features, core.uiExtensions, SonoraConnect(settings, rootLogger, desktopDeviceName()), settings)
+    installTagReader(core.features)
     installScrobbling(
         core.features,
         core.uiExtensions,

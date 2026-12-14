@@ -11,5 +11,5 @@ fun defaultMemoryCacheBudget(context: Context): Long {
     val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     val heapBytes = am.memoryClass.toLong() * 1024 * 1024
     return (heapBytes / if (am.isLowRamDevice) 8 else 5)
-        .coerceIn(16L * 1024 * 1024, 256L * 1024 * 1024)
+        .coerceIn(16L * 1024 * 1024, 96L * 1024 * 1024)
 }
