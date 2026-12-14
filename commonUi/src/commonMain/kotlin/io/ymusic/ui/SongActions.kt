@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,7 +81,6 @@ internal class SongActions(
     private var addingToPlaylist by mutableStateOf<MediaStoreItem?>(null)
     private var addingToMixed by mutableStateOf<(suspend () -> List<PlayableItem>)?>(null)
     private var confirmingDelete by mutableStateOf<Pair<MediaStoreItem, (suspend () -> Unit)?>?>(null)
-    private var editingTags by mutableStateOf<io.ymusic.ui.tags.TagTarget?>(null)
 
     val canDelete: Boolean get() = graph.deleteFromDisk != null && graph.mediaStore != null
 
@@ -105,8 +105,8 @@ internal class SongActions(
     }
 
     /** Opens the tag editor on a song outside the device library, such as a network folder's. */
-    fun editTags(target: io.ymusic.ui.tags.TagTarget) {
-        editingTags = target
+    fun editTags(target: io.sonora.core.spi.TagTarget) {
+        graph.tagEditor?.edit(target)
     }
 
     fun shareYoutube(kind: String, id: String) {
@@ -134,7 +134,7 @@ internal class SongActions(
             LocalRevealInFileManager provides revealInFileManager,
             LocalGoToLibraryGroup provides if (store != null) goToGroup else null,
             LocalShareYoutube provides ::shareYoutube,
-            LocalEditTags provides graph.tagEditor?.takeIf { store != null }?.let { editor -> { song -> editingTags = io.ymusic.ui.tags.LibraryTagTarget(editor, song) } },
+            LocalEditTags provides graph.tagEditor?.takeIf { store != null }?.let { editor -> { song -> editor.edit(io.ymusic.ui.tags.LibraryTagTarget(editor, song)) } },
         )
     }
 
@@ -142,9 +142,9 @@ internal class SongActions(
     fun Dialogs() {
         addingToMixed?.let { load -> AddToMixedPlaylistDialog(graph, load) { addingToMixed = null } }
         val editor = graph.tagEditor
-        val editing = editingTags
+        val editing = editor?.editing?.collectAsState()?.value
         if (editor != null && editing != null) {
-            io.ymusic.ui.tags.TagEditorDialog(graph, editor, editing, onDismiss = { editingTags = null })
+            io.ymusic.ui.tags.TagEditorDialog(graph, editor, editing, onDismiss = { editor.editing.value = null })
         }
         val store = graph.mediaStore ?: return
         addingToPlaylist?.let { song ->

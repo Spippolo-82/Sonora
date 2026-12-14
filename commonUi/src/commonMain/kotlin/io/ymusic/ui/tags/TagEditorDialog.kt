@@ -33,6 +33,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.spi.CoverChange
+import io.sonora.core.spi.TagSnapshot
+import io.sonora.core.spi.TagTarget
+import io.sonora.core.spi.TrackTags
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ArtImage
@@ -42,14 +46,11 @@ import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.errorText
-import io.ymusic.ui.files.RemoteChangedException
-import io.ymusic.ui.files.RemoteDeniedException
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.download_save
-import io.ymusic.ui.resources.nd_bad_credentials
 import io.ymusic.ui.resources.tag_album
 import io.ymusic.ui.resources.tag_album_artist
 import io.ymusic.ui.resources.tag_artist
@@ -65,13 +66,10 @@ import io.ymusic.ui.resources.tag_lookup_hint
 import io.ymusic.ui.resources.tag_lookup_none
 import io.ymusic.ui.resources.tag_network
 import io.ymusic.ui.resources.tag_read_only
-import io.ymusic.ui.resources.tag_remote_changed
-import io.ymusic.ui.resources.tag_remote_denied
 import io.ymusic.ui.resources.tag_saved
 import io.ymusic.ui.resources.tag_title
 import io.ymusic.ui.resources.tag_track
 import io.ymusic.ui.resources.tag_year
-import io.ymusic.ui.server.ServerAuthException
 import kmpcommon.log.Logger
 import kmpcommon.uri.fileUri
 import kmphttp.HttpStatusException
@@ -99,12 +97,8 @@ internal fun TagEditorDialog(graph: AppGraph, editor: TagEditor, target: TagTarg
 
     suspend fun failure(e: Throwable, fallbackCode: String, what: String): String {
         log?.log(Logger.Level.WARN, what, e)
-        when (e) {
-            is RemoteChangedException -> return getString(Res.string.tag_remote_changed)
-            is RemoteDeniedException -> return getString(Res.string.tag_remote_denied)
-            is ServerAuthException -> return getString(Res.string.nd_bad_credentials)
-            is IOException -> return getString(Res.string.tag_network)
-        }
+        target.failureMessage(e)?.let { return it }
+        if (e is IOException) return getString(Res.string.tag_network)
         return errorText(e.errorCode() ?: fallbackCode).load()
     }
 

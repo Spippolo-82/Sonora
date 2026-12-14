@@ -1,5 +1,10 @@
 package io.ymusic.ui.tags
 
+import io.sonora.core.spi.CoverChange
+import io.sonora.core.spi.TagEditorFeature
+import io.sonora.core.spi.TagSnapshot
+import io.sonora.core.spi.TagTarget
+import io.sonora.core.spi.TrackTags
 import io.ymusic.download.Ffmpeg
 import io.ymusic.mediascanner.MediaScanner
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -13,6 +18,7 @@ import kmpffmpeg.metadata.StreamMetadata
 import kmpffmpeg.metadata.isAttachedThumbnail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import okio.FileSystem
@@ -22,30 +28,6 @@ import okio.Source
 import okio.buffer
 import okio.use
 import projectcommon.error.TechnicalException
-
-/** The tags the editor shows; an empty field has no tag. */
-data class TrackTags(
-    val title: String = "",
-    val artist: String = "",
-    val album: String = "",
-    val albumArtist: String = "",
-    val year: String = "",
-    val track: String = "",
-    val genre: String = "",
-)
-
-/** A file's tags as read, whether its format can carry a cover and already does, and whether the user may change it. */
-data class TagSnapshot(val tags: TrackTags, val coverSupported: Boolean, val hasCover: Boolean, val writable: Boolean = true)
-
-/** What happens to a file's embedded picture on save. */
-sealed interface CoverChange {
-    data object Keep : CoverChange
-
-    data object Remove : CoverChange
-
-    /** A picture staged by [TagEditor.stageCover]. */
-    data class Replace(val path: Path) : CoverChange
-}
 
 /** A library file, copied to a local path ffmpeg reads and back over the original. */
 interface LocalMediaFiles {
@@ -76,30 +58,37 @@ class TagEditor(
     private val scanner: MediaScanner,
     private val workDir: Path,
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
-) {
+) : TagEditorFeature {
     private var staged = 0
 
+    /** The song the editor is open on, or null. */
+    val editing = MutableStateFlow<TagTarget?>(null)
+
+    override fun edit(target: TagTarget) {
+        editing.value = target
+    }
+
     /** The lyrics written in the tags of the file at [uri], null when it has none. */
-    suspend fun embeddedLyrics(uri: String): String? =
+    override suspend fun embeddedLyrics(uri: String): String? =
         metadata.getMetadata(Uri.parse(uri), timeoutMs = 10_000).container.metadataMap.lyrics.values.firstOrNull { !it.isNullOrBlank() }
 
     /** The `.lrc` file beside the file at [uri], or null. */
-    suspend fun sidecarLyrics(uri: String): String? = withContext(Dispatchers.IO) {
+    override suspend fun sidecarLyrics(uri: String): String? = withContext(Dispatchers.IO) {
         files.readSibling(uri, "lrc") ?: files.readSibling(uri, "LRC")
     }
 
     suspend fun read(item: MediaStoreItem): TagSnapshot = snapshotOf(metadata.getMetadata(item.uri, timeoutMs = 10_000))
 
     /** The tags of a work copy, as [workFile] named it. */
-    suspend fun readCopy(path: Path): TagSnapshot = snapshotOf(metadata.getMetadata(fileUri(path.toString()), timeoutMs = 10_000))
+    override suspend fun readCopy(path: Path): TagSnapshot = snapshotOf(metadata.getMetadata(fileUri(path.toString()), timeoutMs = 10_000))
 
     /** A fresh path in the work directory for a copy of a remote file. */
-    suspend fun workFile(name: String): Path = withContext(Dispatchers.IO) {
+    override suspend fun workFile(name: String): Path = withContext(Dispatchers.IO) {
         fileSystem.createDirectories(workDir)
         workDir / "$name-${staged++}"
     }
 
-    suspend fun deleteWorkFile(path: Path) = withContext(Dispatchers.IO) { fileSystem.delete(path, mustExist = false) }
+    override suspend fun deleteWorkFile(path: Path) = withContext(Dispatchers.IO) { fileSystem.delete(path, mustExist = false) }
 
     private fun snapshotOf(info: MediaFileMetadata): TagSnapshot {
         val tags = info.container.metadataMap
@@ -146,7 +135,7 @@ class TagEditor(
     }
 
     /** Writes [input] with [tags] and [cover] to [output], the audio copied as it is. */
-    suspend fun rewrite(input: Path, output: Path, tags: TrackTags, cover: CoverChange) {
+    override suspend fun rewrite(input: Path, output: Path, tags: TrackTags, cover: CoverChange) {
         val info = metadata.getMetadata(fileUri(input.toString()), timeoutMs = 10_000)
         val format = formatOf(info) ?: throw TechnicalException("E94001", "no tag writer for container ${info.container.name}")
         ffmpeg.run(args(input, output, info, format, tags, cover))
