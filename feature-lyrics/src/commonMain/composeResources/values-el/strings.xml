@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_not_found">Δεν βρέθηκαν στίχοι για αυτό το τραγούδι</string>
+    <string name="lyrics_error">Δεν ήταν δυνατή η φόρτωση των στίχων. Ελέγξτε τη σύνδεσή σας.</string>
+    <string name="lyrics_source">Στίχοι: %1$s</string>
+    <string name="menu_search_lyrics">Αναζήτηση στίχων</string>
+    <string name="lyrics_title">Στίχοι</string>
+</resources>

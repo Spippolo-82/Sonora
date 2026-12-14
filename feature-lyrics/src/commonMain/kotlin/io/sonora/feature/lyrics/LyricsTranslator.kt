@@ -1,4 +1,4 @@
-package io.ymusic.ui.lyrics
+package io.sonora.feature.lyrics
 
 import io.sonora.core.model.Lyrics
 import kmphttp.HttpStatusException
@@ -18,10 +18,10 @@ import okio.use
 import kotlin.time.Duration.Companion.seconds
 
 /** Lyrics lines in [language]; [lines] matches the original line for line, blank where nothing was sung. */
-data class LyricsTranslation(val lines: List<String>, val sourceLanguage: String?, val language: String)
+internal data class LyricsTranslation(val lines: List<String>, val sourceLanguage: String?, val language: String)
 
 /** Translates lyrics with Google Translate's keyless web endpoint. */
-class LyricsTranslator(private val http: KmpHttpClient = sharedClient) {
+internal class LyricsTranslator(private val http: KmpHttpClient = sharedClient) {
     /** Null when the lyrics are already in [language]. */
     suspend fun translate(lyrics: Lyrics, language: String): LyricsTranslation? {
         val key = lyrics.lines.joinToString("\n") { it.text } to language

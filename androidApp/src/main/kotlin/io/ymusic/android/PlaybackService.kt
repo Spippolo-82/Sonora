@@ -41,6 +41,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
+import io.sonora.core.spi.LyricsFeature
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
@@ -56,7 +57,6 @@ import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.auto.AutoConfig
 import io.ymusic.ui.auto.AutoTab
 import io.ymusic.ui.auto.playFromVoice
-import io.ymusic.ui.lyrics.lyricLines
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
@@ -213,7 +213,13 @@ class PlaybackService : MediaLibraryService() {
         pendingPlayer = null
         serviceScope.launch {
             graph.settings.flow(AppSettings.sessionLyricLine)
-                .flatMapLatest { on -> if (on) graph.playback.lyricLines() else flowOf(null) }
+                .flatMapLatest { on ->
+                    if (on) {
+                        graph.core.features.observe<LyricsFeature>().flatMapLatest { it?.currentLine() ?: flowOf(null) }
+                    } else {
+                        flowOf(null)
+                    }
+                }
                 .collect { line ->
                     lyricLine = line
                     lyricLineChanged.emit(Unit)
@@ -322,7 +328,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** The lyric line shown as the current item's artist, with [AppSettings.sessionLyricLine] on. */
     @Volatile
-    private var lyricLine: Pair<PlayableItem, String>? = null
+    private var lyricLine: Pair<Any, String>? = null
     private val lyricLineChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Auto shows custom actions only (a legacy controller sees no shuffle/repeat otherwise). Android 13+

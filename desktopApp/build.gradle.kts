@@ -287,6 +287,7 @@ kotlin {
             dependencies {
                 implementation(project(":commonUi"))
                 implementation(project(":feature-scrobble"))
+                implementation(project(":feature-lyrics"))
                 implementation(project(":media-scanner"))
                 implementation(compose.desktop.currentOs)
                 implementation(Libs.Material3.material3)

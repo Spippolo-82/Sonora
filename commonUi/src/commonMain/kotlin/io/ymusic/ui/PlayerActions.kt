@@ -210,13 +210,14 @@ internal fun PlayerActionButtons(
     val lastSleepMinutes by remember(graph) { graph.settings.flow(AppSettings.sleepTimerMinutes) }.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<PlayerAction?>(null) }
+    val lyricsPanel = rememberNowPlayingPanel(graph, LYRICS_PANEL)
     HoldVideoOverlay(open != null)
     val available = layout.filter { it.on }.mapNotNull { (action) ->
         val run: (() -> Unit)? = when (action) {
             PlayerAction.Devices -> if (coordinator.cast != null || graph.deviceConnect != null) ({ open = action }) else null
             PlayerAction.SleepTimer -> ({ open = action })
             PlayerAction.Share -> current?.videoId?.let { id -> share?.let { { it(YtFeedItem.KIND_VIDEO, id) } } }
-            PlayerAction.Lyrics -> current?.let { { open = action } }
+            PlayerAction.Lyrics -> lyricsPanel?.let { current?.let { { open = action } } }
             PlayerAction.Queue -> onQueue
             PlayerAction.Quality -> quality?.let { { open = action } }
             PlayerAction.AddToPlaylist -> songActions.addToPlaylist
@@ -277,7 +278,7 @@ internal fun PlayerActionButtons(
         )
         PlayerAction.GoToArtist -> current?.let { GoToArtistSheet(coordinator, it, status, targets) { open = null } }
         PlayerAction.Details -> video?.let { VideoDetails(coordinator, it.videoId) { open = null } }
-        PlayerAction.Lyrics -> io.ymusic.ui.lyrics.LyricsSheet(coordinator) { open = null }
+        PlayerAction.Lyrics -> lyricsPanel?.let { NowPlayingPanelSheet(it) { open = null } }
         PlayerAction.Speed -> PlaybackFxSheet(player) { open = null }
         PlayerAction.Equalizer -> EqualizerFxSheet(graph) { open = null }
         PlayerAction.SaveQueue -> SaveQueueDialog(coordinator, queue) { open = null }

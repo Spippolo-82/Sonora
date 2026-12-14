@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_not_found">Nessun testo trovato per questo brano</string>
+    <string name="lyrics_error">Impossibile caricare il testo. Controlla la connessione.</string>
+    <string name="lyrics_source">Testo: %1$s</string>
+    <string name="lyrics_other">Altri testi</string>
+    <string name="lyrics_timing">Sincronia</string>
+    <string name="lyrics_earlier">−0,5 s</string>
+    <string name="lyrics_later">+0,5 s</string>
+    <string name="lyrics_reset">Azzera</string>
+    <string name="lyrics_automatic">Automatico</string>
+    <string name="lyrics_song">Brano</string>
+    <string name="lyrics_artist">Artista</string>
+    <string name="lyrics_search">Cerca</string>
+    <string name="lyrics_none_found">Nessun testo trovato. Prova un altro titolo o artista.</string>
+    <string name="lyrics_synced">Sincronizzato</string>
+    <string name="lyrics_source_file">il file del brano</string>
+    <string name="lyrics_karaoke">Karaoke</string>
+    <string name="lyrics_translate">Traduci</string>
+    <string name="lyrics_translating">Traduzione in corso…</string>
+    <string name="lyrics_translate_failed">Impossibile tradurre il testo. Controlla la connessione e riprova.</string>
+    <string name="lyrics_translate_same">Il testo è già nella tua lingua.</string>
+    <string name="menu_search_lyrics">Cerca il testo</string>
+    <string name="lyrics_title">Testo</string>
+</resources>

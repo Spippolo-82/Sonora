@@ -85,6 +85,7 @@ import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.lyrics.installLyrics
 import io.sonora.feature.scrobble.installScrobbling
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
@@ -1218,6 +1219,7 @@ private suspend fun buildGraph(
     }
 
     val core = SonoraCoreContainer()
+    installLyrics(core.features, core.sources, core.uiExtensions, settings, rootLogger)
     installScrobbling(
         core.features,
         core.uiExtensions,

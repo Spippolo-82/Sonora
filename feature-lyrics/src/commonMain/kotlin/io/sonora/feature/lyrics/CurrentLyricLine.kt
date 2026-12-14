@@ -1,4 +1,4 @@
-package io.ymusic.ui.lyrics
+package io.sonora.feature.lyrics
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -18,27 +18,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.model.Lyrics
-import io.ymusic.ui.PlaybackCoordinator
-import io.ymusic.ui.artistText
+import io.sonora.core.spi.PlaybackControl
 
 /** The synced lyric line at the playhead, fading from one line to the next; nothing for unsynced or missing lyrics. */
 @Composable
-internal fun CurrentLyricLine(coordinator: PlaybackCoordinator, modifier: Modifier = Modifier) {
-    val player = coordinator.player
-    val queue by player.queue.collectAsStateWithLifecycle()
-    val status by player.status.collectAsStateWithLifecycle()
-    val progress by player.progress.collectAsStateWithLifecycle()
-    val current = queue.currentItem
-    val repository = remember(coordinator) { LyricsRepository(coordinator.graph.settings, coordinator.graph.tagEditor) }
-    val fallbackArtist = artistText(current, status)
-    val query = remember(current, fallbackArtist) { current?.let { repository.query(it, fallbackArtist) } }
+internal fun CurrentLyricLine(control: PlaybackControl, repository: LyricsRepository, modifier: Modifier = Modifier) {
+    val current by control.nowPlaying.collectAsStateWithLifecycle()
+    val head by control.head.collectAsStateWithLifecycle()
+    val query = remember(current) { current?.let(repository::query) }
     val offsetMs = query?.let { q -> remember(q) { repository.offset(q) }.collectAsStateWithLifecycle().value.toLongOrNull() } ?: 0L
     val lyrics by produceState<Lyrics?>(null, query) {
         value = null
         value = query?.let { repository.find(it).lyrics }?.takeIf { it.synced }
     }
     val shifted = remember(lyrics, offsetMs) { lyrics?.shifted(offsetMs) } ?: return
-    val index = shifted.lineAt(progress.positionMs)
+    val index = shifted.lineAt(head.positionMs)
     val line = shifted.lines.getOrNull(index)?.text?.takeIf { it.isNotBlank() }.orEmpty()
     AnimatedContent(line, modifier, transitionSpec = { fadeIn() togetherWith fadeOut() }) { text ->
         Text(

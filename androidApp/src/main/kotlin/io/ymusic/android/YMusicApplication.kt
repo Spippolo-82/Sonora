@@ -30,6 +30,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.lyrics.installLyrics
 import io.sonora.feature.scrobble.installScrobbling
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
@@ -547,6 +548,7 @@ class YMusicApplication : Application() {
         val graph = withContext(Dispatchers.Default) {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
+        installLyrics(graph.core.features, graph.core.sources, graph.core.uiExtensions, graph.settings, rootLogger)
         installScrobbling(
             graph.core.features,
             graph.core.uiExtensions,

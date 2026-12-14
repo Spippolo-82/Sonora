@@ -1,4 +1,4 @@
-package io.ymusic.ui.lyrics
+package io.sonora.feature.lyrics
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,27 +28,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.ymusic.player.formatProgressClock
-import io.ymusic.ui.AppAlertDialog
-import io.ymusic.ui.AppTextField
-import io.ymusic.ui.PageLoadingIndicator
-import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.dialog_cancel
-import io.ymusic.ui.resources.lyrics_artist
-import io.ymusic.ui.resources.lyrics_automatic
-import io.ymusic.ui.resources.lyrics_earlier
-import io.ymusic.ui.resources.lyrics_error
-import io.ymusic.ui.resources.lyrics_later
-import io.ymusic.ui.resources.lyrics_none_found
-import io.ymusic.ui.resources.lyrics_other
-import io.ymusic.ui.resources.lyrics_reset
-import io.ymusic.ui.resources.lyrics_search
-import io.ymusic.ui.resources.lyrics_song
-import io.ymusic.ui.resources.lyrics_source_file
-import io.ymusic.ui.resources.lyrics_synced
+import io.sonora.core.design.SonoraTheme
+import io.sonora.feature.lyrics.resources.Res
+import io.sonora.feature.lyrics.resources.lyrics_artist
+import io.sonora.feature.lyrics.resources.lyrics_automatic
+import io.sonora.feature.lyrics.resources.lyrics_earlier
+import io.sonora.feature.lyrics.resources.lyrics_error
+import io.sonora.feature.lyrics.resources.lyrics_later
+import io.sonora.feature.lyrics.resources.lyrics_none_found
+import io.sonora.feature.lyrics.resources.lyrics_other
+import io.sonora.feature.lyrics.resources.lyrics_reset
+import io.sonora.feature.lyrics.resources.lyrics_search
+import io.sonora.feature.lyrics.resources.lyrics_song
+import io.sonora.feature.lyrics.resources.lyrics_source_file
+import io.sonora.feature.lyrics.resources.lyrics_synced
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
@@ -80,6 +77,14 @@ private fun formatOffset(ms: Long): String {
 
 private const val TIMING_STEP_MS = 500L
 
+private fun formatClock(ms: Long): String {
+    val total = (ms / 1000).coerceAtLeast(0)
+    val h = total / 3600
+    val mm = ((total % 3600) / 60).toString().padStart(2, '0')
+    val ss = (total % 60).toString().padStart(2, '0')
+    return if (h > 0) "$h:$mm:$ss" else "$mm:$ss"
+}
+
 private sealed interface Candidates {
     data object Loading : Candidates
     data object Failed : Candidates
@@ -103,22 +108,23 @@ internal fun LyricsPicker(repository: LyricsRepository, query: LyricsQuery, onDi
             Candidates.Failed
         }
     }
-    AppAlertDialog(
+    val widgets = SonoraTheme.widgets
+    widgets.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.lyrics_other)) },
         confirmButton = { TextButton(onClick = { onPick(null) }) { Text(stringResource(Res.string.lyrics_automatic)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) } },
+        dismissButton = { widgets.CancelButton(onDismiss) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTextField(title, { title = it }, stringResource(Res.string.lyrics_song), Modifier.fillMaxWidth())
-                AppTextField(artist, { artist = it }, stringResource(Res.string.lyrics_artist), Modifier.fillMaxWidth())
+                widgets.TextField(title, { title = it }, stringResource(Res.string.lyrics_song), Modifier.fillMaxWidth(), KeyboardOptions.Default, VisualTransformation.None)
+                widgets.TextField(artist, { artist = it }, stringResource(Res.string.lyrics_artist), Modifier.fillMaxWidth(), KeyboardOptions.Default, VisualTransformation.None)
                 TextButton(onClick = { searches++ }, enabled = title.isNotBlank() && artist.isNotBlank()) {
-                    Icon(Symbols.Default.Search, null)
+                    Icon(SearchIcon, null)
                     Text(stringResource(Res.string.lyrics_search), Modifier.padding(start = 8.dp))
                 }
                 Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 360.dp), contentAlignment = Alignment.Center) {
                     when (val c = candidates) {
-                        Candidates.Loading -> PageLoadingIndicator()
+                        Candidates.Loading -> widgets.LoadingIndicator(Modifier)
                         Candidates.Failed -> Text(stringResource(Res.string.lyrics_error), style = MaterialTheme.typography.bodyMedium)
                         is Candidates.Done -> if (c.list.isEmpty()) {
                             Text(stringResource(Res.string.lyrics_none_found), style = MaterialTheme.typography.bodyMedium)
@@ -142,7 +148,7 @@ private fun CandidateRow(candidate: LyricsCandidate, onClick: () -> Unit) {
             val line = listOfNotNull(
                 candidate.artist,
                 candidate.album,
-                candidate.durationMs?.let { formatProgressClock(it) },
+                candidate.durationMs?.let { formatClock(it) },
                 sourceName(candidate.source),
             ).joinToString(" · ")
             Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

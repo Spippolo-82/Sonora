@@ -1,12 +1,15 @@
-package io.ymusic.ui.lyrics
+package io.sonora.feature.lyrics
 
+import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.LrcParser
 import io.sonora.core.model.Lyrics
-import io.ymusic.player.PlayableItem
+import io.sonora.core.spi.FeatureRegistry
+import io.sonora.core.spi.LyricsProviderCapability
+import io.sonora.core.spi.NowPlayingItem
+import io.sonora.core.spi.SourceRegistry
+import io.sonora.core.spi.TagEditorFeature
+import io.sonora.core.spi.capability
 import io.ymusic.settings.SettingsStore
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerSettings
-import io.ymusic.ui.tags.TagEditor
 import kmpcommon.uri.Uri
 import kmpcommon.uri.filePath
 import kmphttp.HttpStatusException
@@ -34,13 +37,13 @@ import projectcommon.json.stringOrNull
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 
-/** What lyrics are looked up by. [serverSongId] is set for a stream from the signed-in music server. */
-data class LyricsQuery(
+/** What lyrics are looked up by. [sourceTrack] is the song as its source names it, for the source's own lyrics. */
+internal data class LyricsQuery(
     val title: String,
     val artist: String?,
     val album: String?,
     val durationMs: Long?,
-    val serverSongId: String? = null,
+    val sourceTrack: CanonicalTrack? = null,
     /** A file of this device (`file:` or `content:`), for its embedded lyrics and an `.lrc` file beside it. */
     val fileUri: String? = null,
 ) {
@@ -49,7 +52,7 @@ data class LyricsQuery(
 }
 
 /** Lyrics the user can pick instead of the ones found: [pick] names it for [LyricsRepository.choose]. */
-data class LyricsCandidate(
+internal data class LyricsCandidate(
     val pick: String,
     val source: String,
     val title: String,
@@ -60,28 +63,32 @@ data class LyricsCandidate(
 )
 
 /** A lookup's outcome: [lyrics] null means none found. [failures] are the sources that could not be asked. */
-data class LyricsResult(val lyrics: Lyrics?, val failures: List<Throwable>)
+internal data class LyricsResult(val lyrics: Lyrics?, val failures: List<Throwable>)
 
 /**
- * Lyrics from the song's own file (an `.lrc` beside it, then its tags), the music server it streams from, then
- * LRCLIB; unless the user picked other lyrics for the song, which win. [tags] reads files of this device.
+ * Lyrics from the song's own file (an `.lrc` beside it, then its tags), the source it streams from, then
+ * LRCLIB; unless the user picked other lyrics for the song, which win. The tag editor, where installed,
+ * reads files of this device.
  */
-class LyricsRepository(
+internal class LyricsRepository(
     private val settings: SettingsStore,
-    private val tags: TagEditor? = null,
+    private val features: FeatureRegistry,
+    private val sources: SourceRegistry,
     private val http: KmpHttpClient = sharedClient,
 ) {
+    private val tags: TagEditorFeature? get() = features.get<TagEditorFeature>()
 
-    fun query(item: PlayableItem, fallbackArtist: String?): LyricsQuery = when (item) {
-        is PlayableItem.LocalMedia -> LyricsQuery(
-            title = item.displayTitle,
+    fun query(item: NowPlayingItem): LyricsQuery = if (item.video) {
+        youtubeQuery(item.title, item.artist ?: item.fallbackArtist, item.durationMs)
+    } else {
+        LyricsQuery(
+            title = item.title,
             artist = item.artist,
             album = item.album,
             durationMs = item.durationMs,
-            serverSongId = server()?.songIdOf(item.uri),
-            fileUri = item.uri.takeIf { it.startsWith("file:") || it.startsWith("content:") },
+            sourceTrack = item.track,
+            fileUri = item.fileUri,
         )
-        is PlayableItem.YtMedia -> youtubeQuery(item.displayTitle, item.artist ?: fallbackArtist, item.durationMs)
     }
 
     suspend fun find(query: LyricsQuery): LyricsResult {
@@ -167,13 +174,6 @@ class LyricsRepository(
         null
     }
 
-    private fun server(): MusicServer? = ServerSettings.account(settings)?.let { account ->
-        servers.firstOrNull { it.account == account } ?: MusicServer.create(account, settings).also {
-            servers.clear()
-            servers += it
-        }
-    }
-
     /** `song.lrc` (or `song.LRC`) next to `song.flac`, as many players and taggers write them. */
     private suspend fun fromSidecar(query: LyricsQuery): Lyrics? {
         val uri = query.fileUri ?: return null
@@ -190,9 +190,8 @@ class LyricsRepository(
     }
 
     private suspend fun fromServer(query: LyricsQuery): Lyrics? {
-        val id = query.serverSongId ?: return null
-        val server = server() ?: return null
-        return server.lyrics(id)?.let { Lyrics(it, server.account.kind.label) }
+        val track = query.sourceTrack ?: return null
+        return sources.sourceFor(track.uri)?.capability<LyricsProviderCapability>()?.lyrics(track)
     }
 
     private suspend fun fromLrcLib(query: LyricsQuery): Lyrics? {
@@ -255,7 +254,6 @@ class LyricsRepository(
 
         private val json = Json { ignoreUnknownKeys = true }
         private val sharedClient: KmpHttpClient by lazy { KmpHttpClient.create { defaultExecuteTimeout = 20.seconds } }
-        private val servers = mutableListOf<MusicServer>()
         private val cache = LinkedHashMap<LyricsQuery, LyricsResult>()
 
         private fun remember(query: LyricsQuery, result: LyricsResult) {

@@ -64,6 +64,7 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`:core-spi`** — Sonora v3's contracts: `MusicSourceExtension` + capabilities, `SourceRegistry`, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
 - **`:core-design`** — Sonora v3's Compose layer below `:commonUi`: `SonoraTheme` tokens (spacing, elevation, shapes) and the `UiExtensionRegistry` of typed UI slots.
 - **`:feature-scrobble`** — Sonora v3's scrobbling feature (Last.fm, Libre.fm, ListenBrainz) over `PlaybackEventStream`, installed by the shells. → [`feature-scrobble/README.md`](feature-scrobble/README.md)
+- **`:feature-lyrics`** — Sonora v3's lyrics feature (file, tags, source and LRCLIB lyrics, sync, translation) behind `LyricsFeature` and the Now Playing slots, installed by the shells. → [`feature-lyrics/README.md`](feature-lyrics/README.md)
 - **`:settings`** — typed key-value `SettingsStore` (StateFlow reads, per-key distinct), in-memory + JVM Properties-file impls, `AppSettings` descriptors (hl/gl/theme accent/uiLanguage — hl/gl is InnerTube content language/region, uiLanguage is the app chrome; kept independent). Android persistence = the shell's SharedPreferences-backed store (`androidApp/PrefsSettingsStore`).
 
 ## Coding Rules
