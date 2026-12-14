@@ -63,3 +63,9 @@ interface SettingsSectionSlot : UiExtensionSlot {
     @Composable
     fun Content(onBack: () -> Unit)
 }
+
+/** Rows of the Sources page's linked services, for an account a feature signs in to (scrobbling). */
+interface LinkedServiceSlot : UiExtensionSlot {
+    @Composable
+    fun Content()
+}

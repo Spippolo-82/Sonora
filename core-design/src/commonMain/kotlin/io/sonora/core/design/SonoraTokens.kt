@@ -14,6 +14,8 @@ data class SonoraSpacing(
     val l: Dp = 16.dp,
     val xl: Dp = 24.dp,
     val xxl: Dp = 32.dp,
+    val settingsRowHorizontal: Dp = 16.dp,
+    val settingsRowVertical: Dp = 14.dp,
 )
 
 /** The Material 3 tonal elevation levels 0 to 5. */

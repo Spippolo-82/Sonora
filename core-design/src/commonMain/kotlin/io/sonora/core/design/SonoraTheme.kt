@@ -23,14 +23,22 @@ object SonoraTheme {
         @Composable @ReadOnlyComposable
         get() = LocalSonoraShapes.current
 
+    val colors: SonoraColors
+        @Composable @ReadOnlyComposable
+        get() = LocalSonoraColors.current
+
+    val widgets: SonoraWidgets
+        @Composable @ReadOnlyComposable
+        get() = LocalSonoraWidgets.current
+
     val extensions: UiExtensionRegistry
         @Composable @ReadOnlyComposable
         get() = LocalUiExtensions.current
 }
 
 /**
- * Provides the Sonora tokens and the UI extension registry. Colors, typography and motion stay
- * with the Material theme around it.
+ * Provides the Sonora tokens, the app's widgets and the UI extension registry. The Material theme
+ * around it keeps the color scheme, typography and motion; [colors] carries the app palette's own.
  */
 @Composable
 fun SonoraTheme(
@@ -38,8 +46,12 @@ fun SonoraTheme(
     spacing: SonoraSpacing = SonoraSpacing(),
     elevation: SonoraElevation = SonoraElevation(),
     shapes: SonoraShapes = SonoraShapes(),
+    colors: SonoraColors = SonoraColors(),
+    widgets: SonoraWidgets = MaterialWidgets,
     content: @Composable () -> Unit,
 ) = CompositionLocalProvider(
+    LocalSonoraColors provides colors,
+    LocalSonoraWidgets provides widgets,
     LocalSonoraSpacing provides spacing,
     LocalSonoraElevation provides elevation,
     LocalSonoraShapes provides shapes,
