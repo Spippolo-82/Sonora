@@ -17,9 +17,9 @@ import androidx.compose.ui.window.ComposeUIViewController
 import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.playlists.PlaylistDatabase
 import io.sonora.feature.playlists.installPlaylists
-import io.sonora.feature.tags.reader.installTagReader
 import io.sonora.feature.share.SharePlatform
 import io.sonora.feature.share.installShare
+import io.sonora.feature.tags.reader.installTagReader
 import io.sonora.source.server.installServerSources
 import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.dynamicengine.DynamicEngineManager

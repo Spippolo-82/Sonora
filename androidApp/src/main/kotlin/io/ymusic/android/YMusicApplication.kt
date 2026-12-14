@@ -34,10 +34,10 @@ import io.sonora.feature.connect.installConnect
 import io.sonora.feature.lyrics.installLyrics
 import io.sonora.feature.playlists.PlaylistDatabase
 import io.sonora.feature.playlists.installPlaylists
-import io.sonora.feature.share.SharePlatform
-import io.sonora.feature.share.installShare
 import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
+import io.sonora.feature.share.SharePlatform
+import io.sonora.feature.share.installShare
 import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
