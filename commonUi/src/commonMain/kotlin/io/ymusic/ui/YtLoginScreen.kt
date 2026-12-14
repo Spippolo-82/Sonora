@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -280,7 +281,7 @@ internal fun YtLoginScreen(
     val browser = graph.loginBrowser
     val cookieSignIn = graph.cookieSignIn
     if (!switchAccount && cookieSignIn != null) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalDeviceConnect provides graph.deviceConnect) { cookieSignIn(onComplete, onBack) }
+        androidx.compose.runtime.CompositionLocalProvider(LocalDeviceConnect provides graph.accountLink.collectAsState().value) { cookieSignIn(onComplete, onBack) }
         return
     }
     // Poll the cookie gate while the user signs in. Cookie-only, so polling costs nothing and never

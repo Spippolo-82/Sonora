@@ -106,3 +106,26 @@ interface OverlaySlot : UiExtensionSlot {
     @Composable
     fun Content()
 }
+
+/** Where a [ConnectSectionSlot] goes on the Connect page: among its switches, or as a section under them. */
+enum class ConnectPlacement { Settings, Section }
+
+/** A part of the Connect page that the app or another feature adds, such as a sync switch or listening rooms. */
+interface ConnectSectionSlot : UiExtensionSlot {
+    val placement: ConnectPlacement
+
+    @Composable
+    fun Content()
+}
+
+/**
+ * A feature's rows of the Devices sheet, where the music plays: [Linked] under this device, [Other] at the
+ * sheet's end. [onDone] closes the sheet; [openPage] shows the feature's own page.
+ */
+interface DevicesSheetSlot : UiExtensionSlot {
+    @Composable
+    fun Linked(onDone: () -> Unit, openPage: () -> Unit)
+
+    @Composable
+    fun Other(openPage: () -> Unit)
+}

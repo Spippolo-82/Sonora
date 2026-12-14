@@ -2,6 +2,7 @@ package io.sonora.core.spi
 
 import io.sonora.core.model.CanonicalTrack
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The queue entry that plays, as the app shows it. [entry] is equal for the same queue entry and
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
  * [fallbackArtist] is what the app shows when the entry names no artist (a video's channel);
  * [fileUri] is set for a file of this device (`file:` or `content:`), [streamUrl] for a stream
  * played from its web address. [videoId] is the YouTube video the entry is, a download of it included.
+ * [subtitle] and [artworkUrl] are what a list of the entry shows under its title and beside it.
  */
 data class NowPlayingItem(
     val entry: Any,
@@ -22,6 +24,8 @@ data class NowPlayingItem(
     val video: Boolean,
     val streamUrl: String? = null,
     val videoId: String? = null,
+    val subtitle: String? = null,
+    val artworkUrl: String? = null,
 )
 
 /** [playing] is false while paused or ended; [speed] is the playback rate; [durationMs] is 0 until known. */
@@ -56,4 +60,21 @@ interface PlaybackControl : AppFeatureComponent {
     fun setSkipRanges(entry: Any, ranges: List<SkipRange>)
 
     fun clearSkipRanges()
+
+    fun pause()
+
+    fun togglePlay()
+
+    fun skipNext()
+
+    fun skipPrevious()
+
+    /**
+     * The queue from the playing entry on, as far as it plays on another device, in the hand-off wire form another
+     * Sonora reads with [playHandoff]; null when the playing entry can't play elsewhere. Main thread only.
+     */
+    fun handoffQueue(): JsonObject?
+
+    /** Plays another device's [handoffQueue] here; false, changing nothing, when nothing in it plays here. Main thread only. */
+    fun playHandoff(queue: JsonObject): Boolean
 }

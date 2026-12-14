@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.serialization.json.JsonObject
 
 /** The player as the features read and steer it. */
 internal class AppPlaybackControl(
@@ -60,6 +61,18 @@ internal class AppPlaybackControl(
 
     override fun clearSkipRanges() = player.clearSkipSegments()
 
+    override fun pause() = player.pause()
+
+    override fun togglePlay() = player.togglePlay()
+
+    override fun skipNext() = player.skipNext()
+
+    override fun skipPrevious() = player.skipPrev()
+
+    override fun handoffQueue(): JsonObject? = HandoffWire.queue(player)
+
+    override fun playHandoff(queue: JsonObject): Boolean = HandoffWire.play(player, queue)
+
     private fun nowPlayingItem(item: PlayableItem, fallbackArtist: String?, activeServer: MusicServer?): NowPlayingItem {
         val track = item.mediaUri(activeServer)?.let { item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri)) }
         return when (item) {
@@ -75,6 +88,8 @@ internal class AppPlaybackControl(
                 video = false,
                 streamUrl = item.uri.takeIf { it.startsWith("http://") || it.startsWith("https://") },
                 videoId = item.videoId,
+                subtitle = item.displaySubtitle,
+                artworkUrl = item.displayThumbnailUrl,
             )
             is PlayableItem.YtMedia -> NowPlayingItem(
                 entry = item,
@@ -87,6 +102,8 @@ internal class AppPlaybackControl(
                 fileUri = null,
                 video = true,
                 videoId = item.videoId,
+                subtitle = item.displaySubtitle,
+                artworkUrl = item.displayThumbnailUrl,
             )
         }
     }

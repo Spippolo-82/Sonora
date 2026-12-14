@@ -34,11 +34,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import projectcommon.error.DISK_FULL_CODE
@@ -258,12 +260,8 @@ class AppGraph(
     val windowStyleSettings: Boolean = false,
     /** The shell serves Android Auto's browser, laid out by [io.ymusic.ui.auto.AutoConfig]; false hides its settings. */
     val carBrowser: Boolean = false,
-    /** The shell honors [io.ymusic.settings.AppSettings.connectStayReachable] (Android); false hides the setting. */
-    val stayReachable: Boolean = false,
     /** The player cache, for its size limit and Settings' usage line; null hides the setting. */
     val playerCache: io.ymusic.ytmedia.cache.MediaCache? = null,
-    /** Pairing and talking with other Sonora devices; null hides Connect. */
-    val connectTransport: io.ymusic.ui.connect.ConnectTransport? = null,
     /** The v3 registries; shells build it to register their sources and features before the UI starts. */
     val core: io.sonora.core.SonoraCoreContainer = io.sonora.core.SonoraCoreContainer(),
     // Kept last so shells pass it as the trailing lambda.
@@ -271,6 +269,7 @@ class AppGraph(
 ) {
     init {
         core.features.installPlatformFeatures(this)
+        core.uiExtensions.registerConnectSections(this)
     }
 
     /** The Quick download preset, [QuickDownloadPreset.default] until one is saved. Change it with [saveQuickDownload]. */
@@ -297,14 +296,17 @@ class AppGraph(
         PlaybackCoordinator(this, CoroutineScope(SupervisorJob() + Dispatchers.Default + onFailure))
     }
 
-    /** Handoff and remote control between Sonora devices; the shell touches it at start so requests are answered. */
-    val deviceConnect by lazy { connectTransport?.let { io.ymusic.ui.connect.DeviceConnect(it, player) } }
+    /** Accounts handed between linked devices; null while Sonora Connect is not installed. */
+    val accountLink: StateFlow<io.ymusic.ui.accounts.AccountLink?> by lazy {
+        core.features.observe<io.sonora.core.spi.ConnectFeature>()
+            .map { connect -> connect?.let { io.ymusic.ui.accounts.AccountLink(it) { accounts -> playback.importAccounts(accounts) } } }
+            .stateIn(processScope, SharingStarted.Eagerly, null)
+    }
 
-    /** Listens and Play again copied between linked devices; null without Connect or a play history. */
+    /** Listens and Play again copied between linked devices while Connect is installed; null without a play history. */
     val historySync by lazy {
-        val connect = deviceConnect ?: return@lazy null
         val history = playHistory?.takeUnless { guest } ?: return@lazy null
-        io.ymusic.ui.connect.HistorySync(connect, history, settings, processScope, logger)
+        io.ymusic.ui.playhistory.HistorySync(core.features, history, settings, processScope, logger)
     }
 
     /** The active server's favorites and chosen playlists kept downloaded; null without downloads or for a guest. */
@@ -405,6 +407,7 @@ class AppGraph(
                 .start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
         bindings.launch { historySync }
+        bindings.launch { accountLink }
         bindings.launch { smartDownloads }
         bindings.launch {
             val savedLoop = settings.string(PlaybackLoopModeKey, "").value

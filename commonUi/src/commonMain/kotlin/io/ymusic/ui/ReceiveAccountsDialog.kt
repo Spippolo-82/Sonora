@@ -14,11 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import io.sonora.core.spi.ConnectException
 import io.ymusic.dynamicengine.yt.ytLoginStatus
-import io.ymusic.ui.connect.AccountInbox
-import io.ymusic.ui.connect.ConnectException
-import io.ymusic.ui.connect.DeviceConnect
-import io.ymusic.ui.connect.errorText
+import io.ymusic.ui.accounts.AccountInbox
+import io.ymusic.ui.accounts.AccountLink
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.device_transfer_bad_code
 import io.ymusic.ui.resources.device_transfer_not_offering
@@ -38,7 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Settings › Receive from a phone, where nothing scans: opens the row's dialog. */
 @Composable
-internal fun ReceiveAccountsRow(graph: AppGraph, connect: DeviceConnect) {
+internal fun ReceiveAccountsRow(graph: AppGraph, connect: AccountLink) {
     var open by remember { mutableStateOf(false) }
     SettingsLinkRow(Res.string.settings_receive_accounts, Res.string.settings_receive_accounts_hint) { open = true }
     if (open) ReceiveAccountsDialog(graph, connect) { open = false }
@@ -49,7 +48,7 @@ internal fun ReceiveAccountsRow(graph: AppGraph, connect: DeviceConnect) {
  * YouTube sign-in, music servers, scrobbling and podcasts.
  */
 @Composable
-private fun ReceiveAccountsDialog(graph: AppGraph, connect: DeviceConnect, onDismiss: () -> Unit) {
+private fun ReceiveAccountsDialog(graph: AppGraph, connect: AccountLink, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var invite by remember { mutableStateOf<String?>(null) }
     var missing by remember { mutableStateOf(false) }
@@ -99,7 +98,7 @@ private fun ReceiveAccountsDialog(graph: AppGraph, connect: DeviceConnect, onDis
             log?.log(Logger.Level.WARN, "taking accounts from a scanned device failed", t)
             error = when {
                 t is ConnectException && t.reason == ConnectException.Reason.Refused -> getString(Res.string.device_transfer_not_offering)
-                t is ConnectException -> errorText(t)
+                t is ConnectException -> connect.errorText(t)
                 else -> deviceLinkErrorText(t)
             }
         } finally {

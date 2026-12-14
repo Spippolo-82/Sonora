@@ -67,7 +67,7 @@ class PlaybackCoordinator(
     private val unplayableSkip = UnplayableSkip(player, graph.settings, autoDj.server, scope, log)
 
     /** The queue kept on the music server, for any of the user's devices to pick up. */
-    val serverQueue = io.ymusic.ui.connect.ServerQueueSync(player, graph.settings, autoDj.server, scope, log)
+    val serverQueue = io.ymusic.ui.server.ServerQueueSync(player, graph.settings, autoDj.server, scope, log)
 
     private val scrobbler = ServerScrobbler(player, graph.settings, autoDj.server, graph.downloads, scope, log)
 
@@ -104,12 +104,8 @@ class PlaybackCoordinator(
 
     internal val serverReveal = MutableStateFlow<ServerReveal?>(null)
 
-    init {
-        graph.deviceConnect?.accountImporter = ::importAccounts
-    }
-
     /** Saves accounts a linked device sent, leaving the active server as it was when there is one. */
-    internal suspend fun importAccounts(accounts: io.ymusic.ui.connect.SharedAccounts) {
+    internal suspend fun importAccounts(accounts: io.ymusic.ui.accounts.SharedAccounts) {
         val settings = graph.settings
         val active = io.ymusic.ui.server.ServerSettings.account(settings)
         val stored = io.ymusic.ui.server.ServerSettings.storedAccounts(settings)
@@ -125,12 +121,11 @@ class PlaybackCoordinator(
         active?.let { io.ymusic.ui.server.ServerSettings.setActive(settings, it.id) }
         graph.scrobble?.let { scrobble -> accounts.scrobbles.forEach { scrobble.adopt(it) } }
         if (accounts.podcasts.isNotEmpty()) podcasts?.subscribeAll(accounts.podcasts)
-        io.ymusic.ui.connect.SettingsTransfer.apply(settings, accounts.settings)
+        io.ymusic.ui.accounts.SettingsTransfer.apply(settings, accounts.settings)
     }
 
-    val rooms = graph.connectTransport?.let {
-        io.ymusic.ui.connect.ListeningRooms(it, player, graph.settings, autoDj.server, ::findOnYoutube, scope, log)
-    }
+    /** Listening rooms, over Sonora Connect while it is installed. */
+    val rooms = io.ymusic.ui.rooms.ListeningRooms(graph.core.features, player, graph.settings, autoDj.server, ::findOnYoutube, scope, log)
 
     private suspend fun findOnYoutube(query: String): PlayableItem.YtMedia? =
         graph.engines.musicSearch(query = query, logger = log?.fork("room-match")).sections

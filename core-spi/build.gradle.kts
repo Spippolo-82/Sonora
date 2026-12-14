@@ -26,6 +26,7 @@ kotlin {
             api(project(":core-model"))
             api(Libs.Kotlinx.coroutinesCore)
             api(Libs.Okio.core)
+            api(Libs.Kotlinx.serializationJson)
         }
 
         commonTest.dependencies {

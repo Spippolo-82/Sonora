@@ -3,6 +3,8 @@ package io.sonora.ui.widgets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -10,8 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.window.DialogProperties
 import io.sonora.core.design.SonoraColors
 import io.sonora.core.design.SonoraWidgets
+import io.sonora.core.design.WIDE_DIALOG_FRACTION
+import io.sonora.core.design.WIDE_DIALOG_MAX
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ArtImage
@@ -47,6 +52,23 @@ internal object AppWidgets : SonoraWidgets {
         title: (@Composable () -> Unit)?,
         text: (@Composable () -> Unit)?,
     ) = AppAlertDialog(onDismissRequest, confirmButton, dismissButton = dismissButton, title = title, text = text)
+
+    @Composable
+    override fun WideAlertDialog(
+        onDismissRequest: () -> Unit,
+        confirmButton: @Composable () -> Unit,
+        dismissButton: (@Composable () -> Unit)?,
+        title: (@Composable () -> Unit)?,
+        text: (@Composable () -> Unit)?,
+    ) = AppAlertDialog(
+        onDismissRequest,
+        confirmButton,
+        Modifier.fillMaxWidth(WIDE_DIALOG_FRACTION).widthIn(max = WIDE_DIALOG_MAX),
+        dismissButton = dismissButton,
+        title = title,
+        text = text,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    )
 
     @Composable
     override fun CancelButton(onClick: () -> Unit) {

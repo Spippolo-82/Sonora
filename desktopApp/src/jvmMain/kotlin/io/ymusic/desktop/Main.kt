@@ -85,6 +85,8 @@ import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.connect.SonoraConnect
+import io.sonora.feature.connect.installConnect
 import io.sonora.feature.lyrics.installLyrics
 import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
@@ -1224,6 +1226,7 @@ private suspend fun buildGraph(
 
     val core = SonoraCoreContainer()
     installLyrics(core.features, core.sources, core.uiExtensions, settings, rootLogger)
+    installConnect(core.features, core.uiExtensions, SonoraConnect(settings, rootLogger, desktopDeviceName()), settings)
     installScrobbling(
         core.features,
         core.uiExtensions,
@@ -1270,7 +1273,6 @@ private suspend fun buildGraph(
         },
         fileRenaming = DesktopFileRenaming,
         castPlatform = desktopCastPlatform(rootLogger),
-        connectTransport = io.ymusic.ui.connect.SonoraConnect(settings, rootLogger, desktopDeviceName()),
         core = core,
         revealInFolder = { uri ->
             withContext(Dispatchers.IO) {

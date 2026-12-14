@@ -118,6 +118,7 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders"
 dependencies {
     coreLibraryDesugaring(Libs.desugarJdkLibs)
     implementation(project(":commonUi"))
+    implementation(project(":feature-connect"))
     implementation(project(":feature-scrobble"))
     implementation(project(":feature-lyrics"))
     implementation(project(":feature-podcast"))

@@ -32,14 +32,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.PodcastFeature
 import io.ymusic.dynamicengine.yt.ytLoginStatus
-import io.ymusic.ui.connect.AccountOutbox
-import io.ymusic.ui.connect.ConnectException
-import io.ymusic.ui.connect.DeviceConnect
-import io.ymusic.ui.connect.SettingsTransfer
-import io.ymusic.ui.connect.SharedAccounts
-import io.ymusic.ui.connect.errorText
+import io.ymusic.ui.accounts.AccountLink
+import io.ymusic.ui.accounts.AccountOutbox
+import io.ymusic.ui.accounts.SettingsTransfer
+import io.ymusic.ui.accounts.SharedAccounts
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_close
 import io.ymusic.ui.resources.device_link_pick_podcasts
@@ -75,7 +74,7 @@ private const val PODCASTS = "podcasts"
 private const val SETTINGS = "settings"
 
 @Composable
-internal fun SendAccountsRow(graph: AppGraph, connect: DeviceConnect, signedIn: Boolean) {
+internal fun SendAccountsRow(graph: AppGraph, connect: AccountLink, signedIn: Boolean) {
     var open by remember { mutableStateOf(false) }
     SettingsLinkRow(Res.string.settings_send_accounts, Res.string.settings_send_accounts_hint) { open = true }
     if (open) SendAccountsDialog(graph, connect, signedIn) { open = false }
@@ -86,7 +85,7 @@ internal fun SendAccountsRow(graph: AppGraph, connect: DeviceConnect, signedIn: 
  * or shows a code here for the other device to scan. Both pair the two over Sonora Connect on this network.
  */
 @Composable
-internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedIn: Boolean, onDismiss: () -> Unit) {
+internal fun SendAccountsDialog(graph: AppGraph, connect: AccountLink, signedIn: Boolean, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val log = remember(graph) { graph.logger?.fork("send-accounts") }
     val picks = remember(graph) { AccountPicks(graph, signedIn) }
@@ -104,7 +103,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
         log?.log(Logger.Level.WARN, "$what failed", t)
         error = when {
             t is ConnectException && t.reason == ConnectException.Reason.Refused -> getString(Res.string.device_transfer_refused)
-            t is ConnectException -> errorText(t)
+            t is ConnectException -> connect.errorText(t)
             else -> deviceLinkErrorText(t)
         }
     }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,6 +22,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 
 /** The app palette's text and accent colors; unspecified ones fall back to the content color. */
 @Immutable
@@ -50,6 +54,16 @@ interface SonoraWidgets {
 
     @Composable
     fun AlertDialog(
+        onDismissRequest: () -> Unit,
+        confirmButton: @Composable () -> Unit,
+        dismissButton: (@Composable () -> Unit)?,
+        title: (@Composable () -> Unit)?,
+        text: (@Composable () -> Unit)?,
+    )
+
+    /** An [AlertDialog] as wide as most of the window, for content a dialog's own width cuts. */
+    @Composable
+    fun WideAlertDialog(
         onDismissRequest: () -> Unit,
         confirmButton: @Composable () -> Unit,
         dismissButton: (@Composable () -> Unit)?,
@@ -126,6 +140,23 @@ object MaterialWidgets : SonoraWidgets {
     ) = androidx.compose.material3.AlertDialog(onDismissRequest, confirmButton, dismissButton = dismissButton, title = title, text = text)
 
     @Composable
+    override fun WideAlertDialog(
+        onDismissRequest: () -> Unit,
+        confirmButton: @Composable () -> Unit,
+        dismissButton: (@Composable () -> Unit)?,
+        title: (@Composable () -> Unit)?,
+        text: (@Composable () -> Unit)?,
+    ) = androidx.compose.material3.AlertDialog(
+        onDismissRequest,
+        confirmButton,
+        Modifier.fillMaxWidth(WIDE_DIALOG_FRACTION).widthIn(max = WIDE_DIALOG_MAX),
+        dismissButton = dismissButton,
+        title = title,
+        text = text,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    )
+
+    @Composable
     override fun CancelButton(onClick: () -> Unit) {
         TextButton(onClick) { Text("✕") }
     }
@@ -167,6 +198,9 @@ object MaterialWidgets : SonoraWidgets {
     @Composable
     override fun rememberSnackbar(): (String) -> Unit = {}
 }
+
+const val WIDE_DIALOG_FRACTION = 0.94f
+val WIDE_DIALOG_MAX = 560.dp
 
 val LocalSonoraColors = compositionLocalOf { SonoraColors() }
 val LocalSonoraWidgets = staticCompositionLocalOf<SonoraWidgets> { MaterialWidgets }
