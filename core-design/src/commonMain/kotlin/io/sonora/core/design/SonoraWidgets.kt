@@ -19,6 +19,11 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +34,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.launch
 
 /** The app palette's text and accent colors; unspecified ones fall back to the content color. */
 @Immutable
@@ -122,6 +128,20 @@ interface SonoraWidgets {
     /** A form's closing actions at its end: Cancel unless [onCancel] is null, then [confirmLabel]; [busy] spins. */
     @Composable
     fun FormActions(confirmLabel: String, onConfirm: () -> Unit, onCancel: (() -> Unit)?, enabled: Boolean, busy: Boolean)
+
+    /**
+     * Asks for a name, refused while blank or one of [existingNames] (case aside); it closes once [onConfirm]
+     * returns, or on cancel.
+     */
+    @Composable
+    fun NameDialog(
+        title: String,
+        confirmLabel: String,
+        initial: String,
+        existingNames: List<String>,
+        onDismiss: () -> Unit,
+        onConfirm: suspend (String) -> Unit,
+    )
 }
 
 object MaterialWidgets : SonoraWidgets {
@@ -222,6 +242,43 @@ object MaterialWidgets : SonoraWidgets {
             if (onCancel != null) TextButton(onCancel, enabled = !busy) { Text("✕") }
             Button(onConfirm, enabled = enabled && !busy) { if (busy) CircularProgressIndicator() else Text(confirmLabel) }
         }
+    }
+
+    @Composable
+    override fun NameDialog(
+        title: String,
+        confirmLabel: String,
+        initial: String,
+        existingNames: List<String>,
+        onDismiss: () -> Unit,
+        onConfirm: suspend (String) -> Unit,
+    ) {
+        val scope = rememberCoroutineScope()
+        var name by remember { mutableStateOf(initial) }
+        var busy by remember { mutableStateOf(false) }
+        val trimmed = name.trim()
+        val canSubmit = !busy && trimmed.isNotEmpty() && existingNames.none { it.equals(trimmed, ignoreCase = true) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!busy) onDismiss() },
+            confirmButton = {
+                TextButton(
+                    enabled = canSubmit,
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            try {
+                                onConfirm(trimmed)
+                                onDismiss()
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) { Text(confirmLabel) }
+            },
+            title = { Text(title) },
+            text = { androidx.compose.material3.TextField(name, { name = it }, singleLine = true) },
+        )
     }
 }
 
