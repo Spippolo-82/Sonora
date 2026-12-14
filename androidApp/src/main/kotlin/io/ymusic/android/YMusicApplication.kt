@@ -193,7 +193,7 @@ class YMusicApplication : Application() {
     /** The v3 registries, for the graph and every Android surface (Auto, widgets) alike. */
     val sonoraCore = SonoraCoreContainer()
 
-    /** The resumed MainActivity, for launches that must stay in YMusic's task (Donate). */
+    /** The resumed MainActivity, for launches that must stay in YMusic's task (share). */
     var resumedActivity: WeakReference<Activity>? = null
 
     /** The system share sheet, over the visible activity when there is one. */
@@ -330,11 +330,14 @@ class YMusicApplication : Application() {
     fun graphAsync(): Deferred<AppGraph> =
         builtGraph ?: appScope.async { buildGraph() }.also { builtGraph = it }
 
+    /** The graph [graphAsync] has built, without starting a build; null before (nothing plays yet). */
     @OptIn(ExperimentalCoroutinesApi::class)
+    fun graphIfBuilt(): AppGraph? = builtGraph?.takeIf { it.isCompleted && !it.isCancelled }?.getCompleted()
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // A system language change resets the default locale before the Activity is recreated.
-        builtGraph?.takeIf { it.isCompleted && !it.isCancelled }?.getCompleted()?.reapplyUiLanguage()
+        graphIfBuilt()?.reapplyUiLanguage()
     }
 
     /** Device facts every engine sees in `versions`: the real display for YouTube's quality cap, the
@@ -396,7 +399,7 @@ class YMusicApplication : Application() {
                 }.build(),
                 os = "android",
                 osVersion = android.os.Build.VERSION.RELEASE ?: "",
-                appVersionCode = BuildConfig.VERSION_CODE,
+                appVersionCode = BuildConfig.BASE_VERSION_CODE,
                 appVersionName = BuildConfig.VERSION_NAME,
                 deviceId = deviceId,
                 baseUrl = baseUrl,
@@ -455,7 +458,7 @@ class YMusicApplication : Application() {
         val cacheStore = androidEngineCacheStore(this, logger = rootLogger)
         val engines = DynamicEngineManager(
             http.engine,
-            appVersion = BuildConfig.VERSION_CODE,
+            appVersion = BuildConfig.BASE_VERSION_CODE,
             logger = rootLogger,
             cacheStore = cacheStore,
             cookieJar = cookies,
@@ -496,7 +499,7 @@ class YMusicApplication : Application() {
                         artLogger,
                         coverCache = imageCoverCache,
                         frameFallback = PlatformVideoFrameExtractor(this, artLogger),
-                        extractorVersion = BuildConfig.VERSION_CODE.toString(),
+                        extractorVersion = BuildConfig.BASE_VERSION_CODE.toString(),
                     )
                 },
             ),
@@ -523,7 +526,7 @@ class YMusicApplication : Application() {
         val updates = AndroidAppUpdates(
             context = this,
             client = http.engine,
-            currentVersionCode = BuildConfig.VERSION_CODE,
+            currentVersionCode = BuildConfig.BASE_VERSION_CODE,
             scope = scope,
             logger = rootLogger,
             autoDownload = { settings.flow(AppSettings.autoDownloadUpdates).value },
@@ -687,7 +690,7 @@ class YMusicApplication : Application() {
                 youtube = {
                     MsePlayer.create(
                         client = shared.http.engine,
-                        appVersion = BuildConfig.VERSION_CODE,
+                        appVersion = BuildConfig.BASE_VERSION_CODE,
                         logger = rootLogger,
                         cacheStore = shared.cacheStore,
                         cookieJar = shared.cookies,
@@ -842,7 +845,6 @@ class YMusicApplication : Application() {
             carBrowser = true,
             stats = shared.stats,
             updates = shared.updates,
-            openDonation = null,
             shareText = { text ->
                 startShare(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
             },
@@ -890,7 +892,7 @@ class YMusicApplication : Application() {
             pruneUngrantedFolders = { pruneUngrantedFolders(shared.mediaStore) },
             appVersion = listOfNotNull(versionName, android.os.Build.SUPPORTED_ABIS.firstOrNull()).joinToString(" · "),
             appVersionName = versionName,
-            appVersionCode = BuildConfig.VERSION_CODE,
+            appVersionCode = BuildConfig.BASE_VERSION_CODE,
             runningBundles = shared.runningBundles,
             imageLoader = shared.imageLoader,
             settings = shared.settings,

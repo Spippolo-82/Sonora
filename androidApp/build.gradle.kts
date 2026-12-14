@@ -5,6 +5,7 @@ plugins {
 }
 
 val appVersionName = appVersionName()
+val baseVersionCode = appVersionCode()
 
 // Outputs read Sonora-<versionName>-<abi>-release.apk.
 base { archivesName.set("Sonora-$appVersionName") }
@@ -24,14 +25,16 @@ android {
         applicationId = "io.sonora.android"
         minSdk = Versions.minSdk
         targetSdk = Versions.targetSdk
-        versionCode = appVersionCode()
+        versionCode = baseVersionCode
         versionName = appVersionName
+        // What the update manifests and Settings › Versions compare, the same on every platform.
+        buildConfigField("int", "BASE_VERSION_CODE", "$baseVersionCode")
         // Base url of the remote config service. Empty = no request, compiled-in defaults.
         val configUrl = remoteConfigUrl()
         buildConfigField("String", "REMOTE_CONFIG_URL", "\"$configUrl\"")
-        // local.server.ip with -PuseLocalServerIp ("" otherwise). A dev server is
-        // plain http: cleartext is allowed only for a build whose service url is http.
-        buildConfigField("String", "LOCAL_IP", "\"${localServerIp()}\"")
+        // The ymix server on this machine with -PuseLocalServerIp, in place of remote config's ymixUrl ("" otherwise).
+        val devYmixUrl = localYmixServerUrl().orEmpty()
+        buildConfigField("String", "DEV_YMIX_URL", "\"$devYmixUrl\"")
         // Sonora: a home music server is often plain http on the local network.
         manifestPlaceholders["usesCleartextTraffic"] = "true"
         // The key remote engine/player bundles must be signed with. Empty = shipped bundles only.
@@ -178,3 +181,28 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.con
 tasks.matching { it.name.contains("lint", ignoreCase = true) }.configureEach {
     dependsOn(copyEngineJs)
 }
+
+// BuildConfig.VERSION_CODE is the installed code; everything the app compares or reports
+// must use BuildConfig.BASE_VERSION_CODE, the version every platform shares.
+val checkVersionCodeReads by tasks.registering {
+    // The source sets' code folders only: `src/main/assets` is another task's output.
+    val sources = files(
+        file("src").listFiles().orEmpty().flatMap { set -> listOf(set.resolve("kotlin"), set.resolve("java")) }.filter { it.isDirectory },
+    ).asFileTree.matching { include("**/*.kt", "**/*.java") }
+    inputs.files(sources)
+    doLast {
+        val installedCode = Regex("""\bBuildConfig\.VERSION_CODE\b""")
+        val reads = sources.files.flatMap { file ->
+            file.readLines().mapIndexedNotNull { index, line ->
+                if (installedCode.containsMatchIn(line)) "${file.relativeTo(rootDir)}:${index + 1}" else null
+            }
+        }
+        if (reads.isNotEmpty()) {
+            throw GradleException(
+                "BuildConfig.VERSION_CODE is Android's installed versionCode, not the app version; use " +
+                    "BuildConfig.BASE_VERSION_CODE:\n" + reads.joinToString("\n"),
+            )
+        }
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(checkVersionCodeReads) }

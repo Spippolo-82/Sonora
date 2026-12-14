@@ -21,17 +21,22 @@ SOURCES = ["commonUi/src", "androidApp/src", "desktopApp/src"]
 SETS = ["Default", "Filled", "Outlined", "Rounded", "AutoMirrored.Filled", "AutoMirrored.Outlined"]
 
 RENAMED = {
+    "CardGiftcard": "redeem",
     "ClosedCaptionOff": "closed_caption",
     "DeleteOutline": "delete",
     "Email": "mail",
+    "ErrorOutline": "error",
     "FavoriteBorder": "favorite",
     "GpsFixed": "my_location",
     "InsertDriveFile": "draft",
+    "MailOutline": "mail",
     "OndemandVideo": "smart_display",
     "PlayCircleOutline": "play_circle|0",
     "RemoveCircleOutline": "do_not_disturb_on",
     "Restore": "history",
     "SdStorage": "sd_card",
+    "StarBorder": "star",
+    "WarningAmber": "warning",
 }
 
 USE = re.compile(r"\bSymbols\.(AutoMirrored\.(?:Filled|Outlined)|Default|Filled|Outlined|Rounded)\.([A-Z][A-Za-z0-9]*)")
