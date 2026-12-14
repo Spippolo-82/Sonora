@@ -88,6 +88,8 @@ import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.connect.SonoraConnect
 import io.sonora.feature.connect.installConnect
 import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.playlists.PlaylistDatabase
+import io.sonora.feature.playlists.installPlaylists
 import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
 import io.sonora.feature.sponsorblock.installSponsorBlock
@@ -169,6 +171,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.importSessionCookies
 import io.ymusic.ui.isDarkTheme
 import io.ymusic.ui.loaderYoutubeArt
+import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.mediaStoreArtFetcher
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryJdbcDriver
@@ -1271,15 +1274,25 @@ private suspend fun buildGraph(
     installLocalSource(core.sources, localLibrary, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     installServerSources(core.sources, core.features, core.uiExtensions, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     installYouTubeSource(core.sources, engines, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default), rootLogger)
+    val playHistory = openDatabase(File(dataDir, "play-history.db"), rootLogger.fork("data-dir")) {
+        PlayHistoryStore(playHistoryJdbcDriver(it.absolutePath))
+    }
+    installPlaylists(
+        core.features,
+        core.sources,
+        core.uiExtensions,
+        settings,
+        playHistory?.let { PlaylistDatabase(it.sharedDriver, it.sharedDispatcher) },
+        ::localArtUrl,
+        rootLogger,
+    )
     val windowResizing = MutableStateFlow(false)
     val graph = AppGraph(
         engines,
         player,
         logger = rootLogger,
         playerCache = playerCache,
-        playHistory = openDatabase(File(dataDir, "play-history.db"), rootLogger.fork("data-dir")) {
-            PlayHistoryStore(playHistoryJdbcDriver(it.absolutePath))
-        },
+        playHistory = playHistory,
         scanLibraryFolder = { onProgress -> scanPickedFolder(localLibrary, onProgress) },
         libraryFolderPicker = { pickAndRegisterFolder(mediaStore) },
         canWriteFolder = { uri -> File(Uri.parse(uri).filePath()).let { it.isDirectory && it.canWrite() } },

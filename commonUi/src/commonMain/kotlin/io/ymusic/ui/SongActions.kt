@@ -17,6 +17,7 @@ import io.sonora.core.design.collectSlots
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.playhistory.entriesOf
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.link_copied
 import kotlinx.coroutines.CoroutineScope
@@ -76,7 +77,6 @@ internal class SongActions(
     private val goToGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
 ) {
     private var addingToPlaylist by mutableStateOf<MediaStoreItem?>(null)
-    private var addingToMixed by mutableStateOf<(suspend () -> List<PlayableItem>)?>(null)
     private var confirmingDelete by mutableStateOf<Pair<MediaStoreItem, (suspend () -> Unit)?>?>(null)
 
     val canDelete: Boolean get() = graph.deleteFromDisk != null && graph.mediaStore != null
@@ -93,7 +93,10 @@ internal class SongActions(
     }
 
     fun addToMixed(load: suspend () -> List<PlayableItem>) {
-        addingToMixed = load
+        graph.playlists.addToMixed {
+            val items = load()
+            entriesOf(items, items.map(graph.serverRefs::refOf))
+        }
     }
 
     /** Opens the remove-from-disk confirm; [afterDelete] runs once the file and its library row are gone. */
@@ -125,7 +128,7 @@ internal class SongActions(
         return arrayOf(
             LocalSongActions provides this,
             LocalAddToPlaylist provides if (store != null) ::addToPlaylist else null,
-            LocalAddToMixedPlaylist provides if (graph.playHistory != null) ::addToMixed else null,
+            LocalAddToMixedPlaylist provides if (graph.mixedPlaylists != null) ::addToMixed else null,
             LocalLibraryDelete provides if (canDelete) ({ song -> requestDelete(song) }) else null,
             LocalLibraryReveal provides if (store != null) reveal else null,
             LocalRevealInFileManager provides revealInFileManager,
@@ -136,7 +139,6 @@ internal class SongActions(
 
     @Composable
     fun Dialogs() {
-        addingToMixed?.let { load -> AddToMixedPlaylistDialog(graph, load) { addingToMixed = null } }
         val overlays by graph.core.uiExtensions.collectSlots<io.sonora.core.design.OverlaySlot>()
         overlays.forEach { it.Content() }
         val store = graph.mediaStore ?: return

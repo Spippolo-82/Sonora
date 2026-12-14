@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.playlists.PlaylistDatabase
+import io.sonora.feature.playlists.installPlaylists
 import io.sonora.source.server.installServerSources
 import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.dynamicengine.DynamicEngineManager
@@ -49,6 +51,7 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppHttpClients
 import io.ymusic.ui.CatalogueScreen
 import io.ymusic.ui.ensureAppLanguage
+import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryNativeDriver
 import io.ymusic.ui.startupFailedMessage
@@ -307,12 +310,22 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
     val core = SonoraCoreContainer()
     installServerSources(core.sources, core.features, core.uiExtensions, settings, backgroundScope)
     installYouTubeSource(core.sources, engines, settings, backgroundScope, rootLogger)
+    val playHistory = PlayHistoryStore(playHistoryNativeDriver())
+    installPlaylists(
+        core.features,
+        core.sources,
+        core.uiExtensions,
+        settings,
+        PlaylistDatabase(playHistory.sharedDriver, playHistory.sharedDispatcher),
+        ::localArtUrl,
+        rootLogger,
+    )
     val graph = AppGraph(
         engines = engines,
         player = player,
         logger = rootLogger,
         playerCache = playerCache,
-        playHistory = PlayHistoryStore(playHistoryNativeDriver()),
+        playHistory = playHistory,
         scanLibraryFolder = null,
         imageLoader = imageLoader,
         settings = settings,

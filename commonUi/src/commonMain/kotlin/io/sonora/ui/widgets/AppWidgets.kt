@@ -28,6 +28,7 @@ import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PageLoadingIndicator
+import io.ymusic.ui.PlaylistNameDialog
 import io.ymusic.ui.errorText
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
@@ -112,6 +113,16 @@ internal object AppWidgets : SonoraWidgets {
     @Composable
     override fun FormActions(confirmLabel: String, onConfirm: () -> Unit, onCancel: (() -> Unit)?, enabled: Boolean, busy: Boolean) =
         io.ymusic.ui.FormActions(confirmLabel, onConfirm, onCancel, enabled = enabled, busy = busy)
+
+    @Composable
+    override fun NameDialog(
+        title: String,
+        confirmLabel: String,
+        initial: String,
+        existingNames: List<String>,
+        onDismiss: () -> Unit,
+        onConfirm: suspend (String) -> Unit,
+    ) = PlaylistNameDialog(title, confirmLabel, initial, existingNames, onDismiss, onConfirm)
 }
 
 /** The palette [DesignColors] reads, for the same colors outside `:commonUi`. */

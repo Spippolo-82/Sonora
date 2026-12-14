@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_playlist_new">Uus esitusloend…</string>
+    <string name="dialog_cancel">Tühista</string>
+    <string name="playlist_create_title">Uus esitusloend</string>
+    <string name="playlist_create_confirm">Loo</string>
+</resources>

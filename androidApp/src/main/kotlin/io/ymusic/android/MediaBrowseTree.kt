@@ -328,7 +328,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         }
         mediaId.startsWith(MIXED_SONG_PREFIX) -> {
             val (playlistId, index) = parseMixedSongId(mediaId) ?: return null
-            graph.playHistory?.mixedPlaylists?.load(playlistId)?.items?.getOrNull(index)?.let { mixedSongItem(playlistId, index, it) }
+            graph.mixedPlaylists?.load(playlistId)?.items?.getOrNull(index)?.let { mixedSongItem(playlistId, index, it) }
         }
         mediaId.startsWith(SERVER_SONG_PREFIX) -> {
             val (container, songId) = parseServerSongId(mediaId) ?: return null
@@ -678,7 +678,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     /** The phone's smart playlists, and with [withComputed] the Recent-play and Top-tracks lists after them. */
     private suspend fun smartPlaylistItems(group: String, withComputed: Boolean): List<MediaItem> {
         if (graph.mediaStore == null) return emptyList()
-        val smart = smartPlaylistNames(graph.settings).map { (id, name) ->
+        val smart = smartPlaylistNames(graph).map { (id, name) ->
             browsable(LOCAL_LIST_PREFIX + id, name, group = group, style = LIST, playableStyle = LIST)
         }
         if (!withComputed) return smart
@@ -773,7 +773,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     // ---- mixed playlists ----
 
     private suspend fun mixedPlaylistItems(): List<MediaItem> {
-        val store = graph.playHistory?.mixedPlaylists ?: return emptyList()
+        val store = graph.mixedPlaylists ?: return emptyList()
         val group = getString(Res.string.mixed_playlist_label)
         return store.playlists().map { playlist ->
             browsable(MIXED_LIST_PREFIX + playlist.id, playlist.name, artUrl = playlist.thumbnailUrl, group = group, style = LIST, playableStyle = LIST)
@@ -782,7 +782,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     private suspend fun mixedSongItems(containerId: String): List<MediaItem> {
         val id = containerId.removePrefix(MIXED_LIST_PREFIX).toLongOrNull() ?: return emptyList()
-        val songs = graph.playHistory?.mixedPlaylists?.load(id) ?: return emptyList()
+        val songs = graph.mixedPlaylists?.load(id) ?: return emptyList()
         return songs.items.mapIndexed { index, item -> mixedSongItem(id, index, item) }
     }
 
@@ -801,7 +801,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     }
 
     /** A mixed playlist's songs, as a tap on one of them plays them. */
-    suspend fun mixedContext(playlistId: Long): MixedPlaylistSongs? = graph.playHistory?.mixedPlaylists?.load(playlistId)
+    suspend fun mixedContext(playlistId: Long): MixedPlaylistSongs? = graph.mixedPlaylists?.load(playlistId)
 
     /** "msong:<playlistId>/<index>" → playlist id + the song's index in it. */
     fun parseMixedSongId(mediaId: String): Pair<Long, Int>? {

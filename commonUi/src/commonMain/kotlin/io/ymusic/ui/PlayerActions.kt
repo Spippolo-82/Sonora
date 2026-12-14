@@ -312,7 +312,7 @@ private fun TonalAction(painter: Painter, label: String, active: Boolean, onClic
 @Composable
 private fun SaveQueueDialog(coordinator: PlaybackCoordinator, queue: QueueState, onDismiss: () -> Unit) {
     val graph = coordinator.graph
-    val store = graph.playHistory?.mixedPlaylists ?: return
+    val store = graph.mixedPlaylists ?: return
     val snackbar = LocalSnackbar.current
     val labels by coordinator.queueLabels.collectAsStateWithLifecycle()
     var names by remember { mutableStateOf<List<String>>(emptyList()) }

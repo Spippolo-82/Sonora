@@ -11,6 +11,8 @@ import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.SourceCapability
 import io.sonora.core.spi.backingStore
 import io.sonora.core.spi.capability
+import io.sonora.core.spi.playlists.PlaylistsFeature
+import io.sonora.core.spi.playlists.SmartPlaylists
 import io.sonora.core.spi.server.MusicServers
 import io.sonora.core.spi.server.ServerKind
 import io.ymusic.dynamicengine.DynamicEngineManager
@@ -33,6 +35,7 @@ import io.ymusic.settings.mapState
 import io.ymusic.settings.put
 import io.ymusic.ui.files.FolderLibraryServer
 import io.ymusic.ui.files.WebDavFolder
+import io.ymusic.ui.playhistory.MixedSongPlaylists
 import io.ymusic.ui.playhistory.PlayAgainRecorder
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.server.NoMusicServers
@@ -276,6 +279,14 @@ class AppGraph(
 
     /** The music servers, from the server sources the shell installed in [core] before building the graph. */
     val servers: MusicServers = core.features.get<MusicServers>() ?: NoMusicServers
+
+    /** Mixed and smart playlists, from the playlists feature the shell installed in [core] before building the graph. */
+    val playlists: PlaylistsFeature = core.features.get<PlaylistsFeature>() ?: NoPlaylists
+
+    /** The mixed playlists as queue items; null without a play-history database. */
+    val mixedPlaylists: MixedSongPlaylists? = playlists.mixed?.let(::MixedSongPlaylists)
+
+    val smartPlaylists: SmartPlaylists get() = playlists.smart
 
     /**
      * Re-scans already-added folders in place (no folder pick). [folderUri] null means every library
