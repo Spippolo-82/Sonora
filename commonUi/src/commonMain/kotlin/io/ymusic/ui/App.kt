@@ -1542,6 +1542,8 @@ private fun AppRoot(
                                                         onMixedPlaylist = routes::openMixedPlaylist,
                                                         onDevicePlaylist = ::openDevicePlaylist,
                                                         onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
+                                                        servers = servers,
+                                                        opener = canonicalOpener,
                                                     )
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources, routes::openMixedPlaylist)
                                                     AppSection.Search -> UnifiedSearchScreen(graph, searchSources, searchFanOut, onSearchYouTube = searchOnline.takeIf { active.youtube }, onClose = closeSearch, autoFocus = phoneShell)

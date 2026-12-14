@@ -32,17 +32,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.home.MergedPick
 import io.sonora.ui.home.MergedShowcase
 import io.sonora.ui.home.ShelfLoading
+import io.sonora.ui.home.SourceFeedShelves
 import io.sonora.ui.home.SourceHeader
 import io.sonora.ui.home.YouTubeFeedShelf
 import io.sonora.ui.server.AlbumShelf
 import io.sonora.ui.server.recentlyPlayedAlbums
 import io.sonora.ui.sources.ActiveSources
+import io.sonora.ui.sources.CanonicalOpener
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.AppSettings
@@ -71,7 +74,8 @@ private const val PICKS_PER_SOURCE = 4
 
 /**
  * The Home of every active source at once: a showcase drawing from all of them, then each source's own shelves
- * under its name: servers, the device, podcasts, then YouTube. A source's name opens its own Home.
+ * under its name: servers, the device, podcasts, then YouTube, then every other switched-on source's own Home feed.
+ * A source's name opens its own Home.
  */
 @Composable
 internal fun MergedHomeScreen(
@@ -94,6 +98,8 @@ internal fun MergedHomeScreen(
     onMixedPlaylist: (Long) -> Unit = {},
     onDevicePlaylist: (Long, String) -> Unit = { _, _ -> },
     onPlaylists: () -> Unit = {},
+    servers: List<ServerAccount> = emptyList(),
+    opener: CanonicalOpener? = null,
 ) {
     val log = remember { graph.logger?.fork("merged-home") }
     val showServer = server != null && active.isOn(server.account)
@@ -252,6 +258,10 @@ internal fun MergedHomeScreen(
                         }
                     }
                 }
+            }
+            if (opener != null) {
+                val shownElsewhere = setOfNotNull(AppSource.YouTube.key, server?.takeIf { showServer }?.let { serverSourceKey(it.account) })
+                SourceFeedShelves(graph, sources, shownElsewhere, servers, opener, onOpenSource)
             }
             var customizing by remember { mutableStateOf(false) }
             Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
