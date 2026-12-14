@@ -52,6 +52,7 @@ import io.sonora.core.spi.playlists.SmartRule
 import io.sonora.core.spi.playlists.SmartSong
 import io.sonora.core.spi.playlists.SmartSort
 import io.sonora.core.spi.server.ServerSmartPlaylists
+import io.sonora.ui.library.LibraryChip
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res

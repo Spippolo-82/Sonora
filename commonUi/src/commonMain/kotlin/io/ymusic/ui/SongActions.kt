@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import io.sonora.core.design.collectSlots
+import io.sonora.ui.library.AddToPlaylistDialog
+import io.sonora.ui.library.DeleteFromDiskDialog
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
