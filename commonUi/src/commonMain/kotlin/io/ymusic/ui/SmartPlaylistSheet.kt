@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.playlists.SmartPlaylist
 import io.ymusic.mediastore.model.MediaStoreItem
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -45,12 +46,13 @@ internal fun SmartPlaylistSheet(
         initial = initial,
         library = deviceSongs,
         stats = stats,
+        evaluator = graph.smartPlaylists,
         sources = sources,
         loadSource = { key -> smartEditorSourceSongs(graph, key, log) { snackbar(it) } },
         onDismiss = onDismiss,
         onSave = { saved ->
             onDismiss()
-            graph.processScope.launch { SmartPlaylistStore.save(graph.settings, saved) }
+            graph.processScope.launch { graph.smartPlaylists.save(saved) }
             onSaved(saved)
         },
         log = log,

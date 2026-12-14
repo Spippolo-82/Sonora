@@ -138,7 +138,7 @@ private fun LbPlaylistSheet(
     val snackbar = LocalSnackbar.current
     val log = remember { graph.logger?.fork("listenbrainz-playlists", mapOf("playlist" to playlist.id)) }
     var progress by remember { mutableStateOf<Int?>(null) }
-    val mixed = graph.playHistory?.mixedPlaylists
+    val mixed = graph.mixedPlaylists
     fun findThen(then: suspend (List<PlayableItem>) -> Unit) {
         if (progress != null) return
         progress = 0

@@ -94,7 +94,7 @@ private suspend fun availableMixes(graph: AppGraph, server: MusicServer?, showSe
     }
     if (showLocal && store != null) {
         store.playlists().forEach { out += QuickMix("playlist:${it.id}", Symbols.AutoMirrored.Outlined.QueueMusic, null, it.name, false) }
-        smartPlaylistNames(graph.settings).forEach { (id, name) -> out += QuickMix("smart:$id", Symbols.Default.AutoAwesome, null, name, false) }
+        smartPlaylistNames(graph).forEach { (id, name) -> out += QuickMix("smart:$id", Symbols.Default.AutoAwesome, null, name, false) }
     }
     return out
 }

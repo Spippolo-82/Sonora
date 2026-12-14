@@ -81,7 +81,7 @@ private suspend fun PlaybackCoordinator.playFromDevice(wanted: List<String>, foc
     val store = graph.mediaStore ?: return false
     val library = store.allItems()
     if (focus == SearchFocus.Playlist || focus == SearchFocus.Any) {
-        val playlists = store.playlists().map { it.id to it.name } + smartPlaylistNames(graph.settings)
+        val playlists = store.playlists().map { it.id to it.name } + smartPlaylistNames(graph)
         val playlist = playlists.firstOrNull { same(wanted, it.second) }
             ?: playlists.firstOrNull { covers(wanted, it.second) }.takeIf { focus == SearchFocus.Playlist }
         if (playlist != null) {

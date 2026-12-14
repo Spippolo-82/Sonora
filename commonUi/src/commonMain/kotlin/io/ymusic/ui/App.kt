@@ -1001,10 +1001,10 @@ private fun AppRoot(
                         localLabel,
                         store,
                         coordinator,
-                        mixed = graph.playHistory?.mixedPlaylists,
+                        mixed = graph.mixedPlaylists,
                         mixedLabel = mixedLabel,
                         onMixed = routes::openMixedPlaylist,
-                        settings = graph.settings,
+                        smart = graph.smartPlaylists,
                         smartLabel = smartLabel,
                         onSmart = routes::openSmartPlaylist,
                         onPlaylist = { id, name ->

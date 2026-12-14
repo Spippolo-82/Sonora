@@ -104,6 +104,7 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(Libs.Kotlinx.coroutinesTest)
                 implementation(project(":kmpHttp:testing")) // InMemoryCookieJar for the faked client
+                implementation(project(":feature-playlists")) // mixed playlists, as the shells install them
                 @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
                 implementation(compose.uiTest)
                 implementation(compose.desktop.currentOs)

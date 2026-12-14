@@ -167,7 +167,6 @@
     <string name="mixed_playlist_saved">Playlist saved: %1$s</string>
     <string name="mixed_playlist_label">Mixed playlist</string>
     <string name="menu_add_to_mixed">Add to mixed playlist</string>
-    <string name="mixed_playlist_added">Added to %1$s</string>
     <string name="mixed_new">+  Mixed playlist</string>
     <string name="mixed_new_title">New mixed playlist</string>
     <string name="mixed_empty_hint">Add songs from any source with Add to mixed playlist in the song menu.</string>

@@ -41,7 +41,7 @@ internal sealed interface AppLayer : AppRoute {
     /** Shares the playlist page's pager, so it owns nothing to close. */
     class PlaylistDownload(val session: PlaylistDownloadSession) : AppLayer
 
-    /** A playlist of songs from any source ([io.ymusic.ui.playhistory.MixedPlaylistStore]). */
+    /** A playlist of songs from any source ([io.sonora.core.spi.playlists.MixedPlaylists]). */
     class MixedPlaylist(val id: Long) : AppLayer
 
     class SmartPlaylist(val id: Long) : AppLayer

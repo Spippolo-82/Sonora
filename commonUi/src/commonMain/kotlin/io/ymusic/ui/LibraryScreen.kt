@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.playlists.SmartPlaylist
+import io.sonora.core.spi.playlists.SmartSort
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreBucket
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -1187,7 +1189,7 @@ private fun PlaylistsTab(
     // so opening a playlist doesn't jump. This mirrors how the Folders tab reuses one list root→subfolder.
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
-    val rulePlaylists by remember(graph) { SmartPlaylistStore.flow(graph.settings) }.collectAsStateWithLifecycle(emptyList())
+    val rulePlaylists by remember(graph) { graph.smartPlaylists.playlists }.collectAsStateWithLifecycle(emptyList())
     val openRule = selected?.first?.let { id -> rulePlaylists.firstOrNull { it.id == id } }
 
     LaunchedEffect(content, refreshTick) {
@@ -1206,7 +1208,7 @@ private fun PlaylistsTab(
         if (id <= SmartPlaylist.FIRST_ID) {
             val rule = openRule
             val history = playHistory
-            fun evaluate(stats: SmartStats) = rule?.songs(content.songs, stats, Clock.System.now().toEpochMilliseconds()).orEmpty()
+            fun evaluate(stats: SmartStats) = rule?.let { graph.smartDeviceSongs(it, content.songs, stats, Clock.System.now().toEpochMilliseconds()) }.orEmpty()
             when {
                 rule == null -> systemSongs = emptyList()
                 history == null -> systemSongs = evaluate(SmartStats.None)
@@ -1263,7 +1265,7 @@ private fun PlaylistsTab(
             rule.name,
             onDismiss = { deletingRule = null },
             delete = {
-                SmartPlaylistStore.delete(graph.settings, rule.id)
+                graph.smartPlaylists.delete(rule.id)
                 if (selected?.first == rule.id) selected = null
             },
         )

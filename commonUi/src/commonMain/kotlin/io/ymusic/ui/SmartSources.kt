@@ -1,5 +1,10 @@
 package io.ymusic.ui
 
+import io.sonora.core.spi.playlists.SmartMark
+import io.sonora.core.spi.playlists.SmartPlayStat
+import io.sonora.core.spi.playlists.SmartPlaylist
+import io.sonora.core.spi.playlists.SmartSong
+import io.sonora.core.spi.playlists.SmartSongStats
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
@@ -32,23 +37,23 @@ internal class SmartStats(
     val server: Map<String, LocalPlayStat>,
     val youtube: Map<String, LocalPlayStat> = emptyMap(),
     private val marks: Map<String, ItemMark> = emptyMap(),
-) {
-    fun of(song: SmartSong): LocalPlayStat? = when (song) {
-        is SmartSong.Device -> device[song.item.playlistCode]
-        is SmartSong.Server -> server[titleKey(song.artist, song.title)]
-        is SmartSong.YouTube -> youtube[titleKey(song.artist, song.title)]
-    }
+) : SmartSongStats {
+    override fun playOf(song: SmartSong): SmartPlayStat? = when (val s = song as AppSmartSong) {
+        is AppSmartSong.Device -> device[s.item.playlistCode]
+        is AppSmartSong.Server -> server[titleKey(s.artist, s.title)]
+        is AppSmartSong.YouTube -> youtube[titleKey(s.artist, s.title)]
+    }?.let { SmartPlayStat(it.watchTimeMs, it.lastPlayedAt) }
 
     /** The heart and stars as the song's menu shows them: the server's own, else those kept on this device. */
-    fun markOf(song: SmartSong): ItemMark = when (song) {
-        is SmartSong.Device -> marks["uri:${song.item.uri}"] ?: ItemMark()
-        is SmartSong.Server -> {
-            val kept = marks["srv:${song.accountId}:${song.song.id}"]
-            ItemMark(song.song.starred || kept?.liked == true, song.song.rating ?: kept?.rating ?: 0)
+    override fun markOf(song: SmartSong): SmartMark = when (val s = song as AppSmartSong) {
+        is AppSmartSong.Device -> marks["uri:${s.item.uri}"]?.let { SmartMark(it.liked, it.rating) } ?: SmartMark()
+        is AppSmartSong.Server -> {
+            val kept = marks["srv:${s.accountId}:${s.song.id}"]
+            SmartMark(s.song.starred || kept?.liked == true, s.song.rating ?: kept?.rating ?: 0)
         }
-        is SmartSong.YouTube -> {
-            val kept = marks["yt:${song.item.videoId}"]
-            ItemMark(song.liked || kept?.liked == true, kept?.rating ?: 0)
+        is AppSmartSong.YouTube -> {
+            val kept = marks["yt:${s.item.videoId}"]
+            SmartMark(s.liked || kept?.liked == true, kept?.rating ?: 0)
         }
     }
 
@@ -70,17 +75,17 @@ internal class SmartStats(
 /** YouTube's songs for smart playlists: the signed-in account's liked songs and every YouTube song heard in Sonora. */
 internal object SmartYouTubeSongs {
     private val lock = Mutex()
-    private var memory: Pair<Long, List<SmartSong.YouTube>>? = null
+    private var memory: Pair<Long, List<AppSmartSong.YouTube>>? = null
 
-    suspend fun load(graph: AppGraph, log: Logger?): List<SmartSong.YouTube> {
+    suspend fun load(graph: AppGraph, log: Logger?): List<AppSmartSong.YouTube> {
         val now = Clock.System.now().toEpochMilliseconds()
         lock.withLock { memory }?.takeIf { now - it.first < MEMORY_MS }?.let { return it.second }
         val heard = graph.playHistory?.listens?.heard(ListenKind.YouTube).orEmpty().mapNotNull { listen ->
-            (listen.item as? PlayableItem.YtMedia)?.let { SmartSong.YouTube(it, listen.album, listen.at) }
+            (listen.item as? PlayableItem.YtMedia)?.let { AppSmartSong.YouTube(it, listen.album, listen.at) }
         }
         val firstHeard = heard.associateBy { it.item.videoId }
         val liked = if (graph.engines.ytLoginStatus()) likedSongs(graph, log) else emptyList()
-        val songs = (liked.map { item -> (firstHeard[item.videoId] ?: SmartSong.YouTube(item, null, null)).copy(liked = true) } + heard)
+        val songs = (liked.map { item -> (firstHeard[item.videoId] ?: AppSmartSong.YouTube(item, null, null)).copy(liked = true) } + heard)
             .distinctBy { it.item.videoId }
         lock.withLock { memory = now to songs }
         return songs
@@ -147,12 +152,12 @@ internal object SmartServerSongs {
 }
 
 /** The songs of [playlist]'s sources its rules pick; a server that is gone adds nothing. */
-internal suspend fun smartCandidates(graph: AppGraph, playlist: SmartPlaylist, log: Logger?): List<SmartSong> = buildList {
-    if (SmartPlaylist.DEVICE in playlist.sources) graph.mediaStore?.allItems()?.forEach { add(SmartSong.Device(it)) }
+internal suspend fun smartCandidates(graph: AppGraph, playlist: SmartPlaylist, log: Logger?): List<AppSmartSong> = buildList {
+    if (SmartPlaylist.DEVICE in playlist.sources) graph.mediaStore?.allItems()?.forEach { add(AppSmartSong.Device(it)) }
     if (SmartPlaylist.YOUTUBE in playlist.sources) addAll(SmartYouTubeSongs.load(graph, log))
     for (accountId in playlist.serverIds) {
         val server = graph.serverRefs.server(accountId) ?: continue
-        SmartServerSongs.load(graph, server, log).forEach { add(SmartSong.Server(accountId, it)) }
+        SmartServerSongs.load(graph, server, log).forEach { add(AppSmartSong.Server(accountId, it)) }
     }
 }
 
@@ -160,9 +165,9 @@ internal suspend fun smartCandidates(graph: AppGraph, playlist: SmartPlaylist, l
 internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist, log: Logger?): MixedPlaylistSongs {
     val candidates = smartCandidates(graph, playlist, log)
     val stats = SmartStats.load(graph)
-    val picked = withContext(Dispatchers.Default) { playlist.pick(candidates, stats, Clock.System.now().toEpochMilliseconds()) }
-    val playable = HashMap<SmartSong, PlayableItem>()
-    picked.filterIsInstance<SmartSong.Server>().groupBy { it.accountId }.forEach { (accountId, songs) ->
+    val picked = withContext(Dispatchers.Default) { graph.smartPlaylists.pick(playlist, candidates, stats, Clock.System.now().toEpochMilliseconds()) }
+    val playable = HashMap<AppSmartSong, PlayableItem>()
+    picked.filterIsInstance<AppSmartSong.Server>().groupBy { it.accountId }.forEach { (accountId, songs) ->
         val server = graph.serverRefs.server(accountId) ?: return@forEach
         server.playable(songs.map { it.song }).zip(songs).forEach { (item, song) -> playable[song] = item }
     }
@@ -170,15 +175,15 @@ internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist
     val refs = mutableListOf<String?>()
     for (song in picked) {
         when (song) {
-            is SmartSong.Device -> {
+            is AppSmartSong.Device -> {
                 items += song.item.toLocalMedia()
                 refs += null
             }
-            is SmartSong.Server -> playable[song]?.let {
+            is AppSmartSong.Server -> playable[song]?.let {
                 items += it
                 refs += "${song.accountId}/${song.song.id}"
             }
-            is SmartSong.YouTube -> {
+            is AppSmartSong.YouTube -> {
                 items += song.item
                 refs += null
             }
@@ -188,12 +193,12 @@ internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist
 }
 
 /** Source [key]'s songs for the editor (YouTube or a server account); a failure is told through [notice] and reads as no songs. */
-internal suspend fun smartEditorSourceSongs(graph: AppGraph, key: String, log: Logger?, notice: suspend (String) -> Unit): List<SmartSong> = try {
+internal suspend fun smartEditorSourceSongs(graph: AppGraph, key: String, log: Logger?, notice: suspend (String) -> Unit): List<AppSmartSong> = try {
     if (key == SmartPlaylist.YOUTUBE) {
         SmartYouTubeSongs.load(graph, log)
     } else {
         val server = graph.serverRefs.server(key)
-        server?.let { SmartServerSongs.load(graph, it, log).map { song -> SmartSong.Server(key, song) } }.orEmpty()
+        server?.let { SmartServerSongs.load(graph, it, log).map { song -> AppSmartSong.Server(key, song) } }.orEmpty()
     }
 } catch (e: CancellationException) {
     throw e

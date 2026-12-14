@@ -125,7 +125,6 @@
     <string name="mixed_playlist_saved">Playlist salvata: %1$s</string>
     <string name="mixed_playlist_label">Playlist mista</string>
     <string name="menu_add_to_mixed">Aggiungi a playlist mista</string>
-    <string name="mixed_playlist_added">Aggiunto a %1$s</string>
     <string name="mixed_new">+  Playlist mista</string>
     <string name="mixed_new_title">Nuova playlist mista</string>
     <string name="mixed_empty_hint">Aggiungi brani da qualsiasi fonte con Aggiungi a playlist mista nel menu del brano.</string>

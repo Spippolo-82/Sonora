@@ -32,6 +32,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.connect.installConnect
 import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.playlists.PlaylistDatabase
+import io.sonora.feature.playlists.installPlaylists
 import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
 import io.sonora.feature.sponsorblock.installSponsorBlock
@@ -106,6 +108,7 @@ import io.ymusic.ui.downloadLocationFolder
 import io.ymusic.ui.ensureAppLanguage
 import io.ymusic.ui.importSessionCookies
 import io.ymusic.ui.loaderYoutubeArt
+import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.mediaStoreArtFetcher
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryAndroidDriver
@@ -818,6 +821,16 @@ class YMusicApplication : Application() {
         )
         installLocalSource(sonoraCore.sources, localLibrary, shared.settings, appScope)
         installYouTubeSource(sonoraCore.sources, shared.engines, shared.settings, appScope, rootLogger)
+        val playHistory = PlayHistoryStore(playHistoryAndroidDriver(this))
+        installPlaylists(
+            sonoraCore.features,
+            sonoraCore.sources,
+            sonoraCore.uiExtensions,
+            shared.settings,
+            PlaylistDatabase(playHistory.sharedDriver, playHistory.sharedDispatcher),
+            ::localArtUrl,
+            rootLogger,
+        )
         val graph = AppGraph(
             shared.engines,
             player,
@@ -862,7 +875,7 @@ class YMusicApplication : Application() {
             castPlatform = androidCastPlatform(this, rootLogger),
             api = shared.api,
             remoteConfig = shared.remoteConfig.config,
-            playHistory = PlayHistoryStore(playHistoryAndroidDriver(this)),
+            playHistory = playHistory,
             scanLibraryFolder = { onProgress -> scanPickedFolder(localLibrary, onProgress) },
             libraryFolderPicker = { pickAndRegisterFolder(shared.mediaStore) },
             canWriteFolder = { uri ->

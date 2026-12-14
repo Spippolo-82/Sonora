@@ -19,6 +19,10 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.unit.dp
+import io.sonora.core.SonoraCoreContainer
+import io.sonora.core.spi.playlists.PlaylistsFeature
+import io.sonora.feature.playlists.PlaylistDatabase
+import io.sonora.feature.playlists.installPlaylists
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.embeddedEngineJsSource
 import io.ymusic.mediastore.BetterMediaStore
@@ -26,6 +30,8 @@ import io.ymusic.mediastore.mediaStoreJdbcDriver
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.QueueState
 import io.ymusic.settings.InMemorySettingsStore
+import io.ymusic.settings.SettingsStore
+import io.ymusic.ui.playhistory.MixedSongPlaylists
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryJdbcDriver
 import kotlinx.coroutines.runBlocking
@@ -56,12 +62,15 @@ class MixedPlaylistTest {
         Locale.setDefault(Locale.ENGLISH)
         val engines = engines()
         val history = PlayHistoryStore(playHistoryJdbcDriver(":memory:"))
+        val settings = InMemorySettingsStore()
+        val core = playlistsCore(history, settings)
+        val mixed = mixedOf(core)
         val player = StubPlayer()
         player.queueState.value = QueueState(items = songs, currentIndex = 0)
         try {
             runComposeUiTest {
                 setContent {
-                    val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = player, playerSurface = {}, playHistory = history)
+                    val graph = AppGraph(settings = settings, engines = engines, player = player, playerSurface = {}, core = core, playHistory = history)
                     Box(Modifier.requiredSize(420.dp, 760.dp)) { NowPlayingScreen(graph, PlaybackCoordinator(graph, rememberCoroutineScope()), onClose = {}) }
                 }
                 waitForIdle()
@@ -75,12 +84,12 @@ class MixedPlaylistTest {
 
                 onNode(hasSetTextAction()).performTextReplacement("Mix test")
                 onNodeWithText("Create").performClick()
-                waitUntil("the playlist is saved", 10_000) { runBlocking { history.mixedPlaylists.playlists() }.isNotEmpty() }
+                waitUntil("the playlist is saved", 10_000) { runBlocking { mixed.playlists() }.isNotEmpty() }
 
-                val saved = runBlocking { history.mixedPlaylists.playlists() }.single()
+                val saved = runBlocking { mixed.playlists() }.single()
                 assertEquals("Mix test", saved.name)
                 assertEquals(3, saved.size)
-                val loaded = runBlocking { history.mixedPlaylists.load(saved.id) }!!
+                val loaded = runBlocking { mixed.load(saved.id) }!!
                 assertEquals(listOf("Yt song", "Local song", "Pod episode"), loaded.items.map { it.displayTitle })
             }
         } finally {
@@ -95,11 +104,14 @@ class MixedPlaylistTest {
         runBlocking { engines.start() }
         val history = PlayHistoryStore(playHistoryJdbcDriver(":memory:"))
         val store = BetterMediaStore.create(mediaStoreJdbcDriver(":memory:"))
-        runBlocking { history.mixedPlaylists.create("Mix test", songs, songs.map { null }) }
+        val settings = InMemorySettingsStore()
+        val core = playlistsCore(history, settings, localCore(store))
+        val mixed = mixedOf(core)
+        runBlocking { mixed.create("Mix test", songs, songs.map { null }) }
         val player = StubPlayer()
         try {
             runComposeUiTest {
-                val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = player, playerSurface = {}, core = localCore(store), playHistory = history)
+                val graph = AppGraph(settings = settings, engines = engines, player = player, playerSurface = {}, core = core, playHistory = history)
                 setContent { App(graph, mutableStateOf(AppSection.MergedLibrary)) }
 
                 // The device's slot finishes loading and lists the mixed playlist, marked as such.
@@ -110,7 +122,7 @@ class MixedPlaylistTest {
                 assertTrue(onAllNodes(hasText("Mixed playlist", substring = true)).fetchSemanticsNodes().isNotEmpty())
 
                 // One saved while the tab is open shows up without leaving it.
-                runBlocking { history.mixedPlaylists.create("Second mix", songs.take(1), listOf(null)) }
+                runBlocking { mixed.create("Second mix", songs.take(1), listOf(null)) }
                 waitUntilAtLeastOneExists(hasText("Second mix"), 10_000)
 
                 // Its page lists every source's song; a tap plays the whole playlist from there.
@@ -128,7 +140,7 @@ class MixedPlaylistTest {
                 waitUntilAtLeastOneExists(hasText("Delete") and hasClickAction(), 10_000)
                 onNode(hasText("Delete") and hasClickAction()).performClick()
                 waitUntilDoesNotExist(hasText("Mix test"), 10_000)
-                assertEquals(listOf("Second mix"), runBlocking { history.mixedPlaylists.playlists() }.map { it.name })
+                assertEquals(listOf("Second mix"), runBlocking { mixed.playlists() }.map { it.name })
             }
         } finally {
             runBlocking { engines.close() }
@@ -144,7 +156,7 @@ class MixedPlaylistTest {
                 driver.execute(null, "PRAGMA user_version = 9", 0)
             }
             playHistoryJdbcDriver(file.path).use { driver ->
-                val mixed = PlayHistoryStore(driver).mixedPlaylists
+                val mixed = mixedOf(playlistsCore(PlayHistoryStore(driver), InMemorySettingsStore()))
                 val id = runBlocking { mixed.create("After upgrade", songs, songs.map { null }) }
                 assertEquals(3, runBlocking { mixed.load(id) }!!.items.size)
             }
@@ -152,4 +164,10 @@ class MixedPlaylistTest {
             listOf("", "-wal", "-shm").forEach { File(file.path + it).delete() }
         }
     }
+
+    private fun playlistsCore(history: PlayHistoryStore, settings: SettingsStore, core: SonoraCoreContainer = SonoraCoreContainer()) = core.also {
+        installPlaylists(it.features, it.sources, it.uiExtensions, settings, PlaylistDatabase(history.sharedDriver, history.sharedDispatcher), ::localArtUrl, null)
+    }
+
+    private fun mixedOf(core: SonoraCoreContainer) = MixedSongPlaylists(core.features.get<PlaylistsFeature>()!!.mixed!!)
 }
