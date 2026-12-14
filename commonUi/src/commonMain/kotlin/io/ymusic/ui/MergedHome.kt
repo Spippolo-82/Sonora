@@ -49,6 +49,7 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.sources.ActiveSources
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractHomeFeed
@@ -118,6 +119,7 @@ internal fun MergedHomeScreen(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
     sources: List<MergedHomeSource>,
+    active: ActiveSources,
     server: MusicServer?,
     youtubeTabs: List<DiscoverTab>,
     onOpenSource: (String) -> Unit,
@@ -135,12 +137,11 @@ internal fun MergedHomeScreen(
     onPlaylists: () -> Unit = {},
 ) {
     val log = remember { graph.logger?.fork("merged-home") }
-    val keys = sources.map { it.key }
-    val showServer = server != null && serverSourceKey(server.account) in keys
-    val showLocal = AppSource.Local.key in keys && graph.mediaStore != null
+    val showServer = server != null && active.isOn(server.account)
+    val showLocal = active.local && graph.mediaStore != null
     val podcasts = coordinator.podcasts
-    val showPodcasts = AppSource.Podcasts.key in keys && podcasts != null
-    val showYouTube = AppSource.YouTube.key in keys
+    val showPodcasts = active.podcasts && podcasts != null
+    val showYouTube = active.youtube
     val refresh = remember { ShelfRefresh() }
     LaunchedEffect(refresh) { graph.refreshRequests.collect { refresh.attempt++ } }
     val openYouTubeItem: (YtFeedItem) -> Unit = { item ->
