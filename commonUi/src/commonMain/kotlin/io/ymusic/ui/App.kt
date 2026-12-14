@@ -97,6 +97,11 @@ import io.sonora.ui.navigation.LayerActions
 import io.sonora.ui.navigation.LayerScreen
 import io.sonora.ui.navigation.LegacyRouteBridge
 import io.sonora.ui.navigation.SonoraNavigator
+import io.sonora.ui.shell.ShellSourceRoutes
+import io.sonora.ui.shell.drawerSources
+import io.sonora.ui.shell.shellLibrarySources
+import io.sonora.ui.shell.shellSearchSources
+import io.sonora.ui.shell.shellServer
 import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.widgets.AppPages
 import io.sonora.ui.widgets.AppWidgets
@@ -135,7 +140,6 @@ import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
-import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_not_found
 import io.ymusic.ui.resources.search_everywhere_hint
@@ -161,7 +165,6 @@ import io.ymusic.ui.resources.shell_tab_library
 import io.ymusic.ui.resources.shell_tab_search
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
-import io.ymusic.ui.resources.smart_desc
 import io.ymusic.ui.resources.tab_account_library
 import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.resources.tab_recommended
@@ -888,22 +891,7 @@ private fun AppRoot(
         val browsingSource = mergedHome && onSourcePages
         val shownTab: ShellTab? = if (browsingSource) null else highlightedTab
         val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
-        val drawerSources = buildList {
-            active.appSources.forEach { entry ->
-                val subtitle = if (entry == AppSource.YouTube && signedIn) account?.let { it.name ?: it.handle ?: it.email } else null
-                add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), subtitle, active.isOn(entry.key), entry.key == currentSourceKey))
-            }
-            servers.forEach { account ->
-                val key = serverSourceKey(account)
-                add(
-                    DrawerSource(
-                        key, account.kind.icon, sourceTitle(AppSource.Server, account, servers),
-                        listOfNotNull(account.kind.label, account.username).joinToString(" · "),
-                        active.isOn(key), key == currentSourceKey,
-                    ),
-                )
-            }
-        }
+        val drawerSources = drawerSources(active, servers, signedIn, account, currentSourceKey)
         fun pickDrawerSource(key: String) {
             if (!active.isOn(key)) {
                 scope.launch { graph.settings.put(AppSettings.activeSources, toggledSources(activeSourcesStored, allSourceKeys, key)) }
@@ -943,12 +931,6 @@ private fun AppRoot(
             },
         )
         val searchServer = remember(serverAccount) { serverAccount?.let { graph.servers.create(it) } }
-        val serverLabel = serverAccount?.let { sourceTitle(AppSource.Server, it, servers) }
-        val localLabel = stringResource(AppSource.Local.label)
-        val mixedLabel = stringResource(Res.string.mixed_playlist_label)
-        val smartLabel = stringResource(Res.string.smart_desc)
-        val podcastsLabel = stringResource(AppSource.Podcasts.label)
-        val youtubeLabel = stringResource(AppSource.YouTube.label)
         fun revealServer(reveal: ServerReveal) {
             coordinator.serverReveal.value = reveal
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Server.key) }
@@ -964,55 +946,29 @@ private fun AppRoot(
         val revealPodcast: (Podcast) -> Unit = { podcast -> podcasts?.open(podcast) }
         val openedPodcast by remember(podcasts) { podcasts?.opened ?: MutableStateFlow<Podcast?>(null) }.collectAsStateWithLifecycle()
         LaunchedEffect(openedPodcast) { if (openedPodcast != null) showPodcasts(LibraryPage.Home) }
-        val searchSources = active.build(
-            searchServer?.let { serverSourceKey(it.account) } to {
-                searchServer?.let { server ->
-                    serverLabel?.let { serverSearchSource(serverSourceKey(server.account), it, server, graph, coordinator, scope, ::revealServer) }
-                }
-            },
-            AppSource.Local.key to {
-                localSearchSource(localLabel, graph, coordinator) { kind, song ->
-                    scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                    goToLibraryGroup(kind, song)
-                }
-            },
-            AppSource.Podcasts.key to { podcasts?.let { podcastSearchSource(podcastsLabel, it, revealPodcast) } },
-            AppSource.YouTube.key to { youtubeSearchSource(youtubeLabel, graph, coordinator, openItem) },
+        fun goToLocalGroup(kind: LibraryGroupKind, song: io.ymusic.mediastore.model.MediaStoreItem) {
+            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+            goToLibraryGroup(kind, song)
+        }
+        fun openDevicePlaylist(id: Long, name: String) {
+            libraryPlaylistReveal.value = id to name
+            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+            navigator.popToRoot(AppSection.Library)
+            onSection(AppSection.Library)
+        }
+        val sourceRoutes = ShellSourceRoutes(
+            revealServer = ::revealServer,
+            goToLocalGroup = ::goToLocalGroup,
+            openDevicePlaylist = ::openDevicePlaylist,
+            openMixedPlaylist = routes::openMixedPlaylist,
+            openSmartPlaylist = routes::openSmartPlaylist,
+            openItem = openItem,
+            revealPodcast = revealPodcast,
+            showPodcasts = ::showPodcasts,
         )
-        val librarySources = active.build(
-            searchServer?.let { serverSourceKey(it.account) } to {
-                searchServer?.let { server ->
-                    serverLabel?.let { serverLibrarySource(serverSourceKey(server.account), it, server, graph, coordinator, scope, ::revealServer) }
-                }
-            },
-            AppSource.Local.key to {
-                graph.mediaStore?.let { store ->
-                    localLibrarySource(
-                        localLabel,
-                        store,
-                        coordinator,
-                        mixed = graph.mixedPlaylists,
-                        mixedLabel = mixedLabel,
-                        onMixed = routes::openMixedPlaylist,
-                        smart = graph.smartPlaylists,
-                        smartLabel = smartLabel,
-                        onSmart = routes::openSmartPlaylist,
-                        onPlaylist = { id, name ->
-                            libraryPlaylistReveal.value = id to name
-                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                            navigator.popToRoot(AppSection.Library)
-                            onSection(AppSection.Library)
-                        },
-                        onGroup = { kind, song ->
-                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                            goToLibraryGroup(kind, song)
-                        },
-                    )
-                }
-            },
-            AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, openItem) else null },
-            AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, ::showPodcasts, revealPodcast) } },
-        )
+        val shellServer = shellServer(searchServer, servers)
+        val searchSources = shellSearchSources(graph, coordinator, scope, active, shellServer, podcasts, sourceRoutes)
+        val librarySources = shellLibrarySources(graph, coordinator, scope, active, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
         val premium by graph.premium.collectAsStateWithLifecycle()
         var updateRecheck by remember { mutableStateOf(0) }
         // The system back gesture/button walks the same path as the in-app back arrows: overlays
@@ -1525,10 +1481,7 @@ private fun AppRoot(
                                                         youtubeTabs = discoverTabs,
                                                         onOpenSource = ::pickDrawerSource,
                                                         onServerAlbum = { album -> revealServer(ServerReveal.Album(album)) },
-                                                        onLocalAlbum = { album ->
-                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                                                            goToLibraryGroup(LibraryGroupKind.Album, album.songs.first())
-                                                        },
+                                                        onLocalAlbum = { album -> goToLocalGroup(LibraryGroupKind.Album, album.songs.first()) },
                                                         onPodcast = revealPodcast,
                                                         onYouTubeTab = { tab ->
                                                             discoverTab = tab
@@ -1538,19 +1491,11 @@ private fun AppRoot(
                                                         },
                                                         onYouTubeItem = openItem,
                                                         onServerArtist = { artist -> revealServer(ServerReveal.Artist(artist)) },
-                                                        onLocalArtist = { song ->
-                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                                                            goToLibraryGroup(LibraryGroupKind.Artist, song)
-                                                        },
+                                                        onLocalArtist = { song -> goToLocalGroup(LibraryGroupKind.Artist, song) },
                                                         onSearchOnline = searchOnline,
                                                         onSmartPlaylist = routes::openSmartPlaylist,
                                                         onMixedPlaylist = routes::openMixedPlaylist,
-                                                        onDevicePlaylist = { id, name ->
-                                                            libraryPlaylistReveal.value = id to name
-                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                                                            navigator.popToRoot(AppSection.Library)
-                                                            onSection(AppSection.Library)
-                                                        },
+                                                        onDevicePlaylist = ::openDevicePlaylist,
                                                         onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
                                                     )
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources, routes::openMixedPlaylist)

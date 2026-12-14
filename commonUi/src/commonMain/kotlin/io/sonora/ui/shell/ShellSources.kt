@@ -1,0 +1,151 @@
+package io.sonora.ui.shell
+
+import androidx.compose.runtime.Composable
+import io.sonora.core.design.LibraryPage
+import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeature
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.ui.sources.ActiveSources
+import io.ymusic.dynamicengine.yt.YtAccountInfo
+import io.ymusic.dynamicengine.yt.YtFeedItem
+import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.AppGraph
+import io.ymusic.ui.AppSource
+import io.ymusic.ui.DrawerSource
+import io.ymusic.ui.LibraryGroupKind
+import io.ymusic.ui.LibrarySource
+import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.SearchSource
+import io.ymusic.ui.ServerReveal
+import io.ymusic.ui.icon
+import io.ymusic.ui.localLibrarySource
+import io.ymusic.ui.localSearchSource
+import io.ymusic.ui.podcastLibrarySource
+import io.ymusic.ui.podcastSearchSource
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.mixed_playlist_label
+import io.ymusic.ui.resources.smart_desc
+import io.ymusic.ui.serverLibrarySource
+import io.ymusic.ui.serverSearchSource
+import io.ymusic.ui.serverSourceKey
+import io.ymusic.ui.sourceTitle
+import io.ymusic.ui.youtubeLibrarySource
+import io.ymusic.ui.youtubeSearchSource
+import kotlinx.coroutines.CoroutineScope
+import org.jetbrains.compose.resources.stringResource
+
+/** Where the merged Search and Library land when one of their hits is opened. */
+internal class ShellSourceRoutes(
+    val revealServer: (ServerReveal) -> Unit,
+    val goToLocalGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
+    val openDevicePlaylist: (Long, String) -> Unit,
+    val openMixedPlaylist: (Long) -> Unit,
+    val openSmartPlaylist: (Long) -> Unit,
+    val openItem: (YtFeedItem) -> Unit,
+    val revealPodcast: (Podcast) -> Unit,
+    val showPodcasts: (LibraryPage) -> Unit,
+)
+
+/** The active server, as the merged Search and Library query it, with the title the menu gives it. */
+internal class ShellServer(val server: MusicServer, val label: String) {
+    val key: String get() = serverSourceKey(server.account)
+}
+
+@Composable
+internal fun shellServer(server: MusicServer?, servers: List<ServerAccount>): ShellServer? =
+    server?.let { ShellServer(it, sourceTitle(AppSource.Server, it.account, servers)) }
+
+/** The menu's sources: the app's own, then every added server; [currentKey] is the one whose pages are shown. */
+@Composable
+internal fun drawerSources(
+    active: ActiveSources,
+    servers: List<ServerAccount>,
+    signedIn: Boolean,
+    account: YtAccountInfo?,
+    currentKey: String?,
+): List<DrawerSource> = buildList {
+    active.appSources.forEach { entry ->
+        val subtitle = if (entry == AppSource.YouTube && signedIn) account?.let { it.name ?: it.handle ?: it.email } else null
+        add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), subtitle, active.isOn(entry.key), entry.key == currentKey))
+    }
+    servers.forEach { account ->
+        val key = serverSourceKey(account)
+        add(
+            DrawerSource(
+                key, account.kind.icon, sourceTitle(AppSource.Server, account, servers),
+                listOfNotNull(account.kind.label, account.username).joinToString(" · "),
+                active.isOn(key), key == currentKey,
+            ),
+        )
+    }
+}
+
+/** What the Search tab queries: every active source, in the menu's order. */
+@Composable
+internal fun shellSearchSources(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    scope: CoroutineScope,
+    active: ActiveSources,
+    server: ShellServer?,
+    podcasts: PodcastFeature?,
+    routes: ShellSourceRoutes,
+): List<SearchSource> {
+    val localLabel = stringResource(AppSource.Local.label)
+    val podcastsLabel = stringResource(AppSource.Podcasts.label)
+    val youtubeLabel = stringResource(AppSource.YouTube.label)
+    return active.build(
+        server?.key to {
+            server?.let { serverSearchSource(it.key, it.label, it.server, graph, coordinator, scope, routes.revealServer) }
+        },
+        AppSource.Local.key to { localSearchSource(localLabel, graph, coordinator, routes.goToLocalGroup) },
+        AppSource.Podcasts.key to { podcasts?.let { podcastSearchSource(podcastsLabel, it, routes.revealPodcast) } },
+        AppSource.YouTube.key to { youtubeSearchSource(youtubeLabel, graph, coordinator, routes.openItem) },
+    )
+}
+
+/** What the merged Library lists: every active source, in the menu's order. */
+@Composable
+internal fun shellLibrarySources(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    scope: CoroutineScope,
+    active: ActiveSources,
+    server: ShellServer?,
+    signedIn: Boolean,
+    podcasts: PodcastFeature?,
+    podcastsTab: LibraryTabSlot?,
+    routes: ShellSourceRoutes,
+): List<LibrarySource> {
+    val localLabel = stringResource(AppSource.Local.label)
+    val mixedLabel = stringResource(Res.string.mixed_playlist_label)
+    val smartLabel = stringResource(Res.string.smart_desc)
+    val podcastsLabel = stringResource(AppSource.Podcasts.label)
+    val youtubeLabel = stringResource(AppSource.YouTube.label)
+    return active.build(
+        server?.key to {
+            server?.let { serverLibrarySource(it.key, it.label, it.server, graph, coordinator, scope, routes.revealServer) }
+        },
+        AppSource.Local.key to {
+            graph.mediaStore?.let { store ->
+                localLibrarySource(
+                    localLabel,
+                    store,
+                    coordinator,
+                    mixed = graph.mixedPlaylists,
+                    mixedLabel = mixedLabel,
+                    onMixed = routes.openMixedPlaylist,
+                    smart = graph.smartPlaylists,
+                    smartLabel = smartLabel,
+                    onSmart = routes.openSmartPlaylist,
+                    onPlaylist = routes.openDevicePlaylist,
+                    onGroup = routes.goToLocalGroup,
+                )
+            }
+        },
+        AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, routes.openItem) else null },
+        AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast) } },
+    )
+}
