@@ -37,7 +37,7 @@ fun installServerSources(
             val keep = wanted.map { (account, _) -> ServerSource.instanceId(account) }.toSet()
             sources.activeSources.value
                 .filter { it.sourceType == ServerSource.SOURCE_TYPE && it.id !in keep }
-                .forEach { sources.unregister(it.id) }
+                .forEach { sources.unregister(it.sourceType, it.id) }
             wanted.forEach { (account, on) -> sources.register(ServerSourceExtension(directory.create(account), on)) }
         }
     }

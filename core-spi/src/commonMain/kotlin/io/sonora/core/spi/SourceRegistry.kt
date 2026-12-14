@@ -14,18 +14,20 @@ class SourceRegistry {
 
     val activeSources: StateFlow<List<MusicSourceExtension>> = sources.asStateFlow()
 
-    /** Adds [source], replacing an instance with the same id in its place. */
+    /** Adds [source], replacing the instance with the same source type and id in its place. */
     fun register(source: MusicSourceExtension) = sources.update { list ->
-        val at = list.indexOfFirst { it.id == source.id }
+        val at = list.indexOfFirst { it.sourceType == source.sourceType && it.id == source.id }
         if (at < 0) list + source else list.toMutableList().also { it[at] = source }
     }
 
-    fun unregister(id: String) = sources.update { list -> list.filterNot { it.id == id } }
+    fun unregister(sourceType: String, id: String) =
+        sources.update { list -> list.filterNot { it.sourceType == sourceType && it.id == id } }
 
-    operator fun get(id: String): MusicSourceExtension? = sources.value.firstOrNull { it.id == id }
+    /** Instance ids are unique only within a source type: `local` and `youtube` both have `default`. */
+    operator fun get(sourceType: String, id: String): MusicSourceExtension? =
+        sources.value.firstOrNull { it.sourceType == sourceType && it.id == id }
 
-    fun sourceFor(uri: MediaUri): MusicSourceExtension? =
-        sources.value.firstOrNull { it.id == uri.instanceId && it.sourceType == uri.sourceType }
+    fun sourceFor(uri: MediaUri): MusicSourceExtension? = get(uri.sourceType, uri.instanceId)
 
     inline fun <reified T : SourceCapability> sourcesWith(): List<MusicSourceExtension> = activeSources.value.filter { it.has<T>() }
 
