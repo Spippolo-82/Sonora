@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Share</string>
+    <string name="share_tab_card">Card</string>
+    <string name="share_tab_lyrics">Lyrics</string>
+    <string name="share_tab_link">Link</string>
+    <string name="share_image">Share image</string>
+    <string name="share_link_send">Share link</string>
+    <string name="share_link_copy">Copy link</string>
+    <string name="share_link_copied">Link copied</string>
+    <string name="share_link_create">Create link</string>
+    <string name="share_link_expiry">Expires</string>
+    <string name="share_expiry_default">Server default</string>
+    <string name="share_expiry_day">1 day</string>
+    <string name="share_expiry_week">1 week</string>
+    <string name="share_expiry_month">1 month</string>
+    <string name="share_expiry_year">1 year</string>
+    <string name="share_link_description">Description</string>
+    <string name="share_link_downloadable">Allow downloads</string>
+    <string name="share_link_public_note">Anyone with the link can listen, without an account.</string>
+    <string name="share_link_page_note">The link opens this in the server\'s web app: whoever opens it needs an account there.</string>
+    <string name="share_link_web_note">The link opens this on the web.</string>
+    <string name="share_colors_cover">Cover</string>
+    <string name="share_colors_theme">Theme</string>
+    <string name="share_colors_dark">Dark</string>
+    <string name="share_lyrics_pick">Tap the lines to put on the card</string>
+    <string name="share_kind_song">Song</string>
+    <string name="share_kind_album">Album</string>
+    <string name="share_kind_artist">Artist</string>
+    <string name="share_kind_playlist">Playlist</string>
+    <string name="share_close">Close</string>
+</resources>

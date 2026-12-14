@@ -168,6 +168,8 @@ E60083 - a radio from a library song failed to start (commonUi LocalRadio)
 E60084 - a source failed to answer the unified search, the others still shown (commonUi SourceFailedRow)
 E60085 - a source failed to load its shelves on the merged Home, the others still shown (commonUi SourceFeedShelves)
 E60086 - a canonical album, artist, playlist or track found by a fan-out failed to open or play (commonUi CanonicalOpener)
+E60087 - a share link could not be made (feature-share ShareLinkPage)
+E60088 - a share card picture could not be captured or shared (feature-share ShareDialog)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)
