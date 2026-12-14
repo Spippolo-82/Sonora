@@ -39,6 +39,7 @@ import io.sonora.feature.scrobble.installScrobbling
 import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
+import io.sonora.feature.tags.reader.installTagReader
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
@@ -781,6 +782,7 @@ class YMusicApplication : Application() {
 
         val connect = androidConnect(this, shared.settings, rootLogger)
         installConnect(sonoraCore.features, sonoraCore.uiExtensions, connect, shared.settings, stayReachable = true)
+        installTagReader(sonoraCore.features)
         appScope.launch {
             combine(startedActivities, player.status) { started, status -> started > 0 || status.playWhenReady }
                 .distinctUntilChanged()
