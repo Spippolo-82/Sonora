@@ -881,5 +881,4 @@
     <string name="downloads_cancel_selected_keep">Залишити</string>
     <string name="data_dir_unusable">Sonora не вдається відкрити свою папку з даними %1$s. Переконайтеся, що це папка, у яку можна записувати, і знову відкрийте Sonora. (%2$s)</string>
     <string name="section_server">Музичний сервер</string>
-    <string name="server_login_title">Підключіть свій музичний сервер</string>
 </resources>

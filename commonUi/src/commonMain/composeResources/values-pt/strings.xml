@@ -712,5 +712,4 @@
     <string name="downloads_cancel_selected_keep">Manter</string>
     <string name="data_dir_unusable">O Sonora não consegue abrir sua pasta de dados, %1$s. Verifique se é uma pasta na qual você pode gravar e abra o Sonora novamente. (%2$s)</string>
     <string name="section_server">Servidor de música</string>
-    <string name="server_login_title">Conecte seu servidor de música</string>
 </resources>

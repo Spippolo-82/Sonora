@@ -725,5 +725,4 @@
     <string name="downloads_cancel_selected_keep">Ponechat</string>
     <string name="data_dir_unusable">Sonora nemůže otevřít svou složku s daty, %1$s. Ujistěte se, že je to složka, do které můžete zapisovat, a pak Sonora otevřete znovu. (%2$s)</string>
     <string name="section_server">Hudební server</string>
-    <string name="server_login_title">Připojte svůj hudební server</string>
 </resources>

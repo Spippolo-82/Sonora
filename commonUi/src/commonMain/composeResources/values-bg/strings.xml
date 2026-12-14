@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Запазване</string>
     <string name="data_dir_unusable">Sonora не може да отвори папката си с данни, %1$s. Уверете се, че е папка, в която можете да записвате, след което отворете Sonora отново. (%2$s)</string>
     <string name="section_server">Музикален сървър</string>
-    <string name="server_login_title">Свържете своя музикален сървър</string>
 </resources>

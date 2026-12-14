@@ -712,5 +712,4 @@
     <string name="downloads_cancel_selected_keep">Păstrează</string>
     <string name="data_dir_unusable">Sonora nu își poate deschide dosarul de date, %1$s. Asigură-te că este un dosar în care poți scrie, apoi deschide din nou Sonora. (%2$s)</string>
     <string name="section_server">Server de muzică</string>
-    <string name="server_login_title">Conectează-ți serverul de muzică</string>
 </resources>

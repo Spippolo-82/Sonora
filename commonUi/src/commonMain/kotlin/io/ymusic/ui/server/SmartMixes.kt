@@ -29,6 +29,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.hueTints

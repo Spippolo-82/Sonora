@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Mantendu</string>
     <string name="data_dir_unusable">Sonora-ek ezin du bere datu-karpeta ireki, %1$s. Ziurtatu idatz dezakezun karpeta bat dela, eta ireki berriro Sonora. (%2$s)</string>
     <string name="section_server">Musika zerbitzaria</string>
-    <string name="server_login_title">Konektatu zure musika zerbitzaria</string>
 </resources>

@@ -878,11 +878,6 @@
     <string name="downloads_cancel_selected_keep">Keep</string>
     <string name="data_dir_unusable">Sonora can't open its data folder, %1$s. Make sure it's a folder you can write to, then open Sonora again. (%2$s)</string>
     <!-- Sonora: Navidrome -->
-    <string name="nd_server_url">Server address</string>
-    <string name="nd_server_url_hint">https://music.example.com</string>
-    <string name="nd_username">Username</string>
-    <string name="nd_password">Password</string>
-    <string name="nd_sign_in">Sign in</string>
     <string name="nd_sign_out">Sign out</string>
     <string name="nd_signed_in_as">%1$s on %2$s</string>
     <string name="nd_bad_credentials">Wrong username or password</string>
@@ -911,7 +906,6 @@
     <string name="nd_song_count">%1$d songs</string>
     <string name="nd_album_count">%1$d albums</string>
     <string name="section_server">Music server</string>
-    <string name="server_login_title">Connect your music server</string>
     <string name="section_connect">Devices</string>
     <string name="connect_this_device">This device</string>
     <string name="connect_take">Play here</string>
@@ -942,7 +936,6 @@
     <string name="server_home_random">Discover</string>
     <string name="server_home_starred">Favorites</string>
     <string name="server_see_all">See all</string>
-    <string name="server_kind">Server type</string>
     <string name="detail_minutes">%1$d min</string>
     <string name="artist_about">About</string>
     <string name="artist_more">Show more</string>
@@ -950,8 +943,6 @@
     <string name="artist_wikipedia">Read on Wikipedia</string>
     <string name="artist_similar">Similar artists</string>
     <string name="source_remove_server">Remove server</string>
-    <string name="server_plex_hint">Sign in with your Plex account (email or username; with two-step verification, put the code right after the password). The address is your Plex server's, for example http://192.168.1.10:32400.</string>
-    <string name="server_webdav_hint">The address of the folder with your music, for example https://cloud.example.com/remote.php/dav/files/name/Music for Nextcloud. Sonora reads the tags once, then keeps them up to date; leave user and password empty if the folder needs none.</string>
     <string name="settings_server_scrobble">Report plays to the server</string>
     <string name="settings_server_scrobble_hint">Your music server shows what you are listening to and counts the plays, also for downloaded songs.</string>
     <string name="settings_crossfade_off">Off: songs follow each other without gaps</string>
@@ -1131,7 +1122,6 @@
     <string name="smart_server_hint">The server keeps it up to date: it shows in every app connected to it.</string>
     <string name="smart_server_foreign">This playlist's rules were made in another app: edit them there.</string>
     <string name="server_name">Name</string>
-    <string name="server_name_optional">Name (optional)</string>
     <string name="settings_section_autodj">Auto DJ</string>
     <string name="settings_autodj">Auto DJ</string>
     <string name="settings_autodj_hint">When the queue is about to end, adds songs like the last one: your music server's mix, or the same artist and genre from the phone's library.</string>
@@ -1373,8 +1363,6 @@
     <string name="sources_youtube_signed_out">Not signed in</string>
     <string name="sources_local_hint">Music saved on this device</string>
     <string name="sources_podcasts_hint">The shows you follow</string>
-    <string name="server_edit_title">Edit music server</string>
-    <string name="server_edit_save">Save</string>
     <string name="rating_stars">%1$d of 5 stars</string>
     <string name="rating_menu">Rate…</string>
     <string name="settings_page_appearance_hint">Theme, colors and language</string>
@@ -1387,16 +1375,6 @@
     <string name="settings_page_about">About and updates</string>
     <string name="settings_page_about_hint">Version, updates, source code and licenses</string>
     <string name="settings_section_audio_video">Audio and video</string>
-    <string name="server_home_title">Home network</string>
-    <string name="server_home_auto">Switch address automatically</string>
-    <string name="server_home_auto_hint">At home use the local address, elsewhere the main one</string>
-    <string name="server_home_url">Home address</string>
-    <string name="server_home_url_hint">http://192.168.1.10:4533</string>
-    <string name="server_home_wifi">Home Wi-Fi networks</string>
-    <string name="server_home_wifi_hint">Separate several names with commas</string>
-    <string name="server_home_wifi_current">Use the current Wi-Fi</string>
-    <string name="server_home_wifi_unreadable">Can't read the Wi-Fi name: allow location, turn it on and connect to Wi-Fi</string>
-    <string name="server_home_probe_hint">Without a Wi-Fi name (a cable, a computer) the app tries the home address and uses it when it answers.</string>
     <string name="sources_server_home">at home</string>
     <string name="library_sort">Sort</string>
     <string name="library_sort_name">Name (A–Z)</string>

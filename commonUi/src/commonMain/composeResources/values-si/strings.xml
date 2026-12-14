@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">තබා ගන්න</string>
     <string name="data_dir_unusable">Sonora හට එහි දත්ත ෆෝල්ඩරය, %1$s, විවෘත කළ නොහැක. එය ඔබට ලිවිය හැකි ෆෝල්ඩරයක් බව තහවුරු කර, පසුව Sonora නැවත විවෘත කරන්න. (%2$s)</string>
     <string name="section_server">සංගීත සේවාදායකය</string>
-    <string name="server_login_title">ඔබගේ සංගීත සේවාදායකය සම්බන්ධ කරන්න</string>
 </resources>

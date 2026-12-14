@@ -24,9 +24,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,26 +53,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.LibraryFilter
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.RatedKind
+import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerArtist
+import io.sonora.core.spi.server.ServerAuthException
+import io.sonora.core.spi.server.ServerPlaylist
+import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.SongSort
 import io.ymusic.player.PlayableItem
-import io.ymusic.settings.SettingsStore
-import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CardTextBottom
 import io.ymusic.ui.CardTextInset
-import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.DetailChip
 import io.ymusic.ui.DetailCoverSize
 import io.ymusic.ui.DetailHero
-import io.ymusic.ui.FormActions
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalRefreshRequests
@@ -87,6 +88,7 @@ import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.ServerAccountForm
 import io.ymusic.ui.ServerAlbumsCodec
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.ServerReveal
@@ -132,14 +134,10 @@ import io.ymusic.ui.resources.nd_download_queued
 import io.ymusic.ui.resources.nd_downloaded
 import io.ymusic.ui.resources.nd_empty
 import io.ymusic.ui.resources.nd_load_more
-import io.ymusic.ui.resources.nd_password
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_retry
 import io.ymusic.ui.resources.nd_search_hint
-import io.ymusic.ui.resources.nd_server_url
-import io.ymusic.ui.resources.nd_server_url_hint
 import io.ymusic.ui.resources.nd_shuffle
-import io.ymusic.ui.resources.nd_sign_in
 import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.resources.nd_songs
 import io.ymusic.ui.resources.nd_sort_artist
@@ -152,30 +150,12 @@ import io.ymusic.ui.resources.nd_sort_year
 import io.ymusic.ui.resources.nd_tab_albums
 import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
-import io.ymusic.ui.resources.nd_username
 import io.ymusic.ui.resources.playlist_create_title
-import io.ymusic.ui.resources.server_edit_save
-import io.ymusic.ui.resources.server_edit_title
-import io.ymusic.ui.resources.server_home_auto
-import io.ymusic.ui.resources.server_home_auto_hint
 import io.ymusic.ui.resources.server_home_most_played
-import io.ymusic.ui.resources.server_home_probe_hint
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
 import io.ymusic.ui.resources.server_home_starred
-import io.ymusic.ui.resources.server_home_title
-import io.ymusic.ui.resources.server_home_url
-import io.ymusic.ui.resources.server_home_url_hint
-import io.ymusic.ui.resources.server_home_wifi
-import io.ymusic.ui.resources.server_home_wifi_current
-import io.ymusic.ui.resources.server_home_wifi_hint
-import io.ymusic.ui.resources.server_home_wifi_unreadable
-import io.ymusic.ui.resources.server_kind
-import io.ymusic.ui.resources.server_login_title
-import io.ymusic.ui.resources.server_name_optional
-import io.ymusic.ui.resources.server_plex_hint
 import io.ymusic.ui.resources.server_see_all
-import io.ymusic.ui.resources.server_webdav_hint
 import io.ymusic.ui.resources.smart_edit
 import io.ymusic.ui.resources.smart_server_foreign
 import io.ymusic.ui.resources.smart_server_new
@@ -234,200 +214,23 @@ fun ServerScreen(
     coordinator: PlaybackCoordinator,
     page: ServerPage = ServerPage.Home,
 ) {
-    val settings = graph.settings
-    LaunchedEffect(settings) { ServerSettings.migrate(settings) }
-    val flow = remember(settings) { ServerSettings.accountFlow(settings) }
-    val account by flow.collectAsState(ServerSettings.account(settings))
-    val scope = rememberCoroutineScope()
+    val servers = graph.servers
+    LaunchedEffect(servers) { servers.migrate() }
+    val flow = remember(servers) { servers.accountFlow() }
+    val account by flow.collectAsState(servers.account())
 
     val signedIn = account
     if (signedIn == null) {
-        ServerAccountForm(settings, editing = null, onCancel = null) { ServerSettings.save(settings, it) }
+        ServerAccountForm(graph, editing = null, onCancel = null) { servers.save(it) }
         return
     }
-    val server = remember(signedIn) { MusicServer.create(signedIn, settings) }
+    val server = remember(signedIn) { servers.create(signedIn) }
     ServerBrowser(
         graph = graph,
         server = server,
         coordinator = coordinator,
         page = page,
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ServerAccountForm(
-    settings: SettingsStore,
-    editing: ServerAccount?,
-    onCancel: (() -> Unit)?,
-    newKind: ServerKind? = null,
-    onSignedIn: suspend (ServerAccount) -> Unit,
-) {
-    val last = remember(settings) { ServerSettings.lastServer(settings) }
-    var kind by remember { mutableStateOf(editing?.kind ?: newKind ?: last.first) }
-    var url by remember { mutableStateOf(editing?.baseUrl ?: last.second) }
-    var user by remember { mutableStateOf(editing?.username ?: last.third) }
-    var password by remember { mutableStateOf(editing?.password.orEmpty()) }
-    var name by remember { mutableStateOf(editing?.name.orEmpty()) }
-    var autoLocal by remember { mutableStateOf(editing?.autoLocal == true) }
-    var localUrl by remember { mutableStateOf(editing?.localUrl.orEmpty()) }
-    var homeWifi by remember { mutableStateOf(editing?.homeWifi.orEmpty().joinToString(", ")) }
-    var wifiUnreadable by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<StringResource?>(null) }
-    val scope = rememberCoroutineScope()
-
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).padding(bottom = LocalMiniPlayerInset.current),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            stringResource(if (editing == null) Res.string.server_login_title else Res.string.server_edit_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(stringResource(Res.string.server_kind), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ServerKind.entries.forEach { k -> AppChip(k.label, selected = k == kind, icon = k.icon) { kind = k } }
-        }
-        if (kind == ServerKind.Plex) {
-            Text(stringResource(Res.string.server_plex_hint), style = MaterialTheme.typography.bodySmall)
-        }
-        if (kind == ServerKind.WebDav) {
-            Text(stringResource(Res.string.server_webdav_hint), style = MaterialTheme.typography.bodySmall)
-        }
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it.trim() },
-            label = { Text(stringResource(Res.string.nd_server_url)) },
-            placeholder = { Text(stringResource(Res.string.nd_server_url_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = user,
-            onValueChange = { user = it.trim() },
-            label = { Text(stringResource(Res.string.nd_username)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text(stringResource(Res.string.nd_password)) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text(stringResource(Res.string.server_name_optional)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(stringResource(Res.string.server_home_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-        Row(
-            Modifier.fillMaxWidth().toggleable(value = autoLocal, role = Role.Switch) { autoLocal = it },
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.server_home_auto), style = MaterialTheme.typography.bodyLarge)
-                Text(stringResource(Res.string.server_home_auto_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            CompactSwitch(autoLocal)
-        }
-        if (autoLocal) {
-            OutlinedTextField(
-                value = localUrl,
-                onValueChange = { localUrl = it.trim() },
-                label = { Text(stringResource(Res.string.server_home_url)) },
-                placeholder = { Text(stringResource(Res.string.server_home_url_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (HomeNetwork.namesWifi) {
-                OutlinedTextField(
-                    value = homeWifi,
-                    onValueChange = { homeWifi = it },
-                    label = { Text(stringResource(Res.string.server_home_wifi)) },
-                    supportingText = { Text(stringResource(Res.string.server_home_wifi_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(onClick = {
-                    scope.launch {
-                        val current = if (HomeNetwork.requestAccess()) HomeNetwork.wifiName() else null
-                        wifiUnreadable = current == null
-                        if (current != null && current !in homeWifiNames(homeWifi)) {
-                            homeWifi = (homeWifiNames(homeWifi) + current).joinToString(", ")
-                        }
-                    }
-                }) {
-                    Icon(Symbols.Outlined.Home, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.server_home_wifi_current))
-                }
-                if (wifiUnreadable) {
-                    Text(stringResource(Res.string.server_home_wifi_unreadable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-            }
-            Text(stringResource(Res.string.server_home_probe_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-        FormActions(
-            confirmLabel = stringResource(if (editing == null) Res.string.nd_sign_in else Res.string.server_edit_save),
-            onCancel = onCancel,
-            busy = busy,
-            enabled = !busy && url.isNotEmpty() && (kind == ServerKind.WebDav || (user.isNotEmpty() && password.isNotEmpty())),
-            onConfirm = {
-                busy = true
-                error = null
-                val account = ServerAccount(
-                    kind, normalizeBaseUrl(url), user, password,
-                    id = editing?.id.orEmpty(),
-                    name = name.trim(),
-                    localUrl = localUrl.takeIf { it.isNotBlank() }?.let(::normalizeBaseUrl).orEmpty(),
-                    homeWifi = homeWifiNames(homeWifi),
-                    autoLocal = autoLocal && localUrl.isNotBlank(),
-                )
-                scope.launch {
-                    try {
-                        signInAnywhere(account, settings)
-                        onSignedIn(account)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        error = errorText(e)
-                    } finally {
-                        busy = false
-                    }
-                }
-            },
-        )
-    }
-}
-
-private fun homeWifiNames(text: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-
-/** Signs in at the main address, or, from inside a home network that can't reach it, at the home one. */
-private suspend fun signInAnywhere(account: ServerAccount, settings: SettingsStore) {
-    try {
-        MusicServer.create(account, settings).signIn()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: ServerAuthException) {
-        throw e
-    } catch (e: Exception) {
-        if (!account.autoLocal || account.localUrl.isBlank()) throw e
-        MusicServer.create(account.copy(baseUrl = account.localUrl, mainUrl = account.baseUrl), settings).signIn()
-    }
 }
 
 @Composable
@@ -1129,8 +932,9 @@ private fun TrackRowContent(song: ServerSong, number: Int, showArtist: Boolean, 
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (showArtist && song.artist != null) {
-                Text(song.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val artist = song.artist
+            if (showArtist && artist != null) {
+                Text(artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (downloaded) {

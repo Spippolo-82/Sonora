@@ -2,7 +2,7 @@ package io.ymusic.ui.cast
 
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
-import io.ymusic.ui.server.serverHttp
+import io.ymusic.ui.mediaHttp
 import kmpcommon.log.Logger
 import kmphttp.RequestBuilder
 import kotlinx.coroutines.CancellationException
@@ -294,7 +294,7 @@ class CastController(
     private suspend fun probeMime(url: String): String {
         val request = RequestBuilder().url(url).header("Range", "bytes=0-0").get().build()
         val type = try {
-            withContext(Dispatchers.IO) { serverHttp.execute(request).use { it.headers["Content-Type"] } }
+            withContext(Dispatchers.IO) { mediaHttp.execute(request).use { it.headers["Content-Type"] } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

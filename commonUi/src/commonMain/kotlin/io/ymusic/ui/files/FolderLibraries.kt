@@ -1,9 +1,9 @@
 package io.ymusic.ui.files
 
+import io.sonora.core.spi.server.MusicServers
+import io.sonora.core.spi.server.ServerKind
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.playhistory.PlayHistoryStore
-import io.ymusic.ui.server.ServerKind
-import io.ymusic.ui.server.ServerSettings
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +60,7 @@ object FolderLibraries {
     fun start(
         history: PlayHistoryStore?,
         settings: SettingsStore,
+        servers: MusicServers,
         scope: CoroutineScope,
         logger: Logger?,
         similarArtists: (suspend (String?) -> List<String>)? = null,
@@ -69,14 +70,14 @@ object FolderLibraries {
         this.settings = settings
         this.scope = scope
         this.logger = logger?.fork("folder-library")
-        scope.launch { followAccounts(settings) }
+        scope.launch { followAccounts(servers) }
     }
 
     /** Keeps every folder account's credentials registered, and forgets the index of an account the user removed. */
-    private suspend fun followAccounts(settings: SettingsStore) {
+    private suspend fun followAccounts(servers: MusicServers) {
         var registered = emptySet<String>()
         var known = emptySet<String>()
-        ServerSettings.storedAccountsFlow(settings).collect { accounts ->
+        servers.storedAccountsFlow().collect { accounts ->
             val folders = accounts.filter { it.kind == ServerKind.WebDav }
             val now = HashSet<String>()
             for (account in folders) {

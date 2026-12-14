@@ -712,5 +712,4 @@
     <string name="downloads_cancel_selected_keep">להשאיר</string>
     <string name="data_dir_unusable">Sonora לא יכולה לפתוח את תיקיית הנתונים שלה, %1$s. ודא שזו תיקייה שאפשר לכתוב בה, ואז פתח שוב את Sonora. (%2$s)</string>
     <string name="section_server">שרת מוזיקה</string>
-    <string name="server_login_title">חברו את שרת המוזיקה שלכם</string>
 </resources>

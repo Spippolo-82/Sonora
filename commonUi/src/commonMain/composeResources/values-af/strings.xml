@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Hou</string>
     <string name="data_dir_unusable">Sonora kan nie sy datavouer, %1$s, oopmaak nie. Maak seker dit is 'n vouer waarin jy kan skryf, en maak Sonora dan weer oop. (%2$s)</string>
     <string name="section_server">Musiekbediener</string>
-    <string name="server_login_title">Koppel jou musiekbediener</string>
 </resources>

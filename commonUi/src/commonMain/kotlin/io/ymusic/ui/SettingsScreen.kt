@@ -137,8 +137,8 @@ fun SettingsScreen(
     onManageSources: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    val servers by remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
-        .collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
+    val servers by remember(graph) { graph.servers.accountsFlow() }
+        .collectAsStateWithLifecycle(graph.servers.accounts())
     val hasServer = servers.isNotEmpty()
     val uiLanguage by remember(graph) { graph.settings.flow(AppSettings.uiLanguage) }.collectAsStateWithLifecycle()
     val theme by remember(graph) { graph.settings.flow(AppSettings.theme) }.collectAsStateWithLifecycle()

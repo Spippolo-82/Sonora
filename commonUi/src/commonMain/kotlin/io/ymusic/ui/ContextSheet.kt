@@ -40,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
@@ -53,9 +55,7 @@ import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_retry
 import io.ymusic.ui.resources.showcase_radio
-import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.server.startServerRadio
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

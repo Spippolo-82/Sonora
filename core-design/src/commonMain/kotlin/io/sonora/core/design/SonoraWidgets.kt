@@ -1,5 +1,6 @@
 package io.sonora.core.design
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -21,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -109,6 +114,14 @@ interface SonoraWidgets {
     /** Shows a short message in the app's snackbar. */
     @Composable
     fun rememberSnackbar(): (String) -> Unit
+
+    /** The app's filter chip; it leads with [icon], or with a check while [selected] when it has none. */
+    @Composable
+    fun Chip(label: String, selected: Boolean, icon: ImageVector?, onClick: () -> Unit)
+
+    /** A form's closing actions at its end: Cancel unless [onCancel] is null, then [confirmLabel]; [busy] spins. */
+    @Composable
+    fun FormActions(confirmLabel: String, onConfirm: () -> Unit, onCancel: (() -> Unit)?, enabled: Boolean, busy: Boolean)
 }
 
 object MaterialWidgets : SonoraWidgets {
@@ -197,6 +210,19 @@ object MaterialWidgets : SonoraWidgets {
 
     @Composable
     override fun rememberSnackbar(): (String) -> Unit = {}
+
+    @Composable
+    override fun Chip(label: String, selected: Boolean, icon: ImageVector?, onClick: () -> Unit) {
+        FilterChip(selected, onClick, label = { Text(label) }, leadingIcon = icon?.let { { Icon(it, null) } })
+    }
+
+    @Composable
+    override fun FormActions(confirmLabel: String, onConfirm: () -> Unit, onCancel: (() -> Unit)?, enabled: Boolean, busy: Boolean) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            if (onCancel != null) TextButton(onCancel, enabled = !busy) { Text("✕") }
+            Button(onConfirm, enabled = enabled && !busy) { if (busy) CircularProgressIndicator() else Text(confirmLabel) }
+        }
+    }
 }
 
 const val WIDE_DIALOG_FRACTION = 0.94f

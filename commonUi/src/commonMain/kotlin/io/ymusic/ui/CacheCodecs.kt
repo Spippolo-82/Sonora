@@ -2,12 +2,12 @@ package io.ymusic.ui
 
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerArtist
+import io.sonora.core.spi.server.ServerPlaylist
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtThumb
-import io.ymusic.ui.server.ServerAlbum
-import io.ymusic.ui.server.ServerArtist
-import io.ymusic.ui.server.ServerPlaylist
-import io.ymusic.ui.server.ServerSong
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerKind
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -128,4 +130,20 @@ interface DevicesSheetSlot : UiExtensionSlot {
 
     @Composable
     fun Other(openPage: () -> Unit)
+}
+
+/**
+ * The form that adds a music server or edits [editing]: it signs in before [onSignedIn] gets the account,
+ * which the caller then saves. [newKind] preselects a kind for a new server; [kindIcon] is the app's icon
+ * for each kind; [onCancel] null hides Cancel.
+ */
+interface ServerAccountFormSlot : UiExtensionSlot {
+    @Composable
+    fun Content(
+        editing: ServerAccount?,
+        newKind: ServerKind?,
+        kindIcon: (ServerKind) -> ImageVector,
+        onCancel: (() -> Unit)?,
+        onSignedIn: suspend (ServerAccount) -> Unit,
+    )
 }

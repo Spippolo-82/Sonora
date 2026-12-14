@@ -60,7 +60,7 @@ class PlaybackCoordinator(
     private val mediaStore = graph.mediaStore
 
     /** Extends a queue that would end with songs like its last one. */
-    val autoDj = AutoDj(player, graph.settings, graph.downloads, graph.mediaStore, scope, log)
+    val autoDj = AutoDj(player, graph.settings, graph.servers, graph.downloads, graph.mediaStore, scope, log)
 
     private val streamRecovery = io.ymusic.ui.server.StreamRecovery(player, autoDj.server, scope, log)
 
@@ -88,7 +88,6 @@ class PlaybackCoordinator(
         graph.core.features.install<io.sonora.core.spi.PlaybackControl>(
             io.sonora.core.playback.AppPlaybackControl(player, autoDj.server, scope, ::isEpisode) { items, index -> playServer(items, index) },
         )
-        io.sonora.core.playback.registerServerSource(graph.core.sources, autoDj.server, scope)
     }
 
     /** The canonical events of this playback, for the v3 sources and features. */
@@ -107,8 +106,9 @@ class PlaybackCoordinator(
     /** Saves accounts a linked device sent, leaving the active server as it was when there is one. */
     internal suspend fun importAccounts(accounts: io.ymusic.ui.accounts.SharedAccounts) {
         val settings = graph.settings
-        val active = io.ymusic.ui.server.ServerSettings.account(settings)
-        val stored = io.ymusic.ui.server.ServerSettings.storedAccounts(settings)
+        val servers = graph.servers
+        val active = servers.account()
+        val stored = servers.storedAccounts()
         accounts.servers.forEach { incoming ->
             val same = stored.firstOrNull { it.kind == incoming.kind && it.baseUrl == incoming.baseUrl && it.username == incoming.username }
             val merged = if (same != null && incoming.localUrl.isEmpty() && !incoming.autoLocal) {
@@ -116,16 +116,16 @@ class PlaybackCoordinator(
             } else {
                 incoming
             }
-            io.ymusic.ui.server.ServerSettings.save(settings, merged)
+            servers.save(merged)
         }
-        active?.let { io.ymusic.ui.server.ServerSettings.setActive(settings, it.id) }
+        active?.let { servers.setActive(it.id) }
         graph.scrobble?.let { scrobble -> accounts.scrobbles.forEach { scrobble.adopt(it) } }
         if (accounts.podcasts.isNotEmpty()) podcasts?.subscribeAll(accounts.podcasts)
         io.ymusic.ui.accounts.SettingsTransfer.apply(settings, accounts.settings)
     }
 
     /** Listening rooms, over Sonora Connect while it is installed. */
-    val rooms = io.ymusic.ui.rooms.ListeningRooms(graph.core.features, player, graph.settings, autoDj.server, ::findOnYoutube, scope, log)
+    val rooms = io.ymusic.ui.rooms.ListeningRooms(graph.core.features, player, graph.settings, graph.servers, autoDj.server, ::findOnYoutube, scope, log)
 
     private suspend fun findOnYoutube(query: String): PlayableItem.YtMedia? =
         graph.engines.musicSearch(query = query, logger = log?.fork("room-match")).sections

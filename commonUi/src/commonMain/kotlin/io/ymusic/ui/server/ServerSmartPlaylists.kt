@@ -52,18 +52,6 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.StringResource
 
-/** Playlists the server fills from rules and keeps up to date itself, so every client sees the same songs. */
-interface ServerSmartPlaylists {
-    /** The rules of [playlistId] in the server's own form, or null when it is an ordinary playlist. */
-    suspend fun rules(playlistId: String): JsonObject?
-
-    /** Creates a smart playlist, or with [playlistId] replaces one's name and rules. */
-    suspend fun save(playlistId: String?, name: String, rules: JsonObject): ServerPlaylist
-
-    /** The values the library holds for the text field [key] (genres, artists, albums), to pick from in a rule. */
-    suspend fun values(key: String): List<String> = emptyList()
-}
-
 internal enum class SmartRuleKind { Text, Number, Date, Bool }
 
 /** A song field Navidrome's rules can test; [key] is Navidrome's own name for it. */

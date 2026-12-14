@@ -5,12 +5,12 @@ import io.sonora.core.spi.PlaybackControl
 import io.sonora.core.spi.PlaybackHead
 import io.sonora.core.spi.SkipRange
 import io.sonora.core.spi.StreamItem
+import io.sonora.core.spi.server.MusicServer
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
 import io.ymusic.player.SkipSegment
 import io.ymusic.ui.artistText
-import io.ymusic.ui.server.MusicServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

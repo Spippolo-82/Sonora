@@ -10,12 +10,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.RatedKind
 import io.ymusic.dynamicengine.yt.YtVideoDetails
 import io.ymusic.dynamicengine.yt.extractVideoDetails
 import io.ymusic.dynamicengine.yt.rateVideo
 import io.ymusic.player.PlayableItem
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.RatedKind
 import io.ymusic.ui.server.errorText
 import io.ymusic.ui.server.rememberRating
 import kmpcommon.log.Logger

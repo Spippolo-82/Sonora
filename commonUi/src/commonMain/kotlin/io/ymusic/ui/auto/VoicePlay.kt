@@ -1,13 +1,13 @@
 package io.ymusic.ui.auto
 
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.playFromSearch
-import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.smartPlaylistNames
 import io.ymusic.ui.smartPlaylistSongs
 import kmpcommon.log.Logger

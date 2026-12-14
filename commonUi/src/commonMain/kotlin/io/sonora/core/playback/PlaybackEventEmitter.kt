@@ -4,6 +4,7 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.MutablePlaybackEventStream
 import io.sonora.core.spi.PlaybackEvent
+import io.sonora.core.spi.server.MusicServer
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackStatus
 import io.ymusic.player.Player
@@ -11,7 +12,6 @@ import io.ymusic.player.Progress
 import io.ymusic.player.QueueState
 import io.ymusic.player.isEnded
 import io.ymusic.player.isPlaying
-import io.ymusic.ui.server.MusicServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map

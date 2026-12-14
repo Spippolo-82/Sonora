@@ -699,5 +699,4 @@
     <string name="downloads_cancel_selected_keep">Behouden</string>
     <string name="data_dir_unusable">Sonora kan zijn gegevensmap, %1$s, niet openen. Zorg dat het een map is waarin je kunt schrijven en open Sonora daarna opnieuw. (%2$s)</string>
     <string name="section_server">Muziekserver</string>
-    <string name="server_login_title">Verbind je muziekserver</string>
 </resources>

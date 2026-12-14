@@ -6,12 +6,12 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.model.TrackKind
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerSource
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.markTargetOf
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerAccount
 import io.ymusic.ui.toLocalMedia
 
 /** The source types of the music the app plays before the sources are modules of their own. */
@@ -24,7 +24,7 @@ private const val SINGLE_INSTANCE = "default"
 
 /** Null for a target with an empty id, which no [MediaUri] can carry. */
 internal fun MarkTarget.mediaUri(): MediaUri? = when (this) {
-    is MarkTarget.Song -> trackUri(server.account.kind.key, server.account.instanceId(), songId)
+    is MarkTarget.Song -> songId.takeIf { it.isNotEmpty() }?.let { ServerSource.uri(server.account, MediaEntityType.Track, it) }
     is MarkTarget.Video -> trackUri(LegacySourceTypes.YOUTUBE, SINGLE_INSTANCE, videoId)
     is MarkTarget.File -> trackUri(LegacySourceTypes.DEVICE, SINGLE_INSTANCE, uri)
 }
@@ -53,9 +53,6 @@ internal fun PlayableItem.canonicalTrack(uri: MediaUri, episode: Boolean): Canon
         kind = if (live) TrackKind.Live else TrackKind.Music,
     )
 }
-
-/** The instance id of the server's [MediaUri]s and of its [io.sonora.core.spi.MusicSourceExtension]. */
-internal fun ServerAccount.instanceId(): String = id.ifEmpty { baseUrl }.ifEmpty { SINGLE_INSTANCE }
 
 /** A song of the device library, as the canonical track the features' track actions take. */
 internal fun MediaStoreItem.canonicalTrack(): CanonicalTrack? =

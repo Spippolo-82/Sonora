@@ -27,6 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.LbArtistPick
 import io.sonora.core.spi.ScrobbleService
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerArtist
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -36,8 +38,6 @@ import io.ymusic.ui.resources.lb_artists
 import io.ymusic.ui.resources.lb_artists_new
 import io.ymusic.ui.resources.lb_artists_owned
 import io.ymusic.ui.resources.lb_similar_to
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerArtist
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
+import io.sonora.core.SonoraCoreContainer
+import io.sonora.source.server.installServerSources
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.EMBEDDED_ENGINE_JS_VERSION
 import io.ymusic.dynamicengine.EMBEDDED_PLAYER_JS_VERSION
@@ -301,6 +303,8 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
         ),
     )
 
+    val core = SonoraCoreContainer()
+    installServerSources(core.sources, core.features, core.uiExtensions, settings, backgroundScope)
     val graph = AppGraph(
         engines = engines,
         player = player,
@@ -326,6 +330,7 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
         scanQrCode = { iosScanQrCode() },
         confirmDeviceOwner = { title, subtitle -> iosConfirmDeviceOwner(title, subtitle) },
         shareText = ::iosShareText,
+        core = core,
     ) { modifier -> IosMseVideo(mseHole, msePlayer, modifier) }
     IosPipHost.hole = mseHole
     IosPipHost.pip = graph.pip

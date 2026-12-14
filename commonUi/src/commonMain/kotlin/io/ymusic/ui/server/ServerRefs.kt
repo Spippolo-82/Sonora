@@ -1,7 +1,9 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.MusicServers
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.player.PlayableItem
-import io.ymusic.settings.SettingsStore
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -14,9 +16,9 @@ import kotlinx.coroutines.flow.stateIn
  * A server song as `<server id>/<song id>` (the download queue's ref), so a saved queue outlives the stream address,
  * which carries the server's address and the signed-in credentials.
  */
-class ServerRefs(private val settings: SettingsStore, scope: CoroutineScope, private val log: Logger?) {
-    private val servers: StateFlow<List<MusicServer>> = ServerSettings.accountsFlow(settings)
-        .map { accounts -> accounts.map { MusicServer.create(it, settings) } }
+class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log: Logger?) {
+    private val servers: StateFlow<List<MusicServer>> = directory.accountsFlow()
+        .map { accounts -> accounts.map { directory.create(it) } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** The added server [accountId] names, null once it is removed. */

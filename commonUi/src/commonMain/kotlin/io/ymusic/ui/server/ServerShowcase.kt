@@ -7,6 +7,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.ServerAlbumsCodec
