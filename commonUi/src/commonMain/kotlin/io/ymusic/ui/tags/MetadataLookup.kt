@@ -1,7 +1,7 @@
 package io.ymusic.ui.tags
 
-import io.ymusic.ui.scrobble.DASHES
-import io.ymusic.ui.scrobble.cleanTitle
+import io.sonora.core.model.TrackTitles.DASHES
+import io.sonora.core.model.TrackTitles.cleanTitle
 import io.ymusic.ui.server.serverHttp
 import io.ymusic.ui.server.serverJson
 import kmphttp.HttpStatusException

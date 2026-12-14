@@ -29,6 +29,7 @@ internal class PlaybackEventEmitter(
     private val stream: MutablePlaybackEventStream,
     private val server: StateFlow<MusicServer?>,
     scope: CoroutineScope,
+    private val isEpisode: (String) -> Boolean,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
     private sealed interface Input {
@@ -86,7 +87,7 @@ internal class PlaybackEventEmitter(
     }
 
     private fun playOf(key: Any, item: PlayableItem, activeServer: MusicServer?): Play? =
-        item.mediaUri(activeServer)?.let { Play(key, item.canonicalTrack(it)) }
+        item.mediaUri(activeServer)?.let { Play(key, item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri))) }
 
     private fun onStatus(status: PlaybackStatus) {
         val current = play ?: return

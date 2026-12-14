@@ -74,15 +74,13 @@ class PlaybackCoordinator(
     val podcasts = io.ymusic.ui.podcast.PodcastStore(graph.settings)
     val podcastProgress = io.ymusic.ui.podcast.PodcastProgress(player, podcasts, scope, log)
 
-    val scrobbling = io.ymusic.ui.scrobble.Scrobbling(player, graph.settings, scope, log) { podcastProgress.isEpisode(it) }
-
     private val listenRecorder = playHistory?.let {
         io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> podcastProgress.isEpisode(uri) }
     }
 
     internal val goTo = io.sonora.ui.navigation.GoToRouter()
 
-    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope)
+    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope, podcastProgress::isEpisode)
 
     /** The canonical events of this playback, for the v3 sources and features. */
     val events: io.sonora.core.spi.PlaybackEventStream get() = graph.core.playbackEvents
@@ -119,7 +117,7 @@ class PlaybackCoordinator(
             io.ymusic.ui.server.ServerSettings.save(settings, merged)
         }
         active?.let { io.ymusic.ui.server.ServerSettings.setActive(settings, it.id) }
-        accounts.scrobbles.forEach { scrobbling.adopt(it) }
+        graph.scrobble?.let { scrobble -> accounts.scrobbles.forEach { scrobble.adopt(it) } }
         if (accounts.podcasts.isNotEmpty()) podcasts.subscribeAll(accounts.podcasts)
         io.ymusic.ui.connect.SettingsTransfer.apply(settings, accounts.settings)
     }

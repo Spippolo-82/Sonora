@@ -92,6 +92,8 @@ import io.sonora.ui.navigation.LayerActions
 import io.sonora.ui.navigation.LayerScreen
 import io.sonora.ui.navigation.LegacyRouteBridge
 import io.sonora.ui.navigation.SonoraNavigator
+import io.sonora.ui.widgets.AppWidgets
+import io.sonora.ui.widgets.appColors
 import io.ymusic.download.DownloadFormat
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
@@ -309,7 +311,7 @@ fun App(
                     LocalSyncPolicy provides remember(syncMode, syncLast) { SyncPolicy(SyncMode.of(syncMode), syncLast.toLongOrNull()) },
                     LocalUriHandler provides uriHandler,
                 ) {
-                    SonoraTheme(graph.core.uiExtensions) {
+                    SonoraTheme(graph.core.uiExtensions, colors = appColors(), widgets = AppWidgets) {
                         AppRoot(graph, section, catalogue, uriFailures = uriHandler.failures, onSectionChange = { section = it })
                     }
                 }

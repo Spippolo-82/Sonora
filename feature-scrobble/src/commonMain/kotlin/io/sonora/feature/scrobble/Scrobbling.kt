@@ -1,9 +1,15 @@
-package io.ymusic.ui.scrobble
+package io.sonora.feature.scrobble
 
-import io.ymusic.player.PlayableItem
-import io.ymusic.player.Player
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.model.TrackKind
+import io.sonora.core.model.TrackTitles
+import io.sonora.core.spi.ListenBrainzReader
+import io.sonora.core.spi.PlaybackEvent
+import io.sonora.core.spi.PlaybackEventStream
+import io.sonora.core.spi.ScrobbleAccount
+import io.sonora.core.spi.ScrobbleFeature
+import io.sonora.core.spi.ScrobbleService
 import io.ymusic.settings.SettingsStore
-import io.ymusic.ui.server.serverJson
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -11,14 +17,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
@@ -29,38 +33,23 @@ import projectcommon.json.longOrNull
 import projectcommon.json.stringOrNull
 import kotlin.time.Clock
 
-enum class ScrobbleService(val id: String, val label: String) {
-    LastFm("lastfm", "Last.fm"),
-    LibreFm("librefm", "Libre.fm"),
-    ListenBrainz("listenbrainz", "ListenBrainz"),
-}
-
-/** A connected account: [secret] is the session key (Last.fm, Libre.fm) or the user token (ListenBrainz). */
-data class ScrobbleAccount(
-    val service: ScrobbleService,
-    val user: String,
-    val secret: String,
-    val apiKey: String? = null,
-    val apiSecret: String? = null,
-)
-
 /**
  * Sends what plays to the user's Last.fm, Libre.fm and ListenBrainz accounts: "now playing" when a song starts,
  * and a listen once it has played for half its length or four minutes, songs over 30 s only. Listens wait in a
  * queue kept in the settings until their service takes them, so none are lost offline. Podcast episodes and live
- * streams are left out, and YouTube videos where the user turned them off.
+ * streams are left out, and YouTube videos where the user turned them off. It follows the playback only through
+ * its [PlaybackEvent]s; [artistMbid] finds an artist's MusicBrainz id for ListenBrainz's similar artists.
  */
 class Scrobbling(
-    private val player: Player,
     private val settings: SettingsStore,
-    scope: CoroutineScope,
+    events: PlaybackEventStream,
+    private val scope: CoroutineScope,
     log: Logger?,
-    private val isEpisode: (String) -> Boolean,
-) {
+    private val artistMbid: suspend (String) -> String?,
+) : ScrobbleFeature {
     private val log = log?.fork("scrobbling")
-    private val scope = scope
 
-    val accounts: Flow<Map<ScrobbleService, ScrobbleAccount>> = settings.string(ACCOUNTS, "").map(::parseAccounts)
+    override val accounts: Flow<Map<ScrobbleService, ScrobbleAccount>> = settings.string(ACCOUNTS, "").map(::parseAccounts)
     val youtube: StateFlow<Boolean> = settings.boolean(YOUTUBE, true)
 
     /** Services whose sign-in the service turned down since it was made. */
@@ -70,11 +59,23 @@ class Scrobbling(
     private val storeLock = Mutex()
     private val flushLocks = ScrobbleService.entries.associateWith { Mutex() }
 
+    /** The song being listened to; only the events' collector touches it. */
+    private var listening: Listening? = null
+
+    private class Listening(val track: CanonicalTrack, val accounts: Collection<ScrobbleAccount>, val scrobble: Scrobble, var headMs: Long) {
+        var listenedMs = 0L
+    }
+
     init {
         scope.launch {
-            combine(accounts, youtube, player.queue.map { it.currentItem }.distinctUntilChanged()) { accounts, youtube, item ->
-                if (accounts.isEmpty() || item == null) null else Triple(accounts, youtube, item)
-            }.collectLatest { playing -> playing?.let { (accounts, youtube, item) -> follow(accounts, youtube, item) } }
+            events.events.collect { event ->
+                when (event) {
+                    is PlaybackEvent.TrackStarted -> start(event)
+                    is PlaybackEvent.TrackProgress -> progress(event)
+                    is PlaybackEvent.TrackCompleted -> listening = null
+                    is PlaybackEvent.TrackLiked, is PlaybackEvent.QueueChanged -> Unit
+                }
+            }
         }
         scope.launch {
             while (true) {
@@ -83,6 +84,10 @@ class Scrobbling(
             }
         }
     }
+
+    override fun storedAccounts(): Map<ScrobbleService, ScrobbleAccount> = parseAccounts(settings.string(ACCOUNTS, "").value)
+
+    override fun listenBrainz(token: String): ListenBrainzReader = ListenBrainzApi(token)
 
     fun pending(service: ScrobbleService): Flow<Int> = settings.string(PENDING + service.id, "").map { parsePending(it).size }
 
@@ -107,8 +112,7 @@ class Scrobbling(
         scope.launch { flush(account) }
     }
 
-    /** Keeps an account another device already signed in with. */
-    suspend fun adopt(account: ScrobbleAccount) {
+    override suspend fun adopt(account: ScrobbleAccount) {
         storeLock.withLock {
             val all = parseAccounts(settings.string(ACCOUNTS, "").value) + (account.service to account)
             settings.putString(ACCOUNTS, encodeAccounts(all))
@@ -125,34 +129,35 @@ class Scrobbling(
         expiredState.update { it - service }
     }
 
-    private suspend fun follow(accounts: Map<ScrobbleService, ScrobbleAccount>, youtube: Boolean, item: PlayableItem) {
-        if (item is PlayableItem.YtMedia && !youtube) return
-        if (item is PlayableItem.LocalMedia && isEpisode(item.uri)) return
-        val (artist, track) = scrobbleMetadata(item) ?: return
-        val startedAt = Clock.System.now().epochSeconds
-        val album = (item as? PlayableItem.LocalMedia)?.album
-        val playing = Scrobble(artist, track, album, item.knownDurationMs(), startedAt)
+    private fun start(event: PlaybackEvent.TrackStarted) {
+        listening = null
+        val accounts = storedAccounts()
+        val track = event.track
+        if (accounts.isEmpty() || track.kind != TrackKind.Music) return
+        val streamedVideo = track.uri.sourceType == YOUTUBE_SOURCE && !track.localCopy
+        if (streamedVideo && !youtube.value) return
+        val (artist, title) = listenMetadata(track, streamedVideo) ?: return
+        val playing = Scrobble(artist, title, track.album?.title, track.durationMs, Clock.System.now().epochSeconds)
         accounts.values.forEach { account -> scope.launch { nowPlaying(account, playing) } }
-        var listened = 0L
-        var last = player.progress.value.positionMs
-        while (true) {
-            delay(SAMPLE_MS)
-            val progress = player.progress.value
-            val step = progress.positionMs - last
-            last = progress.positionMs
-            if (step in 1..MAX_STEP_MS) listened += step
-            val duration = progress.durationMs
-            if (duration < MIN_DURATION_MS) continue
-            if (listened >= minOf(duration / 2, MAX_THRESHOLD_MS)) break
-        }
-        val listen = playing.copy(durationMs = player.progress.value.durationMs.takeIf { it > 0 } ?: playing.durationMs)
+        listening = Listening(track, accounts.values, playing, event.positionMs)
+    }
+
+    private suspend fun progress(event: PlaybackEvent.TrackProgress) {
+        val current = listening?.takeIf { it.track.uri == event.track } ?: return
+        val step = event.positionMs - current.headMs
+        current.headMs = event.positionMs
+        if (step in 1..MAX_STEP_MS) current.listenedMs += step
+        val duration = event.durationMs ?: return
+        if (duration < MIN_DURATION_MS || current.listenedMs < minOf(duration / 2, MAX_THRESHOLD_MS)) return
+        listening = null
+        val listen = current.scrobble.copy(durationMs = duration)
         storeLock.withLock {
-            accounts.keys.forEach { service ->
-                val queue = (parsePending(settings.string(PENDING + service.id, "").value) + listen).takeLast(MAX_PENDING)
-                settings.putString(PENDING + service.id, encodePending(queue))
+            current.accounts.forEach { account ->
+                val queue = (parsePending(settings.string(PENDING + account.service.id, "").value) + listen).takeLast(MAX_PENDING)
+                settings.putString(PENDING + account.service.id, encodePending(queue))
             }
         }
-        accounts.values.forEach { account -> scope.launch { flush(account) } }
+        current.accounts.forEach { account -> scope.launch { flush(account) } }
     }
 
     private suspend fun nowPlaying(account: ScrobbleAccount, s: Scrobble) {
@@ -207,12 +212,11 @@ class Scrobbling(
         }
     }
 
-    /** Artists like [artist], from the connected Last.fm account, else ListenBrainz; empty with neither. */
-    suspend fun similarArtists(artist: String, limit: Int): List<String> {
+    override suspend fun similarArtists(artist: String, limit: Int): List<String> {
         val accounts = parseAccounts(settings.string(ACCOUNTS, "").value)
         accounts[ScrobbleService.LastFm]?.takeIf { it.apiKey != null }?.let { return audioscrobbler(it).similarArtists(artist, limit) }
         val listenBrainz = accounts[ScrobbleService.ListenBrainz] ?: return emptyList()
-        val mbid = io.ymusic.ui.tags.MetadataLookup.artistMbid(artist) ?: return emptyList()
+        val mbid = artistMbid(artist) ?: return emptyList()
         return ListenBrainzApi(listenBrainz.secret).similarArtists(mbid, limit).filter { it.mbid != mbid }.map { it.name }
     }
 
@@ -224,27 +228,19 @@ class Scrobbling(
 
     internal companion object {
         private const val ACCOUNTS = "scrobble.accounts"
-
-        /** The accounts kept now, for handing to another device. */
-        fun storedAccounts(settings: SettingsStore): Map<ScrobbleService, ScrobbleAccount> = parseAccounts(settings.string(ACCOUNTS, "").value)
+        private val json = Json { ignoreUnknownKeys = true }
 
         const val PENDING = "scrobble.pending."
         const val YOUTUBE = "scrobble.youtube"
         const val MAX_PENDING = 2_000
         const val RETRY_EVERY_MS = 15 * 60_000L
-        const val SAMPLE_MS = 1_000L
         const val MAX_STEP_MS = 3_000L
         const val MIN_DURATION_MS = 30_000L
         const val MAX_THRESHOLD_MS = 240_000L
 
-        fun PlayableItem.knownDurationMs(): Long? = when (this) {
-            is PlayableItem.YtMedia -> durationMs
-            is PlayableItem.LocalMedia -> durationMs
-        }
-
         fun parseAccounts(stored: String): Map<ScrobbleService, ScrobbleAccount> {
             if (stored.isEmpty()) return emptyMap()
-            val root = serverJson.parseToJsonElement(stored) as? JsonObject ?: return emptyMap()
+            val root = json.parseToJsonElement(stored) as? JsonObject ?: return emptyMap()
             return ScrobbleService.entries.mapNotNull { service ->
                 val o = root[service.id] as? JsonObject ?: return@mapNotNull null
                 val secret = o.stringOrNull("secret") ?: return@mapNotNull null
@@ -269,7 +265,7 @@ class Scrobbling(
         fun parsePending(stored: String): List<Scrobble> = if (stored.isEmpty()) {
             emptyList()
         } else {
-            (serverJson.parseToJsonElement(stored) as? JsonArray).orEmpty().mapNotNull { e ->
+            (json.parseToJsonElement(stored) as? JsonArray).orEmpty().mapNotNull { e ->
                 val o = e as? JsonObject ?: return@mapNotNull null
                 Scrobble(
                     artist = o.stringOrNull("a") ?: return@mapNotNull null,
@@ -295,39 +291,12 @@ class Scrobbling(
     }
 }
 
-/**
- * Artist and title for a listen. A YouTube video gives them from an "Artist - Topic" channel, or from an
- * "Artist - Title" name with its "(Official Video)" kind of tags taken off; otherwise the channel is the artist.
- */
-internal fun scrobbleMetadata(item: PlayableItem): Pair<String, String>? = when (item) {
-    is PlayableItem.YtMedia -> {
-        val title = item.title?.trim().orEmpty()
-        val channel = item.artist?.trim().orEmpty()
-        when {
-            item.live || title.isEmpty() -> null
-            channel.endsWith(" - Topic") -> channel.removeSuffix(" - Topic").trim() to cleanTitle(title)
-            else -> {
-                val dash = DASHES.mapNotNull { d -> title.indexOf(d).takeIf { it > 0 }?.let { it to d.length } }.minByOrNull { it.first }
-                if (dash != null) {
-                    title.substring(0, dash.first).trim() to cleanTitle(title.substring(dash.first + dash.second))
-                } else {
-                    channel.removeSuffix("VEVO").removeSuffix(" Official").removeSuffix(" - Official").trim() to cleanTitle(title)
-                }
-            }
-        }?.takeIf { it.first.isNotEmpty() && it.second.isNotEmpty() }
-    }
-    is PlayableItem.LocalMedia -> {
-        val artist = item.artist?.trim().orEmpty()
-        val title = item.title?.trim().orEmpty()
-        (artist to title).takeIf { artist.isNotEmpty() && title.isNotEmpty() }
-    }
+/** A streamed video's artist and title come from its name and channel, anything else's from its tags. */
+private fun listenMetadata(track: CanonicalTrack, streamedVideo: Boolean): Pair<String, String>? {
+    val artist = track.artists.firstOrNull()?.name.orEmpty()
+    if (streamedVideo) return TrackTitles.ofVideo(track.title, artist)
+    val title = track.title.trim()
+    return (artist.trim() to title).takeIf { it.first.isNotEmpty() && title.isNotEmpty() }
 }
 
-internal val DASHES = listOf(" - ", " – ", " — ")
-
-private val VIDEO_TAG = Regex(
-    """\s*[(\[][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|4k|mv|m/v|testo|videoclip|clip)\b[^)\]]*[)\]]""",
-    RegexOption.IGNORE_CASE,
-)
-
-internal fun cleanTitle(title: String): String = title.replace(VIDEO_TAG, "").substringBefore(" | ").trim().trim('"', '“', '”')
+private const val YOUTUBE_SOURCE = "youtube"

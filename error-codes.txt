@@ -250,6 +250,6 @@ E93002 D connect: resuming the play queue saved on the music server failed (Conn
 E93003 D connect: a listening room stopped for a technical reason (ConnectScreen RoomsSection; ListeningRooms logs the cause)
 E93004 - backup: saving a backup file failed (BackupSettings ExportBackupDialog)
 E93005 - backup: reading or restoring a backup file failed (BackupSettings RestoreBackupDialog)
-E97001 D scrobbling: connecting a Last.fm, Libre.fm or ListenBrainz account failed for a technical reason (ScrobbleSettings)
+E97001 D scrobbling: connecting a Last.fm, Libre.fm or ListenBrainz account failed for a technical reason (feature-scrobble ScrobbleRows)
 E97002 - listenbrainz: a recommended playlist could not be matched to the user's sources for a technical reason (ListenBrainzShelf)
 E98001 - storage: emptying the player cache or the image caches failed (StorageSettings)

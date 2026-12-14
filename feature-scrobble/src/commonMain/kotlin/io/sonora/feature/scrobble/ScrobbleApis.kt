@@ -1,5 +1,10 @@
-package io.ymusic.ui.scrobble
+package io.sonora.feature.scrobble
 
+import io.sonora.core.spi.LbArtist
+import io.sonora.core.spi.LbArtistPick
+import io.sonora.core.spi.LbPlaylist
+import io.sonora.core.spi.LbTrack
+import io.sonora.core.spi.ListenBrainzReader
 import kmphttp.KmpHttpClient
 import kmphttp.MediaTypeX.toMediaType
 import kmphttp.RequestBodyX.toRequestBody
@@ -129,7 +134,7 @@ internal class AudioscrobblerApi(private val endpoint: String, private val apiKe
     }
 }
 
-internal class ListenBrainzApi(private val token: String) {
+internal class ListenBrainzApi(private val token: String) : ListenBrainzReader {
     /** The token's user name. */
     suspend fun validate(): String {
         val request = RequestBuilder().url("$BASE/1/validate-token").header("Authorization", "Token $token").header("User-Agent", USER_AGENT).get().build()
@@ -141,15 +146,17 @@ internal class ListenBrainzApi(private val token: String) {
     suspend fun nowPlaying(s: Scrobble) = submit("playing_now", listOf(s))
 
     /** The playlists ListenBrainz made for [user] (Daily Jams, Weekly Exploration…), without their tracks. */
-    suspend fun createdFor(user: String): List<LbPlaylist> {
+    override suspend fun playlistsCreatedFor(user: String): List<LbPlaylist> {
         val answer = send(get("$BASE/1/user/${formEncode(user)}/playlists/createdfor?count=$CREATED_FOR_COUNT"))
         return answer.objects("playlists").mapNotNull { it.objectOrNull("playlist")?.let(::parseLbPlaylist) }
     }
 
-    suspend fun tracks(playlistId: String): List<LbTrack> {
+    override suspend fun playlistTracks(playlistId: String): List<LbTrack> {
         val answer = send(get("$BASE/1/playlist/${formEncode(playlistId)}"))
         return answer.objectOrNull("playlist")?.objects("track").orEmpty().mapNotNull(::parseLbTrack)
     }
+
+    override suspend fun recommendArtists(user: String): List<LbArtistPick> = recommendArtists(this, user)
 
     /** [user]'s most listened artists over [range] ("quarter", "all_time"…), most listened first; empty without stats yet. */
     suspend fun topArtists(user: String, range: String, count: Int): List<LbArtist> {

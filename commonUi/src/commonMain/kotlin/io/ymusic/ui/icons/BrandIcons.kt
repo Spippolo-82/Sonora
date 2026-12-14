@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-// Logos: Simple Icons (CC0-1.0) for Jellyfin, Emby, YouTube and Last.fm; navidrome/website (Apache-2.0) for Navidrome;
-// metabrainz/design-system for ListenBrainz; Plex's chevron drawn after its brand mark. The marks belong to their owners.
+// Logos: Simple Icons (CC0-1.0) for Jellyfin, Emby and YouTube; navidrome/website (Apache-2.0) for Navidrome;
+// Plex's chevron drawn after its brand mark. The marks belong to their owners.
 
 /** A service's logo: [mono] to tint like any icon, [color] in the service's own colors. */
 class BrandIcon(val mono: ImageVector, val color: ImageVector)
@@ -26,13 +26,6 @@ object BrandIcons {
         BrandIcon(
             brand("YouTube", 24f, listOf(P_YOUTUBE to Color.Black)),
             brand("YouTubeColor", 24f, listOf(P_YOUTUBE_BOX to Color(0xFFFF0000), P_YOUTUBE_PLAY to Color.White)),
-        )
-    }
-    val LastFm: BrandIcon by lazy { single("LastFm", P_LASTFM, Color(0xFFD51007)) }
-    val ListenBrainz: BrandIcon by lazy {
-        BrandIcon(
-            brand("ListenBrainz", 30f, listOf(P_LB_LEFT to Color.Black, P_LB_RIGHT to Color.Black)),
-            brand("ListenBrainzColor", 30f, listOf(P_LB_LEFT to Color(0xFF353070), P_LB_RIGHT to Color(0xFFEB743B))),
         )
     }
 
@@ -63,6 +56,3 @@ private const val P_PLEX = "M5 1.5h6.2L17.8 12l-6.6 10.5H5L11.6 12z"
 private const val P_YOUTUBE = "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
 private const val P_YOUTUBE_BOX = "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
 private const val P_YOUTUBE_PLAY = "M9.545 15.568V8.432L15.818 12z"
-private const val P_LASTFM = "M10.584 17.21l-.88-2.392s-1.43 1.594-3.573 1.594c-1.897 0-3.244-1.649-3.244-4.288 0-3.382 1.704-4.591 3.381-4.591 2.42 0 3.189 1.567 3.849 3.574l.88 2.749c.88 2.666 2.529 4.81 7.285 4.81 3.409 0 5.718-1.044 5.718-3.793 0-2.227-1.265-3.381-3.63-3.931l-1.758-.385c-1.21-.275-1.567-.77-1.567-1.595 0-.934.742-1.484 1.952-1.484 1.32 0 2.034.495 2.144 1.677l2.749-.33c-.22-2.474-1.924-3.492-4.729-3.492-2.474 0-4.893.935-4.893 3.932 0 1.87.907 3.051 3.189 3.601l1.87.44c1.402.33 1.869.907 1.869 1.704 0 1.017-.99 1.43-2.86 1.43-2.776 0-3.93-1.457-4.59-3.464l-.907-2.75c-1.155-3.573-2.997-4.893-6.653-4.893C2.144 5.333 0 7.89 0 12.233c0 4.18 2.144 6.434 5.993 6.434 3.106 0 4.591-1.457 4.591-1.457z"
-private const val P_LB_LEFT = "M14.5 1L2.5 8L2.5 22L14.5 29Z"
-private const val P_LB_RIGHT = "M15.5 1L27.5 8L27.5 22L15.5 29Z"
