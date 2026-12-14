@@ -10,3 +10,4 @@ The tag editor (tags and cover, with MusicBrainz and the Cover Art Archive) as a
 - `MetadataLookup` (MusicBrainz) also gives scrobbling its artist ids.
 - Isolation: besides `:core-model`, `:core-spi` and `:core-design`, it depends only on base libraries (`:settings`, `:kmpFfmpeg`, `:download`'s ffmpeg runner, `:media-store`, `:media-scanner`). It never depends on `:commonUi` or a `:source-*` module.
 - Strings live in this module's compose-resources. The labels shared with `:commonUi` screens are copied: the tag names, "Edit tags", Cancel and Save.
+- Error codes E94001–E94006 keep their sites here (`TagEditor`, `TagEditorDialog`).

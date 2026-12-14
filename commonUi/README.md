@@ -39,6 +39,10 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   `ServerArtistDetail`, `ServerTabs`, `ServerRows` and `ServerLoad`. The rest of `io.ymusic.ui.server` (offline,
   radio, smart playlists, Auto DJ, smart downloads) is unchanged.
 
+- **Shell sources** — `io/ymusic/ui/App.kt` keeps upstream's shell; the sources Sonora adds to it are assembled in
+  package `io.sonora.ui.shell` (`ShellSources`: the menu's `DrawerSource`s and the merged Search and Library
+  sources, which land through `ShellSourceRoutes`).
+
 - **Navigation shell** — phones use the drawer and the bottom mini-player. Windows at least 750dp wide and 480dp tall
   use `AppRail` (`Rail.kt`) instead: a left rail carrying the same sections and the mini-player, which hosts the shared
   video surface in its art tile. The expanded rail always sits beside the content (expanding moves it over) and starts

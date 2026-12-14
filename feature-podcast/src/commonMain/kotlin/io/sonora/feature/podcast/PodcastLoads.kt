@@ -50,7 +50,7 @@ internal fun rememberLatestEpisodes(
     ) {
         failed = null
         val latest = ui.service.latest()
-        latest.error?.let { failed = loadError(ui, widgets, it, "E95002", "loading a podcast feed for the latest episodes failed") }
+        latest.error?.let { failed = loadError(ui, widgets, it, "E95005", "loading a podcast feed for the latest episodes failed") }
         // Every feed failed: keep what was saved rather than an empty row.
         latest.error?.takeIf { latest.episodes.isEmpty() }?.let { throw it }
         latest.episodes

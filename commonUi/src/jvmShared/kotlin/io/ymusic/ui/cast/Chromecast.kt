@@ -243,9 +243,9 @@ internal class ChromecastSession private constructor(
             val app = try {
                 withTimeout(LAUNCH_TIMEOUT_MS) { waiter.await() }
             } catch (e: TimeoutCancellationException) {
-                throw TechnicalException("E96002", "receiver $id did not start in time", cause = e)
+                throw TechnicalException("E96012", "receiver $id did not start in time", cause = e)
             }
-            val transport = app.string("transportId") ?: throw TechnicalException("E96002", "receiver $id has no transport: $app")
+            val transport = app.string("transportId") ?: throw TechnicalException("E96013", "receiver $id has no transport: $app")
             transportId = transport
             appSessionId = app.string("sessionId")
             appId = id
@@ -417,13 +417,17 @@ internal class ChromecastSession private constructor(
         }
     }
 
-    private fun transport(): String {
+    private fun ensureOpen() {
         closedReason?.let { throw TechnicalException("E96004", "the cast session ended: $it") }
-        return transportId ?: throw TechnicalException("E96004", "the cast session has no receiver")
+    }
+
+    private fun transport(): String {
+        ensureOpen()
+        return transportId ?: throw TechnicalException("E96014", "the cast session has no receiver")
     }
 
     private suspend fun request(namespace: String, destination: String, body: JsonObjectBuilder.() -> Unit): JsonObject {
-        closedReason?.let { throw TechnicalException("E96004", "the cast session ended: $it") }
+        ensureOpen()
         val id = requestIds.getAndIncrement()
         val reply = CompletableDeferred<JsonObject>()
         pending[id] = reply
