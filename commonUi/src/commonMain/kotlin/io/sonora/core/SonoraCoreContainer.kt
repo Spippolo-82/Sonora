@@ -5,6 +5,7 @@ import io.sonora.core.spi.AppNavigator
 import io.sonora.core.spi.FeatureRegistry
 import io.sonora.core.spi.MutablePlaybackEventStream
 import io.sonora.core.spi.PlaybackEventStream
+import io.sonora.core.spi.SourceQueries
 import io.sonora.core.spi.SourceRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,8 @@ class SonoraCoreContainer(
     val features: FeatureRegistry = FeatureRegistry(),
     val uiExtensions: UiExtensionRegistry = UiExtensionRegistry(),
 ) {
+    val queries: SourceQueries = SourceQueries(sources, features)
+
     internal val mutablePlaybackEvents = MutablePlaybackEventStream()
 
     val playbackEvents: PlaybackEventStream get() = mutablePlaybackEvents

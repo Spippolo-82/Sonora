@@ -97,6 +97,7 @@ import io.sonora.ui.navigation.LayerActions
 import io.sonora.ui.navigation.LayerScreen
 import io.sonora.ui.navigation.LegacyRouteBridge
 import io.sonora.ui.navigation.SonoraNavigator
+import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.widgets.AppPages
 import io.sonora.ui.widgets.AppWidgets
 import io.sonora.ui.widgets.appColors
@@ -633,14 +634,9 @@ private fun AppRoot(
             }
         }
         val activeSourcesStored by remember(graph) { graph.settings.flow(AppSettings.activeSources) }.collectAsStateWithLifecycle()
-        val allSourceKeys = buildList {
-            add(AppSource.YouTube.key)
-            if (graph.mediaStore != null) add(AppSource.Local.key)
-            if (podcastsTab != null) add(AppSource.Podcasts.key)
-            servers.forEach { add(serverSourceKey(it)) }
-        }
-        val activeKeys = activeSourceKeys(activeSourcesStored).filter { it in allSourceKeys }.ifEmpty { allSourceKeys }.toSet()
-        val mergedHome = activeKeys.size > 1
+        val allSourceKeys = ActiveSources.offered(graph.core.queries, podcasts = podcastsTab != null, servers)
+        val active = ActiveSources.of(activeSourcesStored, allSourceKeys)
+        val mergedHome = active.merged
         val sourceHome = if (mergedHome) AppSection.MergedHome else homeSection(source, graph.guest)
         val highlightedTab: ShellTab = when {
             section == AppSection.Search -> ShellTab.Search
@@ -893,9 +889,9 @@ private fun AppRoot(
         val shownTab: ShellTab? = if (browsingSource) null else highlightedTab
         val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
         val drawerSources = buildList {
-            listOfNotNull(AppSource.YouTube, AppSource.Local.takeIf { graph.mediaStore != null }, AppSource.Podcasts.takeIf { podcastsTab != null }).forEach { entry ->
+            active.appSources.forEach { entry ->
                 val subtitle = if (entry == AppSource.YouTube && signedIn) account?.let { it.name ?: it.handle ?: it.email } else null
-                add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), subtitle, entry.key in activeKeys, entry.key == currentSourceKey))
+                add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), subtitle, active.isOn(entry.key), entry.key == currentSourceKey))
             }
             servers.forEach { account ->
                 val key = serverSourceKey(account)
@@ -903,13 +899,13 @@ private fun AppRoot(
                     DrawerSource(
                         key, account.kind.icon, sourceTitle(AppSource.Server, account, servers),
                         listOfNotNull(account.kind.label, account.username).joinToString(" · "),
-                        key in activeKeys, key == currentSourceKey,
+                        active.isOn(key), key == currentSourceKey,
                     ),
                 )
             }
         }
         fun pickDrawerSource(key: String) {
-            if (key !in activeKeys) {
+            if (!active.isOn(key)) {
                 scope.launch { graph.settings.put(AppSettings.activeSources, toggledSources(activeSourcesStored, allSourceKeys, key)) }
             }
             val account = servers.firstOrNull { serverSourceKey(it) == key }
@@ -929,8 +925,8 @@ private fun AppRoot(
         val drawerPlaylists = rememberDrawerPlaylists(
             graph,
             coordinator,
-            serverAccount?.takeIf { serverSourceKey(it) in activeKeys },
-            local = AppSource.Local.key in activeKeys,
+            serverAccount?.takeIf(active::isOn),
+            local = active.local,
             reloadKey = serverPlaylists.version to drawer.isOpen,
             onOpenServer = {
                 scope.launch { drawer.close() }
@@ -968,35 +964,29 @@ private fun AppRoot(
         val revealPodcast: (Podcast) -> Unit = { podcast -> podcasts?.open(podcast) }
         val openedPodcast by remember(podcasts) { podcasts?.opened ?: MutableStateFlow<Podcast?>(null) }.collectAsStateWithLifecycle()
         LaunchedEffect(openedPodcast) { if (openedPodcast != null) showPodcasts(LibraryPage.Home) }
-        val searchSources = buildList {
-            val server = searchServer
-            if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
-                add(
-                    serverSearchSource(serverSourceKey(server.account), serverLabel, server, graph, coordinator, scope, ::revealServer),
-                )
-            }
-            if (AppSource.Local.key in activeKeys) {
+        val searchSources = active.build(
+            searchServer?.let { serverSourceKey(it.account) } to {
+                searchServer?.let { server ->
+                    serverLabel?.let { serverSearchSource(serverSourceKey(server.account), it, server, graph, coordinator, scope, ::revealServer) }
+                }
+            },
+            AppSource.Local.key to {
                 localSearchSource(localLabel, graph, coordinator) { kind, song ->
                     scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
                     goToLibraryGroup(kind, song)
-                }?.let(::add)
-            }
-            val podcastFeature = podcasts
-            if (podcastFeature != null && AppSource.Podcasts.key in activeKeys) {
-                add(
-                    podcastSearchSource(podcastsLabel, podcastFeature, revealPodcast),
-                )
-            }
-            if (AppSource.YouTube.key in activeKeys) add(youtubeSearchSource(youtubeLabel, graph, coordinator, openItem))
-        }
-        val librarySources = buildList {
-            val server = searchServer
-            if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
-                add(serverLibrarySource(serverSourceKey(server.account), serverLabel, server, graph, coordinator, scope, ::revealServer))
-            }
-            val store = graph.mediaStore
-            if (store != null && AppSource.Local.key in activeKeys) {
-                add(
+                }
+            },
+            AppSource.Podcasts.key to { podcasts?.let { podcastSearchSource(podcastsLabel, it, revealPodcast) } },
+            AppSource.YouTube.key to { youtubeSearchSource(youtubeLabel, graph, coordinator, openItem) },
+        )
+        val librarySources = active.build(
+            searchServer?.let { serverSourceKey(it.account) } to {
+                searchServer?.let { server ->
+                    serverLabel?.let { serverLibrarySource(serverSourceKey(server.account), it, server, graph, coordinator, scope, ::revealServer) }
+                }
+            },
+            AppSource.Local.key to {
+                graph.mediaStore?.let { store ->
                     localLibrarySource(
                         localLabel,
                         store,
@@ -1017,15 +1007,12 @@ private fun AppRoot(
                             scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
                             goToLibraryGroup(kind, song)
                         },
-                    ),
-                )
-            }
-            if (AppSource.YouTube.key in activeKeys && signedIn) add(youtubeLibrarySource(youtubeLabel, graph, openItem))
-            val podcastFeature = podcasts
-            if (podcastFeature != null && AppSource.Podcasts.key in activeKeys) {
-                add(podcastLibrarySource(podcastsLabel, podcastFeature, podcastsTab, ::showPodcasts, revealPodcast))
-            }
-        }
+                    )
+                }
+            },
+            AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, openItem) else null },
+            AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, ::showPodcasts, revealPodcast) } },
+        )
         val premium by graph.premium.collectAsStateWithLifecycle()
         var updateRecheck by remember { mutableStateOf(0) }
         // The system back gesture/button walks the same path as the in-app back arrows: overlays
@@ -1533,6 +1520,7 @@ private fun AppRoot(
                                                         graph,
                                                         coordinator,
                                                         sources = drawerSources.filter { it.active }.map { MergedHomeSource(it.key, it.icon, it.title) },
+                                                        active = active,
                                                         server = searchServer,
                                                         youtubeTabs = discoverTabs,
                                                         onOpenSource = ::pickDrawerSource,
@@ -1566,7 +1554,7 @@ private fun AppRoot(
                                                         onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
                                                     )
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources, routes::openMixedPlaylist)
-                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys }, onClose = closeSearch, autoFocus = phoneShell)
+                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { active.youtube }, onClose = closeSearch, autoFocus = phoneShell)
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources)
                                                     AppSection.Sources -> SourcesScreen(
