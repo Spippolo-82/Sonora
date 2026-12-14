@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.window.DialogProperties
 import io.sonora.core.design.SonoraColors
@@ -18,6 +19,7 @@ import io.sonora.core.design.SonoraWidgets
 import io.sonora.core.design.WIDE_DIALOG_FRACTION
 import io.sonora.core.design.WIDE_DIALOG_MAX
 import io.ymusic.ui.AppAlertDialog
+import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CompactSwitch
@@ -103,6 +105,13 @@ internal object AppWidgets : SonoraWidgets {
 
     @Composable
     override fun rememberSnackbar(): (String) -> Unit = LocalSnackbar.current
+
+    @Composable
+    override fun Chip(label: String, selected: Boolean, icon: ImageVector?, onClick: () -> Unit) = AppChip(label, selected, icon, onClick = onClick)
+
+    @Composable
+    override fun FormActions(confirmLabel: String, onConfirm: () -> Unit, onCancel: (() -> Unit)?, enabled: Boolean, busy: Boolean) =
+        io.ymusic.ui.FormActions(confirmLabel, onConfirm, onCancel, enabled = enabled, busy = busy)
 }
 
 /** The palette [DesignColors] reads, for the same colors outside `:commonUi`. */
