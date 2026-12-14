@@ -43,6 +43,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.playlists.SmartField
+import io.sonora.core.spi.playlists.SmartFieldKind
+import io.sonora.core.spi.playlists.SmartOp
+import io.sonora.core.spi.playlists.SmartPlaylist
+import io.sonora.core.spi.playlists.SmartPlaylists
+import io.sonora.core.spi.playlists.SmartRule
+import io.sonora.core.spi.playlists.SmartSong
+import io.sonora.core.spi.playlists.SmartSort
+import io.sonora.core.spi.server.ServerSmartPlaylists
+import io.sonora.ui.library.LibraryChip
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -94,7 +104,6 @@ import io.ymusic.ui.resources.tag_artist
 import io.ymusic.ui.resources.tag_genre
 import io.ymusic.ui.resources.tag_title
 import io.ymusic.ui.resources.tag_year
-import io.ymusic.ui.server.ServerSmartPlaylists
 import io.ymusic.ui.server.ServerSmartRulesForm
 import io.ymusic.ui.server.SmartRules
 import io.ymusic.ui.server.suggestions
@@ -149,7 +158,7 @@ private val SmartSort.label: StringResource
 /**
  * The smart playlist editor, a bottom sheet: sources, name, rules (all or any), order and limit, with how many songs
  * match as the rules change. [sources] are the keys and names to pick from ([library] is the device's songs,
- * [loadSource] gives YouTube's or a server's); [initial] null makes a new one. The rules offered are those every picked
+ * [loadSource] gives YouTube's or a server's; [evaluator] counts the matches); [initial] null makes a new one. The rules offered are those every picked
  * source can answer; a new one over a single server that keeps smart playlists itself ([native]) takes that server's
  * own rules and is saved there through [onSaveNative].
  */
@@ -159,8 +168,9 @@ internal fun SmartPlaylistEditor(
     initial: SmartPlaylist?,
     library: List<MediaStoreItem>,
     stats: SmartStats,
+    evaluator: SmartPlaylists,
     sources: List<SmartSourceOption>,
-    loadSource: suspend (String) -> List<SmartSong>,
+    loadSource: suspend (String) -> List<AppSmartSong>,
     onDismiss: () -> Unit,
     onSave: (SmartPlaylist) -> Unit,
     log: Logger? = null,
@@ -179,21 +189,21 @@ internal fun SmartPlaylistEditor(
         rules.removeAll { it.field !in fields }
         if (rules.isEmpty()) rules.add(SmartRule(SmartField.Artist, SmartOp.Contains, ""))
     }
-    val sourceSongs = remember { mutableStateMapOf<String, List<SmartSong>>() }
+    val sourceSongs = remember { mutableStateMapOf<String, List<AppSmartSong>>() }
     if (nativeTarget == null) picked.filter { it != SmartPlaylist.DEVICE && it !in sourceSongs }.forEach { id ->
         key(id) { LaunchedEffect(id) { sourceSongs[id] = loadSource(id) } }
     }
     val loading = picked.any { it != SmartPlaylist.DEVICE && it !in sourceSongs }
     val candidates = remember(picked, library, sourceSongs.toMap()) {
         buildList {
-            if (SmartPlaylist.DEVICE in picked) library.forEach { add(SmartSong.Device(it)) }
+            if (SmartPlaylist.DEVICE in picked) library.forEach { add(AppSmartSong.Device(it)) }
             picked.forEach { id -> sourceSongs[id]?.let { addAll(it) } }
         }
     }
     val draft = SmartPlaylist(initial?.id ?: 0L, name.trim(), rules.toList(), matchAll, sort, limit, picked)
     val now = remember { Clock.System.now().toEpochMilliseconds() }
     val matching = remember(draft.rules, draft.matchAll, draft.limit, candidates, stats) {
-        draft.copy(sort = SmartSort.Title).pick(candidates, stats, now).size
+        evaluator.pick(draft.copy(sort = SmartSort.Title), candidates, stats, now).size
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,

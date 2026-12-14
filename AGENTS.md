@@ -15,6 +15,21 @@ Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navi
 - The UI follows the Material 3 Expressive style guide: build on the app's own Expressive pieces (`chipSurface`/`AppChip` chips, `SegmentedList`, `ExpressiveShapes`, `expressivePressShape`, `PageLoadingIndicator`, `ShelfTitleStyle`) rather than plain Material 3 defaults.
 - Upstream is the `upstream` remote (`ymusic-io/YMusicV4`); merge it into `main` to pick up YouTube fixes.
 
+## Sonora v3 architecture (branch `v3-dev`)
+
+Work for v3 goes on `feature/v3-*` branches merged `--no-ff` into `v3-dev`. Releases from there are GitHub prereleases with `update-v3-beta.json`, so the stable app never sees them. Topology, lowest first:
+- `:core-model` holds `MediaUri` and the canonical entities, in pure KMP with no Compose.
+- `:core-spi` holds the contracts: `MusicSourceExtension` plus capabilities, `SourceRegistry`, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
+- `:core-design` holds `SonoraTheme`, its tokens and the `UiExtensionRegistry` slots (track and Now Playing actions, Library tabs, Home sections, Settings sections).
+- `:source-*` is one module per source (Navidrome, Jellyfin, device, YouTube…). It implements `MusicSourceExtension`, maps to canonical entities and registers its slots.
+- `:feature-*` is one module per optional feature (lyrics, Connect, podcasts…). It installs an `AppFeatureComponent` and registers its slots.
+- `:commonUi` is the shell. It renders what the registries hold.
+
+Rules:
+- **Isolation**: `:feature-*` and `:commonUi` never import a `:source-*` module, and a source never imports a feature or `:commonUi`. They meet only through `:core-model`, `:core-spi` and `:core-design`. Only the platform shells (`:androidApp`, `:desktopApp`) depend on `:source-*` to register them.
+- **Parity**: existing screens move out of `:commonUi` one step at a time, with no visible change per step. Upstream files are not moved or renamed.
+- **File size**: a new Kotlin file stays under ~350 lines. Split by responsibility rather than growing a file, so an agent reads only what it needs.
+
 ## Project Overview
 
 YMusic V4 is a complete rewrite of `YMusicLegacy` (the previous YMusic Android app) on new tech stacks: Kotlin Multiplatform + Compose Multiplatform, targeting Android, desktop JVM, and iOS. The legacy sources are not published; if you have a copy it sits at `YMusicLegacy/` (gitignored) for reference.
@@ -45,6 +60,21 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`:androidApp`** — the Android product shell (plain AGP 9 application module) booting the shared `App` over ExoPlayer + MSE YouTube (WebView is login + cookie store); its `res/values-*` strings follow the same every-locale rule as `:commonUi`. → [`androidApp/README.md`](androidApp/README.md)
 - **`iosApp`** *(not a Gradle module — the Xcode shell)* — the iOS product shell: SwiftUI `@main` hosting the same shared Compose `App` from the `:commonUi` framework, over AVFoundation local + MSE YouTube engines. → [`iosApp/README.md`](iosApp/README.md)
 - **`:log-store`** — the app log: one SQLite table (`logs.db`) every layer writes through `DbLogger`, read by the feedback export. → [`log-store/README.md`](log-store/README.md)
+- **`:core-model`** — Sonora v3's canonical vocabulary: `MediaUri` (`sonora://<sourceType>/<instanceId>/<entityType>/<entityId>`) and the immutable canonical track/album/artist/playlist entities.
+- **`:core-spi`** — Sonora v3's contracts: `MusicSourceExtension` + capabilities, `SourceRegistry` and its `SourceQueries` fan-out, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
+- **`:core-design`** — Sonora v3's Compose layer below `:commonUi`: `SonoraTheme` tokens (spacing, elevation, shapes) and the `UiExtensionRegistry` of typed UI slots.
+- **`:feature-scrobble`** — Sonora v3's scrobbling feature (Last.fm, Libre.fm, ListenBrainz) over `PlaybackEventStream`, installed by the shells. → [`feature-scrobble/README.md`](feature-scrobble/README.md)
+- **`:feature-lyrics`** — Sonora v3's lyrics feature (file, tags, source and LRCLIB lyrics, sync, translation) behind `LyricsFeature` and the Now Playing slots, installed by the shells. → [`feature-lyrics/README.md`](feature-lyrics/README.md)
+- **`:feature-tags`** — Sonora v3's tag editor (ffmpeg rewrite, MusicBrainz lookup, covers) behind `TagEditorFeature`, a `TrackActionSlot` and an `OverlaySlot`, installed by shells that ship ffmpeg. → [`feature-tags/README.md`](feature-tags/README.md)
+- **`:feature-connect`** — Sonora v3's device Connect (LAN discovery, pairing, relay, hand-off and remote control) behind `ConnectFeature`, the Connect page, a `DevicesSheetSlot` and an `OverlaySlot`, installed by the shells. → [`feature-connect/README.md`](feature-connect/README.md)
+- **`:feature-podcast`** — Sonora v3's podcasts (subscriptions, RSS feeds, episode progress, OPML) behind `PodcastFeature`, a `LibraryTabSlot` and a `HomeSectionSlot`, installed by the shells. → [`feature-podcast/README.md`](feature-podcast/README.md)
+- **`:feature-playlists`** — Sonora v3's mixed and smart playlists (stores, rule evaluator, the sources' own playlists) behind `PlaylistsFeature` and an `OverlaySlot`, installed by the shells before `AppGraph`. → [`feature-playlists/README.md`](feature-playlists/README.md)
+- **`:feature-sponsorblock`** — Sonora v3's SponsorBlock adapter: compiles upstream's SponsorBlock sources in place behind `SponsorBlockFeature` and a Now Playing toggle slot, installed by the shells. → [`feature-sponsorblock/README.md`](feature-sponsorblock/README.md)
+- **`:source-local`** — Sonora v3's device-library source (`sonora://local/default/...`) over `:media-store` and `:media-scanner`, registered by the shells in `SourceRegistry`. → [`source-local/README.md`](source-local/README.md)
+- **`:source-server`** — Sonora v3's music-server source (Navidrome, Subsonic, Jellyfin, Plex; `sonora://server/<id>/...`): the protocol clients, the account store and its sign-in form behind `MusicServers`, installed by the shells. → [`source-server/README.md`](source-server/README.md)
+- **`:source-youtube`** — Sonora v3's YouTube and YouTube Music source (`sonora://youtube/default/...`): a thin adapter over `:dynamic-engine` mapping its feeds to canonical entities, registered by the shells in `SourceRegistry`. → [`source-youtube/README.md`](source-youtube/README.md)
+- **`:ymix`** — the ymix live-room client: REST calls, the live web socket and `YmixRoom`, the one watched room's state, clock and votes. → [`ymix/README.md`](ymix/README.md)
+- **`:ymusic-account`** — the app's own username/password account for ymix voting (service client, signed-in state, form rules, slider-captcha protocol). → [`ymusic-account/README.md`](ymusic-account/README.md)
 - **`:settings`** — typed key-value `SettingsStore` (StateFlow reads, per-key distinct), in-memory + JVM Properties-file impls, `AppSettings` descriptors (hl/gl/theme accent/uiLanguage — hl/gl is InnerTube content language/region, uiLanguage is the app chrome; kept independent). Android persistence = the shell's SharedPreferences-backed store (`androidApp/PrefsSettingsStore`).
 
 ## Coding Rules

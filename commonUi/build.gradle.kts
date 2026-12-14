@@ -38,6 +38,9 @@ kotlin {
          * :androidApp) build the AppGraph and inject the platform PlayerSurface composable; nothing
          * platform-specific lives here. iOS reuses this verbatim when its shell lands.
          */
+        // SponsorBlock's upstream sources stay here for upstream merges; :feature-sponsorblock compiles them.
+        all { kotlin.exclude("io/ymusic/ui/sponsorblock/**") }
+
         val commonMain by getting {
             dependencies {
                 api(project(":player"))
@@ -48,9 +51,12 @@ kotlin {
                 api(project(":settings"))
                 implementation(project(":projectCommon"))
                 api(project(":remote-config")) // StatUsage rides AppGraph
+                api(project(":ymusic-account")) // YmusicAccounts rides AppGraph
+                api(project(":ymix")) // YmixRoom rides AppGraph
 
                 api(project(":kmpFfmpeg"))
                 api(project(":download"))
+                api(project(":core-design"))
                 implementation(compose.runtime)
                 implementation(compose.foundation)
                 implementation(Libs.Material3.material3)
@@ -100,6 +106,7 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(Libs.Kotlinx.coroutinesTest)
                 implementation(project(":kmpHttp:testing")) // InMemoryCookieJar for the faked client
+                implementation(project(":feature-playlists")) // mixed playlists, as the shells install them
                 @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
                 implementation(compose.uiTest)
                 implementation(compose.desktop.currentOs)

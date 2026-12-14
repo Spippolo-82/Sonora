@@ -1,0 +1,110 @@
+package io.sonora.core.playback
+
+import io.sonora.core.spi.NowPlayingItem
+import io.sonora.core.spi.PlaybackControl
+import io.sonora.core.spi.PlaybackHead
+import io.sonora.core.spi.SkipRange
+import io.sonora.core.spi.StreamItem
+import io.sonora.core.spi.server.MusicServer
+import io.ymusic.player.PlayableItem
+import io.ymusic.player.PlaybackState
+import io.ymusic.player.Player
+import io.ymusic.player.SkipSegment
+import io.ymusic.ui.artistText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.serialization.json.JsonObject
+
+/** The player as the features read and steer it. */
+internal class AppPlaybackControl(
+    private val player: Player,
+    server: StateFlow<MusicServer?>,
+    scope: CoroutineScope,
+    private val isEpisode: (String) -> Boolean,
+    private val play: (List<PlayableItem.LocalMedia>, Int) -> Unit,
+) : PlaybackControl {
+    override val nowPlaying: StateFlow<NowPlayingItem?> =
+        combine(player.queue, player.status, server) { queue, status, activeServer ->
+            queue.currentItem?.let { item -> nowPlayingItem(item, artistText(item, status), activeServer) }
+        }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, null)
+
+    override val head: StateFlow<PlaybackHead> =
+        combine(player.progress, player.status, player.config) { progress, status, config ->
+            val ended = (status.state as? PlaybackState.Prepared)?.ended == true
+            PlaybackHead(progress.positionMs, status.playWhenReady && !ended, config.speed, progress.durationMs.coerceAtLeast(0L))
+        }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, PlaybackHead(0L, playing = false, speed = 1f))
+
+    override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+
+    override fun playStreams(items: List<StreamItem>, startIndex: Int) = play(
+        items.map {
+            PlayableItem.LocalMedia(
+                uri = it.url,
+                title = it.title,
+                artist = it.artist,
+                album = it.album,
+                thumbnailUrl = it.artworkUrl,
+                durationMs = it.durationMs,
+            )
+        },
+        startIndex,
+    )
+
+    override fun setSkipRanges(entry: Any, ranges: List<SkipRange>) {
+        val item = entry as? PlayableItem ?: return
+        player.setSkipSegments(item, ranges.map { SkipSegment(it.startMs, it.lengthMs) })
+    }
+
+    override fun clearSkipRanges() = player.clearSkipSegments()
+
+    override fun pause() = player.pause()
+
+    override fun togglePlay() = player.togglePlay()
+
+    override fun skipNext() = player.skipNext()
+
+    override fun skipPrevious() = player.skipPrev()
+
+    override fun handoffQueue(): JsonObject? = HandoffWire.queue(player)
+
+    override fun playHandoff(queue: JsonObject): Boolean = HandoffWire.play(player, queue)
+
+    private fun nowPlayingItem(item: PlayableItem, fallbackArtist: String?, activeServer: MusicServer?): NowPlayingItem {
+        val track = item.mediaUri(activeServer)?.let { item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri)) }
+        return when (item) {
+            is PlayableItem.LocalMedia -> NowPlayingItem(
+                entry = item,
+                track = track,
+                title = item.displayTitle,
+                artist = item.artist,
+                album = item.album,
+                durationMs = item.durationMs,
+                fallbackArtist = fallbackArtist,
+                fileUri = item.uri.takeIf { it.startsWith("file:") || it.startsWith("content:") },
+                video = false,
+                streamUrl = item.uri.takeIf { it.startsWith("http://") || it.startsWith("https://") },
+                videoId = item.videoId,
+                subtitle = item.displaySubtitle,
+                artworkUrl = item.displayThumbnailUrl,
+            )
+            is PlayableItem.YtMedia -> NowPlayingItem(
+                entry = item,
+                track = track,
+                title = item.displayTitle,
+                artist = item.artist,
+                album = null,
+                durationMs = item.durationMs,
+                fallbackArtist = fallbackArtist,
+                fileUri = null,
+                video = true,
+                videoId = item.videoId,
+                subtitle = item.displaySubtitle,
+                artworkUrl = item.displayThumbnailUrl,
+            )
+        }
+    }
+}

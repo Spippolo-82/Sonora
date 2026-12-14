@@ -84,6 +84,21 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
+import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.connect.SonoraConnect
+import io.sonora.feature.connect.installConnect
+import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.playlists.PlaylistDatabase
+import io.sonora.feature.playlists.installPlaylists
+import io.sonora.feature.podcast.installPodcasts
+import io.sonora.feature.scrobble.installScrobbling
+import io.sonora.feature.sponsorblock.installSponsorBlock
+import io.sonora.feature.tags.TagEditor
+import io.sonora.feature.tags.installTags
+import io.sonora.source.local.LocalLibrary
+import io.sonora.source.local.installLocalSource
+import io.sonora.source.server.installServerSources
+import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
 import io.ymusic.desktop.resources.ymusic_logo_dock
@@ -156,6 +171,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.importSessionCookies
 import io.ymusic.ui.isDarkTheme
 import io.ymusic.ui.loaderYoutubeArt
+import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.mediaStoreArtFetcher
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryJdbcDriver
@@ -178,6 +194,7 @@ import io.ymusic.ui.showsPause
 import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
 import io.ymusic.ui.sponsorblock.sponsorBlockJdbcDriver
 import io.ymusic.ui.startupFailedMessage
+import io.ymusic.ui.toScanResult
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
 import io.ymusic.ytmedia.cache.DiskMediaBlobCache
 import io.ymusic.ytmedia.cache.MediaCache
@@ -196,6 +213,7 @@ import kmphttp.KmpHttpClient
 import kmphttp.RedirectOptions
 import kmphttp.create
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -204,9 +222,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -487,13 +503,13 @@ fun main(args: Array<String>) {
             transparent = true,
             onPreviewKeyEvent = preview@{ event ->
                 if (event.type != KeyEventType.KeyDown) return@preview false
-                if (handleGlobalShortcut(event, graph?.player, graph?.pip?.nowPlayingOpen, frame)) return@preview true
+                if (handleGlobalShortcut(event, graph?.player, graph?.ymixFollowing?.value == true, graph?.pip?.nowPlayingOpen, frame)) return@preview true
                 val refresh = event.key == Key.F5 ||
                     ((event.isMetaPressed || event.isCtrlPressed) && event.key == Key.R)
                 if (refresh) graph?.requestRefresh()
                 refresh
             },
-            onKeyEvent = { event -> handleArrowShortcut(event, graph?.player, showVolume) },
+            onKeyEvent = { event -> handleArrowShortcut(event, graph?.player, graph?.ymixFollowing?.value == true, showVolume) },
         ) {
             if (isWindows) followRendererTransparency() else paintWindowGround(Color.Transparent)
             LaunchedEffect(window) { window.minimumSize = minimumWindowSize() }
@@ -1111,17 +1127,6 @@ private suspend fun buildGraph(
         )
     }
 
-    // OS media surface + media keys (macOS Now Playing, Linux MPRIS, Windows SMTC). Commands come
-    // back on the Main dispatcher, where the player is driven. A dev workspace's run leaves the media
-    // keys to the other apps unless YMUSIC_DEV_MEDIA_SESSION=1.
-    if (DevInstance.usesMediaSession) {
-        connectMediaSession(player, CoroutineScope(Dispatchers.Main), imageLoader, rootLogger.fork("now-playing")) {
-            showWindowRequests.tryEmit(Unit)
-        }
-    } else {
-        rootLogger.fork("now-playing").log(Logger.Level.INFO, "dev workspace: no OS media session (YMUSIC_DEV_MEDIA_SESSION=1 opens one)")
-    }
-
     // Offline downloads: SABR stack over ffmpeg. Spec comes from the MSE engine's cached
     // /player + decoded googlevideo URL (preload if that video is not already cached).
     val downloadService = withContext(Dispatchers.IO) {
@@ -1214,44 +1219,76 @@ private suspend fun buildGraph(
         null
     }
 
-    val windowResizing = MutableStateFlow(false)
-    return AppGraph(
-        engines,
-        player,
-        logger = rootLogger,
-        playerCache = playerCache,
-        mediaStore = mediaStore,
-        playHistory = openDatabase(File(dataDir, "play-history.db"), rootLogger.fork("data-dir")) {
-            PlayHistoryStore(playHistoryJdbcDriver(it.absolutePath))
+    val core = SonoraCoreContainer()
+    installLyrics(core.features, core.sources, core.uiExtensions, settings, rootLogger)
+    installConnect(core.features, core.uiExtensions, SonoraConnect(settings, rootLogger, desktopDeviceName()), settings)
+    installScrobbling(
+        core.features,
+        core.uiExtensions,
+        core.playbackEvents,
+        settings,
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.Default +
+                CoroutineExceptionHandler { _, e -> rootLogger.fork("scrobble").captureError(e) },
+        ),
+        rootLogger,
+        artistMbid = io.sonora.feature.tags.MetadataLookup::artistMbid,
+    )
+    val tagEditor = resolveFfmpeg()?.let { bin ->
+        val metadata = FfmpegMetadataGetter(bin)
+        TagEditor(
+            ffmpeg = io.ymusic.download.Ffmpeg(bin),
+            metadata = metadata,
+            files = DesktopLocalMediaFiles,
+            scanner = MediaScanner.create(mediaStore, FileSystemDocumentsProvider(FileSystem.SYSTEM), FfmpegMetadataExtractor(metadata)),
+            workDir = File(dataDir, "tag-work").absolutePath.toPath(),
+        )
+    }
+    val localLibrary = LocalLibrary(
+        mediaStore,
+        scanner = {
+            resolveFfmpeg()?.let { ffmpeg ->
+                MediaScanner.create(mediaStore, FileSystemDocumentsProvider(FileSystem.SYSTEM), FfmpegMetadataExtractor(FfmpegMetadataGetter(ffmpeg)))
+            }
         },
-        sponsorBlockStore = openDatabase(File(dataDir, "sponsor-block.db"), rootLogger.fork("data-dir")) {
-            SqliteSponsorBlockStore(sponsorBlockJdbcDriver(it.absolutePath))
-        },
-        scanLibraryFolder = { onProgress -> scanPickedFolder(mediaStore, onProgress) },
-        libraryFolderPicker = { pickAndRegisterFolder(mediaStore) },
-        canWriteFolder = { uri -> File(Uri.parse(uri).filePath()).let { it.isDirectory && it.canWrite() } },
-        probeDownloadFolder = { uri -> probeDownloadFolder(File(Uri.parse(uri).filePath())) },
-        rescanLibrary = { folderUri, onProgress -> rescanKnownRoots(mediaStore, folderUri, onProgress) },
-        deleteFromDisk = { item ->
+        deleteFile = { item ->
             withContext(Dispatchers.IO) {
                 check(item.uri.scheme.contentEquals("file")) { "not a local file: ${item.uri}" }
                 // mustExist=false: an already-gone file still clears its library row.
                 FileSystem.SYSTEM.delete(item.uri.filePath().toPath(), mustExist = false)
             }
         },
+        logger = rootLogger,
+    )
+    installLocalSource(core.sources, localLibrary, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    installServerSources(core.sources, core.features, core.uiExtensions, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    installYouTubeSource(core.sources, engines, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default), rootLogger)
+    val playHistory = openDatabase(File(dataDir, "play-history.db"), rootLogger.fork("data-dir")) {
+        PlayHistoryStore(playHistoryJdbcDriver(it.absolutePath))
+    }
+    installPlaylists(
+        core.features,
+        core.sources,
+        core.uiExtensions,
+        settings,
+        playHistory?.let { PlaylistDatabase(it.sharedDriver, it.sharedDispatcher) },
+        ::localArtUrl,
+        rootLogger,
+    )
+    val windowResizing = MutableStateFlow(false)
+    val graph = AppGraph(
+        engines,
+        player,
+        logger = rootLogger,
+        playerCache = playerCache,
+        playHistory = playHistory,
+        scanLibraryFolder = { onProgress -> scanPickedFolder(localLibrary, onProgress) },
+        libraryFolderPicker = { pickAndRegisterFolder(mediaStore) },
+        canWriteFolder = { uri -> File(Uri.parse(uri).filePath()).let { it.isDirectory && it.canWrite() } },
+        probeDownloadFolder = { uri -> probeDownloadFolder(File(Uri.parse(uri).filePath())) },
         fileRenaming = DesktopFileRenaming,
         castPlatform = desktopCastPlatform(rootLogger),
-        connectTransport = io.ymusic.ui.connect.SonoraConnect(settings, rootLogger, desktopDeviceName()),
-        tagEditor = resolveFfmpeg()?.let { bin ->
-            val metadata = FfmpegMetadataGetter(bin)
-            io.ymusic.ui.tags.TagEditor(
-                ffmpeg = io.ymusic.download.Ffmpeg(bin),
-                metadata = metadata,
-                files = DesktopLocalMediaFiles,
-                scanner = MediaScanner.create(mediaStore, FileSystemDocumentsProvider(FileSystem.SYSTEM), FfmpegMetadataExtractor(metadata)),
-                workDir = File(dataDir, "tag-work").absolutePath.toPath(),
-            )
-        },
+        core = core,
         revealInFolder = { uri ->
             withContext(Dispatchers.IO) {
                 val path = Uri.parse(uri).filePath()
@@ -1312,6 +1349,50 @@ private suspend fun buildGraph(
     ) { modifier ->
         DesktopPlayerSurface(windowResizing, player.status, modifier)
     }
+    tagEditor?.let { editor ->
+        val scope = CoroutineScope(
+            SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("tags").captureError(e) },
+        )
+        installTags(core.features, core.uiExtensions, editor, mediaStore, graph.openDocument, scope, rootLogger)
+    }
+    installPodcasts(
+        core.features,
+        core.uiExtensions,
+        settings,
+        graph.openDocument,
+        graph.createDocument,
+        CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("podcasts").captureError(e) }),
+        rootLogger,
+    )
+    installSponsorBlock(
+        core.features,
+        core.uiExtensions,
+        settings,
+        openDatabase(File(dataDir, "sponsor-block.db"), rootLogger.fork("data-dir")) {
+            SqliteSponsorBlockStore(sponsorBlockJdbcDriver(it.absolutePath))
+        },
+        api,
+        CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("sponsor-block").captureError(e) }),
+        rootLogger,
+    )
+
+    // OS media surface + media keys (macOS Now Playing, Linux MPRIS, Windows SMTC). Commands come
+    // back on the Main dispatcher, where the player is driven. A dev workspace's run leaves the media
+    // keys to the other apps unless YMUSIC_DEV_MEDIA_SESSION=1.
+    if (DevInstance.usesMediaSession) {
+        connectMediaSession(
+            player,
+            CoroutineScope(Dispatchers.Main),
+            liveLocked = graph.ymixFollowing,
+            imageLoader = imageLoader,
+            logger = rootLogger.fork("now-playing"),
+        ) {
+            showWindowRequests.tryEmit(Unit)
+        }
+    } else {
+        rootLogger.fork("now-playing").log(Logger.Level.INFO, "dev workspace: no OS media session (YMUSIC_DEV_MEDIA_SESSION=1 opens one)")
+    }
+    return graph
 }
 
 /**
@@ -1583,11 +1664,11 @@ private class MseVideoPanel(private val video: DesktopVideoSurface) : JPanel(Bor
     }
 }
 
-/** FileDialog pick + full scan into [store]; returns how it ended, or null when the pick was canceled. */
-private suspend fun scanPickedFolder(store: BetterMediaStore, onProgress: (Int) -> Unit): ScanResult? {
+/** FileDialog pick + full scan into the library; returns how it ended, or null when the pick was canceled. */
+private suspend fun scanPickedFolder(library: LocalLibrary, onProgress: (Int) -> Unit): ScanResult? {
     val picked = pickFolder() ?: return null
     val rootUri = fileUri(picked.absolutePath)
-    return scanUris(store, listOf(rootUri), onProgress)
+    return library.scan(listOf(rootUri), onProgress).toScanResult()
 }
 
 /** Pick a folder and register it as a Library bucket (no media scan — works even when empty), returning
@@ -1631,45 +1712,6 @@ private suspend fun probeDownloadFolder(folder: File): FolderWriteProblem? = wit
             log.log(Logger.Level.WARN, "test file left behind", e)
         }
     }
-}
-
-/** Re-scans [folderUri] (and its children) in place, or every already-added root when null. */
-private suspend fun rescanKnownRoots(store: BetterMediaStore, folderUri: String?, onProgress: (Int) -> Unit): ScanResult? {
-    val uris = if (folderUri != null) {
-        listOf(Uri.parse(folderUri))
-    } else {
-        val roots = store.childBuckets(null)
-        if (roots.isEmpty()) return ScanResult.NoFolders
-        roots.map { it.uri }
-    }
-    return scanUris(store, uris, onProgress)
-}
-
-/** Scans each root [uris] into [store], reporting the running file count through [onProgress] and
- *  returning the combined result. */
-private suspend fun scanUris(store: BetterMediaStore, uris: List<Uri>, onProgress: (Int) -> Unit): ScanResult {
-    val ffmpeg = resolveFfmpeg()
-        ?: return ScanResult.ExtractorMissing
-    val scanner = MediaScanner.create(
-        store,
-        FileSystemDocumentsProvider(FileSystem.SYSTEM),
-        FfmpegMetadataExtractor(FfmpegMetadataGetter(ffmpeg)),
-    )
-    var scanned = 0
-    var added = 0
-    var updated = 0
-    var deleted = 0
-    var failed = 0
-    for (uri in uris) {
-        val progress = scanner.scan(uri).onEach { onProgress(scanned + it.scanned) }.last()
-        progress.errors.forEach { rootLogger.fork("library-scan").log(Logger.Level.WARN, "scan error at ${it.uri}", it.cause) }
-        scanned += progress.scanned
-        added += progress.added
-        updated += progress.updated
-        deleted += progress.deleted
-        failed += progress.errors.size
-    }
-    return ScanResult.Done(scanned, added, updated, deleted, failed)
 }
 
 // The window-geometry memory lives in its OWN tiny file, read synchronously before the first

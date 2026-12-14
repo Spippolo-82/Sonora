@@ -38,6 +38,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeature
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.search
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -45,8 +49,6 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.podcast.Podcast
-import io.ymusic.ui.podcast.PodcastDirectory
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_tab_albums
 import io.ymusic.ui.resources.library_tab_artists
@@ -60,9 +62,7 @@ import io.ymusic.ui.resources.search_kind_videos
 import io.ymusic.ui.resources.search_no_results
 import io.ymusic.ui.resources.search_recent
 import io.ymusic.ui.resources.search_youtube_more
-import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.ServerSong
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -400,11 +400,11 @@ internal fun localSearchSource(
 }
 
 /** The subscriptions that match first, then Apple's directory. */
-internal fun podcastSearchSource(label: String, coordinator: PlaybackCoordinator, onOpen: (Podcast) -> Unit): SearchSource =
+internal fun podcastSearchSource(label: String, podcasts: PodcastFeature, onOpen: (Podcast) -> Unit): SearchSource =
     SearchSource(AppSource.Podcasts.key, AppSource.Podcasts.icon, label) { query ->
-        val subscribed = coordinator.podcasts.subscriptionsNow()
+        val subscribed = podcasts.subscriptionsNow()
             .filter { it.title.contains(query, ignoreCase = true) || it.author.contains(query, ignoreCase = true) }
-        val found = PodcastDirectory.search(query).filter { hit -> subscribed.none { it.feedUrl == hit.feedUrl } }
+        val found = podcasts.search(query).filter { hit -> subscribed.none { it.feedUrl == hit.feedUrl } }
         (subscribed + found).map { podcast ->
             SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
         }

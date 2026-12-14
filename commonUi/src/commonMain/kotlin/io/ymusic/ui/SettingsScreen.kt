@@ -30,6 +30,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.SponsorBlockFeature
 import io.ymusic.dynamicengine.yt.YtLocaleOption
 import io.ymusic.dynamicengine.yt.YtLocales
 import io.ymusic.dynamicengine.yt.applyYtLocale
@@ -94,6 +96,7 @@ import io.ymusic.ui.resources.settings_section_autodj
 import io.ymusic.ui.resources.settings_section_content
 import io.ymusic.ui.resources.settings_section_downloads
 import io.ymusic.ui.resources.settings_section_playback
+import io.ymusic.ui.resources.settings_section_ymix
 import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_source_code
@@ -121,6 +124,7 @@ import io.ymusic.ui.resources.storage_page_hint
 import io.ymusic.ui.resources.storage_title
 import kmpcommon.log.Logger
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -136,8 +140,8 @@ fun SettingsScreen(
     onManageSources: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    val servers by remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
-        .collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
+    val servers by remember(graph) { graph.servers.accountsFlow() }
+        .collectAsStateWithLifecycle(graph.servers.accounts())
     val hasServer = servers.isNotEmpty()
     val uiLanguage by remember(graph) { graph.settings.flow(AppSettings.uiLanguage) }.collectAsStateWithLifecycle()
     val theme by remember(graph) { graph.settings.flow(AppSettings.theme) }.collectAsStateWithLifecycle()
@@ -185,6 +189,11 @@ fun SettingsScreen(
                         .filter { it != SettingsPage.Streaming || hasServer || graph.downloads != null }
                         .filter { it != SettingsPage.Storage || graph.measureStorage != null }
                         .forEach { entry -> SettingsCategoryRow(entry.icon, entry.title, entry.hint) { page = entry } }
+                }
+                val ymix by graph.ymix.collectAsStateWithLifecycle()
+                val ymixEnabled by remember(ymix) { ymix?.room?.enabled ?: MutableStateFlow(false) }.collectAsStateWithLifecycle()
+                ymix?.takeIf { ymixEnabled }?.let { services ->
+                    key(services) { SettingsSection(Res.string.settings_section_ymix) { YmusicAccountRow(graph, services.accounts, services.purchases) } }
                 }
             }
             else -> SettingsPageHeader(page!!.title) { page = null }
@@ -251,12 +260,14 @@ fun SettingsScreen(
                     CaptionStyleRow(graph)
                     ToggleRow(graph, AppSettings.enablePip, Res.string.settings_enable_pip, Res.string.settings_enable_pip_hint)
                     if (graph.audioFocusSetting) AudioFocusRow(graph)
-                    ToggleRow(
-                        graph,
-                        AppSettings.sponsorBlockEnabled,
-                        Res.string.settings_sponsor_block,
-                        Res.string.settings_sponsor_block_hint,
-                    )
+                    if (graph.core.features.get<SponsorBlockFeature>() != null) {
+                        ToggleRow(
+                            graph,
+                            AppSettings.sponsorBlockEnabled,
+                            Res.string.settings_sponsor_block,
+                            Res.string.settings_sponsor_block_hint,
+                        )
+                    }
                     if (hasServer) {
                         ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
                     }

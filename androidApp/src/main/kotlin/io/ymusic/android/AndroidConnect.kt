@@ -3,8 +3,8 @@ package io.ymusic.android
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Build
+import io.sonora.feature.connect.SonoraConnect
 import io.ymusic.settings.SettingsStore
-import io.ymusic.ui.connect.SonoraConnect
 import kmpcommon.log.Logger
 
 /** Connect with the device model as its default name and a multicast lock while the network side runs. */

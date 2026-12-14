@@ -149,7 +149,7 @@ internal suspend fun similarArtistsOf(graph: AppGraph, artist: String?, log: Log
     val savedAt = cache?.savedAt(key)
     if (savedAt != null && now - savedAt < SIMILAR_KEEP_MS) cache.read(key)?.let { saved -> return saved.lines().filter(String::isNotBlank) }
     val found = try {
-        withTimeoutOrNull(SIMILAR_TIMEOUT_MS) { graph.playback.scrobbling.similarArtists(name, SIMILAR_COUNT) }
+        withTimeoutOrNull(SIMILAR_TIMEOUT_MS) { graph.scrobble?.similarArtists(name, SIMILAR_COUNT).orEmpty() }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

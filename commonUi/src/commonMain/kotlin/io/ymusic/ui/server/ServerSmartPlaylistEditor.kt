@@ -36,9 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.server.ServerSmartPlaylists
+import io.sonora.ui.library.LibraryChip
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.DesignColors
-import io.ymusic.ui.LibraryChip
 import io.ymusic.ui.SmartChoicePicker
 import io.ymusic.ui.SuggestingTextField
 import io.ymusic.ui.icons.Symbols

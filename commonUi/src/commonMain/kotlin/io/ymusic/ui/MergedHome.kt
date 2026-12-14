@@ -42,6 +42,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.Episode
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerArtist
+import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.server.AlbumShelf
+import io.sonora.ui.server.recentlyPlayedAlbums
+import io.sonora.ui.server.rememberCover
+import io.sonora.ui.sources.ActiveSources
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractHomeFeed
@@ -50,12 +61,6 @@ import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.podcast.Episode
-import io.ymusic.ui.podcast.EpisodeCard
-import io.ymusic.ui.podcast.EpisodeState
-import io.ymusic.ui.podcast.Podcast
-import io.ymusic.ui.podcast.rememberLatestEpisodes
-import io.ymusic.ui.podcast.toPlayable
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_shuffle
@@ -66,7 +71,6 @@ import io.ymusic.ui.resources.merged_home_open_source
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_count
-import io.ymusic.ui.resources.podcast_latest
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
@@ -74,19 +78,12 @@ import io.ymusic.ui.resources.server_home_starred
 import io.ymusic.ui.resources.server_see_all
 import io.ymusic.ui.resources.showcase_episodes
 import io.ymusic.ui.resources.showcase_latest_episode
-import io.ymusic.ui.server.AlbumShelf
-import io.ymusic.ui.server.AlbumSort
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerAlbum
-import io.ymusic.ui.server.ServerArtist
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.SongSort
-import io.ymusic.ui.server.recentlyPlayedAlbums
-import io.ymusic.ui.server.rememberCover
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
@@ -122,6 +119,7 @@ internal fun MergedHomeScreen(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
     sources: List<MergedHomeSource>,
+    active: ActiveSources,
     server: MusicServer?,
     youtubeTabs: List<DiscoverTab>,
     onOpenSource: (String) -> Unit,
@@ -139,11 +137,11 @@ internal fun MergedHomeScreen(
     onPlaylists: () -> Unit = {},
 ) {
     val log = remember { graph.logger?.fork("merged-home") }
-    val keys = sources.map { it.key }
-    val showServer = server != null && serverSourceKey(server.account) in keys
-    val showLocal = AppSource.Local.key in keys && graph.mediaStore != null
-    val showPodcasts = AppSource.Podcasts.key in keys
-    val showYouTube = AppSource.YouTube.key in keys
+    val showServer = server != null && active.isOn(server.account)
+    val showLocal = active.local && graph.mediaStore != null
+    val podcasts = coordinator.podcasts
+    val showPodcasts = active.podcasts && podcasts != null
+    val showYouTube = active.youtube
     val refresh = remember { ShelfRefresh() }
     LaunchedEffect(refresh) { graph.refreshRequests.collect { refresh.attempt++ } }
     val openYouTubeItem: (YtFeedItem) -> Unit = { item ->
@@ -172,9 +170,18 @@ internal fun MergedHomeScreen(
                 emptyList()
             }
         }
-        val podcastStore = coordinator.podcasts
-        val subscriptions by podcastStore.subscriptions.collectAsState(podcastStore.subscriptionsNow())
-        val (latest, latestFailed) = if (showPodcasts) rememberLatestEpisodes(graph, subscriptions) else (emptyList<Pair<Podcast, Episode>>() to null)
+        val subscriptions by remember(podcasts) { podcasts?.subscriptions ?: flowOf(emptyList()) }
+            .collectAsState(podcasts?.subscriptionsNow().orEmpty())
+        val latest = if (podcasts != null && showPodcasts && subscriptions.isNotEmpty()) {
+            val loaded = rememberCachedLoad("showcase:podcasts", LatestEpisodesCodec, subscriptions.map { it.feedUrl }.hashCode()) {
+                val found = podcasts.latest()
+                found.error?.takeIf { found.episodes.isEmpty() }?.let { throw it }
+                found.episodes
+            }
+            loaded.value ?: if (loaded.error != null) emptyList() else null
+        } else {
+            emptyList()
+        }
 
         val loadedServer = serverPicks
         val loadedLocal = localAlbums
@@ -211,8 +218,8 @@ internal fun MergedHomeScreen(
                 if (showPodcasts) put(HomeBlockSource.Podcasts, sourceOf(HomeBlockSource.Podcasts)?.title)
                 if (showYouTube) put(HomeBlockSource.YouTube, sourceOf(HomeBlockSource.YouTube)?.title)
             }
-            val scrobbleAccounts by coordinator.scrobbling.accounts.collectAsState(emptyMap())
-            val listenBrainz = io.ymusic.ui.scrobble.ScrobbleService.ListenBrainz in scrobbleAccounts
+            val scrobbleAccounts by rememberScrobbleAccounts(graph)
+            val listenBrainz = io.sonora.core.spi.ScrobbleService.ListenBrainz in scrobbleAccounts
             val offered: (HomeBlock) -> Boolean = { block ->
                 when (block) {
                     HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> listenBrainz
@@ -271,7 +278,7 @@ internal fun MergedHomeScreen(
                                 LocalAlbumShelf(stringResource(Res.string.local_home_recent), recent, onLocalAlbum, openSource)
                             }
                         }
-                        HomeBlock.PodcastLatest -> LatestEpisodesShelf(coordinator, latest, latestFailed, onPodcast)
+                        HomeBlock.PodcastLatest -> FeatureHomeSection(graph, PODCAST_LATEST_SECTION)
                         HomeBlock.YouTubeShortcuts -> LazyRow(
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -387,47 +394,6 @@ private fun ShelfLoading() {
 }
 
 @Composable
-private fun LatestEpisodesShelf(
-    coordinator: PlaybackCoordinator,
-    latest: List<Pair<Podcast, Episode>>?,
-    failed: String?,
-    onPodcast: (Podcast) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    val progress by coordinator.podcasts.progress.collectAsState(emptyMap())
-    when {
-        latest == null -> ShelfLoading()
-        latest.isEmpty() -> failed?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
-        }
-        else -> {
-            Text(
-                stringResource(Res.string.podcast_latest),
-                style = ShelfTitleStyle,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-            )
-            ShelfItems(latest.withIndex().toList(), key = { it.value.second.audioUrl }) { (index, pair) ->
-                val (podcast, episode) = pair
-                EpisodeCard(
-                    podcast,
-                    episode,
-                    progress[episode.audioUrl],
-                    onPlay = {
-                        val queue = latest.drop(index).map { (p, e) -> e.toPlayable(p) }
-                        coordinator.podcastProgress.track(queue.map { it.uri })
-                        coordinator.playServer(queue, 0)
-                    },
-                    onOpenPodcast = { onPodcast(podcast) },
-                    onTogglePlayed = { played ->
-                        scope.launch { coordinator.podcasts.setState(episode.audioUrl, if (played) EpisodeState(0, true) else null) }
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun MergedShowcase(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
@@ -496,9 +462,7 @@ private fun MergedShowcase(
                     facts = podcast.author.takeIf { it.isNotBlank() },
                     onOpen = { onPodcast(podcast) },
                     primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.showcase_latest_episode), onClick = {
-                        val queue = listOf(episode.toPlayable(podcast))
-                        coordinator.podcastProgress.track(queue.map { it.uri })
-                        coordinator.playServer(queue, 0)
+                        coordinator.podcasts?.play(listOf(podcast to episode), 0)
                     }),
                     secondary = ShowcaseAction(Symbols.AutoMirrored.Outlined.List, stringResource(Res.string.showcase_episodes), onClick = { onPodcast(podcast) }),
                 ) {

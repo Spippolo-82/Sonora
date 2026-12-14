@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_playlist_new">เพลย์ลิสต์ใหม่…</string>
+    <string name="dialog_cancel">ยกเลิก</string>
+    <string name="playlist_create_title">เพลย์ลิสต์ใหม่</string>
+    <string name="playlist_create_confirm">สร้าง</string>
+</resources>

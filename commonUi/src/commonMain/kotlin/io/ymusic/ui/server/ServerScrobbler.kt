@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.spi.server.MusicServer
 import io.ymusic.download.DownloadService
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player

@@ -1,10 +1,15 @@
 package io.ymusic.ui.files
 
-import io.ymusic.ui.tags.CoverChange
-import io.ymusic.ui.tags.TagEditor
-import io.ymusic.ui.tags.TagSnapshot
-import io.ymusic.ui.tags.TagTarget
-import io.ymusic.ui.tags.TrackTags
+import io.sonora.core.spi.CoverChange
+import io.sonora.core.spi.TagEditorFeature
+import io.sonora.core.spi.TagSnapshot
+import io.sonora.core.spi.TagTarget
+import io.sonora.core.spi.TrackTags
+import io.sonora.core.spi.server.ServerAuthException
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.nd_bad_credentials
+import io.ymusic.ui.resources.tag_remote_changed
+import io.ymusic.ui.resources.tag_remote_denied
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
@@ -12,6 +17,7 @@ import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
 import okio.use
+import org.jetbrains.compose.resources.getString
 import projectcommon.error.runSuspendCatching
 import projectcommon.net.ByteRangeFragment
 
@@ -23,7 +29,7 @@ internal class FolderTagTarget(
     private val accountId: String,
     private val folder: RemoteFolder,
     private val path: String,
-    private val editor: TagEditor,
+    private val editor: TagEditorFeature,
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) : TagTarget {
     private var opened: RemoteStat? = null
@@ -34,6 +40,13 @@ internal class FolderTagTarget(
     override val fallbackTitle: String = path.substringAfterLast('/').substringBeforeLast('.')
 
     override val logProps: Map<String, String> = mapOf("account" to accountId)
+
+    override suspend fun failureMessage(error: Throwable): String? = when (error) {
+        is RemoteChangedException -> getString(Res.string.tag_remote_changed)
+        is RemoteDeniedException -> getString(Res.string.tag_remote_denied)
+        is ServerAuthException -> getString(Res.string.nd_bad_credentials)
+        else -> null
+    }
 
     override suspend fun read(): TagSnapshot {
         val stat = folder.stat(path)

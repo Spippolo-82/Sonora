@@ -29,6 +29,20 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.connect.installConnect
+import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.playlists.PlaylistDatabase
+import io.sonora.feature.playlists.installPlaylists
+import io.sonora.feature.podcast.installPodcasts
+import io.sonora.feature.scrobble.installScrobbling
+import io.sonora.feature.sponsorblock.installSponsorBlock
+import io.sonora.feature.tags.TagEditor
+import io.sonora.feature.tags.installTags
+import io.sonora.source.local.LocalLibrary
+import io.sonora.source.local.installLocalSource
+import io.sonora.source.server.installServerSources
+import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -58,6 +72,7 @@ import io.ymusic.mediascanner.SafDocumentsProvider
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.mediaStoreAndroidDriver
 import io.ymusic.mediastore.model.BucketDraft
+import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.mse.MseDecoderCaps
 import io.ymusic.mse.MseVideoSurface
 import io.ymusic.player.LocalPlayerContext
@@ -93,6 +108,7 @@ import io.ymusic.ui.downloadLocationFolder
 import io.ymusic.ui.ensureAppLanguage
 import io.ymusic.ui.importSessionCookies
 import io.ymusic.ui.loaderYoutubeArt
+import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.mediaStoreArtFetcher
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryAndroidDriver
@@ -100,6 +116,7 @@ import io.ymusic.ui.registerCompletedDownload
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
 import io.ymusic.ui.sponsorblock.sponsorBlockAndroidDriver
+import io.ymusic.ui.toScanResult
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
 import io.ymusic.ytmedia.cache.DiskMediaBlobCache
 import io.ymusic.ytmedia.cache.MediaCache
@@ -130,8 +147,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.last
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -175,13 +190,16 @@ class SharedServices(
 
 class YMusicApplication : Application() {
 
-    /** The resumed MainActivity, for launches that must stay in YMusic's task (Donate). */
+    /** The v3 registries, for the graph and every Android surface (Auto, widgets) alike. */
+    val sonoraCore = SonoraCoreContainer()
+
+    /** The resumed MainActivity, for launches that must stay in YMusic's task (share). */
     var resumedActivity: WeakReference<Activity>? = null
 
     /** The system share sheet, over the visible activity when there is one. */
     private fun bindHomeNetwork(connectivity: android.net.ConnectivityManager?) {
         val wifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
-        val home = io.ymusic.ui.server.HomeNetwork
+        val home = io.sonora.source.server.HomeNetwork
         home.namesWifi = wifi != null
         home.wifiName = { currentWifiName(connectivity, wifi) }
         home.requestAccess = {
@@ -312,11 +330,14 @@ class YMusicApplication : Application() {
     fun graphAsync(): Deferred<AppGraph> =
         builtGraph ?: appScope.async { buildGraph() }.also { builtGraph = it }
 
+    /** The graph [graphAsync] has built, without starting a build; null before (nothing plays yet). */
     @OptIn(ExperimentalCoroutinesApi::class)
+    fun graphIfBuilt(): AppGraph? = builtGraph?.takeIf { it.isCompleted && !it.isCancelled }?.getCompleted()
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // A system language change resets the default locale before the Activity is recreated.
-        builtGraph?.takeIf { it.isCompleted && !it.isCancelled }?.getCompleted()?.reapplyUiLanguage()
+        graphIfBuilt()?.reapplyUiLanguage()
     }
 
     /** Device facts every engine sees in `versions`: the real display for YouTube's quality cap, the
@@ -378,7 +399,7 @@ class YMusicApplication : Application() {
                 }.build(),
                 os = "android",
                 osVersion = android.os.Build.VERSION.RELEASE ?: "",
-                appVersionCode = BuildConfig.VERSION_CODE,
+                appVersionCode = BuildConfig.BASE_VERSION_CODE,
                 appVersionName = BuildConfig.VERSION_NAME,
                 deviceId = deviceId,
                 baseUrl = baseUrl,
@@ -437,7 +458,7 @@ class YMusicApplication : Application() {
         val cacheStore = androidEngineCacheStore(this, logger = rootLogger)
         val engines = DynamicEngineManager(
             http.engine,
-            appVersion = BuildConfig.VERSION_CODE,
+            appVersion = BuildConfig.BASE_VERSION_CODE,
             logger = rootLogger,
             cacheStore = cacheStore,
             cookieJar = cookies,
@@ -478,7 +499,7 @@ class YMusicApplication : Application() {
                         artLogger,
                         coverCache = imageCoverCache,
                         frameFallback = PlatformVideoFrameExtractor(this, artLogger),
-                        extractorVersion = BuildConfig.VERSION_CODE.toString(),
+                        extractorVersion = BuildConfig.BASE_VERSION_CODE.toString(),
                     )
                 },
             ),
@@ -505,7 +526,7 @@ class YMusicApplication : Application() {
         val updates = AndroidAppUpdates(
             context = this,
             client = http.engine,
-            currentVersionCode = BuildConfig.VERSION_CODE,
+            currentVersionCode = BuildConfig.BASE_VERSION_CODE,
             scope = scope,
             logger = rootLogger,
             autoDownload = { settings.flow(AppSettings.autoDownloadUpdates).value },
@@ -542,8 +563,26 @@ class YMusicApplication : Application() {
         val graph = withContext(Dispatchers.Default) {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
-        // Built now so linked devices are answered without the Devices screen ever opening.
-        graph.deviceConnect
+        installLyrics(graph.core.features, graph.core.sources, graph.core.uiExtensions, graph.settings, rootLogger)
+        installPodcasts(graph.core.features, graph.core.uiExtensions, graph.settings, graph.openDocument, graph.createDocument, scope, rootLogger)
+        installSponsorBlock(
+            graph.core.features,
+            graph.core.uiExtensions,
+            graph.settings,
+            SqliteSponsorBlockStore(sponsorBlockAndroidDriver(this)),
+            graph.api,
+            scope,
+            rootLogger,
+        )
+        installScrobbling(
+            graph.core.features,
+            graph.core.uiExtensions,
+            graph.core.playbackEvents,
+            graph.settings,
+            scope,
+            rootLogger,
+            artistMbid = io.sonora.feature.tags.MetadataLookup::artistMbid,
+        )
         // The session/notification host must be up whenever playback is — every playing transition
         // (re)starts it. Playback only ever starts from a user action with the app foregrounded, so
         // the FGS-start restriction doesn't bite; if it ever does, media3 notification actions and
@@ -602,6 +641,13 @@ class YMusicApplication : Application() {
         mseBridge: MseSurfaceBridge,
     ): AppGraph {
         val shared = services.await()
+        val servers = installServerSources(
+            sonoraCore.sources,
+            sonoraCore.features,
+            sonoraCore.uiExtensions,
+            shared.settings,
+            CoroutineScope(appScope.coroutineContext + Dispatchers.Default),
+        )
 
         // The player cache; shared read-only with the download stack so a download reuses segments already
         // cached from playback (never writing into it).
@@ -644,7 +690,7 @@ class YMusicApplication : Application() {
                 youtube = {
                     MsePlayer.create(
                         client = shared.http.engine,
-                        appVersion = BuildConfig.VERSION_CODE,
+                        appVersion = BuildConfig.BASE_VERSION_CODE,
                         logger = rootLogger,
                         cacheStore = shared.cacheStore,
                         cookieJar = shared.cookies,
@@ -729,11 +775,12 @@ class YMusicApplication : Application() {
                 },
                 logger = rootLogger,
                 playerResponse = ytResolver::playerResponse,
-                serverFiles = { songId -> ServerOffline.file(shared.settings, songId) },
+                serverFiles = { songId -> ServerOffline.file(servers, songId) },
             )
         }
 
         val connect = androidConnect(this, shared.settings, rootLogger)
+        installConnect(sonoraCore.features, sonoraCore.uiExtensions, connect, shared.settings, stayReachable = true)
         appScope.launch {
             combine(startedActivities, player.status) { started, status -> started > 0 || status.playWhenReady }
                 .distinctUntilChanged()
@@ -757,21 +804,47 @@ class YMusicApplication : Application() {
         AndroidInputMode.init(this)
         val television = AndroidInputMode.isTelevision
         val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
-        io.ymusic.ui.server.NetworkMetering.metered = { connectivity?.isActiveNetworkMetered == true }
+        projectcommon.net.NetworkMetering.metered = { connectivity?.isActiveNetworkMetered == true }
         bindHomeNetwork(connectivity)
-        return AppGraph(
+        val tagEditor = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath?.let { bin ->
+            val metadata = FfmpegMetadataGetter(bin, AndroidFfInputResolver(contentResolver))
+            TagEditor(
+                ffmpeg = io.ymusic.download.Ffmpeg(bin),
+                metadata = metadata,
+                files = AndroidLocalMediaFiles(contentResolver),
+                scanner = MediaScanner.create(shared.mediaStore, SafDocumentsProvider(applicationContext), FfmpegMetadataExtractor(metadata)),
+                workDir = File(cacheDir, "tag-work").toOkioPath(),
+            )
+        }
+        val localLibrary = LocalLibrary(
+            shared.mediaStore,
+            scanner = { libraryScanner(shared.mediaStore) },
+            deleteFile = ::deleteLibraryFile,
+            logger = rootLogger,
+        )
+        installLocalSource(sonoraCore.sources, localLibrary, shared.settings, appScope)
+        installYouTubeSource(sonoraCore.sources, shared.engines, shared.settings, appScope, rootLogger)
+        val playHistory = PlayHistoryStore(playHistoryAndroidDriver(this))
+        installPlaylists(
+            sonoraCore.features,
+            sonoraCore.sources,
+            sonoraCore.uiExtensions,
+            shared.settings,
+            PlaylistDatabase(playHistory.sharedDriver, playHistory.sharedDispatcher),
+            ::localArtUrl,
+            rootLogger,
+        )
+        val graph = AppGraph(
             shared.engines,
             player,
             logger = rootLogger,
             playerCache = playerCache,
-            connectTransport = connect,
+            core = sonoraCore,
             systemAudioEffects = true,
             audioFocusSetting = true,
             carBrowser = true,
-            stayReachable = true,
             stats = shared.stats,
             updates = shared.updates,
-            openDonation = null,
             shareText = { text ->
                 startShare(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
             },
@@ -801,23 +874,11 @@ class YMusicApplication : Application() {
                 )
             },
             fileRenaming = AndroidFileRenaming(contentResolver),
-            tagEditor = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath?.let { bin ->
-                val metadata = FfmpegMetadataGetter(bin, AndroidFfInputResolver(contentResolver))
-                io.ymusic.ui.tags.TagEditor(
-                    ffmpeg = io.ymusic.download.Ffmpeg(bin),
-                    metadata = metadata,
-                    files = AndroidLocalMediaFiles(contentResolver),
-                    scanner = MediaScanner.create(shared.mediaStore, SafDocumentsProvider(applicationContext), FfmpegMetadataExtractor(metadata)),
-                    workDir = File(cacheDir, "tag-work").toOkioPath(),
-                )
-            },
             castPlatform = androidCastPlatform(this, rootLogger),
             api = shared.api,
             remoteConfig = shared.remoteConfig.config,
-            mediaStore = shared.mediaStore,
-            playHistory = PlayHistoryStore(playHistoryAndroidDriver(this)),
-            sponsorBlockStore = SqliteSponsorBlockStore(sponsorBlockAndroidDriver(this)),
-            scanLibraryFolder = { onProgress -> scanPickedFolder(shared.mediaStore, onProgress) },
+            playHistory = playHistory,
+            scanLibraryFolder = { onProgress -> scanPickedFolder(localLibrary, onProgress) },
             libraryFolderPicker = { pickAndRegisterFolder(shared.mediaStore) },
             canWriteFolder = { uri ->
                 val parsed = android.net.Uri.parse(uri)
@@ -828,41 +889,10 @@ class YMusicApplication : Application() {
                 }
             },
             probeDownloadFolder = { uri -> probeDownloadFolder(android.net.Uri.parse(uri)) },
-            rescanLibrary = { folderUri, onProgress -> rescanKnownRoots(shared.mediaStore, folderUri, onProgress) },
             pruneUngrantedFolders = { pruneUngrantedFolders(shared.mediaStore) },
-            deleteFromDisk = { item ->
-                withContext(Dispatchers.IO) {
-                    val uri = android.net.Uri.parse(item.uri.toString())
-                    if (uri.scheme == ContentResolver.SCHEME_FILE) {
-                        val file = File(checkNotNull(uri.path) { "file uri without a path: $uri" })
-                        if (!file.delete() && file.exists()) throw TechnicalException("E50009", "could not delete $file")
-                        return@withContext
-                    }
-                    // Rides the persisted tree permission from the folder pick. A file that is already gone
-                    // (or whose folder is) needs no delete: the caller still clears its library row.
-                    if (!documentExists(uri)) return@withContext
-                    var refusal: IllegalStateException? = null
-                    val deleted = try {
-                        android.provider.DocumentsContract.deleteDocument(contentResolver, uri)
-                    } catch (e: java.io.FileNotFoundException) {
-                        true
-                    } catch (e: IllegalArgumentException) {
-                        if (documentExists(uri)) throw e
-                        true
-                    } catch (e: IllegalStateException) {
-                        // The provider's own "Failed to delete" (read-only storage, a file it can't remove).
-                        refusal = e
-                        false
-                    }
-                    // Before Android 10 deleteDocument swallows the provider's exception into false.
-                    if (!deleted && documentExists(uri)) {
-                        throw TechnicalException("E50007", "the document provider refused the delete", cause = refusal)
-                    }
-                }
-            },
             appVersion = listOfNotNull(versionName, android.os.Build.SUPPORTED_ABIS.firstOrNull()).joinToString(" · "),
             appVersionName = versionName,
-            appVersionCode = BuildConfig.VERSION_CODE,
+            appVersionCode = BuildConfig.BASE_VERSION_CODE,
             runningBundles = shared.runningBundles,
             imageLoader = shared.imageLoader,
             settings = shared.settings,
@@ -952,6 +982,10 @@ class YMusicApplication : Application() {
                 },
             )
         }
+        tagEditor?.let { editor ->
+            installTags(graph.core.features, graph.core.uiExtensions, editor, shared.mediaStore, graph.openDocument, appScope, rootLogger)
+        }
+        return graph
     }
 
     /** Whether the document at [uri] is still there. A vanished file, or one under a vanished folder, comes
@@ -1043,10 +1077,10 @@ class YMusicApplication : Application() {
         }
     }
 
-    /** SAF folder pick + full scan into [store]; returns how it ended, or null when canceled. */
-    private suspend fun scanPickedFolder(store: BetterMediaStore, onProgress: (Int) -> Unit): ScanResult? {
+    /** SAF folder pick + full scan into the library; returns how it ended, or null when canceled. */
+    private suspend fun scanPickedFolder(library: LocalLibrary, onProgress: (Int) -> Unit): ScanResult? {
         val treeUri = folderPicker?.invoke(false) ?: return null
-        return scanUris(store, listOf(treeUri), onProgress)
+        return library.scan(listOf(treeUri), onProgress).toScanResult()
     }
 
     /** Pick a folder and register it as a Library bucket (no media scan — works even when empty),
@@ -1078,18 +1112,6 @@ class YMusicApplication : Application() {
         return folder.uri.toString()
     }
 
-    /** Re-scans [folderUri] (and its children) in place, or every already-added root when null. */
-    private suspend fun rescanKnownRoots(store: BetterMediaStore, folderUri: String?, onProgress: (Int) -> Unit): ScanResult? {
-        val uris = if (folderUri != null) {
-            listOf(Uri.parse(folderUri))
-        } else {
-            val roots = store.childBuckets(null)
-            if (roots.isEmpty()) return ScanResult.NoFolders
-            roots.map { it.uri }
-        }
-        return scanUris(store, uris, onProgress)
-    }
-
     /** Soft-deletes each Library root whose SAF tree grant is gone (revoked, or restored from a backup made on
      *  another install); picking the folder again re-grants it and the scan revives its rows. */
     private suspend fun pruneUngrantedFolders(store: BetterMediaStore) {
@@ -1107,30 +1129,46 @@ class YMusicApplication : Application() {
         }
     }
 
-    /** Scans each root [uris] into [store] via SAF + the bundled ffmpeg (content:// proxied over ymix),
-     *  reporting the running file count and returning the combined result. */
-    private suspend fun scanUris(store: BetterMediaStore, uris: List<Uri>, onProgress: (Int) -> Unit): ScanResult {
+    /** The SAF scanner over the bundled ffmpeg (content:// proxied over ymix). */
+    private fun libraryScanner(store: BetterMediaStore): MediaScanner {
         val ffmpeg = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").absolutePath
-        val scanner = MediaScanner.create(
+        return MediaScanner.create(
             store,
             SafDocumentsProvider(applicationContext),
             FfmpegMetadataExtractor(FfmpegMetadataGetter(ffmpeg, AndroidFfInputResolver(contentResolver))),
         )
-        var scanned = 0
-        var added = 0
-        var updated = 0
-        var deleted = 0
-        var failed = 0
-        for (uri in uris) {
-            val progress = scanner.scan(uri).onEach { onProgress(scanned + it.scanned) }.last()
-            progress.errors.forEach { rootLogger.fork("library-scan").log(Logger.Level.WARN, "scan error at ${it.uri}", it.cause) }
-            scanned += progress.scanned
-            added += progress.added
-            updated += progress.updated
-            deleted += progress.deleted
-            failed += progress.errors.size
+    }
+
+    /** Deletes a library item's file: a plain file, or a document through the folder's SAF grant. */
+    private suspend fun deleteLibraryFile(item: MediaStoreItem) {
+        withContext(Dispatchers.IO) {
+            val uri = android.net.Uri.parse(item.uri.toString())
+            if (uri.scheme == ContentResolver.SCHEME_FILE) {
+                val file = File(checkNotNull(uri.path) { "file uri without a path: $uri" })
+                if (!file.delete() && file.exists()) throw TechnicalException("E50009", "could not delete $file")
+                return@withContext
+            }
+            // Rides the persisted tree permission from the folder pick. A file that is already gone
+            // (or whose folder is) needs no delete: the caller still clears its library row.
+            if (!documentExists(uri)) return@withContext
+            var refusal: IllegalStateException? = null
+            val deleted = try {
+                android.provider.DocumentsContract.deleteDocument(contentResolver, uri)
+            } catch (e: java.io.FileNotFoundException) {
+                true
+            } catch (e: IllegalArgumentException) {
+                if (documentExists(uri)) throw e
+                true
+            } catch (e: IllegalStateException) {
+                // The provider's own "Failed to delete" (read-only storage, a file it can't remove).
+                refusal = e
+                false
+            }
+            // Before Android 10 deleteDocument swallows the provider's exception into false.
+            if (!deleted && documentExists(uri)) {
+                throw TechnicalException("E50007", "the document provider refused the delete", cause = refusal)
+            }
         }
-        return ScanResult.Done(scanned, added, updated, deleted, failed)
     }
 
     override fun onTrimMemory(level: Int) {

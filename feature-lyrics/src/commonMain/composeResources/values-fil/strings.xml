@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_not_found">Walang nahanap na lyrics para sa kantang ito</string>
+    <string name="lyrics_error">Hindi ma-load ang lyrics. Tingnan ang iyong koneksyon.</string>
+    <string name="lyrics_source">Lyrics: %1$s</string>
+    <string name="menu_search_lyrics">Hanapin ang lyrics</string>
+    <string name="lyrics_title">Lyrics</string>
+</resources>

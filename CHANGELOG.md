@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.0.29
+
+### NEW
+- ymix: listen together in live rooms, vote for the next song and chat ([cca1ec52c](https://github.com/ymusic-io/YMusicV4/commit/cca1ec52c9498a645d6bc46ac05f5819b2a290a4))
+- ymusic account: sign up with a username and recover it by email ([cca1ec52c](https://github.com/ymusic-io/YMusicV4/commit/cca1ec52c9498a645d6bc46ac05f5819b2a290a4))
+- Buy me a coffee: support YMusic once or every month and get ymix tickets ([cca1ec52c](https://github.com/ymusic-io/YMusicV4/commit/cca1ec52c9498a645d6bc46ac05f5819b2a290a4))
+- Support Development owners can claim Premium and ymix tickets ([cca1ec52c](https://github.com/ymusic-io/YMusicV4/commit/cca1ec52c9498a645d6bc46ac05f5819b2a290a4))
+
+### FIXED
+- Fewer network errors after the app sat idle ([d7c488d2f](https://github.com/ymusic-io/YMusicV4/commit/d7c488d2fc794af1ff636a96174efbfe6c9e93b1))
+
 ## 4.0.28
 
 ### NEW

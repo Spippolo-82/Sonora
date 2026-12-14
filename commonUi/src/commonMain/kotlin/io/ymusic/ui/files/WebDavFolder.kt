@@ -1,7 +1,7 @@
 package io.ymusic.ui.files
 
-import io.ymusic.ui.server.ServerAccount
-import io.ymusic.ui.server.ServerAuthException
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerAuthException
 import kmpcommon.io.writeAll
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient

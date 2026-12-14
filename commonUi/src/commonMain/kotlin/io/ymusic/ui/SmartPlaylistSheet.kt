@@ -7,8 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.playlists.SmartPlaylist
 import io.ymusic.mediastore.model.MediaStoreItem
-import io.ymusic.ui.server.ServerSettings
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -37,7 +37,7 @@ internal fun SmartPlaylistSheet(
         if (library == null) deviceSongs = graph.mediaStore?.allItems().orEmpty()
         stats = SmartStats.load(graph)
     }
-    val accounts by remember(graph) { ServerSettings.accountsFlow(graph.settings) }.collectAsStateWithLifecycle(emptyList())
+    val accounts by remember(graph) { graph.servers.accountsFlow() }.collectAsStateWithLifecycle(emptyList())
     val device = if (graph.mediaStore != null) listOf(SmartSourceOption(SmartPlaylist.DEVICE, stringResource(AppSource.Local.label), AppSource.Local.icon)) else emptyList()
     val sources = device +
         accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) } +
@@ -46,12 +46,13 @@ internal fun SmartPlaylistSheet(
         initial = initial,
         library = deviceSongs,
         stats = stats,
+        evaluator = graph.smartPlaylists,
         sources = sources,
         loadSource = { key -> smartEditorSourceSongs(graph, key, log) { snackbar(it) } },
         onDismiss = onDismiss,
         onSave = { saved ->
             onDismiss()
-            graph.processScope.launch { SmartPlaylistStore.save(graph.settings, saved) }
+            graph.processScope.launch { graph.smartPlaylists.save(saved) }
             onSaved(saved)
         },
         log = log,

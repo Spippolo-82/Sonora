@@ -10,12 +10,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.RatedKind
 import io.ymusic.dynamicengine.yt.YtVideoDetails
 import io.ymusic.dynamicengine.yt.extractVideoDetails
 import io.ymusic.dynamicengine.yt.rateVideo
 import io.ymusic.player.PlayableItem
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.RatedKind
 import io.ymusic.ui.server.errorText
 import io.ymusic.ui.server.rememberRating
 import kmpcommon.log.Logger
@@ -148,6 +148,7 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarg
                 scope.launch {
                     try {
                         serverNow.setStarred(songId, !on)
+                        target?.let { coordinator.reportLiked(it, !on) }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -164,6 +165,7 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarg
                 scope.launch {
                     try {
                         graph.engines.rateVideo(videoId, target, token, log)
+                        coordinator.reportLiked(MarkTarget.Video(videoId), target == YtVideoDetails.LIKE)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -173,7 +175,10 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarg
                     }
                 }
             }
-            key != null && local != null -> scope.launch { local.setLiked(key, !on) }
+            key != null && local != null -> scope.launch {
+                local.setLiked(key, !on)
+                target?.let { coordinator.reportLiked(it, !on) }
+            }
         }
     }
     val rate: (Int) -> Unit = rate@{ stars ->

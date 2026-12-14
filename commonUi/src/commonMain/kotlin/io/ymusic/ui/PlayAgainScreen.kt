@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.ui.library.LibraryThumb
 import io.ymusic.player.formatProgressClock
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.PlayAgainSession

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">SponsorBlock הופעל לסרטון הזה</string>
+    <string name="sponsor_block_excluded">SponsorBlock הושבת לסרטון הזה</string>
+</resources>

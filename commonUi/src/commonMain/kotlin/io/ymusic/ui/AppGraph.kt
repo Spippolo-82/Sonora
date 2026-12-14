@@ -3,6 +3,18 @@ package io.ymusic.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import io.sonora.core.installPlatformFeatures
+import io.sonora.core.spi.FileDeletionCapability
+import io.sonora.core.spi.LibraryScanCapability
+import io.sonora.core.spi.LibraryScanResult
+import io.sonora.core.spi.LocalSource
+import io.sonora.core.spi.SourceCapability
+import io.sonora.core.spi.backingStore
+import io.sonora.core.spi.capability
+import io.sonora.core.spi.playlists.PlaylistsFeature
+import io.sonora.core.spi.playlists.SmartPlaylists
+import io.sonora.core.spi.server.MusicServers
+import io.sonora.core.spi.server.ServerKind
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.yt.handleWebViewPlayNext
 import io.ymusic.imageloader.ImageLoader
@@ -21,29 +33,34 @@ import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
 import io.ymusic.settings.mapState
 import io.ymusic.settings.put
+import io.ymusic.ui.files.FolderLibraryServer
+import io.ymusic.ui.files.WebDavFolder
+import io.ymusic.ui.playhistory.MixedSongPlaylists
 import io.ymusic.ui.playhistory.PlayAgainRecorder
 import io.ymusic.ui.playhistory.PlayHistoryStore
-import io.ymusic.ui.sponsorblock.InMemorySponsorBlockStore
-import io.ymusic.ui.sponsorblock.ServiceSponsorBlockApi
-import io.ymusic.ui.sponsorblock.SponsorBlockApi
-import io.ymusic.ui.sponsorblock.SponsorBlockCoordinator
-import io.ymusic.ui.sponsorblock.SponsorBlockService
-import io.ymusic.ui.sponsorblock.SponsorBlockStore
+import io.ymusic.ui.server.NoMusicServers
 import kmpcommon.WorkerThread
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import projectcommon.error.DISK_FULL_CODE
@@ -72,6 +89,12 @@ sealed interface ScanResult {
     data object ExtractorMissing : ScanResult
 }
 
+fun LibraryScanResult.toScanResult(): ScanResult = when (this) {
+    is LibraryScanResult.Done -> ScanResult.Done(scanned, added, updated, removed, failed)
+    LibraryScanResult.NoFolders -> ScanResult.NoFolders
+    LibraryScanResult.ExtractorMissing -> ScanResult.ExtractorMissing
+}
+
 /**
  * A shell scan/rescan action: reports the running scanned-file count through [onProgress] while it
  * works, and returns how it ended (or null when a folder pick was canceled).
@@ -92,16 +115,15 @@ typealias RescanAction = suspend (folderUri: String?, onProgress: (scanned: Int)
  * `FrameLayout` on Android) — each engine attaches its own surface (MSE / SurfaceView / ffmpeg)
  * into it and owns that surface's visibility, so the UI never needs to know which engine is active.
  *
- * [mediaStore] backs the Library screen; a shell without one (no local library yet) leaves it null.
  * [playHistory] is watch-time ranking (Library Recent play / Top tracks, Discover Top tracks) and the
  * "Play again" saved queues; null skips recording both.
  * [scanLibraryFolder] is the shell's directory-pick + scan action (desktop's FileDialog + media
  * scanner): it returns a user-facing summary line, or null when the pick was canceled.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppGraph(
     val engines: DynamicEngineManager,
     val player: Player,
-    val mediaStore: BetterMediaStore? = null,
     val playHistory: PlayHistoryStore? = null,
     /**
      * A throwaway guest launch: no sign-in, no account, no YouTube play history (Top tracks, Play
@@ -123,22 +145,10 @@ class AppGraph(
     /** Test-writes (creates, writes, deletes) a file in a would-be download folder; null when that works. */
     val probeDownloadFolder: suspend (String) -> FolderWriteProblem? = { null },
     /**
-     * Re-scans already-added folders in place (no folder pick). [folderUri] null means every library
-     * root; otherwise only that folder and its children. Null when the shell can't scan.
-     */
-    val rescanLibrary: RescanAction? = null,
-    /**
      * Soft-deletes every Library folder whose storage grant the app no longer holds (Android SAF), so
      * its items stop showing as playable; re-adding the folder revives them. Null where grants can't be lost.
      */
     val pruneUngrantedFolders: (suspend () -> Unit)? = null,
-    /**
-     * Permanently deletes the item's FILE from storage (okio delete on desktop, SAF
-     * DocumentsContract on Android) — the destructive half of the Library's "Remove from disk";
-     * the UI removes the media-store row only after this returns. Throws on failure (surfaced in
-     * the confirm dialog). Null hides the menu action entirely.
-     */
-    val deleteFromDisk: (suspend (io.ymusic.mediastore.model.MediaStoreItem) -> Unit)? = null,
     /** Reveal a file or folder (by its uri) in the OS file manager — desktop only; null on mobile,
      *  which hides every "Reveal in …" action. */
     val revealInFolder: (suspend (uri: String) -> Unit)? = null,
@@ -154,8 +164,6 @@ class AppGraph(
     val saveLog: (suspend () -> Boolean)? = null,
     /** Renames downloaded files in place (Downloads' "Rename"); null hides the action. */
     val fileRenaming: FileRenaming? = null,
-    /** Rewrites a library file's tags and cover (the song menu's "Edit tags"); null hides the action. */
-    val tagEditor: io.ymusic.ui.tags.TagEditor? = null,
     val castPlatform: io.ymusic.ui.cast.CastPlatform? = null,
     /** Display version for the drawer header (e.g. "4.0.1 · arm64"); null hides the line. */
     val appVersion: String? = null,
@@ -237,11 +245,8 @@ class AppGraph(
     val updates: AppUpdates? = null,
     /** The YMusic service's latest config (flags, links); null without a service client. */
     val remoteConfig: SharedFlow<RemoteConfigData>? = null,
-    /** Premium: on Android, the "Support Development" app is installed. Shows the drawer's badge. */
-    val premium: StateFlow<Boolean> = MutableStateFlow(false),
-    /** Opens the donation screen; null where there is none (only Android has one) — the drawer's
-     *  Donate item then hides. */
-    val openDonation: (() -> Unit)? = null,
+    /** The legacy Premium its buyers keep: on Android, the "Support Development" app is installed. */
+    legacyPremium: StateFlow<Boolean> = MutableStateFlow(false),
     /** The system's Material You accent (Android 12+: from the wallpaper or the chosen palette); null where there is none. */
     val systemAccent: (() -> androidx.compose.ui.graphics.Color)? = null,
     /**
@@ -252,6 +257,17 @@ class AppGraph(
     val stats: StatUsage? = null,
     /** The YMusic service (the QR sign-in relay rides it); null when this build has no service url. */
     val api: ApiService? = null,
+    /** Builds the ymix service's clients at a base url ([ymix]); null leaves ymix off. */
+    ymixClients: ((baseUrl: String) -> YmixClients)? = null,
+    /**
+     * A development ymix server (`-PuseLocalServerIp`): the service in place of [remoteConfig]'s `features.ymixUrl`,
+     * and its own only leaf, never the config's production ones. Null in a release.
+     */
+    devYmixUrl: String? = null,
+    /** Google Play Billing for the ymix store (the Android shell); null where the store says to buy on Android. */
+    val storeBilling: StoreBilling? = null,
+    /** The shell offers buying (Get more, Get tickets, Buy me a coffee); false (iOS, for now) shows no purchase entry. */
+    val offersYmixShop: Boolean = true,
     /**
      * Desktop: true while the top-level window is being resized. The shell sets this from
      * `componentResized` and clears it after 300ms without another event. Unused on mobile.
@@ -265,22 +281,56 @@ class AppGraph(
     val windowStyleSettings: Boolean = false,
     /** The shell serves Android Auto's browser, laid out by [io.ymusic.ui.auto.AutoConfig]; false hides its settings. */
     val carBrowser: Boolean = false,
-    /** The shell honors [io.ymusic.settings.AppSettings.connectStayReachable] (Android); false hides the setting. */
-    val stayReachable: Boolean = false,
     /** The player cache, for its size limit and Settings' usage line; null hides the setting. */
     val playerCache: io.ymusic.ytmedia.cache.MediaCache? = null,
-    /** Pairing and talking with other Sonora devices; null hides Connect. */
-    val connectTransport: io.ymusic.ui.connect.ConnectTransport? = null,
-    /**
-     * SponsorBlock skip-segment fetch, over [api]; null (no service) skips nothing. Shells pass a
-     * SQLite [sponsorBlockStore] for cache + per-video whitelist.
-     */
-    sponsorBlockApi: SponsorBlockApi? = api?.let(::ServiceSponsorBlockApi),
-    sponsorBlockStore: SponsorBlockStore = InMemorySponsorBlockStore(),
+    /** The v3 registries; shells build it to register their sources and features before the UI starts. */
+    val core: io.sonora.core.SonoraCoreContainer = io.sonora.core.SonoraCoreContainer(),
     // Kept last so shells pass it as the trailing lambda.
     val playerSurface: @Composable (modifier: Modifier) -> Unit,
 ) {
-    val sponsorBlock = SponsorBlockService(sponsorBlockApi, sponsorBlockStore, settings, logger)
+    /** The device library's store, from the local source the shell registered in [core] before building the graph. */
+    val mediaStore: BetterMediaStore? = core.sources.backingStore(BetterMediaStore::class)
+
+    /** The music servers, from the server sources the shell installed in [core] before building the graph. */
+    val servers: MusicServers = core.features.get<MusicServers>() ?: NoMusicServers
+
+    /** Mixed and smart playlists, from the playlists feature the shell installed in [core] before building the graph. */
+    val playlists: PlaylistsFeature = core.features.get<PlaylistsFeature>() ?: NoPlaylists
+
+    /** The mixed playlists as queue items; null without a play-history database. */
+    val mixedPlaylists: MixedSongPlaylists? = playlists.mixed?.let(::MixedSongPlaylists)
+
+    val smartPlaylists: SmartPlaylists get() = playlists.smart
+
+    /**
+     * Re-scans already-added folders in place (no folder pick). [folderUri] null means every library
+     * root; otherwise only that folder and its children. Null when the local source can't scan.
+     */
+    val rescanLibrary: RescanAction?
+        get() {
+            val scans = localCapability<LibraryScanCapability>() ?: return null
+            return { folderUri, onProgress -> scans.rescan(folderUri, onProgress)?.toScanResult() }
+        }
+
+    /**
+     * Permanently deletes a library item's FILE from storage, the destructive half of the Library's
+     * "Remove from disk"; the UI removes the media-store row only after this returns. Throws on failure
+     * (surfaced in the confirm dialog). Null hides the menu action entirely.
+     */
+    val deleteFromDisk: (suspend (io.ymusic.mediastore.model.MediaStoreItem) -> Unit)?
+        get() {
+            val deletion = localCapability<FileDeletionCapability>() ?: return null
+            return { item -> deletion.deleteFromDisk(LocalSource.trackUri(item.id)) }
+        }
+
+    private inline fun <reified T : SourceCapability> localCapability(): T? =
+        core.sources[LocalSource.SOURCE_TYPE, LocalSource.INSTANCE_ID]?.capability<T>()
+
+    init {
+        core.features.installPlatformFeatures(this)
+        servers.provide(ServerKind.WebDav) { FolderLibraryServer(it, WebDavFolder(it, mediaHttp)) }
+        core.uiExtensions.registerConnectSections(this)
+    }
 
     /** The Quick download preset, [QuickDownloadPreset.default] until one is saved. Change it with [saveQuickDownload]. */
     val quickDownload: StateFlow<QuickDownloadPreset> =
@@ -306,20 +356,23 @@ class AppGraph(
         PlaybackCoordinator(this, CoroutineScope(SupervisorJob() + Dispatchers.Default + onFailure))
     }
 
-    /** Handoff and remote control between Sonora devices; the shell touches it at start so requests are answered. */
-    val deviceConnect by lazy { connectTransport?.let { io.ymusic.ui.connect.DeviceConnect(it, player) } }
+    /** Accounts handed between linked devices; null while Sonora Connect is not installed. */
+    val accountLink: StateFlow<io.ymusic.ui.accounts.AccountLink?> by lazy {
+        core.features.observe<io.sonora.core.spi.ConnectFeature>()
+            .map { connect -> connect?.let { io.ymusic.ui.accounts.AccountLink(it) { accounts -> playback.importAccounts(accounts) } } }
+            .stateIn(processScope, SharingStarted.Eagerly, null)
+    }
 
-    /** Listens and Play again copied between linked devices; null without Connect or a play history. */
+    /** Listens and Play again copied between linked devices while Connect is installed; null without a play history. */
     val historySync by lazy {
-        val connect = deviceConnect ?: return@lazy null
         val history = playHistory?.takeUnless { guest } ?: return@lazy null
-        io.ymusic.ui.connect.HistorySync(connect, history, settings, processScope, logger)
+        io.ymusic.ui.playhistory.HistorySync(core.features, history, settings, processScope, logger)
     }
 
     /** The active server's favorites and chosen playlists kept downloaded; null without downloads or for a guest. */
     val smartDownloads by lazy {
         val service = downloads?.takeUnless { guest } ?: return@lazy null
-        io.ymusic.ui.server.SmartDownloads(settings, service, processScope, logger)
+        io.ymusic.ui.server.SmartDownloads(settings, servers, service, processScope, logger)
     }
 
     /** Work that must outlive any screen or activity: the process also runs without the UI. */
@@ -329,7 +382,24 @@ class AppGraph(
     )
 
     /** Server songs by server and song id, for queues saved across a server's address or sign-in changing. */
-    val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(settings, processScope, logger?.fork("server-refs")) }
+    val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(servers, processScope, logger?.fork("server-refs")) }
+
+    private val mutableYmix = MutableStateFlow<YmixServices?>(null)
+
+    /**
+     * ymix (the ymusic account, the watched room, the store) at the service url remote config names, `features.ymixUrl`
+     * (or [devYmixUrl]): from the cached config at start, rebuilt whenever the url changes, null while there is none.
+     */
+    val ymix: StateFlow<YmixServices?> = mutableYmix.asStateFlow()
+
+    /** [ymix]'s live mode follows a room: the player plays it live. */
+    val ymixFollowing: StateFlow<Boolean> = ymix.flatMapLatest { it?.live?.following ?: flowOf(false) }
+        .stateIn(processScope, SharingStarted.Eagerly, false)
+
+    /** Premium, the drawer's badge: the signed-in ymusic account's [io.ymusic.ymix.YmixMe.premium], or the legacy one. */
+    val premium: StateFlow<Boolean> = combine(legacyPremium, ymix.flatMapLatest { it?.room?.me ?: flowOf(null) }) { legacy, me ->
+        legacy || me?.premium == true
+    }.stateIn(processScope, SharingStarted.Eagerly, legacyPremium.value)
 
     /** Sign-in state, one per process; probes the login on first use. */
     internal val account by lazy { AccountController(this, processScope) }
@@ -365,8 +435,7 @@ class AppGraph(
         // Settings reach the player, cache and locale here, not in App: the process also runs without the UI
         // (Android Auto, media buttons, the playback service).
         val bindings = processScope
-        io.ymusic.ui.server.ServerEndpoints.start(settings, processScope)
-        io.ymusic.ui.files.FolderLibraries.start(playHistory, settings, processScope, logger) { artist ->
+        io.ymusic.ui.files.FolderLibraries.start(playHistory, settings, servers, processScope, logger) { artist ->
             similarArtistsOf(this, artist, logger?.fork("folder-radio"))
         }
         bindings.launch {
@@ -376,7 +445,17 @@ class AppGraph(
             }
         }
         bindings.launch { AppSettings.retiredKeys.forEach { settings.remove(it) } }
+        bindYmix(bindings, ymixClients, devYmixUrl)
         bindPlayerConfig(bindings)
+        // A room plays as published and only the room queues; the saved speed, pitch, repeat and shuffle stay
+        // the user's own.
+        bindings.launch {
+            ymixFollowing.collect {
+                player.setRateLocked(it)
+                player.setOrderLocked(it)
+                player.setQueueLocked(it)
+            }
+        }
         bindings.launch { pip.pictureHidden.collect { player.setVideoHidden(it) } }
         bindings.launch { settings.flow(AppSettings.stableVolume).collect { player.setStableVolume(it) } }
         bindings.launch { settings.flow(AppSettings.crossfadeSeconds).collect { player.setCrossfade(it * 1000L) } }
@@ -393,7 +472,6 @@ class AppGraph(
         }
         bindPlayerCacheLimit(bindings)
         sync.start()
-        SponsorBlockCoordinator(this, bindings)
         bindings.launch {
             player.watchNextSeen.collect { seen ->
                 // The Recommended feed's raw material; a failed hand-off must never disturb playback.
@@ -415,6 +493,7 @@ class AppGraph(
                 .start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
         bindings.launch { historySync }
+        bindings.launch { accountLink }
         bindings.launch { smartDownloads }
         bindings.launch {
             val savedLoop = settings.string(PlaybackLoopModeKey, "").value
@@ -423,6 +502,29 @@ class AppGraph(
             player.queue.map { it.shuffle to it.loopMode }.distinctUntilChanged().collect { (shuffle, loop) ->
                 settings.putString(PlaybackShuffleKey, if (shuffle) "1" else "0")
                 settings.putString(PlaybackLoopModeKey, loop.name)
+            }
+        }
+    }
+
+    /** Builds [ymix] at every url [devYmixUrl] or remote config names, closing the one it replaces. */
+    private fun bindYmix(scope: CoroutineScope, clients: ((baseUrl: String) -> YmixClients)?, devYmixUrl: String?) {
+        if (clients == null) return
+        val config = remoteConfig
+        val urls: Flow<String?>
+        val leaves: StateFlow<List<String>>
+        if (devYmixUrl != null) {
+            urls = flowOf(devYmixUrl)
+            leaves = MutableStateFlow(listOf(devYmixUrl))
+        } else {
+            if (config == null) return
+            urls = config.map { it.features.ymixUrl }
+            leaves = config.map { it.features.ymixLeaves }.distinctUntilChanged()
+                .stateIn(scope, SharingStarted.Eagerly, config.replayCache.lastOrNull()?.features?.ymixLeaves.orEmpty())
+        }
+        scope.launch {
+            urls.distinctUntilChanged().collect { url ->
+                mutableYmix.value?.close()
+                mutableYmix.value = url?.let { YmixServices(it, clients(it), leaves, player, settings, storeBilling, processScope, logger) }
             }
         }
     }
@@ -501,6 +603,11 @@ class AppGraph(
 
     fun requestRefresh() {
         refreshRequests.tryEmit(Unit)
+    }
+
+    /** The app's window is back on screen. Main thread. */
+    fun onReturnedToForeground() {
+        ymix.value?.purchases?.recheck()
     }
 }
 

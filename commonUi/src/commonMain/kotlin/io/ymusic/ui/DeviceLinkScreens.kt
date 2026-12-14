@@ -16,6 +16,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,8 +89,9 @@ internal fun LinkDevicesRow(graph: AppGraph, signedIn: Boolean, onLogin: () -> U
             )
         }
     }
-    if (open && graph.api == null && graph.deviceConnect != null) {
-        SendAccountsDialog(graph, graph.deviceConnect!!, signedIn = signedIn, onDismiss = { open = false })
+    val connect = graph.accountLink.collectAsState().value
+    if (open && graph.api == null && connect != null) {
+        SendAccountsDialog(graph, connect, signedIn = signedIn, onDismiss = { open = false })
     } else if (open) {
         LinkDevicesDialog(
             graph,

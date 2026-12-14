@@ -1,5 +1,11 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.spi.server.LibraryFilter
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.MusicServers
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.SongSort
 import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadState
 import io.ymusic.download.DownloadTask
@@ -18,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import projectcommon.net.NetworkMetering
 
 /**
  * Keeps the active server's favorite songs and the playlists the user chose downloaded. It queues a batch at a time
@@ -26,6 +33,7 @@ import kotlinx.coroutines.launch
  */
 class SmartDownloads(
     private val settings: SettingsStore,
+    private val servers: MusicServers,
     private val downloads: DownloadService,
     scope: CoroutineScope,
     log: Logger?,
@@ -49,7 +57,7 @@ class SmartDownloads(
         ) { _, _, _, _, _ -> }
         val finished = downloads.changes.map { }.onStart { emit(Unit) }
         scope.launch {
-            merge(config, ticks, finished, ServerSettings.accountFlow(settings).map { }).debounce(DEBOUNCE_MS).collect {
+            merge(config, ticks, finished, servers.accountFlow().map { }).debounce(DEBOUNCE_MS).collect {
                 try {
                     round()
                 } catch (e: CancellationException) {
@@ -64,11 +72,11 @@ class SmartDownloads(
     private suspend fun round() {
         if (!settings.flow(AppSettings.smartDownloads).value) return
         if (settings.flow(AppSettings.smartDownloadsWifiOnly).value && NetworkMetering.metered()) return
-        val account = ServerSettings.account(settings) ?: return
+        val account = servers.account() ?: return
         val tasks = downloads.snapshot()
         val limitBytes = (settings.flow(AppSettings.smartDownloadsLimitGb).value.toLongOrNull() ?: 0L) * BYTES_PER_GB
         if (!roomForMore(tasks, account.id, limitBytes)) return
-        val music = server?.takeIf { it.account == account } ?: MusicServer.create(account, settings).also { server = it }
+        val music = server?.takeIf { it.account == account } ?: servers.create(account).also { server = it }
         val batch = nextBatch(tasks, account.id, wanted(music, account))
         if (batch.isNotEmpty()) ServerOffline.download(downloads, music, batch)
     }

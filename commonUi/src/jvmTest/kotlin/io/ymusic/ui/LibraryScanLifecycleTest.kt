@@ -46,10 +46,9 @@ class LibraryScanLifecycleTest {
                     engines = engines,
                     player = StubPlayer(),
                     playerSurface = {},
-                    mediaStore = store,
-                    scanLibraryFolder = { ScanResult.NoFolders },
                     // Report 129 then park, so the scan stays in-flight for the whole test.
-                    rescanLibrary = { _, onProgress -> onProgress(129); CompletableDeferred<ScanResult?>().await() },
+                    core = localCore(store, rescan = { _, onProgress -> onProgress(129); CompletableDeferred<ScanResult?>().await() }),
+                    scanLibraryFolder = { ScanResult.NoFolders },
                 )
                 val section = androidx.compose.runtime.mutableStateOf(AppSection.Library)
                 setContent { App(graph, section) }

@@ -131,6 +131,8 @@ class ItemActions internal constructor(
     internal val mark: MarkTarget? = null,
     /** Loads the item's cover, shown beside [title] at the head of the sheet. */
     internal val art: (suspend () -> String?)? = null,
+    /** Labels shown greyed and not tappable (Queue next / last under [LocalLiveLocked]). */
+    val disabled: Set<String> = emptySet(),
 )
 
 /**
@@ -669,7 +671,9 @@ internal fun MoreMenu(
             actions.mark?.let { target ->
                 LocalPlayback.current?.let { playback -> MarkRow(rememberItemMark(playback, target), Modifier.padding(horizontal = 4.dp)) }
             }
-            actions.arranged().forEachIndexed { index, (label, action) ->
+            val arranged = actions.arranged()
+            val firstEnabled = arranged.indexOfFirst { (label, _) -> label !in actions.disabled }
+            arranged.forEachIndexed { index, (label, action) ->
                 DropdownMenuItem(
                     text = { Text(label) },
                     trailingIcon = if (label in actions.checked) {
@@ -678,10 +682,11 @@ internal fun MoreMenu(
                         null
                     },
                     onClick = { action(); dismiss() },
-                    modifier = if (index == 0) Modifier.focusRequester(firstEntry) else Modifier,
+                    enabled = label !in actions.disabled,
+                    modifier = if (index == firstEnabled) Modifier.focusRequester(firstEntry) else Modifier,
                 )
             }
-            if (openedByKey && actions.entries.isNotEmpty()) {
+            if (openedByKey && firstEnabled >= 0) {
                 LaunchedEffect(Unit) { firstEntry.requestFocus() }
             }
         }

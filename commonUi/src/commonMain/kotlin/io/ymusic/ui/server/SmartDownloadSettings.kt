@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerPlaylist
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
@@ -61,7 +63,7 @@ private val LimitChoices = listOf("1", "2", "5", "10", "20", "0")
 /** Smart downloads' switch and, while it is on, what it keeps and under which limits; only with a server added. */
 @Composable
 internal fun SmartDownloadRows(graph: AppGraph) {
-    val account by remember(graph) { ServerSettings.accountFlow(graph.settings) }.collectAsStateWithLifecycle(ServerSettings.account(graph.settings))
+    val account by remember(graph) { graph.servers.accountFlow() }.collectAsStateWithLifecycle(graph.servers.account())
     val current = account ?: return
     val scope = rememberCoroutineScope()
     val on by remember(graph) { graph.settings.flow(AppSettings.smartDownloads) }.collectAsStateWithLifecycle()
@@ -93,7 +95,7 @@ private fun PlaylistPicker(graph: AppGraph, account: ServerAccount, onDismiss: (
     var failure by remember { mutableStateOf<Throwable?>(null) }
     LaunchedEffect(account) {
         try {
-            playlists = MusicServer.create(account, graph.settings).playlists()
+            playlists = graph.servers.create(account).playlists()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

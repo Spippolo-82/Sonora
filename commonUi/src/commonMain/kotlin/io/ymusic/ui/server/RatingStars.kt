@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.RatedKind
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.icons.Symbols

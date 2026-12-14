@@ -36,8 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.LinkedServiceSlot
+import io.sonora.core.design.collectSlots
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerKind
 import io.ymusic.dynamicengine.yt.YtAccountInfo
-import io.ymusic.ui.connect.backupCipher
+import io.ymusic.ui.backup.backupCipher
 import io.ymusic.ui.files.FolderLibraries
 import io.ymusic.ui.files.FolderLibraryServer
 import io.ymusic.ui.icons.Symbols
@@ -75,11 +79,6 @@ import io.ymusic.ui.resources.sources_test
 import io.ymusic.ui.resources.sources_test_ok
 import io.ymusic.ui.resources.sources_youtube_signed_out
 import io.ymusic.ui.resources.sync_section
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.ServerAccount
-import io.ymusic.ui.server.ServerAccountForm
-import io.ymusic.ui.server.ServerKind
-import io.ymusic.ui.server.ServerSettings
 import io.ymusic.ui.server.errorText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -115,16 +114,16 @@ internal fun SourcesScreen(
 
     form?.let { shown ->
         ServerAccountForm(
-            graph.settings,
+            graph,
             editing = (shown as? ServerForm.Edit)?.account,
             onCancel = { form = null },
             newKind = (shown as? ServerForm.Add)?.kind,
         ) { account ->
             if (shown is ServerForm.Edit) {
-                ServerSettings.update(graph.settings, account)
+                graph.servers.update(account)
             } else {
-                ServerSettings.save(graph.settings, account)
-                ServerSettings.account(graph.settings)?.let(onServerAdded)
+                graph.servers.save(account)
+                graph.servers.account()?.let(onServerAdded)
             }
             form = null
         }
@@ -163,11 +162,11 @@ internal fun SourcesScreen(
             },
             onEdit = { account ->
                 acting = null
-                form = ServerForm.Edit(ServerSettings.storedAccountById(graph.settings, account.id) ?: account)
+                form = ServerForm.Edit(graph.servers.storedAccountById(account.id) ?: account)
             },
             onRemove = { account ->
                 acting = null
-                scope.launch { ServerSettings.remove(graph.settings, account.id) }
+                scope.launch { graph.servers.remove(account.id) }
             },
             onDismiss = { acting = null },
         )
@@ -191,12 +190,13 @@ internal fun SourcesScreen(
             ActionRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_title)) { adding = true }
         }
         SettingsSection(Res.string.sources_linked) {
-            io.ymusic.ui.scrobble.ScrobbleRows(graph, graph.playback.scrobbling)
+            val linked by graph.core.uiExtensions.collectSlots<LinkedServiceSlot>()
+            linked.forEach { it.Content() }
         }
         SettingsSection(Res.string.sync_section) {
             SyncRows(graph)
         }
-        val connect = graph.deviceConnect
+        val connect = graph.accountLink.collectAsState().value
         if (graph.api != null && graph.exportSessionCookies != null && graph.confirmDeviceOwner != null && graph.scanQrCode != null) {
             SettingsSection(Res.string.settings_section_devices) {
                 LinkDevicesRow(graph, signedIn = youtube?.signedIn == true, onLogin = youtube?.onSignIn ?: {})
@@ -369,7 +369,7 @@ private fun SourceActionsSheet(
                     ActionRow(Symbols.Outlined.Edit, stringResource(Res.string.sources_edit)) { onEdit(server) }
                     if (server.kind == ServerKind.WebDav) {
                         ActionRow(Symbols.Outlined.Folder, stringResource(Res.string.folder_rescan)) {
-                            (MusicServer.create(server, graph.settings) as? FolderLibraryServer)?.rescan()
+                            (graph.servers.create(server) as? FolderLibraryServer)?.rescan()
                         }
                     }
                     ActionRow(Symbols.Outlined.Refresh, stringResource(Res.string.sources_test)) {
@@ -378,7 +378,7 @@ private fun SourceActionsSheet(
                         tested = null
                         scope.launch {
                             try {
-                                MusicServer.create(server, graph.settings).signIn()
+                                graph.servers.create(server).signIn()
                                 tested = Res.string.sources_test_ok
                                 testFailed = false
                             } catch (e: CancellationException) {

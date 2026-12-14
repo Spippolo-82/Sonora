@@ -1,5 +1,6 @@
 package io.ymusic.ui
 
+import io.sonora.core.playback.mediaUri
 import io.ymusic.download.DownloadState
 import io.ymusic.download.DownloadTask
 import io.ymusic.download.youtubeVideoId
@@ -29,7 +30,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -60,27 +60,42 @@ class PlaybackCoordinator(
     private val mediaStore = graph.mediaStore
 
     /** Extends a queue that would end with songs like its last one. */
-    val autoDj = AutoDj(player, graph.settings, graph.downloads, graph.mediaStore, scope, log)
+    val autoDj = AutoDj(player, graph.settings, graph.servers, graph.downloads, graph.mediaStore, scope, log)
 
     private val streamRecovery = io.ymusic.ui.server.StreamRecovery(player, autoDj.server, scope, log)
 
     private val unplayableSkip = UnplayableSkip(player, graph.settings, autoDj.server, scope, log)
 
     /** The queue kept on the music server, for any of the user's devices to pick up. */
-    val serverQueue = io.ymusic.ui.connect.ServerQueueSync(player, graph.settings, autoDj.server, scope, log)
+    val serverQueue = io.ymusic.ui.server.ServerQueueSync(player, graph.settings, autoDj.server, scope, log)
 
     private val scrobbler = ServerScrobbler(player, graph.settings, autoDj.server, graph.downloads, scope, log)
 
-    val podcasts = io.ymusic.ui.podcast.PodcastStore(graph.settings)
-    val podcastProgress = io.ymusic.ui.podcast.PodcastProgress(player, podcasts, scope, log)
+    /** Podcasts, when the shell installed them. */
+    val podcasts: io.sonora.core.spi.PodcastFeature? get() = graph.core.features.get<io.sonora.core.spi.PodcastFeature>()
 
-    val scrobbling = io.ymusic.ui.scrobble.Scrobbling(player, graph.settings, scope, log) { podcastProgress.isEpisode(it) }
+    private fun isEpisode(uri: String): Boolean = podcasts?.isEpisode(uri) == true
 
     private val listenRecorder = playHistory?.let {
-        io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> podcastProgress.isEpisode(uri) }
+        io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> isEpisode(uri) }
     }
 
-    internal val goTo = MutableSharedFlow<GoToRequest>(extraBufferCapacity = 1)
+    internal val goTo = io.sonora.ui.navigation.GoToRouter()
+
+    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope, ::isEpisode)
+
+    init {
+        graph.core.features.install<io.sonora.core.spi.PlaybackControl>(
+            io.sonora.core.playback.AppPlaybackControl(player, autoDj.server, scope, ::isEpisode) { items, index -> playServer(items, index) },
+        )
+    }
+
+    /** The canonical events of this playback, for the v3 sources and features. */
+    val events: io.sonora.core.spi.PlaybackEventStream get() = graph.core.playbackEvents
+
+    internal fun reportLiked(target: MarkTarget, liked: Boolean) {
+        target.mediaUri()?.let { canonicalEvents.liked(it, liked) }
+    }
 
     /** Set by the shell, consumed by the server page. */
     /** What each queue plays from (a playlist's, album's or artist's name), by queue id, for "Playing from". */
@@ -88,18 +103,12 @@ class PlaybackCoordinator(
 
     internal val serverReveal = MutableStateFlow<ServerReveal?>(null)
 
-    /** A podcast the Podcasts page opens on, as Search asks. */
-    internal val podcastReveal = MutableStateFlow<io.ymusic.ui.podcast.Podcast?>(null)
-
-    init {
-        graph.deviceConnect?.accountImporter = ::importAccounts
-    }
-
     /** Saves accounts a linked device sent, leaving the active server as it was when there is one. */
-    internal suspend fun importAccounts(accounts: io.ymusic.ui.connect.SharedAccounts) {
+    internal suspend fun importAccounts(accounts: io.ymusic.ui.accounts.SharedAccounts) {
         val settings = graph.settings
-        val active = io.ymusic.ui.server.ServerSettings.account(settings)
-        val stored = io.ymusic.ui.server.ServerSettings.storedAccounts(settings)
+        val servers = graph.servers
+        val active = servers.account()
+        val stored = servers.storedAccounts()
         accounts.servers.forEach { incoming ->
             val same = stored.firstOrNull { it.kind == incoming.kind && it.baseUrl == incoming.baseUrl && it.username == incoming.username }
             val merged = if (same != null && incoming.localUrl.isEmpty() && !incoming.autoLocal) {
@@ -107,17 +116,16 @@ class PlaybackCoordinator(
             } else {
                 incoming
             }
-            io.ymusic.ui.server.ServerSettings.save(settings, merged)
+            servers.save(merged)
         }
-        active?.let { io.ymusic.ui.server.ServerSettings.setActive(settings, it.id) }
-        accounts.scrobbles.forEach { scrobbling.adopt(it) }
-        if (accounts.podcasts.isNotEmpty()) podcasts.subscribeAll(accounts.podcasts)
-        io.ymusic.ui.connect.SettingsTransfer.apply(settings, accounts.settings)
+        active?.let { servers.setActive(it.id) }
+        graph.scrobble?.let { scrobble -> accounts.scrobbles.forEach { scrobble.adopt(it) } }
+        if (accounts.podcasts.isNotEmpty()) podcasts?.subscribeAll(accounts.podcasts)
+        io.ymusic.ui.accounts.SettingsTransfer.apply(settings, accounts.settings)
     }
 
-    val rooms = graph.connectTransport?.let {
-        io.ymusic.ui.connect.ListeningRooms(it, player, graph.settings, autoDj.server, ::findOnYoutube, scope, log)
-    }
+    /** Listening rooms, over Sonora Connect while it is installed. */
+    val rooms = io.ymusic.ui.rooms.ListeningRooms(graph.core.features, player, graph.settings, graph.servers, autoDj.server, ::findOnYoutube, scope, log)
 
     private suspend fun findOnYoutube(query: String): PlayableItem.YtMedia? =
         graph.engines.musicSearch(query = query, logger = log?.fork("room-match")).sections

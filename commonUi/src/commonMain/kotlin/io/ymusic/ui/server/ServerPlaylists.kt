@@ -34,10 +34,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerPlaylist
+import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PageLoadingIndicator
-import io.ymusic.ui.PlaylistNameDialog
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.add_to_playlist_new

@@ -1,17 +1,15 @@
 package io.ymusic.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import io.sonora.core.spi.PodcastFeature
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
-import io.ymusic.ui.podcast.PodcastDirectory
-import io.ymusic.ui.podcast.PodcastStore
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,8 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlin.time.Clock
 
 /**
@@ -139,22 +135,8 @@ internal class SyncController(private val graph: AppGraph, private val scope: Co
     }
 
     private suspend fun refreshPodcasts() {
-        val store = PodcastStore(graph.settings)
-        val gate = Semaphore(4)
-        coroutineScope {
-            store.subscriptionsNow().forEach { podcast ->
-                launch {
-                    gate.withPermit {
-                        try {
-                            store.refresh(PodcastDirectory.fetch(podcast.feedUrl).podcast)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            log?.fork("podcast")?.log(Logger.Level.INFO, "a podcast feed could not be reread", e)
-                        }
-                    }
-                }
-            }
+        graph.core.features.get<PodcastFeature>()?.refreshSubscriptions { e ->
+            log?.fork("podcast")?.log(Logger.Level.INFO, "a podcast feed could not be reread", e)
         }
     }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_not_found">未找到这首歌的歌词</string>
+    <string name="lyrics_error">无法加载歌词。请检查网络连接。</string>
+    <string name="lyrics_source">歌词：%1$s</string>
+    <string name="menu_search_lyrics">搜索歌词</string>
+    <string name="lyrics_title">歌词</string>
+</resources>

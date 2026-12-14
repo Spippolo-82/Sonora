@@ -18,6 +18,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.ui.library.DeletePlaylistDialog
+import io.sonora.ui.library.DrillDownHeader
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.resources.Res
@@ -38,7 +40,7 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
     val log = remember { graph.logger?.fork("smart-playlist", mapOf("id" to id.toString())) }
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
-    val playlists by remember(graph) { SmartPlaylistStore.flow(graph.settings) }.collectAsState(SmartPlaylistStore.all(graph.settings))
+    val playlists by remember(graph) { graph.smartPlaylists.playlists }.collectAsState(graph.smartPlaylists.all())
     val playlist = playlists.firstOrNull { it.id == id }
     var songs by remember { mutableStateOf<MixedPlaylistSongs?>(null) }
     var errorCode by remember { mutableStateOf<String?>(null) }
@@ -79,7 +81,7 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
         SmartPlaylistSheet(graph, initial = playlist, onDismiss = { editing = false })
     }
     if (deleting && playlist != null) {
-        DeletePlaylistDialog(playlist.name, onDismiss = { deleting = false }, delete = { SmartPlaylistStore.delete(graph.settings, id) })
+        DeletePlaylistDialog(playlist.name, onDismiss = { deleting = false }, delete = { graph.smartPlaylists.delete(id) })
     }
 
     val loaded = songs

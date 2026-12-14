@@ -37,6 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.nowplaying.PlayerActionHit
+import io.sonora.ui.nowplaying.QualityMenu
+import io.sonora.ui.nowplaying.VideoDetails
+import io.sonora.ui.nowplaying.applySleepChoice
+import io.sonora.ui.nowplaying.qualityChoices
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.QueueState
@@ -205,18 +211,20 @@ internal fun PlayerActionButtons(
     val quality = qualityChoices(player)
     val share = LocalShareYoutube.current
     val casting = coordinator.cast?.session?.collectAsStateWithLifecycle()?.value != null
+    val hasDevices = coordinator.cast != null || devicesSlots(graph).isNotEmpty()
     val sleepMs by player.sleepTimerMs.collectAsStateWithLifecycle()
     val sleepAfterCurrent by player.sleepAfterCurrent.collectAsStateWithLifecycle()
     val lastSleepMinutes by remember(graph) { graph.settings.flow(AppSettings.sleepTimerMinutes) }.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<PlayerAction?>(null) }
+    val lyricsPanel = rememberNowPlayingPanel(graph, LYRICS_PANEL)
     HoldVideoOverlay(open != null)
     val available = layout.filter { it.on }.mapNotNull { (action) ->
         val run: (() -> Unit)? = when (action) {
-            PlayerAction.Devices -> if (coordinator.cast != null || graph.deviceConnect != null) ({ open = action }) else null
+            PlayerAction.Devices -> if (hasDevices) ({ open = action }) else null
             PlayerAction.SleepTimer -> ({ open = action })
             PlayerAction.Share -> current?.videoId?.let { id -> share?.let { { it(YtFeedItem.KIND_VIDEO, id) } } }
-            PlayerAction.Lyrics -> current?.let { { open = action } }
+            PlayerAction.Lyrics -> lyricsPanel?.let { current?.let { { open = action } } }
             PlayerAction.Queue -> onQueue
             PlayerAction.Quality -> quality?.let { { open = action } }
             PlayerAction.AddToPlaylist -> songActions.addToPlaylist
@@ -264,7 +272,7 @@ internal fun PlayerActionButtons(
         .map { (action, run) -> PlayerOverflow(action.painter(casting), stringResource(action.label), run) }
     more(rest)
     when (open) {
-        PlayerAction.Devices -> io.ymusic.ui.connect.DevicesSheet(coordinator, casting) { open = null }
+        PlayerAction.Devices -> DevicesSheet(coordinator, casting) { open = null }
         PlayerAction.SleepTimer -> SleepTimerDialog(
             sleepMs = sleepMs,
             afterCurrent = sleepAfterCurrent,
@@ -277,7 +285,7 @@ internal fun PlayerActionButtons(
         )
         PlayerAction.GoToArtist -> current?.let { GoToArtistSheet(coordinator, it, status, targets) { open = null } }
         PlayerAction.Details -> video?.let { VideoDetails(coordinator, it.videoId) { open = null } }
-        PlayerAction.Lyrics -> io.ymusic.ui.lyrics.LyricsSheet(coordinator) { open = null }
+        PlayerAction.Lyrics -> lyricsPanel?.let { NowPlayingPanelSheet(it) { open = null } }
         PlayerAction.Speed -> PlaybackFxSheet(player) { open = null }
         PlayerAction.Equalizer -> EqualizerFxSheet(graph) { open = null }
         PlayerAction.SaveQueue -> SaveQueueDialog(coordinator, queue) { open = null }
@@ -310,7 +318,7 @@ private fun TonalAction(painter: Painter, label: String, active: Boolean, onClic
 @Composable
 private fun SaveQueueDialog(coordinator: PlaybackCoordinator, queue: QueueState, onDismiss: () -> Unit) {
     val graph = coordinator.graph
-    val store = graph.playHistory?.mixedPlaylists ?: return
+    val store = graph.mixedPlaylists ?: return
     val snackbar = LocalSnackbar.current
     val labels by coordinator.queueLabels.collectAsStateWithLifecycle()
     var names by remember { mutableStateOf<List<String>>(emptyList()) }

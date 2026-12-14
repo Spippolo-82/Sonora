@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.home_playlists
@@ -26,7 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Names a new, empty mixed playlist and hands its id to [onCreated]; songs join it from any song's menu. */
 @Composable
 internal fun NewMixedPlaylistDialog(graph: AppGraph, onDismiss: () -> Unit, onCreated: (Long) -> Unit) {
-    val store = graph.playHistory?.mixedPlaylists ?: return
+    val store = graph.mixedPlaylists ?: return
     PlaylistNameDialog(
         title = stringResource(Res.string.mixed_new_title),
         confirmLabel = stringResource(Res.string.playlist_create_confirm),
@@ -53,8 +54,8 @@ internal fun HomePlaylistsShelf(
 ) {
     val log = remember(graph) { graph.logger?.fork("home-playlists") }
     val store = graph.mediaStore
-    val mixedStore = graph.playHistory?.mixedPlaylists
-    val smart by remember(graph) { SmartPlaylistStore.flow(graph.settings) }.collectAsState(SmartPlaylistStore.all(graph.settings))
+    val mixedStore = graph.mixedPlaylists
+    val smart by remember(graph) { graph.smartPlaylists.playlists }.collectAsState(graph.smartPlaylists.all())
     var creatingPlain by remember { mutableStateOf(false) }
     var creatingSmart by remember { mutableStateOf(false) }
     var creatingMixed by remember { mutableStateOf(false) }

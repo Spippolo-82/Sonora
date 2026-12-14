@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">SponsorBlock-ը միացված է այս տեսանյութի համար</string>
+    <string name="sponsor_block_excluded">SponsorBlock-ը անջատված է այս տեսանյութի համար</string>
+</resources>

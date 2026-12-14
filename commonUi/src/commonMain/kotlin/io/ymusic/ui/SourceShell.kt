@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.spi.server.ServerAccount
 import io.ymusic.ui.icons.BrandIcons
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -52,7 +53,6 @@ import io.ymusic.ui.resources.source_server
 import io.ymusic.ui.resources.source_youtube
 import io.ymusic.ui.resources.sources_manage
 import io.ymusic.ui.resources.update_check
-import io.ymusic.ui.server.ServerAccount
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -79,9 +79,6 @@ enum class ShellTab(val label: StringResource, val icon: ImageVector) {
 
 /** A server source's page; the server section shows the one its tab picked. */
 enum class ServerPage { Home, Library, Search }
-
-/** The podcasts source's page: the latest episodes, the subscriptions, or the directory search. */
-enum class PodcastTab { Home, Library, Search }
 
 /** The sections a source's Home and Library open. */
 internal fun homeSection(source: AppSource, guest: Boolean): AppSection = when (source) {
@@ -182,6 +179,7 @@ internal fun SourcePickerSheet(
     servers: List<ServerAccount>,
     activeServer: ServerAccount?,
     showLocal: Boolean,
+    showPodcasts: Boolean,
     onPick: (AppSource) -> Unit,
     onPickServer: (ServerAccount) -> Unit,
     onManageSources: () -> Unit,
@@ -198,7 +196,9 @@ internal fun SourcePickerSheet(
             if (showLocal) {
                 SheetRow(AppSource.Local.icon, stringResource(AppSource.Local.label), null, current == AppSource.Local, { onPick(AppSource.Local) })
             }
-            SheetRow(AppSource.Podcasts.icon, stringResource(AppSource.Podcasts.label), null, current == AppSource.Podcasts, { onPick(AppSource.Podcasts) })
+            if (showPodcasts) {
+                SheetRow(AppSource.Podcasts.icon, stringResource(AppSource.Podcasts.label), null, current == AppSource.Podcasts, { onPick(AppSource.Podcasts) })
+            }
             servers.forEach { server ->
                 SheetRow(
                     icon = server.kind.icon,

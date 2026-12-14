@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_not_connected">Not connected</string>
+    <string name="scrobble_connected">Connected as %1$s</string>
+    <string name="scrobble_waiting">%1$d listens waiting to be sent</string>
+    <string name="scrobble_expired">Signed out: connect again</string>
+    <string name="scrobble_connect">Connect</string>
+    <string name="scrobble_disconnect">Disconnect</string>
+    <string name="scrobble_username">Username</string>
+    <string name="scrobble_password">Password</string>
+    <string name="scrobble_api_key">API key</string>
+    <string name="scrobble_api_secret">Shared secret</string>
+    <string name="scrobble_lastfm_key_hint">Last.fm needs an API account of your own: create one for free, then paste its API key and shared secret here.</string>
+    <string name="scrobble_lastfm_key_link">Create a Last.fm API account</string>
+    <string name="scrobble_token">User token</string>
+    <string name="scrobble_token_hint">Copy your user token from your ListenBrainz settings.</string>
+    <string name="scrobble_token_link">Open ListenBrainz settings</string>
+    <string name="scrobble_wrong_credentials">The service didn’t accept these details.</string>
+    <string name="scrobble_bad_key">Last.fm did not accept the API key or the shared secret: check them on your API account page</string>
+    <string name="scrobble_network">Couldn’t reach the service. Check your connection and try again.</string>
+    <string name="scrobble_youtube">Scrobble YouTube videos</string>
+    <string name="scrobble_youtube_hint">Artist and title come from the video’s name and channel. Podcasts are never scrobbled.</string>
+</resources>

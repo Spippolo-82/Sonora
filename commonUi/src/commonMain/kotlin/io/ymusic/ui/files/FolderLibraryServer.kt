@@ -1,26 +1,26 @@
 package io.ymusic.ui.files
 
-import io.ymusic.download.ServerFile
-import io.ymusic.player.PlayableItem
+import io.sonora.core.model.LrcParser
+import io.sonora.core.model.LyricLine
+import io.sonora.core.spi.TagEditorFeature
+import io.sonora.core.spi.TagTarget
+import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.ArtistInfo
+import io.sonora.core.spi.server.LibraryFilter
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.RatedKind
+import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerArtist
+import io.sonora.core.spi.server.ServerDownload
+import io.sonora.core.spi.server.ServerGenre
+import io.sonora.core.spi.server.ServerPlaylist
+import io.sonora.core.spi.server.ServerSearchResults
+import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerStream
+import io.sonora.core.spi.server.SongSort
 import io.ymusic.ui.LocalRadio
 import io.ymusic.ui.RadioTraits
-import io.ymusic.ui.lyrics.LyricLine
-import io.ymusic.ui.lyrics.LyricsParser
-import io.ymusic.ui.server.AlbumSort
-import io.ymusic.ui.server.ArtistInfo
-import io.ymusic.ui.server.LibraryFilter
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.RatedKind
-import io.ymusic.ui.server.ServerAccount
-import io.ymusic.ui.server.ServerAlbum
-import io.ymusic.ui.server.ServerArtist
-import io.ymusic.ui.server.ServerGenre
-import io.ymusic.ui.server.ServerPlaylist
-import io.ymusic.ui.server.ServerSearchResults
-import io.ymusic.ui.server.ServerSong
-import io.ymusic.ui.server.SongSort
-import io.ymusic.ui.tags.TagEditor
-import io.ymusic.ui.tags.TagTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import projectcommon.net.ByteRangeFragment
@@ -54,7 +54,7 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
     }
 
     /** The tag editor's view of the song [songId]; null where this shell cannot rewrite tags. */
-    fun tagTarget(songId: String, editor: TagEditor): TagTarget? =
+    fun tagTarget(songId: String, editor: TagEditorFeature): TagTarget? =
         if (account.id.isEmpty()) null else FolderTagTarget(account.id, folder, songId, editor)
 
     override suspend fun signIn() {
@@ -72,8 +72,9 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
 
     override suspend fun albums(sort: AlbumSort, filter: LibraryFilter, start: Int, count: Int): List<ServerAlbum> {
         val c = catalog()
+        val genre = filter.genre
         val all = c.albums.filter { album ->
-            (!filter.starred || album.starred) && (filter.genre == null || album.tracks.any { filter.genre.name in genresOf(it) })
+            (!filter.starred || album.starred) && (genre == null || album.tracks.any { genre.name in genresOf(it) })
         }
         val sorted = when (sort) {
             AlbumSort.Recent -> all.sortedByDescending { it.addedAt }
@@ -102,7 +103,8 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
 
     override suspend fun songs(sort: SongSort, filter: LibraryFilter, start: Int, count: Int): List<ServerSong> {
         val c = catalog()
-        val all = c.tracks.filter { t -> (!filter.starred || t.starred) && (filter.genre == null || filter.genre.name in genresOf(t)) }
+        val genre = filter.genre
+        val all = c.tracks.filter { t -> (!filter.starred || t.starred) && (genre == null || genre.name in genresOf(t)) }
         val sorted = when (sort) {
             SongSort.Title -> all.sortedBy { titleOf(it).lowercase() }
             SongSort.Artist -> all.sortedWith(compareBy({ it.tags.artist?.lowercase() ?: "￿" }, { albumNameOf(it).lowercase() }, { it.tags.disc ?: 0 }, { it.tags.track ?: 0 }))
@@ -186,25 +188,14 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
         }
     }
 
-    override suspend fun playable(songs: List<ServerSong>): List<PlayableItem.LocalMedia> = songs.map { song ->
-        PlayableItem.LocalMedia(
-            uri = folder.url(song.id),
-            title = song.title,
-            artist = song.artist,
-            album = song.album,
-            thumbnailUrl = song.coverId?.let { coverUrl(it, COVER_SIZE) },
-            durationMs = song.durationMs,
-            loudnessGainDb = song.gainDb,
-            albumGainDb = song.albumGainDb,
-            trackPeak = song.trackPeak,
-            albumPeak = song.albumPeak,
-        )
+    override suspend fun streams(songs: List<ServerSong>): List<ServerStream> = songs.map { song ->
+        ServerStream(song, uri = folder.url(song.id), thumbnailUrl = song.coverId?.let { coverUrl(it, COVER_SIZE) })
     }
 
     /** The `.lrc` file beside the song, else the lyrics in its tags. */
     override suspend fun lyrics(songId: String): List<LyricLine>? {
         val text = sidecarLyrics(songId) ?: embeddedLyrics(songId) ?: return null
-        return LyricsParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
+        return LrcParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
     }
 
     private suspend fun sidecarLyrics(path: String): String? {
@@ -237,8 +228,8 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
 
     override suspend fun artistInfo(artistId: String): ArtistInfo = ArtistInfo(null, null, emptyList())
 
-    override suspend fun downloadFile(songId: String): ServerFile =
-        ServerFile(folder.url(songId), songId.audioExtension().takeIf { it.isNotEmpty() })
+    override suspend fun downloadFile(songId: String): ServerDownload =
+        ServerDownload(folder.url(songId), songId.audioExtension().takeIf { it.isNotEmpty() })
 
     override suspend fun similarSongs(songId: String, count: Int): List<ServerSong> {
         val c = catalog()

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">已为此视频启用 SponsorBlock</string>
+    <string name="sponsor_block_excluded">已为此视频停用 SponsorBlock</string>
+</resources>

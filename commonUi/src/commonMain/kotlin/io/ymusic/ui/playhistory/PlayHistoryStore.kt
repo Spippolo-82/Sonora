@@ -7,6 +7,7 @@ import io.ymusic.dynamicengine.yt.YtThumb
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.files.FolderIndex
 import io.ymusic.ui.youtubeThumbUrl
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -31,8 +32,9 @@ class PlayHistoryStore(
     /** "Play again" saved queues — same database file. */
     val playAgain = PlayAgainStore(driver)
 
-    /** Playlists mixing songs of every source — same database file. */
-    val mixedPlaylists = MixedPlaylistStore(driver)
+    /** The database and its one thread, for the playlists feature's mixed playlists — same database file. */
+    val sharedDriver: SqlDriver get() = driver
+    val sharedDispatcher: CoroutineDispatcher get() = io
 
     /** Every listen with its time, for the listening overview — same database file. */
     val listens = ListenLog(driver)

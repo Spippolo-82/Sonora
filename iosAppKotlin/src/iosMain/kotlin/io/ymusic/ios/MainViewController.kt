@@ -14,12 +14,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
+import io.sonora.core.SonoraCoreContainer
+import io.sonora.feature.playlists.PlaylistDatabase
+import io.sonora.feature.playlists.installPlaylists
+import io.sonora.source.server.installServerSources
+import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.EMBEDDED_ENGINE_JS_VERSION
 import io.ymusic.dynamicengine.EMBEDDED_PLAYER_JS_VERSION
 import io.ymusic.dynamicengine.appleEngineCacheStore
-import io.ymusic.dynamicengine.embeddedEngineJsSource
+import io.ymusic.dynamicengine.engineJsSource
 import io.ymusic.dynamicengine.player.bindMseNativeLogs
+import io.ymusic.dynamicengine.playerJsSource
 import io.ymusic.imageloader.DiskScaledImageCache
 import io.ymusic.imageloader.ImageLoader
 import io.ymusic.imageloader.fileFetcher
@@ -45,11 +51,11 @@ import io.ymusic.ui.App
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppHttpClients
 import io.ymusic.ui.CatalogueScreen
+import io.ymusic.ui.bundleConfig
 import io.ymusic.ui.ensureAppLanguage
+import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryNativeDriver
-import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
-import io.ymusic.ui.sponsorblock.sponsorBlockNativeDriver
 import io.ymusic.ui.startupFailedMessage
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
 import io.ymusic.ytmedia.cache.DiskMediaBlobCache
@@ -115,7 +121,7 @@ private fun IosAppRoot() {
         g == null -> Center { CircularProgressIndicator() }
         else -> {
             LaunchedEffect(g) {
-                connectIosMediaSession(g.player, this, g.logger?.fork("now-playing"), g.imageLoader)
+                connectIosMediaSession(g.player, this, g.ymixFollowing, g.logger?.fork("now-playing"), g.imageLoader)
             }
             LaunchedEffect(g) {
                 combine(
@@ -126,6 +132,7 @@ private fun IosAppRoot() {
                     g.player.videoQuality,
                 ) { _, _, _, _, _ -> }
                     .combine(g.player.config) { _, _ -> }
+                    .combine(g.ymixFollowing) { _, _ -> }
                     .collect { iosNotifyPipPrepare() }
             }
             App(g, catalogue = if (DEBUG_BUILD) ({ CatalogueScreen() }) else null)
@@ -208,7 +215,15 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
     val engines = DynamicEngineManager(
         http.engine,
         appVersion = appVersionCode,
-        jsSource = embeddedEngineJsSource(),
+        jsSource = engineJsSource(
+            client = http.engine,
+            config = remoteConfig.bundleConfig(remoteConfig.engineJs),
+            publicKey = BUNDLE_PUBLIC_KEY,
+            fileSystem = FileSystem.SYSTEM,
+            directory = dataDir.resolve("engine-js"),
+            now = now,
+            logger = rootLogger,
+        ),
         logger = rootLogger,
         cookieJar = cookies,
         settings = settings,
@@ -291,6 +306,15 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
         videoSurface = mseSurface,
         main = engines,
         mediaProxy = mediaProxy,
+        playerJs = playerJsSource(
+            client = http.engine,
+            config = remoteConfig.bundleConfig(remoteConfig.playerJs),
+            publicKey = BUNDLE_PUBLIC_KEY,
+            fileSystem = FileSystem.SYSTEM,
+            directory = dataDir.resolve("player-js"),
+            now = now,
+            logger = rootLogger,
+        ),
         onPlayerJsVersion = { version ->
             runningBundles.player = version
             backgroundScope.launch { settings.put(AppSettings.lastLoadedPlayerJsVer, version) }
@@ -303,14 +327,25 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
         ),
     )
 
+    val core = SonoraCoreContainer()
+    installServerSources(core.sources, core.features, core.uiExtensions, settings, backgroundScope)
+    installYouTubeSource(core.sources, engines, settings, backgroundScope, rootLogger)
+    val playHistory = PlayHistoryStore(playHistoryNativeDriver())
+    installPlaylists(
+        core.features,
+        core.sources,
+        core.uiExtensions,
+        settings,
+        PlaylistDatabase(playHistory.sharedDriver, playHistory.sharedDispatcher),
+        ::localArtUrl,
+        rootLogger,
+    )
     val graph = AppGraph(
         engines = engines,
         player = player,
         logger = rootLogger,
         playerCache = playerCache,
-        mediaStore = null,
-        playHistory = PlayHistoryStore(playHistoryNativeDriver()),
-        sponsorBlockStore = SqliteSponsorBlockStore(sponsorBlockNativeDriver()),
+        playHistory = playHistory,
         scanLibraryFolder = null,
         imageLoader = imageLoader,
         settings = settings,
@@ -330,10 +365,12 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
         scanQrCode = { iosScanQrCode() },
         confirmDeviceOwner = { title, subtitle -> iosConfirmDeviceOwner(title, subtitle) },
         shareText = ::iosShareText,
+        core = core,
     ) { modifier -> IosMseVideo(mseHole, msePlayer, modifier) }
     IosPipHost.hole = mseHole
     IosPipHost.pip = graph.pip
     IosPipHost.player = player
     IosPipHost.mse = msePlayer
+    IosPipHost.liveLocked = graph.ymixFollowing
     return graph
 }

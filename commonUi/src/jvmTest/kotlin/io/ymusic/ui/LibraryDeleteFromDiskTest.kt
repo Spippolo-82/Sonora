@@ -59,8 +59,7 @@ class LibraryDeleteFromDiskTest {
                             engines = engines,
                             player = StubPlayer(),
                             playerSurface = {},
-                            mediaStore = store,
-                            deleteFromDisk = { deleted += it },
+                            core = localCore(store, delete = { deleted += it }),
                         ),
                         section,
                     )

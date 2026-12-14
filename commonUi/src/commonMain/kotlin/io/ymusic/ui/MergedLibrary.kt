@@ -55,16 +55,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.LibraryPage
+import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeature
+import io.sonora.core.spi.playlists.SmartPlaylists
+import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.LibraryFilter
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.library.LibraryChip
+import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
-import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.playhistory.MixedPlaylistStore
+import io.ymusic.ui.playhistory.MixedSongPlaylists
 import io.ymusic.ui.playhistory.ScreenCache
-import io.ymusic.ui.podcast.Podcast
-import io.ymusic.ui.podcast.PodcastLibraryActions
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_all_sources
 import io.ymusic.ui.resources.library_empty_kind
@@ -85,10 +93,6 @@ import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.playlist_new
 import io.ymusic.ui.resources.smart_new
-import io.ymusic.ui.server.AlbumSort
-import io.ymusic.ui.server.LibraryFilter
-import io.ymusic.ui.server.MusicServer
-import io.ymusic.ui.server.SongSort
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -192,8 +196,8 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
     fun slot(source: LibrarySource) = source.key + "|" + kind.name
     val holders = sources.filter { kind in it.kinds }
     LaunchedEffect(graph) {
-        val mixedChanges = graph.playHistory?.mixedPlaylists?.changes ?: emptyFlow()
-        merge(mixedChanges.map { }, SmartPlaylistStore.flow(graph.settings).drop(1).map { }).collect {
+        val mixedChanges = graph.mixedPlaylists?.changes ?: emptyFlow()
+        merge(mixedChanges.map { }, graph.smartPlaylists.playlists.drop(1).map { }).collect {
             answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
             reloads++
         }
@@ -305,7 +309,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (store != null) LibraryChip(stringResource(Res.string.playlist_new), selected = false) { creatingPlain = true }
-                if (graph.playHistory?.mixedPlaylists != null) LibraryChip(stringResource(Res.string.mixed_new), selected = false) { creatingMixed = true }
+                if (graph.mixedPlaylists != null) LibraryChip(stringResource(Res.string.mixed_new), selected = false) { creatingMixed = true }
                 LibraryChip(stringResource(Res.string.smart_new), selected = false) { creatingSmart = true }
             }
         }
@@ -533,10 +537,10 @@ internal fun localLibrarySource(
     label: String,
     store: BetterMediaStore,
     coordinator: PlaybackCoordinator,
-    mixed: MixedPlaylistStore?,
+    mixed: MixedSongPlaylists?,
     mixedLabel: String,
     onMixed: (Long) -> Unit,
-    settings: SettingsStore,
+    smart: SmartPlaylists,
     smartLabel: String,
     onSmart: (Long) -> Unit,
     onPlaylist: (Long, String) -> Unit,
@@ -550,7 +554,7 @@ internal fun localLibrarySource(
             val mixedHits = mixed?.playlists().orEmpty().map { playlist ->
                 SearchHit("l:x:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, mixedLabel, playlist.thumbnailUrl) { onMixed(playlist.id) }
             }
-            val smartHits = SmartPlaylistStore.all(settings).map { playlist ->
+            val smartHits = smart.all().map { playlist ->
                 SearchHit("l:sm:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, smartLabel, null) { onSmart(playlist.id) }
             }
             emit(smartHits + mixedHits + device)
@@ -612,10 +616,10 @@ internal fun youtubeLibrarySource(label: String, graph: AppGraph, onOpen: (YtFee
 
 /** The podcasts followed; a tap opens the podcast's episodes. */
 internal fun podcastLibrarySource(
-    graph: AppGraph,
     label: String,
-    coordinator: PlaybackCoordinator,
-    onAdd: () -> Unit,
+    podcasts: PodcastFeature,
+    tab: LibraryTabSlot?,
+    onPage: (LibraryPage) -> Unit,
     onOpen: (Podcast) -> Unit,
 ): LibrarySource =
     LibrarySource(
@@ -623,11 +627,11 @@ internal fun podcastLibrarySource(
         AppSource.Podcasts.icon,
         label,
         setOf(SearchKind.Podcasts),
-        actions = { kind -> if (kind == SearchKind.Podcasts) PodcastLibraryActions(graph, coordinator, onAdd) },
+        actions = { kind -> if (kind == SearchKind.Podcasts) tab?.Actions(onPage) },
     ) {
         liveLibrary(flow {
             emit(
-                coordinator.podcasts.subscriptionsNow().map { podcast ->
+                podcasts.subscriptionsNow().map { podcast ->
                     SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
                 },
             )

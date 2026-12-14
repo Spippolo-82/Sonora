@@ -1,15 +1,13 @@
 package io.ymusic.ui.auto
 
+import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.playFromSearch
-import io.ymusic.ui.podcast.PodcastDirectory
-import io.ymusic.ui.podcast.toPlayable
-import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.ServerSong
 import io.ymusic.ui.smartPlaylistNames
 import io.ymusic.ui.smartPlaylistSongs
 import kmpcommon.log.Logger
@@ -83,7 +81,7 @@ private suspend fun PlaybackCoordinator.playFromDevice(wanted: List<String>, foc
     val store = graph.mediaStore ?: return false
     val library = store.allItems()
     if (focus == SearchFocus.Playlist || focus == SearchFocus.Any) {
-        val playlists = store.playlists().map { it.id to it.name } + smartPlaylistNames(graph.settings)
+        val playlists = store.playlists().map { it.id to it.name } + smartPlaylistNames(graph)
         val playlist = playlists.firstOrNull { same(wanted, it.second) }
             ?: playlists.firstOrNull { covers(wanted, it.second) }.takeIf { focus == SearchFocus.Playlist }
         if (playlist != null) {
@@ -117,15 +115,15 @@ private fun PlaybackCoordinator.playDevice(songs: List<MediaStoreItem>): Boolean
 
 private suspend fun PlaybackCoordinator.playFromPodcasts(wanted: List<String>, focus: SearchFocus): Boolean {
     if (focus != SearchFocus.Any && focus != SearchFocus.Playlist) return false
+    val podcasts = podcasts ?: return false
     val subscriptions = podcasts.subscriptionsNow()
     val podcast = subscriptions.firstOrNull { same(wanted, it.title) }
         ?: subscriptions.firstOrNull { covers(wanted, it.title, it.author) }
         ?: return false
-    val feed = PodcastDirectory.fetch(podcast.feedUrl)
-    val queue = feed.episodes.take(QUEUE_MAX).map { it.toPlayable(feed.podcast) }
+    val feed = podcasts.fetch(podcast.feedUrl)
+    val queue = feed.episodes.take(QUEUE_MAX).map { feed.podcast to it }
     if (queue.isEmpty()) return false
-    podcastProgress.track(queue.map { it.uri })
-    playServer(queue, 0)
+    podcasts.play(queue, 0)
     return true
 }
 

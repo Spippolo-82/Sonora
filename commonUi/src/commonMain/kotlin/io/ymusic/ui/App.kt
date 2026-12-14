@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -51,11 +52,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,13 +87,33 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import io.sonora.core.design.LibraryPage
+import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.design.SonoraTheme
+import io.sonora.core.design.collectSlots
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeature
+import io.sonora.ui.navigation.AppLayer
+import io.sonora.ui.navigation.GoToHandler
+import io.sonora.ui.navigation.LayerActions
+import io.sonora.ui.navigation.LayerScreen
+import io.sonora.ui.navigation.LegacyRouteBridge
+import io.sonora.ui.navigation.SonoraNavigator
+import io.sonora.ui.shell.ShellSourceRoutes
+import io.sonora.ui.shell.drawerSources
+import io.sonora.ui.shell.shellLibrarySources
+import io.sonora.ui.shell.shellSearchSources
+import io.sonora.ui.shell.shellServer
+import io.sonora.ui.sources.ActiveSources
+import io.sonora.ui.widgets.AppPages
+import io.sonora.ui.widgets.AppWidgets
+import io.sonora.ui.widgets.appColors
 import io.ymusic.download.DownloadFormat
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.YtLinkTarget
 import io.ymusic.dynamicengine.yt.YtSection
 import io.ymusic.dynamicengine.yt.extractHomeFeed
-import io.ymusic.dynamicengine.yt.extractMusicBrowse
 import io.ymusic.dynamicengine.yt.extractMusicCharts
 import io.ymusic.dynamicengine.yt.extractMusicExplore
 import io.ymusic.dynamicengine.yt.extractMusicHome
@@ -121,15 +142,14 @@ import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
 import io.ymusic.ui.resources.link_unsupported
-import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_not_found
 import io.ymusic.ui.resources.search_everywhere_hint
 import io.ymusic.ui.resources.search_videos
 import io.ymusic.ui.resources.section_catalogue
+import io.ymusic.ui.resources.section_coffee
 import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.section_discover
-import io.ymusic.ui.resources.section_donate
 import io.ymusic.ui.resources.section_downloads
 import io.ymusic.ui.resources.section_library
 import io.ymusic.ui.resources.section_listening_overview
@@ -147,11 +167,11 @@ import io.ymusic.ui.resources.shell_tab_library
 import io.ymusic.ui.resources.shell_tab_search
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
-import io.ymusic.ui.resources.smart_desc
 import io.ymusic.ui.resources.tab_account_library
 import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.resources.tab_recommended
 import io.ymusic.ui.resources.tab_top_tracks
+import io.ymusic.ui.resources.ymix_section
 import io.ymusic.ui.resources.yt_playlist_sign_in
 import io.ymusic.ui.resources.ytmusic_explore_empty
 import io.ymusic.ui.resources.ytmusic_home_empty
@@ -161,6 +181,7 @@ import io.ymusic.ui.resources.ytmusic_tab_new_releases
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -180,6 +201,7 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     /** The YouTube source's Library: the account's playlists, likes and history. */
     YtLibrary("yt_library", Res.string.tab_account_library, Symbols.Outlined.VideoLibrary, 0),
     Library("library", Res.string.section_library, Symbols.Outlined.LibraryMusic, 0),
+    Ymix("ymix", Res.string.ymix_section, Symbols.Outlined.Sensors, 0),
 
     /** The local source's Home; only the source's Home tab opens it, so no list shows it. */
     LocalHome("local_home", Res.string.shell_tab_home, Symbols.Outlined.Home, 0),
@@ -195,7 +217,7 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     /** Every source and account; the menu's sources block and Settings open it, so no list shows it. */
     Sources("sources", Res.string.section_sources, Symbols.Default.Tune, 1),
     Catalogue("catalogue", Res.string.section_catalogue, Symbols.Outlined.Palette, 1),
-    Donate("donate", Res.string.section_donate, Symbols.Outlined.FavoriteBorder, 2),
+    Coffee("donate", Res.string.section_coffee, Symbols.Outlined.LocalCafe, 2),
     Telegram("telegram", Res.string.section_telegram, TelegramIcon, 2),
     Feedback("feedback", Res.string.section_report_problem, Symbols.AutoMirrored.Outlined.Chat, 2),
 
@@ -242,7 +264,7 @@ private val DownloadActions = setOf(LinkAction.DOWNLOAD, LinkAction.DOWNLOAD_M4A
 
 /** The sections a restart resumes; anything else (Settings, Downloads, …) resumes the last of these. */
 private val ResumableSections = setOf(
-    AppSection.Discover, AppSection.Library, AppSection.YtLibrary, AppSection.LocalHome, AppSection.Server, AppSection.MergedHome, AppSection.MergedLibrary,
+    AppSection.Discover, AppSection.Library, AppSection.YtLibrary, AppSection.LocalHome, AppSection.Server, AppSection.MergedHome, AppSection.MergedLibrary, AppSection.Ymix,
 )
 
 /** The section state a shell hands to [App]: starts on the last resumable section the user had open. */
@@ -293,6 +315,9 @@ fun App(
                 val videoMenu by remember(graph) { graph.settings.flow(AppSettings.videoMenu) }.collectAsStateWithLifecycle()
                 val syncMode by remember(graph) { graph.settings.flow(AppSettings.syncMode) }.collectAsStateWithLifecycle()
                 val syncLast by remember(graph) { graph.settings.flow(AppSettings.syncLast) }.collectAsStateWithLifecycle()
+                val liveLocked by graph.ymixFollowing.collectAsStateWithLifecycle()
+                val ymix by graph.ymix.collectAsStateWithLifecycle()
+                val livePlay by remember(ymix) { ymix?.live?.livePlay ?: MutableStateFlow(null) }.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalPlayback provides graph.playback,
                     LocalSongMenu provides remember(songMenu) { arrangeToggled(songMenu, SongMenuActions) { it.key } },
@@ -303,13 +328,23 @@ fun App(
                     LocalRefreshRequests provides graph.refreshRequests,
                     LocalSyncPolicy provides remember(syncMode, syncLast) { SyncPolicy(SyncMode.of(syncMode), syncLast.toLongOrNull()) },
                     LocalUriHandler provides uriHandler,
+                    LocalLiveLocked provides liveLocked,
+                    LocalLivePlay provides livePlay,
                 ) {
-                    AppRoot(graph, section, catalogue, uriFailures = uriHandler.failures, onSection = { section = it })
+                    SonoraTheme(graph.core.uiExtensions, colors = appColors(), widgets = AppWidgets, pages = AppPages) {
+                        AppRoot(graph, section, catalogue, uriFailures = uriHandler.failures, onSectionChange = { section = it })
+                    }
                 }
             }
         }
     }
 }
+
+/** The player follows a ymix room: seek, skip and rewind controls are off. */
+internal val LocalLiveLocked = compositionLocalOf { false }
+
+/** [this] dimmed while [locked]. */
+internal fun Color.lockedAlpha(locked: Boolean): Color = if (locked) copy(alpha = alpha * 0.38f) else this
 
 /** App-wide reload requests (desktop F5/Cmd+R) — the composed feed surface collects and refetches.
  *  Null outside the app shell. */
@@ -339,56 +374,6 @@ internal val LocalSignInResolver = compositionLocalOf<SignInResolver?> { null }
  *  scrolling content adds it as bottom padding so its last rows can scroll clear of the bar. */
 internal val LocalMiniPlayerInset = compositionLocalOf { 0.dp }
 
-/**
- * One pushed navigation layer. Each layer OWNS its screen state (loaded feed, scroll position,
- * query…) so lower layers survive intact under pushed ones — back always lands where the user
- * left, e.g. search results stay loaded while a result's detail page is open above them.
- */
-private sealed interface AppLayer {
-    class Search(val session: SearchSession) : AppLayer
-
-    class LibrarySearch(val session: LibrarySearchSession) : AppLayer
-
-    class Playlist(val session: PlaylistSession) : AppLayer
-
-    class Channel(val session: ChannelSession) : AppLayer
-
-    /** A generic "/feed/…" page (account history / all playlists) — plain feed, no detail chrome. */
-    class Feed(val session: FeedDetailSession) : AppLayer
-
-    class MusicBrowse(val session: MusicBrowseSession) : AppLayer
-
-    /** Download a playlist's videos — shares the playlist page's pager, so it owns nothing to close. */
-    class PlaylistDownload(val session: PlaylistDownloadSession) : AppLayer
-
-    /** A playlist of songs from any source ([io.ymusic.ui.playhistory.MixedPlaylistStore]). */
-    class MixedPlaylist(val id: Long) : AppLayer
-
-    /** A smart playlist over several sources. */
-    class SmartPlaylist(val id: Long) : AppLayer
-
-    /** The YouTube sign-in browser. Holds its [LoginWebViewState] so the back gesture can walk the
-     *  page's own history (canGoBack) before popping the layer. */
-    /** [switchAccount]: the browser opens YouTube's channel switcher instead of sign-in — no cookie
-     *  polling; CLOSING the layer is the completion signal (popLayer refreshes session+account). */
-    class Login(val state: LoginWebViewState, val switchAccount: Boolean = false) : AppLayer
-
-    /** The in-app browser on YouTube where the user clears a "captcha" bot challenge. No cookie gate:
-     *  closing it is completion — popLayer refreshes the session, then runs every caller's [retries]. */
-    class Verify(val state: LoginWebViewState, val retries: MutableList<() -> Unit>) : AppLayer
-}
-
-/** The layer's scope logger, the parent for anything opened on top of it (null = the root). */
-private val AppLayer.log: kmpcommon.log.Logger?
-    get() = when (this) {
-        is AppLayer.Search -> session.log
-        is AppLayer.Playlist -> session.log
-        is AppLayer.Channel -> session.log
-        is AppLayer.Feed -> session.log
-        is AppLayer.MusicBrowse -> session.log
-        is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload, is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist -> null
-    }
-
 /** Tells the player whether the picture is on screen. */
 @Composable
 private fun PictureHidden(graph: AppGraph, hidden: Boolean) {
@@ -401,7 +386,7 @@ private fun AppRoot(
     section: AppSection,
     catalogue: (@Composable () -> Unit)?,
     uriFailures: Flow<String>,
-    onSection: (AppSection) -> Unit,
+    onSectionChange: (AppSection) -> Unit,
 ) {
     // Set here, not by the branches below: one branch handing over to the other must not flash a hidden picture.
     DisposableEffect(graph) {
@@ -433,17 +418,22 @@ private fun AppRoot(
         val profileReady by accountController.profileReady.collectAsStateWithLifecycle()
         val loginEpoch by accountController.loginEpoch.collectAsStateWithLifecycle()
         // The phone shell: a bottom bar over the picked source's pages.
-        val serverAccountFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountFlow(graph.settings) }
-        val serverAccount by serverAccountFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.account(graph.settings))
-        val serversFlow = remember(graph) { io.ymusic.ui.server.ServerSettings.accountsFlow(graph.settings) }
-        val servers by serversFlow.collectAsStateWithLifecycle(io.ymusic.ui.server.ServerSettings.accounts(graph.settings))
+        val serverAccountFlow = remember(graph) { graph.servers.accountFlow() }
+        val serverAccount by serverAccountFlow.collectAsStateWithLifecycle(graph.servers.account())
+        val serversFlow = remember(graph) { graph.servers.accountsFlow() }
+        val servers by serversFlow.collectAsStateWithLifecycle(graph.servers.accounts())
         var reportingProblem by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(graph) { io.ymusic.ui.server.ServerSettings.migrate(graph.settings) }
+        LaunchedEffect(graph) { graph.servers.migrate() }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
-        val source = AppSource.of(sourceKey)?.takeIf { it != AppSource.Local || graph.mediaStore != null }
+        val podcasts by remember(graph) { graph.core.features.observe<PodcastFeature>() }.collectAsStateWithLifecycle(graph.core.features.get<PodcastFeature>())
+        val libraryTabs by graph.core.uiExtensions.collectSlots<LibraryTabSlot>()
+        val podcastsTab = libraryTabs.firstOrNull { it.id == PODCASTS_TAB }?.takeIf { podcasts != null }
+        val source = AppSource.of(sourceKey)
+            ?.takeIf { it != AppSource.Local || graph.mediaStore != null }
+            ?.takeIf { it != AppSource.Podcasts || podcastsTab != null }
             ?: if (serverAccount != null) AppSource.Server else AppSource.YouTube
         var serverPage by rememberSaveable { mutableStateOf(ServerPage.Home) }
-        var podcastPage by rememberSaveable { mutableStateOf(PodcastTab.Home) }
+        var podcastPage by rememberSaveable { mutableStateOf(LibraryPage.Home) }
         var pickingSource by remember { mutableStateOf(false) }
         var pendingSearch by remember { mutableStateOf(false) }
         // App-level so a scan started in Library keeps running (and still notifies) across sections.
@@ -457,7 +447,7 @@ private fun AppRoot(
         val tvRailFocused = remember { mutableStateOf(false) }
         if (catalogue == null) {
             LaunchedEffect(section) {
-                if (section == AppSection.Catalogue) onSection(AppSection.Discover)
+                if (section == AppSection.Catalogue) onSectionChange(AppSection.Discover)
             }
         }
         val discoverTabs = remember(graph) { discoverTabsFor(graph) }
@@ -572,97 +562,22 @@ private fun AppRoot(
             ytMusicSessions.clear()
         }
         // Each section retains its OWN layer stack: the drawer switches sections laterally — no
-        // push, no clear — so Discover's search/results/detail pages survive a trip through
-        // Library and are exactly where the user left them on return. The stacks never mix:
-        // AppLayer.Search is YouTube search and only ever lives in Discover's stack (Library's
-        // future search is a different, local-files flow).
-        val sectionLayers = remember { mutableMapOf<AppSection, androidx.compose.runtime.snapshots.SnapshotStateList<AppLayer>>() }
-        val layers = sectionLayers.getOrPut(section) { mutableStateListOf() }
+        // push, no clear — so a section's pages survive a trip elsewhere and are exactly where the
+        // user left them on return.
+        val navigator = remember { SonoraNavigator(section) }
+        val routes = remember(navigator) { LegacyRouteBridge(graph, scope, navigator) }
+        SideEffect { navigator.switchSection(section) }
+        DisposableEffect(navigator) { onDispose(graph.core.attach(navigator)) }
+        val onSection: (AppSection) -> Unit = {
+            navigator.switchSection(it)
+            onSectionChange(it)
+        }
+        val navigation by navigator.state.collectAsStateWithLifecycle()
+        val layers = navigation.stack(section)
         val sectionStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-        // Navigation is url-driven: every openable target carries an engine-composed app link
-        // (item.url / tab.url / a shelf CTA's deeplink) that the app routes on and round-trips
-        // verbatim — the tapped item itself only seeds the header while the page loads.
-        // The parent trail for a newly opened layer: the layer it was opened FROM, else the root.
-        // Resolved per open (the stack top changes between opens), never captured once.
-        fun parentLog() = layers.lastOrNull()?.log ?: graph.logger
-        val openItem: (io.ymusic.dynamicengine.yt.YtFeedItem) -> Unit = { item ->
-            val url = item.url
-            if (url != null) {
-                // Music album/artist/playlist cards carry an engine-composed "/ytmusic/browse?…" link
-                // served by the WEB_REMIX music client — a different surface from the WEB
-                // playlist/channel pages, so it routes to its own detail layer.
-                if (url.startsWith(MusicBrowsePrefix)) {
-                    // A music artist reuses the YouTube channel screen (no tab row — a music browse
-                    // returns no pageTabs), fetching via ytmusic/browse; albums/playlists get the
-                    // playlist-style music detail.
-                    if (item.kind == io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL) {
-                        layers.add(
-                            AppLayer.Channel(
-                                ChannelSession(graph, scope, item, initialUrl = url, parentLog = parentLog()) { u, c, l ->
-                                    graph.engines.extractMusicBrowse(u, c, logger = l)
-                                },
-                            ),
-                        )
-                    } else {
-                        layers.add(AppLayer.MusicBrowse(MusicBrowseSession(graph, scope, url, item, parentLog())))
-                    }
-                } else {
-                    when (item.kind) {
-                        io.ymusic.dynamicengine.yt.YtFeedItem.KIND_PLAYLIST ->
-                            layers.add(AppLayer.Playlist(PlaylistSession(graph, scope, url, item, parentLog())))
-                        io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL ->
-                            layers.add(AppLayer.Channel(ChannelSession(graph, scope, item, initialUrl = url, parentLog = parentLog())))
-                    }
-                }
-            }
-        }
-        // Engine-composed deeplinks (a shelf's "View all"): the link decides the surface, the
-        // header title seeds the page while it loads.
-        fun openDeeplinkIn(stack: MutableList<AppLayer>, link: String, title: String?) {
-            val seed = { kind: String ->
-                io.ymusic.dynamicengine.yt.YtFeedItem(kind = kind, id = link, title = title.orEmpty(), url = link)
-            }
-            if (link.startsWith(MusicBrowsePrefix)) {
-                stack.add(
-                    AppLayer.MusicBrowse(
-                        MusicBrowseSession(graph, scope, link, seed(io.ymusic.dynamicengine.yt.YtFeedItem.KIND_PLAYLIST), parentLog()),
-                    ),
-                )
-            } else when (val target = parseDeeplink(link)) {
-                is Deeplink.Playlist -> stack.add(
-                    AppLayer.Playlist(
-                        PlaylistSession(graph, scope, target.url, seed(io.ymusic.dynamicengine.yt.YtFeedItem.KIND_PLAYLIST), parentLog()),
-                    ),
-                )
-                is Deeplink.Channel -> stack.add(
-                    AppLayer.Channel(
-                        ChannelSession(
-                            graph,
-                            scope,
-                            seed(io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL),
-                            initialUrl = target.url,
-                            parentLog = parentLog(),
-                        ),
-                    ),
-                )
-                is Deeplink.Feed -> stack.add(
-                    AppLayer.Feed(FeedDetailSession(graph, scope, target.url, title, parentLog())),
-                )
-                null -> Unit // an older app meeting a newer bundle's scheme — the CTA is inert
-            }
-        }
-        val openDeeplink: (String, String?) -> Unit = { link, title -> openDeeplinkIn(layers, link, title) }
-        // Search is single-instance (Android's SINGLE_TOP + BRING_TO_FRONT): reopening search from
-        // anywhere raises the existing layer — with its query, results and scroll — to the top
-        // instead of stacking a fresh one.
-        val openSearch: () -> Unit = {
-            val existing = layers.indexOfFirst { it is AppLayer.Search }
-            when {
-                existing >= 0 && existing == layers.lastIndex -> Unit // already on top
-                existing >= 0 -> layers.add(layers.removeAt(existing))
-                else -> layers.add(AppLayer.Search(SearchSession.youtube(graph, scope)))
-            }
-        }
+        val openItem: (io.ymusic.dynamicengine.yt.YtFeedItem) -> Unit = routes::openItem
+        val openDeeplink: (String, String?) -> Unit = { link, title -> routes.openDeeplink(link, title) }
+        val openSearch: () -> Unit = routes::openSearch
         DisposableEffect(drawer, scope) {
             GlobalShortcutActions.toggleNavDrawer = {
                 scope.launch { if (drawer.isOpen) drawer.close() else drawer.open() }
@@ -684,32 +599,12 @@ private fun AppRoot(
                 onDispose { remove() }
             }
         }
-        // YT Music's search (its own stack): a music SearchSession over ytmusic/search, single-instance
-        // the same way.
-        val openMusicSearch: () -> Unit = {
-            val existing = layers.indexOfFirst { it is AppLayer.Search }
-            when {
-                existing >= 0 && existing == layers.lastIndex -> Unit
-                existing >= 0 -> layers.add(layers.removeAt(existing))
-                else -> layers.add(AppLayer.Search(SearchSession.music(graph, scope)))
-            }
-        }
-        // A playlist's download page, over its pager; null where there is no download service.
-        val openPlaylistDownload: ((title: String, pager: Pager) -> Unit)? = graph.downloads?.let {
-            { title, pager -> layers.add(AppLayer.PlaylistDownload(PlaylistDownloadSession(title, pager, graph.quickDownload.value))) }
-        }
+        val openMusicSearch: () -> Unit = routes::openMusicSearch
+        val openPlaylistDownload: ((title: String, pager: Pager) -> Unit)? = graph.downloads?.let { routes::openPlaylistDownload }
         // What a SignInResolver caller resumes after the sign-in browser's gate passes.
         var afterSignIn by remember { mutableStateOf<(() -> Unit)?>(null) }
         val popLayer: () -> Unit = popLayer@{
-            val top = layers.removeLastOrNull() ?: return@popLayer
-            when (top) {
-                is AppLayer.Search -> top.session.close()
-                is AppLayer.Playlist -> top.session.close()
-                is AppLayer.Channel -> top.session.close()
-                is AppLayer.Feed -> top.session.close()
-                is AppLayer.MusicBrowse -> top.session.close()
-                is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload, is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist -> Unit
-            }
+            val top = routes.pop() ?: return@popLayer
             if (top is AppLayer.Login) afterSignIn = null
             // Closing the account-switcher browser IS its completion (no cookie gate flips while
             // switching): refresh session + account + feeds under whatever identity was picked.
@@ -719,25 +614,8 @@ private fun AppRoot(
                 accountController.onCaptchaVerified { retries.forEach { it() } }
             }
         }
-        // The YouTube sign-in browser — single-instance like search: reopening (from the Account tab
-        // preface or a future gated action like Subscribe) raises the existing layer.
-        val openLogin: () -> Unit = {
-            val existing = layers.indexOfFirst { it is AppLayer.Login }
-            when {
-                existing >= 0 && existing == layers.lastIndex -> Unit
-                existing >= 0 -> layers.add(layers.removeAt(existing))
-                else -> layers.add(AppLayer.Login(LoginWebViewState()))
-            }
-        }
-        // The account switcher — same single Login slot (login and switcher never stack).
-        val openSwitchAccount: () -> Unit = {
-            val existing = layers.indexOfFirst { it is AppLayer.Login }
-            when {
-                existing >= 0 && existing == layers.lastIndex -> Unit
-                existing >= 0 -> layers.add(layers.removeAt(existing))
-                else -> layers.add(AppLayer.Login(LoginWebViewState(), switchAccount = true))
-            }
-        }
+        val openLogin: () -> Unit = { routes.openLogin() }
+        val openSwitchAccount: () -> Unit = { routes.openLogin(switchAccount = true) }
         val signInResolver = SignInResolver(signedIn) { onSignedIn ->
             graph.pip.nowPlayingOpen.value = false
             nowPlayingPeeking = false
@@ -750,14 +628,7 @@ private fun AppRoot(
             CaptchaResolver(Res.string.captcha_verify) { retry ->
                 graph.pip.nowPlayingOpen.value = false
                 nowPlayingPeeking = false
-                val existing = layers.indexOfFirst { it is AppLayer.Verify }
-                when {
-                    existing >= 0 -> {
-                        (layers[existing] as AppLayer.Verify).retries += retry
-                        if (existing != layers.lastIndex) layers.add(layers.removeAt(existing))
-                    }
-                    else -> layers.add(AppLayer.Verify(LoginWebViewState(), mutableListOf(retry)))
-                }
+                routes.openVerify(retry)
             }
         } else {
             CaptchaResolver(Res.string.signin_button) { _ ->
@@ -766,19 +637,7 @@ private fun AppRoot(
                 openLogin()
             }
         }
-        // Library's own search flow (local files, filter-as-you-type) — a different surface from
-        // YouTube search, single-instance within Library's stack the same way.
-        val openLibrarySearch: () -> Unit = {
-            val store = graph.mediaStore
-            if (store != null) {
-                val existing = layers.indexOfFirst { it is AppLayer.LibrarySearch }
-                when {
-                    existing >= 0 && existing == layers.lastIndex -> Unit
-                    existing >= 0 -> layers.add(layers.removeAt(existing))
-                    else -> layers.add(AppLayer.LibrarySearch(LibrarySearchSession(store)))
-                }
-            }
-        }
+        val openLibrarySearch: () -> Unit = routes::openLibrarySearch
         val phoneShell = !usesRail
         val sourceSearch: (() -> Unit)? = when (source) {
             AppSource.YouTube -> openSearch
@@ -793,14 +652,9 @@ private fun AppRoot(
             }
         }
         val activeSourcesStored by remember(graph) { graph.settings.flow(AppSettings.activeSources) }.collectAsStateWithLifecycle()
-        val allSourceKeys = buildList {
-            add(AppSource.YouTube.key)
-            if (graph.mediaStore != null) add(AppSource.Local.key)
-            add(AppSource.Podcasts.key)
-            servers.forEach { add(serverSourceKey(it)) }
-        }
-        val activeKeys = activeSourceKeys(activeSourcesStored).filter { it in allSourceKeys }.ifEmpty { allSourceKeys }.toSet()
-        val mergedHome = activeKeys.size > 1
+        val allSourceKeys = ActiveSources.offered(graph.core.queries, podcasts = podcastsTab != null, servers)
+        val active = ActiveSources.of(activeSourcesStored, allSourceKeys)
+        val mergedHome = active.merged
         val sourceHome = if (mergedHome) AppSection.MergedHome else homeSection(source, graph.guest)
         val highlightedTab: ShellTab = when {
             section == AppSection.Search -> ShellTab.Search
@@ -813,9 +667,9 @@ private fun AppRoot(
                 ServerPage.Search -> ShellTab.Search
             }
             section == AppSection.Podcasts && source == AppSource.Podcasts -> when (podcastPage) {
-                PodcastTab.Home -> ShellTab.Home
-                PodcastTab.Library -> ShellTab.Library
-                PodcastTab.Search -> ShellTab.Search
+                LibraryPage.Home -> ShellTab.Home
+                LibraryPage.Library -> ShellTab.Library
+                LibraryPage.Search -> ShellTab.Search
             }
             section == sourceHome -> ShellTab.Home
             mergedHome && section == homeSection(source, graph.guest) -> ShellTab.Home
@@ -826,21 +680,13 @@ private fun AppRoot(
         // reusing Discover's single search layer (its stack, not Library's).
         val searchOnline: (String) -> Unit = { q ->
             onSection(AppSection.Discover)
-            val discover = sectionLayers.getOrPut(AppSection.Discover) { mutableStateListOf() }
-            val existing = discover.indexOfFirst { it is AppLayer.Search }
-            val layer = if (existing >= 0) {
-                discover.removeAt(existing) as AppLayer.Search
-            } else {
-                AppLayer.Search(SearchSession.youtube(graph, scope))
-            }
-            layer.session.apply {
+            routes.raiseSearch(AppSection.Discover).session.apply {
                 field = androidx.compose.ui.text.input.TextFieldValue(q)
                 submitted = q
                 editing = false
                 filterParams = null
                 pager.refresh()
             }
-            discover.add(layer)
         }
         // Outside links (youtube.com / youtu.be / the app's own scheme): the engine says what each
         // opens; pages land on Discover's stack, a video starts playing in Now Playing.
@@ -851,7 +697,7 @@ private fun AppRoot(
         fun openPage(link: String) {
             graph.pip.nowPlayingOpen.value = false
             latestOnSection(AppSection.Discover)
-            openDeeplinkIn(sectionLayers.getOrPut(AppSection.Discover) { mutableStateListOf() }, link, null)
+            routes.openDeeplink(link, null, AppSection.Discover)
         }
         LaunchedEffect(graph, coordinator) {
             IncomingLinks.links.collect { (url, action) ->
@@ -876,6 +722,7 @@ private fun AppRoot(
                                     startPositionMs = target.startMs ?: 0L,
                                     origin = io.ymusic.player.QueueOrigin.Link,
                                 )
+                            action in QueueActions && coordinator.player.queueLocked.value -> Unit
                             action == LinkAction.QUEUE_NEXT -> {
                                 coordinator.playNext(video)
                                 showSnackbar(linkQueuedNext)
@@ -926,6 +773,21 @@ private fun AppRoot(
             if (section != AppSection.Sources) sourcesReturn = section
             onSection(AppSection.Sources)
         }
+        // Buy me a coffee opens once the Support Development app can sell; until then, the dialog to get it.
+        var coffeeNeedsApp by remember { mutableStateOf(false) }
+        if (coffeeNeedsApp) {
+            graph.storeBilling?.let { billing ->
+                val app by billing.app.collectAsStateWithLifecycle()
+                if (app == StoreApp.READY) {
+                    LaunchedEffect(Unit) {
+                        coffeeNeedsApp = false
+                        onSection(AppSection.Coffee)
+                    }
+                } else {
+                    SupportAppDialog(billing) { coffeeNeedsApp = false }
+                }
+            }
+        }
         fun openTab(tab: ShellTab, from: AppSource, merged: Boolean = mergedHome) {
             when (tab) {
                 ShellTab.Home, ShellTab.Library -> {
@@ -938,8 +800,8 @@ private fun AppRoot(
                         if (section == AppSection.Server && highlightedTab == tab) coordinator.serverReveal.value = ServerReveal.Root
                         serverPage = if (tab == ShellTab.Home) ServerPage.Home else ServerPage.Library
                     }
-                    if (from == AppSource.Podcasts) podcastPage = if (tab == ShellTab.Home) PodcastTab.Home else PodcastTab.Library
-                    if (target == section && highlightedTab == tab) sectionLayers[target]?.clear()
+                    if (from == AppSource.Podcasts) podcastPage = if (tab == ShellTab.Home) LibraryPage.Home else LibraryPage.Library
+                    if (target == section && highlightedTab == tab) navigator.popToRoot(target)
                     onSection(target)
                 }
                 ShellTab.Search -> {
@@ -961,7 +823,7 @@ private fun AppRoot(
             graph.pip.nowPlayingOpen.value = false
             nowPlayingPeeking = false
             openTab(ShellTab.Search, source)
-            (layers.lastOrNull() as? AppLayer.Search)?.session?.editing = true
+            (navigator.top() as? AppLayer.Search)?.session?.editing = true
         }
         // YT Music keeps its own search; every other section hands voice to Discover's YouTube search.
         val voiceSearch: () -> Unit = {
@@ -969,18 +831,10 @@ private fun AppRoot(
             nowPlayingPeeking = false
             val target = if (section == AppSection.YtMusic) AppSection.YtMusic else AppSection.Discover
             onSection(target)
-            val stack = sectionLayers.getOrPut(target) { mutableStateListOf() }
-            val existing = stack.indexOfFirst { it is AppLayer.Search }
-            val layer = if (existing >= 0) {
-                stack.removeAt(existing) as AppLayer.Search
-            } else if (target == AppSection.YtMusic) {
-                AppLayer.Search(SearchSession.music(graph, scope))
-            } else {
-                AppLayer.Search(SearchSession.youtube(graph, scope))
+            routes.raiseSearch(target, music = target == AppSection.YtMusic).session.apply {
+                editing = true
+                voicePending = true
             }
-            layer.session.editing = true
-            layer.session.voicePending = true
-            stack.add(layer)
         }
         val latestHotkeySearch by rememberUpdatedState(hotkeySearch)
         val latestVoiceSearch by rememberUpdatedState(voiceSearch)
@@ -996,7 +850,7 @@ private fun AppRoot(
         fun openLibraryRoot() {
             graph.pip.nowPlayingOpen.value = false
             nowPlayingPeeking = false
-            sectionLayers[AppSection.Library]?.clear()
+            navigator.popToRoot(AppSection.Library)
             onSection(AppSection.Library)
         }
         fun goToLibraryGroup(kind: LibraryGroupKind, song: io.ymusic.mediastore.model.MediaStoreItem) {
@@ -1016,53 +870,49 @@ private fun AppRoot(
             },
             goToGroup = ::goToLibraryGroup,
         )
-        val latestOpenItem by rememberUpdatedState(openItem)
-        val latestLayers by rememberUpdatedState(layers)
-        LaunchedEffect(coordinator) {
-            coordinator.goTo.collect { request ->
-                when (request) {
-                    is GoToRequest.LibraryGroup -> goToLibraryGroup(request.kind, request.song)
-                    GoToRequest.Devices -> {
-                        graph.pip.nowPlayingOpen.value = false
-                        nowPlayingPeeking = false
-                        onSection(AppSection.Connect)
+        GoToHandler(coordinator.goTo) { request ->
+            when (request) {
+                is GoToRequest.LibraryGroup -> goToLibraryGroup(request.kind, request.song)
+                GoToRequest.Devices -> {
+                    graph.pip.nowPlayingOpen.value = false
+                    nowPlayingPeeking = false
+                    onSection(AppSection.Connect)
+                }
+                is GoToRequest.Channel -> {
+                    graph.pip.nowPlayingOpen.value = false
+                    nowPlayingPeeking = false
+                    openItem(
+                        io.ymusic.dynamicengine.yt.YtFeedItem(
+                            kind = io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL,
+                            id = request.url,
+                            title = request.title,
+                            channelId = request.url,
+                            url = request.url,
+                        ),
+                    )
+                }
+                is GoToRequest.SmartPlaylist -> routes.openSmartPlaylist(request.id)
+                is GoToRequest.ServerSong -> scope.launch {
+                    val reveal = try {
+                        serverReveal(coordinator, request)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        graph.logger?.fork("go-to")?.log(Logger.Level.WARN, "server song lookup failed", e)
+                        showSnackbar(getString(io.ymusic.ui.server.errorText(e)))
+                        return@launch
                     }
-                    is GoToRequest.Channel -> {
-                        graph.pip.nowPlayingOpen.value = false
-                        nowPlayingPeeking = false
-                        latestOpenItem(
-                            io.ymusic.dynamicengine.yt.YtFeedItem(
-                                kind = io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL,
-                                id = request.url,
-                                title = request.title,
-                                channelId = request.url,
-                                url = request.url,
-                            ),
-                        )
+                    if (reveal == null) {
+                        showSnackbar(getString(Res.string.nd_song_not_found))
+                        return@launch
                     }
-                    is GoToRequest.SmartPlaylist -> latestLayers.add(AppLayer.SmartPlaylist(request.id))
-                    is GoToRequest.ServerSong -> scope.launch {
-                        val reveal = try {
-                            serverReveal(coordinator, request)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            graph.logger?.fork("go-to")?.log(Logger.Level.WARN, "server song lookup failed", e)
-                            showSnackbar(getString(io.ymusic.ui.server.errorText(e)))
-                            return@launch
-                        }
-                        if (reveal == null) {
-                            showSnackbar(getString(Res.string.nd_song_not_found))
-                            return@launch
-                        }
-                        coordinator.serverReveal.value = reveal
-                        graph.pip.nowPlayingOpen.value = false
-                        nowPlayingPeeking = false
-                        graph.settings.put(AppSettings.source, AppSource.Server.key)
-                        if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
-                        sectionLayers[AppSection.Server]?.clear()
-                        onSection(AppSection.Server)
-                    }
+                    coordinator.serverReveal.value = reveal
+                    graph.pip.nowPlayingOpen.value = false
+                    nowPlayingPeeking = false
+                    graph.settings.put(AppSettings.source, AppSource.Server.key)
+                    if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
+                    navigator.popToRoot(AppSection.Server)
+                    onSection(AppSection.Server)
                 }
             }
         }
@@ -1072,29 +922,14 @@ private fun AppRoot(
         val browsingSource = mergedHome && onSourcePages
         val shownTab: ShellTab? = if (browsingSource) null else highlightedTab
         val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
-        val drawerSources = buildList {
-            listOfNotNull(AppSource.YouTube, AppSource.Local.takeIf { graph.mediaStore != null }, AppSource.Podcasts).forEach { entry ->
-                val subtitle = if (entry == AppSource.YouTube && signedIn) account?.let { it.name ?: it.handle ?: it.email } else null
-                add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), subtitle, entry.key in activeKeys, entry.key == currentSourceKey))
-            }
-            servers.forEach { account ->
-                val key = serverSourceKey(account)
-                add(
-                    DrawerSource(
-                        key, account.kind.icon, sourceTitle(AppSource.Server, account, servers),
-                        listOfNotNull(account.kind.label, account.username).joinToString(" · "),
-                        key in activeKeys, key == currentSourceKey,
-                    ),
-                )
-            }
-        }
+        val drawerSources = drawerSources(active, servers, signedIn, account, currentSourceKey)
         fun pickDrawerSource(key: String) {
-            if (key !in activeKeys) {
+            if (!active.isOn(key)) {
                 scope.launch { graph.settings.put(AppSettings.activeSources, toggledSources(activeSourcesStored, allSourceKeys, key)) }
             }
             val account = servers.firstOrNull { serverSourceKey(it) == key }
             if (account != null) {
-                scope.launch { io.ymusic.ui.server.ServerSettings.setActive(graph.settings, account.id) }
+                scope.launch { graph.servers.setActive(account.id) }
                 pickSource(AppSource.Server)
             } else {
                 AppSource.of(key)?.let(pickSource)
@@ -1109,103 +944,72 @@ private fun AppRoot(
         val drawerPlaylists = rememberDrawerPlaylists(
             graph,
             coordinator,
-            serverAccount?.takeIf { serverSourceKey(it) in activeKeys },
-            local = AppSource.Local.key in activeKeys,
+            serverAccount?.takeIf(active::isOn),
+            local = active.local,
             reloadKey = serverPlaylists.version to drawer.isOpen,
             onOpenServer = {
                 scope.launch { drawer.close() }
                 pickSource(AppSource.Server)
-                sectionLayers[AppSection.Server]?.clear()
+                navigator.popToRoot(AppSection.Server)
                 if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
             },
             onOpenLocal = { id, name ->
                 scope.launch { drawer.close() }
                 libraryPlaylistReveal.value = id to name
                 scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                sectionLayers[AppSection.Library]?.clear()
+                navigator.popToRoot(AppSection.Library)
                 onSection(AppSection.Library)
             },
         )
-        val searchServer = remember(serverAccount) { serverAccount?.let { io.ymusic.ui.server.MusicServer.create(it, graph.settings) } }
-        val serverLabel = serverAccount?.let { sourceTitle(AppSource.Server, it, servers) }
-        val localLabel = stringResource(AppSource.Local.label)
-        val mixedLabel = stringResource(Res.string.mixed_playlist_label)
-        val smartLabel = stringResource(Res.string.smart_desc)
-        val podcastsLabel = stringResource(AppSource.Podcasts.label)
-        val youtubeLabel = stringResource(AppSource.YouTube.label)
+        val searchServer = remember(serverAccount) { serverAccount?.let { graph.servers.create(it) } }
         fun revealServer(reveal: ServerReveal) {
             coordinator.serverReveal.value = reveal
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Server.key) }
             if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
-            sectionLayers[AppSection.Server]?.clear()
+            navigator.popToRoot(AppSection.Server)
             onSection(AppSection.Server)
         }
-        val revealPodcast: (io.ymusic.ui.podcast.Podcast) -> Unit = { podcast ->
-            coordinator.podcastReveal.value = podcast
+        fun showPodcasts(page: LibraryPage) {
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Podcasts.key) }
-            podcastPage = PodcastTab.Home
+            podcastPage = page
             onSection(AppSection.Podcasts)
         }
-        val addPodcast: () -> Unit = {
-            scope.launch { graph.settings.put(AppSettings.source, AppSource.Podcasts.key) }
-            podcastPage = PodcastTab.Search
-            onSection(AppSection.Podcasts)
+        val revealPodcast: (Podcast) -> Unit = { podcast -> podcasts?.open(podcast) }
+        val openedPodcast by remember(podcasts) { podcasts?.opened ?: MutableStateFlow<Podcast?>(null) }.collectAsStateWithLifecycle()
+        LaunchedEffect(openedPodcast) { if (openedPodcast != null) showPodcasts(LibraryPage.Home) }
+        fun goToLocalGroup(kind: LibraryGroupKind, song: io.ymusic.mediastore.model.MediaStoreItem) {
+            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+            goToLibraryGroup(kind, song)
         }
-        val searchSources = buildList {
-            val server = searchServer
-            if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
-                add(
-                    serverSearchSource(serverSourceKey(server.account), serverLabel, server, graph, coordinator, scope, ::revealServer),
-                )
-            }
-            if (AppSource.Local.key in activeKeys) {
-                localSearchSource(localLabel, graph, coordinator) { kind, song ->
-                    scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                    goToLibraryGroup(kind, song)
-                }?.let(::add)
-            }
-            if (AppSource.Podcasts.key in activeKeys) {
-                add(
-                    podcastSearchSource(podcastsLabel, coordinator, revealPodcast),
-                )
-            }
-            if (AppSource.YouTube.key in activeKeys) add(youtubeSearchSource(youtubeLabel, graph, coordinator, openItem))
+        fun openDevicePlaylist(id: Long, name: String) {
+            libraryPlaylistReveal.value = id to name
+            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+            navigator.popToRoot(AppSection.Library)
+            onSection(AppSection.Library)
         }
-        val librarySources = buildList {
-            val server = searchServer
-            if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
-                add(serverLibrarySource(serverSourceKey(server.account), serverLabel, server, graph, coordinator, scope, ::revealServer))
-            }
-            val store = graph.mediaStore
-            if (store != null && AppSource.Local.key in activeKeys) {
-                add(
-                    localLibrarySource(
-                        localLabel,
-                        store,
-                        coordinator,
-                        mixed = graph.playHistory?.mixedPlaylists,
-                        mixedLabel = mixedLabel,
-                        onMixed = { id -> layers.add(AppLayer.MixedPlaylist(id)) },
-                        settings = graph.settings,
-                        smartLabel = smartLabel,
-                        onSmart = { id -> layers.add(AppLayer.SmartPlaylist(id)) },
-                        onPlaylist = { id, name ->
-                            libraryPlaylistReveal.value = id to name
-                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                            sectionLayers[AppSection.Library]?.clear()
-                            onSection(AppSection.Library)
-                        },
-                        onGroup = { kind, song ->
-                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                            goToLibraryGroup(kind, song)
-                        },
-                    ),
-                )
-            }
-            if (AppSource.YouTube.key in activeKeys && signedIn) add(youtubeLibrarySource(youtubeLabel, graph, openItem))
-            if (AppSource.Podcasts.key in activeKeys) add(podcastLibrarySource(graph, podcastsLabel, coordinator, addPodcast, revealPodcast))
-        }
+        val sourceRoutes = ShellSourceRoutes(
+            revealServer = ::revealServer,
+            goToLocalGroup = ::goToLocalGroup,
+            openDevicePlaylist = ::openDevicePlaylist,
+            openMixedPlaylist = routes::openMixedPlaylist,
+            openSmartPlaylist = routes::openSmartPlaylist,
+            openItem = openItem,
+            revealPodcast = revealPodcast,
+            showPodcasts = ::showPodcasts,
+        )
+        val shellServer = shellServer(searchServer, servers)
+        val searchSources = shellSearchSources(graph, coordinator, scope, active, shellServer, podcasts, sourceRoutes)
+        val librarySources = shellLibrarySources(graph, coordinator, scope, active, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
         val premium by graph.premium.collectAsStateWithLifecycle()
+        val ymix by graph.ymix.collectAsStateWithLifecycle()
+        val ymixEnabled by remember(ymix) { ymix?.room?.enabled ?: MutableStateFlow(false) }.collectAsStateWithLifecycle()
+        val showYmix = ymix != null && ymixEnabled
+        val showCoffee = coffeeListed(graph, ymix)
+        if (!showYmix || !showCoffee) {
+            LaunchedEffect(section, showYmix, showCoffee) {
+                if (section == AppSection.Ymix && !showYmix || section == AppSection.Coffee && !showCoffee) onSection(sourceHome)
+            }
+        }
         var updateRecheck by remember { mutableStateOf(0) }
         // The system back gesture/button walks the same path as the in-app back arrows: overlays
         // close first (drawer, Now Playing); the search input steps back to its results; then one
@@ -1216,11 +1020,11 @@ private fun AppRoot(
         val nestedBack = remember { NestedBackStack() }
         val rootSection = sourceHome
         val atServerSubPage = section == AppSection.Server && serverPage != ServerPage.Home
-        val atPodcastSubPage = section == AppSection.Podcasts && source == AppSource.Podcasts && podcastPage != PodcastTab.Home
+        val atPodcastSubPage = section == AppSection.Podcasts && source == AppSource.Podcasts && podcastPage != LibraryPage.Home
         val backEnabled = drawer.isOpen || nowPlayingOpen || layers.isNotEmpty() || nestedBack.active ||
             section != rootSection || atServerSubPage || atPodcastSubPage
         val onBack: () -> Unit = {
-            val top = layers.lastOrNull()
+            val top = navigator.top()
             when {
                 drawer.isOpen -> scope.launch { drawer.close() }
                 nowPlayingOpen -> graph.pip.nowPlayingOpen.value = false
@@ -1230,16 +1034,29 @@ private fun AppRoot(
                 // In the sign-in browser, back walks the page's own history first, then leaves.
                 top is AppLayer.Login && top.state.canGoBack -> top.state.goBack()
                 top is AppLayer.Verify && top.state.canGoBack -> top.state.goBack()
-                layers.isNotEmpty() -> popLayer()
+                top != null -> popLayer()
                 nestedBack.active -> nestedBack.back()
                 atServerSubPage -> serverPage = ServerPage.Home
-                atPodcastSubPage -> podcastPage = PodcastTab.Home
+                atPodcastSubPage -> podcastPage = LibraryPage.Home
                 section == AppSection.Search -> closeSearch()
                 section == AppSection.Sources -> onSection(sourcesReturn ?: rootSection)
                 else -> onSection(rootSection)
             }
         }
         PlatformBackHandler(enabled = backEnabled, onBack = onBack)
+        val layerActions = LayerActions(
+            graph,
+            coordinator,
+            routes,
+            onBack = popLayer,
+            onPlaylistDownload = openPlaylistDownload,
+            onSearchOnline = searchOnline,
+            onLoginComplete = {
+                val resume = afterSignIn
+                popLayer()
+                accountController.onLoginComplete(resume)
+            },
+        )
         val latestBack by rememberUpdatedState(onBack.takeIf { backEnabled })
         DisposableEffect(Unit) {
             GlobalShortcutActions.back = { latestBack?.let { it(); true } ?: false }
@@ -1311,10 +1128,10 @@ private fun AppRoot(
                         .then(if (nowPlayingOpen && !shellHidden) Modifier.clearAndSetSemantics {} else Modifier),
                 ) {
                     val selectSection: (AppSection) -> Unit = { selected ->
-                        // Donate, Telegram and reporting a problem are actions, not screens.
+                        // Telegram and reporting a problem are actions, not screens; Buy me a coffee may first need its app.
                         when (selected) {
-                            AppSection.Donate -> graph.openDonation?.invoke()
                             AppSection.Telegram -> uriHandler.openUri(AppLinks(config).telegram)
+                            AppSection.Coffee -> if (graph.storeBilling?.app?.value != StoreApp.READY) coffeeNeedsApp = true else onSection(selected)
                             AppSection.Feedback -> if (graph.shareLog != null || graph.saveLog != null) {
                                 reportingProblem = true
                             } else {
@@ -1331,7 +1148,8 @@ private fun AppRoot(
                         }
                     }
                     val drawerPref by remember(graph) { graph.settings.flow(AppSettings.drawerLayout) }.collectAsStateWithLifecycle()
-                    val allMenuSections = moreSections(listedSections(catalogue != null, graph.guest, graph.openDonation != null, graph.connectTransport != null))
+                    val connectPage = featurePage(graph, CONNECT_PAGE)
+                    val allMenuSections = moreSections(listedSections(catalogue != null, graph.guest, showCoffee, connectPage != null, showYmix))
                     val menuSections = arrangedSections(drawerPref, allMenuSections)
                     val sourcesOpen by remember(graph) { graph.settings.flow(AppSettings.drawerSourcesOpen) }.collectAsStateWithLifecycle()
                     val onSourcesOpen: (Boolean) -> Unit = { scope.launch { graph.settings.put(AppSettings.drawerSourcesOpen, it) } }
@@ -1411,7 +1229,7 @@ private fun AppRoot(
                                         third = third,
                                         thirdSelected = third != null && section == third,
                                         onThird = { target ->
-                                            if (section == target) sectionLayers[target]?.clear()
+                                            if (section == target) navigator.popToRoot(target)
                                             onSection(target)
                                         },
                                     )
@@ -1428,10 +1246,11 @@ private fun AppRoot(
                                         appVersion = graph.appVersion,
                                         guest = graph.guest,
                                         showCatalogue = catalogue != null,
+                                        showYmix = showYmix,
                                         onSelect = selectSection,
                                         premium = premium,
-                                        showDonate = graph.openDonation != null,
-                                        showConnect = graph.connectTransport != null,
+                                        showCoffee = showCoffee,
+                                        showConnect = connectPage != null,
                                         websiteUrl = AppLinks(config).website,
                                         updates = graph.updates,
                                         onCheckUpdate = onCheckUpdate,
@@ -1622,94 +1441,8 @@ private fun AppRoot(
                             ) { padding ->
                                 val screens = @Composable {
                                     PageSlide(layers.lastOrNull(), layers.size) {
-                                        when (val top = layers.lastOrNull()) {
-                                            is AppLayer.Search -> key(top) {
-                                                SearchScreen(
-                                                    graph,
-                                                    coordinator,
-                                                    onBack = popLayer,
-                                                    onOpen = openItem,
-                                                    session = top.session,
-                                                    onDeeplink = openDeeplink,
-                                                )
-                                            }
-                                            is AppLayer.LibrarySearch -> key(top) {
-                                                LibrarySearchScreen(
-                                                    top.session,
-                                                    coordinator,
-                                                    onBack = popLayer,
-                                                    onSearchOnline = searchOnline,
-                                                )
-                                            }
-                                            is AppLayer.Playlist -> key(top) {
-                                                PlaylistDetailScreen(
-                                                    coordinator,
-                                                    top.session,
-                                                    onBack = popLayer,
-                                                    onSearch = openSearch,
-                                                    onDownload = openPlaylistDownload,
-                                                )
-                                            }
-                                            is AppLayer.MixedPlaylist -> key(top) {
-                                                MixedPlaylistScreen(graph, coordinator, top.id, onBack = popLayer)
-                                            }
-                                            is AppLayer.SmartPlaylist -> key(top) {
-                                                SmartPlaylistScreen(graph, coordinator, top.id, onBack = popLayer)
-                                            }
-                                            is AppLayer.PlaylistDownload -> key(top) {
-                                                PlaylistDownloadScreen(graph, top.session, onBack = popLayer)
-                                            }
-                                            is AppLayer.Channel -> key(top) {
-                                                ChannelDetailScreen(
-                                                    coordinator,
-                                                    top.session,
-                                                    onBack = popLayer,
-                                                    // A music artist page's search is music search, not YouTube.
-                                                    onSearch = if (top.session.url.startsWith(MusicBrowsePrefix)) openMusicSearch else openSearch,
-                                                    onOpen = openItem,
-                                                    onDeeplink = openDeeplink,
-                                                )
-                                            }
-                                            is AppLayer.Feed -> key(top) {
-                                                FeedDetailScreen(
-                                                    coordinator,
-                                                    top.session,
-                                                    onBack = popLayer,
-                                                    onSearch = openSearch,
-                                                    onOpen = openItem,
-                                                    onDeeplink = openDeeplink,
-                                                )
-                                            }
-                                            is AppLayer.MusicBrowse -> key(top) {
-                                                MusicDetailScreen(
-                                                    coordinator,
-                                                    top.session,
-                                                    onBack = popLayer,
-                                                    onSearch = openMusicSearch,
-                                                    onOpen = openItem,
-                                                    onDeeplink = openDeeplink,
-                                                    onDownload = openPlaylistDownload,
-                                                )
-                                            }
-                                            is AppLayer.Login -> key(top) {
-                                                YtLoginScreen(
-                                                    graph,
-                                                    top.state,
-                                                    onBack = popLayer,
-                                                    // Gate passed: drop the browser, then let the controller pull
-                                                    // the account card, reload feeds, and stale the player page.
-                                                    // (The switcher never fires this — popLayer is its signal.)
-                                                    onComplete = {
-                                                        val resume = afterSignIn
-                                                        popLayer()
-                                                        accountController.onLoginComplete(resume)
-                                                    },
-                                                    switchAccount = top.switchAccount,
-                                                )
-                                            }
-                                            is AppLayer.Verify -> key(top) {
-                                                YtVerifyScreen(graph, top.state, onDone = popLayer)
-                                            }
+                                        when (val top = layers.lastOrNull() as? AppLayer) {
+                                            is AppLayer -> LayerScreen(top, layerActions)
                                             // Saveable state (tab picks, folder crumbs, scroll positions) is
                                             // kept per section while its content is out of composition —
                                             // Library must come back on the tab and folder it was left on.
@@ -1773,12 +1506,10 @@ private fun AppRoot(
                                                         onSelect = selectSection,
                                                         onCheckUpdate = onCheckUpdate,
                                                     )
-                                                    AppSection.Podcasts -> io.ymusic.ui.podcast.PodcastScreen(
-                                                        graph,
-                                                        coordinator,
-                                                        page = if (source == AppSource.Podcasts) podcastPage else null,
+                                                    AppSection.Podcasts -> podcastsTab?.Content(
+                                                        if (source == AppSource.Podcasts) podcastPage else LibraryPage.Home,
                                                     )
-                                                    AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
+                                                    AppSection.Connect -> connectPage?.Content(onBack = {})
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                     AppSection.ListeningOverview -> ListeningOverviewScreen(graph, coordinator)
                                                     AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
@@ -1786,40 +1517,30 @@ private fun AppRoot(
                                                         graph,
                                                         coordinator,
                                                         sources = drawerSources.filter { it.active }.map { MergedHomeSource(it.key, it.icon, it.title) },
+                                                        active = active,
                                                         server = searchServer,
                                                         youtubeTabs = discoverTabs,
                                                         onOpenSource = ::pickDrawerSource,
                                                         onServerAlbum = { album -> revealServer(ServerReveal.Album(album)) },
-                                                        onLocalAlbum = { album ->
-                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                                                            goToLibraryGroup(LibraryGroupKind.Album, album.songs.first())
-                                                        },
+                                                        onLocalAlbum = { album -> goToLocalGroup(LibraryGroupKind.Album, album.songs.first()) },
                                                         onPodcast = revealPodcast,
                                                         onYouTubeTab = { tab ->
                                                             discoverTab = tab
                                                             scope.launch { graph.settings.put(AppSettings.source, AppSource.YouTube.key) }
-                                                            sectionLayers[AppSection.Discover]?.clear()
+                                                            navigator.popToRoot(AppSection.Discover)
                                                             onSection(AppSection.Discover)
                                                         },
                                                         onYouTubeItem = openItem,
                                                         onServerArtist = { artist -> revealServer(ServerReveal.Artist(artist)) },
-                                                        onLocalArtist = { song ->
-                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                                                            goToLibraryGroup(LibraryGroupKind.Artist, song)
-                                                        },
+                                                        onLocalArtist = { song -> goToLocalGroup(LibraryGroupKind.Artist, song) },
                                                         onSearchOnline = searchOnline,
-                                                        onSmartPlaylist = { id -> layers.add(AppLayer.SmartPlaylist(id)) },
-                                                        onMixedPlaylist = { id -> layers.add(AppLayer.MixedPlaylist(id)) },
-                                                        onDevicePlaylist = { id, name ->
-                                                            libraryPlaylistReveal.value = id to name
-                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
-                                                            sectionLayers[AppSection.Library]?.clear()
-                                                            onSection(AppSection.Library)
-                                                        },
+                                                        onSmartPlaylist = routes::openSmartPlaylist,
+                                                        onMixedPlaylist = routes::openMixedPlaylist,
+                                                        onDevicePlaylist = ::openDevicePlaylist,
                                                         onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
                                                     )
-                                                    AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources) { id -> layers.add(AppLayer.MixedPlaylist(id)) }
-                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { AppSource.YouTube.key in activeKeys }, onClose = closeSearch, autoFocus = phoneShell)
+                                                    AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources, routes::openMixedPlaylist)
+                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, onSearchYouTube = searchOnline.takeIf { active.youtube }, onClose = closeSearch, autoFocus = phoneShell)
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources)
                                                     AppSection.Sources -> SourcesScreen(
@@ -1847,6 +1568,8 @@ private fun AppRoot(
                                                             }
                                                         },
                                                     )
+                                                    AppSection.Ymix -> ymix?.let { services -> key(services) { YmixScreen(graph, services) } }
+                                                    AppSection.Coffee -> ymix?.let { services -> key(services) { CoffeeScreen(graph, services) } }
                                                     AppSection.Catalogue ->
                                                         if (catalogue != null) catalogue() else ComingSoon(section)
                                                     else -> ComingSoon(section)
@@ -1855,13 +1578,15 @@ private fun AppRoot(
                                         }
                                     }
                                 }
+                                // A phone on its side has no room for the chat field and the mini player over the keyboard.
+                                val miniHidden = section == AppSection.Ymix && keyboardOpen()
                                 val mini: @Composable (Modifier) -> Unit = { mod ->
                                     DisposableEffect(Unit) { onDispose { miniHeightPx = 0 } }
                                     MiniPlayer(
                                         coordinator,
                                         surface = if (needsSurface && !nowPlayingOpen) graph.playerSurface else null,
                                         onExpand = { graph.pip.nowPlayingOpen.value = true },
-                                        modifier = mod.onSizeChanged { miniHeightPx = it.height },
+                                        modifier = mod.onSizeChanged { miniHeightPx = it.height }.hidden(miniHidden),
                                     )
                                 }
                                 if (desktopLayoutHole) {
@@ -1912,16 +1637,16 @@ private fun AppRoot(
                         onDismiss = { reportingProblem = false },
                     )
                 }
-                io.ymusic.ui.connect.ConnectPairingHost(graph)
                 if (pickingSource) {
                     SourcePickerSheet(
                         current = source,
                         servers = servers,
                         activeServer = serverAccount,
                         showLocal = graph.mediaStore != null,
+                        showPodcasts = podcastsTab != null,
                         onPick = pickSource,
                         onPickServer = { picked ->
-                            scope.launch { io.ymusic.ui.server.ServerSettings.setActive(graph.settings, picked.id) }
+                            scope.launch { graph.servers.setActive(picked.id) }
                             pickSource(AppSource.Server)
                         },
                         onManageSources = {
@@ -1932,6 +1657,7 @@ private fun AppRoot(
                     )
                 }
                 UpgradeSnackbar(graph, snackbarHostState)
+                ymix?.takeIf { showYmix }?.let { services -> key(services) { SupporterClaimDialog(graph, services, onOpenYmix = { onSection(AppSection.Ymix) }) } }
                 if (checkingUpdate) {
                     CheckUpdateDialog(graph) { found ->
                         checkingUpdate = false
@@ -2219,6 +1945,25 @@ private fun ComingSoon(section: AppSection) {
             )
         }
     }
+}
+
+/** Takes no height and shows nothing while [hide], yet stays composed: the mini player keeps its video surface. */
+private fun Modifier.hidden(hide: Boolean): Modifier = if (!hide) {
+    this
+} else {
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, 0) {}
+    }
+}
+
+/** The on-screen keyboard is up, or on its way. */
+@Composable
+internal fun keyboardOpen(): Boolean {
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val open by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    return open
 }
 
 /** The part of [WindowInsets.safeDrawing]'s bottom that only the keyboard takes. */

@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.nowplaying.MiniArtTile
+import io.sonora.ui.nowplaying.showsVideoIn
 import io.ymusic.player.PlayableItem
 
 /** How a window too small for the pages shows the player instead. */

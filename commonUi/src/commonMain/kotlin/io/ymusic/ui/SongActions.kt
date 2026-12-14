@@ -13,9 +13,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
+import io.sonora.core.design.collectSlots
+import io.sonora.ui.library.AddToPlaylistDialog
+import io.sonora.ui.library.DeleteFromDiskDialog
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.playhistory.entriesOf
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.link_copied
 import kotlinx.coroutines.CoroutineScope
@@ -38,9 +42,6 @@ internal val LocalLibraryPlaylistReveal = compositionLocalOf<MutableState<Pair<L
 internal val LocalGoToLibraryGroup = compositionLocalOf<((LibraryGroupKind, MediaStoreItem) -> Unit)?> { null }
 
 /** "Share" on a YouTube video / playlist / channel ([YtFeedItem.kind] + its id); null hides the item. */
-/** Opens the tag editor for a library song; null where the platform can't rewrite files. */
-internal val LocalEditTags = compositionLocalOf<((MediaStoreItem) -> Unit)?> { null }
-
 internal val LocalShareYoutube = compositionLocalOf<((kind: String, id: String) -> Unit)?> { null }
 
 /** Opens the mixed playlist picker for the songs [load] gives; null where there is no play history. */
@@ -78,9 +79,7 @@ internal class SongActions(
     private val goToGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
 ) {
     private var addingToPlaylist by mutableStateOf<MediaStoreItem?>(null)
-    private var addingToMixed by mutableStateOf<(suspend () -> List<PlayableItem>)?>(null)
     private var confirmingDelete by mutableStateOf<Pair<MediaStoreItem, (suspend () -> Unit)?>?>(null)
-    private var editingTags by mutableStateOf<io.ymusic.ui.tags.TagTarget?>(null)
 
     val canDelete: Boolean get() = graph.deleteFromDisk != null && graph.mediaStore != null
 
@@ -96,7 +95,10 @@ internal class SongActions(
     }
 
     fun addToMixed(load: suspend () -> List<PlayableItem>) {
-        addingToMixed = load
+        graph.playlists.addToMixed {
+            val items = load()
+            entriesOf(items, items.map(graph.serverRefs::refOf))
+        }
     }
 
     /** Opens the remove-from-disk confirm; [afterDelete] runs once the file and its library row are gone. */
@@ -105,8 +107,8 @@ internal class SongActions(
     }
 
     /** Opens the tag editor on a song outside the device library, such as a network folder's. */
-    fun editTags(target: io.ymusic.ui.tags.TagTarget) {
-        editingTags = target
+    fun editTags(target: io.sonora.core.spi.TagTarget) {
+        graph.core.features.get<io.sonora.core.spi.TagEditorFeature>()?.edit(target)
     }
 
     fun shareYoutube(kind: String, id: String) {
@@ -128,24 +130,19 @@ internal class SongActions(
         return arrayOf(
             LocalSongActions provides this,
             LocalAddToPlaylist provides if (store != null) ::addToPlaylist else null,
-            LocalAddToMixedPlaylist provides if (graph.playHistory != null) ::addToMixed else null,
+            LocalAddToMixedPlaylist provides if (graph.mixedPlaylists != null) ::addToMixed else null,
             LocalLibraryDelete provides if (canDelete) ({ song -> requestDelete(song) }) else null,
             LocalLibraryReveal provides if (store != null) reveal else null,
             LocalRevealInFileManager provides revealInFileManager,
             LocalGoToLibraryGroup provides if (store != null) goToGroup else null,
             LocalShareYoutube provides ::shareYoutube,
-            LocalEditTags provides graph.tagEditor?.takeIf { store != null }?.let { editor -> { song -> editingTags = io.ymusic.ui.tags.LibraryTagTarget(editor, song) } },
         )
     }
 
     @Composable
     fun Dialogs() {
-        addingToMixed?.let { load -> AddToMixedPlaylistDialog(graph, load) { addingToMixed = null } }
-        val editor = graph.tagEditor
-        val editing = editingTags
-        if (editor != null && editing != null) {
-            io.ymusic.ui.tags.TagEditorDialog(graph, editor, editing, onDismiss = { editingTags = null })
-        }
+        val overlays by graph.core.uiExtensions.collectSlots<io.sonora.core.design.OverlaySlot>()
+        overlays.forEach { it.Content() }
         val store = graph.mediaStore ?: return
         addingToPlaylist?.let { song ->
             AddToPlaylistDialog(store, listOf(song), onDismiss = { addingToPlaylist = null })

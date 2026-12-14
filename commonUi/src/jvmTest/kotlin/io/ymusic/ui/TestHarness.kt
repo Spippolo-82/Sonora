@@ -6,6 +6,17 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import io.sonora.core.SonoraCoreContainer
+import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.BackingStoreCapability
+import io.sonora.core.spi.FileDeletionCapability
+import io.sonora.core.spi.LibraryScanCapability
+import io.sonora.core.spi.LibraryScanResult
+import io.sonora.core.spi.LocalSource
+import io.sonora.core.spi.MusicSourceExtension
+import io.sonora.core.spi.SourceCapability
+import io.ymusic.mediastore.BetterMediaStore
+import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.AudioTrackState
 import io.ymusic.player.CaptionState
 import io.ymusic.player.LoopMode
@@ -37,6 +48,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody.Companion.asResponseBody
 import okio.Buffer
+import kotlin.reflect.KClass
 import kotlin.time.Duration
 
 /** A clickable element by the screen-reader label [a11yActionLabel] gives it: `text` on desktop, `contentDescription` elsewhere. */
@@ -119,6 +131,9 @@ internal class StubPlayer : Player {
     val watchNextReports = MutableSharedFlow<io.ymusic.player.WatchNextSeen>(extraBufferCapacity = 8)
     override val watchNextSeen: kotlinx.coroutines.flow.SharedFlow<io.ymusic.player.WatchNextSeen> = watchNextReports
     override val skipSegments: StateFlow<List<io.ymusic.player.SkipSegment>> = MutableStateFlow(emptyList())
+    override val rateLocked: StateFlow<Boolean> = MutableStateFlow(false)
+    override val orderLocked: StateFlow<Boolean> = MutableStateFlow(false)
+    override val queueLocked: StateFlow<Boolean> = MutableStateFlow(false)
 
     var lastQueue: List<PlayableItem>? = null
         private set
@@ -143,7 +158,8 @@ internal class StubPlayer : Player {
 
     override fun loadMore() {}
 
-    override fun add(items: List<PlayableItem>, at: Int?) {}
+    override fun add(items: List<PlayableItem>, at: Int?, owner: Boolean) {}
+    override fun preloadNext() {}
 
     override fun addToPlayNext(items: List<PlayableItem>) {}
 
@@ -205,6 +221,13 @@ internal class StubPlayer : Player {
     override var speed: Float = 1f
 
     override fun setPitch(pitch: Float) {}
+    override fun setRateLocked(locked: Boolean) {}
+
+    override fun setOrderLocked(locked: Boolean) {}
+
+    override fun setQueueLocked(locked: Boolean) {}
+
+    override fun setFadeGain(gain: Float) {}
 
     override fun setEqBands(bands: List<Float>) {}
 
@@ -246,3 +269,48 @@ internal class StubPlayer : Player {
 /** The top bar's search: the "Search everywhere" pill on a section's root, the search icon on a pushed page. */
 internal fun SemanticsNodeInteractionsProvider.onSearchPill() =
     onAllNodes((hasText("Search everywhere") or hasText("Search")) and hasClickAction()).onFirst()
+
+/** A v3 core whose local source holds [store], scanning with [rescan] and deleting files with [delete]. */
+internal fun localCore(
+    store: BetterMediaStore,
+    rescan: RescanAction? = null,
+    delete: (suspend (MediaStoreItem) -> Unit)? = null,
+): SonoraCoreContainer = SonoraCoreContainer().also { it.sources.register(FakeLocalSource(store, rescan, delete)) }
+
+private class FakeLocalSource(
+    private val store: BetterMediaStore,
+    private val rescan: RescanAction?,
+    private val delete: (suspend (MediaStoreItem) -> Unit)?,
+) : MusicSourceExtension {
+    override val id = LocalSource.INSTANCE_ID
+    override val sourceType = LocalSource.SOURCE_TYPE
+    override val displayName = ""
+    override val capabilities: Set<SourceCapability> = buildSet {
+        add(
+            object : BackingStoreCapability {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : Any> backingStore(type: KClass<T>): T? = if (type.isInstance(store)) store as T else null
+            },
+        )
+        rescan?.let { scan ->
+            add(
+                object : LibraryScanCapability {
+                    override suspend fun rescan(folderUri: String?, onProgress: (scanned: Int) -> Unit): LibraryScanResult? =
+                        when (val result = scan(folderUri, onProgress)) {
+                            null -> null
+                            is ScanResult.Done -> LibraryScanResult.Done(result.scanned, result.added, result.updated, result.removed, result.failed)
+                            ScanResult.NoFolders -> LibraryScanResult.NoFolders
+                            ScanResult.ExtractorMissing -> LibraryScanResult.ExtractorMissing
+                        }
+                },
+            )
+        }
+        delete?.let { deleteFile ->
+            add(
+                object : FileDeletionCapability {
+                    override suspend fun deleteFromDisk(track: MediaUri) = deleteFile(checkNotNull(store.findItem(track.entityId.toLong())))
+                },
+            )
+        }
+    }
+}
