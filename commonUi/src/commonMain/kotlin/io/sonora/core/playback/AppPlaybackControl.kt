@@ -3,9 +3,12 @@ package io.sonora.core.playback
 import io.sonora.core.spi.NowPlayingItem
 import io.sonora.core.spi.PlaybackControl
 import io.sonora.core.spi.PlaybackHead
+import io.sonora.core.spi.SkipRange
+import io.sonora.core.spi.StreamItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
+import io.ymusic.player.SkipSegment
 import io.ymusic.ui.artistText
 import io.ymusic.ui.server.MusicServer
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +24,7 @@ internal class AppPlaybackControl(
     server: StateFlow<MusicServer?>,
     scope: CoroutineScope,
     private val isEpisode: (String) -> Boolean,
+    private val play: (List<PlayableItem.LocalMedia>, Int) -> Unit,
 ) : PlaybackControl {
     override val nowPlaying: StateFlow<NowPlayingItem?> =
         combine(player.queue, player.status, server) { queue, status, activeServer ->
@@ -30,10 +34,31 @@ internal class AppPlaybackControl(
     override val head: StateFlow<PlaybackHead> =
         combine(player.progress, player.status, player.config) { progress, status, config ->
             val ended = (status.state as? PlaybackState.Prepared)?.ended == true
-            PlaybackHead(progress.positionMs, status.playWhenReady && !ended, config.speed)
+            PlaybackHead(progress.positionMs, status.playWhenReady && !ended, config.speed, progress.durationMs.coerceAtLeast(0L))
         }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, PlaybackHead(0L, playing = false, speed = 1f))
 
     override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+
+    override fun playStreams(items: List<StreamItem>, startIndex: Int) = play(
+        items.map {
+            PlayableItem.LocalMedia(
+                uri = it.url,
+                title = it.title,
+                artist = it.artist,
+                album = it.album,
+                thumbnailUrl = it.artworkUrl,
+                durationMs = it.durationMs,
+            )
+        },
+        startIndex,
+    )
+
+    override fun setSkipRanges(entry: Any, ranges: List<SkipRange>) {
+        val item = entry as? PlayableItem ?: return
+        player.setSkipSegments(item, ranges.map { SkipSegment(it.startMs, it.lengthMs) })
+    }
+
+    override fun clearSkipRanges() = player.clearSkipSegments()
 
     private fun nowPlayingItem(item: PlayableItem, fallbackArtist: String?, activeServer: MusicServer?): NowPlayingItem {
         val track = item.mediaUri(activeServer)?.let { item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri)) }
@@ -48,6 +73,8 @@ internal class AppPlaybackControl(
                 fallbackArtist = fallbackArtist,
                 fileUri = item.uri.takeIf { it.startsWith("file:") || it.startsWith("content:") },
                 video = false,
+                streamUrl = item.uri.takeIf { it.startsWith("http://") || it.startsWith("https://") },
+                videoId = item.videoId,
             )
             is PlayableItem.YtMedia -> NowPlayingItem(
                 entry = item,
@@ -59,6 +86,7 @@ internal class AppPlaybackControl(
                 fallbackArtist = fallbackArtist,
                 fileUri = null,
                 video = true,
+                videoId = item.videoId,
             )
         }
     }

@@ -38,6 +38,9 @@ kotlin {
          * :androidApp) build the AppGraph and inject the platform PlayerSurface composable; nothing
          * platform-specific lives here. iOS reuses this verbatim when its shell lands.
          */
+        // SponsorBlock's upstream sources stay here for upstream merges; :feature-sponsorblock compiles them.
+        all { kotlin.exclude("io/ymusic/ui/sponsorblock/**") }
+
         val commonMain by getting {
             dependencies {
                 api(project(":player"))

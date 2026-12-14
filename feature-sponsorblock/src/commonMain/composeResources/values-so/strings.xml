@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">Muuqaalkan waa loo furay SponsorBlock</string>
+    <string name="sponsor_block_excluded">Muuqaalkan waa looga xidhay SponsorBlock</string>
+</resources>

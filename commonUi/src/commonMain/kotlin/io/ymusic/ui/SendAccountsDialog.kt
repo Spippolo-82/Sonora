@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.spi.PodcastFeature
 import io.ymusic.dynamicengine.yt.ytLoginStatus
 import io.ymusic.ui.connect.AccountOutbox
 import io.ymusic.ui.connect.ConnectException
@@ -39,7 +40,6 @@ import io.ymusic.ui.connect.DeviceConnect
 import io.ymusic.ui.connect.SettingsTransfer
 import io.ymusic.ui.connect.SharedAccounts
 import io.ymusic.ui.connect.errorText
-import io.ymusic.ui.podcast.PodcastStore
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_close
 import io.ymusic.ui.resources.device_link_pick_podcasts
@@ -232,7 +232,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: DeviceConnect, signedI
 internal class AccountPicks(graph: AppGraph, signedIn: Boolean) {
     val servers = ServerSettings.storedAccounts(graph.settings)
     val scrobbles = graph.scrobble?.storedAccounts()?.values?.toList().orEmpty()
-    val podcasts = PodcastStore(graph.settings).subscriptionsNow()
+    val podcasts = graph.core.features.get<PodcastFeature>()?.subscriptionsNow().orEmpty()
     val prefs = SettingsTransfer.collect(graph.settings)
     val canSendYoutube = signedIn && graph.exportSessionCookies != null
     val picked = mutableStateMapOf<String, Boolean>().apply {

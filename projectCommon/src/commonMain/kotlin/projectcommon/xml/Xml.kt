@@ -1,7 +1,7 @@
-package io.ymusic.ui.podcast
+package projectcommon.xml
 
 /** An XML element: [name] keeps its namespace prefix (`itunes:image`), [text] is its own character data. */
-internal class XmlElement(val name: String, val attributes: Map<String, String>) {
+class XmlElement(val name: String, val attributes: Map<String, String>) {
     val children = mutableListOf<XmlElement>()
     private val textBuilder = StringBuilder()
     val text: String get() = textBuilder.toString().trim()
@@ -21,7 +21,7 @@ internal class XmlElement(val name: String, val attributes: Map<String, String>)
  * A forgiving parser for feeds: elements, attributes, text, CDATA and entities. Comments, processing
  * instructions and doctypes are skipped; an unclosed element is closed at the end of input.
  */
-internal fun parseXml(input: String): XmlElement {
+fun parseXml(input: String): XmlElement {
     val root = XmlElement("#document", emptyMap())
     val stack = ArrayDeque<XmlElement>().apply { addLast(root) }
     var i = 0
@@ -84,7 +84,7 @@ private val attributePattern = Regex("""([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')"
 private fun attributes(text: String): Map<String, String> =
     attributePattern.findAll(text).associate { m -> m.groupValues[1] to decodeEntities(m.groupValues[2].ifEmpty { m.groupValues[3] }) }
 
-internal fun decodeEntities(text: String): String {
+fun decodeEntities(text: String): String {
     if ('&' !in text) return text
     val out = StringBuilder(text.length)
     var i = 0

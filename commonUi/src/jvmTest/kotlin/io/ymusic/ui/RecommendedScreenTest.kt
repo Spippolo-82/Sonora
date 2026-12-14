@@ -2,6 +2,7 @@ package io.ymusic.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
@@ -67,7 +68,7 @@ class RecommendedScreenTest {
                 runBlocking { player.watchNextReports.emit(WatchNextSeen("yuuWdm5tBD0", watchNextContents)) }
 
                 // Leaving the tab and coming back rebuilds the feed from the harvest.
-                onNodeWithActionLabel("Home").performClick()
+                onNodeWithText("For you").performClick()
                 onNodeWithActionLabel("Recommended").performClick()
                 waitUntilAtLeastOneExists(hasText("A related song", substring = true), 20_000)
             }

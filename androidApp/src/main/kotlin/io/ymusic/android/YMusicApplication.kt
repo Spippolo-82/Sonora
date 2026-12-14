@@ -31,7 +31,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
+import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.ymusic.download.DownloadChange
@@ -551,6 +553,16 @@ class YMusicApplication : Application() {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
         installLyrics(graph.core.features, graph.core.sources, graph.core.uiExtensions, graph.settings, rootLogger)
+        installPodcasts(graph.core.features, graph.core.uiExtensions, graph.settings, graph.openDocument, graph.createDocument, scope, rootLogger)
+        installSponsorBlock(
+            graph.core.features,
+            graph.core.uiExtensions,
+            graph.settings,
+            SqliteSponsorBlockStore(sponsorBlockAndroidDriver(this)),
+            graph.api,
+            scope,
+            rootLogger,
+        )
         installScrobbling(
             graph.core.features,
             graph.core.uiExtensions,
@@ -835,7 +847,6 @@ class YMusicApplication : Application() {
             remoteConfig = shared.remoteConfig.config,
             mediaStore = shared.mediaStore,
             playHistory = PlayHistoryStore(playHistoryAndroidDriver(this)),
-            sponsorBlockStore = SqliteSponsorBlockStore(sponsorBlockAndroidDriver(this)),
             scanLibraryFolder = { onProgress -> scanPickedFolder(shared.mediaStore, onProgress) },
             libraryFolderPicker = { pickAndRegisterFolder(shared.mediaStore) },
             canWriteFolder = { uri ->

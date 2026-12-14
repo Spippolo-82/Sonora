@@ -1,10 +1,9 @@
 package io.ymusic.ui
 
+import io.sonora.core.spi.Episode
+import io.sonora.core.spi.Podcast
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtThumb
-import io.ymusic.ui.podcast.Episode
-import io.ymusic.ui.podcast.Podcast
-import io.ymusic.ui.podcast.PodcastFeed
 import io.ymusic.ui.server.ServerAlbum
 import io.ymusic.ui.server.ServerArtist
 import io.ymusic.ui.server.ServerPlaylist
@@ -259,18 +258,4 @@ internal val LatestEpisodesCodec = listCodec<Pair<Podcast, Episode>>(
         put("episode", buildJsonObject { putEpisode(episode) })
     },
     decode = { o -> o["podcast"]!!.jsonObject.podcast() to o["episode"]!!.jsonObject.episode() },
-)
-
-internal val PodcastFeedCodec = ShelfCodec<PodcastFeed>(
-    encode = { feed ->
-        buildJsonObject {
-            put("podcast", buildJsonObject { putPodcast(feed.podcast) })
-            put("description", feed.description)
-            put("episodes", JsonArray(feed.episodes.map { e -> buildJsonObject { putEpisode(e) } }))
-        }.toString()
-    },
-    decode = { text ->
-        val o = Json.parseToJsonElement(text).jsonObject
-        PodcastFeed(o["podcast"]!!.jsonObject.podcast(), o.str("description")!!, o["episodes"]!!.jsonArray.map { it.jsonObject.episode() })
-    },
 )

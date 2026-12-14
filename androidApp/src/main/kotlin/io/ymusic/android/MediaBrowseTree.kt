@@ -8,6 +8,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
+import io.sonora.core.spi.Episode
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeature
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractAccountLibrary
@@ -36,11 +39,6 @@ import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
-import io.ymusic.ui.podcast.Episode
-import io.ymusic.ui.podcast.Podcast
-import io.ymusic.ui.podcast.PodcastDirectory
-import io.ymusic.ui.podcast.PodcastStore
-import io.ymusic.ui.podcast.toPlayable
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.account_liked_videos
 import io.ymusic.ui.resources.account_subscriptions
@@ -142,7 +140,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<ServerSong>>?) = size > SERVER_LISTS_MAX
     }
 
-    private val podcasts = PodcastStore(graph.settings)
+    private val podcasts: PodcastFeature? get() = graph.core.features.get<PodcastFeature>()
 
     /** The tab each page served was reached from, so a tab's [AutoView] reaches every page inside it. */
     private val tabOfPage = object : LinkedHashMap<String, AutoTab>(256, 0.75f, true) {
@@ -409,7 +407,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             id.startsWith(POD_EPISODE_PREFIX) -> {
                 val (container, audioUrl) = parseEpisodeId(id) ?: return null
                 podcastEpisodes(container, fresh = false).firstOrNull { it.second.audioUrl == audioUrl }
-                    ?.let { (podcast, episode) -> episode.toPlayable(podcast) }
+                    ?.let { (podcast, episode) -> episode.toLocalMedia(podcast) }
             }
             else -> null
         }
@@ -467,10 +465,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     // ---- podcasts ----
 
-    fun podcastChildCount(): Int = podcasts.subscriptionsNow().size.let { if (it == 0) 0 else it + 1 }
+    fun podcastChildCount(): Int = podcasts?.subscriptionsNow().orEmpty().size.let { if (it == 0) 0 else it + 1 }
 
     private suspend fun podcastChildren(): List<MediaItem> {
-        val subscriptions = podcasts.subscriptionsNow()
+        val subscriptions = podcasts?.subscriptionsNow().orEmpty()
         if (subscriptions.isEmpty()) return emptyList()
         val group = getString(Res.string.section_podcasts)
         return listOf(browsable(POD_LATEST, getString(Res.string.podcast_latest), style = LIST, playableStyle = LIST)) +
@@ -481,7 +479,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         val words = query.trim()
         if (words.isEmpty()) return emptyList()
         val group = getString(Res.string.section_podcasts)
-        return podcasts.subscriptionsNow()
+        return podcasts?.subscriptionsNow().orEmpty()
             .filter { it.title.contains(words, ignoreCase = true) || it.author.contains(words, ignoreCase = true) }
             .map { podcastItem(it, group) }
     }
@@ -501,12 +499,15 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
      *  [fresh] or it is no longer remembered. */
     private suspend fun podcastEpisodes(container: String, fresh: Boolean): List<Pair<Podcast, Episode>> {
         if (!fresh) synchronized(this) { podcastLists[container] }?.let { return it }
+        val podcasts = podcasts ?: return emptyList()
         val episodes = if (container == POD_LATEST) {
-            PodcastDirectory.latest(podcasts.subscriptionsNow(), PODCAST_LATEST_PER_FEED, PODCAST_QUEUE_MAX) { e ->
+            val latest = podcasts.latest()
+            latest.error?.let { e ->
                 graph.logger?.fork("auto-podcasts")?.log(Logger.Level.WARN, "loading a podcast feed for the latest episodes failed", e)
             }
+            latest.episodes
         } else {
-            val feed = PodcastDirectory.fetch(container.removePrefix(POD_FEED_PREFIX))
+            val feed = podcasts.fetch(container.removePrefix(POD_FEED_PREFIX))
             feed.episodes.take(PODCAST_FEED_MAX).map { feed.podcast to it }
         }
         synchronized(this) { podcastLists[container] = episodes }
@@ -515,15 +516,15 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     /** The queue a tap on [audioUrl] in [container] plays — that episode and the older ones after it, like the
      *  phone's podcast screen — or null when it is no longer in the list. */
-    suspend fun podcastQueue(container: String, audioUrl: String): List<PlayableItem.LocalMedia>? {
+    suspend fun podcastQueue(container: String, audioUrl: String): List<Pair<Podcast, Episode>>? {
         val episodes = podcastEpisodes(container, fresh = false)
         val index = episodes.indexOfFirst { it.second.audioUrl == audioUrl }.takeIf { it >= 0 } ?: return null
-        return episodes.drop(index).take(PODCAST_QUEUE_MAX).map { (podcast, episode) -> episode.toPlayable(podcast) }
+        return episodes.drop(index).take(PODCAST_QUEUE_MAX)
     }
 
     @OptIn(UnstableApi::class)
     private fun episodeItem(container: String, podcast: Podcast, episode: Episode, showPodcast: Boolean): MediaItem {
-        val state = podcasts.stateOf(episode.audioUrl)
+        val state = podcasts?.stateOf(episode.audioUrl)
         val duration = episode.durationMs
         val extras = styleExtras(group = null, style = null).apply {
             when {
@@ -555,6 +556,15 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     /** "pep:<container>/<audioUrl>", both parts encoded → container + episode audio url; the container is the
      *  play context. */
+    private fun Episode.toLocalMedia(podcast: Podcast) = PlayableItem.LocalMedia(
+        uri = audioUrl,
+        title = title,
+        artist = podcast.title,
+        album = podcast.author.ifEmpty { null },
+        thumbnailUrl = imageUrl ?: podcast.imageUrl,
+        durationMs = durationMs,
+    )
+
     fun parseEpisodeId(mediaId: String): Pair<String, String>? {
         val body = mediaId.removePrefix(POD_EPISODE_PREFIX)
         val slash = body.indexOf('/')
@@ -1065,7 +1075,6 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         private const val SERVER_PAGE_MAX = 500
         private const val HOME_SHELF_SIZE = 12
         private const val HOME_FOR_YOU_SIZE = 15
-        private const val PODCAST_LATEST_PER_FEED = 10
         private const val PODCAST_QUEUE_MAX = 50
         private const val PODCAST_FEED_MAX = 200
         private const val ART_SIZE = 512

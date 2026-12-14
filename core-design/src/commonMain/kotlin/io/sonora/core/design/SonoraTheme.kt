@@ -31,6 +31,10 @@ object SonoraTheme {
         @Composable @ReadOnlyComposable
         get() = LocalSonoraWidgets.current
 
+    val pages: SonoraPages
+        @Composable @ReadOnlyComposable
+        get() = LocalSonoraPages.current
+
     val extensions: UiExtensionRegistry
         @Composable @ReadOnlyComposable
         get() = LocalUiExtensions.current
@@ -48,10 +52,12 @@ fun SonoraTheme(
     shapes: SonoraShapes = SonoraShapes(),
     colors: SonoraColors = SonoraColors(),
     widgets: SonoraWidgets = MaterialWidgets,
+    pages: SonoraPages = PlainPages,
     content: @Composable () -> Unit,
 ) = CompositionLocalProvider(
     LocalSonoraColors provides colors,
     LocalSonoraWidgets provides widgets,
+    LocalSonoraPages provides pages,
     LocalSonoraSpacing provides spacing,
     LocalSonoraElevation provides elevation,
     LocalSonoraShapes provides shapes,

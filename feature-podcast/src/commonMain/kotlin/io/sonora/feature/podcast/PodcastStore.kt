@@ -1,17 +1,21 @@
-package io.ymusic.ui.podcast
+package io.sonora.feature.podcast
 
-import io.ymusic.player.PlayableItem
-import io.ymusic.player.Player
+import io.sonora.core.spi.EpisodeState
+import io.sonora.core.spi.FeatureRegistry
+import io.sonora.core.spi.PlaybackControl
+import io.sonora.core.spi.Podcast
 import io.ymusic.settings.SettingsStore
-import io.ymusic.ui.server.serverJson
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -24,11 +28,8 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import projectcommon.json.stringOrNull
 
-/** Where an episode was left: [positionMs] to resume from, or [played]. */
-data class EpisodeState(val positionMs: Long, val played: Boolean)
-
 /** Subscriptions and episode progress, kept in the settings store. */
-class PodcastStore(private val settings: SettingsStore) {
+internal class PodcastStore(private val settings: SettingsStore) {
     val subscriptions: Flow<List<Podcast>> = settings.string(SUBSCRIPTIONS, "").map(::parseSubscriptions)
     val progress: Flow<Map<String, EpisodeState>> = settings.string(PROGRESS, "").map(::parseProgress)
 
@@ -80,7 +81,7 @@ class PodcastStore(private val settings: SettingsStore) {
     private fun parseSubscriptions(stored: String): List<Podcast> = if (stored.isEmpty()) {
         emptyList()
     } else {
-        (serverJson.parseToJsonElement(stored) as? JsonArray).orEmpty().mapNotNull { e ->
+        (podcastJson.parseToJsonElement(stored) as? JsonArray).orEmpty().mapNotNull { e ->
             val o = e as? JsonObject ?: return@mapNotNull null
             Podcast(o.stringOrNull("feed") ?: return@mapNotNull null, o.stringOrNull("title").orEmpty(), o.stringOrNull("author").orEmpty(), o.stringOrNull("image"))
         }
@@ -89,7 +90,7 @@ class PodcastStore(private val settings: SettingsStore) {
     private fun parseProgress(stored: String): Map<String, EpisodeState> = if (stored.isEmpty()) {
         emptyMap()
     } else {
-        ((serverJson.parseToJsonElement(stored) as? JsonObject) ?: JsonObject(emptyMap())).mapNotNull { (url, value) ->
+        ((podcastJson.parseToJsonElement(stored) as? JsonObject) ?: JsonObject(emptyMap())).mapNotNull { (url, value) ->
             val o = value as? JsonObject ?: return@mapNotNull null
             url to EpisodeState((o["p"] as? JsonPrimitive)?.longOrNull ?: 0L, o["d"]?.jsonPrimitive?.booleanOrNull == true)
         }.toMap()
@@ -104,15 +105,15 @@ class PodcastStore(private val settings: SettingsStore) {
 
 /**
  * Resumes an episode where it was left and keeps its position while it plays; near its end it is marked
- * played. An episode is any queue item whose uri has a saved state or that [isEpisode] recognizes.
+ * played. An episode is any queue item whose stream has a saved state or that [track] was told of.
  */
-class PodcastProgress(
-    private val player: Player,
+internal class PodcastProgress(
+    private val features: FeatureRegistry,
     private val store: PodcastStore,
     scope: CoroutineScope,
     private val log: Logger?,
 ) {
-    /** Uris the podcast screen queued, so their first play is tracked before any state exists. */
+    /** Streams queued as episodes, so their first play is tracked before any state exists. */
     private val queued = mutableSetOf<String>()
 
     fun track(urls: Collection<String>) {
@@ -123,10 +124,14 @@ class PodcastProgress(
 
     init {
         scope.launch {
-            player.queue.map { (it.currentItem as? PlayableItem.LocalMedia)?.uri }.distinctUntilChanged().collectLatest { uri ->
-                if (uri != null && (uri in queued || store.stateOf(uri) != null)) {
+            @OptIn(ExperimentalCoroutinesApi::class)
+            features.observe<PlaybackControl>().flatMapLatest { control ->
+                control?.nowPlaying?.map { item -> item?.streamUrl?.let { control to it } } ?: flowOf(null)
+            }.distinctUntilChanged().collectLatest { playing ->
+                val (control, uri) = playing ?: return@collectLatest
+                if (isEpisode(uri)) {
                     try {
-                        follow(uri)
+                        follow(control, uri)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -137,16 +142,16 @@ class PodcastProgress(
         }
     }
 
-    private suspend fun follow(uri: String) {
+    private suspend fun follow(control: PlaybackControl, uri: String) {
         val saved = store.stateOf(uri)
         if (saved != null && !saved.played && saved.positionMs > RESUME_MIN_MS) {
-            player.progress.first { it.durationMs > 0 }
-            player.seekTo(saved.positionMs - RESUME_REWIND_MS)
+            control.head.first { it.durationMs > 0 }
+            control.seekTo(saved.positionMs - RESUME_REWIND_MS)
         }
         var lastSaved = -1L
         while (true) {
             delay(SAVE_EVERY_MS)
-            val p = player.progress.value
+            val p = control.head.value
             if (p.durationMs <= 0 || p.positionMs == lastSaved) continue
             lastSaved = p.positionMs
             val played = p.durationMs - p.positionMs < PLAYED_WITHIN_MS

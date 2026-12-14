@@ -55,6 +55,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.LibraryPage
+import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeature
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.mediastore.BetterMediaStore
@@ -63,8 +67,6 @@ import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistStore
 import io.ymusic.ui.playhistory.ScreenCache
-import io.ymusic.ui.podcast.Podcast
-import io.ymusic.ui.podcast.PodcastLibraryActions
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_all_sources
 import io.ymusic.ui.resources.library_empty_kind
@@ -612,10 +614,10 @@ internal fun youtubeLibrarySource(label: String, graph: AppGraph, onOpen: (YtFee
 
 /** The podcasts followed; a tap opens the podcast's episodes. */
 internal fun podcastLibrarySource(
-    graph: AppGraph,
     label: String,
-    coordinator: PlaybackCoordinator,
-    onAdd: () -> Unit,
+    podcasts: PodcastFeature,
+    tab: LibraryTabSlot?,
+    onPage: (LibraryPage) -> Unit,
     onOpen: (Podcast) -> Unit,
 ): LibrarySource =
     LibrarySource(
@@ -623,11 +625,11 @@ internal fun podcastLibrarySource(
         AppSource.Podcasts.icon,
         label,
         setOf(SearchKind.Podcasts),
-        actions = { kind -> if (kind == SearchKind.Podcasts) PodcastLibraryActions(graph, coordinator, onAdd) },
+        actions = { kind -> if (kind == SearchKind.Podcasts) tab?.Actions(onPage) },
     ) {
         liveLibrary(flow {
             emit(
-                coordinator.podcasts.subscriptionsNow().map { podcast ->
+                podcasts.subscriptionsNow().map { podcast ->
                     SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
                 },
             )

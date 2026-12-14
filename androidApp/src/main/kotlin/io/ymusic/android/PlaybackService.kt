@@ -42,6 +42,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
 import io.sonora.core.spi.LyricsFeature
+import io.sonora.core.spi.PodcastFeature
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
@@ -85,6 +86,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -276,10 +278,11 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         serviceScope.launch {
-            graph.playback.podcasts.subscriptions.distinctUntilChanged().drop(1).collect {
-                val tree = tree ?: return@collect
-                session?.notifyChildrenChanged(MediaBrowseTree.TAB_PODCASTS, tree.podcastChildCount(), null)
-            }
+            graph.core.features.observe<PodcastFeature>().flatMapLatest { it?.subscriptions ?: emptyFlow() }
+                .distinctUntilChanged().drop(1).collect {
+                    val tree = tree ?: return@collect
+                    session?.notifyChildrenChanged(MediaBrowseTree.TAB_PODCASTS, tree.podcastChildCount(), null)
+                }
         }
         holdLocksWhilePlaying(player)
         ready.complete(Unit)
@@ -480,8 +483,7 @@ class PlaybackService : MediaLibraryService() {
                         log?.fork("auto-podcast", mapOf("episode" to audioUrl))?.captureUnlessEnvironmental(e, "podcast episodes failed to load for Auto")
                         null
                     } ?: return@launch
-                    coordinator.podcastProgress.track(queue.map { it.uri })
-                    coordinator.playServer(queue, 0)
+                    coordinator.podcasts?.play(queue, 0)
                 }
             }
             id.startsWith(MediaBrowseTree.MIXED_SONG_PREFIX) -> {

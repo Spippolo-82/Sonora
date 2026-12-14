@@ -1,0 +1,117 @@
+package io.sonora.ui.widgets
+
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
+import io.sonora.core.design.SavedLoad
+import io.sonora.core.design.ShelfRefresh
+import io.sonora.core.design.ShowcasePage
+import io.sonora.core.design.SonoraPages
+import io.ymusic.ui.AppTextField
+import io.ymusic.ui.ItemActions
+import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalShelfLayout
+import io.ymusic.ui.ShelfCodec
+import io.ymusic.ui.ShelfTitleStyle
+import io.ymusic.ui.ShowcaseAction
+import io.ymusic.ui.ShowcaseCoverShape
+import io.ymusic.ui.ShowcaseSlide
+import io.ymusic.ui.StaleShelvesNotice
+import io.ymusic.ui.formatShortDate
+import io.ymusic.ui.rememberCachedLoad
+
+/** The app's page-level pieces, for the pages the features draw. */
+internal object AppPages : SonoraPages {
+    override val showcaseCoverShape: Shape = ShowcaseCoverShape
+
+    @Composable
+    override fun miniPlayerInset(): Dp = LocalMiniPlayerInset.current
+
+    @Composable
+    override fun shelfScale(): Float = LocalShelfLayout.current.scale
+
+    @Composable
+    override fun shelfTitleStyle(): TextStyle = ShelfTitleStyle
+
+    @Composable
+    override fun shortDate(epochMs: Long): String = formatShortDate(epochMs)
+
+    @Composable
+    override fun <T> rememberSavedLoad(
+        key: String,
+        encode: (T) -> String,
+        decode: (String) -> T,
+        retry: Int,
+        refresh: ShelfRefresh?,
+        load: suspend () -> T,
+    ): SavedLoad<T> {
+        val loaded = rememberCachedLoad(key, ShelfCodec(encode, decode), retry, refresh, load)
+        return SavedLoad(loaded.value, loaded.error, loaded.stale)
+    }
+
+    @Composable
+    override fun StaleNotice(refresh: ShelfRefresh) {
+        StaleShelvesNotice(refresh)
+    }
+
+    @Composable
+    override fun <T> Showcase(items: List<T>, key: (T) -> Any?, page: @Composable (T) -> ShowcasePage) {
+        io.ymusic.ui.Showcase(items, busy = false, key = key) { item ->
+            val p = page(item)
+            ShowcaseSlide(
+                title = p.title,
+                subtitle = p.subtitle,
+                facts = p.facts,
+                onOpen = p.onOpen,
+                primary = ShowcaseAction(p.primary.icon, p.primary.label, p.primary.onClick),
+                secondary = p.secondary?.let { ShowcaseAction(it.icon, it.label, it.onClick) },
+                cover = p.cover,
+            )
+        }
+    }
+
+    @Composable
+    override fun <T> ShelfItems(items: List<T>, key: (T) -> Any, item: @Composable (T) -> Unit) {
+        io.ymusic.ui.ShelfItems(items, key, content = item)
+    }
+
+    @Composable
+    override fun PageSlide(page: Any?, depth: Int, content: @Composable () -> Unit) {
+        io.ymusic.ui.PageSlide(page, depth, content = content)
+    }
+
+    @Composable
+    override fun NestedBackHandler(enabled: Boolean, onBack: () -> Unit) {
+        io.ymusic.ui.NestedBackHandler(enabled, onBack)
+    }
+
+    @Composable
+    override fun ActionIcon(icon: ImageVector, label: String, tint: Color, iconSize: Dp, hitSize: Dp, onClick: () -> Unit) {
+        io.ymusic.ui.ActionIcon(icon, label, iconSize = iconSize, hitSize = hitSize, tint = tint, onClick = onClick)
+    }
+
+    @Composable
+    override fun MoreMenu(title: String, entries: List<Pair<String, () -> Unit>>) {
+        if (entries.isNotEmpty()) io.ymusic.ui.MoreMenu(ItemActions(entries, title = title), inFocusableItem = false)
+    }
+
+    @Composable
+    override fun SearchField(value: String, onValueChange: (String) -> Unit, label: String, autoFocus: Boolean, onSearch: () -> Unit, modifier: Modifier) {
+        AppTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = label,
+            modifier = modifier,
+            autoFocus = autoFocus,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch() }, onDone = { onSearch() }),
+        )
+    }
+}

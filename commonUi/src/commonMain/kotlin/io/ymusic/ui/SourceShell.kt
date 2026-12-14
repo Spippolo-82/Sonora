@@ -80,9 +80,6 @@ enum class ShellTab(val label: StringResource, val icon: ImageVector) {
 /** A server source's page; the server section shows the one its tab picked. */
 enum class ServerPage { Home, Library, Search }
 
-/** The podcasts source's page: the latest episodes, the subscriptions, or the directory search. */
-enum class PodcastTab { Home, Library, Search }
-
 /** The sections a source's Home and Library open. */
 internal fun homeSection(source: AppSource, guest: Boolean): AppSection = when (source) {
     AppSource.YouTube -> AppSection.Discover
@@ -182,6 +179,7 @@ internal fun SourcePickerSheet(
     servers: List<ServerAccount>,
     activeServer: ServerAccount?,
     showLocal: Boolean,
+    showPodcasts: Boolean,
     onPick: (AppSource) -> Unit,
     onPickServer: (ServerAccount) -> Unit,
     onManageSources: () -> Unit,
@@ -198,7 +196,9 @@ internal fun SourcePickerSheet(
             if (showLocal) {
                 SheetRow(AppSource.Local.icon, stringResource(AppSource.Local.label), null, current == AppSource.Local, { onPick(AppSource.Local) })
             }
-            SheetRow(AppSource.Podcasts.icon, stringResource(AppSource.Podcasts.label), null, current == AppSource.Podcasts, { onPick(AppSource.Podcasts) })
+            if (showPodcasts) {
+                SheetRow(AppSource.Podcasts.icon, stringResource(AppSource.Podcasts.label), null, current == AppSource.Podcasts, { onPick(AppSource.Podcasts) })
+            }
             servers.forEach { server ->
                 SheetRow(
                     icon = server.kind.icon,

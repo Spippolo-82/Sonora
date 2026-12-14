@@ -24,12 +24,6 @@ import io.ymusic.settings.mapState
 import io.ymusic.settings.put
 import io.ymusic.ui.playhistory.PlayAgainRecorder
 import io.ymusic.ui.playhistory.PlayHistoryStore
-import io.ymusic.ui.sponsorblock.InMemorySponsorBlockStore
-import io.ymusic.ui.sponsorblock.ServiceSponsorBlockApi
-import io.ymusic.ui.sponsorblock.SponsorBlockApi
-import io.ymusic.ui.sponsorblock.SponsorBlockCoordinator
-import io.ymusic.ui.sponsorblock.SponsorBlockService
-import io.ymusic.ui.sponsorblock.SponsorBlockStore
 import kmpcommon.WorkerThread
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -272,17 +266,9 @@ class AppGraph(
     val connectTransport: io.ymusic.ui.connect.ConnectTransport? = null,
     /** The v3 registries; shells build it to register their sources and features before the UI starts. */
     val core: io.sonora.core.SonoraCoreContainer = io.sonora.core.SonoraCoreContainer(),
-    /**
-     * SponsorBlock skip-segment fetch, over [api]; null (no service) skips nothing. Shells pass a
-     * SQLite [sponsorBlockStore] for cache + per-video whitelist.
-     */
-    sponsorBlockApi: SponsorBlockApi? = api?.let(::ServiceSponsorBlockApi),
-    sponsorBlockStore: SponsorBlockStore = InMemorySponsorBlockStore(),
     // Kept last so shells pass it as the trailing lambda.
     val playerSurface: @Composable (modifier: Modifier) -> Unit,
 ) {
-    val sponsorBlock = SponsorBlockService(sponsorBlockApi, sponsorBlockStore, settings, logger)
-
     init {
         core.features.installPlatformFeatures(this)
     }
@@ -398,7 +384,6 @@ class AppGraph(
         }
         bindPlayerCacheLimit(bindings)
         sync.start()
-        SponsorBlockCoordinator(this, bindings)
         bindings.launch {
             player.watchNextSeen.collect { seen ->
                 // The Recommended feed's raw material; a failed hand-off must never disturb playback.

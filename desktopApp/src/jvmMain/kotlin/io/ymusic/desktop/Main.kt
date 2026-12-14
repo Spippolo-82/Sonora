@@ -86,7 +86,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
 import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
+import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.ymusic.desktop.media.MacDock
@@ -1254,9 +1256,6 @@ private suspend fun buildGraph(
         playHistory = openDatabase(File(dataDir, "play-history.db"), rootLogger.fork("data-dir")) {
             PlayHistoryStore(playHistoryJdbcDriver(it.absolutePath))
         },
-        sponsorBlockStore = openDatabase(File(dataDir, "sponsor-block.db"), rootLogger.fork("data-dir")) {
-            SqliteSponsorBlockStore(sponsorBlockJdbcDriver(it.absolutePath))
-        },
         scanLibraryFolder = { onProgress -> scanPickedFolder(mediaStore, onProgress) },
         libraryFolderPicker = { pickAndRegisterFolder(mediaStore) },
         canWriteFolder = { uri -> File(Uri.parse(uri).filePath()).let { it.isDirectory && it.canWrite() } },
@@ -1339,6 +1338,26 @@ private suspend fun buildGraph(
         )
         installTags(core.features, core.uiExtensions, editor, mediaStore, graph.openDocument, scope, rootLogger)
     }
+    installPodcasts(
+        core.features,
+        core.uiExtensions,
+        settings,
+        graph.openDocument,
+        graph.createDocument,
+        CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("podcasts").captureError(e) }),
+        rootLogger,
+    )
+    installSponsorBlock(
+        core.features,
+        core.uiExtensions,
+        settings,
+        openDatabase(File(dataDir, "sponsor-block.db"), rootLogger.fork("data-dir")) {
+            SqliteSponsorBlockStore(sponsorBlockJdbcDriver(it.absolutePath))
+        },
+        api,
+        CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("sponsor-block").captureError(e) }),
+        rootLogger,
+    )
     return graph
 }
 

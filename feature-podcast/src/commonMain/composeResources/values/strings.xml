@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="podcast_search_hint">Search podcasts or paste a feed address</string>
+    <string name="podcast_search">Search</string>
+    <string name="podcast_add_feed">Add feed</string>
+    <string name="podcast_no_results">No podcasts found</string>
+    <string name="podcast_empty">Search for a podcast to subscribe to it. Your subscriptions show here.</string>
+    <string name="podcast_subscribe">Subscribe</string>
+    <string name="podcast_unsubscribe">Unsubscribe</string>
+    <string name="podcast_subscribed">Subscribed</string>
+    <string name="podcast_episodes">%1$d episodes</string>
+    <string name="podcast_left">%1$s left</string>
+    <string name="podcast_mark_played">Mark as played</string>
+    <string name="podcast_mark_unplayed">Mark as not played</string>
+    <string name="podcast_not_a_feed">That address isn’t a podcast feed</string>
+    <string name="podcast_network">Couldn’t reach the podcast. Check your connection and try again.</string>
+    <string name="podcast_opml">Import and export</string>
+    <string name="podcast_opml_import">Import from OPML</string>
+    <string name="podcast_opml_export">Export to OPML</string>
+    <string name="podcast_opml_imported">Podcasts added: %1$d</string>
+    <string name="podcast_opml_exported">Podcasts exported: %1$d</string>
+    <string name="podcast_opml_invalid">This file isn’t an OPML podcast list</string>
+    <string name="podcast_subscriptions">Your subscriptions</string>
+    <string name="podcast_add">Add podcast</string>
+    <string name="podcast_latest">Latest episodes</string>
+    <string name="nd_back">Back</string>
+    <string name="showcase_latest_episode">Latest episode</string>
+    <string name="showcase_episodes">Episodes</string>
+    <string name="section_podcasts">Podcasts</string>
+</resources>

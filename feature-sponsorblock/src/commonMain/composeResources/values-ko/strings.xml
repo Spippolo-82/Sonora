@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">이 동영상에 SponsorBlock 사용</string>
+    <string name="sponsor_block_excluded">이 동영상에 SponsorBlock 사용 안 함</string>
+</resources>

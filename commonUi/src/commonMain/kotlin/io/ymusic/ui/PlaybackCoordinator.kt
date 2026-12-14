@@ -71,20 +71,22 @@ class PlaybackCoordinator(
 
     private val scrobbler = ServerScrobbler(player, graph.settings, autoDj.server, graph.downloads, scope, log)
 
-    val podcasts = io.ymusic.ui.podcast.PodcastStore(graph.settings)
-    val podcastProgress = io.ymusic.ui.podcast.PodcastProgress(player, podcasts, scope, log)
+    /** Podcasts, when the shell installed them. */
+    val podcasts: io.sonora.core.spi.PodcastFeature? get() = graph.core.features.get<io.sonora.core.spi.PodcastFeature>()
+
+    private fun isEpisode(uri: String): Boolean = podcasts?.isEpisode(uri) == true
 
     private val listenRecorder = playHistory?.let {
-        io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> podcastProgress.isEpisode(uri) }
+        io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> isEpisode(uri) }
     }
 
     internal val goTo = io.sonora.ui.navigation.GoToRouter()
 
-    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope, podcastProgress::isEpisode)
+    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope, ::isEpisode)
 
     init {
         graph.core.features.install<io.sonora.core.spi.PlaybackControl>(
-            io.sonora.core.playback.AppPlaybackControl(player, autoDj.server, scope, podcastProgress::isEpisode),
+            io.sonora.core.playback.AppPlaybackControl(player, autoDj.server, scope, ::isEpisode) { items, index -> playServer(items, index) },
         )
         io.sonora.core.playback.registerServerSource(graph.core.sources, autoDj.server, scope)
     }
@@ -101,9 +103,6 @@ class PlaybackCoordinator(
     val queueLabels = MutableStateFlow<Map<String, String>>(emptyMap())
 
     internal val serverReveal = MutableStateFlow<ServerReveal?>(null)
-
-    /** A podcast the Podcasts page opens on, as Search asks. */
-    internal val podcastReveal = MutableStateFlow<io.ymusic.ui.podcast.Podcast?>(null)
 
     init {
         graph.deviceConnect?.accountImporter = ::importAccounts
@@ -125,7 +124,7 @@ class PlaybackCoordinator(
         }
         active?.let { io.ymusic.ui.server.ServerSettings.setActive(settings, it.id) }
         graph.scrobble?.let { scrobble -> accounts.scrobbles.forEach { scrobble.adopt(it) } }
-        if (accounts.podcasts.isNotEmpty()) podcasts.subscribeAll(accounts.podcasts)
+        if (accounts.podcasts.isNotEmpty()) podcasts?.subscribeAll(accounts.podcasts)
         io.ymusic.ui.connect.SettingsTransfer.apply(settings, accounts.settings)
     }
 

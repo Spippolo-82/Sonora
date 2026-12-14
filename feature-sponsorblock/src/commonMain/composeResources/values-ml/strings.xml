@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">ഈ വീഡിയോയ്ക്ക് SponsorBlock ഓണാണ്</string>
+    <string name="sponsor_block_excluded">ഈ വീഡിയോയ്ക്ക് SponsorBlock ഓഫാണ്</string>
+</resources>

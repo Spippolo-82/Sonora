@@ -5,8 +5,6 @@ import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.playFromSearch
-import io.ymusic.ui.podcast.PodcastDirectory
-import io.ymusic.ui.podcast.toPlayable
 import io.ymusic.ui.server.MusicServer
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.ServerSong
@@ -117,15 +115,15 @@ private fun PlaybackCoordinator.playDevice(songs: List<MediaStoreItem>): Boolean
 
 private suspend fun PlaybackCoordinator.playFromPodcasts(wanted: List<String>, focus: SearchFocus): Boolean {
     if (focus != SearchFocus.Any && focus != SearchFocus.Playlist) return false
+    val podcasts = podcasts ?: return false
     val subscriptions = podcasts.subscriptionsNow()
     val podcast = subscriptions.firstOrNull { same(wanted, it.title) }
         ?: subscriptions.firstOrNull { covers(wanted, it.title, it.author) }
         ?: return false
-    val feed = PodcastDirectory.fetch(podcast.feedUrl)
-    val queue = feed.episodes.take(QUEUE_MAX).map { it.toPlayable(feed.podcast) }
+    val feed = podcasts.fetch(podcast.feedUrl)
+    val queue = feed.episodes.take(QUEUE_MAX).map { feed.podcast to it }
     if (queue.isEmpty()) return false
-    podcastProgress.track(queue.map { it.uri })
-    playServer(queue, 0)
+    podcasts.play(queue, 0)
     return true
 }
 

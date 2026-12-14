@@ -85,13 +85,19 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import io.sonora.core.design.LibraryPage
+import io.sonora.core.design.LibraryTabSlot
 import io.sonora.core.design.SonoraTheme
+import io.sonora.core.design.collectSlots
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeature
 import io.sonora.ui.navigation.AppLayer
 import io.sonora.ui.navigation.GoToHandler
 import io.sonora.ui.navigation.LayerActions
 import io.sonora.ui.navigation.LayerScreen
 import io.sonora.ui.navigation.LegacyRouteBridge
 import io.sonora.ui.navigation.SonoraNavigator
+import io.sonora.ui.widgets.AppPages
 import io.sonora.ui.widgets.AppWidgets
 import io.sonora.ui.widgets.appColors
 import io.ymusic.download.DownloadFormat
@@ -168,6 +174,7 @@ import io.ymusic.ui.resources.ytmusic_tab_new_releases
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -311,7 +318,7 @@ fun App(
                     LocalSyncPolicy provides remember(syncMode, syncLast) { SyncPolicy(SyncMode.of(syncMode), syncLast.toLongOrNull()) },
                     LocalUriHandler provides uriHandler,
                 ) {
-                    SonoraTheme(graph.core.uiExtensions, colors = appColors(), widgets = AppWidgets) {
+                    SonoraTheme(graph.core.uiExtensions, colors = appColors(), widgets = AppWidgets, pages = AppPages) {
                         AppRoot(graph, section, catalogue, uriFailures = uriHandler.failures, onSectionChange = { section = it })
                     }
                 }
@@ -399,10 +406,15 @@ private fun AppRoot(
         var reportingProblem by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(graph) { io.ymusic.ui.server.ServerSettings.migrate(graph.settings) }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
-        val source = AppSource.of(sourceKey)?.takeIf { it != AppSource.Local || graph.mediaStore != null }
+        val podcasts by remember(graph) { graph.core.features.observe<PodcastFeature>() }.collectAsStateWithLifecycle(graph.core.features.get<PodcastFeature>())
+        val libraryTabs by graph.core.uiExtensions.collectSlots<LibraryTabSlot>()
+        val podcastsTab = libraryTabs.firstOrNull { it.id == PODCASTS_TAB }?.takeIf { podcasts != null }
+        val source = AppSource.of(sourceKey)
+            ?.takeIf { it != AppSource.Local || graph.mediaStore != null }
+            ?.takeIf { it != AppSource.Podcasts || podcastsTab != null }
             ?: if (serverAccount != null) AppSource.Server else AppSource.YouTube
         var serverPage by rememberSaveable { mutableStateOf(ServerPage.Home) }
-        var podcastPage by rememberSaveable { mutableStateOf(PodcastTab.Home) }
+        var podcastPage by rememberSaveable { mutableStateOf(LibraryPage.Home) }
         var pickingSource by remember { mutableStateOf(false) }
         var pendingSearch by remember { mutableStateOf(false) }
         // App-level so a scan started in Library keeps running (and still notifies) across sections.
@@ -624,7 +636,7 @@ private fun AppRoot(
         val allSourceKeys = buildList {
             add(AppSource.YouTube.key)
             if (graph.mediaStore != null) add(AppSource.Local.key)
-            add(AppSource.Podcasts.key)
+            if (podcastsTab != null) add(AppSource.Podcasts.key)
             servers.forEach { add(serverSourceKey(it)) }
         }
         val activeKeys = activeSourceKeys(activeSourcesStored).filter { it in allSourceKeys }.ifEmpty { allSourceKeys }.toSet()
@@ -641,9 +653,9 @@ private fun AppRoot(
                 ServerPage.Search -> ShellTab.Search
             }
             section == AppSection.Podcasts && source == AppSource.Podcasts -> when (podcastPage) {
-                PodcastTab.Home -> ShellTab.Home
-                PodcastTab.Library -> ShellTab.Library
-                PodcastTab.Search -> ShellTab.Search
+                LibraryPage.Home -> ShellTab.Home
+                LibraryPage.Library -> ShellTab.Library
+                LibraryPage.Search -> ShellTab.Search
             }
             section == sourceHome -> ShellTab.Home
             mergedHome && section == homeSection(source, graph.guest) -> ShellTab.Home
@@ -758,7 +770,7 @@ private fun AppRoot(
                         if (section == AppSection.Server && highlightedTab == tab) coordinator.serverReveal.value = ServerReveal.Root
                         serverPage = if (tab == ShellTab.Home) ServerPage.Home else ServerPage.Library
                     }
-                    if (from == AppSource.Podcasts) podcastPage = if (tab == ShellTab.Home) PodcastTab.Home else PodcastTab.Library
+                    if (from == AppSource.Podcasts) podcastPage = if (tab == ShellTab.Home) LibraryPage.Home else LibraryPage.Library
                     if (target == section && highlightedTab == tab) navigator.popToRoot(target)
                     onSection(target)
                 }
@@ -881,7 +893,7 @@ private fun AppRoot(
         val shownTab: ShellTab? = if (browsingSource) null else highlightedTab
         val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
         val drawerSources = buildList {
-            listOfNotNull(AppSource.YouTube, AppSource.Local.takeIf { graph.mediaStore != null }, AppSource.Podcasts).forEach { entry ->
+            listOfNotNull(AppSource.YouTube, AppSource.Local.takeIf { graph.mediaStore != null }, AppSource.Podcasts.takeIf { podcastsTab != null }).forEach { entry ->
                 val subtitle = if (entry == AppSource.YouTube && signedIn) account?.let { it.name ?: it.handle ?: it.email } else null
                 add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), subtitle, entry.key in activeKeys, entry.key == currentSourceKey))
             }
@@ -948,17 +960,14 @@ private fun AppRoot(
             navigator.popToRoot(AppSection.Server)
             onSection(AppSection.Server)
         }
-        val revealPodcast: (io.ymusic.ui.podcast.Podcast) -> Unit = { podcast ->
-            coordinator.podcastReveal.value = podcast
+        fun showPodcasts(page: LibraryPage) {
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Podcasts.key) }
-            podcastPage = PodcastTab.Home
+            podcastPage = page
             onSection(AppSection.Podcasts)
         }
-        val addPodcast: () -> Unit = {
-            scope.launch { graph.settings.put(AppSettings.source, AppSource.Podcasts.key) }
-            podcastPage = PodcastTab.Search
-            onSection(AppSection.Podcasts)
-        }
+        val revealPodcast: (Podcast) -> Unit = { podcast -> podcasts?.open(podcast) }
+        val openedPodcast by remember(podcasts) { podcasts?.opened ?: MutableStateFlow<Podcast?>(null) }.collectAsStateWithLifecycle()
+        LaunchedEffect(openedPodcast) { if (openedPodcast != null) showPodcasts(LibraryPage.Home) }
         val searchSources = buildList {
             val server = searchServer
             if (server != null && serverLabel != null && serverSourceKey(server.account) in activeKeys) {
@@ -972,9 +981,10 @@ private fun AppRoot(
                     goToLibraryGroup(kind, song)
                 }?.let(::add)
             }
-            if (AppSource.Podcasts.key in activeKeys) {
+            val podcastFeature = podcasts
+            if (podcastFeature != null && AppSource.Podcasts.key in activeKeys) {
                 add(
-                    podcastSearchSource(podcastsLabel, coordinator, revealPodcast),
+                    podcastSearchSource(podcastsLabel, podcastFeature, revealPodcast),
                 )
             }
             if (AppSource.YouTube.key in activeKeys) add(youtubeSearchSource(youtubeLabel, graph, coordinator, openItem))
@@ -1011,7 +1021,10 @@ private fun AppRoot(
                 )
             }
             if (AppSource.YouTube.key in activeKeys && signedIn) add(youtubeLibrarySource(youtubeLabel, graph, openItem))
-            if (AppSource.Podcasts.key in activeKeys) add(podcastLibrarySource(graph, podcastsLabel, coordinator, addPodcast, revealPodcast))
+            val podcastFeature = podcasts
+            if (podcastFeature != null && AppSource.Podcasts.key in activeKeys) {
+                add(podcastLibrarySource(podcastsLabel, podcastFeature, podcastsTab, ::showPodcasts, revealPodcast))
+            }
         }
         val premium by graph.premium.collectAsStateWithLifecycle()
         var updateRecheck by remember { mutableStateOf(0) }
@@ -1024,7 +1037,7 @@ private fun AppRoot(
         val nestedBack = remember { NestedBackStack() }
         val rootSection = sourceHome
         val atServerSubPage = section == AppSection.Server && serverPage != ServerPage.Home
-        val atPodcastSubPage = section == AppSection.Podcasts && source == AppSource.Podcasts && podcastPage != PodcastTab.Home
+        val atPodcastSubPage = section == AppSection.Podcasts && source == AppSource.Podcasts && podcastPage != LibraryPage.Home
         val backEnabled = drawer.isOpen || nowPlayingOpen || layers.isNotEmpty() || nestedBack.active ||
             section != rootSection || atServerSubPage || atPodcastSubPage
         val onBack: () -> Unit = {
@@ -1041,7 +1054,7 @@ private fun AppRoot(
                 top != null -> popLayer()
                 nestedBack.active -> nestedBack.back()
                 atServerSubPage -> serverPage = ServerPage.Home
-                atPodcastSubPage -> podcastPage = PodcastTab.Home
+                atPodcastSubPage -> podcastPage = LibraryPage.Home
                 section == AppSection.Search -> closeSearch()
                 section == AppSection.Sources -> onSection(sourcesReturn ?: rootSection)
                 else -> onSection(rootSection)
@@ -1508,10 +1521,8 @@ private fun AppRoot(
                                                         onSelect = selectSection,
                                                         onCheckUpdate = onCheckUpdate,
                                                     )
-                                                    AppSection.Podcasts -> io.ymusic.ui.podcast.PodcastScreen(
-                                                        graph,
-                                                        coordinator,
-                                                        page = if (source == AppSource.Podcasts) podcastPage else null,
+                                                    AppSection.Podcasts -> podcastsTab?.Content(
+                                                        if (source == AppSource.Podcasts) podcastPage else LibraryPage.Home,
                                                     )
                                                     AppSection.Connect -> io.ymusic.ui.connect.ConnectScreen(graph)
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
@@ -1654,6 +1665,7 @@ private fun AppRoot(
                         servers = servers,
                         activeServer = serverAccount,
                         showLocal = graph.mediaStore != null,
+                        showPodcasts = podcastsTab != null,
                         onPick = pickSource,
                         onPickServer = { picked ->
                             scope.launch { io.ymusic.ui.server.ServerSettings.setActive(graph.settings, picked.id) }

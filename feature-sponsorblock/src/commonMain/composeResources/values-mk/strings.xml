@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">SponsorBlock е вклучен за ова видео</string>
+    <string name="sponsor_block_excluded">SponsorBlock е исклучен за ова видео</string>
+</resources>
