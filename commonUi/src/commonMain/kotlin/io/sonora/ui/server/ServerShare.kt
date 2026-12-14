@@ -1,6 +1,8 @@
 package io.sonora.ui.server
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import io.sonora.core.model.AlbumRef
@@ -18,6 +20,8 @@ import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerSource
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
 import io.ymusic.ui.AppGraph
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -84,7 +88,8 @@ internal class ServerSharer(
 @Composable
 internal fun rememberServerSharer(graph: AppGraph, server: MusicServer): ServerSharer? {
     val scope = rememberCoroutineScope()
-    return remember(graph, server, scope) {
+    val enabled by remember(graph) { graph.settings.flow(AppSettings.shareEnabled) }.collectAsState()
+    return remember(graph, server, scope, enabled) {
         val feature = graph.core.features.get<ShareFeature>() ?: return@remember null
         val probe = CanonicalTrack(ServerSource.uri(server.account, MediaEntityType.Track, "probe"), "")
         if (!feature.canShare(probe)) return@remember null
