@@ -27,16 +27,33 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
-# Sentry events must map back to source lines; the file name is renamed, not dropped.
+# Crash logs must map back to source lines; the file name is renamed, not dropped.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Sentry titles and fingerprints events by the client-side exception type, and the telemetry
-# beforeSend matches TrailMark by name: unrenamed, and pinned against R8 class merging folding
-# unrelated exceptions into one type. Unused throwables are still removed.
+# The app log and the feedback export group failures by exception type, and the telemetry matches
+# TrailMark by name: unrenamed, and pinned against R8 class merging folding unrelated exceptions
+# into one type. Unused throwables are still removed.
 -keepnames class * extends java.lang.Throwable
 
 # Media3's FFmpeg extension (vendored in :player): libffmpegJNI calls back into the decoder by name.
 -keep,includedescriptorclasses class androidx.media3.decoder.ffmpeg.FfmpegAudioDecoder {
     private java.nio.ByteBuffer growOutputBuffer(androidx.media3.decoder.SimpleDecoderOutputBuffer, int);
+}
+
+# FreezeWatchdog reads and heals Compose's frame dispatch by field name (heal() re-posts
+# dispatchCallback); renamed fields would turn the recovery into a logged no-op.
+-keepclassmembers class androidx.compose.ui.platform.AndroidUiDispatcher {
+    *** dispatchCallback;
+    *** scheduledTrampolineDispatch;
+    *** scheduledFrameDispatch;
+    *** toRunTrampolined;
+    *** toRunOnFrame;
+}
+-keepclassmembers class androidx.compose.runtime.BroadcastFrameClock {
+    public boolean getHasAwaiters();
+}
+-keepclassmembers class androidx.compose.runtime.PausableMonotonicFrameClock {
+    public boolean isPaused();
+    *** latch;
 }
