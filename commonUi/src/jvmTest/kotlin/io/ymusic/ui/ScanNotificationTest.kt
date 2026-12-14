@@ -48,11 +48,10 @@ class ScanNotificationTest {
                     engines = engines,
                     player = StubPlayer(),
                     playerSurface = {},
-                    mediaStore = store,
                     scanLibraryFolder = { ScanResult.NoFolders },
                     // Report progress, then block until the test lets it finish — so it is still
                     // in-flight when we navigate away.
-                    rescanLibrary = { _, onProgress -> onProgress(5); gate.await(); ScanResult.Done(5, 2, 1, 0, 0) },
+                    core = localCore(store, rescan = { _, onProgress -> onProgress(5); gate.await(); ScanResult.Done(5, 2, 1, 0, 0) }),
                 )
                 val section = mutableStateOf(AppSection.Library)
                 setContent { App(graph, section) }

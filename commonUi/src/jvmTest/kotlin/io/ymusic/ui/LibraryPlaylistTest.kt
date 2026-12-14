@@ -53,7 +53,7 @@ class LibraryPlaylistTest {
                 val section = mutableStateOf(AppSection.Library)
                 setContent {
                     App(
-                        AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {}, mediaStore = store),
+                        AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {}, core = localCore(store)),
                         section,
                     )
                 }
@@ -120,7 +120,7 @@ class LibraryPlaylistTest {
                 val section = mutableStateOf(AppSection.Library)
                 setContent {
                     App(
-                        AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {}, mediaStore = store),
+                        AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {}, core = localCore(store)),
                         section,
                     )
                 }

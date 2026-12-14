@@ -93,6 +93,8 @@ import io.sonora.feature.scrobble.installScrobbling
 import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
+import io.sonora.source.local.LocalLibrary
+import io.sonora.source.local.installLocalSource
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
 import io.ymusic.desktop.resources.ymusic_logo_dock
@@ -187,6 +189,7 @@ import io.ymusic.ui.showsPause
 import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
 import io.ymusic.ui.sponsorblock.sponsorBlockJdbcDriver
 import io.ymusic.ui.startupFailedMessage
+import io.ymusic.ui.toScanResult
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
 import io.ymusic.ytmedia.cache.DiskMediaBlobCache
 import io.ymusic.ytmedia.cache.MediaCache
@@ -214,9 +217,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -1249,28 +1250,36 @@ private suspend fun buildGraph(
             workDir = File(dataDir, "tag-work").absolutePath.toPath(),
         )
     }
-    val windowResizing = MutableStateFlow(false)
-    val graph = AppGraph(
-        engines,
-        player,
-        logger = rootLogger,
-        playerCache = playerCache,
-        mediaStore = mediaStore,
-        playHistory = openDatabase(File(dataDir, "play-history.db"), rootLogger.fork("data-dir")) {
-            PlayHistoryStore(playHistoryJdbcDriver(it.absolutePath))
+    val localLibrary = LocalLibrary(
+        mediaStore,
+        scanner = {
+            resolveFfmpeg()?.let { ffmpeg ->
+                MediaScanner.create(mediaStore, FileSystemDocumentsProvider(FileSystem.SYSTEM), FfmpegMetadataExtractor(FfmpegMetadataGetter(ffmpeg)))
+            }
         },
-        scanLibraryFolder = { onProgress -> scanPickedFolder(mediaStore, onProgress) },
-        libraryFolderPicker = { pickAndRegisterFolder(mediaStore) },
-        canWriteFolder = { uri -> File(Uri.parse(uri).filePath()).let { it.isDirectory && it.canWrite() } },
-        probeDownloadFolder = { uri -> probeDownloadFolder(File(Uri.parse(uri).filePath())) },
-        rescanLibrary = { folderUri, onProgress -> rescanKnownRoots(mediaStore, folderUri, onProgress) },
-        deleteFromDisk = { item ->
+        deleteFile = { item ->
             withContext(Dispatchers.IO) {
                 check(item.uri.scheme.contentEquals("file")) { "not a local file: ${item.uri}" }
                 // mustExist=false: an already-gone file still clears its library row.
                 FileSystem.SYSTEM.delete(item.uri.filePath().toPath(), mustExist = false)
             }
         },
+        logger = rootLogger,
+    )
+    installLocalSource(core.sources, localLibrary, settings, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    val windowResizing = MutableStateFlow(false)
+    val graph = AppGraph(
+        engines,
+        player,
+        logger = rootLogger,
+        playerCache = playerCache,
+        playHistory = openDatabase(File(dataDir, "play-history.db"), rootLogger.fork("data-dir")) {
+            PlayHistoryStore(playHistoryJdbcDriver(it.absolutePath))
+        },
+        scanLibraryFolder = { onProgress -> scanPickedFolder(localLibrary, onProgress) },
+        libraryFolderPicker = { pickAndRegisterFolder(mediaStore) },
+        canWriteFolder = { uri -> File(Uri.parse(uri).filePath()).let { it.isDirectory && it.canWrite() } },
+        probeDownloadFolder = { uri -> probeDownloadFolder(File(Uri.parse(uri).filePath())) },
         fileRenaming = DesktopFileRenaming,
         castPlatform = desktopCastPlatform(rootLogger),
         core = core,
@@ -1632,11 +1641,11 @@ private class MseVideoPanel(private val video: DesktopVideoSurface) : JPanel(Bor
     }
 }
 
-/** FileDialog pick + full scan into [store]; returns how it ended, or null when the pick was canceled. */
-private suspend fun scanPickedFolder(store: BetterMediaStore, onProgress: (Int) -> Unit): ScanResult? {
+/** FileDialog pick + full scan into the library; returns how it ended, or null when the pick was canceled. */
+private suspend fun scanPickedFolder(library: LocalLibrary, onProgress: (Int) -> Unit): ScanResult? {
     val picked = pickFolder() ?: return null
     val rootUri = fileUri(picked.absolutePath)
-    return scanUris(store, listOf(rootUri), onProgress)
+    return library.scan(listOf(rootUri), onProgress).toScanResult()
 }
 
 /** Pick a folder and register it as a Library bucket (no media scan — works even when empty), returning
@@ -1680,45 +1689,6 @@ private suspend fun probeDownloadFolder(folder: File): FolderWriteProblem? = wit
             log.log(Logger.Level.WARN, "test file left behind", e)
         }
     }
-}
-
-/** Re-scans [folderUri] (and its children) in place, or every already-added root when null. */
-private suspend fun rescanKnownRoots(store: BetterMediaStore, folderUri: String?, onProgress: (Int) -> Unit): ScanResult? {
-    val uris = if (folderUri != null) {
-        listOf(Uri.parse(folderUri))
-    } else {
-        val roots = store.childBuckets(null)
-        if (roots.isEmpty()) return ScanResult.NoFolders
-        roots.map { it.uri }
-    }
-    return scanUris(store, uris, onProgress)
-}
-
-/** Scans each root [uris] into [store], reporting the running file count through [onProgress] and
- *  returning the combined result. */
-private suspend fun scanUris(store: BetterMediaStore, uris: List<Uri>, onProgress: (Int) -> Unit): ScanResult {
-    val ffmpeg = resolveFfmpeg()
-        ?: return ScanResult.ExtractorMissing
-    val scanner = MediaScanner.create(
-        store,
-        FileSystemDocumentsProvider(FileSystem.SYSTEM),
-        FfmpegMetadataExtractor(FfmpegMetadataGetter(ffmpeg)),
-    )
-    var scanned = 0
-    var added = 0
-    var updated = 0
-    var deleted = 0
-    var failed = 0
-    for (uri in uris) {
-        val progress = scanner.scan(uri).onEach { onProgress(scanned + it.scanned) }.last()
-        progress.errors.forEach { rootLogger.fork("library-scan").log(Logger.Level.WARN, "scan error at ${it.uri}", it.cause) }
-        scanned += progress.scanned
-        added += progress.added
-        updated += progress.updated
-        deleted += progress.deleted
-        failed += progress.errors.size
-    }
-    return ScanResult.Done(scanned, added, updated, deleted, failed)
 }
 
 // The window-geometry memory lives in its OWN tiny file, read synchronously before the first
