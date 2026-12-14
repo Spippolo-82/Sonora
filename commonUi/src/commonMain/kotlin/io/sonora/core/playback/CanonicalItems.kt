@@ -5,6 +5,7 @@ import io.sonora.core.model.ArtistRef
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
+import io.sonora.core.model.TrackKind
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.markTargetOf
@@ -31,21 +32,25 @@ internal fun MarkTarget.mediaUri(): MediaUri? = when (this) {
 /** [server] is the active music server, whose songs are told apart from other streams by their uri. */
 internal fun PlayableItem.mediaUri(server: MusicServer?): MediaUri? = markTargetOf(this, server)?.mediaUri()
 
-internal fun PlayableItem.canonicalTrack(uri: MediaUri): CanonicalTrack = when (this) {
+/** [episode]: the item is a podcast episode. The title is "" when the item has none of its own. */
+internal fun PlayableItem.canonicalTrack(uri: MediaUri, episode: Boolean): CanonicalTrack = when (this) {
     is PlayableItem.LocalMedia -> CanonicalTrack(
         uri = uri,
-        title = displayTitle,
+        title = title.orEmpty(),
         artists = listOfNotNull(artist?.takeIf { it.isNotBlank() }?.let { ArtistRef(it) }),
         album = album?.takeIf { it.isNotBlank() }?.let { AlbumRef(it) },
         durationMs = durationMs,
         artworkUrl = displayThumbnailUrl,
+        kind = if (episode) TrackKind.Episode else TrackKind.Music,
+        localCopy = true,
     )
     is PlayableItem.YtMedia -> CanonicalTrack(
         uri = uri,
-        title = displayTitle,
+        title = title.orEmpty(),
         artists = listOfNotNull(artist?.takeIf { it.isNotBlank() }?.let { ArtistRef(it) }),
         durationMs = durationMs,
         artworkUrl = displayThumbnailUrl,
+        kind = if (live) TrackKind.Live else TrackKind.Music,
     )
 }
 

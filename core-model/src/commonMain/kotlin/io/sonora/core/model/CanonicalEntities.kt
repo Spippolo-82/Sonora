@@ -4,7 +4,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * What every source maps its own items to. Durations are milliseconds, years are four-digit
- * calendar years, artwork is an absolute URL, and an unknown value is null, never 0 or "".
+ * calendar years, artwork is an absolute URL, and an unknown value is null, never 0 or "", save a
+ * track's title, which is "" when its source knows none.
  */
 @Serializable
 sealed interface CanonicalEntity {
@@ -17,6 +18,11 @@ data class ArtistRef(val name: String, val uri: MediaUri? = null)
 @Serializable
 data class AlbumRef(val title: String, val uri: MediaUri? = null)
 
+/** What a track is beside a song: an episode or a live stream is no listen to count. */
+@Serializable
+enum class TrackKind { Music, Episode, Live }
+
+/** [localCopy]: played from a copy on the device rather than streamed from its source. */
 @Serializable
 data class CanonicalTrack(
     override val uri: MediaUri,
@@ -30,6 +36,8 @@ data class CanonicalTrack(
     val genres: List<String> = emptyList(),
     val artworkUrl: String? = null,
     val explicit: Boolean = false,
+    val kind: TrackKind = TrackKind.Music,
+    val localCopy: Boolean = false,
 ) : CanonicalEntity {
     init {
         require(uri.entityType == MediaEntityType.Track) { "not a track uri" }

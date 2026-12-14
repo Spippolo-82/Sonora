@@ -1,5 +1,6 @@
 package io.ymusic.ui.scrobble
 
+import io.sonora.core.model.TrackTitles
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
 import io.ymusic.settings.SettingsStore
@@ -296,38 +297,14 @@ class Scrobbling(
 }
 
 /**
- * Artist and title for a listen. A YouTube video gives them from an "Artist - Topic" channel, or from an
- * "Artist - Title" name with its "(Official Video)" kind of tags taken off; otherwise the channel is the artist.
+ * Artist and title for a listen. A YouTube video gives them from its name and channel ([TrackTitles.ofVideo]);
+ * a file or a server song from its tags.
  */
 internal fun scrobbleMetadata(item: PlayableItem): Pair<String, String>? = when (item) {
-    is PlayableItem.YtMedia -> {
-        val title = item.title?.trim().orEmpty()
-        val channel = item.artist?.trim().orEmpty()
-        when {
-            item.live || title.isEmpty() -> null
-            channel.endsWith(" - Topic") -> channel.removeSuffix(" - Topic").trim() to cleanTitle(title)
-            else -> {
-                val dash = DASHES.mapNotNull { d -> title.indexOf(d).takeIf { it > 0 }?.let { it to d.length } }.minByOrNull { it.first }
-                if (dash != null) {
-                    title.substring(0, dash.first).trim() to cleanTitle(title.substring(dash.first + dash.second))
-                } else {
-                    channel.removeSuffix("VEVO").removeSuffix(" Official").removeSuffix(" - Official").trim() to cleanTitle(title)
-                }
-            }
-        }?.takeIf { it.first.isNotEmpty() && it.second.isNotEmpty() }
-    }
+    is PlayableItem.YtMedia -> if (item.live) null else TrackTitles.ofVideo(item.title.orEmpty(), item.artist.orEmpty())
     is PlayableItem.LocalMedia -> {
         val artist = item.artist?.trim().orEmpty()
         val title = item.title?.trim().orEmpty()
         (artist to title).takeIf { artist.isNotEmpty() && title.isNotEmpty() }
     }
 }
-
-internal val DASHES = listOf(" - ", " – ", " — ")
-
-private val VIDEO_TAG = Regex(
-    """\s*[(\[][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|4k|mv|m/v|testo|videoclip|clip)\b[^)\]]*[)\]]""",
-    RegexOption.IGNORE_CASE,
-)
-
-internal fun cleanTitle(title: String): String = title.replace(VIDEO_TAG, "").substringBefore(" | ").trim().trim('"', '“', '”')

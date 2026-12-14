@@ -82,7 +82,7 @@ class PlaybackCoordinator(
 
     internal val goTo = io.sonora.ui.navigation.GoToRouter()
 
-    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope)
+    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope, podcastProgress::isEpisode)
 
     /** The canonical events of this playback, for the v3 sources and features. */
     val events: io.sonora.core.spi.PlaybackEventStream get() = graph.core.playbackEvents
