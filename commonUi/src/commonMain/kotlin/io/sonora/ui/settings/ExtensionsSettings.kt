@@ -13,59 +13,86 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.core.design.ExtensionSwitchSlot
+import io.sonora.core.design.ExtensionOption
+import io.sonora.core.design.ExtensionSlot
 import io.sonora.core.design.collectSlots
 import io.ymusic.ui.AppGraph
+import io.ymusic.ui.ChoiceRow
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.SettingsSection
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.settings_page_extensions
+import io.ymusic.ui.resources.settings_extension_on
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Whether any feature offers a switch, so the Extensions page has something to show. */
+/** Whether any feature offers a group, so the Extensions page has something to show. */
 @Composable
 internal fun hasExtensionSwitches(graph: AppGraph): Boolean =
-    graph.core.uiExtensions.collectSlots<ExtensionSwitchSlot>().value.isNotEmpty()
+    graph.core.uiExtensions.collectSlots<ExtensionSlot>().value.isNotEmpty()
 
-/** The Extensions page: a switch per feature that offers one, each turning that feature on or off. */
+/** The Extensions page: a section per feature, its main switch first, then its own entries while it is on. */
 @Composable
 internal fun ExtensionsSettings(graph: AppGraph) {
-    val switches by graph.core.uiExtensions.collectSlots<ExtensionSwitchSlot>()
-    SettingsSection(Res.string.settings_page_extensions) {
-        switches.sortedBy { it.order }.forEach { ExtensionSwitchRow(it) }
+    val extensions by graph.core.uiExtensions.collectSlots<ExtensionSlot>()
+    extensions.sortedBy { it.order }.forEach { extension ->
+        SettingsSection(extension.title) { ExtensionGroup(extension) }
     }
 }
 
 @Composable
-private fun ExtensionSwitchRow(slot: ExtensionSwitchSlot) {
+private fun ExtensionGroup(extension: ExtensionSlot) {
     val scope = rememberCoroutineScope()
-    val enabled by slot.enabled.collectAsStateWithLifecycle()
+    val enabled by extension.enabled.collectAsStateWithLifecycle()
+    SwitchRow(extension.icon, Res.string.settings_extension_on, extension.summary, enabled) { scope.launch { extension.setEnabled(it) } }
+    if (!enabled) return
+    extension.options.forEach { option ->
+        when (option) {
+            is ExtensionOption.Switch -> {
+                val checked by option.checked.collectAsStateWithLifecycle()
+                SwitchRow(null, option.title, option.summary, checked) { scope.launch { option.onChange(it) } }
+            }
+            is ExtensionOption.Choice -> {
+                val selected by option.selected.collectAsStateWithLifecycle()
+                val current = option.choices.firstOrNull { it.first == selected } ?: option.choices.first()
+                ChoiceRow(option.title, current, option.choices, { stringResource(it.second) }) { choice ->
+                    scope.launch { option.onSelect(choice.first) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(icon: ImageVector?, title: StringResource, summary: StringResource?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .toggleable(value = enabled, role = Role.Switch) { scope.launch { slot.setEnabled(it) } }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        slot.icon?.let { Icon(it, null, tint = DesignColors.Accent) }
+        icon?.let { Icon(it, null, tint = DesignColors.Accent) }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(slot.title), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
-            Text(
-                stringResource(slot.summary),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                modifier = Modifier.padding(top = DesignSpacing.Space2),
-            )
+            Text(stringResource(title), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+            summary?.let {
+                Text(
+                    stringResource(it),
+                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                    modifier = Modifier.padding(top = DesignSpacing.Space2),
+                )
+            }
         }
-        CompactSwitch(enabled)
+        CompactSwitch(checked)
     }
 }
