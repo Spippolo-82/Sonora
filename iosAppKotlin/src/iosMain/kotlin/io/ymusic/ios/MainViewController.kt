@@ -48,8 +48,6 @@ import io.ymusic.ui.CatalogueScreen
 import io.ymusic.ui.ensureAppLanguage
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryNativeDriver
-import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
-import io.ymusic.ui.sponsorblock.sponsorBlockNativeDriver
 import io.ymusic.ui.startupFailedMessage
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
 import io.ymusic.ytmedia.cache.DiskMediaBlobCache
@@ -310,7 +308,6 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
         playerCache = playerCache,
         mediaStore = null,
         playHistory = PlayHistoryStore(playHistoryNativeDriver()),
-        sponsorBlockStore = SqliteSponsorBlockStore(sponsorBlockNativeDriver()),
         scanLibraryFolder = null,
         imageLoader = imageLoader,
         settings = settings,

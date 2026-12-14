@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">Chặn quảng cáo trong video</string>
+    <string name="sponsor_block_included">Chặn quảng cáo trong video này</string>
+    <string name="sponsor_block_excluded">Bỏ chặn quảng cáo trong video này</string>
+</resources>

@@ -67,6 +67,7 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`:feature-lyrics`** — Sonora v3's lyrics feature (file, tags, source and LRCLIB lyrics, sync, translation) behind `LyricsFeature` and the Now Playing slots, installed by the shells. → [`feature-lyrics/README.md`](feature-lyrics/README.md)
 - **`:feature-tags`** — Sonora v3's tag editor (ffmpeg rewrite, MusicBrainz lookup, covers) behind `TagEditorFeature`, a `TrackActionSlot` and an `OverlaySlot`, installed by shells that ship ffmpeg. → [`feature-tags/README.md`](feature-tags/README.md)
 - **`:feature-podcast`** — Sonora v3's podcasts (subscriptions, RSS feeds, episode progress, OPML) behind `PodcastFeature`, a `LibraryTabSlot` and a `HomeSectionSlot`, installed by the shells. → [`feature-podcast/README.md`](feature-podcast/README.md)
+- **`:feature-sponsorblock`** — Sonora v3's SponsorBlock adapter: compiles upstream's SponsorBlock sources in place behind `SponsorBlockFeature` and a Now Playing toggle slot, installed by the shells. → [`feature-sponsorblock/README.md`](feature-sponsorblock/README.md)
 - **`:settings`** — typed key-value `SettingsStore` (StateFlow reads, per-key distinct), in-memory + JVM Properties-file impls, `AppSettings` descriptors (hl/gl/theme accent/uiLanguage — hl/gl is InnerTube content language/region, uiLanguage is the app chrome; kept independent). Android persistence = the shell's SharedPreferences-backed store (`androidApp/PrefsSettingsStore`).
 
 ## Coding Rules

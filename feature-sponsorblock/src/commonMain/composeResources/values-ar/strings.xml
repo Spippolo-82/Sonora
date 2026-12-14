@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">مانع الإعلانات</string>
+    <string name="sponsor_block_included">حجب الإعلانات المموَّلة لهذا الفيديو</string>
+    <string name="sponsor_block_excluded">عرض الإعلانات المموَّلة لهذا الفيديو</string>
+</resources>

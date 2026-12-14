@@ -289,6 +289,7 @@ kotlin {
                 implementation(project(":feature-scrobble"))
                 implementation(project(":feature-lyrics"))
                 implementation(project(":feature-podcast"))
+                implementation(project(":feature-sponsorblock"))
                 implementation(project(":feature-tags"))
                 implementation(project(":media-scanner"))
                 implementation(compose.desktop.currentOs)

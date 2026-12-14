@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">इस वीडियो के लिए SponsorBlock चालू है</string>
+    <string name="sponsor_block_excluded">इस वीडियो के लिए SponsorBlock बंद है</string>
+</resources>

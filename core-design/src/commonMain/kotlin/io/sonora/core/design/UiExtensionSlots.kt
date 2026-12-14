@@ -38,10 +38,16 @@ interface NowPlayingActionSlot : UiExtensionSlot {
     val badge: (@Composable (CanonicalTrack) -> Unit)? get() = null
     val panel: NowPlayingPanel? get() = null
 
+    /** For an on/off button: its state for what plays, or null while there is nothing to turn, which hides it. */
+    val toggle: (@Composable () -> NowPlayingToggle?)? get() = null
+
     fun isAvailableFor(track: CanonicalTrack): Boolean = true
 
     suspend fun onAction(track: CanonicalTrack) {}
 }
+
+/** An on/off button's state: [on] lights it, [description] says what it does now, [onToggle] turns it. */
+class NowPlayingToggle(val on: Boolean, val description: String, val onToggle: () -> Unit)
 
 /** What a [NowPlayingActionSlot] shows about the playing item; [showTitle] is false where a tab names it. */
 interface NowPlayingPanel {

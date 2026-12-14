@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_included">SponsorBlock activé pour cette vidéo</string>
+    <string name="sponsor_block_excluded">SponsorBlock désactivé pour cette vidéo</string>
+</resources>

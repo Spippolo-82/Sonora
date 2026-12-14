@@ -180,7 +180,6 @@ import io.ymusic.ui.resources.download_quality
 import io.ymusic.ui.resources.error_captcha
 import io.ymusic.ui.resources.error_network
 import io.ymusic.ui.resources.error_supervised_account
-import io.ymusic.ui.resources.ic_sponsor_block
 import io.ymusic.ui.resources.media_engine_unavailable
 import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
@@ -219,21 +218,16 @@ import io.ymusic.ui.resources.rotation_free
 import io.ymusic.ui.resources.rotation_lock_landscape
 import io.ymusic.ui.resources.rotation_lock_portrait
 import io.ymusic.ui.resources.settings_section_playback
-import io.ymusic.ui.resources.settings_sponsor_block
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.sleep_pausing_after_track
 import io.ymusic.ui.resources.sound_eq
-import io.ymusic.ui.resources.sponsor_block_excluded
-import io.ymusic.ui.resources.sponsor_block_included
 import io.ymusic.ui.resources.up_next
 import io.ymusic.ui.resources.video_quality_auto
-import io.ymusic.ui.sponsorblock.SponsorBlockState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.Playability
 import projectcommon.error.errorCode
@@ -655,8 +649,6 @@ private fun VideoOnlyNowPlaying(
     val rotation by graph.videoRotation
     val fillScreen by graph.videoFillScreen
     var controlsStrip by remember { mutableStateOf<Dp?>(null) }
-    // Out here: the overlay leaves composition while hidden, and a reload on every show pops the button in late.
-    val sponsorBlock = rememberSponsorBlockState(coordinator)
     Box(Modifier.fillMaxSize()) {
         PlayerSurfaceHole(
             player,
@@ -673,7 +665,6 @@ private fun VideoOnlyNowPlaying(
             AutoHidingOverlay {
                 VideoOnlyControls(
                     coordinator, status, { progress }, current,
-                    sponsorBlock = sponsorBlock,
                     fullscreen = fullscreen,
                     fillScreen = fillScreen,
                     onToggleFill = { graph.videoFillScreen.value = !graph.videoFillScreen.value },
@@ -1141,7 +1132,6 @@ private fun BoxScope.VideoOnlyControls(
     status: PlaybackStatus,
     progress: () -> Progress,
     current: PlayableItem?,
-    sponsorBlock: SponsorBlockState,
     fullscreen: Boolean,
     fillScreen: Boolean,
     onToggleFill: () -> Unit,
@@ -1208,7 +1198,7 @@ private fun BoxScope.VideoOnlyControls(
             VideoDetailsAction(coordinator, current, OverlayInk, iconSize, hitSize)
             SpeedAction(player, OverlayInk, iconSize, hitSize, scale)
             EqualizerAction(coordinator, OverlayInk, iconSize, hitSize)
-            SponsorBlockToggle(coordinator, sponsorBlock, offTint = OverlayInk, iconSize = iconSize, hitSize = hitSize)
+            NowPlayingToggleIcons(coordinator.graph, offTint = OverlayInk, iconSize = iconSize, hitSize = hitSize)
             DownloadAction(coordinator, tint = OverlayInk, iconSize = iconSize, hitSize = hitSize)
             PlayerSleepTimerButton(coordinator, offTint = OverlayInk, iconSize = iconSize, hitSize = hitSize)
             ShareAction(current, OverlayInk, iconSize, hitSize)
@@ -1760,57 +1750,6 @@ private fun DownloadAction(
     )
 }
 
-/** The current video's SponsorBlock state, reloaded when the video, its whitelist or the setting changes. */
-@Composable
-private fun rememberSponsorBlockState(coordinator: PlaybackCoordinator): SponsorBlockState {
-    val queue by coordinator.player.queue.collectAsStateWithLifecycle()
-    val videoId = queue.currentItem?.videoId
-    val sponsorBlock = coordinator.graph.sponsorBlock
-    val sbChanges by sponsorBlock.changes.collectAsStateWithLifecycle()
-    val sbEnabled by remember(coordinator.graph) {
-        coordinator.graph.settings.flow(AppSettings.sponsorBlockEnabled)
-    }.collectAsStateWithLifecycle()
-    var sbState by remember { mutableStateOf(SponsorBlockState.Unavailable) }
-    LaunchedEffect(videoId, sbChanges, sbEnabled) {
-        sbState = videoId?.let { sponsorBlock.load(it).state } ?: SponsorBlockState.Unavailable
-    }
-    return sbState
-}
-
-/** Skips the current video's sponsor segments while accent; hidden while the video has none or SponsorBlock is off. */
-@Composable
-private fun SponsorBlockToggle(
-    coordinator: PlaybackCoordinator,
-    sbState: SponsorBlockState,
-    offTint: Color = DesignColors.InkMuted,
-    iconSize: Dp = 24.dp,
-    hitSize: Dp = 40.dp,
-) {
-    val queue by coordinator.player.queue.collectAsStateWithLifecycle()
-    val videoId = queue.currentItem?.videoId
-    val sponsorBlock = coordinator.graph.sponsorBlock
-    val scope = rememberCoroutineScope()
-    val showSnackbar = LocalSnackbar.current
-    val includedMsg = stringResource(Res.string.sponsor_block_included)
-    val excludedMsg = stringResource(Res.string.sponsor_block_excluded)
-    if (sbState == SponsorBlockState.Unavailable) return
-    val included = sbState == SponsorBlockState.Available
-    ActionIcon(
-        painterResource(Res.drawable.ic_sponsor_block),
-        if (included) includedMsg else excludedMsg,
-        iconSize = iconSize,
-        hitSize = hitSize,
-        tint = if (included) DesignColors.Accent else offTint,
-        onClick = {
-            val id = videoId ?: return@ActionIcon
-            showSnackbar(if (included) excludedMsg else includedMsg)
-            scope.launch {
-                if (included) sponsorBlock.addToWhitelist(id) else sponsorBlock.removeFromWhitelist(id)
-            }
-        },
-    )
-}
-
 /** [SleepTimerButton] driving the player, remembering the last minutes chosen. It reads the remaining time itself:
  *  that ticks every second while a timer runs. */
 @Composable
@@ -2070,11 +2009,6 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<Play
     val ytPlaylists = LocalYtPlaylistActions.current
     val quality = qualityChoices(player)
     var qualityOpen by remember { mutableStateOf(false) }
-    val sponsorBlock = rememberSponsorBlockState(coordinator)
-    val videoId = current?.videoId
-    val sponsorIncluded = stringResource(Res.string.sponsor_block_included)
-    val sponsorExcluded = stringResource(Res.string.sponsor_block_excluded)
-    val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     var tracksOpen by remember { mutableStateOf(false) }
     val config by player.config.collectAsStateWithLifecycle()
@@ -2160,15 +2094,8 @@ private fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<Play
                             scope.launch { coordinator.autoDj.setEnabled(!autoDjOn) }
                         }
                     }
-                    if (sponsorBlock != SponsorBlockState.Unavailable && videoId != null) {
-                        val included = sponsorBlock == SponsorBlockState.Available
-                        OptionSwitchRow(null, stringResource(Res.string.settings_sponsor_block), included, painter = painterResource(Res.drawable.ic_sponsor_block)) {
-                            snackbar(if (included) sponsorExcluded else sponsorIncluded)
-                            scope.launch {
-                                val sb = coordinator.graph.sponsorBlock
-                                if (included) sb.addToWhitelist(videoId) else sb.removeFromWhitelist(videoId)
-                            }
-                        }
+                    NowPlayingToggles(coordinator.graph) { slot, toggle ->
+                        OptionSwitchRow(slot.icon, stringResource(slot.label), toggle.on, onToggle = toggle.onToggle)
                     }
                 }
             }
