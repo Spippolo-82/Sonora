@@ -1,10 +1,12 @@
-package io.ymusic.ui.podcast
+package io.sonora.feature.podcast
 
-import io.ymusic.player.PlayableItem
-import io.ymusic.ui.server.serverHttp
-import io.ymusic.ui.server.serverJson
+import io.sonora.core.spi.Episode
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeed
 import kmphttp.HttpStatusException
+import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
+import kmphttp.create
 import kmphttp.toHttpUrlOrNull
 import kmphttp.utf8String
 import kotlinx.coroutines.CancellationException
@@ -16,41 +18,26 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import okio.use
 import projectcommon.json.objects
 import projectcommon.json.stringOrNull
-
-/** A subscribed or found podcast. [feedUrl] is its identity. */
-data class Podcast(val feedUrl: String, val title: String, val author: String, val imageUrl: String?)
-
-/** One episode; [audioUrl] (the enclosure) is its identity for progress. */
-data class Episode(
-    val guid: String,
-    val title: String,
-    val audioUrl: String,
-    val publishedMs: Long?,
-    val durationMs: Long?,
-    val description: String,
-    val imageUrl: String?,
-)
-
-class PodcastFeed(val podcast: Podcast, val description: String, val episodes: List<Episode>)
-
-fun Episode.toPlayable(podcast: Podcast) = PlayableItem.LocalMedia(
-    uri = audioUrl,
-    title = title,
-    artist = podcast.title,
-    album = podcast.author.ifEmpty { null },
-    thumbnailUrl = imageUrl ?: podcast.imageUrl,
-    durationMs = durationMs,
-)
+import projectcommon.net.HostCredentials
+import projectcommon.xml.decodeEntities
+import projectcommon.xml.parseXml
+import kotlin.time.Duration.Companion.seconds
 
 /** The feed is not RSS, or has no playable episode. */
-class NotAFeedException(message: String) : Exception(message)
+internal class NotAFeedException(message: String) : Exception(message)
 
-object PodcastDirectory {
+internal object PodcastDirectory {
     private const val USER_AGENT = "Sonora/1.0 (podcasts; https://github.com/Spippolo-82/sonora)"
+
+    private val http: KmpHttpClient by lazy { KmpHttpClient.create {
+        defaultExecuteTimeout = 30.seconds
+        interceptors += HostCredentials.interceptor
+    } }
 
     suspend fun fetch(feedUrl: String): PodcastFeed {
         val text = get(feedUrl, emptyMap())
@@ -114,7 +101,7 @@ object PodcastDirectory {
 
     /** Apple's podcast directory, which AntennaPod searches too. */
     suspend fun search(term: String): List<Podcast> {
-        val json = serverJson.parseToJsonElement(
+        val json = podcastJson.parseToJsonElement(
             get("https://itunes.apple.com/search", mapOf("media" to "podcast", "entity" to "podcast", "limit" to "30", "term" to term)),
         ) as? JsonObject ?: return emptyList()
         return json.objects("results").mapNotNull { r ->
@@ -131,7 +118,7 @@ object PodcastDirectory {
         val builder = requireNotNull(url.trim().toHttpUrlOrNull()) { "not a url: $url" }.newBuilder()
         query.forEach { (k, v) -> builder.addQueryParameter(k, v) }
         val request = RequestBuilder().url(builder.build()).header("User-Agent", USER_AGENT).get().build()
-        val (code, text) = withContext(Dispatchers.IO) { serverHttp.execute(request).use { it.code to it.body.utf8String() } }
+        val (code, text) = withContext(Dispatchers.IO) { http.execute(request).use { it.code to it.body.utf8String() } }
         if (code !in 200..299) throw HttpStatusException(code)
         return text
     }
@@ -176,3 +163,5 @@ private fun daysFromCivil(year: Int, month: Int, day: Int): Long {
 internal fun plainText(html: String): String = decodeEntities(
     html.replace(Regex("<br\\s*/?>|</p>", RegexOption.IGNORE_CASE), "\n").replace(Regex("<[^>]+>"), ""),
 ).lines().joinToString("\n") { it.trim() }.replace(Regex("\n{3,}"), "\n\n").trim()
+
+internal val podcastJson = Json { ignoreUnknownKeys = true }

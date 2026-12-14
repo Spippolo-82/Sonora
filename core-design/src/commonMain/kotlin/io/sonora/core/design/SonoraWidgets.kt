@@ -30,6 +30,7 @@ data class SonoraColors(
     val inkStrong: Color = Color.Unspecified,
     val inkFaint: Color = Color.Unspecified,
     val surface: Color = Color.Unspecified,
+    val divider: Color = Color.Unspecified,
 )
 
 /**

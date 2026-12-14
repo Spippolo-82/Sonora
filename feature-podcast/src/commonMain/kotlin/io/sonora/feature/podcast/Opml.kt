@@ -1,4 +1,8 @@
-package io.ymusic.ui.podcast
+package io.sonora.feature.podcast
+
+import io.sonora.core.spi.Podcast
+import projectcommon.xml.XmlElement
+import projectcommon.xml.parseXml
 
 /** OPML 2.0 with one `rss` outline per subscription, as AntennaPod and other podcast apps exchange it. */
 internal fun writeOpml(podcasts: List<Podcast>): String = buildString {
@@ -14,7 +18,7 @@ internal fun writeOpml(podcasts: List<Podcast>): String = buildString {
     append("  </body>\n</opml>\n")
 }
 
-class InvalidOpmlException(message: String) : Exception(message)
+internal class InvalidOpmlException(message: String) : Exception(message)
 
 /** Every outline with a feed address, however deeply nested in folders. */
 internal fun readOpml(text: String): List<Podcast> {

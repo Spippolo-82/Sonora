@@ -92,4 +92,5 @@ internal fun appColors(): SonoraColors = SonoraColors(
     inkStrong = DesignColors.InkStrong,
     inkFaint = DesignColors.InkFaint,
     surface = DesignColors.Surface,
+    divider = DesignColors.Divider,
 )

@@ -31,6 +31,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
@@ -551,6 +552,7 @@ class YMusicApplication : Application() {
             buildGraphOffMain(videoContainer, downloadContainer, mseTexture, mseBridge)
         }
         installLyrics(graph.core.features, graph.core.sources, graph.core.uiExtensions, graph.settings, rootLogger)
+        installPodcasts(graph.core.features, graph.core.uiExtensions, graph.settings, graph.openDocument, graph.createDocument, scope, rootLogger)
         installScrobbling(
             graph.core.features,
             graph.core.uiExtensions,

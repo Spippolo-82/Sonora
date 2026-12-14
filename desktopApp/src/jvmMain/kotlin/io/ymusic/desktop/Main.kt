@@ -86,6 +86,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
 import io.sonora.core.SonoraCoreContainer
 import io.sonora.feature.lyrics.installLyrics
+import io.sonora.feature.podcast.installPodcasts
 import io.sonora.feature.scrobble.installScrobbling
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
@@ -1339,6 +1340,15 @@ private suspend fun buildGraph(
         )
         installTags(core.features, core.uiExtensions, editor, mediaStore, graph.openDocument, scope, rootLogger)
     }
+    installPodcasts(
+        core.features,
+        core.uiExtensions,
+        settings,
+        graph.openDocument,
+        graph.createDocument,
+        CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("podcasts").captureError(e) }),
+        rootLogger,
+    )
     return graph
 }
 

@@ -1,12 +1,12 @@
 package io.ymusic.ui.cast
 
-import io.ymusic.ui.podcast.XmlElement
-import io.ymusic.ui.podcast.parseXml
 import kmpcommon.log.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import projectcommon.error.TechnicalException
+import projectcommon.xml.XmlElement
+import projectcommon.xml.parseXml
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket

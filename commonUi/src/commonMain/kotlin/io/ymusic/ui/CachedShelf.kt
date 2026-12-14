@@ -14,8 +14,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,13 +40,9 @@ internal val CALM_REFRESH = 3.seconds
 
 internal val LocalShelfLog = staticCompositionLocalOf<Logger?> { null }
 
-/** The shelves of one screen: which kept showing saved content after their refresh failed, and a retry for all. */
-internal class ShelfRefresh {
-    var attempt by mutableIntStateOf(0)
-    val stale = mutableStateMapOf<String, Unit>()
-}
+internal typealias ShelfRefresh = io.sonora.core.design.ShelfRefresh
 
-internal val LocalShelfRefresh = staticCompositionLocalOf<ShelfRefresh?> { null }
+internal val LocalShelfRefresh = io.sonora.core.design.LocalShelfRefresh
 
 /**
  * A shelf's content: the saved one at once, then the fresh one; [error] only when there is nothing to show, [stale]

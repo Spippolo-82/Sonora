@@ -55,13 +55,20 @@ interface NowPlayingLineSlot : UiExtensionSlot {
     fun Content(modifier: Modifier)
 }
 
-/** An extra tab of the unified Library. */
+/** Which of the shell's tabs a [LibraryTabSlot]'s page shows under: its own Home, Library or Search. */
+enum class LibraryPage { Home, Library, Search }
+
+/** An extra tab of the unified Library, with a page for each of the shell's tabs ([LibraryPage]). */
 interface LibraryTabSlot : UiExtensionSlot {
     val label: StringResource
     val icon: ImageVector? get() = null
 
     @Composable
-    fun Content()
+    fun Content(page: LibraryPage)
+
+    /** Buttons beside the unified Library's sort while it lists this tab's items; [openPage] shows one of its pages. */
+    @Composable
+    fun Actions(openPage: (LibraryPage) -> Unit) {}
 }
 
 /** A section of the unified Home; [title] is null for a section that draws its own. */

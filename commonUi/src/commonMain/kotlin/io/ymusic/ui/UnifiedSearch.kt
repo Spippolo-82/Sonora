@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.spi.Podcast
+import io.sonora.core.spi.PodcastFeature
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.search
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -45,8 +47,6 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.podcast.Podcast
-import io.ymusic.ui.podcast.PodcastDirectory
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_tab_albums
 import io.ymusic.ui.resources.library_tab_artists
@@ -400,11 +400,11 @@ internal fun localSearchSource(
 }
 
 /** The subscriptions that match first, then Apple's directory. */
-internal fun podcastSearchSource(label: String, coordinator: PlaybackCoordinator, onOpen: (Podcast) -> Unit): SearchSource =
+internal fun podcastSearchSource(label: String, podcasts: PodcastFeature, onOpen: (Podcast) -> Unit): SearchSource =
     SearchSource(AppSource.Podcasts.key, AppSource.Podcasts.icon, label) { query ->
-        val subscribed = coordinator.podcasts.subscriptionsNow()
+        val subscribed = podcasts.subscriptionsNow()
             .filter { it.title.contains(query, ignoreCase = true) || it.author.contains(query, ignoreCase = true) }
-        val found = PodcastDirectory.search(query).filter { hit -> subscribed.none { it.feedUrl == hit.feedUrl } }
+        val found = podcasts.search(query).filter { hit -> subscribed.none { it.feedUrl == hit.feedUrl } }
         (subscribed + found).map { podcast ->
             SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
         }
