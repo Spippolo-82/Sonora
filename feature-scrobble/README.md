@@ -7,3 +7,4 @@ Scrobbling to Last.fm, Libre.fm and ListenBrainz as a Sonora v3 feature module.
 - It does not scrobble podcast episodes (`TrackKind.Episode`), live streams, or YouTube videos streamed while the YouTube toggle is off. Downloaded copies (`localCopy`) always use their file tags.
 - Isolation: it depends only on `:core-model`, `:core-spi`, `:core-design`, `:settings` and the base libraries, never on `:commonUi` or a `:source-*` module.
 - Strings live in this module's compose-resources (`values`, `values-it`).
+- Error code E97001 keeps its site here (`ScrobbleRows`).
