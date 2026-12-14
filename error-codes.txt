@@ -7,7 +7,7 @@
 # Ranges: E1xxxx :quickjs | E2xxxx :dynamic-engine + engine-js | E3xxxx :kmpHttp
 #         E4xxxx :kmpFfmpeg | E5xxxx :media-store / :media-scanner | E6xxxx :player | E7xxxx :download
 #         E8xxxx :mse | E91xxx app updater (desktopApp / androidApp) | E92xxx data dir (desktopApp)
-#         E93xxx Sonora Connect (commonUi connect + androidApp LanConnect)
+#         E93xxx Sonora Connect (feature-connect, and its commonUi clients: rooms, server queue, backups)
 
 E10001 - (example) kmpCommon CodedErrorTest fixture
 E10002 D quickjsjni or another boot library refused by an App Control policy: known state, one event per version, full-screen message (desktopApp)
@@ -223,7 +223,7 @@ E92002 D data dir: a database SQLite reports corrupt or not a database was moved
 E92003 D data dir: an unreadable database could not be moved aside; its store fails to open as before (desktopApp openDatabase, logged; Rust R90407)
 E92004 D data dir: the data dir cannot be used (a file in the way, not writable, a link into a folder that is gone); the launch shows the code and quits (desktopApp dataDirUnusable, captured; Rust R90408)
 E92005 D app log: logs.db did not open; the app log stays in memory for this launch (desktopApp openLogStore, logged; Rust R90409)
-E93001 D Connect: a request to a linked device failed for a technical reason (ConnectScreen; the transport logs the cause)
+E93001 D Connect: a request to a linked device failed for a technical reason (feature-connect ConnectErrors; the transport logs the cause)
 E93101 D server download: the server a queued song came from is no longer added (ServerOffline.file)
 E94001 D tag editor: the file's container has no tag writer (TagEditor.write)
 E94002 D tag editor: reading the file's tags failed (TagEditorDialog)
@@ -246,8 +246,8 @@ E96010 D cast: YouTube's lounge answered an HTTP error (YoutubeLounge)
 E96011 D cast: the Chromecast could not play any stream of the item, relayed and transcoded ones included (CastController)
 E95003 D podcasts: importing subscriptions from an OPML file failed (feature-podcast OpmlButtons)
 E95004 D podcasts: exporting subscriptions to an OPML file failed (feature-podcast OpmlButtons)
-E93002 D connect: resuming the play queue saved on the music server failed (ConnectScreen)
-E93003 D connect: a listening room stopped for a technical reason (ConnectScreen RoomsSection; ListeningRooms logs the cause)
+E93002 D connect: resuming the play queue saved on the music server failed (commonUi ServerQueueSection)
+E93003 D connect: a listening room stopped for a technical reason (commonUi RoomsSection; ListeningRooms logs the cause)
 E93004 - backup: saving a backup file failed (BackupSettings ExportBackupDialog)
 E93005 - backup: reading or restoring a backup file failed (BackupSettings RestoreBackupDialog)
 E97001 D scrobbling: connecting a Last.fm, Libre.fm or ListenBrainz account failed for a technical reason (feature-scrobble ScrobbleRows)
