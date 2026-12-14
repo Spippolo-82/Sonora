@@ -18,6 +18,7 @@ import io.sonora.core.design.SonoraColors
 import io.sonora.core.design.SonoraWidgets
 import io.sonora.core.design.WIDE_DIALOG_FRACTION
 import io.sonora.core.design.WIDE_DIALOG_MAX
+import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppTextField
@@ -28,7 +29,6 @@ import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PageLoadingIndicator
-import io.ymusic.ui.PlaylistNameDialog
 import io.ymusic.ui.errorText
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res

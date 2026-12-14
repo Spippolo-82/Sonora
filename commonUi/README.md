@@ -21,6 +21,24 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   `PlayerTopBar`, `PlayerMoreMenu`), the queue (`QueuePane`, `QueueRow`), `MiniPlayer` and `NowPlayingFocus`. The
   layouts read the holder; the leaves the desktop player bar shares (seek slider, queue pane) read the player.
 
+- **Library code** — `io/ymusic/ui/LibraryScreen.kt` is only the entry point (`LibraryScreen` and the song-action
+  composition locals the rest of the app reads). The screen lives in package `io.sonora.ui.library`:
+  `LibraryStateHolder` (Compose-free: the content reloaded from the store, the open tab resumed from settings, the
+  pending folder/group/playlist reveals, the download location), `LibraryPane` (tab row or selection bar, swipeable
+  tabs, cross-section reveals) and `LibraryTabContent`, then one file per tab or concern: `LibraryFoldersTab` /
+  `LibraryFolderRows`, `LibraryPlaylistsTab` (with `LibraryPlaylistLoads`, `LibraryPlaylistDialogs`,
+  `LibraryPlaylistsBody`, `LibraryPlaylistEntries`), `LibraryGroups`, `LibrarySongs`, `LibrarySongSelection`,
+  `LibraryDialogs`, `LibraryScan`, `LibraryLayout` and `LibraryWidgets`. Selections and sort controls stay in the
+  composition, which owns their focus.
+
+- **Server code** — `io/ymusic/ui/server/ServerScreen.kt` is only the entry point (sign-in, then the browser, and
+  `errorText`). The browser lives in package `io.sonora.ui.server`: `ServerStateHolder` (Compose-free over
+  `MusicServer`: the shown error, the mix being started, the songs kept offline, the playlist dialogs, play / queue /
+  star / mix / radio / download), `ServerNavigation` with `ServerRoute` (the pages opened over a server page),
+  `ServerBrowser` and `ServerRouteContent`, then `ServerHome`, `ServerSongsDetail` / `ServerTrackRows`,
+  `ServerArtistDetail`, `ServerTabs`, `ServerRows` and `ServerLoad`. The rest of `io.ymusic.ui.server` (offline,
+  radio, smart playlists, Auto DJ, smart downloads) is unchanged.
+
 - **Navigation shell** — phones use the drawer and the bottom mini-player. Windows at least 750dp wide and 480dp tall
   use `AppRail` (`Rail.kt`) instead: a left rail carrying the same sections and the mini-player, which hosts the shared
   video surface in its art tile. The expanded rail always sits beside the content (expanding moves it over) and starts
