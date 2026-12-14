@@ -334,7 +334,7 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
     installServerSources(core.sources, core.features, core.uiExtensions, settings, backgroundScope)
     installYouTubeSource(core.sources, engines, settings, backgroundScope, rootLogger)
     installTagReader(core.features)
-    installShare(core.features, core.sources, core.uiExtensions, SharePlatform(shareText = ::iosShareText, shareImage = null), rootLogger)
+    installShare(core.features, core.sources, core.uiExtensions, settings, SharePlatform(shareText = ::iosShareText, shareImage = null), rootLogger)
     val playHistory = PlayHistoryStore(playHistoryNativeDriver())
     installPlaylists(
         core.features,
