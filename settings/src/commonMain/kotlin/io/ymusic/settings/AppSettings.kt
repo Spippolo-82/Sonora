@@ -184,6 +184,9 @@ object AppSettings {
     val coverFavoriteBadge = BoolSetting("covers.favorite_badge", true)
     val coverRatingStars = BoolSetting("covers.rating_stars", true)
 
+    /** Share shows in the menus and Now Playing, where a share feature is installed. */
+    val shareEnabled = BoolSetting("share.enabled", true)
+
     /** How strongly the "blur" background blurs the cover: "light", "medium" or "strong". */
     val playerBlur = StringSetting("player.blur", "medium")
 
