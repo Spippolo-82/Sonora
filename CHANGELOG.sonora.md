@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.1.1
+
+### FIXED
+- Material You now switches between light and dark with the system ([1c6bc92](https://github.com/Spippolo-82/Sonora/commit/1c6bc9231b428e339dd03cebc03d852e28a76ba0))
+
 ## 3.1.0
 
 ### NEW
