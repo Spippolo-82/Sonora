@@ -30,6 +30,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,6 +96,7 @@ import io.ymusic.ui.resources.settings_section_autodj
 import io.ymusic.ui.resources.settings_section_content
 import io.ymusic.ui.resources.settings_section_downloads
 import io.ymusic.ui.resources.settings_section_playback
+import io.ymusic.ui.resources.settings_section_ymix
 import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_source_code
@@ -122,6 +124,7 @@ import io.ymusic.ui.resources.storage_page_hint
 import io.ymusic.ui.resources.storage_title
 import kmpcommon.log.Logger
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -186,6 +189,11 @@ fun SettingsScreen(
                         .filter { it != SettingsPage.Streaming || hasServer || graph.downloads != null }
                         .filter { it != SettingsPage.Storage || graph.measureStorage != null }
                         .forEach { entry -> SettingsCategoryRow(entry.icon, entry.title, entry.hint) { page = entry } }
+                }
+                val ymix by graph.ymix.collectAsStateWithLifecycle()
+                val ymixEnabled by remember(ymix) { ymix?.room?.enabled ?: MutableStateFlow(false) }.collectAsStateWithLifecycle()
+                ymix?.takeIf { ymixEnabled }?.let { services ->
+                    key(services) { SettingsSection(Res.string.settings_section_ymix) { YmusicAccountRow(graph, services.accounts, services.purchases) } }
                 }
             }
             else -> SettingsPageHeader(page!!.title) { page = null }

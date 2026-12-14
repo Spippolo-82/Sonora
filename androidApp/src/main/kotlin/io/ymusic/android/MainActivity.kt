@@ -716,6 +716,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         QuickJsRuntime.timersInBackground = false
+        appGraph?.onReturnedToForeground()
     }
 
     override fun onStop() {

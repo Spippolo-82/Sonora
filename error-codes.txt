@@ -8,6 +8,7 @@
 #         E4xxxx :kmpFfmpeg | E5xxxx :media-store / :media-scanner | E6xxxx :player | E7xxxx :download
 #         E8xxxx :mse | E91xxx app updater (desktopApp / androidApp) | E92xxx data dir (desktopApp)
 #         E93xxx Sonora Connect (feature-connect, and its commonUi clients: rooms, server queue, backups)
+#         E99xxx YMusic upstream: E990xx :ymusic-account (+ its commonUi dialogs) | E991xx :ymix (+ its commonUi screen)
 
 E10001 - (example) kmpCommon CodedErrorTest fixture
 E10002 D quickjsjni or another boot library refused by an App Control policy: known state, one event per version, full-screen message (desktopApp)
@@ -105,6 +106,8 @@ E20164 D player/setAudioTrack before Application.create (no movie_player) (engin
 E20165 D a PO token re-mint ran before the player session's first mint left anything to re-mint from (engine-js logic/player/pot.ts remint)
 E20166 D loading a video's details for Now Playing's like heart failed with an uncoded error (commonUi YtLikeButton.kt, removed)
 E20167 D liking or unliking a video from Now Playing's heart failed with an uncoded error (commonUi ItemMarkState.kt)
+E20168 - yt/videoMeta: InnerTube player answered without videoDetails for the video and without a verdict on it (status OK or none, or a LOGIN_REQUIRED bot check); a removed/private/unknown video answers notFound instead (engine-js logic/yt/videoMeta.ts)
+E20169 - yt/videoMeta: InnerTube player answered videoDetails without a microformat (engine-js logic/yt/videoMeta.ts)
 E24242 - (example) dynamic-engine HostCommandTest fixture
 E29999 - (example) EngineErrorDecodeTest / HOST_PROTOCOLS.md fixture
 
@@ -257,3 +260,19 @@ E93005 - backup: reading or restoring a backup file failed (BackupSettings Resto
 E97001 D scrobbling: connecting a Last.fm, Libre.fm or ListenBrainz account failed for a technical reason (feature-scrobble ScrobbleRows)
 E97002 - listenbrainz: a recommended playlist could not be matched to the user's sources for a technical reason (ListenBrainzShelf)
 E98001 - storage: emptying the player cache or the image caches failed (StorageSettings)
+E99001 - ymusic account service answered an error status whose body is not a JSON reason (HttpYmusicAccountApi.answer; Rust R32001)
+E99002 - ymusic account service answered an error status with no `error` reason (HttpYmusicAccountApi.answer; Rust R32002)
+E99003 - ymusic account service refused with a reason this build doesn't know (YmusicAccountRefusal; Rust R32003)
+E99004 - ymusic account service answered success with a body that is not JSON (HttpYmusicAccountApi.answer; Rust R32004)
+E99005 - ymusic account service success body lacks what the contract promises (HttpYmusicAccountApi.parse; Rust R32005)
+E99006 - an account dialog action failed with no error code in its cause chain (accountErrorText; Rust R97001)
+E99101 - ymix service answered an error status whose body is not a JSON reason, other than a gateway's 502–504 (YmixGatewayFailure, the network category) (HttpYmixApi.answer; Rust R33001)
+E99102 - ymix service answered an error status with no `error` reason, other than a gateway's 502–504 (YmixGatewayFailure, the network category) (HttpYmixApi.answer; Rust R33002)
+E99103 - ymix service refused with a reason this build doesn't know (YmixRefusal; Rust R33003)
+E99104 - ymix service answered success with a body that is not JSON (HttpYmixApi.answer; Rust R33004)
+E99105 - ymix service success body lacks what the contract promises (HttpYmixApi.parse; Rust R33005)
+E99106 - a ymix live channel message is not JSON or lacks what the contract promises; skipped, logged (YmixRoom.Session.onMessage; Rust R33006)
+E99107 - a ymix screen action (vote, chat, report, block, room list) failed with no error code in its cause chain (ymixErrorText; Rust R97101)
+E99108 - ymix billing: a /v1/billing answer (products, a verified Google purchase) lacks what the contract promises (HttpYmixApi.parse; Rust R33008)
+E99109 - ymix store: loading the products or handing a purchase over failed with no error code in its cause chain (storeErrorText; no Rust twin: the desktop store loads no products and takes no purchases)
+E99112 - ymix room: the live channel stopped on a failure that is neither the network (an I/O failure, a gateway answering for the service) nor one of the session's own refusals, and carries no code of its own; the room shows it with Try again (YmixRoom.connection; Rust R33010)

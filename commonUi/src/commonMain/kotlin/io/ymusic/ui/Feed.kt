@@ -869,6 +869,7 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     val shareLabel = stringResource(Res.string.cd_share)
     val singleLabel = stringResource(Res.string.menu_play_single)
     val quickLabel = quickPreset?.let { stringResource(Res.string.quick_download_menu, it.label()) }
+    val liveLocked = LocalLiveLocked.current
     val entries = if (item.kind == YtFeedItem.KIND_VIDEO) {
         buildList {
             add(singleLabel to { coordinator.playSingle(item) })
@@ -909,7 +910,7 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     // Keyed by everything the entries capture (a new capture joins the keys): equal inputs hand back the same instance,
     // so the row can skip.
     val labels = entries.map { it.first }
-    return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, addToMixed, removeFromYtPlaylist, share, subscribe, labels) {
+    return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, addToMixed, removeFromYtPlaylist, share, subscribe, labels, liveLocked) {
         val swipe = if (item.kind != YtFeedItem.KIND_VIDEO) {
             emptyMap()
         } else {
@@ -936,7 +937,7 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
                 quickLabel?.let { put(it, VideoMenuAction.QuickDownload) }
             }
         }
-        ItemActions(entries, title = item.title, swipe = swipe, videoKinds = kinds, mark = MarkTarget.Video(item.id).takeIf { item.kind == YtFeedItem.KIND_VIDEO }, art = { item.thumbs.lastOrNull()?.url })
+        ItemActions(entries, disabled = if (liveLocked) setOf(nextLabel, lastLabel) else emptySet(), title = item.title, swipe = swipe, videoKinds = kinds, mark = MarkTarget.Video(item.id).takeIf { item.kind == YtFeedItem.KIND_VIDEO }, art = { item.thumbs.lastOrNull()?.url })
     }
 }
 

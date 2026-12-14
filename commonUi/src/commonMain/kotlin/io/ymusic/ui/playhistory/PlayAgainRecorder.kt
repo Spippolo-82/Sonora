@@ -5,6 +5,7 @@ import io.ymusic.player.Player
 import io.ymusic.player.QueueOrigin
 import io.ymusic.player.QueueState
 import io.ymusic.player.isPlaying
+import io.ymusic.ui.YMIX_QUEUE_PREFIX
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +21,8 @@ import kotlin.time.TimeSource
  * Keeps [store] in step with the player: every queue (one [QueueState.queueId]) listened to for [MIN_LISTEN] is a
  * "Play again" session, written then, when its items or current item change, when playback pauses, every
  * [PROGRESS_EVERY] while playing, and one last time when another queue replaces it; a resumed queue is one already.
- * Items [isTemporary] picks are left out of the saved queue, and a queue of only those is not saved at all.
+ * Items [isTemporary] picks are left out of the saved queue, and a queue of only those is not saved at all; nor is a
+ * ymix live queue.
  * [labelOf] names what a queue was started from; [serverRefOf] gives a server song's `<server id>/<song id>`.
  * Exactly one recorder per player — [start] it from the composition root, not per screen.
  */
@@ -49,6 +51,7 @@ class PlayAgainRecorder(
             var current: Snapshot? = null
             try {
                 combine(player.queue, player.progress, player.status) { playerQueue, progress, status ->
+                    if (playerQueue.queueId?.startsWith(YMIX_QUEUE_PREFIX) == true) return@combine null
                     val queue = playerQueue.persistable() ?: return@combine null
                     val item = queue.currentItem ?: return@combine null
                     val live = progress.isLive || (item as? PlayableItem.YtMedia)?.live == true

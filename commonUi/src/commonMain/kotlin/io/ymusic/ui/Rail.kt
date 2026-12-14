@@ -472,22 +472,17 @@ private fun RailMiniExpanded(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            artistText(item, status)?.let {
-                Text(
-                    it,
-                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            PlayerArtistLine(artistText(item, status), TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             RailPlayPause(coordinator, status.showsPause(), Modifier.focusRequester(focusRequester))
+            val liveLocked = LocalLiveLocked.current
             IconButton(
                 onClick = { coordinator.player.skipNext() },
+                enabled = !liveLocked,
                 modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_next)),
             ) {
-                Icon(Symbols.Default.SkipNext, null, tint = DesignColors.InkMuted)
+                Icon(Symbols.Default.SkipNext, null, tint = DesignColors.InkMuted.lockedAlpha(liveLocked))
             }
             Spacer(Modifier.weight(1f))
             IconButton(
@@ -554,7 +549,7 @@ private fun ColumnScope.RailSections(
                     val active = tab == source.tab
                     val focus = if (active) activeItemFocus else null
                     if (expanded) {
-                        DrawerRow(tab.icon, stringResource(tab.label), active, focus, RailExpandedIconStart) { source.onTab(tab) }
+                        DrawerRow(tab.icon, stringResource(tab.label), active, focus, RailExpandedIconStart, onClick = { source.onTab(tab) })
                     } else {
                         RailIconItem(tab.icon, stringResource(tab.label), active, focus) { source.onTab(tab) }
                     }

@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PersonalizationSections(graph: AppGraph) {
     HomeLookRows(graph)
     SettingsSection(Res.string.settings_section_player_look) { PlayerLookRows(graph) }
-    val menuSections = moreSections(listedSections(false, graph.guest, graph.openDonation != null, featurePage(graph, CONNECT_PAGE) != null))
+    val menuSections = moreSections(listedSections(false, graph.guest, false, featurePage(graph, CONNECT_PAGE) != null))
     SettingsSection(Res.string.settings_section_menus) {
         if (platformUsesTouch) BottomBarPageRow(graph, menuSections)
         MenuSettingsRows(graph, menuSections)

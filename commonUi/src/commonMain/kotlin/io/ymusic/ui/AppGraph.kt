@@ -44,16 +44,21 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -115,6 +120,7 @@ typealias RescanAction = suspend (folderUri: String?, onProgress: (scanned: Int)
  * [scanLibraryFolder] is the shell's directory-pick + scan action (desktop's FileDialog + media
  * scanner): it returns a user-facing summary line, or null when the pick was canceled.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppGraph(
     val engines: DynamicEngineManager,
     val player: Player,
@@ -239,11 +245,8 @@ class AppGraph(
     val updates: AppUpdates? = null,
     /** The YMusic service's latest config (flags, links); null without a service client. */
     val remoteConfig: SharedFlow<RemoteConfigData>? = null,
-    /** Premium: on Android, the "Support Development" app is installed. Shows the drawer's badge. */
-    val premium: StateFlow<Boolean> = MutableStateFlow(false),
-    /** Opens the donation screen; null where there is none (only Android has one) — the drawer's
-     *  Donate item then hides. */
-    val openDonation: (() -> Unit)? = null,
+    /** The legacy Premium its buyers keep: on Android, the "Support Development" app is installed. */
+    legacyPremium: StateFlow<Boolean> = MutableStateFlow(false),
     /** The system's Material You accent (Android 12+: from the wallpaper or the chosen palette); null where there is none. */
     val systemAccent: (() -> androidx.compose.ui.graphics.Color)? = null,
     /**
@@ -254,6 +257,17 @@ class AppGraph(
     val stats: StatUsage? = null,
     /** The YMusic service (the QR sign-in relay rides it); null when this build has no service url. */
     val api: ApiService? = null,
+    /** Builds the ymix service's clients at a base url ([ymix]); null leaves ymix off. */
+    ymixClients: ((baseUrl: String) -> YmixClients)? = null,
+    /**
+     * A development ymix server (`-PuseLocalServerIp`): the service in place of [remoteConfig]'s `features.ymixUrl`,
+     * and its own only leaf, never the config's production ones. Null in a release.
+     */
+    devYmixUrl: String? = null,
+    /** Google Play Billing for the ymix store (the Android shell); null where the store says to buy on Android. */
+    val storeBilling: StoreBilling? = null,
+    /** The shell offers buying (Get more, Get tickets, Buy me a coffee); false (iOS, for now) shows no purchase entry. */
+    val offersYmixShop: Boolean = true,
     /**
      * Desktop: true while the top-level window is being resized. The shell sets this from
      * `componentResized` and clears it after 300ms without another event. Unused on mobile.
@@ -370,6 +384,23 @@ class AppGraph(
     /** Server songs by server and song id, for queues saved across a server's address or sign-in changing. */
     val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(servers, processScope, logger?.fork("server-refs")) }
 
+    private val mutableYmix = MutableStateFlow<YmixServices?>(null)
+
+    /**
+     * ymix (the ymusic account, the watched room, the store) at the service url remote config names, `features.ymixUrl`
+     * (or [devYmixUrl]): from the cached config at start, rebuilt whenever the url changes, null while there is none.
+     */
+    val ymix: StateFlow<YmixServices?> = mutableYmix.asStateFlow()
+
+    /** [ymix]'s live mode follows a room: the player plays it live. */
+    val ymixFollowing: StateFlow<Boolean> = ymix.flatMapLatest { it?.live?.following ?: flowOf(false) }
+        .stateIn(processScope, SharingStarted.Eagerly, false)
+
+    /** Premium, the drawer's badge: the signed-in ymusic account's [io.ymusic.ymix.YmixMe.premium], or the legacy one. */
+    val premium: StateFlow<Boolean> = combine(legacyPremium, ymix.flatMapLatest { it?.room?.me ?: flowOf(null) }) { legacy, me ->
+        legacy || me?.premium == true
+    }.stateIn(processScope, SharingStarted.Eagerly, legacyPremium.value)
+
     /** Sign-in state, one per process; probes the login on first use. */
     internal val account by lazy { AccountController(this, processScope) }
 
@@ -414,7 +445,17 @@ class AppGraph(
             }
         }
         bindings.launch { AppSettings.retiredKeys.forEach { settings.remove(it) } }
+        bindYmix(bindings, ymixClients, devYmixUrl)
         bindPlayerConfig(bindings)
+        // A room plays as published and only the room queues; the saved speed, pitch, repeat and shuffle stay
+        // the user's own.
+        bindings.launch {
+            ymixFollowing.collect {
+                player.setRateLocked(it)
+                player.setOrderLocked(it)
+                player.setQueueLocked(it)
+            }
+        }
         bindings.launch { pip.pictureHidden.collect { player.setVideoHidden(it) } }
         bindings.launch { settings.flow(AppSettings.stableVolume).collect { player.setStableVolume(it) } }
         bindings.launch { settings.flow(AppSettings.crossfadeSeconds).collect { player.setCrossfade(it * 1000L) } }
@@ -461,6 +502,29 @@ class AppGraph(
             player.queue.map { it.shuffle to it.loopMode }.distinctUntilChanged().collect { (shuffle, loop) ->
                 settings.putString(PlaybackShuffleKey, if (shuffle) "1" else "0")
                 settings.putString(PlaybackLoopModeKey, loop.name)
+            }
+        }
+    }
+
+    /** Builds [ymix] at every url [devYmixUrl] or remote config names, closing the one it replaces. */
+    private fun bindYmix(scope: CoroutineScope, clients: ((baseUrl: String) -> YmixClients)?, devYmixUrl: String?) {
+        if (clients == null) return
+        val config = remoteConfig
+        val urls: Flow<String?>
+        val leaves: StateFlow<List<String>>
+        if (devYmixUrl != null) {
+            urls = flowOf(devYmixUrl)
+            leaves = MutableStateFlow(listOf(devYmixUrl))
+        } else {
+            if (config == null) return
+            urls = config.map { it.features.ymixUrl }
+            leaves = config.map { it.features.ymixLeaves }.distinctUntilChanged()
+                .stateIn(scope, SharingStarted.Eagerly, config.replayCache.lastOrNull()?.features?.ymixLeaves.orEmpty())
+        }
+        scope.launch {
+            urls.distinctUntilChanged().collect { url ->
+                mutableYmix.value?.close()
+                mutableYmix.value = url?.let { YmixServices(it, clients(it), leaves, player, settings, storeBilling, processScope, logger) }
             }
         }
     }
@@ -539,6 +603,11 @@ class AppGraph(
 
     fun requestRefresh() {
         refreshRequests.tryEmit(Unit)
+    }
+
+    /** The app's window is back on screen. Main thread. */
+    fun onReturnedToForeground() {
+        ymix.value?.purchases?.recheck()
     }
 }
 
