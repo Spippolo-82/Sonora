@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.0.1
+
+### FIXED
+- Home sections dragged in Customize Home stay where you put them ([e141cd2](https://github.com/Spippolo-82/Sonora/commit/e141cd2ab8dca10227a5629c35ac7ad3df821e35))
+
+### IMPROVED
+- Now Playing shows five buttons before ⋮ ([bd8f2fa](https://github.com/Spippolo-82/Sonora/commit/bd8f2faa97b4bcacba4989ff82408c15168280a6))
+
 ## 3.0.0
 
 ### IMPROVED
