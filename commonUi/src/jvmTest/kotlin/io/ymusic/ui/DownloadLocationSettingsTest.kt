@@ -70,7 +70,7 @@ class DownloadLocationSettingsTest {
             engines = engines(),
             player = StubPlayer(),
             playerSurface = {},
-            mediaStore = store,
+            core = localCore(store),
             settings = settings,
             downloads = downloadService(scope),
             // The folder picker — pretend the user picked a folder; it's registered and its uri returned.
@@ -111,7 +111,7 @@ class DownloadLocationSettingsTest {
             engines = engines(),
             player = StubPlayer(),
             playerSurface = {},
-            mediaStore = store,
+            core = localCore(store),
             settings = settings,
             downloads = downloadService(scope),
             libraryFolderPicker = {

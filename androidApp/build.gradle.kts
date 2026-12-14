@@ -124,6 +124,7 @@ dependencies {
     implementation(project(":feature-podcast"))
     implementation(project(":feature-sponsorblock"))
     implementation(project(":feature-tags"))
+    implementation(project(":source-local"))
     implementation(project(":media-scanner")) // pulls :media-store + :kmpFfmpeg (api) for the local Library
     implementation(Libs.AndroidX.coreKtx)
     implementation(Libs.AndroidX.activityCompose)

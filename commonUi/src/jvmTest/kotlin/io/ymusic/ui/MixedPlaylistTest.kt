@@ -99,7 +99,7 @@ class MixedPlaylistTest {
         val player = StubPlayer()
         try {
             runComposeUiTest {
-                val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = player, playerSurface = {}, mediaStore = store, playHistory = history)
+                val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = player, playerSurface = {}, core = localCore(store), playHistory = history)
                 setContent { App(graph, mutableStateOf(AppSection.MergedLibrary)) }
 
                 // The device's slot finishes loading and lists the mixed playlist, marked as such.

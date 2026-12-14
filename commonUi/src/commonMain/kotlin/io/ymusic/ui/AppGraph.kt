@@ -4,6 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import io.sonora.core.installPlatformFeatures
+import io.sonora.core.spi.FileDeletionCapability
+import io.sonora.core.spi.LibraryScanCapability
+import io.sonora.core.spi.LibraryScanResult
+import io.sonora.core.spi.LocalSource
+import io.sonora.core.spi.SourceCapability
+import io.sonora.core.spi.backingStore
+import io.sonora.core.spi.capability
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.yt.handleWebViewPlayNext
 import io.ymusic.imageloader.ImageLoader
@@ -69,6 +76,12 @@ sealed interface ScanResult {
     data object ExtractorMissing : ScanResult
 }
 
+fun LibraryScanResult.toScanResult(): ScanResult = when (this) {
+    is LibraryScanResult.Done -> ScanResult.Done(scanned, added, updated, removed, failed)
+    LibraryScanResult.NoFolders -> ScanResult.NoFolders
+    LibraryScanResult.ExtractorMissing -> ScanResult.ExtractorMissing
+}
+
 /**
  * A shell scan/rescan action: reports the running scanned-file count through [onProgress] while it
  * works, and returns how it ended (or null when a folder pick was canceled).
@@ -89,7 +102,6 @@ typealias RescanAction = suspend (folderUri: String?, onProgress: (scanned: Int)
  * `FrameLayout` on Android) — each engine attaches its own surface (MSE / SurfaceView / ffmpeg)
  * into it and owns that surface's visibility, so the UI never needs to know which engine is active.
  *
- * [mediaStore] backs the Library screen; a shell without one (no local library yet) leaves it null.
  * [playHistory] is watch-time ranking (Library Recent play / Top tracks, Discover Top tracks) and the
  * "Play again" saved queues; null skips recording both.
  * [scanLibraryFolder] is the shell's directory-pick + scan action (desktop's FileDialog + media
@@ -98,7 +110,6 @@ typealias RescanAction = suspend (folderUri: String?, onProgress: (scanned: Int)
 class AppGraph(
     val engines: DynamicEngineManager,
     val player: Player,
-    val mediaStore: BetterMediaStore? = null,
     val playHistory: PlayHistoryStore? = null,
     /**
      * A throwaway guest launch: no sign-in, no account, no YouTube play history (Top tracks, Play
@@ -120,22 +131,10 @@ class AppGraph(
     /** Test-writes (creates, writes, deletes) a file in a would-be download folder; null when that works. */
     val probeDownloadFolder: suspend (String) -> FolderWriteProblem? = { null },
     /**
-     * Re-scans already-added folders in place (no folder pick). [folderUri] null means every library
-     * root; otherwise only that folder and its children. Null when the shell can't scan.
-     */
-    val rescanLibrary: RescanAction? = null,
-    /**
      * Soft-deletes every Library folder whose storage grant the app no longer holds (Android SAF), so
      * its items stop showing as playable; re-adding the folder revives them. Null where grants can't be lost.
      */
     val pruneUngrantedFolders: (suspend () -> Unit)? = null,
-    /**
-     * Permanently deletes the item's FILE from storage (okio delete on desktop, SAF
-     * DocumentsContract on Android) — the destructive half of the Library's "Remove from disk";
-     * the UI removes the media-store row only after this returns. Throws on failure (surfaced in
-     * the confirm dialog). Null hides the menu action entirely.
-     */
-    val deleteFromDisk: (suspend (io.ymusic.mediastore.model.MediaStoreItem) -> Unit)? = null,
     /** Reveal a file or folder (by its uri) in the OS file manager — desktop only; null on mobile,
      *  which hides every "Reveal in …" action. */
     val revealInFolder: (suspend (uri: String) -> Unit)? = null,
@@ -267,6 +266,33 @@ class AppGraph(
     // Kept last so shells pass it as the trailing lambda.
     val playerSurface: @Composable (modifier: Modifier) -> Unit,
 ) {
+    /** The device library's store, from the local source the shell registered in [core] before building the graph. */
+    val mediaStore: BetterMediaStore? = core.sources.backingStore(BetterMediaStore::class)
+
+    /**
+     * Re-scans already-added folders in place (no folder pick). [folderUri] null means every library
+     * root; otherwise only that folder and its children. Null when the local source can't scan.
+     */
+    val rescanLibrary: RescanAction?
+        get() {
+            val scans = localCapability<LibraryScanCapability>() ?: return null
+            return { folderUri, onProgress -> scans.rescan(folderUri, onProgress)?.toScanResult() }
+        }
+
+    /**
+     * Permanently deletes a library item's FILE from storage, the destructive half of the Library's
+     * "Remove from disk"; the UI removes the media-store row only after this returns. Throws on failure
+     * (surfaced in the confirm dialog). Null hides the menu action entirely.
+     */
+    val deleteFromDisk: (suspend (io.ymusic.mediastore.model.MediaStoreItem) -> Unit)?
+        get() {
+            val deletion = localCapability<FileDeletionCapability>() ?: return null
+            return { item -> deletion.deleteFromDisk(LocalSource.trackUri(item.id)) }
+        }
+
+    private inline fun <reified T : SourceCapability> localCapability(): T? =
+        core.sources[LocalSource.INSTANCE_ID]?.takeIf { it.sourceType == LocalSource.SOURCE_TYPE }?.capability<T>()
+
     init {
         core.features.installPlatformFeatures(this)
         core.uiExtensions.registerConnectSections(this)

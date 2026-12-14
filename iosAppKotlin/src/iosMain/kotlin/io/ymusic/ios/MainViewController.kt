@@ -306,7 +306,6 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
         player = player,
         logger = rootLogger,
         playerCache = playerCache,
-        mediaStore = null,
         playHistory = PlayHistoryStore(playHistoryNativeDriver()),
         scanLibraryFolder = null,
         imageLoader = imageLoader,

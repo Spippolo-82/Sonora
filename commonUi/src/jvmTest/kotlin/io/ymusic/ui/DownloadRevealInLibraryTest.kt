@@ -98,7 +98,7 @@ class DownloadRevealInLibraryTest {
             engines = engines,
             player = StubPlayer(),
             playerSurface = {},
-            mediaStore = store,
+            core = localCore(store),
             settings = settings,
             downloads = downloads,
         )

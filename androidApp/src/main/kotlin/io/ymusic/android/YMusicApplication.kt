@@ -37,6 +37,8 @@ import io.sonora.feature.scrobble.installScrobbling
 import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
+import io.sonora.source.local.LocalLibrary
+import io.sonora.source.local.installLocalSource
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -66,6 +68,7 @@ import io.ymusic.mediascanner.SafDocumentsProvider
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.mediaStoreAndroidDriver
 import io.ymusic.mediastore.model.BucketDraft
+import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.mse.MseDecoderCaps
 import io.ymusic.mse.MseVideoSurface
 import io.ymusic.player.LocalPlayerContext
@@ -108,6 +111,7 @@ import io.ymusic.ui.registerCompletedDownload
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
 import io.ymusic.ui.sponsorblock.sponsorBlockAndroidDriver
+import io.ymusic.ui.toScanResult
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
 import io.ymusic.ytmedia.cache.DiskMediaBlobCache
 import io.ymusic.ytmedia.cache.MediaCache
@@ -138,8 +142,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.last
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -799,6 +801,13 @@ class YMusicApplication : Application() {
                 workDir = File(cacheDir, "tag-work").toOkioPath(),
             )
         }
+        val localLibrary = LocalLibrary(
+            shared.mediaStore,
+            scanner = { libraryScanner(shared.mediaStore) },
+            deleteFile = ::deleteLibraryFile,
+            logger = rootLogger,
+        )
+        installLocalSource(sonoraCore.sources, localLibrary, shared.settings, appScope)
         val graph = AppGraph(
             shared.engines,
             player,
@@ -843,9 +852,8 @@ class YMusicApplication : Application() {
             castPlatform = androidCastPlatform(this, rootLogger),
             api = shared.api,
             remoteConfig = shared.remoteConfig.config,
-            mediaStore = shared.mediaStore,
             playHistory = PlayHistoryStore(playHistoryAndroidDriver(this)),
-            scanLibraryFolder = { onProgress -> scanPickedFolder(shared.mediaStore, onProgress) },
+            scanLibraryFolder = { onProgress -> scanPickedFolder(localLibrary, onProgress) },
             libraryFolderPicker = { pickAndRegisterFolder(shared.mediaStore) },
             canWriteFolder = { uri ->
                 val parsed = android.net.Uri.parse(uri)
@@ -856,38 +864,7 @@ class YMusicApplication : Application() {
                 }
             },
             probeDownloadFolder = { uri -> probeDownloadFolder(android.net.Uri.parse(uri)) },
-            rescanLibrary = { folderUri, onProgress -> rescanKnownRoots(shared.mediaStore, folderUri, onProgress) },
             pruneUngrantedFolders = { pruneUngrantedFolders(shared.mediaStore) },
-            deleteFromDisk = { item ->
-                withContext(Dispatchers.IO) {
-                    val uri = android.net.Uri.parse(item.uri.toString())
-                    if (uri.scheme == ContentResolver.SCHEME_FILE) {
-                        val file = File(checkNotNull(uri.path) { "file uri without a path: $uri" })
-                        if (!file.delete() && file.exists()) throw TechnicalException("E50009", "could not delete $file")
-                        return@withContext
-                    }
-                    // Rides the persisted tree permission from the folder pick. A file that is already gone
-                    // (or whose folder is) needs no delete: the caller still clears its library row.
-                    if (!documentExists(uri)) return@withContext
-                    var refusal: IllegalStateException? = null
-                    val deleted = try {
-                        android.provider.DocumentsContract.deleteDocument(contentResolver, uri)
-                    } catch (e: java.io.FileNotFoundException) {
-                        true
-                    } catch (e: IllegalArgumentException) {
-                        if (documentExists(uri)) throw e
-                        true
-                    } catch (e: IllegalStateException) {
-                        // The provider's own "Failed to delete" (read-only storage, a file it can't remove).
-                        refusal = e
-                        false
-                    }
-                    // Before Android 10 deleteDocument swallows the provider's exception into false.
-                    if (!deleted && documentExists(uri)) {
-                        throw TechnicalException("E50007", "the document provider refused the delete", cause = refusal)
-                    }
-                }
-            },
             appVersion = listOfNotNull(versionName, android.os.Build.SUPPORTED_ABIS.firstOrNull()).joinToString(" · "),
             appVersionName = versionName,
             appVersionCode = BuildConfig.VERSION_CODE,
@@ -1075,10 +1052,10 @@ class YMusicApplication : Application() {
         }
     }
 
-    /** SAF folder pick + full scan into [store]; returns how it ended, or null when canceled. */
-    private suspend fun scanPickedFolder(store: BetterMediaStore, onProgress: (Int) -> Unit): ScanResult? {
+    /** SAF folder pick + full scan into the library; returns how it ended, or null when canceled. */
+    private suspend fun scanPickedFolder(library: LocalLibrary, onProgress: (Int) -> Unit): ScanResult? {
         val treeUri = folderPicker?.invoke(false) ?: return null
-        return scanUris(store, listOf(treeUri), onProgress)
+        return library.scan(listOf(treeUri), onProgress).toScanResult()
     }
 
     /** Pick a folder and register it as a Library bucket (no media scan — works even when empty),
@@ -1110,18 +1087,6 @@ class YMusicApplication : Application() {
         return folder.uri.toString()
     }
 
-    /** Re-scans [folderUri] (and its children) in place, or every already-added root when null. */
-    private suspend fun rescanKnownRoots(store: BetterMediaStore, folderUri: String?, onProgress: (Int) -> Unit): ScanResult? {
-        val uris = if (folderUri != null) {
-            listOf(Uri.parse(folderUri))
-        } else {
-            val roots = store.childBuckets(null)
-            if (roots.isEmpty()) return ScanResult.NoFolders
-            roots.map { it.uri }
-        }
-        return scanUris(store, uris, onProgress)
-    }
-
     /** Soft-deletes each Library root whose SAF tree grant is gone (revoked, or restored from a backup made on
      *  another install); picking the folder again re-grants it and the scan revives its rows. */
     private suspend fun pruneUngrantedFolders(store: BetterMediaStore) {
@@ -1139,30 +1104,46 @@ class YMusicApplication : Application() {
         }
     }
 
-    /** Scans each root [uris] into [store] via SAF + the bundled ffmpeg (content:// proxied over ymix),
-     *  reporting the running file count and returning the combined result. */
-    private suspend fun scanUris(store: BetterMediaStore, uris: List<Uri>, onProgress: (Int) -> Unit): ScanResult {
+    /** The SAF scanner over the bundled ffmpeg (content:// proxied over ymix). */
+    private fun libraryScanner(store: BetterMediaStore): MediaScanner {
         val ffmpeg = File(applicationInfo.nativeLibraryDir, "libffmpeg.so").absolutePath
-        val scanner = MediaScanner.create(
+        return MediaScanner.create(
             store,
             SafDocumentsProvider(applicationContext),
             FfmpegMetadataExtractor(FfmpegMetadataGetter(ffmpeg, AndroidFfInputResolver(contentResolver))),
         )
-        var scanned = 0
-        var added = 0
-        var updated = 0
-        var deleted = 0
-        var failed = 0
-        for (uri in uris) {
-            val progress = scanner.scan(uri).onEach { onProgress(scanned + it.scanned) }.last()
-            progress.errors.forEach { rootLogger.fork("library-scan").log(Logger.Level.WARN, "scan error at ${it.uri}", it.cause) }
-            scanned += progress.scanned
-            added += progress.added
-            updated += progress.updated
-            deleted += progress.deleted
-            failed += progress.errors.size
+    }
+
+    /** Deletes a library item's file: a plain file, or a document through the folder's SAF grant. */
+    private suspend fun deleteLibraryFile(item: MediaStoreItem) {
+        withContext(Dispatchers.IO) {
+            val uri = android.net.Uri.parse(item.uri.toString())
+            if (uri.scheme == ContentResolver.SCHEME_FILE) {
+                val file = File(checkNotNull(uri.path) { "file uri without a path: $uri" })
+                if (!file.delete() && file.exists()) throw TechnicalException("E50009", "could not delete $file")
+                return@withContext
+            }
+            // Rides the persisted tree permission from the folder pick. A file that is already gone
+            // (or whose folder is) needs no delete: the caller still clears its library row.
+            if (!documentExists(uri)) return@withContext
+            var refusal: IllegalStateException? = null
+            val deleted = try {
+                android.provider.DocumentsContract.deleteDocument(contentResolver, uri)
+            } catch (e: java.io.FileNotFoundException) {
+                true
+            } catch (e: IllegalArgumentException) {
+                if (documentExists(uri)) throw e
+                true
+            } catch (e: IllegalStateException) {
+                // The provider's own "Failed to delete" (read-only storage, a file it can't remove).
+                refusal = e
+                false
+            }
+            // Before Android 10 deleteDocument swallows the provider's exception into false.
+            if (!deleted && documentExists(uri)) {
+                throw TechnicalException("E50007", "the document provider refused the delete", cause = refusal)
+            }
         }
-        return ScanResult.Done(scanned, added, updated, deleted, failed)
     }
 
     override fun onTrimMemory(level: Int) {
