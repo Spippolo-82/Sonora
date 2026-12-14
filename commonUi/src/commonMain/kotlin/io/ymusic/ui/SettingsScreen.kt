@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.spi.SponsorBlockFeature
+import io.sonora.ui.settings.hasExtensionSwitches
 import io.ymusic.dynamicengine.yt.YtLocaleOption
 import io.ymusic.dynamicengine.yt.YtLocales
 import io.ymusic.dynamicengine.yt.applyYtLocale
@@ -86,6 +87,8 @@ import io.ymusic.ui.resources.settings_page_appearance_hint
 import io.ymusic.ui.resources.settings_page_autodj_hint
 import io.ymusic.ui.resources.settings_page_content
 import io.ymusic.ui.resources.settings_page_content_hint
+import io.ymusic.ui.resources.settings_page_extensions
+import io.ymusic.ui.resources.settings_page_extensions_hint
 import io.ymusic.ui.resources.settings_page_playback_hint
 import io.ymusic.ui.resources.settings_page_streaming
 import io.ymusic.ui.resources.settings_page_streaming_hint
@@ -188,6 +191,7 @@ fun SettingsScreen(
                     SettingsPage.entries
                         .filter { it != SettingsPage.Streaming || hasServer || graph.downloads != null }
                         .filter { it != SettingsPage.Storage || graph.measureStorage != null }
+                        .filter { it != SettingsPage.Extensions || hasExtensionSwitches(graph) }
                         .forEach { entry -> SettingsCategoryRow(entry.icon, entry.title, entry.hint) { page = entry } }
                 }
                 val ymix by graph.ymix.collectAsStateWithLifecycle()
@@ -297,6 +301,7 @@ fun SettingsScreen(
                 }
             }
             SettingsPage.Storage -> StorageSettings(graph)
+            SettingsPage.Extensions -> io.sonora.ui.settings.ExtensionsSettings(graph)
             SettingsPage.About -> {
                 SettingsSection(Res.string.settings_section_about) {
                     VersionsRow(graph)
@@ -324,6 +329,7 @@ private enum class SettingsPage(val title: StringResource, val hint: StringResou
     Streaming(Res.string.settings_page_streaming, Res.string.settings_page_streaming_hint, Symbols.Outlined.Download),
     Content(Res.string.settings_page_content, Res.string.settings_page_content_hint, Symbols.Outlined.Public),
     Storage(Res.string.storage_title, Res.string.storage_page_hint, Symbols.Outlined.Folder),
+    Extensions(Res.string.settings_page_extensions, Res.string.settings_page_extensions_hint, Symbols.Outlined.GridView),
     About(Res.string.settings_page_about, Res.string.settings_page_about_hint, Symbols.Outlined.Info),
 }
 

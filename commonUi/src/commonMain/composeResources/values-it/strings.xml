@@ -1883,6 +1883,6 @@
     <string name="ymix_store_app_title">Support Development</string>
     <string name="ymix_store_app_body">Gli acquisti passano dalla nostra app Support Development su Google Play. È a pagamento: acquistandola, il tuo account riceve anche Premium e biglietti ymix. Se ce l'hai già, aggiornala.</string>
     <string name="ymix_store_app_open">Apri Google Play</string>
-    <string name="settings_share">Condivisione</string>
-    <string name="settings_share_hint">Mostra Condividi nei menu e in Now Playing: schede, testi e link</string>
+    <string name="settings_page_extensions">Estensioni</string>
+    <string name="settings_page_extensions_hint">Attiva o disattiva le funzioni aggiuntive dell\'app</string>
 </resources>

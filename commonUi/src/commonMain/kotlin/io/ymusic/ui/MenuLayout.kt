@@ -53,8 +53,6 @@ import io.ymusic.ui.resources.settings_menu_song_hint
 import io.ymusic.ui.resources.settings_menu_video
 import io.ymusic.ui.resources.settings_menu_video_hint
 import io.ymusic.ui.resources.settings_quick_download
-import io.ymusic.ui.resources.settings_share
-import io.ymusic.ui.resources.settings_share_hint
 import io.ymusic.ui.resources.sound_reset
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -142,9 +140,6 @@ internal fun MenuSettingsRows(graph: AppGraph, sections: List<AppSection>) {
     SettingsLinkRow(Res.string.settings_menu_song, Res.string.settings_menu_song_hint) { editing = AppSettings.songMenu }
     SettingsLinkRow(Res.string.settings_menu_video, Res.string.settings_menu_video_hint) { editing = AppSettings.videoMenu }
     SettingsLinkRow(Res.string.settings_menu_drawer, Res.string.settings_menu_drawer_hint) { editing = AppSettings.drawerLayout }
-    if (remember(graph) { graph.core.features.get<io.sonora.core.spi.ShareFeature>() } != null) {
-        ToggleRow(graph, AppSettings.shareEnabled, Res.string.settings_share, Res.string.settings_share_hint)
-    }
     when (editing) {
         AppSettings.songMenu -> MenuLayoutDialog(
             graph,
