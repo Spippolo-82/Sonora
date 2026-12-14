@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.model.Lyrics
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.artistText
 

@@ -1,5 +1,6 @@
 package io.ymusic.ui.lyrics
 
+import io.sonora.core.model.Lyrics
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
 import kmphttp.MediaTypeX.toMediaType

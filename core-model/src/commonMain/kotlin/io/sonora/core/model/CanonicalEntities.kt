@@ -99,10 +99,3 @@ data class CanonicalPlaylist(
         require(uri.entityType == MediaEntityType.Playlist) { "not a playlist uri" }
     }
 }
-
-@Serializable
-data class LyricLine(val startMs: Long, val text: String)
-
-/** [synced] is empty when only [plain] text is known. */
-@Serializable
-data class Lyrics(val plain: String? = null, val synced: List<LyricLine> = emptyList())

@@ -1,5 +1,7 @@
 package io.ymusic.ui.lyrics
 
+import io.sonora.core.model.LrcParser
+import io.sonora.core.model.Lyrics
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.server.MusicServer
@@ -153,7 +155,7 @@ class LyricsRepository(
     private suspend fun fromEmbedded(query: LyricsQuery): Lyrics? {
         val uri = query.fileUri ?: return null
         val text = tags?.embeddedLyrics(uri) ?: return null
-        return LyricsParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, EMBEDDED_LABEL) }
+        return LrcParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, EMBEDDED_LABEL) }
     }
 
     private suspend fun attempt(failures: MutableList<Throwable>, block: suspend () -> Lyrics?): Lyrics? = try {
@@ -176,7 +178,7 @@ class LyricsRepository(
     private suspend fun fromSidecar(query: LyricsQuery): Lyrics? {
         val uri = query.fileUri ?: return null
         val text = tags?.sidecarLyrics(uri) ?: withContext(Dispatchers.IO) { fileSidecar(uri) } ?: return null
-        return LyricsParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, SIDECAR_LABEL) }
+        return LrcParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, SIDECAR_LABEL) }
     }
 
     private fun fileSidecar(uri: String): String? {
@@ -215,7 +217,7 @@ class LyricsRepository(
         val text = hit.stringOrNull("syncedLyrics")?.takeIf { it.isNotBlank() }
             ?: hit.stringOrNull("plainLyrics")?.takeIf { it.isNotBlank() }
             ?: return null
-        return LyricsParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, LRCLIB_LABEL) }
+        return LrcParser.parse(text).takeIf { it.isNotEmpty() }?.let { Lyrics(it, LRCLIB_LABEL) }
     }
 
     /** One LRCLIB call; a 404 (no match) is null. */

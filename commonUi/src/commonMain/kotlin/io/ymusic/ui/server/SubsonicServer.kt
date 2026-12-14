@@ -1,9 +1,9 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.model.LrcParser
+import io.sonora.core.model.LyricLine
 import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
-import io.ymusic.ui.lyrics.LyricLine
-import io.ymusic.ui.lyrics.LyricsParser
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
@@ -245,7 +245,7 @@ class SubsonicServer(
             "getLyrics",
             mapOf("artist" to song.stringOrNull("artist"), "title" to song.stringOrNull("title")),
         ).objectOrNull("lyrics")?.stringOrNull("value")?.takeIf { it.isNotBlank() } ?: return null
-        return LyricsParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
+        return LrcParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
     }
 
     override fun songIdOf(uri: String): String? {
@@ -376,7 +376,7 @@ class SubsonicServer(
             val obj = response as? JsonObject ?: return null
             val inner = obj.objectOrNull("subsonic-response") ?: obj
             if (inner.stringOrNull("status") != null && inner.stringOrNull("status") != "ok") return null
-            return LyricsParser.structured(inner.objectOrNull("lyricsList").list("structuredLyrics"))
+            return StructuredLyrics.parse(inner.objectOrNull("lyricsList").list("structuredLyrics"))
                 ?.takeIf { lines -> lines.any { it.text.isNotEmpty() } }
         }
 

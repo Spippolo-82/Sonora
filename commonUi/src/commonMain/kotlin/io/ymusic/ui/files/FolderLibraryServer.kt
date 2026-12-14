@@ -1,11 +1,11 @@
 package io.ymusic.ui.files
 
+import io.sonora.core.model.LrcParser
+import io.sonora.core.model.LyricLine
 import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.LocalRadio
 import io.ymusic.ui.RadioTraits
-import io.ymusic.ui.lyrics.LyricLine
-import io.ymusic.ui.lyrics.LyricsParser
 import io.ymusic.ui.server.AlbumSort
 import io.ymusic.ui.server.ArtistInfo
 import io.ymusic.ui.server.LibraryFilter
@@ -204,7 +204,7 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
     /** The `.lrc` file beside the song, else the lyrics in its tags. */
     override suspend fun lyrics(songId: String): List<LyricLine>? {
         val text = sidecarLyrics(songId) ?: embeddedLyrics(songId) ?: return null
-        return LyricsParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
+        return LrcParser.parse(text).takeIf { lines -> lines.any { it.text.isNotEmpty() } }
     }
 
     private suspend fun sidecarLyrics(path: String): String? {

@@ -1,11 +1,11 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.model.LyricLine
 import io.ymusic.download.ServerFile
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.files.FolderLibraryServer
 import io.ymusic.ui.files.WebDavFolder
-import io.ymusic.ui.lyrics.LyricLine
 import kmphttp.KmpHttpClient
 import kmphttp.create
 import kotlinx.coroutines.flow.Flow

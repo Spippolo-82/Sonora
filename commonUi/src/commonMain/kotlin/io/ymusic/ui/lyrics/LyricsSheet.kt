@@ -48,6 +48,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.model.LyricLine
+import io.sonora.core.model.LyricWord
+import io.sonora.core.model.Lyrics
 import io.ymusic.player.PlaybackState
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
