@@ -31,6 +31,17 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   `LibraryDialogs`, `LibraryScan`, `LibraryLayout` and `LibraryWidgets`. Selections and sort controls stay in the
   composition, which owns their focus.
 
+- **Merged Library code** — `io/ymusic/ui/MergedLibrary.kt` keeps the Library of every active source as a model
+  (`LibrarySource`, `LibraryLoad`) and the screen's state and loading. Its pieces live in `io.sonora.ui.library`:
+  `MergedLibraryRemoteSources` (server and YouTube, with their saved lists), `MergedLibraryLocalSources` (device and
+  podcasts), `MergedLibraryControls` (kinds, filters, sort, new-playlist actions) and `MergedLibraryResults`.
+
+- **Casting and folder tags** — the cast contracts and the tag model live in `:core-spi` (`io.sonora.core.spi.cast`,
+  `io.sonora.core.spi.tags`); `io.ymusic.ui.cast` and `io.ymusic.ui.files` keep their names as typealiases.
+  `JvmCastPlatform` runs DLNA and the media server and takes the shell's `ChromecastProtocol` (`:feature-connect`).
+  `TagReader` delegates to the `FileTagReader` the shell installs (`:feature-tags`); a shell without one reads
+  network-folder files as untagged.
+
 - **Server code** — `io/ymusic/ui/server/ServerScreen.kt` is only the entry point (sign-in, then the browser, and
   `errorText`). The browser lives in package `io.sonora.ui.server`: `ServerStateHolder` (Compose-free over
   `MusicServer`: the shown error, the mix being started, the songs kept offline, the playlist dialogs, play / queue /

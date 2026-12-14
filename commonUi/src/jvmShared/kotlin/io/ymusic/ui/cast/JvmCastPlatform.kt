@@ -1,5 +1,6 @@
 package io.ymusic.ui.cast
 
+import io.sonora.core.spi.cast.ChromecastProtocol
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -12,13 +13,14 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * Casting over plain JVM sockets, shared by Android and desktop: Chromecast by mDNS + CASTV2, DLNA by
+ * Casting over plain JVM sockets, shared by Android and desktop: Chromecast through the shell's [chromecast], DLNA by
  * SSDP + UPnP AVTransport, and local files served by [MediaServer]. [onScanning] lets Android hold a
  * multicast lock while devices are searched for.
  */
 class JvmCastPlatform(
     opener: (uri: String) -> LocalMediaSource?,
     log: Logger?,
+    private val chromecast: ChromecastProtocol,
     private val onScanning: (Boolean) -> Unit = {},
 ) : CastPlatform {
     private val log = log?.fork("cast")
@@ -33,7 +35,7 @@ class JvmCastPlatform(
             var round = 0
             while (true) {
                 round++
-                val casts = async { scanQuietly("mDNS") { CastMdns.scan(SCAN_MS) } }
+                val casts = async { scanQuietly("mDNS") { chromecast.scan(SCAN_MS) } }
                 val upnp = async {
                     scanQuietly("SSDP") {
                         dlna.scan(SCAN_MS).map { r ->
@@ -54,7 +56,7 @@ class JvmCastPlatform(
     }.flowOn(Dispatchers.IO)
 
     override suspend fun connect(device: CastDevice): CastSession = when (device.kind) {
-        CastKind.Chromecast -> ChromecastSession.connect(device, log)
+        CastKind.Chromecast -> chromecast.connect(device)
         CastKind.Dlna -> DlnaSession(
             synchronized(renderers) { renderers[device.id] } ?: error("unknown renderer ${device.id}"),
             log,

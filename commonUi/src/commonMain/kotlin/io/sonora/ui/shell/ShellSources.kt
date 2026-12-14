@@ -14,6 +14,10 @@ import io.sonora.core.spi.observeOffers
 import io.sonora.core.spi.offers
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAccount
+import io.sonora.ui.library.localLibrarySource
+import io.sonora.ui.library.podcastLibrarySource
+import io.sonora.ui.library.serverLibrarySource
+import io.sonora.ui.library.youtubeLibrarySource
 import io.sonora.ui.search.podcastSearchSource
 import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.sources.CanonicalOpener
@@ -32,15 +36,11 @@ import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchSource
 import io.ymusic.ui.ServerReveal
 import io.ymusic.ui.icon
-import io.ymusic.ui.localLibrarySource
-import io.ymusic.ui.podcastLibrarySource
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.smart_desc
-import io.ymusic.ui.serverLibrarySource
 import io.ymusic.ui.serverSourceKey
 import io.ymusic.ui.sourceTitle
-import io.ymusic.ui.youtubeLibrarySource
 import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.stringResource
 

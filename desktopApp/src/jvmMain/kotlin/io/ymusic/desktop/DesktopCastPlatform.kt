@@ -1,5 +1,6 @@
 package io.ymusic.desktop
 
+import io.sonora.feature.connect.cast.Chromecast
 import io.ymusic.ui.cast.JvmCastPlatform
 import io.ymusic.ui.cast.LocalMediaSource
 import kmpcommon.log.Logger
@@ -19,6 +20,7 @@ internal fun desktopCastPlatform(log: Logger?): JvmCastPlatform = JvmCastPlatfor
         }
     },
     log = log,
+    chromecast = Chromecast(log?.fork("cast")),
 )
 
 /** The computer's name, as Connect lists this device until the user renames it. */
