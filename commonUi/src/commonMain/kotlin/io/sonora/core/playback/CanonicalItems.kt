@@ -10,6 +10,7 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.markTargetOf
 import io.ymusic.ui.server.MusicServer
+import io.ymusic.ui.server.ServerAccount
 
 /** The source types of the music the app plays before the sources are modules of their own. */
 internal object LegacySourceTypes {
@@ -21,10 +22,7 @@ private const val SINGLE_INSTANCE = "default"
 
 /** Null for a target with an empty id, which no [MediaUri] can carry. */
 internal fun MarkTarget.mediaUri(): MediaUri? = when (this) {
-    is MarkTarget.Song -> server.account.let { account ->
-        val instance = account.id.ifEmpty { account.baseUrl }.ifEmpty { SINGLE_INSTANCE }
-        trackUri(account.kind.key, instance, songId)
-    }
+    is MarkTarget.Song -> trackUri(server.account.kind.key, server.account.instanceId(), songId)
     is MarkTarget.Video -> trackUri(LegacySourceTypes.YOUTUBE, SINGLE_INSTANCE, videoId)
     is MarkTarget.File -> trackUri(LegacySourceTypes.DEVICE, SINGLE_INSTANCE, uri)
 }
@@ -53,6 +51,9 @@ internal fun PlayableItem.canonicalTrack(uri: MediaUri, episode: Boolean): Canon
         kind = if (live) TrackKind.Live else TrackKind.Music,
     )
 }
+
+/** The instance id of the server's [MediaUri]s and of its [io.sonora.core.spi.MusicSourceExtension]. */
+internal fun ServerAccount.instanceId(): String = id.ifEmpty { baseUrl }.ifEmpty { SINGLE_INSTANCE }
 
 private fun trackUri(sourceType: String, instance: String, id: String): MediaUri? =
     if (id.isEmpty()) null else MediaUri(sourceType, instance, MediaEntityType.Track, id)

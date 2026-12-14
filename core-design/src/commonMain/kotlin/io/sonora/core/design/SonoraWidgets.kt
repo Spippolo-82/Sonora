@@ -1,7 +1,12 @@
 package io.sonora.core.design
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -9,8 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.input.VisualTransformation
 
 /** The app palette's text and accent colors; unspecified ones fall back to the content color. */
@@ -19,6 +27,9 @@ data class SonoraColors(
     val ink: Color = Color.Unspecified,
     val inkSecondary: Color = Color.Unspecified,
     val accent: Color = Color.Unspecified,
+    val inkStrong: Color = Color.Unspecified,
+    val inkFaint: Color = Color.Unspecified,
+    val surface: Color = Color.Unspecified,
 )
 
 /**
@@ -54,6 +65,35 @@ interface SonoraWidgets {
 
     /** The message the user sees for a failure known only by its error code. */
     suspend fun errorMessage(code: String): String
+
+    /**
+     * A dialog with a title bar and a bottom bar of [buttons] around a scrolling [body]; pass the
+     * body's scroll edges so the bars' shadows follow it.
+     */
+    @Composable
+    fun BarDialog(
+        title: String,
+        onDismiss: () -> Unit,
+        canScrollBackward: Boolean,
+        canScrollForward: Boolean,
+        buttons: @Composable RowScope.() -> Unit,
+        body: @Composable () -> Unit,
+    )
+
+    /** A dialog's secondary action, which leaves the accent to the primary one. */
+    @Composable
+    fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit)
+
+    /** A cover or thumbnail from [url], cut to [shape]; [placeholder] shows while there is none. */
+    @Composable
+    fun Artwork(url: String?, shape: Shape, modifier: Modifier, placeholder: @Composable BoxScope.() -> Unit)
+
+    @Composable
+    fun LoadingIndicator(modifier: Modifier)
+
+    /** Shows a short message in the app's snackbar. */
+    @Composable
+    fun rememberSnackbar(): (String) -> Unit
 }
 
 object MaterialWidgets : SonoraWidgets {
@@ -94,6 +134,37 @@ object MaterialWidgets : SonoraWidgets {
         androidx.compose.material3.Switch(checked, onCheckedChange)
 
     override suspend fun errorMessage(code: String): String = code
+
+    @Composable
+    override fun BarDialog(
+        title: String,
+        onDismiss: () -> Unit,
+        canScrollBackward: Boolean,
+        canScrollForward: Boolean,
+        buttons: @Composable RowScope.() -> Unit,
+        body: @Composable () -> Unit,
+    ) = androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { Row(content = buttons) },
+        title = { Text(title) },
+        text = body,
+    )
+
+    @Composable
+    override fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+        TextButton(onClick, enabled = enabled) { Text(text) }
+    }
+
+    @Composable
+    override fun Artwork(url: String?, shape: Shape, modifier: Modifier, placeholder: @Composable BoxScope.() -> Unit) {
+        Box(modifier.clip(shape), contentAlignment = Alignment.Center, content = placeholder)
+    }
+
+    @Composable
+    override fun LoadingIndicator(modifier: Modifier) = CircularProgressIndicator(modifier)
+
+    @Composable
+    override fun rememberSnackbar(): (String) -> Unit = {}
 }
 
 val LocalSonoraColors = compositionLocalOf { SonoraColors() }

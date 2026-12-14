@@ -1,17 +1,26 @@
 package io.sonora.ui.widgets
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.input.VisualTransformation
 import io.sonora.core.design.SonoraColors
 import io.sonora.core.design.SonoraWidgets
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppTextField
+import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.DialogSecondaryButton
+import io.ymusic.ui.ElevatedBarDialog
+import io.ymusic.ui.LocalSnackbar
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.errorText
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
@@ -48,8 +57,39 @@ internal object AppWidgets : SonoraWidgets {
     override fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) = CompactSwitch(checked, onCheckedChange)
 
     override suspend fun errorMessage(code: String): String = errorText(code).load()
+
+    @Composable
+    override fun BarDialog(
+        title: String,
+        onDismiss: () -> Unit,
+        canScrollBackward: Boolean,
+        canScrollForward: Boolean,
+        buttons: @Composable RowScope.() -> Unit,
+        body: @Composable () -> Unit,
+    ) = ElevatedBarDialog(title, onDismiss, canScrollBackward, canScrollForward, buttons, body = body)
+
+    @Composable
+    override fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit) = DialogSecondaryButton(text, enabled, onClick)
+
+    @Composable
+    override fun Artwork(url: String?, shape: Shape, modifier: Modifier, placeholder: @Composable BoxScope.() -> Unit) {
+        Box(modifier) { ArtImage(url, shape, placeholder) }
+    }
+
+    @Composable
+    override fun LoadingIndicator(modifier: Modifier) = PageLoadingIndicator(modifier)
+
+    @Composable
+    override fun rememberSnackbar(): (String) -> Unit = LocalSnackbar.current
 }
 
 /** The palette [DesignColors] reads, for the same colors outside `:commonUi`. */
 @Composable
-internal fun appColors(): SonoraColors = SonoraColors(DesignColors.Ink, DesignColors.InkSecondary, DesignColors.Accent)
+internal fun appColors(): SonoraColors = SonoraColors(
+    ink = DesignColors.Ink,
+    inkSecondary = DesignColors.InkSecondary,
+    accent = DesignColors.Accent,
+    inkStrong = DesignColors.InkStrong,
+    inkFaint = DesignColors.InkFaint,
+    surface = DesignColors.Surface,
+)
