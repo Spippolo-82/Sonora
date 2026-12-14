@@ -61,7 +61,7 @@ Each module has a one-line summary here; deeper detail lives in the module's own
 - **`iosApp`** *(not a Gradle module — the Xcode shell)* — the iOS product shell: SwiftUI `@main` hosting the same shared Compose `App` from the `:commonUi` framework, over AVFoundation local + MSE YouTube engines. → [`iosApp/README.md`](iosApp/README.md)
 - **`:log-store`** — the app log: one SQLite table (`logs.db`) every layer writes through `DbLogger`, read by the feedback export. → [`log-store/README.md`](log-store/README.md)
 - **`:core-model`** — Sonora v3's canonical vocabulary: `MediaUri` (`sonora://<sourceType>/<instanceId>/<entityType>/<entityId>`) and the immutable canonical track/album/artist/playlist entities.
-- **`:core-spi`** — Sonora v3's contracts: `MusicSourceExtension` + capabilities, `SourceRegistry`, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
+- **`:core-spi`** — Sonora v3's contracts: `MusicSourceExtension` + capabilities, `SourceRegistry` and its `SourceQueries` fan-out, `PlaybackEventStream`, `FeatureRegistry` and `AppNavigator`.
 - **`:core-design`** — Sonora v3's Compose layer below `:commonUi`: `SonoraTheme` tokens (spacing, elevation, shapes) and the `UiExtensionRegistry` of typed UI slots.
 - **`:feature-scrobble`** — Sonora v3's scrobbling feature (Last.fm, Libre.fm, ListenBrainz) over `PlaybackEventStream`, installed by the shells. → [`feature-scrobble/README.md`](feature-scrobble/README.md)
 - **`:feature-lyrics`** — Sonora v3's lyrics feature (file, tags, source and LRCLIB lyrics, sync, translation) behind `LyricsFeature` and the Now Playing slots, installed by the shells. → [`feature-lyrics/README.md`](feature-lyrics/README.md)
