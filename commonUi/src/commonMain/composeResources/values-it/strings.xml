@@ -239,6 +239,7 @@
     <string name="sleep_pausing_after_track">Pausa dopo questo brano</string>
     <string name="sleep_turn_off">Disattiva</string>
     <string name="sleep_start">Avvia</string>
+    <string name="sleep_restart">Riavvia</string>
     <string name="sleep_hours">%1$d h</string>
     <string name="sleep_hours_minutes">%1$d h %2$d min</string>
     <string name="sleep_add_minutes">+%1$d min</string>

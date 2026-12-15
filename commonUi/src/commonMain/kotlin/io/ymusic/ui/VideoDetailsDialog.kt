@@ -370,7 +370,7 @@ internal fun VideoDetailsDialog(
         canScrollBackward = listState.canScrollBackward,
         canScrollForward = listState.canScrollForward,
         buttons = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cd_close), color = DesignColors.Accent) }
+            DialogPrimaryButton(stringResource(Res.string.cd_close), onClick = onDismiss)
         },
         maxWidth = 720.dp,
         dismissOnClickOutside = false,

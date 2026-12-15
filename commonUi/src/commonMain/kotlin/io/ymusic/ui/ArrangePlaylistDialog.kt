@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -155,28 +154,23 @@ internal fun ArrangePlaylistDialog(
             DialogSecondaryButton(stringResource(Res.string.dialog_undo), enabled = !busy && arrange.canUndo, onClick = arrange::undo)
             Spacer(Modifier.weight(1f))
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(
-                enabled = !busy,
-                onClick = {
-                    busy = true
-                    scope.launch {
-                        try {
-                            saveArrangement(store, playlistId, arrange)
-                            onDismiss()
-                        } catch (c: CancellationException) {
-                            throw c
-                        } catch (e: Exception) {
-                            val wrapped = TechnicalException("E50006", "saving the playlist arrangement failed", cause = e)
-                            logger?.fork("arrange-playlist", mapOf("playlist" to playlistId.toString()))?.captureError(wrapped)
-                            snackbar(errorText(wrapped.codedError()?.code ?: "E50006").load())
-                        } finally {
-                            busy = false
-                        }
+            DialogPrimaryButton(stringResource(Res.string.dialog_save), enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        saveArrangement(store, playlistId, arrange)
+                        onDismiss()
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (e: Exception) {
+                        val wrapped = TechnicalException("E50006", "saving the playlist arrangement failed", cause = e)
+                        logger?.fork("arrange-playlist", mapOf("playlist" to playlistId.toString()))?.captureError(wrapped)
+                        snackbar(errorText(wrapped.codedError()?.code ?: "E50006").load())
+                    } finally {
+                        busy = false
                     }
-                },
-            ) {
-                Text(stringResource(Res.string.dialog_save), color = if (busy) DesignColors.InkFaint else DesignColors.Accent)
-            }
+                }
+            })
         },
     ) {
         LazyColumn(state = listState) {

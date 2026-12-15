@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -158,9 +157,7 @@ private fun CaptionStyleDialog(graph: AppGraph, saved: CaptionLook, onDismiss: (
                     graph.settings.put(AppSettings.captionBackgroundOpacity, AppSettings.captionBackgroundOpacity.default)
                 }
             }
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.sound_ok), color = DesignColors.Accent)
-            }
+            DialogPrimaryButton(stringResource(Res.string.sound_ok), onClick = onDismiss)
         },
     ) {
         Column(

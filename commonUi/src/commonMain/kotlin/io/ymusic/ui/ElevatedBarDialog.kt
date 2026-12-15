@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +37,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -46,12 +49,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
+import io.sonora.ui.widgets.LocalSheetActions
+import io.sonora.ui.widgets.SonoraSheet
 
 /**
  * The app's standard picker/confirm dialog chrome (first used by the content-region picker): a
@@ -77,10 +83,12 @@ fun ElevatedBarDialog(
     titleAction: (@Composable () -> Unit)? = null,
     dismissOnClickOutside: Boolean = true,
     keyboardNav: Boolean = false,
+    subtitle: String? = null,
+    icon: Painter? = null,
     body: @Composable () -> Unit,
 ) {
     if (sheetMenus) {
-        AppSheet(title, onDismiss, buttons, titleAction, dismissible = dismissOnClickOutside) { body() }
+        SonoraSheet(onDismiss, title, subtitle, icon, titleAction, dismissOnClickOutside, buttons) { body() }
         return
     }
     // The title/button bars sit a step above the body. On dark, the full SurfaceElevated lift (0x12 →
@@ -172,14 +180,30 @@ private fun arrowMovesFocus(event: KeyEvent, focusManager: FocusManager): Boolea
     }
 }
 
-/** A dialog's secondary action (Cancel, Not now, Later, Reset): secondary ink, so only the primary action carries the accent. */
+/** A dialog's secondary action (Cancel, Not now, Later, Reset): secondary ink, so only the primary action carries the accent; outlined in a sheet. */
 @Composable
 fun DialogSecondaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    if (LocalSheetActions.current) {
+        OutlinedButton(onClick = onClick, enabled = enabled) { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        return
+    }
     TextButton(
         onClick = onClick,
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(contentColor = DesignColors.InkSecondary),
     ) { Text(text) }
+}
+
+/** A dialog's main action: in the accent, filled in a sheet. */
+@Composable
+fun DialogPrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    if (LocalSheetActions.current) {
+        Button(onClick = onClick, enabled = enabled) { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        return
+    }
+    TextButton(onClick = onClick, enabled = enabled) {
+        Text(text, color = if (enabled) DesignColors.Accent else DesignColors.InkFaint)
+    }
 }
 
 /**

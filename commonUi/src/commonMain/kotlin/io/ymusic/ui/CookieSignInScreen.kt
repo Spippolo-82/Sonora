@@ -422,9 +422,7 @@ fun CookieSignInScreen(
             canScrollBackward = false,
             canScrollForward = false,
             buttons = {
-                TextButton(onClick = { noCookieDialog = false }) {
-                    Text(stringResource(Res.string.signin_paste_no_cookie_ok), color = DesignColors.Accent)
-                }
+                DialogPrimaryButton(stringResource(Res.string.signin_paste_no_cookie_ok), onClick = { noCookieDialog = false })
             },
         ) {
             Text(

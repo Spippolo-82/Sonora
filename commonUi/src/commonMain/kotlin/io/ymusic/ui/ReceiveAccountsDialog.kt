@@ -3,7 +3,6 @@ package io.ymusic.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -114,7 +113,7 @@ private fun ReceiveAccountsDialog(graph: AppGraph, connect: AccountLink, onDismi
     }
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_ok_done)) } },
+        confirmButton = { DialogPrimaryButton(stringResource(Res.string.dialog_ok_done), onClick = onDismiss) },
         title = { Text(stringResource(Res.string.settings_receive_accounts)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {

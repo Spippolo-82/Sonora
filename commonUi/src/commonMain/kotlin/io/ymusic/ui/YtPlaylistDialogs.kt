@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -268,9 +267,7 @@ private fun CreateYtPlaylistDialog(graph: AppGraph, request: YtPlaylistRequest.C
                     CircularProgressIndicator(Modifier.size(18.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
                 }
             } else {
-                TextButton(enabled = canSubmit, onClick = submit) {
-                    Text(stringResource(Res.string.playlist_create_confirm), color = DesignColors.Accent)
-                }
+                DialogPrimaryButton(stringResource(Res.string.playlist_create_confirm), enabled = canSubmit, onClick = submit)
             }
         },
         dismissOnClickOutside = false,

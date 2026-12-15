@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +24,7 @@ import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.DialogPrimaryButton
 import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.LocalSnackbar
@@ -75,9 +74,7 @@ internal object AppWidgets : SonoraWidgets {
     )
 
     @Composable
-    override fun CancelButton(onClick: () -> Unit) {
-        TextButton(onClick = onClick) { Text(stringResource(Res.string.dialog_cancel)) }
-    }
+    override fun CancelButton(onClick: () -> Unit) = DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = onClick)
 
     @Composable
     override fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) = CompactSwitch(checked, onCheckedChange)
@@ -111,6 +108,9 @@ internal object AppWidgets : SonoraWidgets {
     override fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit) = DialogSecondaryButton(text, enabled, onClick)
 
     @Composable
+    override fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) = DialogPrimaryButton(text, enabled, onClick)
+
+    @Composable
     override fun Artwork(url: String?, shape: Shape, modifier: Modifier, placeholder: @Composable BoxScope.() -> Unit) {
         Box(modifier) { ArtImage(url, shape, placeholder) }
     }
@@ -141,8 +141,9 @@ internal object AppWidgets : SonoraWidgets {
         initial: String,
         existingNames: List<String>,
         onDismiss: () -> Unit,
+        maxLength: Int,
         onConfirm: suspend (String) -> Unit,
-    ) = PlaylistNameDialog(title, confirmLabel, initial, existingNames, onDismiss, onConfirm)
+    ) = PlaylistNameDialog(title, confirmLabel, initial, existingNames, onDismiss, maxLength, onConfirm)
 }
 
 /** The palette [DesignColors] reads, for the same colors outside `:commonUi`. */

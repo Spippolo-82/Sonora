@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import io.ymusic.settings.put
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ChoiceRow
+import io.ymusic.ui.DialogPrimaryButton
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.SettingRow
 import io.ymusic.ui.ToggleRow
@@ -112,7 +112,7 @@ private fun PlaylistPicker(graph: AppGraph, account: ServerAccount, onDismiss: (
     }
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_ok)) } },
+        confirmButton = { DialogPrimaryButton(stringResource(Res.string.dialog_ok), onClick = onDismiss) },
         title = { Text(stringResource(Res.string.smart_downloads_playlists)) },
         text = {
             val list = playlists

@@ -1,45 +1,35 @@
 package io.ymusic.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import io.sonora.ui.widgets.SonoraSheet
 
-/**
- * The app's sheet from the bottom, standing in for a dialog on touch screens as in Rufin: a title, the [body] taking
- * what height is left, and the [buttons] at the end of a bar under it. With [dismissible] false (a draft) neither a
- * tap outside nor a swipe down closes it; Back still does.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The app's sheet from the bottom, standing in for a dialog on touch screens: a [SonoraSheet] with [buttons] at its foot. */
 @Composable
 internal fun AppSheet(
     title: String?,
@@ -48,39 +38,7 @@ internal fun AppSheet(
     titleAction: (@Composable () -> Unit)? = null,
     dismissible: Boolean = true,
     body: @Composable ColumnScope.() -> Unit,
-) {
-    val state = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { dismissible || it != SheetValue.Hidden },
-    )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = DesignColors.Surface) {
-        Column(Modifier.fillMaxWidth()) {
-            if (title != null) {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 24.dp, end = if (titleAction != null) 16.dp else 24.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        title,
-                        style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
-                    titleAction?.invoke()
-                }
-                HorizontalDivider(color = DesignColors.Divider)
-            }
-            Column(Modifier.weight(1f, fill = false)) { body() }
-            if (buttons != null) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = buttons,
-                )
-            }
-        }
-    }
-}
+) = SonoraSheet(onDismiss, title = title, titleAction = titleAction, dismissible = dismissible, actions = buttons, body = body)
 
 /** [AlertDialog] on pointer platforms and TV, an [AppSheet] on touch screens. */
 @Composable
@@ -114,15 +72,15 @@ internal fun AppAlertDialog(
         },
         dismissible = properties.dismissOnClickOutside,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (title != null) {
-                ProvideTextStyle(TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink)) {
+                ProvideTextStyle(MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)) {
                     Box(Modifier.semantics { heading() }) { title() }
                 }
             }
             if (text != null) {
-                CompositionLocalProvider(LocalContentColor provides DesignColors.InkSecondary) {
-                    ProvideTextStyle(TextStyle(fontSize = 14.sp, color = DesignColors.InkSecondary)) { text() }
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                    ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
                 }
             }
         }
@@ -148,11 +106,13 @@ internal fun AppDropdownMenu(
         return
     }
     if (!expanded) return
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 8.dp), content = content)
+    SonoraSheet(onDismiss = onDismissRequest) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            content = content,
+        )
     }
 }

@@ -3,7 +3,6 @@ package io.ymusic.ui
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -51,10 +50,10 @@ private fun RetryResolveDialog(title: String, message: String, actionLabel: Stri
         canScrollForward = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = onDismiss)
-            TextButton(onClick = {
+            DialogPrimaryButton(actionLabel, onClick = {
                 onDismiss()
                 onAction()
-            }) { Text(actionLabel, color = DesignColors.Accent) }
+            })
         },
     ) {
         Text(

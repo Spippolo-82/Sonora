@@ -10,7 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,6 +24,7 @@ import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectFeature
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppGraph
+import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.connect_room_close
@@ -140,6 +140,6 @@ private fun JoinRoomDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
                 enabled = entered.count { it in 'A'..'Z' || it in '0'..'9' } == 8,
             ) { Text(stringResource(Res.string.connect_room_join_button)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) } },
+        dismissButton = { DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = onDismiss) },
     )
 }

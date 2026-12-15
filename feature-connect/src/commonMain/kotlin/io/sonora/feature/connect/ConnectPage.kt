@@ -41,6 +41,7 @@ import io.sonora.feature.connect.resources.connect_internet
 import io.sonora.feature.connect.resources.connect_internet_hint
 import io.sonora.feature.connect.resources.connect_intro
 import io.sonora.feature.connect.resources.connect_link_code
+import io.sonora.feature.connect.resources.connect_name_label
 import io.sonora.feature.connect.resources.connect_nearby
 import io.sonora.feature.connect.resources.connect_none_nearby
 import io.sonora.feature.connect.resources.connect_pair
@@ -168,10 +169,14 @@ internal fun ConnectPage(connect: DeviceConnect, settings: SettingsStore, stayRe
         }
     }
     if (renaming) {
-        RenameDialog(name, onDismiss = { renaming = false }) { newName ->
-            renaming = false
-            scope.launch { transport.setDeviceName(newName) }
-        }
+        LocalSonoraWidgets.current.NameDialog(
+            title = stringResource(Res.string.connect_name_label),
+            confirmLabel = stringResource(Res.string.connect_rename),
+            initial = name,
+            existingNames = emptyList(),
+            onDismiss = { renaming = false },
+            maxLength = DEVICE_NAME_MAX,
+        ) { newName -> scope.launch { transport.setDeviceName(newName) } }
     }
 }
 

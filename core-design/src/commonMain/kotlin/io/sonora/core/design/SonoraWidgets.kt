@@ -112,6 +112,12 @@ interface SonoraWidgets {
     @Composable
     fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit)
 
+    /** A dialog's main action. */
+    @Composable
+    fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+        TextButton(onClick, enabled = enabled) { Text(text) }
+    }
+
     /** The app's logo. */
     @Composable
     fun AppMark(modifier: Modifier) = Unit
@@ -164,8 +170,8 @@ interface SonoraWidgets {
     fun SectionLabel(text: String) = Text(text, Modifier.padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 8.dp))
 
     /**
-     * Asks for a name, refused while blank or one of [existingNames] (case aside); it closes once [onConfirm]
-     * returns, or on cancel.
+     * Asks for a name of at most [maxLength] characters, refused while blank or one of
+     * [existingNames] (case aside); it closes once [onConfirm] returns, or on cancel.
      */
     @Composable
     fun NameDialog(
@@ -174,6 +180,7 @@ interface SonoraWidgets {
         initial: String,
         existingNames: List<String>,
         onDismiss: () -> Unit,
+        maxLength: Int = Int.MAX_VALUE,
         onConfirm: suspend (String) -> Unit,
     )
 }
@@ -285,10 +292,11 @@ object MaterialWidgets : SonoraWidgets {
         initial: String,
         existingNames: List<String>,
         onDismiss: () -> Unit,
+        maxLength: Int,
         onConfirm: suspend (String) -> Unit,
     ) {
         val scope = rememberCoroutineScope()
-        var name by remember { mutableStateOf(initial) }
+        var name by remember { mutableStateOf(initial.take(maxLength)) }
         var busy by remember { mutableStateOf(false) }
         val trimmed = name.trim()
         val canSubmit = !busy && trimmed.isNotEmpty() && existingNames.none { it.equals(trimmed, ignoreCase = true) }
@@ -311,7 +319,7 @@ object MaterialWidgets : SonoraWidgets {
                 ) { Text(confirmLabel) }
             },
             title = { Text(title) },
-            text = { androidx.compose.material3.TextField(name, { name = it }, singleLine = true) },
+            text = { androidx.compose.material3.TextField(name, { name = it.take(maxLength) }, singleLine = true) },
         )
     }
 }
