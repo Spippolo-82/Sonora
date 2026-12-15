@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## 3.2.0
+## 3.2.1
 
 ### NEW
 - Share songs, albums, artists and playlists as a card picture or a link ([abca45e](https://github.com/Spippolo-82/Sonora/commit/abca45e63588c92519734286654b88d479ab87e3))
