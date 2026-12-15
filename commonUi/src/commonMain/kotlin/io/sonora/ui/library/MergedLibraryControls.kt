@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
@@ -30,6 +33,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -163,31 +174,50 @@ internal fun MergedLibraryFilters(
     onSort: (LibrarySort) -> Unit,
     onGrid: (Boolean) -> Unit,
 ) {
-    FlowRow(
+    Row(
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimatedVisibility(picks.isNotEmpty(), enter = scaleIn(spring(dampingRatio = 0.5f)) + fadeIn(), exit = scaleOut() + fadeOut()) {
             FilledTonalIconButton(onClick = { onPicks(emptyList()) }, Modifier.size(36.dp)) {
                 Icon(Symbols.Default.Close, stringResource(Res.string.library_filters_clear), Modifier.size(18.dp))
             }
         }
-        if (sources.size > 1) {
-            sources.forEach { source ->
-                val on = source.key in picks
-                AppChip(source.label, selected = on, icon = source.icon.takeUnless { on }) {
-                    onPicks(if (on) picks - source.key else picks + source.key)
+        val scroll = rememberScrollState()
+        Row(
+            Modifier.weight(1f).fadingEnd(scroll).horizontalScroll(scroll),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (sources.size > 1) {
+                sources.forEach { source ->
+                    val on = source.key in picks
+                    AppChip(source.label, selected = on, icon = source.icon.takeUnless { on }) {
+                        onPicks(if (on) picks - source.key else picks + source.key)
+                    }
                 }
             }
         }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            holders.forEach { source -> source.actions?.invoke(kind) }
-            LibrarySortButton(sort, grid, onSort = onSort, onGrid = onGrid)
-        }
+        holders.forEach { source -> source.actions?.invoke(kind) }
+        LibrarySortButton(sort, grid, onSort = onSort, onGrid = onGrid)
     }
 }
+
+/** Fades the row's last chips out while more of it scrolls in from the end. */
+private fun Modifier.fadingEnd(scroll: ScrollState): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        if (scroll.canScrollForward) {
+            val fade = 32.dp.toPx().coerceAtMost(size.width)
+            drawRect(
+                Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - fade, endX = size.width),
+                topLeft = Offset(size.width - fade, 0f),
+                size = Size(fade, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 /** New playlist, mixed and smart: their chips, while [showChips], and the dialogs they open. */
 @Composable
