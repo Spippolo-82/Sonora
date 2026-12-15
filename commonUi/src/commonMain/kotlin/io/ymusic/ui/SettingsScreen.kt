@@ -38,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
@@ -51,6 +50,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.settings.hasExtensionSwitches
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileChevron
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.dynamicengine.yt.YtLocaleOption
 import io.ymusic.dynamicengine.yt.YtLocales
 import io.ymusic.dynamicengine.yt.applyYtLocale
@@ -324,25 +327,7 @@ private enum class SettingsPage(val title: StringResource, val hint: StringResou
 
 @Composable
 private fun SettingsCategoryRow(icon: ImageVector, title: StringResource, hint: StringResource, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = DesignColors.Accent)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
-            Text(
-                stringResource(hint),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                modifier = Modifier.padding(top = DesignSpacing.Space2),
-            )
-        }
-        Icon(Symbols.Default.ChevronRight, null, tint = DesignColors.InkSecondary)
-    }
+    ListTile(stringResource(title), supporting = stringResource(hint), icon = icon, trailing = { ListTileChevron() }, onClick = onClick)
 }
 
 @Composable
@@ -367,11 +352,11 @@ private fun SoundRow(graph: AppGraph, speed: Boolean) {
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(if (speed) Res.string.sound_speed else Res.string.sound_eq),
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                style = ListTileTitleStyle,
             )
             Text(
                 stringResource(if (speed) Res.string.settings_speed_hint else Res.string.settings_eq_hint),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
@@ -382,32 +367,17 @@ private fun SoundRow(graph: AppGraph, speed: Boolean) {
     }
 }
 
-/** A boolean setting as a switch row: tap anywhere to flip, persisted immediately. */
+/** A boolean setting as a switch tile: tap anywhere to flip, persisted immediately. */
 @Composable
 internal fun ToggleRow(graph: AppGraph, setting: BoolSetting, title: StringResource, hint: StringResource) {
     val scope = rememberCoroutineScope()
     val enabled by remember(graph, setting) { graph.settings.flow(setting) }.collectAsStateWithLifecycle()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(value = enabled, role = Role.Switch) { scope.launch { graph.settings.put(setting, it) } }
-            .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(title),
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
-            )
-            Text(
-                stringResource(hint),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                modifier = Modifier.padding(top = DesignSpacing.Space2),
-            )
-        }
-        CompactSwitch(enabled)
-    }
+    ListTile(
+        stringResource(title),
+        modifier = Modifier.toggleable(value = enabled, role = Role.Switch) { scope.launch { graph.settings.put(setting, it) } },
+        supporting = stringResource(hint),
+        trailing = { CompactSwitch(enabled) },
+    )
 }
 
 private val AudioFocusOptions: List<Pair<String, StringResource>> = listOf(
@@ -423,7 +393,7 @@ private fun WindowButtonsRow(graph: AppGraph) {
     Column(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical)) {
         Text(
             stringResource(Res.string.settings_window_buttons),
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            style = ListTileTitleStyle,
         )
         Row(
             Modifier.fillMaxWidth().padding(top = DesignSpacing.Space2),
@@ -458,11 +428,11 @@ private fun AudioFocusRow(graph: AppGraph) {
         ) {
             Text(
                 stringResource(Res.string.settings_audio_focus),
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                style = ListTileTitleStyle,
             )
             Text(
                 stringResource((AudioFocusOptions.firstOrNull { it.first == current } ?: AudioFocusOptions.first()).second),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
@@ -483,14 +453,7 @@ private fun AudioFocusRow(graph: AppGraph) {
 @Composable
 private fun LinkRow(label: StringResource, url: String) {
     val uriHandler = LocalUriHandler.current
-    Text(
-        stringResource(label),
-        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { uriHandler.openUri(url) }
-            .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
-    )
+    ListTile(stringResource(label), trailing = { ListTileChevron() }, onClick = { uriHandler.openUri(url) })
 }
 
 /** Informational only: the app build and the JS bundle revisions in effect ("—" until a bundle has run). */
@@ -512,11 +475,11 @@ private fun VersionsRow(graph: AppGraph) {
     ) {
         Text(
             stringResource(Res.string.settings_versions),
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            style = ListTileTitleStyle,
         )
         Text(
             parts.joinToString(" · "),
-            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+            style = ListTileSupportingStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = DesignSpacing.Space2),
@@ -531,7 +494,7 @@ private fun LicensesRow() {
     var open by remember { mutableStateOf(false) }
     Text(
         stringResource(Res.string.settings_licenses),
-        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+        style = ListTileTitleStyle,
         modifier = Modifier
             .fillMaxWidth()
             .clickable { open = true }
@@ -551,7 +514,7 @@ private fun LicensesRow() {
                 item("intro") {
                     Text(
                         stringResource(Res.string.settings_licenses_intro),
-                        style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                        style = ListTileSupportingStyle,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                     )
                 }
@@ -579,7 +542,7 @@ private fun LicensesRow() {
                         }
                         Text(
                             c.license,
-                            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                            style = ListTileSupportingStyle,
                         )
                     }
                 }
@@ -618,17 +581,17 @@ private fun ContentLocaleRow(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                style = ListTileTitleStyle,
             )
             Text(
                 subtitle,
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
         Text(
             labelOf(current),
-            style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
+            style = ListTileSupportingStyle,
         )
     }
     if (open) {
@@ -702,14 +665,12 @@ private fun LocalePickerDialog(
     }
 }
 
-/** M3's stock 52×32 Switch reads oversized against the 14sp row text — scaled to row weight.
- *  scale() shrinks the visual only (the layout slot stays M3's), which is fine in a text-tall row. */
+/** The M3 switch every settings tile uses, its thumb checked while on. */
 @Composable
 internal fun CompactSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)? = null) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = Modifier.scale(0.85f),
         thumbContent = if (checked) {
             { Icon(Symbols.Default.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
         } else {
@@ -732,12 +693,12 @@ private fun LanguageRow(current: String, onSelect: (String) -> Unit) {
     ) {
         Text(
             stringResource(Res.string.settings_language),
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            style = ListTileTitleStyle,
             modifier = Modifier.weight(1f),
         )
         Text(
             UiLanguages.firstOrNull { it.tag == current }?.nativeName ?: current,
-            style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
+            style = ListTileSupportingStyle,
         )
     }
     if (open) {

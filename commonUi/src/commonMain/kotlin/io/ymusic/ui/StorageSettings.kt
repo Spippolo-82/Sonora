@@ -18,10 +18,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.ui.icons.Symbols
@@ -109,11 +108,11 @@ internal fun StorageSettings(graph: AppGraph) {
         Column(inset) {
             Text(
                 stringResource(Res.string.storage_total, cacheSizeLabel(shown.sumOf { it.bytes })),
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                style = ListTileTitleStyle,
             )
             Text(
                 stringResource(Res.string.storage_hint_downloads),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
@@ -127,15 +126,15 @@ internal fun StorageSettings(graph: AppGraph) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(item.category.label()),
-                        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                        style = ListTileTitleStyle,
                     )
                     Text(
                         pluralStringResource(Res.plurals.storage_files, item.files, item.files),
-                        style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                        style = ListTileSupportingStyle,
                         modifier = Modifier.padding(top = DesignSpacing.Space2),
                     )
                 }
-                Text(storageSizeLabel(item.bytes), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))
+                Text(storageSizeLabel(item.bytes), style = ListTileSupportingStyle)
                 if (clean != null) {
                     ActionIcon(
                         Symbols.Outlined.DeleteOutline,

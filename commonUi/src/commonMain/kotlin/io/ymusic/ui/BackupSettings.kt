@@ -21,11 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.dynamicengine.yt.ytLoginStatus
 import io.ymusic.ui.backup.Backup
 import io.ymusic.ui.backup.BackupCipher
@@ -293,7 +293,7 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
 
 @Composable
 private fun BackupMessage(text: String, modifier: Modifier) {
-    Text(text, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink), modifier = modifier)
+    Text(text, style = ListTileTitleStyle, modifier = modifier)
 }
 
 @Composable

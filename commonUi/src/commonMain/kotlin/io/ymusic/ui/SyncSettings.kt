@@ -21,10 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
@@ -79,15 +78,15 @@ internal fun SyncRows(graph: AppGraph) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.sync_now), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+            Text(stringResource(Res.string.sync_now), style = ListTileTitleStyle)
             Text(
                 if (running) stringResource(Res.string.sync_running) else lastSyncText(last.toLongOrNull(), now),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
             Text(
                 stringResource(Res.string.sync_now_hint),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkMuted),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
@@ -99,7 +98,7 @@ internal fun SyncRows(graph: AppGraph) {
     }
     val mode = SyncMode.of(modeKey)
     Column(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical)) {
-        Text(stringResource(Res.string.sync_mode), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+        Text(stringResource(Res.string.sync_mode), style = ListTileTitleStyle)
         ChipRow {
             SyncMode.entries.forEach { option ->
                 AppChip(label = stringResource(option.label()), selected = option == mode) {
@@ -119,7 +118,7 @@ internal fun SyncRows(graph: AppGraph) {
         }
         Text(
             stringResource(mode.hint()),
-            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+            style = ListTileSupportingStyle,
             modifier = Modifier.padding(top = DesignSpacing.Space8),
         )
     }

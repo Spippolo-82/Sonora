@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.dynamicengine.yt.ytLoginStatus
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.device_link_done
@@ -80,11 +82,11 @@ internal fun LinkDevicesRow(graph: AppGraph, signedIn: Boolean, onLogin: () -> U
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(Res.string.settings_link_devices),
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                style = ListTileTitleStyle,
             )
             Text(
                 stringResource(Res.string.settings_link_devices_hint),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }
@@ -199,7 +201,7 @@ private fun LinkDevicesDialog(
             when {
                 done -> Text(
                     stringResource(Res.string.device_link_done),
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                    style = ListTileTitleStyle,
                 )
                 busy -> Row(
                     verticalAlignment = Alignment.CenterVertically,

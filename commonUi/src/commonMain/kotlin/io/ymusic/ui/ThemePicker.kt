@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.settings_accent_color
@@ -91,7 +92,7 @@ internal fun PresetAccentRow(preset: ThemePreset, currentHex: String, onPick: (S
     if (preset.accents.size < 2) return
     val selected = preset.accent(currentHex)
     Column(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical)) {
-        Text(stringResource(Res.string.settings_accent_color), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+        Text(stringResource(Res.string.settings_accent_color), style = ListTileTitleStyle)
         Spacer(Modifier.height(DesignSpacing.Space8))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             preset.accents.forEach { accent ->
@@ -117,7 +118,7 @@ private fun SettingsValueRow(title: String, value: String, onClick: () -> Unit) 
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink), modifier = Modifier.weight(1f))
+        Text(title, style = ListTileTitleStyle, modifier = Modifier.weight(1f))
         Text(value, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))
     }
 }

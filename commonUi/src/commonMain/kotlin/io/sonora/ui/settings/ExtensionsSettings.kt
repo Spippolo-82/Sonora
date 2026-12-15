@@ -15,14 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.ExtensionOption
 import io.sonora.core.design.ExtensionSlot
 import io.sonora.core.design.collectSlots
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ChoiceRow
 import io.ymusic.ui.CompactSwitch
@@ -84,11 +83,11 @@ private fun SwitchRow(icon: ImageVector?, title: StringResource, summary: String
     ) {
         icon?.let { Icon(it, null, tint = DesignColors.Accent) }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+            Text(stringResource(title), style = ListTileTitleStyle)
             summary?.let {
                 Text(
                     stringResource(it),
-                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                    style = ListTileSupportingStyle,
                     modifier = Modifier.padding(top = DesignSpacing.Space2),
                 )
             }
