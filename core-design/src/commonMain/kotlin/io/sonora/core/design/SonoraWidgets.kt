@@ -108,6 +108,11 @@ interface SonoraWidgets {
         body: @Composable () -> Unit,
     )
 
+    /** The app's sheet headed by [title] around [body]; a drag down, a tap outside or Back closes it. */
+    @Composable
+    fun Sheet(title: String, onDismiss: () -> Unit, body: @Composable () -> Unit) =
+        BarDialog(title, onDismiss, canScrollBackward = false, canScrollForward = false, buttons = {}, body = body)
+
     /** A dialog's secondary action, which leaves the accent to the primary one. */
     @Composable
     fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit)
