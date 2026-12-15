@@ -145,6 +145,7 @@ internal fun SongsDetail(
     onError: (Throwable) -> Unit = {},
 ) {
     val state = rememberLoad(key, load)
+    val playingId = playingSongId(server)
     val (albumStars, rateAlbumStars) = rememberRating(server, RatedKind.Album, rateAlbum?.id, rateAlbum?.rating)
     val scope = rememberCoroutineScope()
     val storedStar = starAlbumId?.let { id -> rememberLoad("album-star-$id") { server.isAlbumStarred(id) }.result?.getOrNull() }
@@ -243,9 +244,9 @@ internal fun SongsDetail(
                 else -> itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
                     val number = if (showArtists) index + 1 else song.track ?: (index + 1)
                     if (wide) {
-                        TableTrackRow(song, number, showArtists, downloaded = song.id in offline, menu = songMenu(index, song)) { onPlay(songs, index, null) }
+                        TableTrackRow(song, number, showArtists, downloaded = song.id in offline, menu = songMenu(index, song), playing = song.id == playingId) { onPlay(songs, index, null) }
                     } else {
-                        TrackRow(song, number = number, showArtist = showArtists, downloaded = song.id in offline, menu = songMenu(index, song)) { onPlay(songs, index, null) }
+                        TrackRow(song, number = number, showArtist = showArtists, downloaded = song.id in offline, menu = songMenu(index, song), playing = song.id == playingId) { onPlay(songs, index, null) }
                     }
                 }
             }
