@@ -621,7 +621,7 @@ class MainActivity : FragmentActivity() {
                             pendingSection.value = null
                         }
                     }
-                    App(graph!!, section, catalogueScreen)
+                    App(graph!!, section)
                 }
             }
             val notificationsOk = notificationsEnabled.value
@@ -716,7 +716,6 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         QuickJsRuntime.timersInBackground = false
-        appGraph?.onReturnedToForeground()
     }
 
     override fun onStop() {

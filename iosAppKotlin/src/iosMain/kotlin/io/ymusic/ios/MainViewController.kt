@@ -53,7 +53,6 @@ import io.ymusic.settings.put
 import io.ymusic.ui.App
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppHttpClients
-import io.ymusic.ui.CatalogueScreen
 import io.ymusic.ui.bundleConfig
 import io.ymusic.ui.ensureAppLanguage
 import io.ymusic.ui.localArtUrl
@@ -124,7 +123,7 @@ private fun IosAppRoot() {
         g == null -> Center { CircularProgressIndicator() }
         else -> {
             LaunchedEffect(g) {
-                connectIosMediaSession(g.player, this, g.ymixFollowing, g.logger?.fork("now-playing"), g.imageLoader)
+                connectIosMediaSession(g.player, this, g.logger?.fork("now-playing"), g.imageLoader)
             }
             LaunchedEffect(g) {
                 combine(
@@ -135,10 +134,9 @@ private fun IosAppRoot() {
                     g.player.videoQuality,
                 ) { _, _, _, _, _ -> }
                     .combine(g.player.config) { _, _ -> }
-                    .combine(g.ymixFollowing) { _, _ -> }
                     .collect { iosNotifyPipPrepare() }
             }
-            App(g, catalogue = if (DEBUG_BUILD) ({ CatalogueScreen() }) else null)
+            App(g)
         }
     }
 }
@@ -376,6 +374,5 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
     IosPipHost.pip = graph.pip
     IosPipHost.player = player
     IosPipHost.mse = msePlayer
-    IosPipHost.liveLocked = graph.ymixFollowing
     return graph
 }

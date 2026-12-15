@@ -142,7 +142,7 @@ class ItemActions internal constructor(
     internal val mark: MarkTarget? = null,
     /** Loads the item's cover, shown beside [title] at the head of the sheet. */
     internal val art: (suspend () -> String?)? = null,
-    /** Labels shown greyed and not tappable (Queue next / last under [LocalLiveLocked]). */
+    /** Labels shown greyed and not tappable. */
     val disabled: Set<String> = emptySet(),
 )
 

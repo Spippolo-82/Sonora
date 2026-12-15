@@ -81,8 +81,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -121,8 +119,6 @@ class PlaybackService : MediaLibraryService() {
     private var coordinator: io.ymusic.ui.PlaybackCoordinator? = null
     private var playAgain: PlayAgainStore? = null
 
-    /** The app's ymix live lock (`LocalLiveLocked`): no seek or skip while true. */
-    private var liveLocked: StateFlow<Boolean> = MutableStateFlow(false)
     private val ready = CompletableDeferred<Unit>()
     /** [ready] for Guava callers (the deferred bitmap loader). */
     private val readyFuture = SettableFuture.create<Unit>()
@@ -197,7 +193,6 @@ class PlaybackService : MediaLibraryService() {
         tree = MediaBrowseTree(this, graph)
         coordinator = graph.playback
         playAgain = graph.playHistory?.playAgain
-        liveLocked = graph.ymixFollowing
         val adapter = Media3PlayerAdapter(
             player,
             describe = { item -> item.toMediaMetadata(this, lyricLine?.takeIf { it.first == item }?.second) },
@@ -206,7 +201,6 @@ class PlaybackService : MediaLibraryService() {
             insertMediaItems = { target, index, items -> insertBrowseItems(target, index, items) },
             errorMessage = { error -> errorText?.takeIf { it.first === error }?.second },
             extraInvalidations = merge(errorTextChanged, lyricLineChanged),
-            liveLocked = liveLocked,
         )
         bitmapLoader.delegate = graph.imageLoader?.let {
             ImageLoaderBitmapLoader(
@@ -425,8 +419,8 @@ class PlaybackService : MediaLibraryService() {
         when (action) {
             ACTION_WIDGET_PLAY -> playOrResume()
             ACTION_WIDGET_PAUSE -> player.pause()
-            ACTION_WIDGET_NEXT -> if (!liveLocked.value) player.skipNext()
-            ACTION_WIDGET_PREV -> if (!liveLocked.value) player.skipPrev()
+            ACTION_WIDGET_NEXT -> player.skipNext()
+            ACTION_WIDGET_PREV -> player.skipPrev()
             ACTION_WIDGET_FAVORITE -> toggleFavorite()
         }
         // Nothing to play: no (playing × item) transition will demote the start's foreground.
@@ -581,8 +575,8 @@ class PlaybackService : MediaLibraryService() {
             val player = this@PlaybackService.player ?: return@launch
             when {
                 clicks == 1 -> if (player.queue.value.currentItem == null) resumeWhenReady() else player.togglePlay()
-                clicks == 2 -> if (!liveLocked.value) player.skipNext()
-                clicks > 2 -> if (!liveLocked.value) player.skipPrev()
+                clicks == 2 -> player.skipNext()
+                clicks > 2 -> player.skipPrev()
             }
         }
     }

@@ -9,7 +9,6 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.lifecycleScope
 import io.ymusic.ui.LinkAction
 import io.ymusic.ui.LinkPlayChooser
@@ -54,10 +53,8 @@ class ShareActivity : ComponentActivity() {
             }
         }
         val settings = PrefsSettingsStore.open(this)
-        val following = (application as YMusicApplication).graphIfBuilt()?.ymixFollowing
         setContent {
-            val liveLocked = following?.collectAsState()?.value == true
-            LinkPlayChooser(settings, liveLocked) { picked ->
+            LinkPlayChooser(settings) { picked ->
                 if (picked != null) forward(url, picked) else finish()
             }
         }
