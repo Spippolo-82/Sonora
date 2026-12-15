@@ -2,9 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 3.11.0
 
 ### IMPROVED
+- The ⋮ menu of a song opens one sheet everywhere: cover, title, stars on the left and heart on the right, the first actions as tiles ([ce141df](https://github.com/Spippolo-82/Sonora/commit/ce141df6af843c0152cd6f71bcf80954423d19b7))
+- ymix, Coffee and the Catalogue are gone from the menu and the app ([0b0156b](https://github.com/Spippolo-82/Sonora/commit/0b0156b22569dbaecc2fde583382f8a8e98443b5))
 - A music server's albums, artists and songs open in one list page, and its genres show as tiles ([7b9b443](https://github.com/Spippolo-82/Sonora/commit/7b9b443d9b4f6719d3beb7e16835d179cf44ed67))
 - YouTube feeds' filters, error and empty pages and pull to refresh match the rest of the app ([1d33340](https://github.com/Spippolo-82/Sonora/commit/1d333403ca9e0c644c61342920dc7202dee5083e))
 
