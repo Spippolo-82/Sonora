@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Images missing in the Home's YouTube shelves, such as Trending music ([a82e285](https://github.com/Spippolo-82/Sonora/commit/a82e2857624a9d6357189a3204fc30af47e36bd1))
+
 ## 3.10.0
 
 ### NEW
