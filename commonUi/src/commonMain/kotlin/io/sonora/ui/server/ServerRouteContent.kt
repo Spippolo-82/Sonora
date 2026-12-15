@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
@@ -55,12 +56,35 @@ internal fun ServerRouteContent(route: ServerRoute?, page: ServerPage, context: 
     when (route) {
         null -> ServerRootPage(page, context, radioSeed)
         is ServerRoute.Albums -> {
+            val favorites = route.sort == AlbumSort.Starred && server.filtersAlbums
             DetailHeader(stringResource(route.sort?.let(sortLabels::getValue) ?: Res.string.nd_tab_albums), null, back)
-            AlbumsTab(server, initialSort = route.sort, onOpen = onAlbum)
+            ServerBrowsePage(
+                server,
+                initialKind = BrowseKind.Albums,
+                initialSongSort = null,
+                initialAlbumSort = route.sort.takeUnless { favorites },
+                lockedFilter = LibraryFilter(starred = favorites),
+                onAlbum = onAlbum,
+                onArtist = onArtist,
+                onPlay = play,
+                onDownload = download,
+                offline = offline,
+            )
         }
         ServerRoute.Artists -> {
             DetailHeader(stringResource(Res.string.nd_tab_artists), null, back)
-            ArtistsTab(server, onOpen = onArtist)
+            ServerBrowsePage(
+                server,
+                initialKind = BrowseKind.Artists,
+                initialSongSort = null,
+                initialAlbumSort = null,
+                lockedFilter = LibraryFilter(),
+                onAlbum = onAlbum,
+                onArtist = onArtist,
+                onPlay = play,
+                onDownload = download,
+                offline = offline,
+            )
         }
         ServerRoute.AlbumArtists -> {
             DetailHeader(stringResource(Res.string.lib_album_artists), null, back)

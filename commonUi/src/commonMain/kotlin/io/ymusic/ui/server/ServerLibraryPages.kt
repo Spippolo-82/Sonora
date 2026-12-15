@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -116,25 +118,31 @@ internal fun ServerLibraryTiles(
     ) {
         items(entries.size) { index ->
             val entry = entries[index]
-            Column(
-                Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MaterialTheme.shapes.large)
-                    .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), hues[index].copy(alpha = 0.85f))))
-                    .clickable(onClick = entry.open)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
+            GradientTile(accent, hues[index], stringResource(entry.label), onClick = entry.open) {
                 Icon(entry.icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
-                Text(
-                    stringResource(entry.label),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { Column(Modifier.fillMaxWidth().padding(top = 8.dp)) { playlists() } }
+    }
+}
+
+/** A library or genre tile: a gradient from the accent to [hue], [top] above the bold [title] and its [detail]. */
+@Composable
+private fun GradientTile(accent: Color, hue: Color, title: String, detail: String? = null, onClick: () -> Unit, top: @Composable () -> Unit = { Spacer(Modifier) }) {
+    Column(
+        Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MaterialTheme.shapes.large)
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), hue.copy(alpha = 0.85f))))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        top()
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail != null) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
@@ -185,12 +193,12 @@ internal fun ServerBrowsePage(
     val songsListed = server.songSorts.isNotEmpty()
     val kinds = listOfNotNull(
         BrowseKind.Albums,
+        BrowseKind.Artists.takeIf { lockedFilter.genre == null && (!lockedFilter.starred || server.starsArtists) },
         BrowseKind.Songs.takeIf { songsListed },
-        BrowseKind.Artists.takeIf { lockedFilter.starred && server.starsArtists },
     )
     var kind by remember(server) { mutableStateOf(initialKind.takeIf { it in kinds } ?: BrowseKind.Albums) }
     var songSort by remember(server) { mutableStateOf(initialSongSort?.takeIf { it in server.songSorts } ?: server.songSorts.firstOrNull() ?: SongSort.Title) }
-    val albumSorts = server.albumSorts.filter { it != AlbumSort.Starred }
+    val albumSorts = server.albumSorts.filter { it != AlbumSort.Starred || !server.filtersAlbums }
     var albumSort by remember(server) { mutableStateOf(initialAlbumSort?.takeIf { it in albumSorts } ?: albumSorts.firstOrNull() ?: AlbumSort.Recent) }
     var starred by remember(server) { mutableStateOf(lockedFilter.starred) }
     var genre by remember(server) { mutableStateOf(lockedFilter.genre) }
@@ -228,19 +236,20 @@ internal fun ServerBrowsePage(
                 }
             }
         }
-        if (kind != BrowseKind.Artists) LazyRow(
+        val artistFavorites = kind == BrowseKind.Artists && server.starsArtists && !lockedFilter.starred
+        if (kind != BrowseKind.Artists || artistFavorites) LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            item {
+            if (kind != BrowseKind.Artists) item {
                 if (kind == BrowseKind.Songs) {
                     ChoiceChip(stringResource(songSort.label), server.songSorts.map { it to stringResource(it.label) }, songSort) { songSort = it }
                 } else {
                     ChoiceChip(stringResource(albumSort.label), albumSorts.map { it to stringResource(it.label) }, albumSort) { albumSort = it }
                 }
             }
-            if (filters && !lockedFilter.starred) {
+            if ((filters || kind == BrowseKind.Artists) && !lockedFilter.starred) {
                 item {
                     AppChip(
                         stringResource(Res.string.nd_sort_starred),
@@ -249,21 +258,23 @@ internal fun ServerBrowsePage(
                     ) { starred = !starred }
                 }
             }
-            if (filters && lockedFilter.genre == null) item { GenreChip(server, genre) { genre = it } }
+            if (filters && kind != BrowseKind.Artists && lockedFilter.genre == null) item { GenreChip(server, genre) { genre = it } }
             if (kind == BrowseKind.Albums) {
                 item {
-                    AppChip(
-                        stringResource(if (grid) Res.string.lib_view_list else Res.string.lib_view_grid),
-                        selected = false,
-                        icon = if (grid) Symbols.AutoMirrored.Outlined.QueueMusic else Symbols.Outlined.Album,
-                    ) { grid = !grid }
+                    FilledTonalIconButton(onClick = { grid = !grid }, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            if (grid) Symbols.AutoMirrored.Outlined.QueueMusic else Symbols.Outlined.GridView,
+                            stringResource(if (grid) Res.string.lib_view_list else Res.string.lib_view_grid),
+                            Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
         }
         when (kind) {
             BrowseKind.Albums -> AlbumsList(server, albumSort, filter, grid, onAlbum)
             BrowseKind.Songs -> SongsList(server, songSort, filter, onPlay, onDownload, offline)
-            BrowseKind.Artists -> ArtistsTab(server, starred = true, onOpen = onArtist)
+            BrowseKind.Artists -> ArtistsTab(server, starred = starred, onOpen = onArtist)
         }
     }
 }
@@ -432,24 +443,25 @@ internal fun ServerGenresPage(server: MusicServer, onGenre: (ServerGenre) -> Uni
         current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
         current.isFailure -> ErrorBox(errorText(current.exceptionOrNull()!!)) { attempt++ }
         current.getOrThrow().isEmpty() -> Empty()
-        else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
-            items(current.getOrThrow(), key = { it.id }) { genre ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onGenre(genre) }.padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Icon(Symbols.Default.Category, null, tint = DesignColors.Accent)
-                    Column(Modifier.weight(1f)) {
-                        Text(genre.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (genre.albumCount != null || genre.songCount != null) {
-                            Text(
-                                stringResource(Res.string.lib_genre_counts, genre.albumCount ?: 0, genre.songCount ?: 0),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+        else -> {
+            val genres = current.getOrThrow()
+            val accent = DesignColors.Accent
+            val hues = remember(accent, genres.size) { hueTints(accent, genres.size) }
+            LazyVerticalGrid(
+                GridCells.Adaptive(156.dp),
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + LocalMiniPlayerInset.current),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(genres.size, key = { genres[it].id }) { index ->
+                    val genre = genres[index]
+                    val counts = if (genre.albumCount != null || genre.songCount != null) {
+                        stringResource(Res.string.lib_genre_counts, genre.albumCount ?: 0, genre.songCount ?: 0)
+                    } else {
+                        null
                     }
+                    GradientTile(accent, hues[index], genre.name, counts, onClick = { onGenre(genre) })
                 }
             }
         }
