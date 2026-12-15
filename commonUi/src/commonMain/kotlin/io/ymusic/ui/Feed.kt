@@ -1,7 +1,5 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,17 +18,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -47,9 +43,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MenuEntry
+import io.sonora.ui.widgets.PageNotice
+import io.sonora.ui.widgets.PageNoticeAction
 import io.ymusic.download.StillProcessingException
 import io.ymusic.dynamicengine.yt.YtChip
 import io.ymusic.dynamicengine.yt.YtFeedItem
@@ -77,6 +74,7 @@ import io.ymusic.ui.resources.menu_play_single
 import io.ymusic.ui.resources.menu_remove
 import io.ymusic.ui.resources.menu_remove_from_playlist
 import io.ymusic.ui.resources.menu_start_radio
+import io.ymusic.ui.resources.page_load_failed
 import io.ymusic.ui.resources.queue_last
 import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.quick_download_menu
@@ -430,14 +428,22 @@ class EmptyAction(val label: String, val onClick: () -> Unit)
  *  instead (a mouse can't over-drag a list), so the wrapper is a no-op there. The indicator spins
  *  for a pull or F5 reload, not a chip tap (the chip spins) nor the first full-screen load (that
  *  state has no list to pull against and shows its own centered spinner). */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PullToRefreshFeed(refreshing: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
     if (!platformUsesTouch) {
         content()
         return
     }
-    PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh) {
+    val state = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = onRefresh,
+        state = state,
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(state = state, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter))
+        },
+    ) {
         content()
     }
 }
@@ -455,48 +461,16 @@ internal fun EmptyState(
     onSecondaryReload: (() -> Unit)? = null,
     onReload: (() -> Unit)?,
 ) {
-    CenteredBox(modifier) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(
-                icon,
-                null,
-                Modifier.size(56.dp).padding(bottom = 4.dp),
-                tint = DesignColors.PlaceholderIcon,
-            )
-            if (title != null) {
-                Text(
-                    title,
-                    style = TextStyle(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                    color = DesignColors.InkStrong,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
-            Text(
-                message,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            if (onReload == null) return@Column
-            Row(
-                Modifier.padding(top = DesignSpacing.Space8),
-                horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-            ) {
-                if (onSecondaryReload != null) {
-                    OutlinedButton(
-                        onClick = onSecondaryReload,
-                        border = BorderStroke(1.dp, DesignColors.Outline),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = DesignColors.Ink),
-                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                    ) {
-                        Icon(Symbols.Default.Refresh, null, Modifier.size(ButtonDefaults.IconSize))
-                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                        Text(stringResource(Res.string.reload))
-                    }
-                }
-                Button(onClick = onReload, modifier = Modifier.focusRing(ButtonDefaults.shape)) { Text(actionLabel) }
-            }
-        }
-    }
+    val action = onReload?.let { PageNoticeAction(actionLabel, onClick = it) }
+    val reload = onSecondaryReload?.let { PageNoticeAction(stringResource(Res.string.reload), Symbols.Default.Refresh, it) }
+    PageNotice(
+        icon = icon,
+        title = title ?: message,
+        detail = message.takeIf { title != null },
+        modifier = modifier,
+        secondary = reload ?: action,
+        primary = action.takeIf { reload != null },
+    )
 }
 
 /** Full-surface error page: picture + "Something went wrong (code)" + an emphasized retry action. */
@@ -526,41 +500,15 @@ internal const val SUPERVISED_ACCOUNT_CODE = "supervised_account"
 /** A captcha failure leads with the resolver's action (which retries once cleared), Retry beside it. */
 @Composable
 internal fun ErrorState(code: String, modifier: Modifier = Modifier, onRetry: () -> Unit) {
-    CenteredBox(modifier) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(
-                Symbols.Outlined.CloudOff,
-                null,
-                Modifier.size(56.dp).padding(bottom = 4.dp),
-                tint = DesignColors.PlaceholderIcon,
-            )
-            Text(
-                errorMessage(code),
-                color = MaterialTheme.colorScheme.error,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            val captcha = LocalCaptchaResolver.current?.takeIf { code == CAPTCHA_CODE }
-            if (captcha == null) {
-                Button(onClick = onRetry, modifier = Modifier.padding(top = DesignSpacing.Space8).focusRing(ButtonDefaults.shape)) {
-                    Text(stringResource(Res.string.retry))
-                }
-            } else {
-                Row(
-                    Modifier.padding(top = DesignSpacing.Space8),
-                    horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-                ) {
-                    OutlinedButton(
-                        onClick = onRetry,
-                        border = BorderStroke(1.dp, DesignColors.Outline),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = DesignColors.Ink),
-                    ) {
-                        Text(stringResource(Res.string.retry))
-                    }
-                    Button(onClick = { captcha.resolve(onRetry) }, modifier = Modifier.focusRing(ButtonDefaults.shape)) { Text(stringResource(captcha.label)) }
-                }
-            }
-        }
-    }
+    val captcha = LocalCaptchaResolver.current?.takeIf { code == CAPTCHA_CODE }
+    PageNotice(
+        icon = Symbols.Outlined.CloudOff,
+        title = stringResource(Res.string.page_load_failed),
+        detail = errorMessage(code),
+        modifier = modifier,
+        secondary = PageNoticeAction(stringResource(Res.string.retry), Symbols.Default.Refresh, onRetry),
+        primary = captcha?.let { PageNoticeAction(stringResource(it.label)) { it.resolve(onRetry) } },
+    )
 }
 
 @Composable
@@ -987,7 +935,7 @@ internal fun FeedChips(state: Pager.State.Ready, pager: Pager) {
             verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
         ) {
             state.chips.forEach { chip ->
-                FeedChip(chip.title, selected = chip.selected, loading = chip.isReloading(state)) { pager.reload(chip.token) }
+                AppChip(chip.title, selected = chip.selected, loading = chip.isReloading(state)) { pager.reload(chip.token) }
             }
             if (state.sort.isNotEmpty()) {
                 FeedSortMenu(state.sort) { token -> pager.reload(token) }
@@ -1003,7 +951,7 @@ internal fun FeedChips(state: Pager.State.Ready, pager: Pager) {
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
     ) {
         items(state.chips) { chip ->
-            FeedChip(chip.title, selected = chip.selected, loading = chip.isReloading(state)) { pager.reload(chip.token) }
+            AppChip(chip.title, selected = chip.selected, loading = chip.isReloading(state)) { pager.reload(chip.token) }
         }
         if (state.sort.isNotEmpty()) {
             item { FeedSortMenu(state.sort) { token -> pager.reload(token) } }
