@@ -63,7 +63,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -269,16 +268,10 @@ private val QueueActions = setOf(LinkAction.QUEUE_NEXT, LinkAction.QUEUE_LAST)
 
 private val DownloadActions = setOf(LinkAction.DOWNLOAD, LinkAction.DOWNLOAD_M4A, LinkAction.DOWNLOAD_MP3)
 
-/** The sections a restart resumes; anything else (Settings, Downloads, …) resumes the last of these. */
-private val ResumableSections = setOf(
-    AppSection.Discover, AppSection.Library, AppSection.YtLibrary, AppSection.LocalHome, AppSection.Server, AppSection.MergedHome, AppSection.MergedLibrary, AppSection.Ymix,
-)
-
-/** The section state a shell hands to [App]: starts on the last resumable section the user had open. */
+/** The section state a shell hands to [App]: a fresh start opens on Home, which [App] picks once it knows the sources. */
 @Composable
 fun rememberStartSection(graph: AppGraph): androidx.compose.runtime.MutableState<AppSection> = rememberSaveable {
-    val saved = graph.settings.flow(AppSettings.lastSection).value
-    mutableStateOf(ResumableSections.firstOrNull { it.key == saved } ?: AppSection.Discover)
+    mutableStateOf(AppSection.MergedHome)
 }
 
 /** [sectionState] hoisted for tests and for shells that deep-link from platform surfaces (a
@@ -304,11 +297,6 @@ fun App(
         designPaletteFor(themePref, androidx.compose.foundation.isSystemInDarkTheme(), accentPref, presetAccentPref, artworkSeed ?: wallpaperSeed),
     )
     var section by sectionState
-    LaunchedEffect(graph.settings) {
-        snapshotFlow { sectionState.value }
-            .filter { it in ResumableSections }
-            .collect { graph.settings.put(AppSettings.lastSection, it.key) }
-    }
     key(tag) {
         val direction = if (isRtlLanguage(Locale.current.language)) LayoutDirection.Rtl else LayoutDirection.Ltr
         CompositionLocalProvider(LocalLayoutDirection provides direction) {
@@ -1017,6 +1005,13 @@ private fun AppRoot(
             LaunchedEffect(section, showYmix, showCoffee) {
                 if (section == AppSection.Ymix && !showYmix || section == AppSection.Coffee && !showCoffee) onSection(sourceHome)
             }
+        }
+        // The start section stands for Home until the sources are known; a section a shell opened directly stays.
+        var startedHome by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (startedHome) return@LaunchedEffect
+            startedHome = true
+            if (section == AppSection.MergedHome && sourceHome != AppSection.MergedHome) onSection(sourceHome)
         }
         var updateRecheck by remember { mutableStateOf(0) }
         // The system back gesture/button walks the same path as the in-app back arrows: overlays
