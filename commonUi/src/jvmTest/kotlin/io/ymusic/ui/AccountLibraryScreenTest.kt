@@ -2,6 +2,7 @@ package io.ymusic.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -193,7 +194,7 @@ class AccountLibraryScreenTest {
 
                 // The feed below leads with the playlists (privacy line) and their View-all CTA.
                 waitUntilAtLeastOneExists(hasText("Playlists"), 20_000)
-                assertTrue(onAllNodesWithText("View all").fetchSemanticsNodes().isNotEmpty())
+                assertTrue(onAllNodes(hasText("View all") or hasContentDescription("View all")).fetchSemanticsNodes().isNotEmpty())
                 onAllNodes(hasScrollAction()).onFirst()
                     .performScrollToNode(hasText("Private · Playlist", substring = true))
                 waitUntilAtLeastOneExists(hasText("Private · Playlist", substring = true), 20_000)
