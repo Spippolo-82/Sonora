@@ -155,8 +155,6 @@ import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_song_not_found
 import io.ymusic.ui.resources.search_everywhere_hint
 import io.ymusic.ui.resources.search_videos
-import io.ymusic.ui.resources.section_catalogue
-import io.ymusic.ui.resources.section_coffee
 import io.ymusic.ui.resources.section_connect
 import io.ymusic.ui.resources.section_discover
 import io.ymusic.ui.resources.section_downloads
@@ -179,7 +177,6 @@ import io.ymusic.ui.resources.tab_account_library
 import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.resources.tab_recommended
 import io.ymusic.ui.resources.tab_top_tracks
-import io.ymusic.ui.resources.ymix_section
 import io.ymusic.ui.resources.yt_playlist_sign_in
 import io.ymusic.ui.resources.ytmusic_explore_empty
 import io.ymusic.ui.resources.ytmusic_home_empty
@@ -210,7 +207,6 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
     /** The YouTube source's Library: the account's playlists, likes and history. */
     YtLibrary("yt_library", Res.string.tab_account_library, Symbols.Outlined.VideoLibrary, 0),
     Library("library", Res.string.section_library, Symbols.Outlined.LibraryMusic, 0),
-    Ymix("ymix", Res.string.ymix_section, Symbols.Outlined.Sensors, 0),
 
     /** The local source's Home; only the source's Home tab opens it, so no list shows it. */
     LocalHome("local_home", Res.string.shell_tab_home, Symbols.Outlined.Home, 0),
@@ -225,8 +221,6 @@ enum class AppSection(val key: String, val label: StringResource, val icon: Imag
 
     /** Every source and account; the menu's sources block and Settings open it, so no list shows it. */
     Sources("sources", Res.string.section_sources, Symbols.Default.Tune, 1),
-    Catalogue("catalogue", Res.string.section_catalogue, Symbols.Outlined.Palette, 1),
-    Coffee("donate", Res.string.section_coffee, Symbols.Outlined.LocalCafe, 2),
     Telegram("telegram", Res.string.section_telegram, TelegramIcon, 2),
     Feedback("feedback", Res.string.section_report_problem, Symbols.AutoMirrored.Outlined.Chat, 2),
 
@@ -263,8 +257,8 @@ val LocalLibraryFolderReveal =
  * language switch doesn't navigate away from Settings.
  */
 @Composable
-fun App(graph: AppGraph, catalogue: (@Composable () -> Unit)? = null) {
-    App(graph, rememberStartSection(graph), catalogue)
+fun App(graph: AppGraph) {
+    App(graph, rememberStartSection(graph))
 }
 
 private val QueueActions = setOf(LinkAction.QUEUE_NEXT, LinkAction.QUEUE_LAST)
@@ -280,13 +274,11 @@ fun rememberStartSection(graph: AppGraph): androidx.compose.runtime.MutableState
 /** [sectionState] hoisted for tests and for shells that deep-link from platform surfaces (a
  *  download notification tap lands on Downloads): flipping it is exactly what a drawer selection
  *  does (on touch platforms the drawer edge-swipes open over ANY screen, which a headless jvm rig
- *  can't drive). [catalogue] is the dev "UI catalogue" screen; shells pass it only in debug builds
- *  so a release binary never references [CatalogueScreen] and the shrinker drops it. */
+ *  can't drive). */
 @Composable
 fun App(
     graph: AppGraph,
     sectionState: androidx.compose.runtime.MutableState<AppSection>,
-    catalogue: (@Composable () -> Unit)? = null,
 ) {
     val tag by graph.uiLanguage.collectAsStateWithLifecycle()
     val themePref by remember(graph) { graph.settings.flow(AppSettings.theme) }.collectAsStateWithLifecycle()
@@ -316,9 +308,6 @@ fun App(
                 val videoMenu by remember(graph) { graph.settings.flow(AppSettings.videoMenu) }.collectAsStateWithLifecycle()
                 val syncMode by remember(graph) { graph.settings.flow(AppSettings.syncMode) }.collectAsStateWithLifecycle()
                 val syncLast by remember(graph) { graph.settings.flow(AppSettings.syncLast) }.collectAsStateWithLifecycle()
-                val liveLocked by graph.ymixFollowing.collectAsStateWithLifecycle()
-                val ymix by graph.ymix.collectAsStateWithLifecycle()
-                val livePlay by remember(ymix) { ymix?.live?.livePlay ?: MutableStateFlow(null) }.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalPlayback provides graph.playback,
                     LocalSongMenu provides remember(songMenu) { arrangeToggled(songMenu, SongMenuActions) { it.key } },
@@ -331,23 +320,15 @@ fun App(
                     LocalRefreshRequests provides graph.refreshRequests,
                     LocalSyncPolicy provides remember(syncMode, syncLast) { SyncPolicy(SyncMode.of(syncMode), syncLast.toLongOrNull()) },
                     LocalUriHandler provides uriHandler,
-                    LocalLiveLocked provides liveLocked,
-                    LocalLivePlay provides livePlay,
                 ) {
                     SonoraTheme(graph.core.uiExtensions, colors = appColors(), widgets = AppWidgets, pages = AppPages) {
-                        AppRoot(graph, section, catalogue, uriFailures = uriHandler.failures, onSectionChange = { section = it })
+                        AppRoot(graph, section, uriFailures = uriHandler.failures, onSectionChange = { section = it })
                     }
                 }
             }
         }
     }
 }
-
-/** The player follows a ymix room: seek, skip and rewind controls are off. */
-internal val LocalLiveLocked = compositionLocalOf { false }
-
-/** [this] dimmed while [locked]. */
-internal fun Color.lockedAlpha(locked: Boolean): Color = if (locked) copy(alpha = alpha * 0.38f) else this
 
 /** App-wide reload requests (desktop F5/Cmd+R) — the composed feed surface collects and refetches.
  *  Null outside the app shell. */
@@ -387,7 +368,6 @@ private fun PictureHidden(graph: AppGraph, hidden: Boolean) {
 private fun AppRoot(
     graph: AppGraph,
     section: AppSection,
-    catalogue: (@Composable () -> Unit)?,
     uriFailures: Flow<String>,
     onSectionChange: (AppSection) -> Unit,
 ) {
@@ -448,11 +428,6 @@ private fun AppRoot(
         var usesRail by remember { mutableStateOf(false) }
         // Held above the shell: a TV drops the shell under Now Playing, and Back must find the rail as it was left.
         val tvRailFocused = remember { mutableStateOf(false) }
-        if (catalogue == null) {
-            LaunchedEffect(section) {
-                if (section == AppSection.Catalogue) onSectionChange(AppSection.Discover)
-            }
-        }
         val discoverTabs = remember(graph) { discoverTabsFor(graph) }
         var discoverTab by rememberSaveable {
             val saved = graph.settings.flow(AppSettings.lastDiscoverTab).value
@@ -778,21 +753,6 @@ private fun AppRoot(
             if (section != AppSection.Sources) sourcesReturn = section
             onSection(AppSection.Sources)
         }
-        // Buy me a coffee opens once the Support Development app can sell; until then, the dialog to get it.
-        var coffeeNeedsApp by remember { mutableStateOf(false) }
-        if (coffeeNeedsApp) {
-            graph.storeBilling?.let { billing ->
-                val app by billing.app.collectAsStateWithLifecycle()
-                if (app == StoreApp.READY) {
-                    LaunchedEffect(Unit) {
-                        coffeeNeedsApp = false
-                        onSection(AppSection.Coffee)
-                    }
-                } else {
-                    SupportAppDialog(billing) { coffeeNeedsApp = false }
-                }
-            }
-        }
         fun openTab(tab: ShellTab, from: AppSource, merged: Boolean = mergedHome) {
             when (tab) {
                 ShellTab.Home, ShellTab.Library -> {
@@ -1005,15 +965,6 @@ private fun AppRoot(
         val searchFanOut = remember(canonicalOpener) { SearchFanOut(graph.core.queries, servers, canonicalOpener, graph.logger) }
         val librarySources = shellLibrarySources(graph, coordinator, scope, active, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
         val premium by graph.premium.collectAsStateWithLifecycle()
-        val ymix by graph.ymix.collectAsStateWithLifecycle()
-        val ymixEnabled by remember(ymix) { ymix?.room?.enabled ?: MutableStateFlow(false) }.collectAsStateWithLifecycle()
-        val showYmix = ymix != null && ymixEnabled
-        val showCoffee = coffeeListed(graph, ymix)
-        if (!showYmix || !showCoffee) {
-            LaunchedEffect(section, showYmix, showCoffee) {
-                if (section == AppSection.Ymix && !showYmix || section == AppSection.Coffee && !showCoffee) onSection(sourceHome)
-            }
-        }
         // The start section stands for Home until the sources are known; a section a shell opened directly stays.
         var startedHome by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) {
@@ -1142,10 +1093,9 @@ private fun AppRoot(
                         .then(if (nowPlayingOpen && !shellHidden) Modifier.clearAndSetSemantics {} else Modifier),
                 ) {
                     val selectSection: (AppSection) -> Unit = { selected ->
-                        // Telegram and reporting a problem are actions, not screens; Buy me a coffee may first need its app.
+                        // Telegram and reporting a problem are actions, not screens.
                         when (selected) {
                             AppSection.Telegram -> uriHandler.openUri(AppLinks(config).telegram)
-                            AppSection.Coffee -> if (graph.storeBilling?.app?.value != StoreApp.READY) coffeeNeedsApp = true else onSection(selected)
                             AppSection.Feedback -> if (graph.shareLog != null || graph.saveLog != null) {
                                 reportingProblem = true
                             } else {
@@ -1163,7 +1113,7 @@ private fun AppRoot(
                     }
                     val drawerPref by remember(graph) { graph.settings.flow(AppSettings.drawerLayout) }.collectAsStateWithLifecycle()
                     val connectPage = featurePage(graph, CONNECT_PAGE)
-                    val allMenuSections = moreSections(listedSections(catalogue != null, graph.guest, showCoffee, connectPage != null, showYmix))
+                    val allMenuSections = moreSections(listedSections(graph.guest, connectPage != null))
                     val menuSections = arrangedSections(drawerPref, allMenuSections)
                     val sourcesOpen by remember(graph) { graph.settings.flow(AppSettings.drawerSourcesOpen) }.collectAsStateWithLifecycle()
                     val onSourcesOpen: (Boolean) -> Unit = { scope.launch { graph.settings.put(AppSettings.drawerSourcesOpen, it) } }
@@ -1259,11 +1209,8 @@ private fun AppRoot(
                                         section = section,
                                         appVersion = graph.appVersion,
                                         guest = graph.guest,
-                                        showCatalogue = catalogue != null,
-                                        showYmix = showYmix,
                                         onSelect = selectSection,
                                         premium = premium,
-                                        showCoffee = showCoffee,
                                         showConnect = connectPage != null,
                                         websiteUrl = AppLinks(config).website,
                                         updates = graph.updates,
@@ -1596,25 +1543,19 @@ private fun AppRoot(
                                                             }
                                                         },
                                                     )
-                                                    AppSection.Ymix -> ymix?.let { services -> key(services) { YmixScreen(graph, services) } }
-                                                    AppSection.Coffee -> ymix?.let { services -> key(services) { CoffeeScreen(graph, services) } }
-                                                    AppSection.Catalogue ->
-                                                        if (catalogue != null) catalogue() else ComingSoon(section)
                                                     else -> ComingSoon(section)
                                                 }
                                             }
                                         }
                                     }
                                 }
-                                // A phone on its side has no room for the chat field and the mini player over the keyboard.
-                                val miniHidden = section == AppSection.Ymix && keyboardOpen()
                                 val mini: @Composable (Modifier) -> Unit = { mod ->
                                     DisposableEffect(Unit) { onDispose { miniHeightPx = 0 } }
                                     MiniPlayer(
                                         coordinator,
                                         surface = if (needsSurface && !nowPlayingOpen) graph.playerSurface else null,
                                         onExpand = { graph.pip.nowPlayingOpen.value = true },
-                                        modifier = mod.onSizeChanged { miniHeightPx = it.height }.hidden(miniHidden),
+                                        modifier = mod.onSizeChanged { miniHeightPx = it.height },
                                     )
                                 }
                                 if (desktopLayoutHole) {
@@ -1685,7 +1626,6 @@ private fun AppRoot(
                     )
                 }
                 UpgradeSnackbar(graph, snackbarHostState)
-                ymix?.takeIf { showYmix }?.let { services -> key(services) { SupporterClaimDialog(graph, services, onOpenYmix = { onSection(AppSection.Ymix) }) } }
                 if (checkingUpdate) {
                     CheckUpdateDialog(graph) { found ->
                         checkingUpdate = false

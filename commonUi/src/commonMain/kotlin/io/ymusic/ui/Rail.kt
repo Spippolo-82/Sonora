@@ -472,17 +472,15 @@ private fun RailMiniExpanded(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            PlayerArtistLine(artistText(item, status), TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
+            artistText(item, status)?.let { Text(it, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             RailPlayPause(coordinator, status.showsPause(), Modifier.focusRequester(focusRequester))
-            val liveLocked = LocalLiveLocked.current
             IconButton(
                 onClick = { coordinator.player.skipNext() },
-                enabled = !liveLocked,
                 modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_next)),
             ) {
-                Icon(Symbols.Default.SkipNext, null, tint = DesignColors.InkMuted.lockedAlpha(liveLocked))
+                Icon(Symbols.Default.SkipNext, null, tint = DesignColors.InkMuted)
             }
             Spacer(Modifier.weight(1f))
             IconButton(

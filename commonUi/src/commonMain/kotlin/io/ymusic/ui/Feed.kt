@@ -870,7 +870,6 @@ internal fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): It
     val shareLabel = stringResource(Res.string.cd_share)
     val singleLabel = stringResource(Res.string.menu_play_single)
     val quickLabel = quickPreset?.let { stringResource(Res.string.quick_download_menu, it.label()) }
-    val liveLocked = LocalLiveLocked.current
     val entries = if (item.kind == YtFeedItem.KIND_VIDEO) {
         buildList {
             add(MenuEntry(singleLabel, MenuIcons.Play) { coordinator.playSingle(item) })
@@ -911,7 +910,7 @@ internal fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): It
     // Keyed by everything the entries capture (a new capture joins the keys): equal inputs hand back the same instance,
     // so the row can skip.
     val labels = entries.map { it.label }
-    return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, addToMixed, removeFromYtPlaylist, share, subscribe, labels, liveLocked) {
+    return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, addToMixed, removeFromYtPlaylist, share, subscribe, labels) {
         val swipe = if (item.kind != YtFeedItem.KIND_VIDEO) {
             emptyMap()
         } else {
@@ -938,7 +937,7 @@ internal fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): It
                 quickLabel?.let { put(it, VideoMenuAction.QuickDownload) }
             }
         }
-        ItemActions(entries, disabled = if (liveLocked) setOf(nextLabel, lastLabel) else emptySet(), title = item.title, subtitle = item.subtitleLine1, swipe = swipe, videoKinds = kinds, mark = MarkTarget.Video(item.id).takeIf { item.kind == YtFeedItem.KIND_VIDEO }, art = { item.thumbs.lastOrNull()?.url })
+        ItemActions(entries, title = item.title, subtitle = item.subtitleLine1, swipe = swipe, videoKinds = kinds, mark = MarkTarget.Video(item.id).takeIf { item.kind == YtFeedItem.KIND_VIDEO }, art = { item.thumbs.lastOrNull()?.url })
     }
 }
 

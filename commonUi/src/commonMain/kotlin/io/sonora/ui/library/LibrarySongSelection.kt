@@ -22,7 +22,6 @@ import io.ymusic.ui.LocalAddToPlaylist
 import io.ymusic.ui.LocalGoToLibraryGroup
 import io.ymusic.ui.LocalLibraryDelete
 import io.ymusic.ui.LocalLibraryReveal
-import io.ymusic.ui.LocalLiveLocked
 import io.ymusic.ui.LocalPlaylistRemove
 import io.ymusic.ui.LocalRemoveFromPlayHistory
 import io.ymusic.ui.LocalRevealInFileManager
@@ -144,7 +143,6 @@ private fun SelectionPlayMenu(selection: MultiSelection<Long>, selected: List<Me
     val play = stringResource(Res.string.menu_play)
     val next = stringResource(Res.string.queue_next)
     val last = stringResource(Res.string.queue_last)
-    val liveLocked = LocalLiveLocked.current
     MoreMenu(
         ItemActions(
             listOf(
@@ -161,7 +159,6 @@ private fun SelectionPlayMenu(selection: MultiSelection<Long>, selected: List<Me
                     selection.end()
                 },
             ),
-            disabled = if (liveLocked) setOf(next, last) else emptySet(),
         ),
         inFocusableItem = false,
     )
@@ -195,7 +192,6 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
     val selectLabel = stringResource(Res.string.downloads_action_select)
     val radioLabel = stringResource(Res.string.menu_start_radio)
     val radio = rememberLocalRadio(coordinator)
-    val liveLocked = LocalLiveLocked.current
     return ItemActions(
         buildList {
             add(MenuEntry(play, MenuIcons.Play) { coordinator.playLocalSingle(song) })
@@ -234,6 +230,5 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
             addToPlaylistLabel to SwipeAction.AddToPlaylist,
         ),
         mark = markTargetOf(song.toLocalMedia(), coordinator.autoDj.server.value),
-        disabled = if (liveLocked) setOf(next, last) else emptySet(),
     )
 }

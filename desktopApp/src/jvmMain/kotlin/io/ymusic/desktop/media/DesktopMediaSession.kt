@@ -9,7 +9,6 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -93,14 +92,13 @@ interface DesktopMediaSession {
 /**
  * Wire [player] to the OS media surface: state flows out on every identity change (track, playing,
  * duration, speed) and on position jumps the OS cannot extrapolate (seeks); commands flow back in
- * on [scope]'s main dispatcher, seeks and skips dropped while [liveLocked]. Returns null when this OS
+ * on [scope]'s main dispatcher. Returns null when this OS
  * has no backend.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun connectMediaSession(
     player: Player,
     scope: CoroutineScope,
-    liveLocked: StateFlow<Boolean>,
     imageLoader: ImageLoader? = null,
     logger: Logger? = null,
     onRaise: () -> Unit = {},
@@ -120,15 +118,15 @@ fun connectMediaSession(
             }
 
             override fun next() {
-                scope.launch { if (!liveLocked.value) player.skipNext() }
+                scope.launch { player.skipNext() }
             }
 
             override fun previous() {
-                scope.launch { if (!liveLocked.value) player.skipPrev() }
+                scope.launch { player.skipPrev() }
             }
 
             override fun seekTo(positionMs: Long) {
-                scope.launch { if (!liveLocked.value) player.seekTo(positionMs) }
+                scope.launch { player.seekTo(positionMs) }
             }
 
             override fun raise() {

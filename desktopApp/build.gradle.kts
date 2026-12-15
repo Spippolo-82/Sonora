@@ -323,16 +323,6 @@ kotlin {
 // Publishing a release: package on each platform's machine (packageReleaseDmg / InnoSetup / Deb), then
 // sign each installer with the config service's scripts/sign-app-update.mjs.
 
-// Standalone UI-component catalogue (see CatalogueMain.kt): ./gradlew :desktopApp:catalogue
-tasks.register<JavaExec>("catalogue") {
-    group = "application"
-    description = "Open the UI-component catalogue window (no engines — fast design loop)."
-    val jvmMainCompilation = kotlin.jvm().compilations.getByName("main")
-    dependsOn(jvmMainCompilation.compileTaskProvider)
-    classpath(jvmMainCompilation.output.allOutputs, jvmMainCompilation.runtimeDependencyFiles)
-    mainClass.set("io.ymusic.desktop.CatalogueMainKt")
-}
-
 compose.desktop {
     application {
         mainClass = "io.ymusic.desktop.MainKt"

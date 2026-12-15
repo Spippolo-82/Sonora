@@ -53,7 +53,6 @@ final class IosPip: NSObject, AVPictureInPictureControllerDelegate, AVPictureInP
             pip.delegate = self
             controller = pip
         }
-        controller?.requiresLinearPlayback = IosPipHostKt.iosPipLiveLocked()
         let auto = IosPipHostKt.iosPipShouldAutoEnter()
         controller?.canStartPictureInPictureAutomaticallyFromInline = auto
         controller?.invalidatePlaybackState()
