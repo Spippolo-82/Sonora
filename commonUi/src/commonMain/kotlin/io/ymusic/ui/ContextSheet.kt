@@ -5,25 +5,29 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,13 +39,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileChevron
+import io.sonora.ui.widgets.PageNotice
+import io.sonora.ui.widgets.PageNoticeAction
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
@@ -53,7 +63,8 @@ import io.ymusic.ui.resources.ctx_open_artist
 import io.ymusic.ui.resources.ctx_shuffle
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.nd_play_all
-import io.ymusic.ui.resources.nd_retry
+import io.ymusic.ui.resources.page_load_failed
+import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.startServerRadio
@@ -125,36 +136,55 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
             val loaded = page?.getOrNull()
             when {
                 page == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
-                loaded == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
+                loaded == null -> Box(Modifier.fillMaxWidth().height(280.dp)) {
+                    PageNotice(
+                        icon = Symbols.Outlined.CloudOff,
+                        title = stringResource(Res.string.page_load_failed),
+                        secondary = PageNoticeAction(stringResource(Res.string.retry), Symbols.Default.Refresh) { attempt++ },
+                    )
                 }
                 else -> {
                     Header(loaded, showingArtist, onBack = if (albumKey != null) ({ albumKey = null }) else null)
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (loaded.canPlay) {
-                            SheetAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all)) { onDismiss(); loaded.play(0, false) }
-                            SheetAction(Symbols.Default.Shuffle, stringResource(Res.string.ctx_shuffle)) { onDismiss(); loaded.play(0, true) }
-                        }
-                        val onServer = server
-                        if (showingArtist && subject is ContextSubject.Server && onServer != null) {
-                            SheetAction(Symbols.Outlined.Radio, stringResource(Res.string.showcase_radio)) {
-                                onDismiss()
-                                scope.launch {
-                                    try {
-                                        startServerRadio(coordinator.player, onServer, subject.songId, coordinator.graph.downloads)
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        snackbar(org.jetbrains.compose.resources.getString(io.ymusic.ui.server.errorText(e)))
-                                    }
+                    val onServer = server
+                    val radio: (() -> Unit)? = if (showingArtist && subject is ContextSubject.Server && onServer != null) {
+                        {
+                            onDismiss()
+                            scope.launch {
+                                try {
+                                    startServerRadio(coordinator.player, onServer, subject.songId, coordinator.graph.downloads)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    snackbar(org.jetbrains.compose.resources.getString(io.ymusic.ui.server.errorText(e)))
                                 }
                             }
                         }
+                    } else {
+                        null
                     }
-                    HorizontalDivider(color = DesignColors.Divider)
+                    if (loaded.canPlay || radio != null) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (loaded.canPlay) {
+                                Button(onClick = { onDismiss(); loaded.play(0, false) }, Modifier.weight(1f)) {
+                                    Icon(Symbols.Default.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                    Text(stringResource(Res.string.nd_play_all), maxLines = 1)
+                                }
+                                FilledTonalButton(onClick = { onDismiss(); loaded.play(0, true) }, Modifier.weight(1f)) {
+                                    Icon(Symbols.Default.Shuffle, null, Modifier.size(ButtonDefaults.IconSize))
+                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                    Text(stringResource(Res.string.ctx_shuffle), maxLines = 1)
+                                }
+                            }
+                            radio?.let {
+                                FilledTonalIconButton(onClick = it) { Icon(Symbols.Outlined.Radio, stringResource(Res.string.showcase_radio)) }
+                            }
+                        }
+                    }
                     LazyColumn(Modifier.heightIn(max = 420.dp)) {
                         if (loaded.albums.isNotEmpty()) {
                             itemsIndexed(loaded.albums, key = { _, a -> "album-${a.key}" }) { _, album ->
@@ -165,16 +195,14 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
                             TrackRow(i, track) { onDismiss(); loaded.play(i, false) }
                         }
                     }
-                    HorizontalDivider(color = DesignColors.Divider)
                     if (albumKey == null) {
                         val label = if (subject.artist) Res.string.ctx_open_artist else Res.string.ctx_open_album
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onDismiss(); onOpenPage() }.padding(horizontal = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Symbols.AutoMirrored.Filled.OpenInNew, null, tint = DesignColors.InkSecondary)
-                            Text(stringResource(label), color = DesignColors.Ink)
+                        SegmentedList(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                            ListTile(
+                                stringResource(label),
+                                icon = Symbols.AutoMirrored.Filled.OpenInNew,
+                                trailing = { ListTileChevron() },
+                            ) { onDismiss(); onOpenPage() }
                         }
                     }
                 }
@@ -186,66 +214,49 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
 @Composable
 private fun Header(page: ContextPage, artist: Boolean, onBack: (() -> Unit)?) {
     Row(
-        Modifier.fillMaxWidth().padding(start = if (onBack != null) 8.dp else 24.dp, end = 24.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().padding(start = if (onBack != null) 8.dp else 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) { Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back)) }
         }
-        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-            val shape = if (artist) RoundedCornerShape(32.dp) else RoundedCornerShape(12.dp)
-            ArtImage(page.art, shape) { ThumbPlaceholder(if (artist) Symbols.Outlined.Person else Symbols.Outlined.Album, 28.dp) }
+        val shape = if (artist) CircleShape else RoundedCornerShape(12.dp)
+        Box(Modifier.padding(end = 16.dp).size(56.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+            ArtImage(page.art, shape) { ThumbPlaceholder(if (artist) Symbols.Outlined.Person else Symbols.Outlined.Album, 26.dp) }
         }
         Column(Modifier.weight(1f)) {
-            Text(page.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            page.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = DesignColors.InkSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Text(page.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            page.subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
-    }
-}
-
-@Composable
-private fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick) {
-        Icon(icon, null, Modifier.size(18.dp))
-        Text(label, Modifier.padding(start = 6.dp))
     }
 }
 
 @Composable
 private fun AlbumRow(album: ContextAlbum, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            ArtImage(album.art, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 22.dp) }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(album.name, color = DesignColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            album.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = DesignColors.InkSecondary, maxLines = 1) }
-        }
-    }
+    MediaRow(
+        title = album.name,
+        modifier = Modifier.clickable(onClick = onClick),
+        subtitle = album.subtitle,
+        lead = MediaRowLead.Art { shape -> ArtImage(album.art, shape) { ThumbPlaceholder(Symbols.Outlined.Album, 22.dp) } },
+        contentPadding = SheetRowPadding,
+    )
 }
 
 @Composable
 private fun TrackRow(index: Int, track: ContextTrack, onClick: () -> Unit) {
-    val color = if (track.playing) DesignColors.Accent else DesignColors.Ink
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .then(if (track.playing) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("${index + 1}", Modifier.width(24.dp), color = DesignColors.InkSecondary, style = MaterialTheme.typography.bodySmall)
-        Column(Modifier.weight(1f)) {
-            Text(track.title, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (track.playing) FontWeight.SemiBold else null)
-            track.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = DesignColors.InkSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        }
-    }
+    MediaRow(
+        title = track.title,
+        modifier = Modifier.clickable(onClick = onClick),
+        lead = MediaRowLead.Number(index + 1),
+        playing = track.playing,
+        duration = track.subtitle,
+        contentPadding = SheetRowPadding,
+    )
 }
+
+private val SheetRowPadding = PaddingValues(horizontal = 24.dp, vertical = 6.dp)
 
 private suspend fun songCount(n: Int): String = getPluralString(Res.plurals.n_songs, n, n)
 

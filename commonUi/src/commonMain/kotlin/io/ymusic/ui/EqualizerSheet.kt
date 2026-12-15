@@ -2,8 +2,6 @@ package io.ymusic.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -13,20 +11,30 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -35,25 +43,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +61,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.widgets.ActionSheetHeader
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.settings.AppSettings
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_eq_preamp
@@ -86,12 +89,8 @@ import io.ymusic.ui.resources.sound_reset
 import io.ymusic.ui.resources.sound_virtualizer_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 private val EQ_HZ = listOf("31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k")
 private const val EQ_MAX_DB = 12f
@@ -117,22 +116,13 @@ private fun virtualizerWidth(fraction: Float): Float {
     return (width * VIRTUALIZER_STEPS_PER_UNIT).roundToInt() / VIRTUALIZER_STEPS_PER_UNIT
 }
 
-private val FaderBankCorner = 14.dp
+private val FaderBankCorner = 20.dp
 private val FaderHeight = 180.dp
-private val FaderTrackWidth = 4.dp
-private val FaderCapWidth = 22.dp
-private val FaderCapHeight = 14.dp
+private val FaderTrackWidth = 12.dp
 private val MasterColumnWidth = 40.dp
-private val MasterTrackWidth = 6.dp
-private val MasterCapWidth = 28.dp
-private val MasterCapHeight = 16.dp
+private val MasterTrackWidth = 12.dp
+private val HandleHeight = 4.dp
 private const val PRE_INDEX = -1
-private val KnobSize = 104.dp
-private const val KNOB_SWEEP_DEGREES = 270f
-private const val KNOB_HUB_FRACTION = 0.15f
-private val KnobStroke = 7.dp
-private val MenuCurveWidth = 26.dp
-private val MenuCurveHeight = 12.dp
 private const val DISABLED_ALPHA = 0.38f
 
 private data class EqPreset(val label: StringResource, val bands: List<Float>)
@@ -150,160 +140,109 @@ private val EQ_PRESETS = listOf(
 )
 
 /**
- * Equalizer: a mixing-desk bank of ten faders, a preset menu in the title bar, and bass / virtualizer knobs.
+ * Equalizer: preset chips, a bank of ten faders, and bass / virtualizer sliders.
  * On shells that support it, a "Use system sound effects" switch heads it; the controls are read-only and dimmed
  * while [io.ymusic.player.PlaybackConfig.inAppAudioFx] is off.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EqualizerFxSheet(graph: AppGraph, onDismiss: () -> Unit) {
     val player = graph.player
     val config by player.config.collectAsStateWithLifecycle()
     val enabled = config.inAppAudioFx
     val bands = List(EQ_HZ.size) { config.eqBands.getOrElse(it) { 0f } }
-    val scroll = rememberScrollState()
     val controls = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)
-    ElevatedBarDialog(
-        title = stringResource(Res.string.sound_eq),
-        onDismiss = onDismiss,
-        canScrollBackward = scroll.canScrollBackward,
-        canScrollForward = scroll.canScrollForward,
-        titleAction = if (enabled) {
-            { PresetMenu(bands, onSelect = { player.setEqBands(it) }) }
-        } else {
-            null
-        },
-        buttons = {
-            if (enabled) {
-                DialogSecondaryButton(stringResource(Res.string.sound_reset)) {
-                    player.setEqBands(List(EQ_HZ.size) { 0f })
-                    player.setBassBoost(0f)
-                    player.setVirtualizer(1f)
-                    player.setPreamp(0f)
-                }
-            }
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.sound_ok), color = DesignColors.Accent)
-            }
-        },
-    ) {
-        Column(
-            Modifier.verticalScroll(scroll).padding(vertical = DesignSpacing.Space16),
-            verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
-        ) {
-            if (graph.systemAudioEffects) {
-                ToggleRow(
-                    graph,
-                    AppSettings.systemAudioEffects,
-                    Res.string.settings_system_audio_fx,
-                    Res.string.settings_system_audio_fx_hint,
-                )
-            }
-            Column(Modifier.padding(horizontal = DesignSpacing.Space16)) {
-                FaderBank(
-                    preamp = config.preampDb,
-                    bands = bands,
-                    enabled = enabled,
-                    onPreampChange = { player.setPreamp(it) },
-                    onBandChange = { index, db -> player.setEqBands(bands.toMutableList().also { it[index] = db }) },
-                    modifier = controls,
-                )
-                if (enabled) {
-                    Text(
-                        stringResource(Res.string.sound_eq_hint),
-                        style = TextStyle(fontSize = 11.sp, color = DesignColors.InkSecondary),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = DesignSpacing.Space8),
-                    )
-                }
-            }
-            Row(
-                controls.fillMaxWidth().padding(horizontal = DesignSpacing.Space24),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                RotaryKnob(
-                    enabled = enabled,
-                    title = stringResource(Res.string.sound_bass),
-                    fraction = (config.bassBoostDb + BASS_MAX_DB) / (2 * BASS_MAX_DB),
-                    valueText = stringResource(Res.string.sound_db, dbLabel(config.bassBoostDb)),
-                    keyStep = 1f / (2 * BASS_MAX_DB),
-                    onChange = { player.setBassBoost((it * 2 * BASS_MAX_DB - BASS_MAX_DB).roundToInt().toFloat()) },
-                )
-                RotaryKnob(
-                    enabled = enabled,
-                    title = stringResource(Res.string.sound_virtualizer_title),
-                    fraction = virtualizerFraction(config.virtualizer),
-                    valueText = "${trimFloat(config.virtualizer)}×",
-                    keyStep = 0.1f,
-                    onChange = { player.setVirtualizer(virtualizerWidth(it)) },
-                )
-            }
-        }
-    }
-}
-
-/** The current preset's name ("Custom" when the bands match none); opens the preset list, each with its curve. */
-@Composable
-private fun PresetMenu(bands: List<Float>, onSelect: (List<Float>) -> Unit) {
-    var open by remember { mutableStateOf(false) }
     val match = EQ_PRESETS.firstOrNull { bandsMatch(bands, it.bands) }
-    val shape = RoundedCornerShape(12.dp)
-    Box {
-        Row(
-            Modifier
-                .clip(shape)
-                .background(DesignColors.SettingsCard)
-                .border(1.dp, DesignColors.OutlineSoft, shape)
-                .clickable(role = Role.DropdownList) { open = true }
-                .padding(horizontal = DesignSpacing.Space8 + DesignSpacing.Space2, vertical = DesignSpacing.Space4 + DesignSpacing.Space2),
-            horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space4 + DesignSpacing.Space2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(match?.label ?: Res.string.sound_preset_custom),
-                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DesignColors.Surface,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+            ActionSheetHeader(
+                stringResource(Res.string.sound_eq),
+                if (enabled) stringResource(Res.string.sound_eq_hint) else null,
+                null,
+                showArt = false,
+                mark = null,
             )
-            val chevron = DesignColors.InkSecondary
-            Canvas(Modifier.size(10.dp)) {
-                val path = Path().apply {
-                    moveTo(size.width * 0.2f, size.height * 0.35f)
-                    lineTo(size.width * 0.5f, size.height * 0.65f)
-                    lineTo(size.width * 0.8f, size.height * 0.35f)
+            if (graph.systemAudioEffects) {
+                SegmentedList(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    ToggleRow(graph, AppSettings.systemAudioEffects, Res.string.settings_system_audio_fx, Res.string.settings_system_audio_fx_hint)
                 }
-                drawPath(path, chevron, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
-        }
-        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            EQ_PRESETS.forEach { preset ->
-                val selected = preset == match
-                DropdownMenuItem(
-                    leadingIcon = { MiniCurve(preset.bands, if (selected) DesignColors.Accent else DesignColors.InkSecondary) },
-                    text = {
-                        Text(
-                            stringResource(preset.label),
-                            style = TextStyle(
-                                fontSize = 14.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) DesignColors.Accent else DesignColors.Ink,
-                            ),
-                        )
-                    },
-                    onClick = {
-                        onSelect(preset.bands)
-                        open = false
-                    },
-                )
+            if (enabled) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(vertical = 8.dp),
+                ) {
+                    items(EQ_PRESETS) { preset ->
+                        AppChip(stringResource(preset.label), selected = preset == match) { player.setEqBands(preset.bands) }
+                    }
+                }
+            }
+            FaderBank(
+                preamp = config.preampDb,
+                bands = bands,
+                enabled = enabled,
+                onPreampChange = { player.setPreamp(it) },
+                onBandChange = { index, db -> player.setEqBands(bands.toMutableList().also { it[index] = db }) },
+                modifier = controls.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            SegmentedList(controls.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SliderTile(
+                    stringResource(Res.string.sound_bass),
+                    stringResource(Res.string.sound_db, dbLabel(config.bassBoostDb)),
+                    value = config.bassBoostDb,
+                    range = -BASS_MAX_DB..BASS_MAX_DB,
+                    steps = 0,
+                    enabled = enabled,
+                ) { player.setBassBoost(it.roundToInt().toFloat()) }
+                SliderTile(
+                    stringResource(Res.string.sound_virtualizer_title),
+                    "${trimFloat(config.virtualizer)}×",
+                    value = virtualizerFraction(config.virtualizer),
+                    range = 0f..1f,
+                    steps = 0,
+                    enabled = enabled,
+                ) { player.setVirtualizer(virtualizerWidth(it)) }
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (enabled) {
+                    FilledTonalButton(
+                        onClick = {
+                            player.setEqBands(List(EQ_HZ.size) { 0f })
+                            player.setBassBoost(0f)
+                            player.setVirtualizer(1f)
+                            player.setPreamp(0f)
+                        },
+                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                    ) { Text(stringResource(Res.string.sound_reset)) }
+                }
+                Button(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text(stringResource(Res.string.sound_ok)) }
             }
         }
     }
 }
 
+/** A tile with its title and value over a slider. */
 @Composable
-private fun MiniCurve(bands: List<Float>, color: Color) {
-    Canvas(Modifier.size(MenuCurveWidth, MenuCurveHeight)) {
-        val points = bands.indices.map { i ->
-            Offset(size.width * i / (bands.size - 1), size.height / 2 - bands[i] / EQ_MAX_DB * size.height / 2)
+private fun SliderTile(
+    title: String,
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    enabled: Boolean,
+    onChange: (Float) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        Row {
+            Text(title, style = ListTileTitleStyle, modifier = Modifier.weight(1f))
+            Text(label, style = ListTileSupportingStyle)
         }
-        drawPath(smoothPath(points), color, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        Slider(value = value, onValueChange = onChange, enabled = enabled, valueRange = range, steps = steps)
     }
 }
 
@@ -321,12 +260,10 @@ private fun FaderBank(
     onBandChange: (index: Int, db: Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = DesignColors.Accent
-    val master = DesignColors.Ink
-    val track = DesignColors.Surface.atTone(if (DesignColors.isDark) 6.0 else 84.0)
+    val accent = MaterialTheme.colorScheme.primary
+    val master = MaterialTheme.colorScheme.onSurfaceVariant
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val rule = DesignColors.OutlineSoft
-    val idleMark = DesignColors.InkFaint
-    val masterCapBorder = DesignColors.InkFaint
     val changeBand by rememberUpdatedState(onBandChange)
     val changePreamp by rememberUpdatedState(onPreampChange)
     val isEnabled by rememberUpdatedState(enabled)
@@ -335,14 +272,13 @@ private fun FaderBank(
     var focusedFader by remember { mutableStateOf<Int?>(null) }
     val lit = active ?: focusedFader
     val density = LocalDensity.current
-    val inset = with(density) { MasterCapHeight.toPx() / 2 + 2.dp.toPx() }
+    val inset = with(density) { HandleHeight.toPx() / 2 + 2.dp.toPx() }
     val masterWidth = with(density) { MasterColumnWidth.toPx() }
     Column(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(FaderBankCorner))
-            .background(Brush.verticalGradient(listOf(DesignColors.SettingsCard, DesignColors.Surface)))
-            .border(1.dp, DesignColors.OutlineSoft, RoundedCornerShape(FaderBankCorner))
+            .background(DesignColors.SettingsCard)
             .padding(horizontal = DesignSpacing.Space4, vertical = DesignSpacing.Space16),
     ) {
         FaderLabels(
@@ -387,33 +323,9 @@ private fun FaderBank(
                     drawLine(rule.copy(alpha = 0.5f), Offset(masterWidth, yOf(db)), Offset(size.width, yOf(db)), strokeWidth = 1.dp.toPx())
                 }
                 drawLine(rule, Offset(masterWidth, 0f), Offset(masterWidth, size.height), strokeWidth = 1.dp.toPx())
-                drawFader(
-                    x = masterWidth / 2,
-                    db = preamp,
-                    yOf = ::yOf,
-                    track = track,
-                    fill = master.copy(alpha = 0.55f),
-                    trackWidth = MasterTrackWidth.toPx(),
-                    capSize = Size(MasterCapWidth.toPx(), MasterCapHeight.toPx()),
-                    capBrush = { top, bottom -> Brush.verticalGradient(listOf(Color(0xFF3A3A3A), Color(0xFF1F1F1F)), startY = top, endY = bottom) },
-                    capBorder = masterCapBorder,
-                    mark = master,
-                    glow = if (lit == PRE_INDEX) master.copy(alpha = 0.2f) else null,
-                )
+                drawFader(masterWidth / 2, preamp, ::yOf, track, master, MasterTrackWidth.toPx(), if (lit == PRE_INDEX) master.copy(alpha = 0.2f) else null)
                 bands.forEachIndexed { i, db ->
-                    drawFader(
-                        x = masterWidth + bandWidth * (i + 0.5f),
-                        db = db,
-                        yOf = ::yOf,
-                        track = track,
-                        fill = accent,
-                        trackWidth = FaderTrackWidth.toPx(),
-                        capSize = Size(FaderCapWidth.toPx(), FaderCapHeight.toPx()),
-                        capBrush = { top, bottom -> Brush.verticalGradient(listOf(Color(0xFFEDEDED), Color(0xFFA9A9A9)), startY = top, endY = bottom) },
-                        capBorder = null,
-                        mark = if (db == 0f && i != lit) idleMark else accent,
-                        glow = if (i == lit) accent.copy(alpha = 0.25f) else null,
-                    )
+                    drawFader(masterWidth + bandWidth * (i + 0.5f), db, ::yOf, track, accent, FaderTrackWidth.toPx(), if (i == lit) accent.copy(alpha = 0.25f) else null)
                 }
             }
             // Left to right like the canvas it overlays, in every locale.
@@ -517,37 +429,16 @@ private fun FaderLabels(
     }
 }
 
-private fun DrawScope.drawFader(
-    x: Float,
-    db: Float,
-    yOf: (Float) -> Float,
-    track: Color,
-    fill: Color,
-    trackWidth: Float,
-    capSize: Size,
-    capBrush: (top: Float, bottom: Float) -> Brush,
-    capBorder: Color?,
-    mark: Color,
-    glow: Color?,
-) {
+private fun DrawScope.drawFader(x: Float, db: Float, yOf: (Float) -> Float, track: Color, fill: Color, trackWidth: Float, glow: Color?) {
     val radius = CornerRadius(trackWidth / 2)
     val top = yOf(EQ_MAX_DB)
-    drawRoundRect(track, Offset(x - trackWidth / 2, top), Size(trackWidth, yOf(-EQ_MAX_DB) - top), radius)
+    val bottom = yOf(-EQ_MAX_DB)
     val y = yOf(db)
-    val zero = yOf(0f)
-    if (db != 0f) drawRoundRect(fill, Offset(x - trackWidth / 2, minOf(y, zero)), Size(trackWidth, abs(y - zero)), radius)
-    val capTopLeft = Offset(x - capSize.width / 2, y - capSize.height / 2)
-    val corner = CornerRadius(4.dp.toPx())
-    if (glow != null) drawCircle(glow, capSize.width * 0.9f, Offset(x, y))
-    drawRoundRect(Color.Black.copy(alpha = 0.45f), capTopLeft + Offset(0f, 2.dp.toPx()), capSize, corner)
-    drawRoundRect(capBrush(capTopLeft.y, capTopLeft.y + capSize.height), capTopLeft, capSize, corner)
-    if (capBorder != null) drawRoundRect(capBorder, capTopLeft, capSize, corner, style = Stroke(1.dp.toPx()))
-    drawLine(
-        mark,
-        Offset(x - capSize.width / 2 + 4.dp.toPx(), y),
-        Offset(x + capSize.width / 2 - 4.dp.toPx(), y),
-        strokeWidth = 2.dp.toPx(),
-    )
+    drawRoundRect(track, Offset(x - trackWidth / 2, top), Size(trackWidth, bottom - top), radius)
+    if (glow != null) drawCircle(glow, trackWidth * 1.4f, Offset(x, y))
+    drawRoundRect(fill, Offset(x - trackWidth / 2, y), Size(trackWidth, bottom - y), radius)
+    val handle = Size(trackWidth + 8.dp.toPx(), 4.dp.toPx())
+    drawRoundRect(fill, Offset(x - handle.width / 2, y - handle.height / 2), handle, CornerRadius(handle.height / 2))
 }
 
 private fun dbLabel(db: Float): String {
@@ -556,121 +447,6 @@ private fun dbLabel(db: Float): String {
         value > 0 -> "+$value"
         value < 0 -> "−${-value}"
         else -> "0"
-    }
-}
-
-/**
- * A 270° rotary control: drag around the dial, clockwise to raise. The value moves by the angle swept, not
- * to the touch point, so grabbing anywhere never jumps it. Near the hub, where the angle is unstable, an
- * up/right drag raises instead. The value arc fills from the lower-left stop; the dot points at the value.
- */
-@Composable
-private fun RotaryKnob(
-    enabled: Boolean,
-    title: String,
-    fraction: Float,
-    valueText: String,
-    keyStep: Float,
-    onChange: (Float) -> Unit,
-) {
-    val accent = DesignColors.Accent
-    val track = DesignColors.OutlineSoft
-    val faceLight = DesignColors.SurfaceElevated
-    val faceDark = DesignColors.SettingsCard
-    val current by rememberUpdatedState(fraction.coerceIn(0f, 1f))
-    val change by rememberUpdatedState(onChange)
-    val isEnabled by rememberUpdatedState(enabled)
-    var dragging by remember { mutableStateOf(false) }
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(KnobSize).adjustable(title, valueText, current, keyStep, enabled, interaction, vertical = true) {
-                change(it)
-            }.pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    if (!isEnabled) return@awaitEachGesture
-                    down.consume()
-                    dragging = true
-                    var value = current
-                    val hub = Offset(size.width / 2f, size.height / 2f)
-                    var lastAngle = angleDegrees(down.position - hub)
-                    drag(down.id) { move ->
-                        val fromHub = move.position - hub
-                        val angle = angleDegrees(fromHub)
-                        val step = if (fromHub.getDistance() < size.width * KNOB_HUB_FRACTION) {
-                            val delta = move.positionChange()
-                            (delta.x - delta.y) / (size.height * 1.5f)
-                        } else {
-                            ((angle - lastAngle + 540f) % 360f - 180f) / KNOB_SWEEP_DEGREES
-                        }
-                        lastAngle = angle
-                        value = (value + step).coerceIn(0f, 1f)
-                        change(value)
-                        move.consume()
-                    }
-                    dragging = false
-                }
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = KnobStroke.toPx()
-                val pad = stroke / 2 + 2.dp.toPx()
-                val arcTopLeft = Offset(pad, pad)
-                val arcSize = Size(size.width - 2 * pad, size.height - 2 * pad)
-                drawArc(track, 135f, KNOB_SWEEP_DEGREES, useCenter = false, topLeft = arcTopLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-                val sweep = KNOB_SWEEP_DEGREES * current
-                if (sweep > 0f) {
-                    drawArc(
-                        accent.copy(alpha = if (dragging || focused) 0.35f else 0.2f),
-                        135f,
-                        sweep,
-                        useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = Stroke(stroke * 2.2f, cap = StrokeCap.Round),
-                    )
-                    drawArc(accent, 135f, sweep, useCenter = false, topLeft = arcTopLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-                }
-                val faceRadius = size.minDimension / 2 - pad - stroke - 6.dp.toPx()
-                drawCircle(Brush.radialGradient(listOf(faceLight, faceDark), center = center, radius = faceRadius), faceRadius)
-                drawCircle(track, faceRadius, style = Stroke(1.dp.toPx()))
-                val angle = (135f + sweep) * PI.toFloat() / 180f
-                val dotDistance = faceRadius - 9.dp.toPx()
-                drawCircle(accent, 3.5.dp.toPx(), center + Offset(cos(angle) * dotDistance, sin(angle) * dotDistance))
-            }
-            Text(
-                valueText,
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
-                modifier = Modifier.a11ySilent(),
-            )
-        }
-        Text(
-            title,
-            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary),
-            modifier = Modifier.padding(top = DesignSpacing.Space4).a11ySilent(),
-        )
-    }
-}
-
-/** Screen-space angle of [v] in degrees; y points down, so clockwise is positive. */
-private fun angleDegrees(v: Offset): Float = atan2(v.y, v.x) * 180f / PI.toFloat()
-
-/** A Catmull-Rom spline through [points], as cubic Béziers. */
-private fun smoothPath(points: List<Offset>): Path = Path().apply {
-    moveTo(points[0].x, points[0].y)
-    for (i in 0 until points.lastIndex) {
-        val p0 = points[(i - 1).coerceAtLeast(0)]
-        val p1 = points[i]
-        val p2 = points[i + 1]
-        val p3 = points[(i + 2).coerceAtMost(points.lastIndex)]
-        cubicTo(
-            p1.x + (p2.x - p0.x) / 6f, p1.y + (p2.y - p0.y) / 6f,
-            p2.x - (p3.x - p1.x) / 6f, p2.y - (p3.y - p1.y) / 6f,
-            p2.x, p2.y,
-        )
     }
 }
 

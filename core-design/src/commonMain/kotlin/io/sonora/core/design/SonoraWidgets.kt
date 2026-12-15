@@ -1,11 +1,13 @@
 package io.sonora.core.design
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -136,6 +138,30 @@ interface SonoraWidgets {
     /** A form's closing actions at its end: Cancel unless [onCancel] is null, then [confirmLabel]; [busy] spins. */
     @Composable
     fun FormActions(confirmLabel: String, onConfirm: () -> Unit, onCancel: (() -> Unit)?, enabled: Boolean, busy: Boolean)
+
+    /** One row of a grouped list, as the app's Settings and sheets draw it, its [icon] in a tonal circle. */
+    @Composable
+    fun ListTile(title: String, supporting: String?, icon: ImageVector?, trailing: (@Composable () -> Unit)?, onClick: (() -> Unit)?) {
+        androidx.compose.material3.ListItem(
+            headlineContent = { Text(title) },
+            modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+            supportingContent = supporting?.let { { Text(it) } },
+            leadingContent = icon?.let { { Icon(it, null) } },
+            trailingContent = trailing,
+        )
+    }
+
+    /** The trailing mark of a [ListTile] that opens a page. */
+    @Composable
+    fun ListTileChevron() = Unit
+
+    /** [ListTile]s drawn as one group, each its own tile. */
+    @Composable
+    fun SegmentedList(modifier: Modifier, content: @Composable () -> Unit) = androidx.compose.foundation.layout.Column(modifier) { content() }
+
+    /** The heading of a group of [ListTile]s in a sheet. */
+    @Composable
+    fun SectionLabel(text: String) = Text(text, Modifier.padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 8.dp))
 
     /**
      * Asks for a name, refused while blank or one of [existingNames] (case aside); it closes once [onConfirm]
