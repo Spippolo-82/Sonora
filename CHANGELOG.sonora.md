@@ -2,6 +2,18 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.3.0
+
+### NEW
+- Every menu entry has its icon, the same one for the same command everywhere ([6c85cf0](https://github.com/Spippolo-82/Sonora/commit/6c85cf04278a9a83e52e8ea5a14e4c84bbd588b9))
+- The featured item on top of every home has a heart for albums and videos, and Share for videos and podcasts ([a752d66](https://github.com/Spippolo-82/Sonora/commit/a752d6602ed7b718f4d11c2ff2a98f5e47c8c76f))
+
+### IMPROVED
+- The featured item on top of every home is tinted with its cover's colors, its details in a pill with icons, album durations included ([a752d66](https://github.com/Spippolo-82/Sonora/commit/a752d6602ed7b718f4d11c2ff2a98f5e47c8c76f))
+
+### FIXED
+- During a live room, Queue next and Queue last are greyed out in the action sheet too ([6c85cf0](https://github.com/Spippolo-82/Sonora/commit/6c85cf04278a9a83e52e8ea5a14e4c84bbd588b9))
+
 ## 3.2.1
 
 ### NEW
