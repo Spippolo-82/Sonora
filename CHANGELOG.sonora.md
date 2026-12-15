@@ -10,6 +10,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Music servers: public share links with expiry, description and downloads, on an address you choose for shared links ([abca45e](https://github.com/Spippolo-82/Sonora/commit/abca45e63588c92519734286654b88d479ab87e3))
 - Settings, Extensions: turn the app's extra features on or off, starting with Share ([1e32405](https://github.com/Spippolo-82/Sonora/commit/1e3240520a7526a412c48f21d23898c2ae5f990c))
 - Share's own settings in Extensions: card pictures, links and card colors ([5fe1294](https://github.com/Spippolo-82/Sonora/commit/5fe1294da6e37ffccd0c374d9dbd59c18578df7a))
+- A new share sheet: card previews to swipe, cards colored from the cover, lyrics cards for any song ([551a759](https://github.com/Spippolo-82/Sonora/commit/551a7594673af35ab58fc38196532a2105664632))
 
 ## 3.1.1
 
