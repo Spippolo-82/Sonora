@@ -165,15 +165,6 @@ private fun PodcastOverview(ui: PodcastUi, subscriptions: List<Podcast>, showLat
     }
 }
 
-/** OPML import and export, and + to find a podcast to follow. */
-@Composable
-internal fun PodcastActions(ui: PodcastUi, onAdd: () -> Unit) {
-    val store = ui.service.store
-    val subscriptions by store.subscriptions.collectAsState(store.subscriptionsNow())
-    OpmlButtons(ui, subscriptions)
-    SonoraTheme.pages.ActionIcon(AddIcon, stringResource(Res.string.podcast_add), SonoraTheme.colors.accent, 24.dp, 40.dp, onAdd)
-}
-
 @Composable
 private fun SectionTitle(text: String) {
     Text(text, style = SonoraTheme.pages.shelfTitleStyle(), modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))

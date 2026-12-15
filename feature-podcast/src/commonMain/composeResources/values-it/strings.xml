@@ -14,7 +14,6 @@
     <string name="podcast_mark_unplayed">Segna come da ascoltare</string>
     <string name="podcast_not_a_feed">Questo indirizzo non è un feed di podcast</string>
     <string name="podcast_network">Impossibile raggiungere il podcast. Controlla la connessione e riprova.</string>
-    <string name="podcast_opml">Importa ed esporta</string>
     <string name="podcast_opml_import">Importa da OPML</string>
     <string name="podcast_opml_export">Esporta in OPML</string>
     <string name="podcast_opml_imported">Podcast aggiunti: %1$d</string>
@@ -27,4 +26,11 @@
     <string name="showcase_latest_episode">Ultimo episodio</string>
     <string name="section_podcasts">Podcast</string>
     <string name="podcast_extension_hint">Iscriviti ai podcast: una scheda nella Libreria e gli ultimi episodi nella Home.</string>
+    <string name="podcast_add_directory">Cerca nella directory</string>
+    <string name="podcast_add_directory_hint">Per nome o autore</string>
+    <string name="podcast_add_url">Aggiungi con l\'indirizzo del feed</string>
+    <string name="podcast_add_url_hint">Un link RSS (https://…)</string>
+    <string name="podcast_add_url_field">Indirizzo del feed (RSS)</string>
+    <string name="podcast_opml_import_hint">Da un\'altra app di podcast</string>
+    <string name="podcast_opml_export_hint">Le tue iscrizioni: %1$d</string>
 </resources>

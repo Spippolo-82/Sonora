@@ -14,7 +14,6 @@
     <string name="podcast_mark_unplayed">Mark as not played</string>
     <string name="podcast_not_a_feed">That address isn’t a podcast feed</string>
     <string name="podcast_network">Couldn’t reach the podcast. Check your connection and try again.</string>
-    <string name="podcast_opml">Import and export</string>
     <string name="podcast_opml_import">Import from OPML</string>
     <string name="podcast_opml_export">Export to OPML</string>
     <string name="podcast_opml_imported">Podcasts added: %1$d</string>
@@ -27,4 +26,11 @@
     <string name="showcase_latest_episode">Latest episode</string>
     <string name="section_podcasts">Podcasts</string>
     <string name="podcast_extension_hint">Subscribe to podcasts: a tab in the Library and the latest episodes on Home.</string>
+    <string name="podcast_add_directory">Search the directory</string>
+    <string name="podcast_add_directory_hint">By name or author</string>
+    <string name="podcast_add_url">Add by feed address</string>
+    <string name="podcast_add_url_hint">An RSS link (https://…)</string>
+    <string name="podcast_add_url_field">Feed address (RSS)</string>
+    <string name="podcast_opml_import_hint">From another podcast app</string>
+    <string name="podcast_opml_export_hint">Your subscriptions: %1$d</string>
 </resources>

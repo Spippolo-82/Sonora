@@ -105,6 +105,9 @@ internal object AppWidgets : SonoraWidgets {
     ) = ElevatedBarDialog(title, onDismiss, canScrollBackward, canScrollForward, buttons, body = body)
 
     @Composable
+    override fun Sheet(title: String, onDismiss: () -> Unit, body: @Composable () -> Unit) = SonoraSheet(onDismiss, title = title) { body() }
+
+    @Composable
     override fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit) = DialogSecondaryButton(text, enabled, onClick)
 
     @Composable
