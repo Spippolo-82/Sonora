@@ -103,6 +103,7 @@ internal object SubsonicProtocol {
         rating = o.intOrNull("userRating")?.takeIf { it in 1..5 },
         playCount = o.intOrNull("playCount"),
         playedAt = o.stringOrNull("played")?.let(::isoMillis),
+        durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
     )
 
     /** The songs under [key] of an API response, as `getSimilarSongs2` or `getRandomSongs` lists them. */

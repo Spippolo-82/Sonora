@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.ShowcaseFact
+import io.sonora.core.design.ShowcaseFactKind
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.MusicServer
@@ -44,6 +46,7 @@ import io.ymusic.ui.FeedGridCard
 import io.ymusic.ui.HomeItemChoices
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalAlbum
+import io.ymusic.ui.LocalShareLink
 import io.ymusic.ui.LocalShelfLayout
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.MergedHomeSource
@@ -57,25 +60,25 @@ import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.YtFeedItemsCodec
+import io.ymusic.ui.albumFacts
+import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.musicFeed
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_play
+import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.merged_home_open_source
-import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.nd_play_all
-import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.resources.server_see_all
-import io.ymusic.ui.resources.showcase_episodes
 import io.ymusic.ui.resources.showcase_latest_episode
 import io.ymusic.ui.server.ServerOffline
+import io.ymusic.ui.server.rememberShowcaseAlbumFavorite
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal sealed interface MergedPick {
@@ -223,37 +226,48 @@ internal fun MergedShowcase(
                 ShowcaseSlide(
                     title = album.name,
                     subtitle = album.artist,
-                    facts = listOfNotNull(album.year?.toString(), stringResource(Res.string.nd_song_count, album.songCount)).joinToString(" · "),
+                    facts = albumFacts(album.year, album.songCount, album.durationMs),
                     onOpen = { onServerAlbum(album) },
                     primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = { playServerAlbum(album, false) }),
                     secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { playServerAlbum(album, true) }),
+                    favorite = rememberShowcaseAlbumFavorite(server, album, graph.logger?.fork("merged-home")),
+                    art = cover,
                 ) { ArtImage(cover, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
             }
             is MergedPick.LocalPick -> {
                 val album = pick.album
+                val art = localArtUrl(album.songs.first())
                 ShowcaseSlide(
                     title = album.name,
                     subtitle = album.artist,
-                    facts = listOfNotNull(album.year?.toString(), pluralStringResource(Res.plurals.n_songs, album.songs.size, album.songs.size)).joinToString(" · "),
+                    facts = albumFacts(album.year, album.songs.size, album.songs.sumOf { it.durationMs ?: 0L }),
                     onOpen = { onLocalAlbum(album) },
                     primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.cd_play), onClick = { coordinator.playLocal(album.songs, 0, shuffle = false) }),
                     secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { coordinator.playLocal(album.songs, album.songs.indices.random(), shuffle = true) }),
-                ) { ArtImage(localArtUrl(album.songs.first()), ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
+                    art = art,
+                ) { ArtImage(art, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
             }
             is MergedPick.EpisodePick -> {
                 val podcast = pick.podcast
                 val episode = pick.episode
+                val share = LocalShareLink.current
+                val art = podcast.imageUrl ?: episode.imageUrl
                 ShowcaseSlide(
                     title = podcast.title,
                     subtitle = episode.title,
-                    facts = podcast.author.takeIf { it.isNotBlank() },
+                    facts = listOfNotNull(
+                        episode.publishedMs?.let { ShowcaseFact(formatShortDate(it), ShowcaseFactKind.Date) },
+                        ShowcaseFact.duration(episode.durationMs),
+                        podcast.author.takeIf { it.isNotBlank() }?.let { ShowcaseFact(it, ShowcaseFactKind.Author) },
+                    ),
                     onOpen = { onPodcast(podcast) },
                     primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.showcase_latest_episode), onClick = {
                         coordinator.podcasts?.play(listOf(podcast to episode), 0)
                     }),
-                    secondary = ShowcaseAction(Symbols.AutoMirrored.Outlined.List, stringResource(Res.string.showcase_episodes), onClick = { onPodcast(podcast) }),
+                    secondary = share?.let { s -> ShowcaseAction(Symbols.Outlined.Share, stringResource(Res.string.cd_share), onClick = { s(podcast.feedUrl) }) },
+                    art = art,
                 ) {
-                    ArtImage(podcast.imageUrl ?: episode.imageUrl, ShowcaseCoverShape) {
+                    ArtImage(art, ShowcaseCoverShape) {
                         Icon(Symbols.Outlined.Podcasts, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
                     }
                 }

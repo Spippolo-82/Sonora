@@ -118,6 +118,7 @@ internal abstract class PlexApi(val account: ServerAccount, protected val http: 
         coverId = o.stringOrNull("thumb"),
         starred = (o.doubleOrNull("userRating") ?: 0.0) >= LOVED,
         rating = plexStars(o),
+        durationMs = o.longOrNull("duration"),
     )
 
     protected fun song(o: JsonObject): ServerSong {

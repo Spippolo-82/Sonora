@@ -42,6 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.ShowcaseFact
+import io.sonora.core.design.ShowcaseFactKind
 import io.sonora.ui.library.LibraryThumb
 import io.ymusic.player.formatProgressClock
 import io.ymusic.ui.icons.Symbols
@@ -196,7 +198,8 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                         ShowcaseSlide(
                             title = session.label ?: session.title,
                             subtitle = if (session.label != null) session.title else session.subtitle,
-                            facts = sessionLine(session.copy(label = null, subtitle = null), formatProgressClock(session.positionMs)),
+                            facts = sessionFacts(session.copy(label = null, subtitle = null), formatProgressClock(session.positionMs)),
+                            art = session.thumbnailUrl,
                             onOpen = { restore(session, fromBeginning = false) },
                             primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.play_again_resume), onClick = { restore(session, fromBeginning = false) }),
                             secondary = ShowcaseAction(Symbols.Default.Replay, stringResource(Res.string.menu_play_from_beginning), onClick = { restore(session, fromBeginning = true) }),
@@ -402,7 +405,11 @@ private fun QueueStrip(session: PlayAgainSession, modifier: Modifier) {
  * after its playlist leads with the song it was left on.
  */
 @Composable
-private fun sessionLine(session: PlayAgainSession, resumeAt: String): String {
+private fun sessionLine(session: PlayAgainSession, resumeAt: String): String =
+    sessionFacts(session, resumeAt).joinToString(" · ") { it.text }
+
+@Composable
+private fun sessionFacts(session: PlayAgainSession, resumeAt: String): List<ShowcaseFact> {
     // Under a second the clock reads 0:00 — that is the track's start, not a resume point.
     val position = if (session.resumesMidItem && session.positionMs >= 1_000L) {
         stringResource(Res.string.play_again_resume_at, resumeAt)
@@ -411,5 +418,10 @@ private fun sessionLine(session: PlayAgainSession, resumeAt: String): String {
     }
     val device = session.device?.let { stringResource(Res.string.play_again_on_device, it) }
     val song = if (session.label != null) session.title else null
-    return listOfNotNull(song, session.subtitle, position, device).joinToString(" · ")
+    return listOfNotNull(
+        song?.let { ShowcaseFact(it) },
+        session.subtitle?.let { ShowcaseFact(it) },
+        ShowcaseFact(position, ShowcaseFactKind.Progress),
+        device?.let { ShowcaseFact(it) },
+    )
 }

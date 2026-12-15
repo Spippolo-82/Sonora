@@ -16,6 +16,20 @@ Sonora's screens use **Material 3 Expressive** as it is. Before drawing a contro
 | Settings rows | `SettingsSection`, `SegmentedList`, `ToggleRow`, `ChoiceRow` |
 | Pages of the same kind side by side (cards to pick from) | `HorizontalPager` with the next page peeking |
 | Text input | `widgets.TextField` |
+| Entries of a menu or a sheet of actions (an item's ⋮, its long press) | One row per command, always with its leading icon (a row without one is pending work, not a style) |
+
+## Shared pieces: one component per kind of content
+
+Sonora is being unified: every screen is built from the same pieces, so a new kind of content (audiobooks, say) reuses them and looks like the rest of the app without new UI. Before writing a screen, reuse or extend one of these; never add a one-off variant of something that exists. A piece a `:feature-*` module needs goes through `:core-design` (`SonoraPages`, `LocalSonoraWidgets`).
+
+| Job | Piece |
+|---|---|
+| The top of a home (one item at a time, swiped) | `Showcase` / `ShowcaseSlide` (`SonoraPages.Showcase` + `ShowcasePage` in a feature): cover, title, subtitle, a pill of `ShowcaseFact`s, Play, one round secondary action, the heart where the item has one; tinted by the cover's colors (`art`) |
+| An item's details in a line (year, tracks, duration, date) | `ShowcaseFact` with its `ShowcaseFactKind`, shown in `ShowcaseFactsPill` |
+| An album's details | `albumFacts(year, songCount, durationMs)` |
+| A row of cards under a title | `ShelfTitle` + `ShelfItems` (`SonoraPages.ShelfItems`) |
+
+Actions in a showcase: albums get Play, Shuffle and the heart; items that are not albums (videos, episodes) get Play and Share instead of Shuffle, and the heart only where the source keeps one.
 
 ## Layout
 

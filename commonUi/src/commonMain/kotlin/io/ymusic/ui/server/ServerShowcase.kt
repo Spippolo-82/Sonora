@@ -20,12 +20,12 @@ import io.ymusic.ui.ShowcaseAction
 import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.albumFacts
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.nd_play_all
-import io.ymusic.ui.resources.nd_song_count
-import io.ymusic.ui.resources.showcase_radio
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val SHOWCASE_SIZE = 10
 
 /**
- * Home's [Showcase] of albums: Play (hold to shuffle) and Radio.
+ * Home's [Showcase] of albums: Play, Shuffle and the heart.
  */
 @Composable
 internal fun ServerShowcase(
@@ -81,21 +81,12 @@ internal fun ServerShowcase(
         ShowcaseSlide(
             title = album.name,
             subtitle = album.artist,
-            facts = listOfNotNull(album.year?.toString(), stringResource(Res.string.nd_song_count, album.songCount)).joinToString(" · "),
+            facts = albumFacts(album.year, album.songCount, album.durationMs),
             onOpen = { onAlbum(album) },
-            primary = ShowcaseAction(
-                Symbols.Default.PlayArrow,
-                stringResource(Res.string.nd_play_all),
-                onClick = { play(album, shuffle = false) },
-                onLongClick = { play(album, shuffle = true) },
-            ),
-            secondary = ShowcaseAction(Symbols.Outlined.Radio, stringResource(Res.string.showcase_radio), onClick = {
-                run("radio", album) {
-                    val seed = server.albumSongs(album.id).firstOrNull() ?: return@run
-                    val songs = listOf(seed) + server.similarSongs(seed.id, 50).filter { it.id != seed.id }
-                    onPlay(songs, 0, false)
-                }
-            }),
+            primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = { play(album, shuffle = false) }),
+            secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { play(album, shuffle = true) }),
+            favorite = rememberShowcaseAlbumFavorite(server, album, log),
+            art = cover,
         ) { ArtImage(cover, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
     }
 }

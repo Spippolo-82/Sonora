@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.ShelfRefresh
 import io.sonora.core.design.ShowcaseButton
+import io.sonora.core.design.ShowcaseFact
+import io.sonora.core.design.ShowcaseFactKind
 import io.sonora.core.design.ShowcasePage
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.spi.Episode
@@ -46,7 +48,6 @@ import io.sonora.feature.podcast.resources.podcast_empty
 import io.sonora.feature.podcast.resources.podcast_latest
 import io.sonora.feature.podcast.resources.podcast_no_results
 import io.sonora.feature.podcast.resources.podcast_subscriptions
-import io.sonora.feature.podcast.resources.showcase_episodes
 import io.sonora.feature.podcast.resources.showcase_latest_episode
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -191,20 +192,21 @@ private fun PodcastShowcase(ui: PodcastUi, latest: List<Pair<Podcast, Episode>>,
     val pages = SonoraTheme.pages
     val newest = remember(latest) { latest.distinctBy { it.first.feedUrl }.shuffled().take(10) }
     val latestLabel = stringResource(Res.string.showcase_latest_episode)
-    val episodesLabel = stringResource(Res.string.showcase_episodes)
     Box(modifier) {
         pages.Showcase(newest, key = { it.second.audioUrl }) { (podcast, episode) ->
             ShowcasePage(
                 title = podcast.title,
                 subtitle = episode.title,
                 facts = listOfNotNull(
-                    episode.publishedMs?.let { pages.shortDate(it) },
-                    episode.durationMs?.let { minutes(it) },
-                    podcast.author.takeIf { it.isNotBlank() },
-                ).joinToString(" · "),
+                    episode.publishedMs?.let { ShowcaseFact(pages.shortDate(it), ShowcaseFactKind.Date) },
+                    ShowcaseFact.duration(episode.durationMs),
+                    podcast.author.takeIf { it.isNotBlank() }?.let { ShowcaseFact(it, ShowcaseFactKind.Author) },
+                ),
                 onOpen = { onOpen(podcast) },
                 primary = ShowcaseButton(PlayIcon, latestLabel) { ui.service.play(listOf(podcast to episode), 0) },
-                secondary = ShowcaseButton(ListIcon, episodesLabel) { onOpen(podcast) },
+                secondary = null,
+                art = podcast.imageUrl ?: episode.imageUrl,
+                shareLink = podcast.feedUrl,
             ) { PodcastArt(podcast.imageUrl ?: episode.imageUrl, pages.showcaseCoverShape, Modifier.matchParentSize()) }
         }
     }

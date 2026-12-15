@@ -103,6 +103,7 @@ internal abstract class NavidromeApi(val account: ServerAccount, http: KmpHttpCl
                 rating = o.intOrNull("rating")?.takeIf { it in 1..5 },
                 playCount = o.intOrNull("playCount"),
                 playedAt = o.stringOrNull("playDate")?.let(::isoMillis),
+                durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
             )
         }
 
