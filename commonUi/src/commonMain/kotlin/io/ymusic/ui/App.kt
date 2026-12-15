@@ -1784,7 +1784,7 @@ internal fun DiscoverTabRow(
     ) {
         items(tabs.size) { i ->
             val t = tabs[i]
-            FeedChip(stringResource(t.label), selected = t == selected) { onSelect(t) }
+            io.sonora.core.design.TabPill(stringResource(t.label), selected = t == selected) { onSelect(t) }
         }
     }
 }
@@ -1865,7 +1865,7 @@ private fun DiscoverFeed(
                 null
             }
         CompositionLocalProvider(LocalRemoveFromTopTracks provides removeFromTopTracks) {
-            FeedList(
+            io.sonora.ui.youtube.ExploreFeed(
                 session.pager,
                 coordinator,
                 emptyMessage = stringResource(

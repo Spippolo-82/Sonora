@@ -699,7 +699,7 @@ internal fun MoreMenu(
  * the subtitle, then the thumbnail's downloaded mark.
  */
 @Composable
-private fun feedItemLabel(item: YtFeedItem): String {
+internal fun feedItemLabel(item: YtFeedItem): String {
     val kind = when {
         item.kind == YtFeedItem.KIND_CHANNEL -> Res.string.a11y_kind_channel
         item.id.startsWith("RD") && item.kind == YtFeedItem.KIND_PLAYLIST -> Res.string.a11y_kind_mix
