@@ -11,6 +11,7 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -51,6 +52,13 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import projectcommon.net.HostCredentials
 import java.io.FileNotFoundException
+
+/** Music, spatialized where the device can (a multichannel track through the Spatializer); focus stays with the shell. */
+private val MusicAudioAttributes = AudioAttributes.Builder()
+    .setUsage(C.USAGE_MEDIA)
+    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+    .setSpatializationBehavior(C.SPATIALIZATION_BEHAVIOR_AUTO)
+    .build()
 
 /**
  * Media3 ExoPlayer backend. ExoPlayer has strict single-thread affinity — it is bound to the main
@@ -131,6 +139,7 @@ internal class AndroidLocalPlayer(
             )
                 .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy()),
         )
+        .setAudioAttributes(MusicAudioAttributes, false)
         .build()
 
     private var released = false
@@ -616,6 +625,7 @@ internal class AndroidLocalPlayer(
         val outgoing = player.getMediaItemAt(0)
         val tail = fader ?: ExoPlayer.Builder(appContext)
             .setLooper(Looper.getMainLooper())
+            .setAudioAttributes(MusicAudioAttributes, false)
             .build()
             .also { fader = it }
         tail.setMediaItem(outgoing, handOver)
