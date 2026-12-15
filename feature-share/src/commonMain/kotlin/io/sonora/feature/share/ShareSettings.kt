@@ -7,8 +7,8 @@ import io.sonora.feature.share.resources.Res
 import io.sonora.feature.share.resources.share_card_colors
 import io.sonora.feature.share.resources.share_cards
 import io.sonora.feature.share.resources.share_cards_hint
-import io.sonora.feature.share.resources.share_colors_cover
-import io.sonora.feature.share.resources.share_colors_dark
+import io.sonora.feature.share.resources.share_colors_dynamic
+import io.sonora.feature.share.resources.share_colors_static
 import io.sonora.feature.share.resources.share_colors_theme
 import io.sonora.feature.share.resources.share_links
 import io.sonora.feature.share.resources.share_links_hint
@@ -30,9 +30,9 @@ internal class ShareSettings(private val settings: SettingsStore) {
     val enabled: StateFlow<Boolean> = settings.flow(AppSettings.shareEnabled)
     val cards: StateFlow<Boolean> = settings.boolean(CARDS, true)
     val links: StateFlow<Boolean> = settings.boolean(LINKS, true)
-    val cardColors: StateFlow<String> = settings.string(CARD_COLORS, CardColors.Cover.name)
+    val cardColors: StateFlow<String> = settings.string(CARD_COLORS, CardColors.Dynamic.name)
 
-    fun initialColors(): CardColors = CardColors.entries.firstOrNull { it.name == cardColors.value } ?: CardColors.Cover
+    fun initialColors(): CardColors = CardColors.entries.firstOrNull { it.name == cardColors.value } ?: CardColors.Dynamic
 
     suspend fun setEnabled(on: Boolean) = settings.put(AppSettings.shareEnabled, on)
 
@@ -57,9 +57,9 @@ internal class ShareExtension(private val prefs: ShareSettings, pictures: Boolea
             "card_colors",
             Res.string.share_card_colors,
             listOf(
-                CardColors.Cover.name to Res.string.share_colors_cover,
+                CardColors.Dynamic.name to Res.string.share_colors_dynamic,
                 CardColors.Theme.name to Res.string.share_colors_theme,
-                CardColors.Dark.name to Res.string.share_colors_dark,
+                CardColors.Static.name to Res.string.share_colors_static,
             ),
             prefs.cardColors,
             prefs::setCardColors,

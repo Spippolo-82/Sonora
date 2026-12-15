@@ -107,6 +107,6 @@ private class ShareOverlay(private val sheet: ShareSheetState) : OverlaySlot {
     @Composable
     override fun Content() {
         val entity by sheet.open.collectAsState()
-        entity?.let { ShareDialog(it, sheet) }
+        entity?.let { ShareSheet(it, sheet) }
     }
 }
