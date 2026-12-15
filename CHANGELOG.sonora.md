@@ -5,6 +5,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### IMPROVED
+- A music server's albums, artists and songs open in one list page, and its genres show as tiles ([7b9b443](https://github.com/Spippolo-82/Sonora/commit/7b9b443d9b4f6719d3beb7e16835d179cf44ed67))
 - YouTube feeds' filters, error and empty pages and pull to refresh match the rest of the app ([1d33340](https://github.com/Spippolo-82/Sonora/commit/1d333403ca9e0c644c61342920dc7202dee5083e))
 
 ### FIXED
