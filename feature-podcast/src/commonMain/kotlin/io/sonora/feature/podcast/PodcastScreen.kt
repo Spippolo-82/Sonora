@@ -200,7 +200,7 @@ private fun PodcastShowcase(ui: PodcastUi, latest: List<Pair<Podcast, Episode>>,
                 facts = listOfNotNull(
                     episode.publishedMs?.let { ShowcaseFact(pages.shortDate(it), ShowcaseFactKind.Date) },
                     ShowcaseFact.duration(episode.durationMs),
-                    podcast.author.takeIf { it.isNotBlank() }?.let { ShowcaseFact(it) },
+                    podcast.author.takeIf { it.isNotBlank() }?.let { ShowcaseFact(it, ShowcaseFactKind.Author) },
                 ),
                 onOpen = { onOpen(podcast) },
                 primary = ShowcaseButton(PlayIcon, latestLabel) { ui.service.play(listOf(podcast to episode), 0) },

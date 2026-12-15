@@ -1,7 +1,7 @@
 package io.sonora.core.design
 
 /** What a showcase fact says, which picks the icon beside it in the pill. */
-enum class ShowcaseFactKind { Plain, Tracks, Duration, Date, Views, Progress }
+enum class ShowcaseFactKind { Plain, Author, Tracks, Duration, Date, Views, Progress }
 
 /** One entry of a showcase page's pill of facts. */
 class ShowcaseFact(val text: String, val kind: ShowcaseFactKind = ShowcaseFactKind.Plain) {

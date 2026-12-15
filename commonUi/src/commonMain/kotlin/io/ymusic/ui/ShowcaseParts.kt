@@ -48,6 +48,7 @@ private val BUTTON_SIZE = 48.dp
 
 private fun ShowcaseFactKind.icon(): ImageVector? = when (this) {
     ShowcaseFactKind.Plain -> null
+    ShowcaseFactKind.Author -> Symbols.Outlined.Person
     ShowcaseFactKind.Tracks -> Symbols.Outlined.MusicNote
     ShowcaseFactKind.Duration -> Symbols.Outlined.Schedule
     ShowcaseFactKind.Date -> Symbols.Outlined.NewReleases

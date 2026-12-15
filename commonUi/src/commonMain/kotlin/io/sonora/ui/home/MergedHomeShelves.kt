@@ -258,7 +258,7 @@ internal fun MergedShowcase(
                     facts = listOfNotNull(
                         episode.publishedMs?.let { ShowcaseFact(formatShortDate(it), ShowcaseFactKind.Date) },
                         ShowcaseFact.duration(episode.durationMs),
-                        podcast.author.takeIf { it.isNotBlank() }?.let { ShowcaseFact(it) },
+                        podcast.author.takeIf { it.isNotBlank() }?.let { ShowcaseFact(it, ShowcaseFactKind.Author) },
                     ),
                     onOpen = { onPodcast(podcast) },
                     primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.showcase_latest_episode), onClick = {
