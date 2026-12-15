@@ -16,6 +16,7 @@ Sonora's screens use **Material 3 Expressive** as it is. Before drawing a contro
 | Settings rows | `SettingsSection`, `SegmentedList`, `ToggleRow`, `ChoiceRow` |
 | Pages of the same kind side by side (cards to pick from) | `HorizontalPager` with the next page peeking |
 | Text input | `widgets.TextField` |
+| Entries of a menu or a sheet of actions (an item's ⋮, its long press) | `MenuEntry(label, icon, onClick)` in `ItemActions` (`SonoraPages.MoreMenu` in a feature), drawn by `ActionSheet` / `SheetActionRow`: every command has its icon, taken from `MenuIcons` so one command looks the same in every menu |
 
 ## Layout
 

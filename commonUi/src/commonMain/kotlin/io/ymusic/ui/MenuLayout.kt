@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MenuEntry
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.StringSetting
 import io.ymusic.settings.flow
@@ -118,19 +119,19 @@ internal val LocalVideoMenu = staticCompositionLocalOf { VideoMenuAction.entries
  * places they take; every other entry keeps its place.
  */
 @Composable
-internal fun ItemActions.arranged(): List<Pair<String, () -> Unit>> = when {
+internal fun ItemActions.arranged(): List<MenuEntry> = when {
     videoKinds.isNotEmpty() -> entries.arrangedBy(videoKinds, LocalVideoMenu.current)
     kinds.isNotEmpty() -> entries.arrangedBy(kinds, LocalSongMenu.current)
     else -> entries
 }
 
-private fun <T> List<Pair<String, () -> Unit>>.arrangedBy(kinds: Map<String, T>, layout: List<Toggled<T>>): List<Pair<String, () -> Unit>> {
+private fun <T> List<MenuEntry>.arrangedBy(kinds: Map<String, T>, layout: List<Toggled<T>>): List<MenuEntry> {
     val rank = layout.withIndex().associate { it.value.item to it.index }
     val hidden = layout.filter { !it.on }.map { it.item }.toSet()
-    val kept = filter { kinds[it.first] !in hidden }
-    val known = kept.filter { it.first in kinds }.sortedBy { rank[kinds[it.first]] ?: Int.MAX_VALUE }
+    val kept = filter { kinds[it.label] !in hidden }
+    val known = kept.filter { it.label in kinds }.sortedBy { rank[kinds[it.label]] ?: Int.MAX_VALUE }
     var next = 0
-    return kept.map { if (it.first in kinds) known[next++] else it }
+    return kept.map { if (it.label in kinds) known[next++] else it }
 }
 
 /** The settings rows that open the song menu's and the side menu's editors. */

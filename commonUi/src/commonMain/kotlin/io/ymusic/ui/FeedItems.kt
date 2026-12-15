@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -69,6 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.MenuEntry
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtSectionHeader
 import io.ymusic.ui.icons.Symbols
@@ -116,7 +116,7 @@ internal val GridSubStyle: TextStyle @Composable get() = TextStyle(fontSize = 11
 
 /** What the ⋮ overflow offers for an item; empty = no overflow shown. */
 class ItemActions internal constructor(
-    val entries: List<Pair<String, () -> Unit>>,
+    val entries: List<MenuEntry>,
     /** Labels drawn with a trailing check — toggle-state items (e.g. "Download location"). */
     val checked: Set<String> = emptySet(),
     /** What the actions are about, heading their sheet. */
@@ -594,19 +594,17 @@ internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
                     HorizontalDivider(color = DesignColors.Divider)
                 }
             }
-            actions.arranged().forEach { (label, action) ->
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        .clickable {
-                            onDismiss()
-                            action()
-                        }
-                        .padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(label, style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink), modifier = Modifier.weight(1f))
-                    if (label in actions.checked) Icon(Symbols.Default.Check, null, tint = DesignColors.Accent)
-                }
+            actions.arranged().forEach { entry ->
+                SheetActionRow(
+                    entry.icon,
+                    entry.label,
+                    onClick = {
+                        onDismiss()
+                        entry.onClick()
+                    },
+                    enabled = entry.label !in actions.disabled,
+                    checked = entry.label in actions.checked,
+                )
             }
         }
     }
@@ -672,16 +670,18 @@ internal fun MoreMenu(
                 LocalPlayback.current?.let { playback -> MarkRow(rememberItemMark(playback, target), Modifier.padding(horizontal = 4.dp)) }
             }
             val arranged = actions.arranged()
-            val firstEnabled = arranged.indexOfFirst { (label, _) -> label !in actions.disabled }
-            arranged.forEachIndexed { index, (label, action) ->
+            val firstEnabled = arranged.indexOfFirst { it.label !in actions.disabled }
+            arranged.forEachIndexed { index, entry ->
+                val label = entry.label
                 DropdownMenuItem(
                     text = { Text(label) },
+                    leadingIcon = { Icon(entry.icon, contentDescription = null) },
                     trailingIcon = if (label in actions.checked) {
                         { Icon(Symbols.Default.Check, contentDescription = null, tint = DesignColors.Accent) }
                     } else {
                         null
                     },
-                    onClick = { action(); dismiss() },
+                    onClick = { entry.onClick(); dismiss() },
                     enabled = label !in actions.disabled,
                     modifier = if (index == firstEnabled) Modifier.focusRequester(firstEntry) else Modifier,
                 )

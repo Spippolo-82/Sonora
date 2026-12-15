@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.player.PlayableItem
@@ -23,6 +24,7 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalSnackbar
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
@@ -179,10 +181,10 @@ private fun serverSongMenu(
             ?.tagTarget(song.id, tagEditor!!)
         ItemActions(
             listOfNotNull(
-                addToPlaylist?.let { addToPlaylistLabel to it },
-                addToMixed?.let { add -> addToMixedLabel to { add { server.playable(listOf(song)) } } },
-                editTags?.let { target -> editTagsLabel to { songActions!!.editTags(target) } },
-                sharer?.let { shareLabel to { it.song(song) } },
+                addToPlaylist?.let { MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it) },
+                addToMixed?.let { add -> MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { add { server.playable(listOf(song)) } } },
+                editTags?.let { target -> MenuEntry(editTagsLabel, MenuIcons.EditTags) { songActions!!.editTags(target) } },
+                sharer?.let { MenuEntry(shareLabel, MenuIcons.Share) { it.song(song) } },
             ),
             title = song.title,
             swipe = buildMap {

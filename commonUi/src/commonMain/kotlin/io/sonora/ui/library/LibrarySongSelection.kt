@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import io.sonora.core.design.MenuEntry
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.put
 import io.ymusic.ui.ActionIcon
@@ -25,6 +26,7 @@ import io.ymusic.ui.LocalLiveLocked
 import io.ymusic.ui.LocalPlaylistRemove
 import io.ymusic.ui.LocalRemoveFromPlayHistory
 import io.ymusic.ui.LocalRevealInFileManager
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MultiSelection
 import io.ymusic.ui.PlaybackCoordinator
@@ -145,15 +147,15 @@ private fun SelectionPlayMenu(selection: MultiSelection<Long>, selected: List<Me
     MoreMenu(
         ItemActions(
             listOf(
-                play to {
+                MenuEntry(play, MenuIcons.Play) {
                     coordinator.playLocal(selected, 0)
                     selection.end()
                 },
-                next to {
+                MenuEntry(next, MenuIcons.PlayNext) {
                     coordinator.queueLocalNext(selected)
                     selection.end()
                 },
-                last to {
+                MenuEntry(last, MenuIcons.AddToQueue) {
                     coordinator.queueLocalLast(selected)
                     selection.end()
                 },
@@ -195,25 +197,25 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
     val liveLocked = LocalLiveLocked.current
     return ItemActions(
         buildList {
-            add(play to { coordinator.playLocalSingle(song) })
-            add(next to { coordinator.queueLocalNext(listOf(song)) })
-            add(last to { coordinator.queueLocalLast(listOf(song)) })
-            add(radioLabel to { radio(song, false) })
-            if (addToPlaylist != null) add(addToPlaylistLabel to { addToPlaylist(song) })
-            if (addToMixed != null) add(addToMixedLabel to { addToMixed { listOf(song.toLocalMedia()) } })
-            if (removeFromPlaylist != null) add(removeFromPlaylistLabel to { removeFromPlaylist(song) })
-            if (removeFromHistory != null) add(removeFromTopTracks to { removeFromHistory(song) })
+            add(MenuEntry(play, MenuIcons.Play) { coordinator.playLocalSingle(song) })
+            add(MenuEntry(next, MenuIcons.PlayNext) { coordinator.queueLocalNext(listOf(song)) })
+            add(MenuEntry(last, MenuIcons.AddToQueue) { coordinator.queueLocalLast(listOf(song)) })
+            add(MenuEntry(radioLabel, MenuIcons.Radio) { radio(song, false) })
+            if (addToPlaylist != null) add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { addToPlaylist(song) })
+            if (addToMixed != null) add(MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { addToMixed { listOf(song.toLocalMedia()) } })
+            if (removeFromPlaylist != null) add(MenuEntry(removeFromPlaylistLabel, MenuIcons.RemoveFromPlaylist) { removeFromPlaylist(song) })
+            if (removeFromHistory != null) add(MenuEntry(removeFromTopTracks, MenuIcons.Remove) { removeFromHistory(song) })
             if (goToGroup != null) {
-                add(goToArtist to { goToGroup(LibraryGroupKind.Artist, song) })
-                add(goToAlbum to { goToGroup(LibraryGroupKind.Album, song) })
+                add(MenuEntry(goToArtist, MenuIcons.GoToArtist) { goToGroup(LibraryGroupKind.Artist, song) })
+                add(MenuEntry(goToAlbum, MenuIcons.GoToAlbum) { goToGroup(LibraryGroupKind.Album, song) })
             }
-            if (reveal != null && song.bucketId != null) add(showInFolder to { reveal(song) })
+            if (reveal != null && song.bucketId != null) add(MenuEntry(showInFolder, MenuIcons.ShowInFolder) { reveal(song) })
             if (revealInFileManager != null && revealInFileManagerLabel != null) {
-                add(revealInFileManagerLabel to { revealInFileManager.reveal(song.uri.toString()) })
+                add(MenuEntry(revealInFileManagerLabel, MenuIcons.RevealInFileManager) { revealInFileManager.reveal(song.uri.toString()) })
             }
             addAll(trackActions)
-            if (requestDelete != null) add(removeFromDisk to { requestDelete(song) })
-            if (onSelect != null) add(selectLabel to onSelect)
+            if (requestDelete != null) add(MenuEntry(removeFromDisk, MenuIcons.Delete) { requestDelete(song) })
+            if (onSelect != null) add(MenuEntry(selectLabel, MenuIcons.Select, onSelect))
         },
         title = song.title,
         swipe = buildMap {

@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MenuEntry
 import io.sonora.ui.library.DeletePlaylistDialog
 import io.sonora.ui.library.DrillDownHeader
 import io.ymusic.ui.icons.Symbols
@@ -96,8 +97,8 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                     MoreMenu(
                         ItemActions(
                             listOf(
-                                stringResource(Res.string.smart_edit) to { editing = true },
-                                stringResource(Res.string.menu_delete_playlist) to { deleting = true },
+                                MenuEntry(stringResource(Res.string.smart_edit), MenuIcons.Edit) { editing = true },
+                                MenuEntry(stringResource(Res.string.menu_delete_playlist), MenuIcons.Delete) { deleting = true },
                             ),
                         ),
                     )

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.MenuEntry
 import io.sonora.ui.library.Breadcrumb
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.nowplaying.QualityChip
@@ -568,9 +569,9 @@ private val mockChannel = YtFeedItem(
 
 private val mockActions = ItemActions(
     listOf(
-        "Play next" to {},
-        "Add to queue" to {},
-        "Download" to {},
+        MenuEntry("Play next", MenuIcons.PlayNext) {},
+        MenuEntry("Add to queue", MenuIcons.AddToQueue) {},
+        MenuEntry("Download", MenuIcons.Download) {},
     ),
 )
 

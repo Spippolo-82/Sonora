@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MenuEntry
 import io.sonora.ui.library.DeletePlaylistDialog
 import io.sonora.ui.library.DrillDownHeader
 import io.sonora.ui.library.LibraryThumb
@@ -131,8 +132,8 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                     MoreMenu(
                         ItemActions(
                             listOf(
-                                stringResource(Res.string.menu_rename) to { renaming = true },
-                                stringResource(Res.string.menu_delete_playlist) to { deleting = true },
+                                MenuEntry(stringResource(Res.string.menu_rename), MenuIcons.Rename) { renaming = true },
+                                MenuEntry(stringResource(Res.string.menu_delete_playlist), MenuIcons.Delete) { deleting = true },
                             ),
                         ),
                     )
@@ -207,7 +208,7 @@ internal fun MixedSongRow(item: PlayableItem, server: ImageVector?, onPlay: () -
                 )
             }
         }
-        if (onRemove != null) MoreMenu(ItemActions(listOf(stringResource(Res.string.menu_remove_from_playlist) to onRemove)))
+        if (onRemove != null) MoreMenu(ItemActions(listOf(MenuEntry(stringResource(Res.string.menu_remove_from_playlist), MenuIcons.RemoveFromPlaylist, onRemove))))
     }
 }
 

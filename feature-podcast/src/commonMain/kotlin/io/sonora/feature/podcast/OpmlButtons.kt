@@ -1,6 +1,7 @@
 package io.sonora.feature.podcast
 
 import androidx.compose.runtime.Composable
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.spi.Podcast
 import io.sonora.feature.podcast.resources.Res
@@ -54,7 +55,7 @@ internal fun OpmlButtons(ui: PodcastUi, subscriptions: List<Podcast>) {
     val entries = buildList {
         if (open != null) {
             add(
-                importLabel to {
+                MenuEntry(importLabel, ImportIcon) {
                     job("E95003", "importing podcasts from OPML failed") {
                         val source = open(listOf("text/x-opml", "text/xml", "application/xml", "application/octet-stream", "text/plain"))
                             ?: return@job null
@@ -69,7 +70,7 @@ internal fun OpmlButtons(ui: PodcastUi, subscriptions: List<Podcast>) {
         }
         if (create != null && subscriptions.isNotEmpty()) {
             add(
-                exportLabel to {
+                MenuEntry(exportLabel, ExportIcon) {
                     job("E95004", "exporting podcasts to OPML failed") {
                         val sink = create("sonora-podcasts.opml", "text/x-opml") ?: return@job null
                         val list = store.subscriptionsNow()

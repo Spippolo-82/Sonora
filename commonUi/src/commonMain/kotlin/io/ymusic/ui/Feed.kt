@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MenuEntry
 import io.ymusic.download.StillProcessingException
 import io.ymusic.dynamicengine.yt.YtChip
 import io.ymusic.dynamicengine.yt.YtFeedItem
@@ -872,44 +873,44 @@ private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): Ite
     val liveLocked = LocalLiveLocked.current
     val entries = if (item.kind == YtFeedItem.KIND_VIDEO) {
         buildList {
-            add(singleLabel to { coordinator.playSingle(item) })
-            add(radioLabel to { coordinator.playNow(item) })
-            add(nextLabel to { coordinator.playNext(item) })
-            add(lastLabel to { coordinator.playLater(item) })
+            add(MenuEntry(singleLabel, MenuIcons.Play) { coordinator.playSingle(item) })
+            add(MenuEntry(radioLabel, MenuIcons.Radio) { coordinator.playNow(item) })
+            add(MenuEntry(nextLabel, MenuIcons.PlayNext) { coordinator.playNext(item) })
+            add(MenuEntry(lastLabel, MenuIcons.AddToQueue) { coordinator.playLater(item) })
             if (ytPlaylists != null) {
-                add(playlistLabel to { ytPlaylists.addToPlaylist(item.id) })
+                add(MenuEntry(playlistLabel, MenuIcons.AddToPlaylist) { ytPlaylists.addToPlaylist(item.id) })
             }
-            if (addToMixed != null && !item.live) add(addToMixedLabel to { addToMixed { listOf(item.toYtMedia()) } })
+            if (addToMixed != null && !item.live) add(MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { addToMixed { listOf(item.toYtMedia()) } })
             if (downloadLauncher != null && !item.live) {
-                add(downloadLabel to { downloadLauncher.launch(item) })
+                add(MenuEntry(downloadLabel, MenuIcons.Download) { downloadLauncher.launch(item) })
             }
-            if (share != null) add(shareLabel to { share(item.kind, item.id) })
+            if (share != null) add(MenuEntry(shareLabel, MenuIcons.Share) { share(item.kind, item.id) })
             if (removeFromYtPlaylist != null && item.removeToken != null) {
-                add(stringResource(Res.string.menu_remove_from_playlist) to { removeFromYtPlaylist(item) })
+                add(MenuEntry(stringResource(Res.string.menu_remove_from_playlist), MenuIcons.RemoveFromPlaylist) { removeFromYtPlaylist(item) })
             }
             if (removeFromTopTracks != null) {
-                add(stringResource(Res.string.menu_remove) to { removeFromTopTracks(item) })
+                add(MenuEntry(stringResource(Res.string.menu_remove), MenuIcons.Remove) { removeFromTopTracks(item) })
             }
             // Kept last: quickest to reach with a screen reader (#340).
             if (downloadLauncher != null && !item.live && quickLabel != null) {
-                add(quickLabel to { downloadLauncher.quickLaunch(item) })
+                add(MenuEntry(quickLabel, MenuIcons.QuickDownload) { downloadLauncher.quickLaunch(item) })
             }
         }
     } else {
         buildList {
             val channelId = (item.channelId ?: item.id).takeIf { item.kind == YtFeedItem.KIND_CHANNEL }
             if (channelId != null && subscribe != null) {
-                add(stringResource(Res.string.subscribe) to { subscribe(channelId, true) })
-                add(stringResource(Res.string.unsubscribe) to { subscribe(channelId, false) })
+                add(MenuEntry(stringResource(Res.string.subscribe), MenuIcons.Subscribe) { subscribe(channelId, true) })
+                add(MenuEntry(stringResource(Res.string.unsubscribe), MenuIcons.Unsubscribe) { subscribe(channelId, false) })
             }
             if (share != null && youtubeShareLink(item.kind, item.id) != null) {
-                add(stringResource(Res.string.cd_share) to { share(item.kind, item.id) })
+                add(MenuEntry(stringResource(Res.string.cd_share), MenuIcons.Share) { share(item.kind, item.id) })
             }
         }
     }
     // Keyed by everything the entries capture (a new capture joins the keys): equal inputs hand back the same instance,
     // so the row can skip.
-    val labels = entries.map { it.first }
+    val labels = entries.map { it.label }
     return remember(item, coordinator, downloadLauncher, quickPreset, removeFromTopTracks, ytPlaylists, addToMixed, removeFromYtPlaylist, share, subscribe, labels, liveLocked) {
         val swipe = if (item.kind != YtFeedItem.KIND_VIDEO) {
             emptyMap()

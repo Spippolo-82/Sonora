@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MenuEntry
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.ui.icons.Symbols
@@ -184,9 +185,9 @@ private fun AccountCard(account: YtAccountInfo, onSignOut: () -> Unit, onSwitchA
             ItemActions(
                 buildList {
                     if (platformUsesTouch) {
-                        add(stringResource(Res.string.account_switch) to onSwitchAccount)
+                        add(MenuEntry(stringResource(Res.string.account_switch), MenuIcons.SwitchAccount, onSwitchAccount))
                     }
-                    add(stringResource(Res.string.account_sign_out) to onSignOut)
+                    add(MenuEntry(stringResource(Res.string.account_sign_out), MenuIcons.SignOut, onSignOut))
                 },
             ),
             inFocusableItem = false,
