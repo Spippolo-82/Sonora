@@ -3,15 +3,23 @@ package io.sonora.ui.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.design.ShowcaseFact
+import io.sonora.core.design.TabPill
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.ArtImage
@@ -32,7 +41,6 @@ import io.ymusic.ui.ChipTextSize
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.LocalScrollHost
-import io.ymusic.ui.TabLabel
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.UnderlineTabRow
 import io.ymusic.ui.albumFacts
@@ -43,6 +51,8 @@ import io.ymusic.ui.chromeTinted
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
+import io.ymusic.ui.resources.nd_play_all
+import io.ymusic.ui.resources.nd_shuffle
 import org.jetbrains.compose.resources.stringResource
 
 /** The outlined chip from the mockup's quick-action row (`.qa .q`). */
@@ -67,9 +77,17 @@ internal fun LibraryChip(label: String, selected: Boolean, icon: ImageVector? = 
 
 /** The Library's tab row — the shared [UnderlineTabRow] (2dp sliding underline) with text labels. */
 @Composable
-internal fun LibraryTabRow(selected: LibraryTab, dragProgress: () -> Float, onSelect: (LibraryTab) -> Unit) {
-    UnderlineTabRow(selected, LibraryTab.entries, dragProgress, onSelect) { t, active ->
-        TabLabel(stringResource(t.label), active)
+internal fun LibraryTabRow(selected: LibraryTab, onSelect: (LibraryTab) -> Unit) {
+    val tabs = LibraryTab.entries
+    val listState = rememberLazyListState()
+    LaunchedEffect(selected) { listState.animateScrollToItem((tabs.indexOf(selected) - 1).coerceAtLeast(0)) }
+    LazyRow(
+        Modifier.fillMaxWidth(),
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(tabs.size) { i -> TabPill(stringResource(tabs[i].label), selected = tabs[i] == selected) { onSelect(tabs[i]) } }
     }
 }
 
@@ -143,4 +161,21 @@ internal fun formatDuration(ms: Long?): String? {
     val min = totalSec / 60
     val sec = totalSec % 60
     return "$min:${sec.toString().padStart(2, '0')}"
+}
+
+/** Play and Shuffle over a list of songs: filled and tonal, sharing the row. */
+@Composable
+internal fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
+            Icon(Symbols.Default.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(stringResource(Res.string.nd_play_all), maxLines = 1)
+        }
+        FilledTonalButton(onClick = onShuffle, modifier = Modifier.weight(1f)) {
+            Icon(Symbols.Default.Shuffle, null, Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(stringResource(Res.string.nd_shuffle), maxLines = 1)
+        }
+    }
 }

@@ -10,7 +10,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -109,8 +108,6 @@ internal fun LibraryPane(
     LibraryRevealRequests(holder, onReveal = songSelection::abandon)
     // Keeps each tab's saveable state (folder path, scroll) while another tab is showing.
     val tabStateHolder = rememberSaveableStateHolder()
-    // Live swipe progress (−1..1) so the underline tracks the drag, not just the commit.
-    var tabDrag by remember { mutableFloatStateOf(0f) }
     Column(Modifier.fillMaxSize()) {
         // The tab row is pinned under the app bar and elevates with it (one continuous
         // surface); each tab's sort/breadcrumb scroll away with the content below.
@@ -136,7 +133,7 @@ internal fun LibraryPane(
             } else if (tabRowReplacement != null) {
                 tabRowReplacement()
             } else {
-                LibraryTabRow(tab, { tabDrag }, onSelect = selectTab)
+                LibraryTabRow(tab, onSelect = selectTab)
             }
             HorizontalDivider(color = DesignColors.Divider)
         }
@@ -147,7 +144,6 @@ internal fun LibraryPane(
                     tab,
                     LibraryTab.entries,
                     onSelect = selectTab,
-                    onDragProgress = { tabDrag = it },
                     leadingEdgeReserve = NavDrawerEdgeReserve,
                     onLeadingEdgeSwipe = openDrawer,
                     swipeEnabled = !holdingTab,

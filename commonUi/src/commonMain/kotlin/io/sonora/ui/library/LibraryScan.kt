@@ -3,7 +3,6 @@ package io.sonora.ui.library
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,8 +23,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.sonora.ui.widgets.PageNotice
+import io.sonora.ui.widgets.PageNoticeAction
 import io.ymusic.ui.ActionIcon
-import io.ymusic.ui.CenteredBox
 import io.ymusic.ui.ChipTapArea
 import io.ymusic.ui.ChipTextSize
 import io.ymusic.ui.DesignColors
@@ -39,8 +38,9 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_add_folder
 import io.ymusic.ui.resources.library_empty
+import io.ymusic.ui.resources.library_empty_detail
+import io.ymusic.ui.resources.library_pick_folder
 import io.ymusic.ui.resources.library_rescan
-import io.ymusic.ui.resources.library_scan_folder
 import io.ymusic.ui.resources.library_scanning
 import io.ymusic.ui.resources.library_scanning_count
 import org.jetbrains.compose.resources.StringResource
@@ -50,13 +50,22 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun EmptyLibrary(scan: ScanAction?, controller: ScanController?) {
     Box(Modifier.fillMaxSize()) {
-        CenteredBox {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(stringResource(Res.string.library_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (scan == null || controller == null) return@Column
-                ScanPill(scan, controller, label = stringResource(Res.string.library_scan_folder))
-            }
+        val count = controller?.scanned
+        val label = when {
+            controller?.running == true && count != null -> stringResource(Res.string.library_scanning_count, count)
+            controller?.running == true -> stringResource(Res.string.library_scanning)
+            else -> stringResource(Res.string.library_pick_folder)
         }
+        PageNotice(
+            icon = Symbols.Outlined.LibraryMusic,
+            title = stringResource(Res.string.library_empty),
+            detail = stringResource(Res.string.library_empty_detail).takeIf { scan != null && controller != null },
+            primary = if (scan != null && controller != null) {
+                PageNoticeAction(label, Symbols.Default.Folder) { if (!controller.running) controller.start(scan) }
+            } else {
+                null
+            },
+        )
         ScanProgressLine(controller, Modifier.align(Alignment.TopCenter))
     }
 }
