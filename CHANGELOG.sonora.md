@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.8.0
+
+### IMPROVED
+- Now Playing is rebuilt around a large cover: title with its heart, format and source, shuffle and repeat beside the controls, the output device and your buttons at the bottom ([257eadf](https://github.com/Spippolo-82/Sonora/commit/257eadff557351b0f0a186f267a41e47811df5dc))
+- The queue opens in a sheet from its button, with the same rows as every other list ([257eadf](https://github.com/Spippolo-82/Sonora/commit/257eadff557351b0f0a186f267a41e47811df5dc))
+- YouTube videos always offer the quality choice, audio only included, next to the queue ([257eadf](https://github.com/Spippolo-82/Sonora/commit/257eadff557351b0f0a186f267a41e47811df5dc))
+- The sound bars can play behind a song, and turn off in the player settings ([257eadf](https://github.com/Spippolo-82/Sonora/commit/257eadff557351b0f0a186f267a41e47811df5dc))
+
+### FIXED
+- A new search opens its results from the top ([cbac962](https://github.com/Spippolo-82/Sonora/commit/cbac962cb70c15210d6f7a556df9100e75eebd6f))
+
 ## 3.7.0
 
 ### NEW
