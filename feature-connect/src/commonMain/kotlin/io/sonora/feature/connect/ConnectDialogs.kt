@@ -28,14 +28,12 @@ import io.sonora.feature.connect.resources.connect_link_enter
 import io.sonora.feature.connect.resources.connect_link_enter_hint
 import io.sonora.feature.connect.resources.connect_link_show
 import io.sonora.feature.connect.resources.connect_link_show_hint
-import io.sonora.feature.connect.resources.connect_name_label
 import io.sonora.feature.connect.resources.connect_pair
 import io.sonora.feature.connect.resources.connect_pairing_hint
 import io.sonora.feature.connect.resources.connect_pairing_title
 import io.sonora.feature.connect.resources.connect_pairing_waiting
 import io.sonora.feature.connect.resources.connect_relay
 import io.sonora.feature.connect.resources.connect_relay_hint
-import io.sonora.feature.connect.resources.connect_rename
 import io.sonora.feature.connect.resources.connect_save
 import org.jetbrains.compose.resources.stringResource
 
@@ -157,17 +155,4 @@ internal fun LinkCodeDialog(transport: ConnectTransport, onDismiss: () -> Unit, 
     )
 }
 
-@Composable
-internal fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
-    var text by remember { mutableStateOf(current) }
-    val widgets = LocalSonoraWidgets.current
-    widgets.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.connect_name_label)) },
-        text = { OutlinedTextField(text, { text = it.take(40) }, singleLine = true) },
-        confirmButton = {
-            Button(onClick = { onRename(text.trim()) }, enabled = text.isNotBlank()) { Text(stringResource(Res.string.connect_rename)) }
-        },
-        dismissButton = { widgets.CancelButton(onDismiss) },
-    )
-}
+internal const val DEVICE_NAME_MAX = 40

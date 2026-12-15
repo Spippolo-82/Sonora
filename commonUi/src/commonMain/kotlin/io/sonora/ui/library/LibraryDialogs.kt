@@ -12,12 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,14 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.ui.widgets.NameCheck
+import io.sonora.ui.widgets.NameSheet
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.mediastore.model.Playlist
-import io.ymusic.ui.AppTextField
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DialogPrimaryButton
 import io.ymusic.ui.DialogSecondaryButton
@@ -88,27 +85,27 @@ internal fun DeleteFromDiskDialog(
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
             DialogPrimaryButton(stringResource(Res.string.delete_from_disk_confirm), enabled = !busy, onClick = {
-                    busy = true
-                    errorCode = null
-                    scope.launch {
-                        try {
-                            delete()
-                            onDismiss()
-                        } catch (c: kotlinx.coroutines.CancellationException) {
-                            throw c
-                        } catch (t: Throwable) {
-                            val code = t.errorCode()
-                            if (code == null) {
-                                log?.captureError(t, "delete from disk failed")
-                            } else {
-                                log?.log(Logger.Level.WARN, "delete from disk failed", t)
-                            }
-                            errorCode = code ?: "E50008"
-                        } finally {
-                            busy = false
+                busy = true
+                errorCode = null
+                scope.launch {
+                    try {
+                        delete()
+                        onDismiss()
+                    } catch (c: kotlinx.coroutines.CancellationException) {
+                        throw c
+                    } catch (t: Throwable) {
+                        val code = t.errorCode()
+                        if (code == null) {
+                            log?.captureError(t, "delete from disk failed")
+                        } else {
+                            log?.log(Logger.Level.WARN, "delete from disk failed", t)
                         }
+                        errorCode = code ?: "E50008"
+                    } finally {
+                        busy = false
                     }
-                })
+                }
+            })
         },
     ) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -128,9 +125,7 @@ internal fun DeleteFromDiskDialog(
     }
 }
 
-/** Create / rename text-input dialog, in the app's standard [ElevatedBarDialog] chrome. [onConfirm]
- *  runs the store mutation; the dialog closes after it (or on cancel). Confirm is disabled while the
- *  field is blank or the mutation is running. */
+/** Create / rename a playlist in a [NameSheet]: [onConfirm] runs the store mutation, then it closes (or on cancel). */
 @Composable
 internal fun PlaylistNameDialog(
     title: String,
@@ -138,50 +133,28 @@ internal fun PlaylistNameDialog(
     initial: String,
     existingNames: List<String>,
     onDismiss: () -> Unit,
+    maxLength: Int = Int.MAX_VALUE,
     onConfirm: suspend (String) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf(initial) }
-    var busy by remember { mutableStateOf(false) }
-    val trimmed = name.trim()
-    val duplicate = trimmed.isNotEmpty() && existingNames.any { it.equals(trimmed, ignoreCase = true) }
-    val canSubmit = !busy && trimmed.isNotEmpty() && !duplicate
-    val dismiss = { if (!busy) onDismiss() }
-    val submit = {
-        if (canSubmit) {
-            busy = true
-            scope.launch {
-                try {
-                    onConfirm(trimmed)
-                    onDismiss()
-                } finally {
-                    busy = false
-                }
-            }
-        }
-        Unit
-    }
-    ElevatedBarDialog(
+    val exists = stringResource(Res.string.playlist_name_exists)
+    NameSheet(
         title = title,
-        onDismiss = dismiss,
-        canScrollBackward = false,
-        canScrollForward = false,
-        buttons = {
-            DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(enabled = canSubmit, onClick = submit) { Text(confirmLabel, color = DesignColors.Accent) }
+        label = stringResource(Res.string.playlist_name_hint),
+        confirmLabel = confirmLabel,
+        initial = initial,
+        onDismiss = onDismiss,
+        clean = { it.take(maxLength) },
+        check = { draft ->
+            val trimmed = draft.trim()
+            when {
+                trimmed.isEmpty() -> NameCheck(false)
+                existingNames.any { it.equals(trimmed, ignoreCase = true) } -> NameCheck(false, exists)
+                else -> NameCheck(true)
+            }
         },
-    ) {
-        AppTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = stringResource(Res.string.playlist_name_hint),
-            autoFocus = true,
-            isError = duplicate,
-            supportingText = if (duplicate) stringResource(Res.string.playlist_name_exists) else null,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
+    ) { name ->
+        onConfirm(name.trim())
+        onDismiss()
     }
 }
 
@@ -200,16 +173,16 @@ internal fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, delete: s
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
             DialogPrimaryButton(stringResource(Res.string.delete_from_disk_confirm), enabled = !busy, onClick = {
-                    busy = true
-                    scope.launch {
-                        try {
-                            delete()
-                            onDismiss()
-                        } finally {
-                            busy = false
-                        }
+                busy = true
+                scope.launch {
+                    try {
+                        delete()
+                        onDismiss()
+                    } finally {
+                        busy = false
                     }
-                })
+                }
+            })
         },
     ) {
         Text(

@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,7 +48,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -58,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
+import io.sonora.ui.widgets.NameCheck
+import io.sonora.ui.widgets.NameSheet
 import io.ymusic.download.AudioOption
 import io.ymusic.download.AudioQuality
 import io.ymusic.download.CaptionOption
@@ -69,7 +68,6 @@ import io.ymusic.download.StillProcessingException
 import io.ymusic.download.captionsAsLyrics
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.download_action
 import io.ymusic.ui.resources.download_action_detail
 import io.ymusic.ui.resources.download_audio_only
@@ -507,43 +505,24 @@ internal fun FileNameDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var draft by remember { mutableStateOf(initial) }
     var stripped by remember { mutableStateOf(false) }
-    val blank = DownloadFileNames.finalize(draft).isEmpty()
-    val canSave = !blank && !busy
-    val dismiss = { if (!busy) onDismiss() }
-    val save = { if (canSave) onSave(DownloadFileNames.finalize(draft)) }
-    ElevatedBarDialog(
+    val empty = stringResource(Res.string.download_name_empty)
+    val forbidden = stringResource(Res.string.download_forbidden_hint, DownloadFileNames.FORBIDDEN_DISPLAY)
+    NameSheet(
         title = stringResource(Res.string.download_rename),
-        onDismiss = dismiss,
-        canScrollBackward = false,
-        canScrollForward = false,
-        buttons = {
-            DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(enabled = canSave, onClick = save) {
-                Text(stringResource(Res.string.download_save), color = if (canSave) DesignColors.Accent else DesignColors.InkFaint)
+        label = stringResource(Res.string.download_file_name),
+        confirmLabel = stringResource(Res.string.download_save),
+        initial = initial,
+        onDismiss = onDismiss,
+        clean = { raw -> DownloadFileNames.stripForbidden(raw).also { stripped = it != raw } },
+        check = { draft ->
+            when {
+                DownloadFileNames.finalize(draft).isEmpty() -> NameCheck(false, error ?: empty)
+                error != null -> NameCheck(true, error, error = true)
+                else -> NameCheck(true, forbidden, error = stripped)
             }
         },
-    ) {
-        AppTextField(
-            value = draft,
-            onValueChange = { raw ->
-                val clean = DownloadFileNames.stripForbidden(raw)
-                stripped = clean != raw
-                draft = clean
-            },
-            label = stringResource(Res.string.download_file_name),
-            autoFocus = true,
-            isError = blank || stripped || error != null,
-            supportingText = when {
-                error != null -> error
-                blank -> stringResource(Res.string.download_name_empty)
-                else -> stringResource(Res.string.download_forbidden_hint, DownloadFileNames.FORBIDDEN_DISPLAY)
-            },
-            suffix = extension,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { save() }),
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-    }
+        suffix = extension,
+        busy = busy,
+    ) { draft -> onSave(DownloadFileNames.finalize(draft)) }
 }

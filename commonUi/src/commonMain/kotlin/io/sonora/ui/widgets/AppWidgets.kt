@@ -141,8 +141,9 @@ internal object AppWidgets : SonoraWidgets {
         initial: String,
         existingNames: List<String>,
         onDismiss: () -> Unit,
+        maxLength: Int,
         onConfirm: suspend (String) -> Unit,
-    ) = PlaylistNameDialog(title, confirmLabel, initial, existingNames, onDismiss, onConfirm)
+    ) = PlaylistNameDialog(title, confirmLabel, initial, existingNames, onDismiss, maxLength, onConfirm)
 }
 
 /** The palette [DesignColors] reads, for the same colors outside `:commonUi`. */
