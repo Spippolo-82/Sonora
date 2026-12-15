@@ -18,6 +18,7 @@ import io.sonora.core.design.FeatureExtension
 import io.sonora.core.design.HomeSectionSlot
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.design.ShelfHeader
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.design.UiExtensionRegistry
 import io.sonora.core.spi.EpisodeState
@@ -115,11 +116,7 @@ private class LatestEpisodesSection(private val ui: PodcastUi) : HomeSectionSlot
                 )
             }
             else -> {
-                Text(
-                    stringResource(Res.string.podcast_latest),
-                    style = SonoraTheme.pages.shelfTitleStyle(),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-                )
+                ShelfHeader(stringResource(Res.string.podcast_latest))
                 SonoraTheme.pages.ShelfItems(latest.withIndex().toList(), key = { it.value.second.audioUrl }) { (index, pair) ->
                     val (podcast, episode) = pair
                     EpisodeCard(
