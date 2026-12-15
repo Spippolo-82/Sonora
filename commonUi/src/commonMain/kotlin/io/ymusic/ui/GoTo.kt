@@ -1,17 +1,11 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -21,18 +15,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.widgets.ActionSheetHeader
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackStatus
@@ -194,40 +188,17 @@ private fun GoToSheet(current: PlayableItem, status: PlaybackStatus, targets: Go
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = DesignColors.Surface,
     ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    ArtImage(current.displayThumbnailUrl, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 22.dp) }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        current.displayTitle,
-                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val subtitle = listOfNotNull(artistOnlyText(current, status), targets.albumName ?: (current as? PlayableItem.LocalMedia)?.album)
-                        .filter { it.isNotBlank() }.joinToString(" · ")
-                    if (subtitle.isNotEmpty()) {
-                        Text(
-                            subtitle,
-                            style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
+            val subtitle = listOfNotNull(artistOnlyText(current, status), targets.albumName ?: (current as? PlayableItem.LocalMedia)?.album)
+                .filter { it.isNotBlank() }.joinToString(" · ")
+            ActionSheetHeader(current.displayTitle, subtitle.ifEmpty { null }, current.displayThumbnailUrl, showArt = true, mark = null)
+            SegmentedList(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                rows.forEach { (icon, label, action) ->
+                    ListTile(label, icon = icon, trailing = { ListTileChevron() }) {
+                        onDismiss()
+                        action()
                     }
                 }
-            }
-            HorizontalDivider(color = DesignColors.Divider)
-            rows.forEach { (icon, label, action) ->
-                SheetActionRow(icon, label, onClick = {
-                    onDismiss()
-                    action()
-                })
             }
         }
     }
