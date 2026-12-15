@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,7 +73,7 @@ internal fun YouTubeSearchResults(
         onOpen = onOpen,
         listState = search.listState,
         onDeeplink = onDeeplink,
-        topContent = types?.let { group -> { TypePills(group) { search.filter(it) } } },
+        topContent = { types?.let { group -> TypePills(group) { search.filter(it) } } ?: Spacer(Modifier.height(1.dp)) },
     )
 }
 

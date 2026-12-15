@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -168,6 +169,8 @@ internal fun UnifiedSearchScreen(
             .flatMap { state.answers[it.key]?.hits.orEmpty() }
             .distinctBy { it.key }
         KindPills(hits, state.kind) { state.kind = it }
+        val shows = Triple(query, state.kind, only)
+        SideEffect { state.showing(shows) }
         SearchResultList(
             graph,
             query,
