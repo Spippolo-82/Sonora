@@ -8,6 +8,7 @@ import io.sonora.core.design.NowPlayingActionSlot
 import io.sonora.core.design.NowPlayingLineSlot
 import io.sonora.core.design.NowPlayingPanel
 import io.sonora.core.design.UiExtensionRegistry
+import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.Lyrics
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.FeatureRegistry
@@ -68,6 +69,17 @@ private class LyricsLineFeed(private val features: FeatureRegistry, private val 
             flow<Pair<MediaUri, Lyrics>?> { emit(repository.find(repository.query(item)).lyrics?.takeIf { it.lines.isNotEmpty() }?.let { uri to it }) }
         }
     }.distinctUntilChanged()
+
+    override suspend fun lyricsOf(track: CanonicalTrack): Lyrics? {
+        val query = LyricsQuery(
+            title = track.title,
+            artist = track.artists.firstOrNull()?.name,
+            album = track.album?.title,
+            durationMs = track.durationMs,
+            sourceTrack = track,
+        )
+        return repository.find(query).lyrics?.takeIf { it.lines.isNotEmpty() }
+    }
 }
 
 private class LyricsAction(
