@@ -2,9 +2,13 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.0.0
+
+Every link to the old YMusic interface is gone: every page and every sheet is now built from Sonora's own pieces, and the whole interface finally feels uniform.
 
 ### IMPROVED
+- Quick controls, Devices, Equalizer, album/artist, Download and Go to sheets share the same header, rows and main button as the rest of the app ([f219d64](https://github.com/Spippolo-82/Sonora/commit/f219d64b052e07bfd5dd76ce981b3c36339f1187))
+- The last pieces of the old interface (the separate YouTube Music section and its leftovers) are gone ([f219d64](https://github.com/Spippolo-82/Sonora/commit/f219d64b052e07bfd5dd76ce981b3c36339f1187))
 - The device Library's tabs, sorting, albums, artists, genres and empty page match the rest of the app ([cfd26ea](https://github.com/Spippolo-82/Sonora/commit/cfd26ea2a512a29d21a26d0de2ade9bc8a1ce078))
 
 ### FIXED
