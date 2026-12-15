@@ -105,6 +105,8 @@ import io.sonora.ui.search.SearchFanOut
 import io.sonora.ui.search.SearchState
 import io.sonora.ui.search.UnifiedSearchScreen
 import io.sonora.ui.search.mergeLegacyHistory
+import io.sonora.ui.settings.CheckUpdateSheet
+import io.sonora.ui.settings.UpdateSheet
 import io.sonora.ui.shell.ShellSourceRoutes
 import io.sonora.ui.shell.drawerSources
 import io.sonora.ui.shell.rememberCanonicalOpener
@@ -1573,7 +1575,7 @@ private fun AppRoot(
                     val movableShell = remember { movableContentOf { latestShellContent() } }
                     if (!shellHidden) shellFrame(movableShell)
                 }
-                UpdateDialog(graph, recheck = updateRecheck)
+                UpdateSheet(graph, recheck = updateRecheck)
                 if (reportingProblem) {
                     ReportProblemDialog(
                         graph,
@@ -1602,7 +1604,7 @@ private fun AppRoot(
                 }
                 UpgradeSnackbar(graph, snackbarHostState)
                 if (checkingUpdate) {
-                    CheckUpdateDialog(graph) { found ->
+                    CheckUpdateSheet(graph) { found ->
                         checkingUpdate = false
                         if (found) updateRecheck++
                     }
