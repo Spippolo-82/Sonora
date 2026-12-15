@@ -106,8 +106,8 @@ class DownloadRevealInLibraryTest {
             runComposeUiTest {
                 setContent { App(graph, mutableStateOf(AppSection.Downloads)) }
 
-                // The completed card shows on the Downloads screen.
-                waitUntilAtLeastOneExists(hasText("MySong"), 20_000)
+                // The completed row shows on the Downloads screen.
+                waitUntilAtLeastOneExists(hasText("MySong", substring = true), 20_000)
                 onNodeWithActionLabel("More").performClick()
                 onNodeWithText("Reveal in Library").performClick()
 

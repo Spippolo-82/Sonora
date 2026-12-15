@@ -1,41 +1,28 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -45,22 +32,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
-import io.sonora.ui.library.LibraryChip
-import io.sonora.ui.library.LibraryThumb
+import io.sonora.core.design.TabPill
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.download.DownloadFormat
 import io.ymusic.download.DownloadService
@@ -74,7 +55,6 @@ import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.a11y_x_of_y
 import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.download_other_format
@@ -110,9 +90,7 @@ import io.ymusic.ui.resources.downloads_remove_selected_message
 import io.ymusic.ui.resources.downloads_remove_selected_title
 import io.ymusic.ui.resources.downloads_resume_all
 import io.ymusic.ui.resources.downloads_state_canceled
-import io.ymusic.ui.resources.downloads_state_done
 import io.ymusic.ui.resources.downloads_state_downloading
-import io.ymusic.ui.resources.downloads_state_failed
 import io.ymusic.ui.resources.downloads_state_preparing
 import io.ymusic.ui.resources.downloads_state_processing
 import io.ymusic.ui.resources.downloads_state_queued
@@ -155,10 +133,9 @@ import projectcommon.log.captureUnlessEnvironmental
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The Download Manager: a status filter chip row over one flat adaptive grid (one column on a phone,
- * more as width allows), with a Pause-all / Resume-all FAB bottom-right. Each card: art + title + a status
- * pill, the progress bar and byte counts aligned under the text, a per-state overflow menu, and an inline
- * Retry on failures.
+ * The Download Manager: status filter pills over one list of [MediaRow]s, with a Pause-all / Resume-all FAB
+ * bottom-right. Each row: art, title, the state and sizes as its subtitle, the progress bar under it, a round Retry on
+ * failures and a per-state overflow menu.
  */
 @Composable
 fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
@@ -205,12 +182,8 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val paused = visible.any { it.state == DownloadState.PAUSED }
 
     // Report scroll into the shell's ScrollHost so the shared app bar lifts on scroll, like Library/Discover.
-    val gridState = rememberLazyGridState()
-    TrackScroll { gridState.canScrollBackward }
-    // A lazy grid top-aligns a row's cards at their own heights: each card reports its natural height and
-    // takes its row's tallest as a minimum.
-    val columns by remember(gridState) { derivedStateOf { gridState.layoutInfo.maxSpan } }
-    val naturalHeights = remember { mutableStateMapOf<String, Int>() }
+    val listState = rememberLazyListState()
+    TrackScroll { listState.canScrollBackward }
 
     val navigate = LocalNavigateToSection.current
     val folderReveal = LocalLibraryFolderReveal.current
@@ -248,8 +221,6 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val multiSelection = rememberMultiSelection<String>()
     val visibleIds = remember(visible) { visible.mapTo(HashSet()) { it.id } }
     val shownIds = remember(shown) { shown.map { it.id } }
-    val currentShownIds by rememberUpdatedState(shownIds)
-    LaunchedEffect(shownIds) { naturalHeights.keys.retainAll(shownIds.toSet()) }
     LaunchedEffect(visibleIds) { multiSelection.retain(visibleIds) }
     LaunchedEffect(shownIds) { multiSelection.forgetSelectAll() }
     val selected = multiSelection.selected
@@ -258,9 +229,9 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val endSelection = { multiSelection.end() }
     val keyboardMode = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     MultiSelectionEffects(multiSelection, shownIds) { index ->
-        // The filter chips are the grid's first item.
-        val gridIndex = index + 1
-        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == gridIndex }) gridState.scrollToItem(gridIndex)
+        // The filter pills are the list's first item.
+        val listIndex = index + 1
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == listIndex }) listState.scrollToItem(listIndex)
     }
     val selectedTasks = remember(visible, selection) { visible.filter { it.id in selection } }
     val deletableItems = rememberDeletableItems(graph, selectedTasks)
@@ -329,27 +300,23 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            state = gridState,
-            columns = railStableAdaptive(DownloadCardMinWidth),
+        LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().itemList(),
             contentPadding = PaddingValues(
-                start = DesignSpacing.MarginCompact,
-                end = DesignSpacing.MarginCompact,
                 top = DesignSpacing.Space8,
-                bottom = FabClearance + LocalMiniPlayerInset.current, // so the last card isn't hidden behind the FAB
+                bottom = FabClearance + LocalMiniPlayerInset.current, // so the last row isn't hidden behind the FAB
             ),
-            horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Gutter),
-            verticalArrangement = Arrangement.spacedBy(CardGap),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            item(key = "filters") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = DesignSpacing.MarginCompact),
                     horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
+                    modifier = Modifier.padding(bottom = DesignSpacing.Space8),
                 ) {
-                    DownloadFilter.entries.forEach { entry ->
+                    items(DownloadFilter.entries.filter { it == DownloadFilter.ALL || it == filter || visible.any { task -> it.matches(task.state) } }) { entry ->
                         val label = stringResource(entry.label)
-                        LibraryChip(
+                        TabPill(
                             if (entry == DownloadFilter.ALL) label else "$label ${visible.count { entry.matches(it.state) }}",
                             selected = entry == filter,
                         ) {
@@ -359,25 +326,10 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                     }
                 }
             }
-            itemsIndexed(shown, key = { _, task -> task.id }) { index, task ->
-                DownloadCard(
+            items(shown, key = { task -> task.id }) { task ->
+                DownloadRow(
                     task, service,
-                    // Heights are read in the layout phase: a row-mate's height change relayouts, never recomposes.
-                    modifier = Modifier.animateItem().layout { measurable, constraints ->
-                        val rowMinHeight = if (columns > 1) {
-                            val rowStart = index / columns * columns
-                            val ids = currentShownIds
-                            val rowEnd = minOf(rowStart + columns, ids.size)
-                            (rowStart until rowEnd).maxOf { naturalHeights[ids[it]] ?: 0 }
-                        } else {
-                            0
-                        }
-                        val placeable = measurable.measure(
-                            constraints.copy(minHeight = rowMinHeight.coerceIn(constraints.minHeight, constraints.maxHeight)),
-                        )
-                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                    },
-                    onNaturalHeight = { height -> if (naturalHeights[task.id] != height) naturalHeights[task.id] = height },
+                    modifier = Modifier.animateItem(),
                     selecting = selecting,
                     selected = task.id in selection,
                     onToggleSelected = { multiSelection.toggle(task.id) },
@@ -576,15 +528,13 @@ private enum class DownloadFilter(val label: StringResource, val empty: StringRe
     }
 }
 
-/** One download as a Media Card: bordered surface, art + title + status pill + overflow up top; the
- *  progress bar and byte counts indented under the text; an inline Retry on failures. Matches the chosen
- *  "Media Cards" mockup. */
+/** One download as a [MediaRow]: the state and sizes as its subtitle (the error, on failures), the progress bar
+ *  under it, a round Retry on failures and the per-state ⋮. A completed one plays on tap. */
 @Composable
-private fun DownloadCard(
+private fun DownloadRow(
     task: DownloadTask,
     service: DownloadService,
     modifier: Modifier,
-    onNaturalHeight: (Int) -> Unit,
     selecting: Boolean,
     selected: Boolean,
     onToggleSelected: () -> Unit,
@@ -598,103 +548,80 @@ private fun DownloadCard(
     fileActions: CompletedFileActions,
     onOtherFormat: (() -> Unit)?,
 ) {
-    val c = downloadColors()
     val failed = task.state == DownloadState.FAILED
-    val selectLabel = stringResource(Res.string.downloads_action_select)
-    val selectionGesture = Modifier.multiSelectGesture(
-        selecting = selecting,
-        selected = selected,
-        shape = RoundedCornerShape(MediaCardCorner),
-        requestFocus = requestFocus,
-        onFocusRequested = onFocusRequested,
-        onToggle = onToggleSelected,
-        onStartSelection = onStartSelection,
-    )
-    Surface(
-        shape = RoundedCornerShape(MediaCardCorner),
-        color = (if (failed) c.dangerSoft else c.surface).let { base -> if (selected) selectedItemFill().compositeOver(base) else base },
-        border = BorderStroke(1.dp, if (failed) c.danger.copy(alpha = 0.4f) else c.border),
-        modifier = modifier.fillMaxWidth(),
+    val shape = RoundedCornerShape(RowCorner)
+    val subtitle = downloadSubtitle(task)
+    val gesture = Modifier
+        .padding(horizontal = DesignSpacing.Space8, vertical = DesignSpacing.Space2)
+        .clip(shape)
+        .then(if (selected) Modifier.background(selectedItemFill()) else Modifier)
+        .multiSelectGesture(
+            selecting = selecting,
+            selected = selected,
+            shape = shape,
+            requestFocus = requestFocus,
+            onFocusRequested = onFocusRequested,
+            onToggle = onToggleSelected,
+            onStartSelection = onStartSelection,
+            onClick = if (task.state == DownloadState.COMPLETED) onPlay else null,
+        )
+    MediaRow(
+        title = task.title,
+        modifier = modifier.then(gesture).a11yRowLabel(listOf(task.title, subtitle).joinToString(", ")),
+        subtitle = subtitle,
+        lead = MediaRowLead.Art(wide = task.format.isVideo) { s ->
+            ArtImage(task.thumbnailUrl, s) { ThumbPlaceholder(Symbols.Outlined.FileDownload, 22.dp) }
+        },
+        sourceIcon = if (failed) Symbols.Outlined.ErrorOutline else null,
+        progress = task.barProgress(),
+        titleLines = 2,
+        contentPadding = PaddingValues(start = DesignSpacing.Space8, top = RowVertical, bottom = RowVertical),
+        contentModifier = Modifier.a11ySilent(),
     ) {
-        // wrapContentHeight drops the row's min height, so the reported height is the content's own; the gesture
-        // before it still spans the stretched card.
-        Column(
-            selectionGesture.wrapContentHeight(Alignment.Top).onSizeChanged { onNaturalHeight(it.height) }.padding(CardPadding),
-            verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-        ) {
-            // While selecting, the card's toggle merges the whole card into one checkbox stop instead.
-            val rowSemantics = Modifier.semantics(mergeDescendants = !selecting) {
-                if (!selecting) onLongClick(selectLabel) { onStartSelection(); true }
+        if (selecting) {
+            SelectionCheck(selected)
+        } else {
+            if (failed) {
+                FilledTonalIconButton(
+                    onClick = onRetry,
+                    // Retry is on the row's ⋮ too: Tab moves row to row. A remote enters the row for it.
+                    modifier = Modifier.focusProperties { canFocus = platformIsTelevision }.tvExitSideways(),
+                ) { Icon(Symbols.Default.Refresh, stringResource(Res.string.retry)) }
             }
-            Row(rowSemantics, horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-                LibraryThumb(icon = Symbols.Outlined.FileDownload, badge = null, artUrl = task.thumbnailUrl, corner = MediaCardCorner)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space4)) {
-                    Text(
-                        task.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = c.ink,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
-                        StatusPill(task, c)
-                        if (task.state == DownloadState.DOWNLOADING || task.state == DownloadState.PROCESSING) {
-                            task.progress?.let { Text("${(it * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = c.inkMuted, fontFamily = FontFamily.Monospace) }
-                        }
-                    }
-                }
-                if (selecting) {
-                    SelectionCheck(selected)
-                } else {
-                    MoreMenu(actionsFor(task, service, onRetry, onPlay, onRevealLibrary, onRevealFolder, fileActions, onOtherFormat, onStartSelection))
-                }
-            }
-            if (task.showsBar()) {
-                Box(Modifier.fillMaxWidth().padding(start = ContentIndent).a11ySilent()) { DownloadBar(task, c) }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-                Box(Modifier.width(ThumbSize), contentAlignment = Alignment.Center) { FormatBadge(task.format) }
-                Row(
-                    Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-                ) {
-                    when (task.state) {
-                        DownloadState.DOWNLOADING, DownloadState.PAUSED -> {
-                            val done = humanSize(task.downloadedBytes)
-                            val total = humanSize(task.totalBytes)
-                            Text(
-                                "$done / $total",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.inkMuted,
-                                fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.spokenAs(stringResource(Res.string.a11y_x_of_y, done, total)),
-                            )
-                        }
-                        DownloadState.COMPLETED -> {
-                            Text(humanSize(task.totalBytes), style = MaterialTheme.typography.labelSmall, color = c.inkMuted, fontFamily = FontFamily.Monospace)
-                            Text(formatShortDate(task.updatedAt), style = MaterialTheme.typography.labelSmall, color = c.inkMuted)
-                        }
-                        DownloadState.FAILED -> {
-                            Text(downloadErrorText(task), style = MaterialTheme.typography.bodySmall, color = c.danger, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            if (!selecting) {
-                                Button(
-                                    onClick = onRetry,
-                                    // Retry is on the card's ⋮ too: Tab moves card to card. A remote enters the card for it.
-                                    modifier = Modifier.focusProperties { canFocus = platformIsTelevision }.tvExitSideways(),
-                                    shape = RoundedCornerShape(percent = 50),
-                                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
-                                    contentPadding = PaddingValues(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space4),
-                                ) { Text(stringResource(Res.string.retry), style = MaterialTheme.typography.labelMedium) }
-                            }
-                        }
-                        else -> {}
-                    }
-                }
-            }
+            MoreMenu(actionsFor(task, service, onRetry, onPlay, onRevealLibrary, onRevealFolder, fileActions, onOtherFormat, onStartSelection))
         }
     }
 }
+
+/** The row's second line: the state, then what it has (percent, sizes, format, date), or the error on failures. */
+@Composable
+private fun downloadSubtitle(task: DownloadTask): String {
+    if (task.state == DownloadState.FAILED) return downloadErrorText(task)
+    val percent = task.progress?.let { "${(it * 100).toInt()}%" }
+    val parts = when (task.state) {
+        DownloadState.QUEUED -> listOf(stringResource(Res.string.downloads_state_queued))
+        DownloadState.PREPARING -> listOf(stringResource(Res.string.downloads_state_preparing))
+        DownloadState.DOWNLOADING -> listOf(
+            stringResource(Res.string.downloads_state_downloading),
+            percent,
+            task.sizes(),
+        )
+        DownloadState.PROCESSING -> listOf(stringResource(Res.string.downloads_state_processing), percent)
+        DownloadState.PAUSED -> listOf(
+            stringResource(Res.string.downloads_filter_paused),
+            task.sizes(),
+        )
+        DownloadState.COMPLETED -> listOf(task.format.badge(), humanSize(task.totalBytes), formatShortDate(task.updatedAt))
+        DownloadState.FAILED, DownloadState.CANCELED -> listOf(stringResource(Res.string.downloads_state_canceled))
+    }
+    return parts.filterNotNull().joinToString(" · ")
+}
+
+@Composable
+private fun DownloadTask.sizes(): String? =
+    if (totalBytes > 0) "${humanSize(downloadedBytes)} / ${humanSize(totalBytes)}" else null
+
+private val DownloadFormat.isVideo: Boolean get() = this == DownloadFormat.VIDEO_MP4 || this == DownloadFormat.VIDEO_WEBM
 
 @Composable
 private fun downloadErrorText(task: DownloadTask): String = downloadErrorUiText(task).resolve()
@@ -716,10 +643,9 @@ private fun downloadErrorUiText(task: DownloadTask): UiText {
     }
 }
 
-/** Which states show a bar: preparing (indeterminate), and downloading/processing/paused with a known
- *  fraction (determinate). Queued/completed/failed show none. */
-private fun DownloadTask.showsBar(): Boolean = state == DownloadState.PREPARING ||
-    ((state == DownloadState.DOWNLOADING || state == DownloadState.PROCESSING || state == DownloadState.PAUSED) && progress != null)
+/** The bar's fraction: downloading, processing and paused with a known one. Other states show none. */
+private fun DownloadTask.barProgress(): Float? =
+    progress?.takeIf { state == DownloadState.DOWNLOADING || state == DownloadState.PROCESSING || state == DownloadState.PAUSED }
 
 private val LIBRARY_REGISTER_WAIT = 30.seconds
 
@@ -845,51 +771,6 @@ private fun String.parentFolderUri(): String? =
     if (startsWith("file://")) substringBeforeLast('/').takeIf { it.length > "file://".length } else null
 
 @Composable
-private fun DownloadBar(task: DownloadTask, c: DownloadColors) {
-    if (task.state == DownloadState.PREPARING || task.progress == null) {
-        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = c.accent, trackColor = c.track)
-    } else {
-        LinearProgressIndicator(
-            progress = { task.progress!! },
-            modifier = Modifier.fillMaxWidth(),
-            color = if (task.state == DownloadState.PAUSED) c.inkMuted else c.accent,
-            trackColor = c.track,
-            gapSize = 0.dp, // solid bar, no M3 track gap or stop-indicator dot
-            drawStopIndicator = {},
-        )
-    }
-}
-
-/** Colored state chip; the queued one is neutral, the rest semantic (teal active / amber paused / green
- *  done / red failed) — matching the mockup's pill roles. */
-@Composable
-private fun StatusPill(task: DownloadTask, c: DownloadColors) {
-    val (label, bg, fg) = when (task.state) {
-        DownloadState.QUEUED -> Triple(Res.string.downloads_state_queued, c.neutral, c.inkMuted)
-        DownloadState.PREPARING -> Triple(Res.string.downloads_state_preparing, c.accentSoft, c.accent)
-        DownloadState.DOWNLOADING -> Triple(Res.string.downloads_state_downloading, c.accentSoft, c.accent)
-        DownloadState.PROCESSING -> Triple(Res.string.downloads_state_processing, c.accentSoft, c.accent)
-        DownloadState.PAUSED -> Triple(Res.string.downloads_filter_paused, c.warningSoft, c.warning)
-        DownloadState.FAILED -> Triple(Res.string.downloads_state_failed, c.dangerSoft, c.danger)
-        DownloadState.COMPLETED -> Triple(Res.string.downloads_state_done, c.successSoft, c.success)
-        DownloadState.CANCELED -> Triple(Res.string.downloads_state_canceled, c.neutral, c.inkMuted)
-    }
-    StatusChip(stringResource(label), bg, fg)
-}
-
-@Composable
-private fun StatusChip(label: String, container: Color, content: Color) {
-    Surface(shape = RoundedCornerShape(percent = 50), color = container) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            modifier = Modifier.padding(horizontal = DesignSpacing.Space8, vertical = DesignSpacing.Space2),
-        )
-    }
-}
-
-@Composable
 private fun actionsFor(
     task: DownloadTask,
     service: DownloadService,
@@ -942,18 +823,6 @@ private fun actionsFor(
     return ItemActions(entries)
 }
 
-@Composable
-private fun FormatBadge(format: DownloadFormat) {
-    Text(
-        format.badge(),
-        style = MaterialTheme.typography.labelSmall,
-        color = Color.White,
-        modifier = Modifier
-            .background(format.badgeColor(DesignColors.Accent), RoundedCornerShape(BadgeCorner))
-            .padding(horizontal = DesignSpacing.Space4, vertical = DesignSpacing.Space2),
-    )
-}
-
 private fun DownloadFormat.badge(): String = when (this) {
     DownloadFormat.MP3 -> "MP3"
     DownloadFormat.M4A -> "M4A"
@@ -961,18 +830,6 @@ private fun DownloadFormat.badge(): String = when (this) {
     DownloadFormat.VIDEO_WEBM -> "WEBM"
     DownloadFormat.VIDEO_MP4 -> "MP4"
     DownloadFormat.SERVER_FILE -> "SERVER"
-}
-
-/** A distinct badge tint per format so the type reads at a glance (white text sits on all of them), harmonized with [accent]. */
-private fun DownloadFormat.badgeColor(accent: Color): Color = harmonized(baseBadgeColor(), accent)
-
-private fun DownloadFormat.baseBadgeColor(): Color = when (this) {
-    DownloadFormat.MP3 -> Color(0xFF2E7D32) // green
-    DownloadFormat.M4A -> Color(0xFF1565C0) // blue
-    DownloadFormat.AUDIO_WEBM -> Color(0xFF00695C) // teal
-    DownloadFormat.VIDEO_MP4 -> Color(0xFF6A1B9A) // purple
-    DownloadFormat.VIDEO_WEBM -> Color(0xFFB23C17) // rust
-    DownloadFormat.SERVER_FILE -> Color(0xFF455A64) // slate
 }
 
 /** An epoch-millis instant as e.g. "Jul 31, 2026", in the device's time zone. */
@@ -994,56 +851,7 @@ private fun humanSize(bytes: Long): String {
     }
 }
 
-/** The download screen's semantic palette — the app's surfaces/ink/accent plus amber/green for the
- *  paused/done states (M3 has no warning/success role), matching the "Media Cards" mockup. */
-private class DownloadColors(
-    val surface: Color,
-    val border: Color,
-    val track: Color,
-    val neutral: Color,
-    val ink: Color,
-    val inkMuted: Color,
-    val accent: Color,
-    val accentSoft: Color,
-    val onAccent: Color,
-    val warning: Color,
-    val warningSoft: Color,
-    val success: Color,
-    val successSoft: Color,
-    val danger: Color,
-    val dangerSoft: Color,
-)
-
-@Composable
-private fun downloadColors(): DownloadColors {
-    val d = DesignColors
-    val amber = harmonized(Color(0xFFB5720F), d.Accent).atTone(if (d.isDark) 75.0 else 50.0)
-    val green = harmonized(Color(0xFF288A50), d.Accent).atTone(if (d.isDark) 75.0 else 50.0)
-    return DownloadColors(
-        surface = d.SurfaceDim, // subtle lift from the screen surface — not the high-contrast elevated tone
-        border = d.Divider,
-        track = d.Placeholder,
-        neutral = d.Placeholder,
-        ink = d.Ink,
-        inkMuted = d.InkMuted,
-        accent = d.Accent,
-        accentSoft = MaterialTheme.colorScheme.primaryContainer,
-        onAccent = d.OnAccent,
-        warning = amber,
-        warningSoft = amber.copy(alpha = if (d.isDark) 0.16f else 0.14f),
-        success = green,
-        successSoft = green.copy(alpha = if (d.isDark) 0.16f else 0.14f),
-        danger = MaterialTheme.colorScheme.error,
-        dangerSoft = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
-    )
-}
-
-// --- layout tokens (match the mockup's media-card metrics) ---------------------------------------
-private val BadgeCorner = 3.dp
 internal val MediaCardCorner = 6.dp // match the video thumbnail radius (RectThumb)
-private val CardPadding = 14.dp
-private val CardGap = 12.dp // thumb ↔ text
-private val ThumbSize = 56.dp // LibraryThumb's size
-private val ContentIndent = ThumbSize + CardGap // aligns the bar under the text
-private val DownloadCardMinWidth = 340.dp // adaptive grid: 1 column on a phone, more as width allows
-private val FabClearance = 88.dp // bottom inset so the FAB doesn't cover the last card
+private val RowCorner = 10.dp
+private val RowVertical = 6.dp // 8dp less the 2dp inset: the same row height as the Library's
+private val FabClearance = 88.dp // bottom inset so the FAB doesn't cover the last row
