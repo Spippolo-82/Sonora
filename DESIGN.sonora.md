@@ -1,0 +1,32 @@
+# Sonora UI guidelines
+
+Sonora's screens use **Material 3 Expressive** as it is. Before drawing a control, find the one Material 3 Expressive already has for the job and use it with its defaults; a custom control needs a reason the stock one cannot meet.
+
+## Which component for which job
+
+| Job | Component |
+|---|---|
+| Panel of actions or options over a screen (share, add to playlist, details) | `ModalBottomSheet` with its drag handle, `skipPartiallyExpanded = true` |
+| A question that needs an answer (delete, discard) | `AlertDialog` (`widgets.AlertDialog`) |
+| One choice among 2–4 modes (tabs of a sheet, card colors, month/year) | Connected button group: `ToggleButton` + `ButtonGroupDefaults.connectedLeading/Middle/TrailingButtonShapes()`, `ButtonGroupDefaults.ConnectedSpaceBetween` |
+| Filters, several on at once, or many options that wrap | Chips (`AppChip`, `widgets.Chip`) |
+| The one main action of a sheet or page | Filled `Button`, full width, at least 56 dp tall, leading icon, at the bottom |
+| Secondary actions | `FilledTonalButton`, `OutlinedButton`, `TextButton` in that order of weight |
+| Waiting | `LoadingIndicator` / `PageLoadingIndicator` / `widgets.LoadingIndicator`, never `CircularProgressIndicator` |
+| Settings rows | `SettingsSection`, `SegmentedList`, `ToggleRow`, `ChoiceRow` |
+| Pages of the same kind side by side (cards to pick from) | `HorizontalPager` with the next page peeking |
+| Text input | `widgets.TextField` |
+
+## Layout
+
+- Spacing is on the 4 dp grid: 24 dp from a sheet's sides, 16 dp between groups, 8 dp inside a group.
+- A sheet reads top to bottom: what is shared or edited, then the mode choice, then its options, then the main action.
+- A mode group that switches the whole sheet spans the width; a group of options under it hugs its content and is centered.
+- Shapes come from the theme (`ExpressiveShapes`, `expressivePressShape`, the component's own shapes); no ad-hoc corner radii on standard controls.
+- Colors come from `MaterialTheme.colorScheme`; a hard-coded color is only for content that must look the same in every theme (a picture to share).
+
+## Modules
+
+- `:commonUi` uses its own Expressive pieces (`AppChip`, `SegmentedList`, `ExpressiveShapes`, `PageLoadingIndicator`, `ShelfTitleStyle`).
+- `:feature-*` and `:source-*` cannot import `:commonUi`: they use the Material 3 Expressive components directly, which are a library and not the app's, and `LocalSonoraWidgets` for what the app styles itself (text fields, chips, artwork, its logo).
+- UI strings go in `values` (English) and `values-it`.
