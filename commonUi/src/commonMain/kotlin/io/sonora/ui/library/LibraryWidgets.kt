@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.ShowcaseFact
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.ArtImage
@@ -33,15 +34,13 @@ import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.TabLabel
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.UnderlineTabRow
+import io.ymusic.ui.albumFacts
 import io.ymusic.ui.chipContentColor
 import io.ymusic.ui.chipPadding
 import io.ymusic.ui.chipSurface
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
-import io.ymusic.ui.resources.detail_minutes
-import io.ymusic.ui.resources.n_songs
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The outlined chip from the mockup's quick-action row (`.qa .q`). */
@@ -100,13 +99,8 @@ internal fun DrillDownHeader(title: String, onBack: () -> Unit, trailing: (@Comp
 
 /** "12 songs · 48 min" for a page of [songs]. */
 @Composable
-internal fun songsMeta(songs: List<MediaStoreItem>): String {
-    val minutes = (songs.sumOf { it.durationMs ?: 0L } / 60_000L).toInt()
-    return listOfNotNull(
-        pluralStringResource(Res.plurals.n_songs, songs.size, songs.size),
-        stringResource(Res.string.detail_minutes, minutes).takeIf { minutes > 0 },
-    ).joinToString(" · ")
-}
+internal fun songsFacts(songs: List<MediaStoreItem>): List<ShowcaseFact> =
+    albumFacts(null, songs.size, songs.sumOf { it.durationMs ?: 0L }.takeIf { it > 0 })
 
 @Composable
 internal fun LibraryThumb(

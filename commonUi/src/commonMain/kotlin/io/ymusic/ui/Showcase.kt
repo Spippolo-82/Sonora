@@ -114,7 +114,7 @@ internal fun <T> Showcase(items: List<T>, busy: Boolean, key: (T) -> Any? = { it
 }
 
 @Composable
-private fun showcaseColors(seed: Color?): ShowcaseColors {
+internal fun showcaseColors(seed: Color?): ShowcaseColors {
     val dark = DesignColors.isDark
     val fallback = MaterialTheme.colorScheme
     val target = remember(seed, dark, fallback) {
@@ -131,7 +131,7 @@ private fun showcaseColors(seed: Color?): ShowcaseColors {
 
 /** The dominant color of the cover at [url]; null while it loads and for a cover without one. */
 @Composable
-private fun rememberShowcaseSeed(url: String?): Color? {
+internal fun rememberShowcaseSeed(url: String?): Color? {
     val loader = LocalImageLoader.current
     val seed by produceState(url?.let { showcaseSeeds[it] }, url, loader) {
         if (url == null || loader == null || url in showcaseSeeds) return@produceState

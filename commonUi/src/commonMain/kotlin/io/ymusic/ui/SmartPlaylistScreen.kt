@@ -25,12 +25,10 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.menu_delete_playlist
-import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_no_songs
 import io.ymusic.ui.resources.smart_edit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
 import projectcommon.log.captureUnlessEnvironmental
@@ -124,7 +122,8 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                     DetailHero(
                         title = playlist?.name ?: loaded.name,
                         cover = { shape -> ArtImage(loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl }, shape) { ThumbPlaceholder(Symbols.Default.AutoAwesome, 64.dp) } },
-                        meta = pluralStringResource(Res.plurals.n_songs, loaded.items.size, loaded.items.size),
+                        art = loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl },
+                        facts = albumFacts(null, loaded.items.size, loaded.items.sumOf { it.durationMs ?: 0L }.takeIf { it > 0 }),
                         onPlay = { play(loaded, 0) },
                         onShuffle = { play(loaded, loaded.items.indices.random(), shuffle = true) },
                     )

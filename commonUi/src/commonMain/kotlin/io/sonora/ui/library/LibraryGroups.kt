@@ -134,11 +134,13 @@ internal fun GroupedList(
         } else {
             Column {
                 DrillDownHeader("", onBack = { group = null }, trailing = { SortControl(songSortOptions.map { it.label }, songSort) })
+                val groupArt = groupSongs.firstOrNull(::hasArtSource)?.let(::localArtUrl)
                 DetailHero(
                     title = selected,
-                    cover = { shape -> ArtImage(groupSongs.firstOrNull(::hasArtSource)?.let(::localArtUrl), shape) { ThumbPlaceholder(icon, 64.dp) } },
+                    cover = { shape -> ArtImage(groupArt, shape) { ThumbPlaceholder(icon, 64.dp) } },
+                    art = groupArt,
                     subtitle = if (icon == Symbols.Default.Album) groupSongs.mapNotNull { it.artist?.takeIf(String::isNotBlank) }.distinct().singleOrNull() else null,
-                    meta = songsMeta(groupSongs),
+                    facts = songsFacts(groupSongs),
                     round = icon == Symbols.Default.Person,
                     onPlay = groupSongs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, 0) } },
                     onShuffle = groupSongs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, it.indices.random(), shuffle = true) } },

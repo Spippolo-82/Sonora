@@ -204,10 +204,12 @@ private fun OpenPlaylistHeader(
 ) {
     Column {
         DrillDownHeader("", onBack = onBack, trailing = trailing)
+        val playlistArt = songs.firstOrNull(::hasArtSource)?.let(::localArtUrl)
         DetailHero(
             title = title,
-            cover = { shape -> ArtImage(songs.firstOrNull(::hasArtSource)?.let(::localArtUrl), shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
-            meta = songsMeta(songs),
+            cover = { shape -> ArtImage(playlistArt, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
+            art = playlistArt,
+            facts = songsFacts(songs),
             onPlay = songs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, 0) } },
             onShuffle = songs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, it.indices.random(), shuffle = true) } },
         )
