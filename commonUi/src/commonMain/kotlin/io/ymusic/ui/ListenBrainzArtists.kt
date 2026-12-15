@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,6 +33,8 @@ import io.ymusic.settings.put
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.lb_artists
 import io.ymusic.ui.resources.lb_artists_new
+import io.ymusic.ui.resources.lb_artists_none
+import io.ymusic.ui.resources.lb_artists_none_hint
 import io.ymusic.ui.resources.lb_artists_owned
 import io.ymusic.ui.resources.lb_similar_to
 import kmpcommon.log.Logger
@@ -67,25 +70,36 @@ internal class LbArtistActions(
  * the ones to discover. Nothing without a ListenBrainz account.
  */
 @Composable
-internal fun ListenBrainzArtistsShelf(graph: AppGraph, coordinator: PlaybackCoordinator, actions: LbArtistActions) {
+internal fun ListenBrainzArtistsShelf(graph: AppGraph, coordinator: PlaybackCoordinator, actions: LbArtistActions, onReconnect: () -> Unit) {
     val accounts by rememberScrobbleAccounts(graph)
     val account = accounts[ScrobbleService.ListenBrainz] ?: return
     val log = remember { graph.logger?.fork("listenbrainz-artists") }
+    var attempt by remember { mutableIntStateOf(0) }
     var suggestions by remember(account, actions.server, actions.local) { mutableStateOf<ArtistSuggestions?>(null) }
-    LaunchedEffect(account, actions.server, actions.local) {
-        suggestions = try {
+    var failure by remember(account, actions.server, actions.local) { mutableStateOf<Throwable?>(null) }
+    LaunchedEffect(account, actions.server, actions.local, attempt) {
+        try {
             val picks = savedOrFreshPicks(graph, account.secret, account.user)
-            splitByOwnership(graph, actions, picks, log)
+            suggestions = splitByOwnership(graph, actions, picks, log)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log?.log(Logger.Level.WARN, "the suggested artists could not be loaded", e)
-            null
+            failure = e
         }
     }
-    val shown = suggestions ?: return
-    if (shown.owned.isEmpty() && shown.missing.isEmpty()) return
+    val shown = suggestions
+    val error = failure
+    if (shown == null && error == null) return
     HomeShelfHeader(stringResource(Res.string.lb_artists), null)
+    if (shown == null || shown.owned.isEmpty() && shown.missing.isEmpty()) {
+        LbShelfNotice(error, ARTISTS_FAILED, Res.string.lb_artists_none, Res.string.lb_artists_none_hint, {
+            suggestions = null
+            failure = null
+            attempt++
+        }, onReconnect)
+        return
+    }
     if (shown.owned.isNotEmpty()) {
         SubTitle(stringResource(Res.string.lb_artists_owned))
         ShelfItems(shown.owned, key = { it.pick.artist.mbid }) { owned ->
@@ -180,3 +194,5 @@ private fun Initial(pick: LbArtistPick) {
         color = DesignColors.PlaceholderIcon,
     )
 }
+
+private const val ARTISTS_FAILED = "E97003"

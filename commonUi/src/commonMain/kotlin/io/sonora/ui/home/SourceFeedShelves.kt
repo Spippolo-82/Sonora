@@ -1,13 +1,5 @@
 package io.sonora.ui.home
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,11 +7,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.model.CanonicalAlbum
 import io.sonora.core.model.CanonicalArtist
@@ -36,8 +23,8 @@ import io.sonora.ui.sources.CanonicalOpener
 import io.sonora.ui.sources.menuKeyOf
 import io.sonora.ui.widgets.ArtShelfCard
 import io.sonora.ui.widgets.HomeShelfHeader
+import io.sonora.ui.widgets.ShelfNotice
 import io.ymusic.ui.AppGraph
-import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalShelfRefresh
 import io.ymusic.ui.MergedHomeSource
 import io.ymusic.ui.ShelfItems
@@ -154,15 +141,5 @@ private fun CanonicalEntity.placeholder() = when (this) {
 /** A source whose Home feed failed with nothing to show: its name, why as a category or a code, and a retry. */
 @Composable
 private fun FeedFailedRow(title: String, error: Throwable, onRetry: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onRetry).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(Symbols.Outlined.ErrorOutline, null, tint = DesignColors.InkSecondary)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.library_source_failed, title), style = TextStyle(fontSize = 14.sp, color = DesignColors.Ink))
-            Text(errorMessage(error.errorCode() ?: "E60085"), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))
-        }
-    }
+    ShelfNotice(Symbols.Outlined.ErrorOutline, stringResource(Res.string.library_source_failed, title), errorMessage(error.errorCode() ?: "E60085"), onClick = onRetry)
 }

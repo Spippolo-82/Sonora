@@ -5,6 +5,7 @@ import io.sonora.core.spi.LbArtistPick
 import io.sonora.core.spi.LbPlaylist
 import io.sonora.core.spi.LbTrack
 import io.sonora.core.spi.ListenBrainzReader
+import io.sonora.core.spi.SCROBBLE_AUTH_CODE
 import kmphttp.KmpHttpClient
 import kmphttp.MediaTypeX.toMediaType
 import kmphttp.RequestBodyX.toRequestBody
@@ -23,6 +24,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import okio.ByteString.Companion.encodeUtf8
 import okio.use
+import projectcommon.error.CodedError
 import projectcommon.json.intOrNull
 import projectcommon.json.objectOrNull
 import projectcommon.json.objects
@@ -33,7 +35,10 @@ import kotlin.time.Duration.Companion.seconds
 data class Scrobble(val artist: String, val track: String, val album: String?, val durationMs: Long?, val startedAtSec: Long)
 
 /** The service turned the account's credentials down, or with [keyRejected] the app's API key; signing in again is the only fix. */
-class ScrobbleAuthException(message: String, val keyRejected: Boolean = false) : Exception(message)
+class ScrobbleAuthException(message: String, val keyRejected: Boolean = false) : Exception(message), CodedError {
+    override val code: String get() = SCROBBLE_AUTH_CODE
+    override val userMessage: String? get() = null
+}
 
 /** The service answered with an error that retrying won't fix; the listens it was given are dropped. */
 class ScrobbleRejectedException(val code: Int, message: String, cause: Throwable? = null) : Exception(message, cause)

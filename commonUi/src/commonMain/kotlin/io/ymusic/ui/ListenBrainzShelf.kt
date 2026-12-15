@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,8 @@ import io.ymusic.ui.resources.lb_finding
 import io.ymusic.ui.resources.lb_found
 import io.ymusic.ui.resources.lb_none_found
 import io.ymusic.ui.resources.lb_playlists
+import io.ymusic.ui.resources.lb_playlists_none
+import io.ymusic.ui.resources.lb_playlists_none_hint
 import io.ymusic.ui.resources.lb_save
 import io.ymusic.ui.resources.lb_saved
 import io.ymusic.ui.resources.lb_songs
@@ -68,14 +71,17 @@ import projectcommon.log.captureUnlessEnvironmental
 
 /** The playlists ListenBrainz made for the connected account, newest of each kind; nothing without an account. */
 @Composable
-internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator, sources: LbSources) {
+internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator, sources: LbSources, onReconnect: () -> Unit) {
     val accounts by rememberScrobbleAccounts(graph)
     val account = accounts[ScrobbleService.ListenBrainz] ?: return
     val scrobble = graph.scrobble ?: return
     val log = remember { graph.logger?.fork("listenbrainz-playlists") }
+    var attempt by remember { mutableIntStateOf(0) }
     var playlists by remember(account) { mutableStateOf<List<LbPlaylist>?>(null) }
+    var failure by remember(account) { mutableStateOf<Throwable?>(null) }
+    var read by remember(account) { mutableStateOf(false) }
     val tracks = remember(account) { mutableStateMapOf<String, List<LbTrack>>() }
-    LaunchedEffect(account) {
+    LaunchedEffect(account, attempt) {
         val api = scrobble.listenBrainz(account.secret)
         val listed = try {
             newestPerKind(api.playlistsCreatedFor(account.user))
@@ -83,7 +89,8 @@ internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator
             throw e
         } catch (e: Exception) {
             log?.log(Logger.Level.WARN, "the ListenBrainz playlists could not be listed", e)
-            emptyList()
+            failure = e
+            return@LaunchedEffect
         }
         playlists = listed
         coroutineScope {
@@ -95,13 +102,27 @@ internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator
                         throw e
                     } catch (e: Exception) {
                         log?.fork("tracks", mapOf("playlist" to playlist.id))?.log(Logger.Level.WARN, "a ListenBrainz playlist could not be read", e)
+                        if (failure == null) failure = e
                     }
                 }
             }
         }
+        read = true
     }
     val shown = playlists?.filter { !tracks[it.id].isNullOrEmpty() }.orEmpty()
-    if (shown.isEmpty()) return
+    val error = failure.takeIf { shown.isEmpty() }
+    if (shown.isEmpty() && error == null && !read) return
+    if (shown.isEmpty()) {
+        HomeShelfHeader(stringResource(Res.string.lb_playlists), null)
+        LbShelfNotice(error, PLAYLISTS_FAILED, Res.string.lb_playlists_none, Res.string.lb_playlists_none_hint, {
+            playlists = null
+            failure = null
+            read = false
+            tracks.clear()
+            attempt++
+        }, onReconnect)
+        return
+    }
     var open by remember { mutableStateOf<LbPlaylist?>(null) }
     HomeShelfHeader(stringResource(Res.string.lb_playlists), null)
     ShelfItems(shown, key = { it.id }) { playlist ->
@@ -120,6 +141,8 @@ internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator
 
 /** Where a recommended song may be found, in this order: the server, the device, then YouTube. */
 internal class LbSources(val server: MusicServer?, val local: Boolean, val youtube: Boolean)
+
+private const val PLAYLISTS_FAILED = "E97004"
 
 @Composable
 private fun LbPlaylistSheet(

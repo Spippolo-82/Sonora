@@ -8,6 +8,9 @@ enum class ScrobbleService(val id: String, val label: String) {
     ListenBrainz("listenbrainz", "ListenBrainz"),
 }
 
+/** The well-known error category for an account whose token or session the service refused: only signing in again helps. */
+const val SCROBBLE_AUTH_CODE = "scrobble_auth"
+
 /** A connected account: [secret] is the session key (Last.fm, Libre.fm) or the user token (ListenBrainz). */
 data class ScrobbleAccount(
     val service: ScrobbleService,
