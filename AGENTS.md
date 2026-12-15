@@ -10,6 +10,7 @@ Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navi
 - Default branch is `main`; feature work goes on `feature/<topic>` branches. Pushing `main` and `feature/**` is allowed: it runs `.github/workflows/sonora-android.yml`, which builds the test APKs (artifact `sonora-apks`).
 - Android first. `desktopRust/` is not ported for now: commit messages say `Rust: n/a. Sonora is Android-first`.
 - No upstream secrets: no Sentry, no remote config. The app id is `io.sonora.android`.
+- Before a release, run `tools/error-codes.py flip` and commit: every code in the tree ships, so its `error-codes.txt` row becomes `D`. The release workflow fails while one is still `-`.
 - Android updates itself from GitHub Releases: the release workflow attaches `update.json` (per-ABI APK url, size, sha256), read by `androidApp`'s `GitHubUpdateFeed`. Desktop has no self-update yet.
 - Sonora's own UI strings go in `values` (English) and `values-it` only; other locales fall back to English.
 - The UI is Material 3 Expressive: use its stock components and the app's own Expressive pieces, never a hand-made control where one exists. Which component for which job, and the spacing rules, are in [`DESIGN.sonora.md`](DESIGN.sonora.md): read it before writing any UI.
