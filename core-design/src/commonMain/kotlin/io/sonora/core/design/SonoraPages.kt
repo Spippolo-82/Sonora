@@ -106,7 +106,7 @@ interface SonoraPages {
 
     /** A ⋮ menu of [entries], headed [title]. */
     @Composable
-    fun MoreMenu(title: String, entries: List<Pair<String, () -> Unit>>)
+    fun MoreMenu(title: String, entries: List<MenuEntry>)
 
     @Composable
     fun SearchField(value: String, onValueChange: (String) -> Unit, label: String, autoFocus: Boolean, onSearch: () -> Unit, modifier: Modifier)
@@ -172,15 +172,15 @@ object PlainPages : SonoraPages {
     }
 
     @Composable
-    override fun MoreMenu(title: String, entries: List<Pair<String, () -> Unit>>) {
+    override fun MoreMenu(title: String, entries: List<MenuEntry>) {
         var open by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { open = true }) { Text("⋮") }
             DropdownMenu(open, onDismissRequest = { open = false }) {
-                entries.forEach { (label, action) ->
-                    DropdownMenuItem(text = { Text(label) }, onClick = {
+                entries.forEach { entry ->
+                    DropdownMenuItem(text = { Text(entry.label) }, leadingIcon = { Icon(entry.icon, null) }, onClick = {
                         open = false
-                        action()
+                        entry.onClick()
                     })
                 }
             }

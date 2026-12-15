@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.spi.playlists.SmartPlaylist
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.Playlist
@@ -23,6 +24,7 @@ import io.ymusic.ui.EmptyState
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.ListSubStyle
 import io.ymusic.ui.ListTitleStyle
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.SortControl
 import io.ymusic.ui.SortState
@@ -193,8 +195,8 @@ private fun entryActions(
     is UserEntry -> playlistActions(entry.playlist, onRename = { onRename(entry.playlist) }, onDelete = { onDelete(entry.playlist) })
     is RuleEntry -> ItemActions(
         listOf(
-            stringResource(Res.string.smart_edit) to { onEditRule(entry.smart) },
-            stringResource(Res.string.menu_delete_playlist) to { onDeleteRule(entry.smart) },
+            MenuEntry(stringResource(Res.string.smart_edit), MenuIcons.Edit) { onEditRule(entry.smart) },
+            MenuEntry(stringResource(Res.string.menu_delete_playlist), MenuIcons.Delete) { onDeleteRule(entry.smart) },
         ),
     )
     is SmartEntry -> null
@@ -205,7 +207,7 @@ private fun entryActions(
 private fun playlistActions(playlist: Playlist, onRename: () -> Unit, onDelete: () -> Unit): ItemActions {
     val rename = stringResource(Res.string.menu_rename)
     val delete = stringResource(Res.string.menu_delete_playlist)
-    return ItemActions(listOf(rename to onRename, delete to onDelete))
+    return ItemActions(listOf(MenuEntry(rename, MenuIcons.Rename, onRename), MenuEntry(delete, MenuIcons.Delete, onDelete)))
 }
 
 /** The Playlists toolbar: the "+ New playlist" pill on the left, the sort control and [menu] on the right. */

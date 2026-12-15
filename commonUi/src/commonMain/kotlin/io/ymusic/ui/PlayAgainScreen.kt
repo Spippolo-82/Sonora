@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.design.ShowcaseFactKind
 import io.sonora.ui.library.LibraryThumb
@@ -347,7 +348,7 @@ private fun PlayAgainCard(
                         .spokenAs(sessionLine(session, spokenDuration(session.positionMs))),
                 )
             }
-            MoreMenu(ItemActions(listOf(fromBeginning to onPlayFromBeginning, remove to onRemove)))
+            MoreMenu(ItemActions(listOf(MenuEntry(fromBeginning, MenuIcons.PlayFromBeginning, onPlayFromBeginning), MenuEntry(remove, MenuIcons.Remove, onRemove))))
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,

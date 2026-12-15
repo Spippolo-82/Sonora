@@ -3,12 +3,14 @@ package io.sonora.ui.server
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.SongSort
 import io.ymusic.ui.ItemActions
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -112,7 +114,7 @@ internal fun ServerRouteContent(route: ServerRoute?, page: ServerPage, context: 
             onDownload = download,
             onBack = back,
             songMenu = { _, song -> context.songMenu(song) },
-            menu = context.sharer?.let { sharer -> ItemActions(listOf(shareLabel to { sharer.album(route.album) }), title = route.album.name) },
+            menu = context.sharer?.let { sharer -> ItemActions(listOf(MenuEntry(shareLabel, MenuIcons.Share) { sharer.album(route.album) }), title = route.album.name) },
             starAlbumId = route.album.id.takeIf { server.starsAlbums },
             rateAlbum = route.album,
             onError = holder::fail,
@@ -201,7 +203,7 @@ private fun ServerPlaylistPage(playlist: ServerPlaylist, context: ServerBrowserC
     val deleteLabel = stringResource(Res.string.menu_delete_playlist)
     val editRulesLabel = stringResource(Res.string.smart_edit)
     val shareLabel = stringResource(Res.string.cd_share)
-    val share = context.sharer?.let { sharer -> shareLabel to { sharer.playlist(playlist) } }
+    val share = context.sharer?.let { sharer -> MenuEntry(shareLabel, MenuIcons.Share) { sharer.playlist(playlist) } }
     SongsDetail(
         server,
         key = playlist.id to (playlistEdits?.version ?: 0),
@@ -218,9 +220,9 @@ private fun ServerPlaylistPage(playlist: ServerPlaylist, context: ServerBrowserC
         onDownload = context.download,
         onBack = { context.navigation.pop() },
         menu = listOfNotNull(
-            (editRulesLabel to { holder.editSmart(playlist) }).takeIf { playlist.smart && holder.smartPlaylists != null && playlistEdits != null },
-            (renameLabel to { holder.rename(playlist) }).takeIf { playlistEdits != null },
-            (deleteLabel to { holder.delete(playlist) }).takeIf { playlistEdits != null },
+            MenuEntry(editRulesLabel, MenuIcons.Edit) { holder.editSmart(playlist) }.takeIf { playlist.smart && holder.smartPlaylists != null && playlistEdits != null },
+            MenuEntry(renameLabel, MenuIcons.Rename) { holder.rename(playlist) }.takeIf { playlistEdits != null },
+            MenuEntry(deleteLabel, MenuIcons.Delete) { holder.delete(playlist) }.takeIf { playlistEdits != null },
             share,
         ).takeIf { it.isNotEmpty() }?.let { ItemActions(it, title = playlist.name) },
         songMenu = { index, song ->
@@ -230,8 +232,8 @@ private fun ServerPlaylistPage(playlist: ServerPlaylist, context: ServerBrowserC
                 playlistEdits?.let { edits ->
                     ItemActions(
                         listOf(
-                            addToPlaylistLabel to { edits.open(server, listOf(song.id)) },
-                            removeFromPlaylistLabel to { holder.removeFromPlaylist(playlist.id, index) },
+                            MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { edits.open(server, listOf(song.id)) },
+                            MenuEntry(removeFromPlaylistLabel, MenuIcons.RemoveFromPlaylist) { holder.removeFromPlaylist(playlist.id, index) },
                         ),
                         title = song.title,
                         swipe = context.songMenu(song).swipe,

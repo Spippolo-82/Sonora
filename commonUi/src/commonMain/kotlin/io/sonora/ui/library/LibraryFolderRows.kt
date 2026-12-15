@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.MenuEntry
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreBucket
 import io.ymusic.ui.DesignColors
@@ -35,6 +36,7 @@ import io.ymusic.ui.ItemActions
 import io.ymusic.ui.ListSubStyle
 import io.ymusic.ui.ListTitleStyle
 import io.ymusic.ui.LocalRevealInFileManager
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MoreMenuHitSize
 import io.ymusic.ui.horizontalWheelScroll
@@ -174,15 +176,15 @@ internal fun folderActions(
     return ItemActions(
         buildList {
             when {
-                bucket.parentId == null -> add(remove to { onRemove(bucket) })
-                bucket.excluded -> add(include to { onInclude(bucket) })
-                else -> add(exclude to { onExclude(bucket) })
+                bucket.parentId == null -> add(MenuEntry(remove, MenuIcons.Remove) { onRemove(bucket) })
+                bucket.excluded -> add(MenuEntry(include, MenuIcons.Include) { onInclude(bucket) })
+                else -> add(MenuEntry(exclude, MenuIcons.Exclude) { onExclude(bucket) })
             }
             if (onToggleDownloadLocation != null && !bucket.excluded) {
-                add(downloadLocation to { onToggleDownloadLocation(bucket) })
+                add(MenuEntry(downloadLocation, MenuIcons.DownloadLocation) { onToggleDownloadLocation(bucket) })
             }
             if (revealInFileManager != null && revealInFileManagerLabel != null) {
-                add(revealInFileManagerLabel to { revealInFileManager.reveal(bucket.uri.toString()) })
+                add(MenuEntry(revealInFileManagerLabel, MenuIcons.RevealInFileManager) { revealInFileManager.reveal(bucket.uri.toString()) })
             }
         },
         checked = if (isDownloadLocation) setOf(downloadLocation) else emptySet(),

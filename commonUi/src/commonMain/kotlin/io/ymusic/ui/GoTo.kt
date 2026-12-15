@@ -6,14 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -226,25 +224,10 @@ private fun GoToSheet(current: PlayableItem, status: PlaybackStatus, targets: Go
             }
             HorizontalDivider(color = DesignColors.Divider)
             rows.forEach { (icon, label, action) ->
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        .clickable {
-                            onDismiss()
-                            action()
-                        }
-                        .padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(icon, null, tint = DesignColors.InkSecondary)
-                    Text(
-                        label,
-                        style = TextStyle(fontSize = 16.sp, color = DesignColors.Ink),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                SheetActionRow(icon, label, onClick = {
+                    onDismiss()
+                    action()
+                })
             }
         }
     }

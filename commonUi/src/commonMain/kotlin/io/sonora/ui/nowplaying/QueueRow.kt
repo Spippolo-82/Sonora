@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MenuEntry
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
@@ -56,6 +57,7 @@ import io.ymusic.ui.LocalGoToLibraryGroup
 import io.ymusic.ui.LocalShareYoutube
 import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.LocalYtPlaylistActions
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ReorderDragState
@@ -255,38 +257,36 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
     return ItemActions(
         buildList {
             val video = coordinator.downloadable(item)
-            if (video != null) add(startRadio to { coordinator.playNow(video) })
+            if (video != null) add(MenuEntry(startRadio, MenuIcons.Radio) { coordinator.playNow(video) })
             if (!current) {
-                add(
-                    playNext to { player.moveToPlayNext(index) },
-                )
+                add(MenuEntry(playNext, MenuIcons.PlayNext) { player.moveToPlayNext(index) })
             }
             when (item) {
                 is PlayableItem.LocalMedia -> {
                     val onServer = server
                     val serverSongId = onServer?.songIdOf(item.uri)
                     if (serverPlaylists != null && onServer != null && serverSongId != null) {
-                        add(addToPlaylistLabel to { serverPlaylists.open(onServer, listOf(serverSongId)) })
+                        add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { serverPlaylists.open(onServer, listOf(serverSongId)) })
                     }
                 }
                 is PlayableItem.YtMedia -> Unit
             }
             when (item) {
                 is PlayableItem.LocalMedia -> song?.let { local ->
-                    if (addSongToPlaylist != null) add(addToPlaylistLabel to { addSongToPlaylist(local) })
+                    if (addSongToPlaylist != null) add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { addSongToPlaylist(local) })
                     if (goToGroup != null) {
-                        add(goToArtist to { goToGroup(LibraryGroupKind.Artist, local) })
-                        add(goToAlbum to { goToGroup(LibraryGroupKind.Album, local) })
+                        add(MenuEntry(goToArtist, MenuIcons.GoToArtist) { goToGroup(LibraryGroupKind.Artist, local) })
+                        add(MenuEntry(goToAlbum, MenuIcons.GoToAlbum) { goToGroup(LibraryGroupKind.Album, local) })
                     }
                 }
                 is PlayableItem.YtMedia -> {
-                    if (ytPlaylists != null) add(addToPlaylistLabel to { ytPlaylists.addToPlaylist(item.videoId) })
-                    if (video != null && downloadLauncher != null) add(download to { downloadLauncher.launch(video) })
-                    if (shareYoutube != null) add(shareLabel to { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
+                    if (ytPlaylists != null) add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { ytPlaylists.addToPlaylist(item.videoId) })
+                    if (video != null && downloadLauncher != null) add(MenuEntry(download, MenuIcons.Download) { downloadLauncher.launch(video) })
+                    if (shareYoutube != null) add(MenuEntry(shareLabel, MenuIcons.Share) { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
                 }
             }
-            if (addToMixed != null) add(addToMixedLabel to { addToMixed { listOf(item) } })
-            add(removeFromQueue to { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) } })
+            if (addToMixed != null) add(MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { addToMixed { listOf(item) } })
+            add(MenuEntry(removeFromQueue, MenuIcons.Remove) { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) } })
         },
         title = item.displayTitle,
         mark = markTargetOf(item, server),

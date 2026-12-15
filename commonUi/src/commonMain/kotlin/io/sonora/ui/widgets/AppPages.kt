@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.SavedLoad
 import io.sonora.core.design.ShelfRefresh
 import io.sonora.core.design.ShowcasePage
@@ -107,7 +108,7 @@ internal object AppPages : SonoraPages {
     }
 
     @Composable
-    override fun MoreMenu(title: String, entries: List<Pair<String, () -> Unit>>) {
+    override fun MoreMenu(title: String, entries: List<MenuEntry>) {
         if (entries.isNotEmpty()) io.ymusic.ui.MoreMenu(ItemActions(entries, title = title), inFocusableItem = false)
     }
 

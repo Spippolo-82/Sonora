@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.MenuEntry
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.mediastore.model.PlaylistSnapshot
@@ -575,9 +576,9 @@ private fun DialogText(text: String) {
 @Composable
 internal fun playlistTransferMenu(state: PlaylistTransferState, hasUserPlaylists: Boolean): ItemActions? {
     val entries = buildList {
-        if (state.canImport) add(stringResource(Res.string.playlist_menu_import_device) to state::openImport)
-        if (state.canBackup && hasUserPlaylists) add(stringResource(Res.string.playlist_menu_backup) to state::backup)
-        if (state.canRestore) add(stringResource(Res.string.playlist_menu_restore) to { state.openRestore(); Unit })
+        if (state.canImport) add(MenuEntry(stringResource(Res.string.playlist_menu_import_device), MenuIcons.Import, state::openImport))
+        if (state.canBackup && hasUserPlaylists) add(MenuEntry(stringResource(Res.string.playlist_menu_backup), MenuIcons.Backup, state::backup))
+        if (state.canRestore) add(MenuEntry(stringResource(Res.string.playlist_menu_restore), MenuIcons.Restore) { state.openRestore() })
     }
     return entries.takeIf { it.isNotEmpty() }?.let(::ItemActions)
 }

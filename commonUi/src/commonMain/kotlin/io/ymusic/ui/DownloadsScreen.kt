@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MenuEntry
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.LibraryThumb
 import io.ymusic.download.DownloadFolderAccessException
@@ -475,7 +476,7 @@ private fun DownloadSelectionBar(
         onPause?.let { ActionIcon(Symbols.Filled.Pause, stringResource(Res.string.downloads_action_pause), onClick = it) }
         onResume?.let { ActionIcon(Symbols.Filled.PlayArrow, stringResource(Res.string.downloads_action_resume), onClick = it) }
         onCancel?.let { ActionIcon(Symbols.Filled.Cancel, stringResource(Res.string.downloads_cancel_selected), onClick = it) }
-        MoreMenu(ItemActions(listOfNotNull(removeLabel to onRemove, onDelete?.let { deleteLabel to it })), inFocusableItem = false)
+        MoreMenu(ItemActions(listOfNotNull(MenuEntry(removeLabel, MenuIcons.Remove, onRemove), onDelete?.let { MenuEntry(deleteLabel, MenuIcons.Delete, it) })), inFocusableItem = false)
     }
 }
 
@@ -902,41 +903,41 @@ private fun actionsFor(
 ): ItemActions {
     val otherFormat = stringResource(Res.string.download_other_format)
     val select = stringResource(Res.string.downloads_action_select)
-    val entries = buildList<Pair<String, () -> Unit>> {
+    val entries = buildList<MenuEntry> {
         when (task.state) {
             DownloadState.QUEUED, DownloadState.PREPARING, DownloadState.DOWNLOADING, DownloadState.PROCESSING -> {
-                add(stringResource(Res.string.downloads_action_pause) to { service.pause(task.id) })
-                add(stringResource(Res.string.dialog_cancel) to { service.cancel(task.id) })
+                add(MenuEntry(stringResource(Res.string.downloads_action_pause), MenuIcons.Pause) { service.pause(task.id) })
+                add(MenuEntry(stringResource(Res.string.dialog_cancel), MenuIcons.Cancel) { service.cancel(task.id) })
             }
             DownloadState.PAUSED -> {
-                add(stringResource(Res.string.downloads_action_resume) to { service.resume(task.id) })
-                add(stringResource(Res.string.dialog_cancel) to { service.cancel(task.id) })
+                add(MenuEntry(stringResource(Res.string.downloads_action_resume), MenuIcons.Resume) { service.resume(task.id) })
+                add(MenuEntry(stringResource(Res.string.dialog_cancel), MenuIcons.Cancel) { service.cancel(task.id) })
             }
             DownloadState.FAILED -> {
-                add(stringResource(Res.string.retry) to onRetry)
-                onOtherFormat?.let { add(otherFormat to it) }
-                fileActions.share?.let { add(stringResource(Res.string.cd_share) to it) }
-                add(stringResource(Res.string.menu_remove) to { service.remove(task.id) })
+                add(MenuEntry(stringResource(Res.string.retry), MenuIcons.Retry, onRetry))
+                onOtherFormat?.let { add(MenuEntry(otherFormat, MenuIcons.OtherFormat, it)) }
+                fileActions.share?.let { add(MenuEntry(stringResource(Res.string.cd_share), MenuIcons.Share, it)) }
+                add(MenuEntry(stringResource(Res.string.menu_remove), MenuIcons.Remove) { service.remove(task.id) })
             }
             DownloadState.COMPLETED -> {
-                add(stringResource(Res.string.menu_play) to onPlay)
-                fileActions.addToPlaylist?.let { add(stringResource(Res.string.menu_add_to_playlist) to it) }
-                onOtherFormat?.let { add(otherFormat to it) }
-                onRevealLibrary?.let { add(stringResource(Res.string.downloads_action_reveal_library) to it) }
+                add(MenuEntry(stringResource(Res.string.menu_play), MenuIcons.Play, onPlay))
+                fileActions.addToPlaylist?.let { add(MenuEntry(stringResource(Res.string.menu_add_to_playlist), MenuIcons.AddToPlaylist, it)) }
+                onOtherFormat?.let { add(MenuEntry(otherFormat, MenuIcons.OtherFormat, it)) }
+                onRevealLibrary?.let { add(MenuEntry(stringResource(Res.string.downloads_action_reveal_library), MenuIcons.RevealInLibrary, it)) }
                 val revealLabel = LocalRevealInFileManager.current?.label
-                if (onRevealFolder != null && revealLabel != null) add(stringResource(revealLabel) to onRevealFolder)
-                fileActions.rename?.let { add(stringResource(Res.string.menu_rename) to it) }
-                fileActions.share?.let { add(stringResource(Res.string.cd_share) to it) }
-                add(stringResource(Res.string.menu_remove) to { service.remove(task.id) })
-                fileActions.deleteFile?.let { add(stringResource(Res.string.menu_remove_from_disk) to it) }
+                if (onRevealFolder != null && revealLabel != null) add(MenuEntry(stringResource(revealLabel), MenuIcons.RevealInFileManager, onRevealFolder))
+                fileActions.rename?.let { add(MenuEntry(stringResource(Res.string.menu_rename), MenuIcons.Rename, it)) }
+                fileActions.share?.let { add(MenuEntry(stringResource(Res.string.cd_share), MenuIcons.Share, it)) }
+                add(MenuEntry(stringResource(Res.string.menu_remove), MenuIcons.Remove) { service.remove(task.id) })
+                fileActions.deleteFile?.let { add(MenuEntry(stringResource(Res.string.menu_remove_from_disk), MenuIcons.Delete, it)) }
             }
             DownloadState.CANCELED -> {
-                onOtherFormat?.let { add(otherFormat to it) }
-                fileActions.share?.let { add(stringResource(Res.string.cd_share) to it) }
-                add(stringResource(Res.string.menu_remove) to { service.remove(task.id) })
+                onOtherFormat?.let { add(MenuEntry(otherFormat, MenuIcons.OtherFormat, it)) }
+                fileActions.share?.let { add(MenuEntry(stringResource(Res.string.cd_share), MenuIcons.Share, it)) }
+                add(MenuEntry(stringResource(Res.string.menu_remove), MenuIcons.Remove) { service.remove(task.id) })
             }
         }
-        add(select to onSelect)
+        add(MenuEntry(select, MenuIcons.Select, onSelect))
     }
     return ItemActions(entries)
 }
