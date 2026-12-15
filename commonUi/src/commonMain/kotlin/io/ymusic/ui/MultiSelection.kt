@@ -13,7 +13,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -290,41 +289,38 @@ internal fun <K> DeleteSelectedFilesDialog(
         canScrollForward = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(
-                enabled = !busy && deleteFile != null && store != null,
-                onClick = {
-                    if (deleteFile == null || store == null) return@TextButton
-                    busy = true
-                    errorCode = null
-                    graph.processScope.launch {
-                        var firstError: String? = null
-                        for ((key, item) in remaining) {
-                            try {
-                                deleteFile(item)
-                                store.deleteItem(item.id, hard = true)
-                                afterDelete(key)
-                                remaining = remaining - key
-                            } catch (cancel: CancellationException) {
-                                throw cancel
-                            } catch (failure: Throwable) {
-                                val code = failure.errorCode()
-                                if (code == null) {
-                                    log(key)?.captureError(TechnicalException(fallbackCode, "delete from storage failed", cause = failure))
-                                } else {
-                                    log(key)?.log(Logger.Level.WARN, "delete from storage failed", failure)
-                                }
-                                firstError = firstError ?: code ?: fallbackCode
+            DialogPrimaryButton(stringResource(Res.string.delete_from_disk_confirm), enabled = !busy && deleteFile != null && store != null, onClick = {
+                if (deleteFile == null || store == null) return@DialogPrimaryButton
+                busy = true
+                errorCode = null
+                graph.processScope.launch {
+                    var firstError: String? = null
+                    for ((key, item) in remaining) {
+                        try {
+                            deleteFile(item)
+                            store.deleteItem(item.id, hard = true)
+                            afterDelete(key)
+                            remaining = remaining - key
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (failure: Throwable) {
+                            val code = failure.errorCode()
+                            if (code == null) {
+                                log(key)?.captureError(TechnicalException(fallbackCode, "delete from storage failed", cause = failure))
+                            } else {
+                                log(key)?.log(Logger.Level.WARN, "delete from storage failed", failure)
                             }
-                        }
-                        busy = false
-                        errorCode = firstError
-                        when {
-                            firstError == null -> onDone()
-                            !shown -> snackbar(errorText(firstError).load())
+                            firstError = firstError ?: code ?: fallbackCode
                         }
                     }
-                },
-            ) { Text(stringResource(Res.string.delete_from_disk_confirm), color = MaterialTheme.colorScheme.error) }
+                    busy = false
+                    errorCode = firstError
+                    when {
+                        firstError == null -> onDone()
+                        !shown -> snackbar(errorText(firstError).load())
+                    }
+                }
+            })
         },
     ) {
         Column(Modifier.padding(horizontal = DesignSpacing.Space24, vertical = DesignSpacing.Space16)) {

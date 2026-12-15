@@ -112,7 +112,7 @@ internal fun LyricsPicker(repository: LyricsRepository, query: LyricsQuery, onDi
     widgets.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.lyrics_other)) },
-        confirmButton = { TextButton(onClick = { onPick(null) }) { Text(stringResource(Res.string.lyrics_automatic)) } },
+        confirmButton = { widgets.PrimaryButton(stringResource(Res.string.lyrics_automatic), enabled = true, onClick = { onPick(null) }) },
         dismissButton = { widgets.CancelButton(onDismiss) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

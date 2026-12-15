@@ -24,7 +24,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -380,22 +379,14 @@ private fun ImportDevicePlaylistsDialog(
         canScrollForward = listState.canScrollForward,
         buttons = {
             if (lists.isEmpty()) {
-                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_ok), color = DesignColors.Accent) }
+                DialogPrimaryButton(stringResource(Res.string.dialog_ok), onClick = onDismiss)
             } else {
                 DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-                TextButton(
-                    enabled = !busy && picked.isNotEmpty(),
-                    onClick = { onImport(lists.filter { it.id in picked }) },
-                ) {
-                    Text(
-                        if (picked.isEmpty()) {
-                            stringResource(Res.string.playlist_import_confirm)
-                        } else {
-                            stringResource(Res.string.playlist_import_confirm_count, picked.size)
-                        },
-                        color = if (!busy && picked.isNotEmpty()) DesignColors.Accent else DesignColors.InkFaint,
-                    )
-                }
+                DialogPrimaryButton(if (picked.isEmpty()) {
+                    stringResource(Res.string.playlist_import_confirm)
+                } else {
+                    stringResource(Res.string.playlist_import_confirm_count, picked.size)
+                }, enabled = !busy && picked.isNotEmpty(), onClick = { onImport(lists.filter { it.id in picked }) })
             }
         },
     ) {
@@ -481,12 +472,7 @@ private fun RestorePlaylistsDialog(
         canScrollForward = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(enabled = !busy, onClick = { onRestore(replaceAll) }) {
-                Text(
-                    stringResource(if (replaceAll) Res.string.playlist_restore_replace else Res.string.playlist_restore_confirm),
-                    color = if (replaceAll) error else DesignColors.Accent,
-                )
-            }
+            DialogPrimaryButton(stringResource(if (replaceAll) Res.string.playlist_restore_replace else Res.string.playlist_restore_confirm), enabled = !busy, onClick = { onRestore(replaceAll) })
         },
     ) {
         Column(Modifier.padding(vertical = DesignSpacing.Space8)) {
@@ -557,7 +543,7 @@ private fun RestoreFailedDialog(message: String, onDismiss: () -> Unit) {
         onDismiss = onDismiss,
         canScrollBackward = false,
         canScrollForward = false,
-        buttons = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_ok), color = DesignColors.Accent) } },
+        buttons = { DialogPrimaryButton(stringResource(Res.string.dialog_ok), onClick = onDismiss) },
     ) {
         DialogText(message)
     }

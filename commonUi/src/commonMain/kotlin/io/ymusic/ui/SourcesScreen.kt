@@ -17,9 +17,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,6 +42,7 @@ import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerKind
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.ui.backup.backupCipher
 import io.ymusic.ui.files.FolderLibraries
@@ -286,12 +285,12 @@ private fun SourceActionsSheet(
             onDismissRequest = { confirmingRemove = false },
             title = { Text(stringResource(Res.string.sources_remove_title, source.title)) },
             text = { Text(stringResource(Res.string.sources_remove_body)) },
-            dismissButton = { TextButton(onClick = { confirmingRemove = false }) { Text(stringResource(Res.string.dialog_cancel)) } },
+            dismissButton = { DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = { confirmingRemove = false }) },
             confirmButton = {
-                TextButton(onClick = {
+                DialogPrimaryButton(stringResource(Res.string.source_remove_server), onClick = {
                     confirmingRemove = false
                     onRemove(server)
-                }) { Text(stringResource(Res.string.source_remove_server)) }
+                })
             },
         )
     }
@@ -300,18 +299,18 @@ private fun SourceActionsSheet(
             onDismissRequest = { confirmingSignOut = false },
             title = { Text(stringResource(Res.string.settings_youtube_sign_out_title)) },
             text = { Text(stringResource(Res.string.settings_youtube_sign_out_body)) },
-            dismissButton = { TextButton(onClick = { confirmingSignOut = false }) { Text(stringResource(Res.string.dialog_cancel)) } },
+            dismissButton = { DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = { confirmingSignOut = false }) },
             confirmButton = {
-                TextButton(onClick = {
+                DialogPrimaryButton(stringResource(Res.string.account_sign_out), onClick = {
                     confirmingSignOut = false
                     onDismiss()
                     youtube.onSignOut()
-                }) { Text(stringResource(Res.string.account_sign_out)) }
+                })
             },
         )
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
+    SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
@@ -421,7 +420,7 @@ private fun AddSourceSheet(
     onPickBuiltIn: (DrawerSource) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
+    SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(
                 stringResource(Res.string.source_add_title),

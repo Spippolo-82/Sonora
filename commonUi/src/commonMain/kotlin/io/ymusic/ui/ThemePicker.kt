@@ -24,9 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.ui.widgets.ListTileTitleStyle
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.settings_accent_color
@@ -127,21 +126,12 @@ private fun SettingsValueRow(title: String, value: String, onClick: () -> Unit) 
 @Composable
 private fun ThemePickerSheet(current: String, accentHex: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
     val systemDark = isSystemInDarkTheme()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
+    SonoraSheet(onDismiss = onDismiss, title = stringResource(Res.string.settings_theme)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, bottom = DesignSpacing.Space16),
             verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
         ) {
-            Text(
-                stringResource(Res.string.settings_theme),
-                style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkStrong),
-                modifier = Modifier.padding(bottom = DesignSpacing.Space8),
-            )
             ThemeGroupTitle(stringResource(Res.string.settings_theme_basic))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BasicThemes.forEach { (value, _) ->

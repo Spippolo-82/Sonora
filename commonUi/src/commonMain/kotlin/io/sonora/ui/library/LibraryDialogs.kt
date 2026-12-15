@@ -40,6 +40,7 @@ import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.mediastore.model.Playlist
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.DialogPrimaryButton
 import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.PageLoadingIndicator
@@ -86,9 +87,7 @@ internal fun DeleteFromDiskDialog(
         canScrollForward = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(
-                enabled = !busy,
-                onClick = {
+            DialogPrimaryButton(stringResource(Res.string.delete_from_disk_confirm), enabled = !busy, onClick = {
                     busy = true
                     errorCode = null
                     scope.launch {
@@ -109,8 +108,7 @@ internal fun DeleteFromDiskDialog(
                             busy = false
                         }
                     }
-                },
-            ) { Text(stringResource(Res.string.delete_from_disk_confirm), color = MaterialTheme.colorScheme.error) }
+                })
         },
     ) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -201,9 +199,7 @@ internal fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, delete: s
         canScrollForward = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(
-                enabled = !busy,
-                onClick = {
+            DialogPrimaryButton(stringResource(Res.string.delete_from_disk_confirm), enabled = !busy, onClick = {
                     busy = true
                     scope.launch {
                         try {
@@ -213,8 +209,7 @@ internal fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, delete: s
                             busy = false
                         }
                     }
-                },
-            ) { Text(stringResource(Res.string.delete_from_disk_confirm), color = MaterialTheme.colorScheme.error) }
+                })
         },
     ) {
         Text(

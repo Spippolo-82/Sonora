@@ -15,10 +15,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -37,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PageLoadingIndicator
@@ -120,18 +119,8 @@ internal fun ServerAddToPlaylistHost(playlists: ServerPlaylists) {
     }
     val fail: (Throwable) -> Unit = { e -> scope.launch { snackbar(getString(errorText(e))) } }
     val added: (String) -> Unit = { name -> scope.launch { snackbar(getString(Res.string.server_playlist_added, name)) } }
-    ModalBottomSheet(
-        onDismissRequest = { playlists.dismiss() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
+    SonoraSheet(onDismiss = { playlists.dismiss() }, title = stringResource(Res.string.menu_add_to_playlist)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(
-                stringResource(Res.string.menu_add_to_playlist),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
             SheetRow(Symbols.Default.Add, stringResource(Res.string.add_to_playlist_new), null, accent = true) { creating = true }
             val list = result?.getOrNull()?.filter { !it.smart }
             when {
@@ -229,7 +218,7 @@ internal fun ServerDeletePlaylistSheet(server: MusicServer, playlist: ServerPlay
     val playlists = LocalServerPlaylists.current ?: return
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
+    SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.playlist_delete_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(stringResource(Res.string.server_playlist_delete_message, playlist.name), color = DesignColors.InkSoft)

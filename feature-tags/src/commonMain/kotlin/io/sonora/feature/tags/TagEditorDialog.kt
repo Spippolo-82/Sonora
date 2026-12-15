@@ -130,26 +130,23 @@ internal fun TagEditorDialog(
         canScrollForward = scroll.canScrollForward,
         buttons = {
             widgets.SecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(
-                enabled = read != null && read.writable && !busy,
-                onClick = {
-                    busy = true
-                    error = null
-                    scope.launch {
-                        try {
-                            target.write(tags, cover)
-                            snackbar(getString(Res.string.tag_saved))
-                            onDismiss()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            error = failure(e, "E94003", "rewriting a file's tags failed")
-                        } finally {
-                            busy = false
-                        }
+            widgets.PrimaryButton(stringResource(Res.string.download_save), enabled = read != null && read.writable && !busy, onClick = {
+                busy = true
+                error = null
+                scope.launch {
+                    try {
+                        target.write(tags, cover)
+                        snackbar(getString(Res.string.tag_saved))
+                        onDismiss()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        error = failure(e, "E94003", "rewriting a file's tags failed")
+                    } finally {
+                        busy = false
                     }
-                },
-            ) { Text(stringResource(Res.string.download_save), color = if (read != null && read.writable && !busy) SonoraTheme.colors.accent else SonoraTheme.colors.inkFaint) }
+                }
+            })
         },
     ) {
         if (read == null) {

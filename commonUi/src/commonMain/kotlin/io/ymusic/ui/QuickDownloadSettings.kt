@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +40,7 @@ internal fun QuickDownloadRow(graph: AppGraph) {
         canScrollForward = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel)) { draft = null }
-            TextButton(onClick = { save(editing) }) { Text(stringResource(Res.string.download_save)) }
+            DialogPrimaryButton(stringResource(Res.string.download_save), onClick = { save(editing) })
         },
     ) {
         Column(

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,31 +71,28 @@ internal fun ReportProblemDialog(graph: AppGraph, onOpenReport: () -> Unit, onDi
         },
         confirmButton = {
             Row {
-                TextButton(
-                    enabled = !sharing,
-                    onClick = {
-                        sharing = true
-                        scope.launch {
-                            try {
-                                if (share != null) share() else if (save?.invoke() == true) snackbar(savedText)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                graph.logger?.fork("report-problem")?.captureUnlessEnvironmental(TechnicalException("E60074", "the app log could not be exported", cause = e))
-                                snackbar(errorText("E60074").load())
-                            } finally {
-                                sharing = false
-                            }
+                DialogPrimaryButton(stringResource(if (share != null) Res.string.report_problem_share_log else Res.string.report_problem_save_log), enabled = !sharing, onClick = {
+                    sharing = true
+                    scope.launch {
+                        try {
+                            if (share != null) share() else if (save?.invoke() == true) snackbar(savedText)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            graph.logger?.fork("report-problem")?.captureUnlessEnvironmental(TechnicalException("E60074", "the app log could not be exported", cause = e))
+                            snackbar(errorText("E60074").load())
+                        } finally {
+                            sharing = false
                         }
-                    },
-                ) { Text(stringResource(if (share != null) Res.string.report_problem_share_log else Res.string.report_problem_save_log)) }
-                TextButton(onClick = {
+                    }
+                })
+                DialogPrimaryButton(stringResource(Res.string.report_problem_open), onClick = {
                     onOpenReport()
                     onDismiss()
-                }) { Text(stringResource(Res.string.report_problem_open)) }
+                })
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) } },
+        dismissButton = { DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = onDismiss) },
     )
 }
 

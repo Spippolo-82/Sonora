@@ -18,7 +18,6 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -472,7 +471,7 @@ private fun RemoveSelectedDialog(count: Int, onDismiss: () -> Unit, onConfirm: (
         canScrollForward = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = onDismiss)
-            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.menu_remove)) }
+            DialogPrimaryButton(stringResource(Res.string.menu_remove), onClick = onConfirm)
         },
     ) {
         Text(
@@ -493,7 +492,7 @@ private fun CancelSelectedDialog(count: Int, onDismiss: () -> Unit, onConfirm: (
         canScrollForward = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.downloads_cancel_selected_keep), onClick = onDismiss)
-            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.downloads_cancel_selected)) }
+            DialogPrimaryButton(stringResource(Res.string.downloads_cancel_selected), onClick = onConfirm)
         },
     ) {
         Text(

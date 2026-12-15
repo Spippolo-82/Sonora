@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -54,6 +55,7 @@ import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
+import io.sonora.ui.widgets.SheetChoiceRow
 import io.ymusic.dynamicengine.yt.YtLocaleOption
 import io.ymusic.dynamicengine.yt.YtLocales
 import io.ymusic.dynamicengine.yt.applyYtLocale
@@ -629,8 +631,12 @@ private fun LocalePickerDialog(
         buttons = { DialogSecondaryButton(stringResource(Res.string.dialog_cancel), onClick = onDismiss) },
     ) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
-            items(entries, key = { it.code }) { option ->
+            itemsIndexed(entries, key = { _, option -> option.code }) { index, option ->
                 val selected = isCurrent(option.code)
+                if (sheetMenus) {
+                    SheetChoiceRow(option.label, selected, index, entries.size) { onSelect(option.code) }
+                    return@itemsIndexed
+                }
                 Text(
                     option.label,
                     style = TextStyle(

@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,9 +104,7 @@ internal fun LocalPlaylistFromDownloadsDialog(store: BetterMediaStore, title: St
         dismissOnClickOutside = false,
         buttons = {
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
-            TextButton(enabled = canSubmit, onClick = submit) {
-                Text(stringResource(Res.string.playlist_create_confirm), color = DesignColors.Accent)
-            }
+            DialogPrimaryButton(stringResource(Res.string.playlist_create_confirm), enabled = canSubmit, onClick = submit)
         },
     ) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {

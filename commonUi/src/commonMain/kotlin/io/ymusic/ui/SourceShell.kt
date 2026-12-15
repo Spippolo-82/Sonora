@@ -18,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.ShortNavigationBarItemDefaults
@@ -41,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.ui.icons.BrandIcons
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -187,13 +187,8 @@ internal fun SourcePickerSheet(
     onManageSources: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = DesignColors.Surface) {
+    SonoraSheet(onDismiss = onDismiss, title = stringResource(Res.string.source_pick)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(
-                stringResource(Res.string.source_pick),
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary),
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
             SheetRow(AppSource.YouTube.icon, stringResource(AppSource.YouTube.label), null, current == AppSource.YouTube, { onPick(AppSource.YouTube) })
             if (showLocal) {
                 SheetRow(AppSource.Local.icon, stringResource(AppSource.Local.label), null, current == AppSource.Local, { onPick(AppSource.Local) })

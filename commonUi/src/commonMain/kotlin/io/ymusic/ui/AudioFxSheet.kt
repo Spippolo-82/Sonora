@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,9 +65,7 @@ internal fun PlaybackFxSheet(player: Player, onDismiss: () -> Unit) {
                 player.speed = 1f
                 player.setPitch(1f)
             }
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.sound_ok), color = DesignColors.Accent)
-            }
+            DialogPrimaryButton(stringResource(Res.string.sound_ok), onClick = onDismiss)
         },
     ) {
         Column(Modifier.verticalScroll(scroll).padding(vertical = 8.dp)) {
