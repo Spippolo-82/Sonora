@@ -1,12 +1,9 @@
 package io.sonora.ui.nowplaying
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -29,7 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -37,15 +32,15 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.widgets.ActionSheetHeader
+import io.sonora.ui.widgets.ActionTile
+import io.sonora.ui.widgets.ActionTiles
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.AppDropdownMenu
 import io.ymusic.ui.AppSheet
-import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
@@ -57,10 +52,10 @@ import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PlaybackFxSheet
 import io.ymusic.ui.PlayerOverflow
 import io.ymusic.ui.SegmentedList
-import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.displayName
 import io.ymusic.ui.eqPresetLabel
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.auto_dj
 import io.ymusic.ui.resources.cd_more
@@ -121,29 +116,9 @@ internal fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<Pla
         AppSheet(title = null, onDismiss = { open = false }, buttons = null) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp).navigationBarsPadding()) {
                 if (current != null) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp))) {
-                            ArtImage(current.displayThumbnailUrl, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Default.MusicNote, 24.dp) }
-                        }
-                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(current.displayTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            current.displaySubtitle?.let {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
+                    ActionSheetHeader(current.displayTitle, current.displaySubtitle, current.displayThumbnailUrl, showArt = true, mark = rememberItemMark(coordinator, current))
                 }
-                overflow.chunked(OverflowTilesPerRow).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { tile ->
-                            OptionTileButton(tile, Modifier.weight(1f)) {
-                                open = false
-                                tile.onClick()
-                            }
-                        }
-                        repeat(OverflowTilesPerRow - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+                ActionTiles(overflow.map { ActionTile(it.painter, it.label, onClick = it.onClick) }, onDismiss = { open = false })
                 OptionsHeader(stringResource(Res.string.settings_section_playback))
                 SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     OptionRow(Symbols.Outlined.Speed, stringResource(Res.string.menu_speed_pitch), "${trimFloat(config.speed)}×") {
@@ -206,29 +181,6 @@ internal fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<Pla
     }
     if (eqOpen) {
         EqualizerFxSheet(coordinator.graph, onDismiss = { eqOpen = false })
-    }
-}
-
-private const val OverflowTilesPerRow = 4
-
-/** One of the sheet's song actions: its icon on a tonal tile, the label under it. */
-@Composable
-private fun OptionTileButton(tile: PlayerOverflow, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick)
-            .background(MaterialTheme.colorScheme.secondaryContainer).padding(vertical = 14.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(tile.painter, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-        Text(
-            tile.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
-        )
     }
 }
 

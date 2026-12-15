@@ -23,13 +23,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -42,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -52,6 +55,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -69,6 +73,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import io.sonora.core.design.MenuEntry
+import io.sonora.ui.widgets.ActionSheetHeader
+import io.sonora.ui.widgets.ActionTile
+import io.sonora.ui.widgets.ActionTiles
+import io.sonora.ui.widgets.ActionTilesPerRow
+import io.sonora.ui.widgets.ListTile
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtSectionHeader
 import io.ymusic.ui.icons.Symbols
@@ -121,6 +130,8 @@ class ItemActions internal constructor(
     val checked: Set<String> = emptySet(),
     /** What the actions are about, heading their sheet. */
     val title: String? = null,
+    /** The artist, album or channel under [title]. */
+    val subtitle: String? = null,
     /** The actions a swipe on the row can run, as the settings name them. */
     val swipe: Map<SwipeAction, () -> Unit> = emptyMap(),
     /** The entries that are common song actions, by label: the song-menu setting hides and orders these. */
@@ -561,7 +572,10 @@ internal fun rememberLongPressSheet(actions: ItemActions?): (() -> Unit)? {
 /** Touch screens open an item's actions as a sheet from the bottom, where the thumb is; pointers and TV keep the menu. */
 internal val sheetMenus: Boolean get() = platformUsesTouch && !platformIsTelevision
 
-/** An item's actions as a bottom sheet: one full-width row each, the checked ones marked. */
+/**
+ * An item's actions as a bottom sheet: the shared head (cover, title, stars and heart), the first [ActionTilesPerRow]
+ * actions as tiles when there are more, the rest as rows, the checked ones marked.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
@@ -570,41 +584,50 @@ internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = DesignColors.Surface,
     ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
-            actions.title?.let {
-                Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    actions.art?.let { load ->
-                        val url by produceState<String?>(null, load) { value = runCatching { load() }.getOrNull() }
-                        Box(Modifier.padding(end = 16.dp).size(64.dp).clip(RoundedCornerShape(12.dp)).background(DesignColors.Placeholder)) {
-                            ArtImage(url, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 28.dp) }
-                        }
-                    }
-                    Text(
-                        it,
-                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (actions.mark == null) HorizontalDivider(color = DesignColors.Divider)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+            val mark = actions.mark?.let { target -> LocalPlayback.current?.let { rememberItemMark(it, target) } }
+            actions.title?.let { title ->
+                val load = actions.art
+                val url by produceState<String?>(null, load) { value = load?.let { runCatching { it() }.getOrNull() } }
+                ActionSheetHeader(title, actions.subtitle, url, showArt = load != null, mark = mark)
+            } ?: mark?.let { MarkRow(it, Modifier.padding(horizontal = 12.dp)) }
+            val arranged = actions.arranged()
+            val tiles = if (actions.title != null && arranged.size > ActionTilesPerRow) {
+                arranged.filter { it.label !in actions.checked }.take(ActionTilesPerRow)
+            } else {
+                emptyList()
             }
-            actions.mark?.let { target ->
-                LocalPlayback.current?.let { playback ->
-                    MarkRow(rememberItemMark(playback, target), Modifier.padding(horizontal = 12.dp))
-                    HorizontalDivider(color = DesignColors.Divider)
-                }
-            }
-            actions.arranged().forEach { entry ->
-                SheetActionRow(
-                    entry.icon,
-                    entry.label,
-                    onClick = {
-                        onDismiss()
-                        entry.onClick()
-                    },
-                    enabled = entry.label !in actions.disabled,
-                    checked = entry.label in actions.checked,
+            if (tiles.isNotEmpty()) {
+                ActionTiles(
+                    tiles.map { ActionTile(rememberVectorPainter(it.icon), it.label, it.label !in actions.disabled, it.onClick) },
+                    onDismiss,
                 )
+            }
+            val rows = arranged - tiles.toSet()
+            if (rows.isNotEmpty()) {
+                SegmentedList(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (tiles.isEmpty()) 4.dp else 12.dp)) {
+                    rows.forEach { entry ->
+                        val enabled = entry.label !in actions.disabled
+                        ListTile(
+                            entry.label,
+                            modifier = Modifier.alpha(if (enabled) 1f else 0.38f),
+                            lead = { Icon(entry.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            trailing = if (entry.label in actions.checked) {
+                                { Icon(Symbols.Default.Check, null, tint = DesignColors.Accent) }
+                            } else {
+                                null
+                            },
+                            onClick = if (enabled) {
+                                {
+                                    onDismiss()
+                                    entry.onClick()
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
             }
         }
     }

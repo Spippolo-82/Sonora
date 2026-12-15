@@ -33,6 +33,7 @@ import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SelectionBar
 import io.ymusic.ui.SwipeAction
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.markTargetOf
 import io.ymusic.ui.rememberLocalRadio
 import io.ymusic.ui.rememberTrackActions
@@ -218,6 +219,8 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
             if (onSelect != null) add(MenuEntry(selectLabel, MenuIcons.Select, onSelect))
         },
         title = song.title,
+        subtitle = listOfNotNull(song.artist, song.album).joinToString(" · ").ifEmpty { null },
+        art = { localArtUrl(song) },
         swipe = buildMap {
             put(SwipeAction.PlayNext) { coordinator.queueLocalNext(listOf(song)) }
             put(SwipeAction.AddToQueue) { coordinator.queueLocalLast(listOf(song)) }

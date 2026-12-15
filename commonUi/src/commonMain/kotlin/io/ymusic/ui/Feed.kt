@@ -938,7 +938,7 @@ internal fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): It
                 quickLabel?.let { put(it, VideoMenuAction.QuickDownload) }
             }
         }
-        ItemActions(entries, disabled = if (liveLocked) setOf(nextLabel, lastLabel) else emptySet(), title = item.title, swipe = swipe, videoKinds = kinds, mark = MarkTarget.Video(item.id).takeIf { item.kind == YtFeedItem.KIND_VIDEO }, art = { item.thumbs.lastOrNull()?.url })
+        ItemActions(entries, disabled = if (liveLocked) setOf(nextLabel, lastLabel) else emptySet(), title = item.title, subtitle = item.subtitleLine1, swipe = swipe, videoKinds = kinds, mark = MarkTarget.Video(item.id).takeIf { item.kind == YtFeedItem.KIND_VIDEO }, art = { item.thumbs.lastOrNull()?.url })
     }
 }
 
