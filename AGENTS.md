@@ -23,6 +23,7 @@ Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navi
 - Optional features can be turned off by the user in Settings, Extensions: a feature registers an `ExtensionSlot` (`FeatureExtension` for a plain switch, `ExtensionOption`s for its own entries) and calls `UiExtensionRegistry.showWhile(owner, enabled, scope)` so its other slots hide while it is off; its background work checks the same setting. Share, SponsorBlock, scrobbling, Connect and podcasts do this; a new feature does too, on by default.
 - The user writes in Italian: answer in Italian.
 - Upstream is the `upstream` remote (`ymusic-io/YMusicV4`); merge it into `main` to pick up YouTube fixes.
+- Upstream is headless for Sonora: we take its UI-free modules (`:engine-js`, `:dynamic-engine`, `:quickjs`, `:yt-media`, `:player`, `:mse`, `:download`, SponsorBlock's sources) and put our own interface on top, through `:source-youtube`. Its UI (`commonUi/.../io/ymusic/ui`) gets no new work: a screen is rebuilt from our shared pieces (`DESIGN.sonora.md`, "Shared pieces"), one at a time, and the upstream screen leaves the build once nothing reaches it. In an upstream merge, conflicts in its UI files keep our side.
 
 ## Sonora v3 architecture
 
