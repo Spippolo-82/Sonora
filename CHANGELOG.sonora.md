@@ -11,6 +11,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Settings, Extensions: turn the app's extra features on or off, starting with Share ([1e32405](https://github.com/Spippolo-82/Sonora/commit/1e3240520a7526a412c48f21d23898c2ae5f990c))
 - Share's own settings in Extensions: card pictures, links and card colors ([5fe1294](https://github.com/Spippolo-82/Sonora/commit/5fe1294da6e37ffccd0c374d9dbd59c18578df7a))
 - A new share sheet: card previews to swipe, cards colored from the cover, lyrics cards for any song ([551a759](https://github.com/Spippolo-82/Sonora/commit/551a7594673af35ab58fc38196532a2105664632))
+- Extensions also turns SponsorBlock, scrobbling, Connect and podcasts on or off ([61870b2](https://github.com/Spippolo-82/Sonora/commit/61870b2c1650ef036865ba0730b02eee4253d1b5))
 
 ## 3.1.1
 
