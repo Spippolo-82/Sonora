@@ -482,6 +482,8 @@ internal fun SearchInputBar(
     voiceListening: Boolean = false,
     voiceLevel: () -> Float = { 0f },
     voiceHint: String? = null,
+    focusKey: Any? = Unit,
+    trailing: (@Composable () -> Unit)? = null,
 ) = ElevatedBarColumn {
     val focusRequester = remember { FocusRequester() }
     val leadingMic = voiceFirst && onVoice != null
@@ -547,6 +549,7 @@ internal fun SearchInputBar(
                 )
             }
         }
+        trailing?.invoke()
     }
     if (leadingMic && voiceHint != null) {
         Text(
@@ -556,7 +559,7 @@ internal fun SearchInputBar(
         )
     }
     if (autoFocus) {
-        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        LaunchedEffect(focusKey) { focusRequester.requestFocus() }
     }
 }
 

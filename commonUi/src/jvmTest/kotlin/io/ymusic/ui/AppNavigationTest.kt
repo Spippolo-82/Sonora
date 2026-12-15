@@ -1,10 +1,12 @@
 package io.ymusic.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -22,6 +24,7 @@ import kmpcommon.uri.Uri
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * The whole app shell (App()) navigation, headless: search overlay → results → tapping a playlist
@@ -59,8 +62,7 @@ class AppNavigationTest {
 
                 onSearchPill().performClick()
                 onNode(hasSetTextAction()).performTextInput("son tung")
-                waitUntilAtLeastOneExists(hasText(YT_HANDOFF), 20_000)
-                onNodeWithText(YT_HANDOFF).performClick()
+                onYouTubeChip().performClick()
 
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
                 onNodeWithText("Mix - Sơn Tùng M-TP", substring = true).performClick()
@@ -75,7 +77,8 @@ class AppNavigationTest {
                 waitUntilAtLeastOneExists(hasText("son tung"), 10_000)
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 10_000)
 
-                // Back again leaves search for the Discover shell.
+                // Back clears the field, then leaves search for the Discover shell.
+                onNodeWithActionLabel("Back").performClick()
                 onNodeWithActionLabel("Back").performClick()
                 waitUntilAtLeastOneExists(hasText("Trending music"), 10_000)
             }
@@ -111,23 +114,17 @@ class AppNavigationTest {
                 // Search → results → a result's detail page.
                 onSearchPill().performClick()
                 onNode(hasSetTextAction()).performTextInput("son tung")
-                waitUntilAtLeastOneExists(hasText(YT_HANDOFF), 20_000)
-                onNodeWithText(YT_HANDOFF).performClick()
+                onYouTubeChip().performClick()
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
                 onNodeWithText("Mix - Sơn Tùng M-TP", substring = true).performClick()
                 waitUntilAtLeastOneExists(hasText("Playlist"), 10_000)
 
-                // The detail bar's search icon raises the EXISTING results layer (SINGLE_TOP):
-                // the submitted query and its loaded results are right there — no blank input.
+                // The detail bar's search icon brings back the same Search: the query and its loaded
+                // results are right there — no blank input — and the detail page is gone.
                 onSearchPill().performClick()
                 waitUntilAtLeastOneExists(hasText("son tung"), 10_000)
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 10_000)
-
-                // The stack reordered (not grew): back lands on the detail page, then Home.
-                onNodeWithActionLabel("Back").performClick()
-                waitUntilAtLeastOneExists(hasText("Playlist"), 10_000)
-                onNodeWithActionLabel("Back").performClick()
-                waitUntilAtLeastOneExists(hasText("Trending music"), 10_000)
+                onNodeWithText("Playlist").assertDoesNotExist()
             }
         } finally {
             runBlocking { engines.close() }
@@ -162,8 +159,7 @@ class AppNavigationTest {
                 // Discover: search → submitted results.
                 onSearchPill().performClick()
                 onNode(hasSetTextAction()).performTextInput("son tung")
-                waitUntilAtLeastOneExists(hasText(YT_HANDOFF), 20_000)
-                onNodeWithText(YT_HANDOFF).performClick()
+                onYouTubeChip().performClick()
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
 
                 // → Library: a lateral switch, NOT a push. Library shows its own surface (no
@@ -174,9 +170,9 @@ class AppNavigationTest {
                 onNodeWithText("Mix - Sơn Tùng M-TP", substring = true).assertDoesNotExist()
                 onSearchPill().assertDoesNotExist()
 
-                // → Discover: the section restores its RETAINED stack — the search results are
-                // right there, query and all, not a bare Discover feed.
-                section.value = AppSection.Discover
+                // → Search: the shell keeps Search's state — the results are right there, query
+                // and all, not a blank field.
+                section.value = AppSection.Search
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 10_000)
                 waitUntilAtLeastOneExists(hasText("son tung"), 10_000)
             }
@@ -277,13 +273,12 @@ class AppNavigationTest {
                 waitUntil("the Library shows the artist", 10_000) { section.value == AppSection.Library }
                 waitUntilAtLeastOneExists(hasText("Tinh Ta Bien Bac Dong Xanh", substring = true), 10_000)
 
-                // Back in search, the YouTube line runs the query on YouTube's own results page.
+                // Back in search, the YouTube chip shows YouTube's own results in the same Search.
                 onNode(hasContentDescription("Search") and hasClickAction()).performClick()
                 onNode(hasSetTextAction()).performTextReplacement("bao")
-                waitUntilAtLeastOneExists(hasText(YT_HANDOFF_BAO), 20_000)
-                onNodeWithText(YT_HANDOFF_BAO).performClick()
-                waitUntil("YouTube shows its results", 20_000) { section.value == AppSection.Discover }
+                onYouTubeChip().performClick()
                 waitUntilAtLeastOneExists(hasText("Mix - Sơn Tùng M-TP", substring = true), 20_000)
+                assertEquals(AppSection.Search, section.value)
             }
         } finally {
             runBlocking { engines.close() }
@@ -378,5 +373,5 @@ class AppNavigationTest {
     }
 }
 
-private const val YT_HANDOFF = "All YouTube results for “son tung”"
-private const val YT_HANDOFF_BAO = "All YouTube results for “bao”"
+/** Search's source chip that shows YouTube's own full results. */
+private fun SemanticsNodeInteractionsProvider.onYouTubeChip() = onAllNodes(hasText("YouTube") and hasClickAction()).onFirst()

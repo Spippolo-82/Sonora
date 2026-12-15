@@ -15,6 +15,7 @@ import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.search.keepRecentSearch
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractAccountLibrary
@@ -67,6 +68,7 @@ import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.playlist_recent_play
 import io.ymusic.ui.resources.playlist_top_tracks
 import io.ymusic.ui.resources.podcast_latest
+import io.ymusic.ui.resources.search_top_result
 import io.ymusic.ui.resources.section_library
 import io.ymusic.ui.resources.section_podcasts
 import io.ymusic.ui.resources.section_server
@@ -348,6 +350,12 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     /** The Auto search surface: each source the settings switch on, in their order, its groups titled with the
      *  source's name. A source that fails is left out. */
     suspend fun searchItems(query: String): List<MediaItem> =
+        arrangeSearchResults(sourceSearchItems(query), query, getString(Res.string.search_top_result))
+
+    /** A search spoken or typed in Auto joins the app's recent searches. */
+    suspend fun keepSearch(query: String) = keepRecentSearch(graph.settings, query)
+
+    private suspend fun sourceSearchItems(query: String): List<MediaItem> =
         AutoConfig.searchSources(graph.settings).filter { it.on && sources.offers(it.item) }.flatMap { (source) ->
             try {
                 when (source) {

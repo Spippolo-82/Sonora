@@ -101,6 +101,9 @@ import io.sonora.ui.navigation.LayerScreen
 import io.sonora.ui.navigation.LegacyRouteBridge
 import io.sonora.ui.navigation.SonoraNavigator
 import io.sonora.ui.search.SearchFanOut
+import io.sonora.ui.search.SearchState
+import io.sonora.ui.search.UnifiedSearchScreen
+import io.sonora.ui.search.mergeLegacyHistory
 import io.sonora.ui.shell.ShellSourceRoutes
 import io.sonora.ui.shell.drawerSources
 import io.sonora.ui.shell.rememberCanonicalOpener
@@ -569,7 +572,19 @@ private fun AppRoot(
         val sectionStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         val openItem: (io.ymusic.dynamicengine.yt.YtFeedItem) -> Unit = routes::openItem
         val openDeeplink: (String, String?) -> Unit = { link, title -> routes.openDeeplink(link, title) }
-        val openSearch: () -> Unit = routes::openSearch
+        val search = remember(graph, scope) { SearchState(graph, scope) }
+        DisposableEffect(search) { onDispose { search.close() } }
+        LaunchedEffect(graph) { mergeLegacyHistory(graph.settings) }
+        var searchReturn by remember { mutableStateOf<AppSection?>(null) }
+        fun openUnifiedSearch(query: String?, youtube: Boolean, voice: Boolean = false) {
+            graph.pip.nowPlayingOpen.value = false
+            nowPlayingPeeking = false
+            if (section != AppSection.Search) searchReturn = section
+            navigator.popToRoot(AppSection.Search)
+            onSection(AppSection.Search)
+            search.open(query, youtube, voice)
+        }
+        val openSearch: () -> Unit = { openUnifiedSearch(null, youtube = true) }
         DisposableEffect(drawer, scope) {
             GlobalShortcutActions.toggleNavDrawer = {
                 scope.launch { if (drawer.isOpen) drawer.close() else drawer.open() }
@@ -670,16 +685,7 @@ private fun AppRoot(
         }
         // The "Search "q" online" hand-off: jump to Discover and run q as a YouTube search there,
         // reusing Discover's single search layer (its stack, not Library's).
-        val searchOnline: (String) -> Unit = { q ->
-            onSection(AppSection.Discover)
-            routes.raiseSearch(AppSection.Discover).session.apply {
-                field = androidx.compose.ui.text.input.TextFieldValue(q)
-                submitted = q
-                editing = false
-                filterParams = null
-                pager.refresh()
-            }
-        }
+        val searchOnline: (String) -> Unit = { q -> openUnifiedSearch(q, youtube = true) }
         // Outside links (youtube.com / youtu.be / the app's own scheme): the engine says what each
         // opens; pages land on Discover's stack, a video starts playing in Now Playing.
         val linkUnsupported = stringResource(Res.string.link_unsupported)
@@ -758,7 +764,6 @@ private fun AppRoot(
         val uriHandler = LocalUriHandler.current
         val config by remember(graph) { graph.remoteConfig ?: emptyFlow() }.collectAsStateWithLifecycle(initialValue = null)
         var checkingUpdate by remember { mutableStateOf(false) }
-        var searchReturn by remember { mutableStateOf<AppSection?>(null) }
         val closeSearch: () -> Unit = { onSection(searchReturn ?: sourceHome) }
         var sourcesReturn by remember { mutableStateOf<AppSection?>(null) }
         val openSources: () -> Unit = {
@@ -811,21 +816,18 @@ private fun AppRoot(
             openTab(if (highlightedTab == ShellTab.Library) ShellTab.Library else ShellTab.Home, picked, merged = false)
         }
         // The hotkey lands in the input even over submitted results (the results bar takes no typing).
-        val hotkeySearch: () -> Unit = {
-            graph.pip.nowPlayingOpen.value = false
-            nowPlayingPeeking = false
-            openTab(ShellTab.Search, source)
-            (navigator.top() as? AppLayer.Search)?.session?.editing = true
-        }
+        val hotkeySearch: () -> Unit = { openUnifiedSearch(null, youtube = false) }
         // YT Music keeps its own search; every other section hands voice to Discover's YouTube search.
         val voiceSearch: () -> Unit = {
             graph.pip.nowPlayingOpen.value = false
             nowPlayingPeeking = false
-            val target = if (section == AppSection.YtMusic) AppSection.YtMusic else AppSection.Discover
-            onSection(target)
-            routes.raiseSearch(target, music = target == AppSection.YtMusic).session.apply {
-                editing = true
-                voicePending = true
+            if (section == AppSection.YtMusic) {
+                routes.raiseSearch(AppSection.YtMusic, music = true).session.apply {
+                    editing = true
+                    voicePending = true
+                }
+            } else {
+                openUnifiedSearch(null, youtube = true, voice = true)
             }
         }
         val latestHotkeySearch by rememberUpdatedState(hotkeySearch)
@@ -1052,6 +1054,7 @@ private fun AppRoot(
             onBack = popLayer,
             onPlaylistDownload = openPlaylistDownload,
             onSearchOnline = searchOnline,
+            onSearch = openSearch,
             onLoginComplete = {
                 val resume = afterSignIn
                 popLayer()
@@ -1544,7 +1547,18 @@ private fun AppRoot(
                                                         opener = canonicalOpener,
                                                     )
                                                     AppSection.MergedLibrary -> MergedLibraryScreen(graph, librarySources, routes::openMixedPlaylist)
-                                                    AppSection.Search -> UnifiedSearchScreen(graph, searchSources, searchFanOut, onSearchYouTube = searchOnline.takeIf { active.youtube }, onClose = closeSearch, autoFocus = phoneShell)
+                                                    AppSection.Search -> UnifiedSearchScreen(
+                                                        graph,
+                                                        search,
+                                                        searchSources,
+                                                        searchFanOut,
+                                                        coordinator,
+                                                        canonicalOpener,
+                                                        onYouTubeItem = openItem,
+                                                        onDeeplink = openDeeplink,
+                                                        onClose = closeSearch,
+                                                        autoFocus = phoneShell,
+                                                    )
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
                                                     AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources)
                                                     AppSection.Sources -> SourcesScreen(

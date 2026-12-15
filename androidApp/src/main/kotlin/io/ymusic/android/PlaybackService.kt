@@ -703,6 +703,7 @@ class PlaybackService : MediaLibraryService() {
             val tree = browseTree() ?: return@future LibraryResult.ofError(LibraryResult.RESULT_ERROR_UNKNOWN)
             val results = tree.searchItems(query)
             synchronized(searchResults) { searchResults[query] = results }
+            tree.keepSearch(query)
             session.notifySearchResultChanged(browser, query, results.size, params)
             LibraryResult.ofVoid()
         }

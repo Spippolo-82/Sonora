@@ -61,6 +61,8 @@ internal class LayerActions(
     val onBack: () -> Unit,
     val onPlaylistDownload: ((title: String, pager: Pager) -> Unit)?,
     val onSearchOnline: (String) -> Unit,
+    /** Opens the one Search on YouTube's results. */
+    val onSearch: () -> Unit,
     /** The sign-in browser's gate passed; the account switcher never calls it, its closing is its signal. */
     val onLoginComplete: () -> Unit,
 )
@@ -72,7 +74,7 @@ internal fun LayerScreen(layer: AppLayer, actions: LayerActions) {
     val coordinator = actions.coordinator
     val routes = actions.routes
     val onBack = actions.onBack
-    val openSearch: () -> Unit = routes::openSearch
+    val openSearch: () -> Unit = actions.onSearch
     val openMusicSearch: () -> Unit = routes::openMusicSearch
     val openItem = routes::openItem
     val openDeeplink: (String, String?) -> Unit = { link, title -> routes.openDeeplink(link, title) }
