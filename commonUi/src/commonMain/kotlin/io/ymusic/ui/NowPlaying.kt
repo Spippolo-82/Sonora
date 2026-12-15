@@ -23,12 +23,11 @@ import io.sonora.ui.nowplaying.LandscapeNowPlaying
 import io.sonora.ui.nowplaying.LocalOpenChannel
 import io.sonora.ui.nowplaying.LocalOpenLogin
 import io.sonora.ui.nowplaying.MiniPlayerCard
+import io.sonora.ui.nowplaying.NowPlayingPage
 import io.sonora.ui.nowplaying.NowPlayingStateHolder
 import io.sonora.ui.nowplaying.OVERLAY_HIDE_DELAY_MS
-import io.sonora.ui.nowplaying.PortraitNowPlaying
 import io.sonora.ui.nowplaying.SideBySideMinWidth
 import io.sonora.ui.nowplaying.VideoOnlyNowPlaying
-import io.sonora.ui.nowplaying.WideStackedVideoShare
 import io.sonora.ui.nowplaying.playerErrorText
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
@@ -151,14 +150,7 @@ fun NowPlayingScreen(
                     onShowQueue = if (landscape) toggleQueue else null,
                     onClose = if (fullscreen) null else onClose,
                 )
-                else -> PortraitNowPlaying(
-                    graph,
-                    coordinator,
-                    holder,
-                    onClose,
-                    onFullscreen = { fullscreen = true },
-                    videoHeight = if (wide) minOf(maxWidth * 9f / 16f, maxHeight * WideStackedVideoShare) else null,
-                )
+                else -> NowPlayingPage(graph, coordinator, holder, onClose, onFullscreen = { fullscreen = true })
             }
         }
     }

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -17,10 +19,10 @@ import io.ymusic.dynamicengine.embeddedEngineJsSource
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.QueueState
 import io.ymusic.settings.InMemorySettingsStore
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 /** A queue row's drag handle reorders the queue live through `Player.move`, one swap per row crossed. */
 @OptIn(ExperimentalTestApi::class)
@@ -38,11 +40,13 @@ class NowPlayingQueueTest {
                 setContent {
                     val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = player, playerSurface = {})
                     val coordinator = PlaybackCoordinator(graph, rememberCoroutineScope())
-                    // Portrait bounds: the phone layout with the sticky Up-next header above the rows.
+                    // Portrait bounds: the phone layout, whose queue opens in a sheet from its button.
                     Box(Modifier.requiredSize(400.dp, 800.dp)) {
                         NowPlayingScreen(graph, coordinator, onClose = {})
                     }
                 }
+                waitForIdle()
+                onNodeWithContentDescription("Show queue").performClick()
                 waitForIdle()
 
                 // The handle is the row's unlabelled leading icon: 16dp row padding, then 18dp of glyph.
