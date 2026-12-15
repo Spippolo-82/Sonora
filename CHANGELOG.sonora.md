@@ -2,6 +2,13 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.9.0
+
+### IMPROVED
+- The cover's color reaches the top of the screen on the homes and on album, artist and playlist pages, behind the bars and the status bar ([8f526f0](https://github.com/Spippolo-82/Sonora/commit/8f526f098c6ff720ba7732828abd87faaea6a9f7))
+- Now Playing fills the screen up to the status bar ([8f526f0](https://github.com/Spippolo-82/Sonora/commit/8f526f098c6ff720ba7732828abd87faaea6a9f7))
+- Sharing lyrics shows the lines to pick only after a tap on Choose lines ([8f526f0](https://github.com/Spippolo-82/Sonora/commit/8f526f098c6ff720ba7732828abd87faaea6a9f7))
+
 ## 3.8.0
 
 ### IMPROVED
