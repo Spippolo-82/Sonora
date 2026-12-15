@@ -48,7 +48,7 @@ import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.connect_this_device
 import org.jetbrains.compose.resources.stringResource
 
-/** The buttons beside the device: the user's first ones, a video's quality always among them, the queue last. */
+/** The buttons beside the device: the user's first ones, a video's quality always among them (audio only too), the queue last. */
 @Composable
 internal fun playerGroup(actions: PlayerActionModel, video: Boolean, onQueue: () -> Unit): List<Pair<PlayerAction, () -> Unit>> {
     val own = actions.available.filter { it.first != PlayerAction.Devices && it.first != PlayerAction.Queue && it.first != PlayerAction.Quality }
