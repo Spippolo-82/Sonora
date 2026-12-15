@@ -1414,6 +1414,14 @@
     <string name="lb_artists">Artists for you</string>
     <string name="lb_artists_owned">In your sources</string>
     <string name="lb_artists_new">To discover</string>
+    <string name="lb_failed">ListenBrainz isn't answering</string>
+    <string name="lb_token_refused">ListenBrainz refused the token</string>
+    <string name="lb_token_refused_hint">Connect the account again in Sources</string>
+    <string name="lb_reconnect">Reconnect</string>
+    <string name="lb_artists_none">No artists to suggest yet</string>
+    <string name="lb_artists_none_hint">They need your listening stats, which ListenBrainz works out every day</string>
+    <string name="lb_playlists_none">No playlists for you yet</string>
+    <string name="lb_playlists_none_hint">ListenBrainz makes Daily Jams and Weekly Exploration after a few days of listening</string>
     <string name="lb_similar_to">Like %1$s</string>
     <string name="settings_send_accounts">Send to another device</string>
     <string name="settings_send_accounts_hint">Hand your YouTube sign-in, music servers, scrobbling, podcasts and app settings to another device with a QR code</string>

@@ -1,14 +1,19 @@
 package io.sonora.ui.widgets
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,4 +100,23 @@ internal fun BoxScope.CoverLabel(text: String) {
             .drawBehind { drawRoundRect(Color.Black.copy(alpha = 0.6f), cornerRadius = CornerRadius(6.dp.toPx())) }
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
+}
+
+/** What a shelf says in place of its cards: [icon], two lines and, with [action], a button doing [onClick]; the whole row does it too. */
+@Composable
+internal fun ShelfNotice(icon: ImageVector, title: String, detail: String, action: String? = null, onClick: (() -> Unit)? = null) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(start = 16.dp, end = if (action != null) 8.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, tint = scheme.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+        if (action != null && onClick != null) TextButton(onClick = onClick) { Text(action) }
+    }
 }

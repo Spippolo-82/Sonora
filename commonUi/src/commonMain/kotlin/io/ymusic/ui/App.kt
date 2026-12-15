@@ -1544,6 +1544,7 @@ private fun AppRoot(
                                                         onMixedPlaylist = routes::openMixedPlaylist,
                                                         onDevicePlaylist = ::openDevicePlaylist,
                                                         onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
+                                                        onOpenSources = openSources,
                                                         servers = servers,
                                                         opener = canonicalOpener,
                                                     )

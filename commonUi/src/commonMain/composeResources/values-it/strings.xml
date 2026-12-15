@@ -1397,6 +1397,14 @@
     <string name="lb_artists">Artisti consigliati</string>
     <string name="lb_artists_owned">Nelle tue fonti</string>
     <string name="lb_artists_new">Da scoprire</string>
+    <string name="lb_failed">ListenBrainz non risponde</string>
+    <string name="lb_token_refused">ListenBrainz ha rifiutato il token</string>
+    <string name="lb_token_refused_hint">Ricollega l'account nelle Fonti</string>
+    <string name="lb_reconnect">Ricollega</string>
+    <string name="lb_artists_none">Ancora nessun artista da suggerire</string>
+    <string name="lb_artists_none_hint">Servono le statistiche di ascolto, che ListenBrainz calcola ogni giorno</string>
+    <string name="lb_playlists_none">Ancora nessuna playlist per te</string>
+    <string name="lb_playlists_none_hint">ListenBrainz crea Daily Jams e Weekly Exploration dopo qualche giorno di ascolti</string>
     <string name="lb_similar_to">Simile a %1$s</string>
     <string name="settings_send_accounts">Invia a un altro dispositivo</string>
     <string name="settings_send_accounts_hint">Passa a un altro dispositivo l'accesso a YouTube, i server musicali, lo scrobbling, i podcast e le impostazioni dell'app con un codice QR</string>

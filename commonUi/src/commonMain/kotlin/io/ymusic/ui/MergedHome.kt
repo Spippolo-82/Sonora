@@ -98,6 +98,7 @@ internal fun MergedHomeScreen(
     onMixedPlaylist: (Long) -> Unit = {},
     onDevicePlaylist: (Long, String) -> Unit = { _, _ -> },
     onPlaylists: () -> Unit = {},
+    onOpenSources: () -> Unit = {},
     servers: List<ServerAccount> = emptyList(),
     opener: CanonicalOpener? = null,
 ) {
@@ -226,8 +227,9 @@ internal fun MergedHomeScreen(
                             graph,
                             coordinator,
                             LbArtistActions(server.takeIf { showServer }, showLocal, onServerArtist, onLocalArtist, onSearchOnline.takeIf { showYouTube }),
+                            onOpenSources,
                         )
-                        HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, showYouTube))
+                        HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, showYouTube), onOpenSources)
                         HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openSource) }
                         HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openSource) }
                         HomeBlock.ServerStarred -> server?.let { AlbumShelf(it, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count, openSource) }
