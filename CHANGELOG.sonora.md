@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.6.0
+
+### IMPROVED
+- Every Home shelf looks like the YouTube home: a bold title with a round button to see all, rounder covers and titles on two lines ([a05e1d9](https://github.com/Spippolo-82/Sonora/commit/a05e1d9306db72fab50604c83846340ff103612e))
+- Artists show as round covers and YouTube videos with their duration on the Home ([a05e1d9](https://github.com/Spippolo-82/Sonora/commit/a05e1d9306db72fab50604c83846340ff103612e))
+- Server playlists on the Home show their cover and their song count ([a05e1d9](https://github.com/Spippolo-82/Sonora/commit/a05e1d9306db72fab50604c83846340ff103612e))
+- The cards to create a playlist are dashed tiles, so they no longer look like an empty playlist ([a05e1d9](https://github.com/Spippolo-82/Sonora/commit/a05e1d9306db72fab50604c83846340ff103612e))
+
 ## 3.5.0
 
 ### IMPROVED
