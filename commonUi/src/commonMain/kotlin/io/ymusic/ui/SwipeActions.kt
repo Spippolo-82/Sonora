@@ -36,6 +36,7 @@ import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.queue_last
 import io.ymusic.ui.resources.queue_next
+import io.ymusic.ui.resources.remove_from_queue
 import io.ymusic.ui.resources.settings_swipe_left
 import io.ymusic.ui.resources.settings_swipe_right
 import io.ymusic.ui.resources.swipe_favorite
@@ -54,6 +55,9 @@ enum class SwipeAction(val key: String, internal val label: StringResource) {
     Download("download", Res.string.cd_download),
     Radio("radio", Res.string.menu_start_radio),
     Share("share", Res.string.cd_share),
+
+    /** Only a play queue's row offers it. */
+    RemoveFromQueue("remove_from_queue", Res.string.remove_from_queue),
     ;
 
     internal val icon: ImageVector get() = when (this) {
@@ -65,6 +69,7 @@ enum class SwipeAction(val key: String, internal val label: StringResource) {
         Download -> Symbols.Default.Download
         Radio -> Symbols.Outlined.Radio
         Share -> Symbols.Outlined.Share
+        RemoveFromQueue -> Symbols.Outlined.Delete
     }
 
     companion object {
@@ -77,13 +82,21 @@ internal data class SwipeSetting(val right: SwipeAction, val left: SwipeAction)
 
 internal val LocalSwipeSetting = compositionLocalOf { SwipeSetting(SwipeAction.None, SwipeAction.None) }
 
+/** The swipes of a play queue's rows. */
+internal val LocalQueueSwipeSetting = compositionLocalOf { SwipeSetting(SwipeAction.RemoveFromQueue, SwipeAction.None) }
+
 /**
  * A song row that runs the set swipe actions, where [actions] offers them: the row slides to show what it will do
- * and springs back once it has.
+ * and springs back once it has. [setting] names each swipe's action; [enabled] false holds the row still.
  */
 @Composable
-internal fun SwipeActionsRow(actions: Map<SwipeAction, () -> Unit>, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val setting = LocalSwipeSetting.current
+internal fun SwipeActionsRow(
+    actions: Map<SwipeAction, () -> Unit>,
+    modifier: Modifier = Modifier,
+    setting: SwipeSetting = LocalSwipeSetting.current,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     val right = actions[setting.right]
     val left = actions[setting.left]
     if (right == null && left == null) {
@@ -106,6 +119,7 @@ internal fun SwipeActionsRow(actions: Map<SwipeAction, () -> Unit>, modifier: Mo
         modifier = modifier,
         enableDismissFromStartToEnd = right != null,
         enableDismissFromEndToStart = left != null,
+        gesturesEnabled = enabled,
         backgroundContent = {
             val toEnd = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             val action = when (state.dismissDirection) {
@@ -135,10 +149,25 @@ internal fun SwipeSettingsRows(graph: AppGraph) {
     val scope = rememberCoroutineScope()
     val right by remember(graph) { graph.settings.flow(AppSettings.swipeRight) }.collectAsStateWithLifecycle()
     val left by remember(graph) { graph.settings.flow(AppSettings.swipeLeft) }.collectAsStateWithLifecycle()
-    ChoiceRow(Res.string.settings_swipe_right, SwipeAction.of(right), SwipeAction.entries, { stringResource(it.label) }) {
+    val songChoices = SwipeAction.entries - SwipeAction.RemoveFromQueue
+    ChoiceRow(Res.string.settings_swipe_right, SwipeAction.of(right), songChoices, { stringResource(it.label) }) {
         scope.launch { graph.settings.put(AppSettings.swipeRight, it.key) }
     }
-    ChoiceRow(Res.string.settings_swipe_left, SwipeAction.of(left), SwipeAction.entries, { stringResource(it.label) }) {
+    ChoiceRow(Res.string.settings_swipe_left, SwipeAction.of(left), songChoices, { stringResource(it.label) }) {
         scope.launch { graph.settings.put(AppSettings.swipeLeft, it.key) }
+    }
+}
+
+/** The settings' choice of each swipe's action on a play queue's row. */
+@Composable
+internal fun QueueSwipeSettingsRows(graph: AppGraph) {
+    val scope = rememberCoroutineScope()
+    val right by remember(graph) { graph.settings.flow(AppSettings.queueSwipeRight) }.collectAsStateWithLifecycle()
+    val left by remember(graph) { graph.settings.flow(AppSettings.queueSwipeLeft) }.collectAsStateWithLifecycle()
+    ChoiceRow(Res.string.settings_swipe_right, SwipeAction.of(right), SwipeAction.entries, { stringResource(it.label) }) {
+        scope.launch { graph.settings.put(AppSettings.queueSwipeRight, it.key) }
+    }
+    ChoiceRow(Res.string.settings_swipe_left, SwipeAction.of(left), SwipeAction.entries, { stringResource(it.label) }) {
+        scope.launch { graph.settings.put(AppSettings.queueSwipeLeft, it.key) }
     }
 }

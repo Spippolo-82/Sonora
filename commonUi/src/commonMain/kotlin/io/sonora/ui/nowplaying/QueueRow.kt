@@ -3,27 +3,16 @@ package io.sonora.ui.nowplaying
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -36,13 +25,15 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
+import io.sonora.core.design.MediaRowPadding
 import io.sonora.core.design.MenuEntry
+import io.sonora.ui.widgets.PlayingBandPadding
+import io.sonora.ui.widgets.playingBand
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.AvailableOfflineMark
-import io.ymusic.ui.DesignColors
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LibraryGroupKind
 import io.ymusic.ui.LocalAddToMixedPlaylist
@@ -50,6 +41,7 @@ import io.ymusic.ui.LocalAddToPlaylist
 import io.ymusic.ui.LocalAvailableOffline
 import io.ymusic.ui.LocalDownloadLauncher
 import io.ymusic.ui.LocalGoToLibraryGroup
+import io.ymusic.ui.LocalQueueSwipeSetting
 import io.ymusic.ui.LocalShareYoutube
 import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.LocalYtPlaylistActions
@@ -57,6 +49,8 @@ import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ReorderDragState
+import io.ymusic.ui.SwipeAction
+import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
@@ -80,11 +74,15 @@ import io.ymusic.ui.spokenLength
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * One row of the play queue: the same [MediaRow] as a song list's, the playing one on a tonal band, the swipes the
+ * settings give a queue's row, the song menu's actions in the user's order and a handle at the end to reorder.
+ */
 @Composable
 internal fun QueueRow(
     coordinator: PlaybackCoordinator,
     index: Int,
-    item: io.ymusic.player.PlayableItem,
+    item: PlayableItem,
     current: Boolean,
     dragState: ReorderDragState,
     large: Boolean = false,
@@ -92,38 +90,16 @@ internal fun QueueRow(
     modifier: Modifier = Modifier,
 ) {
     val dragging = dragState.draggingIndex == index
-    val swipeState = rememberSwipeToDismissBoxState()
-    val currentIndex by rememberUpdatedState(index)
-    val showUndo = LocalUndoSnackbar.current
-    val removedLabel = stringResource(Res.string.queue_removed)
-    // Rows are keyed by position: once the swiped row is gone its slot shows the next item, so the
-    // state must be back at Settled in the same frame.
-    LaunchedEffect(swipeState.currentValue) {
-        if (swipeState.currentValue != SwipeToDismissBoxValue.Settled) {
-            coordinator.removeFromQueueUndoable(currentIndex)?.let { showUndo(removedLabel, it) }
-            swipeState.snapTo(SwipeToDismissBoxValue.Settled)
-        }
-    }
-    SwipeToDismissBox(
-        swipeState,
-        backgroundContent = {
-            if (swipeState.dismissDirection != SwipeToDismissBoxValue.Settled) {
-                Box(
-                    Modifier.fillMaxSize().background(DesignColors.SurfaceDim).padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Icon(Symbols.Outlined.Delete, null, Modifier.size(20.dp), tint = DesignColors.InkSecondary)
-                }
-            }
-        },
+    val actions = queueItemActions(coordinator, index, item, current)
+    SwipeActionsRow(
+        actions.swipe,
         modifier = Modifier
             .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer { translationY = if (dragging) dragState.dragOffset else 0f },
-        enableDismissFromEndToStart = false,
-        gesturesEnabled = dragState.draggingIndex == null,
+        setting = LocalQueueSwipeSetting.current,
+        enabled = dragState.draggingIndex == null,
     ) {
-        val swiping = swipeState.dismissDirection != SwipeToDismissBoxValue.Settled
-        QueueRowContent(coordinator, index, item, current, dragState, large, dragging, swiping, focusRequester, modifier)
+        QueueRowContent(coordinator, index, item, current, actions, dragState, large, dragging, focusRequester, modifier)
     }
 }
 
@@ -131,12 +107,12 @@ internal fun QueueRow(
 private fun QueueRowContent(
     coordinator: PlaybackCoordinator,
     index: Int,
-    item: io.ymusic.player.PlayableItem,
+    item: PlayableItem,
     current: Boolean,
+    actions: ItemActions,
     dragState: ReorderDragState,
     large: Boolean,
     dragging: Boolean,
-    swiping: Boolean,
     focusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -150,29 +126,31 @@ private fun QueueRowContent(
         item.displaySubtitle,
         if (offline) stringResource(Res.string.a11y_downloaded) else null,
     ).joinToString(", ")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(
-                when {
-                    dragging -> Modifier.shadow(4.dp, CurrentShape).background(MaterialTheme.colorScheme.surfaceContainerHighest, CurrentShape)
-                    swiping -> Modifier.background(MaterialTheme.colorScheme.surface)
-                    else -> Modifier
-                },
-            )
-            .then(if (current) Modifier.padding(horizontal = 8.dp).clip(CurrentShape).background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
+    MediaRow(
+        title = item.displayTitle,
+        modifier = Modifier
+            .then(if (dragging) Modifier.shadow(4.dp, CurrentShape).background(MaterialTheme.colorScheme.surfaceContainerHighest, CurrentShape) else Modifier)
+            .playingBand(current)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .then(modifier)
             .clickable(role = Role.Button, onClickLabel = playLabel) { coordinator.player.playAt(index) }
-            .a11yRowLabel(label)
-            .padding(start = if (current) 4.dp else 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .a11yRowLabel(label),
+        subtitle = item.displaySubtitle,
+        lead = MediaRowLead.Art { shape ->
+            ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) }
+            if (offline) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
+        },
+        playing = current,
+        duration = item.displayDuration,
+        contentPadding = if (current) PlayingBandPadding else MediaRowPadding,
+        contentModifier = Modifier.a11ySilent(),
     ) {
+        MoreMenu(actions)
         Icon(
             Symbols.Default.DragHandle,
             null,
             Modifier
-                .size(if (large) 24.dp else 20.dp)
+                .size(if (large) 48.dp else 40.dp)
                 .pointerInput(dragState, index) {
                     detectDragGestures(
                         onDragStart = { dragState.start(index) },
@@ -182,24 +160,10 @@ private fun QueueRowContent(
                         change.consume()
                         dragState.drag(amount.y)
                     }
-                },
+                }
+                .padding(10.dp),
             tint = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         )
-        MediaRow(
-            title = item.displayTitle,
-            modifier = Modifier.weight(1f),
-            subtitle = item.displaySubtitle,
-            lead = MediaRowLead.Art { shape ->
-                ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Outlined.Image, 18.dp) }
-                if (offline) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
-            },
-            playing = current,
-            duration = item.displayDuration,
-            contentPadding = PaddingValues(start = 8.dp, end = 4.dp, top = if (large) 8.dp else 4.dp, bottom = if (large) 8.dp else 4.dp),
-            contentModifier = Modifier.a11ySilent(),
-        ) {
-            MoreMenu(queueItemActions(coordinator, index, item, current))
-        }
     }
 }
 
@@ -233,6 +197,20 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
     val downloadLauncher = LocalDownloadLauncher.current
     val startRadio = stringResource(Res.string.menu_start_radio)
     val download = stringResource(Res.string.cd_download)
+    val remove = { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) }; Unit }
+    val onServer = server
+    val localSong = song
+    val addToPlaylistAction: (() -> Unit)? = when (item) {
+        is PlayableItem.LocalMedia -> {
+            val serverSongId = onServer?.songIdOf(item.uri)
+            when {
+                serverPlaylists != null && onServer != null && serverSongId != null -> ({ serverPlaylists.open(onServer, listOf(serverSongId)) })
+                localSong != null && addSongToPlaylist != null -> ({ addSongToPlaylist(localSong) })
+                else -> null
+            }
+        }
+        is PlayableItem.YtMedia -> ytPlaylists?.let { playlists -> { playlists.addToPlaylist(item.videoId) } }
+    }
     return ItemActions(
         buildList {
             val video = coordinator.downloadable(item)
@@ -240,34 +218,42 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             if (!current) {
                 add(MenuEntry(playNext, MenuIcons.PlayNext) { player.moveToPlayNext(index) })
             }
-            when (item) {
-                is PlayableItem.LocalMedia -> {
-                    val onServer = server
-                    val serverSongId = onServer?.songIdOf(item.uri)
-                    if (serverPlaylists != null && onServer != null && serverSongId != null) {
-                        add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { serverPlaylists.open(onServer, listOf(serverSongId)) })
-                    }
-                }
-                is PlayableItem.YtMedia -> Unit
-            }
+            addToPlaylistAction?.let { add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it)) }
             when (item) {
                 is PlayableItem.LocalMedia -> song?.let { local ->
-                    if (addSongToPlaylist != null) add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { addSongToPlaylist(local) })
                     if (goToGroup != null) {
                         add(MenuEntry(goToArtist, MenuIcons.GoToArtist) { goToGroup(LibraryGroupKind.Artist, local) })
                         add(MenuEntry(goToAlbum, MenuIcons.GoToAlbum) { goToGroup(LibraryGroupKind.Album, local) })
                     }
                 }
                 is PlayableItem.YtMedia -> {
-                    if (ytPlaylists != null) add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { ytPlaylists.addToPlaylist(item.videoId) })
                     if (video != null && downloadLauncher != null) add(MenuEntry(download, MenuIcons.Download) { downloadLauncher.launch(video) })
                     if (shareYoutube != null) add(MenuEntry(shareLabel, MenuIcons.Share) { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
                 }
             }
             if (addToMixed != null) add(MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { addToMixed { listOf(item) } })
-            add(MenuEntry(removeFromQueue, MenuIcons.Remove) { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) } })
+            add(MenuEntry(removeFromQueue, MenuIcons.Remove) { remove() })
         },
         title = item.displayTitle,
+        swipe = buildMap {
+            put(SwipeAction.RemoveFromQueue, remove)
+            if (!current) put(SwipeAction.PlayNext) { player.moveToPlayNext(index) }
+            put(SwipeAction.AddToQueue) { player.move(index, player.queue.value.items.lastIndex) }
+            val video = coordinator.downloadable(item)
+            if (video != null) {
+                put(SwipeAction.Radio) { coordinator.playNow(video) }
+                if (downloadLauncher != null) put(SwipeAction.Download) { downloadLauncher.launch(video) }
+            }
+            addToPlaylistAction?.let { put(SwipeAction.AddToPlaylist, it) }
+            if (item is PlayableItem.YtMedia && shareYoutube != null) put(SwipeAction.Share) { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) }
+        },
+        kinds = mapOf(
+            startRadio to SwipeAction.Radio,
+            playNext to SwipeAction.PlayNext,
+            addToPlaylistLabel to SwipeAction.AddToPlaylist,
+            download to SwipeAction.Download,
+            shareLabel to SwipeAction.Share,
+        ),
         mark = markTargetOf(item, server),
         art = { item.displayThumbnailUrl },
     )

@@ -114,6 +114,7 @@ import io.sonora.ui.shell.shellServer
 import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.widgets.AppPages
 import io.sonora.ui.widgets.AppWidgets
+import io.sonora.ui.widgets.LocalPlayingItem
 import io.sonora.ui.widgets.appColors
 import io.ymusic.download.DownloadFormat
 import io.ymusic.dynamicengine.yt.YtFeedItem
@@ -189,6 +190,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -306,6 +308,9 @@ fun App(
                 val uriHandler = remember(platformUriHandler) { SafeUriHandler(platformUriHandler, graph.logger?.fork("uri-handler")) }
                 val swipeRight by remember(graph) { graph.settings.flow(AppSettings.swipeRight) }.collectAsStateWithLifecycle()
                 val swipeLeft by remember(graph) { graph.settings.flow(AppSettings.swipeLeft) }.collectAsStateWithLifecycle()
+                val playingItem by remember(graph) { graph.player.queue.map { it.currentItem }.distinctUntilChanged() }.collectAsStateWithLifecycle(null)
+                val queueSwipeRight by remember(graph) { graph.settings.flow(AppSettings.queueSwipeRight) }.collectAsStateWithLifecycle()
+                val queueSwipeLeft by remember(graph) { graph.settings.flow(AppSettings.queueSwipeLeft) }.collectAsStateWithLifecycle()
                 val seekStyle by remember(graph) { graph.settings.flow(AppSettings.playerSeekStyle) }.collectAsStateWithLifecycle()
                 val songMenu by remember(graph) { graph.settings.flow(AppSettings.songMenu) }.collectAsStateWithLifecycle()
                 val videoMenu by remember(graph) { graph.settings.flow(AppSettings.videoMenu) }.collectAsStateWithLifecycle()
@@ -320,6 +325,8 @@ fun App(
                     LocalVideoMenu provides remember(videoMenu) { arrangeToggled(videoMenu, VideoMenuAction.entries) { it.key } },
                     LocalSeekStyle provides SeekStyle.of(seekStyle),
                     LocalSwipeSetting provides SwipeSetting(SwipeAction.of(swipeRight), SwipeAction.of(swipeLeft)),
+                    LocalPlayingItem provides playingItem,
+                    LocalQueueSwipeSetting provides SwipeSetting(SwipeAction.of(queueSwipeRight), SwipeAction.of(queueSwipeLeft)),
                     LocalImageLoader provides graph.imageLoader,
                     LocalRefreshRequests provides graph.refreshRequests,
                     LocalSyncPolicy provides remember(syncMode, syncLast) { SyncPolicy(SyncMode.of(syncMode), syncLast.toLongOrNull()) },

@@ -148,6 +148,10 @@ object AppSettings {
     val swipeRight = StringSetting("swipe.right", "none")
     val swipeLeft = StringSetting("swipe.left", "none")
 
+    /** The same for a row of the play queue, which can also take the row out of the queue. */
+    val queueSwipeRight = StringSetting("swipe.queue_right", "remove_from_queue")
+    val queueSwipeLeft = StringSetting("swipe.queue_left", "none")
+
     val drawerSourcesOpen = BoolSetting("drawer.sources_open", true)
 
     /**
