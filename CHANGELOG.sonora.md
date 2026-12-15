@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### IMPROVED
+- The device Library's tabs, sorting, albums, artists, genres and empty page match the rest of the app ([cfd26ea](https://github.com/Spippolo-82/Sonora/commit/cfd26ea2a512a29d21a26d0de2ade9bc8a1ce078))
+
 ## 3.11.0
 
 ### IMPROVED
