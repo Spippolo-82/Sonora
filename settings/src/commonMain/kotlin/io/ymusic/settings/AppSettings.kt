@@ -291,13 +291,10 @@ object AppSettings {
     val nativeBlockReportedVersion = IntSetting("telemetry.nativeBlockReportedVersion", 0)
 
     /**
-     * Theme: "light" | "dark" | "amoled" (dark on pure black), or empty to follow the system appearance.
-     *
-     * Defaults to DARK rather than to the system: this is a music app that is mostly looked at
-     * while something else has the foreground, and a white sheet is the wrong default for that.
-     * Following the system is still one of the choices, just not the unset one.
+     * Theme: "you" (Material You, the default) | "light" | "dark" | "amoled" (dark on pure black), a palette's key,
+     * or empty to follow the system appearance.
      */
-    val theme = StringSetting("app.theme", "dark")
+    val theme = StringSetting("app.theme", "you")
 
     /** Desktop title bar: the window buttons on the right instead of the left. */
     val windowButtonsRight = BoolSetting("desktop.windowButtonsRight", false)
