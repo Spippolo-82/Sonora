@@ -7,6 +7,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ### IMPROVED
 - The device Library's tabs, sorting, albums, artists, genres and empty page match the rest of the app ([cfd26ea](https://github.com/Spippolo-82/Sonora/commit/cfd26ea2a512a29d21a26d0de2ade9bc8a1ce078))
 
+### FIXED
+- A YouTube video keeps its quality button in Now Playing when set to audio only ([82179d7](https://github.com/Spippolo-82/Sonora/commit/82179d7eb62c2bb3ff05893e073d832b0c9bea97))
+
 ## 3.11.0
 
 ### IMPROVED
