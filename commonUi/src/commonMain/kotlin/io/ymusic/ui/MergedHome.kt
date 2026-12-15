@@ -165,8 +165,9 @@ internal fun MergedHomeScreen(
             }
         }
 
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
-            TrackScroll { false }
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+            TrackScroll { scroll.value > 0 }
             StaleShelvesNotice(refresh)
             val layout by remember(graph) { graph.settings.flow(AppSettings.homeLayout) }.collectAsStateWithLifecycle()
             val sourceOf: (HomeBlockSource) -> MergedHomeSource? = { kind ->
@@ -204,6 +205,7 @@ internal fun MergedHomeScreen(
             val size by remember(graph) { graph.settings.flow(AppSettings.homeSize) }.collectAsStateWithLifecycle()
             val spacing by remember(graph) { graph.settings.flow(AppSettings.homeSpacing) }.collectAsStateWithLifecycle()
             var previous: HomeBlockSource? = null
+            var first = true
             shown.forEach { entry ->
                 val block = entry.block
                 val source = sourceOf(block.source)
@@ -216,12 +218,14 @@ internal fun MergedHomeScreen(
                 if (!visible) return@forEach
                 if (source != null && block.source != previous) SourceHeader(source) { onOpenSource(source.key) }
                 previous = block.source
+                val atTop = first
+                first = false
                 val openSource = { source?.let { onOpenSource(it.key) } ?: Unit }
                 val count = entry.items
                 val shelf = ShelfLayout(count, entry.rows, HomeSize.of(size).scale, HomeSpacing.of(spacing).gap)
                 CompositionLocalProvider(LocalShelfLayout provides shelf) {
                     when (block) {
-                        HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast) }
+                        HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast, atTop) }
                         HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
                         HomeBlock.Playlists -> HomePlaylistsShelf(graph, onSmartPlaylist, onMixedPlaylist, onDevicePlaylist, onPlaylists)
                         HomeBlock.ListenBrainzArtists -> ListenBrainzArtistsShelf(

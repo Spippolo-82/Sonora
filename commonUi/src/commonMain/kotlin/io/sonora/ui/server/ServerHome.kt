@@ -43,6 +43,7 @@ import io.ymusic.ui.ServerAlbumsCodec
 import io.ymusic.ui.ShelfItems
 import io.ymusic.ui.ShelfRefresh
 import io.ymusic.ui.StaleShelvesNotice
+import io.ymusic.ui.TrackScroll
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
@@ -81,7 +82,9 @@ internal fun ServerHome(
     val refreshRequests = LocalRefreshRequests.current
     LaunchedEffect(refresh, refreshRequests) { refreshRequests?.collect { refresh.attempt++ } }
     CompositionLocalProvider(LocalShelfRefresh provides refresh) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+            TrackScroll { scroll.value > 0 }
             StaleShelvesNotice(refresh)
             showcase()
             mixes()

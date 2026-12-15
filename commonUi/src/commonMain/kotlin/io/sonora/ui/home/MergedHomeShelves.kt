@@ -200,6 +200,7 @@ internal fun MergedShowcase(
     onServerAlbum: (ServerAlbum) -> Unit,
     onLocalAlbum: (LocalAlbum) -> Unit,
     onPodcast: (Podcast) -> Unit,
+    atTop: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
@@ -226,7 +227,7 @@ internal fun MergedShowcase(
             }
         }
     }
-    Showcase(picks, busy, key = { it.key }) { pick ->
+    Showcase(picks, busy, key = { it.key }, atTop = atTop) { pick ->
         when (pick) {
             is MergedPick.ServerPick -> {
                 val album = pick.album

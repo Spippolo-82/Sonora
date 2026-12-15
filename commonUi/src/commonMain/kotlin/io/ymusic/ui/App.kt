@@ -69,6 +69,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -1096,8 +1097,10 @@ private fun AppRoot(
             if (!desktopLayoutHole) {
                 Box(
                     Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing)
-                        .background(chromeTone(scrollHost.scrolled)),
+                        .background(chromeTone(scrollHost.scrolled, scrollHost.tint)),
                 )
+                val barTint = scrollHost.tint?.takeUnless { scrollHost.scrolled }
+                SyncSystemBars(barTint?.let { it.luminance() < 0.5f } ?: LocalDesignColors.current.isDark)
             }
             BoxWithConstraints(
                 Modifier.fillMaxSize().safeDrawingPadding(),

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -52,8 +53,11 @@ import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.DetailCoverSize
 import io.ymusic.ui.DetailHero
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalScrollHost
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.TrackScroll
+import io.ymusic.ui.chromeTinted
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.artist_about
@@ -166,9 +170,11 @@ internal fun ArtistDetail(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= WIDE_DETAIL
         val columns = if (wide) ((maxWidth - 32.dp) / WIDE_ALBUM_TILE).toInt().coerceAtLeast(3) else 2
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+        val listState = rememberLazyListState()
+        TrackScroll { listState.canScrollBackward }
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().chromeTinted(LocalScrollHost.current), verticalAlignment = Alignment.CenterVertically) {
                     BackBar(onBack)
                     Spacer(Modifier.weight(1f))
                     onShare?.let { share ->

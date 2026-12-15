@@ -152,9 +152,10 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
     val navigate = LocalNavigateToSection.current
     val openAlbum: (LocalAlbum) -> Unit = { album -> goToGroup?.invoke(LibraryGroupKind.Album, album.songs.first()) }
     val picks = remember(data.albums.size) { data.albums.shuffled().take(5) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
-        TrackScroll { false }
-        Showcase(picks, busy = false, key = { it.name + "|" + it.artist }) { album ->
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
+        TrackScroll { scroll.value > 0 }
+        Showcase(picks, busy = false, key = { it.name + "|" + it.artist }, atTop = true) { album ->
             val art = localArtUrl(album.songs.first())
             ShowcaseSlide(
                 title = album.name,
