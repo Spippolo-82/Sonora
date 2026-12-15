@@ -10,6 +10,7 @@ Sonora v3's SponsorBlock adapter: skips the sponsor segments of YouTube videos, 
 - **Playback.** `SkipSegmentsCoordinator` follows `PlaybackControl.nowPlaying` and arms the player's skip ranges
   (`setSkipRanges`) for the playing item, reloading when the setting or the per-video whitelist changes.
 - **UI.** A `NowPlayingActionSlot` with a `toggle`: the shell draws it in the video controls and the overflow
-  sheet. The Playback settings show the on/off setting only while the feature is installed.
+  sheet. The on/off switch (`AppSettings.sponsorBlockEnabled`) is its `FeatureExtension` in Settings, Extensions,
+  which also hides the toggle while off.
 - **Install.** `installSponsorBlock(features, ui, settings, store, api, scope, log)`, from the Android and desktop
   shells, with their SQLite store.
