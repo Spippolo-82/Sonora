@@ -71,7 +71,7 @@ internal object AppPages : SonoraPages {
     override fun <T> Showcase(items: List<T>, key: (T) -> Any?, page: @Composable (T) -> ShowcasePage) {
         val share = LocalShareLink.current
         val shareLabel = stringResource(Res.string.cd_share)
-        io.ymusic.ui.Showcase(items, busy = false, key = key) { item ->
+        io.ymusic.ui.Showcase(items, busy = false, key = key, atTop = true) { item ->
             val p = page(item)
             val shareAction = p.shareLink?.let { link -> share?.let { s -> ShowcaseAction(Symbols.Outlined.Share, shareLabel, { s(link) }) } }
             ShowcaseSlide(

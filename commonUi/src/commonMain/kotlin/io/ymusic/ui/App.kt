@@ -1382,7 +1382,7 @@ private fun AppRoot(
                                             }
                                             if (section == AppSection.Discover) {
                                                 DiscoverTabRow(discoverTab, tabs = discoverTabs) { discoverTab = it }
-                                                HorizontalDivider(color = DesignColors.Divider)
+                                                if (scrollHost.tint == null || scrollHost.scrolled) HorizontalDivider(color = DesignColors.Divider)
                                             }
                                         }
                                     }
@@ -1865,7 +1865,7 @@ private fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, onOpen: (
         ready.sections.flatMap { it.items }.filter { it.kind == YtFeedItem.KIND_VIDEO }.distinctBy { it.id }.take(10)
     }
     val share = LocalShareYoutube.current
-    Showcase(videos, busy = false) { video ->
+    Showcase(videos, busy = false, atTop = true) { video ->
         val byline = video.channelTitle ?: video.subtitleLine1
         val mark = rememberItemMark(coordinator, MarkTarget.Video(video.id))
         ShowcaseSlide(

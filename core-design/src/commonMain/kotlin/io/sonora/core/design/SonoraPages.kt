@@ -85,7 +85,7 @@ interface SonoraPages {
     @Composable
     fun StaleNotice(refresh: ShelfRefresh)
 
-    /** The full-width band of pages at the top of a source's home. */
+    /** The full-width band of pages at the top of a source's home; its colors reach up behind the app bar. */
     @Composable
     fun <T> Showcase(items: List<T>, key: (T) -> Any?, page: @Composable (T) -> ShowcasePage)
 
