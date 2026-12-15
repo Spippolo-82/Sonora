@@ -69,9 +69,12 @@ internal fun TransportRow(
     skipContainer: Color? = MaterialTheme.colorScheme.secondaryContainer,
     playSize: Dp = 64.dp,
     scale: Float = 1f,
+    /** Take the places of rewind and fast-forward, as shuffle and repeat do. */
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        MediaLtr { TransportButtons(holder, playing, iconTint, playBackground, playForeground, skipContainer, playSize, scale) }
+        MediaLtr { TransportButtons(holder, playing, iconTint, playBackground, playForeground, skipContainer, playSize, scale, leading, trailing) }
     }
 }
 
@@ -94,6 +97,8 @@ private fun TransportButtons(
     skipContainer: Color?,
     playSize: Dp,
     scale: Float,
+    leading: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?,
 ) {
     val iconSize = (24.dp * scale).evenPx()
     val hitSize = (40.dp * scale).evenPx()
@@ -109,7 +114,7 @@ private fun TransportButtons(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionIcon(
+        leading?.invoke() ?: ActionIcon(
             Symbols.Default.FastRewind,
             stringResource(Res.string.cd_rewind10),
             iconSize = iconSize,
@@ -159,7 +164,7 @@ private fun TransportButtons(
             )
         }
         GroupedSkip(Symbols.Default.SkipNext, stringResource(Res.string.cd_next), skipContainer, iconSize, skipHit, 16.dp * scale, iconTint) { holder.skipNext() }
-        ActionIcon(
+        trailing?.invoke() ?: ActionIcon(
             Symbols.Default.FastForward,
             stringResource(Res.string.cd_forward10),
             iconSize = iconSize,

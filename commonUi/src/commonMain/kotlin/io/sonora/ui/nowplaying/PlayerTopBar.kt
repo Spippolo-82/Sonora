@@ -51,7 +51,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The chevron that closes the player and, centered as in Rufin, where the queue plays from. */
 @Composable
-internal fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit, background: Color = DesignColors.Surface) {
+internal fun PlayerTopBar(
+    coordinator: PlaybackCoordinator,
+    onClose: () -> Unit,
+    background: Color = DesignColors.Surface,
+    trailing: @Composable () -> Unit = { PlayerSleepTimerButton(coordinator, hitSize = PlayerActionHit, countdown = true) },
+) {
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
     val labels by coordinator.queueLabels.collectAsStateWithLifecycle()
     val from = queue.queueId?.let { labels[it] } ?: queueSourceLabel(queue)
@@ -77,9 +82,7 @@ internal fun PlayerTopBar(coordinator: PlaybackCoordinator, onClose: () -> Unit,
                 )
             }
         }
-        Box(Modifier.widthIn(min = PlayerActionHit), contentAlignment = Alignment.Center) {
-            PlayerSleepTimerButton(coordinator, hitSize = PlayerActionHit, countdown = true)
-        }
+        Box(Modifier.widthIn(min = PlayerActionHit), contentAlignment = Alignment.Center) { trailing() }
     }
 }
 

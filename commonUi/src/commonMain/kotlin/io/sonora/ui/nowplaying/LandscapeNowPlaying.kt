@@ -100,7 +100,6 @@ private fun queuePaneWidth(windowWidth: Dp): Dp = (windowWidth * 0.3f).coerceIn(
 internal val SideBySideMinWidth = QueuePaneMinWidth * 2
 
 /** Most of a wider-than-tall window's height the stacked video may take, so the list below stays usable. */
-internal const val WideStackedVideoShare = 0.6f
 
 /** Pane width from which queue rows take the larger thumb and text. */
 private val QueueLargeRowsFrom = 380.dp
