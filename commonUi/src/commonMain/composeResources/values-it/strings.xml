@@ -71,6 +71,7 @@
     <!-- Feed -->
     <string name="feed_empty">Non c'è niente qui</string>
     <string name="error_generic">Si è verificato un problema (%1$s)</string>
+    <string name="page_load_failed">Impossibile caricare la pagina</string>
     <string name="retry">Riprova</string>
     <string name="reload">Ricarica</string>
     <string name="search_videos">Cerca video</string>

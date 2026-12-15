@@ -106,17 +106,22 @@ internal fun AppChip(
     selected: Boolean,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    loading: Boolean = false,
     onClick: () -> Unit,
 ) {
     val content = chipContentColor(selected)
     val leading = icon ?: io.ymusic.ui.icons.Symbols.Default.Check.takeIf { selected }
     ChipTapArea(onClick, selected = selected) { indication ->
         androidx.compose.foundation.layout.Row(
-            Modifier.chipSurface(selected).then(indication).chipPadding(leadingIcon = leading != null),
+            Modifier.chipSurface(selected).then(indication).chipPadding(leadingIcon = leading != null || loading),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(DesignSpacing.Space4),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            if (leading != null) androidx.compose.material3.Icon(leading, null, Modifier.size(16.dp), tint = content)
+            if (loading) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = content, strokeWidth = 2.dp)
+            } else if (leading != null) {
+                androidx.compose.material3.Icon(leading, null, Modifier.size(16.dp), tint = content)
+            }
             androidx.compose.material3.Text(
                 label,
                 maxLines = 1,
