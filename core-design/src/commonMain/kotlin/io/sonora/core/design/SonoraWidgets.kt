@@ -112,6 +112,12 @@ interface SonoraWidgets {
     @Composable
     fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit)
 
+    /** A dialog's main action. */
+    @Composable
+    fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+        TextButton(onClick, enabled = enabled) { Text(text) }
+    }
+
     /** The app's logo. */
     @Composable
     fun AppMark(modifier: Modifier) = Unit
