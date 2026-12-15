@@ -11,14 +11,10 @@
     <string name="server_edit_title">Edit music server</string>
     <string name="server_home_auto">Switch address automatically</string>
     <string name="server_home_auto_hint">At home use the local address, elsewhere the main one</string>
-    <string name="server_home_probe_hint">Without a Wi-Fi name (a cable, a computer) the app tries the home address and uses it when it answers.</string>
+    <string name="server_home_probe_hint">Outside the listed networks (or with none listed) the app tries the home address and uses it when it answers, except on mobile data.</string>
     <string name="server_home_title">Home network</string>
     <string name="server_home_url">Home address</string>
     <string name="server_home_url_hint">http://192.168.1.10:4533</string>
-    <string name="server_home_wifi">Home Wi-Fi networks</string>
-    <string name="server_home_wifi_current">Use the current Wi-Fi</string>
-    <string name="server_home_wifi_hint">Separate several names with commas</string>
-    <string name="server_home_wifi_unreadable">Can't read the Wi-Fi name: allow location, turn it on and connect to Wi-Fi</string>
     <string name="server_kind">Server type</string>
     <string name="server_login_title">Connect your music server</string>
     <string name="server_name_optional">Name (optional)</string>
@@ -27,4 +23,13 @@
     <string name="server_share_url">Address for shared links</string>
     <string name="server_share_url_placeholder">https://music.example.com</string>
     <string name="server_share_url_hint">The public address put in the links you share, for when the server above is a home one. Leave it empty to use the server address.</string>
+    <string name="server_home_networks">Home networks</string>
+    <string name="server_home_networks_hint">Wi-Fi names or subnets (192.168.1.0/24), separated by commas</string>
+    <string name="server_home_wifi_now">Current Wi-Fi</string>
+    <string name="server_home_subnet_current">Current subnet</string>
+    <string name="server_home_subnet_unknown">No local network address found: connect to the home network first</string>
+    <string name="server_home_wifi_unreadable_title">Wi-Fi name not readable</string>
+    <string name="server_home_wifi_unreadable_body">Android shows the network name only with the location permission. You can allow it in the settings, or use the current subnet, which needs no permission and works on a cable too.</string>
+    <string name="server_home_open_settings">Open settings</string>
+    <string name="server_home_use_subnet">Use %1$s</string>
 </resources>

@@ -208,6 +208,11 @@ class YMusicApplication : Application() {
         home.requestAccess = {
             hasLocation() || permissionRequester?.invoke(android.Manifest.permission.ACCESS_FINE_LOCATION) == true
         }
+        home.localAddresses = { localAddresses(connectivity) }
+        home.openSettings = {
+            val settings = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))
+            startActivity(settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         var last: String? = null
         connectivity?.registerDefaultNetworkCallback(
             object : android.net.ConnectivityManager.NetworkCallback() {
@@ -218,9 +223,12 @@ class YMusicApplication : Application() {
                 override fun onCapabilitiesChanged(network: android.net.Network, capabilities: android.net.NetworkCapabilities) =
                     changed(network)
 
-                // Capabilities change with every signal tick: only a different network or Wi-Fi name counts.
+                override fun onLinkPropertiesChanged(network: android.net.Network, properties: android.net.LinkProperties) =
+                    changed(network)
+
+                // Capabilities change with every signal tick: only a different network, Wi-Fi name or address counts.
                 private fun changed(network: android.net.Network?) {
-                    val key = "$network/${currentWifiName(connectivity, wifi)}"
+                    val key = "$network/${currentWifiName(connectivity, wifi)}/${localAddresses(connectivity)}"
                     if (key == last) return
                     last = key
                     home.changes.value++
@@ -231,6 +239,13 @@ class YMusicApplication : Application() {
 
     private fun hasLocation(): Boolean =
         checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun localAddresses(connectivity: android.net.ConnectivityManager?): List<Pair<String, Int>> {
+        val properties = connectivity?.getLinkProperties(connectivity.activeNetwork) ?: return emptyList()
+        return properties.linkAddresses
+            .filter { it.address is java.net.Inet4Address && !it.address.isLoopbackAddress }
+            .mapNotNull { link -> link.address.hostAddress?.let { it to link.prefixLength } }
+    }
 
     /** The Wi-Fi network's name; Android hides it without the location permission. */
     @Suppress("DEPRECATION")

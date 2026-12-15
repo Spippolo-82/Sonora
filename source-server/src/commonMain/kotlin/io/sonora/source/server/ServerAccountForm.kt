@@ -4,19 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,10 +51,6 @@ import io.sonora.source.server.resources.server_home_probe_hint
 import io.sonora.source.server.resources.server_home_title
 import io.sonora.source.server.resources.server_home_url
 import io.sonora.source.server.resources.server_home_url_hint
-import io.sonora.source.server.resources.server_home_wifi
-import io.sonora.source.server.resources.server_home_wifi_current
-import io.sonora.source.server.resources.server_home_wifi_hint
-import io.sonora.source.server.resources.server_home_wifi_unreadable
 import io.sonora.source.server.resources.server_kind
 import io.sonora.source.server.resources.server_login_title
 import io.sonora.source.server.resources.server_name_optional
@@ -111,7 +103,6 @@ internal fun ServerAccountForm(
     var localUrl by remember { mutableStateOf(editing?.localUrl.orEmpty()) }
     var shareUrl by remember { mutableStateOf(editing?.shareUrl.orEmpty()) }
     var homeWifi by remember { mutableStateOf(editing?.homeWifi.orEmpty().joinToString(", ")) }
-    var wifiUnreadable by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<StringResource?>(null) }
     val scope = rememberCoroutineScope()
@@ -203,32 +194,7 @@ internal fun ServerAccountForm(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (HomeNetwork.namesWifi) {
-                OutlinedTextField(
-                    value = homeWifi,
-                    onValueChange = { homeWifi = it },
-                    label = { Text(stringResource(Res.string.server_home_wifi)) },
-                    supportingText = { Text(stringResource(Res.string.server_home_wifi_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(onClick = {
-                    scope.launch {
-                        val current = if (HomeNetwork.requestAccess()) HomeNetwork.wifiName() else null
-                        wifiUnreadable = current == null
-                        if (current != null && current !in homeWifiNames(homeWifi)) {
-                            homeWifi = (homeWifiNames(homeWifi) + current).joinToString(", ")
-                        }
-                    }
-                }) {
-                    Icon(HomeIcon, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.server_home_wifi_current))
-                }
-                if (wifiUnreadable) {
-                    Text(stringResource(Res.string.server_home_wifi_unreadable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-            }
+            HomeNetworkFields(homeWifi) { homeWifi = it }
             Text(stringResource(Res.string.server_home_probe_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
@@ -245,7 +211,7 @@ internal fun ServerAccountForm(
                     id = editing?.id.orEmpty(),
                     name = name.trim(),
                     localUrl = localUrl.takeIf { it.isNotBlank() }?.let(::normalizeBaseUrl).orEmpty(),
-                    homeWifi = homeWifiNames(homeWifi),
+                    homeWifi = homeNetworks(homeWifi),
                     autoLocal = autoLocal && localUrl.isNotBlank(),
                     shareUrl = shareUrl.takeIf { it.isNotBlank() && kind != ServerKind.WebDav }?.let(::normalizeBaseUrl).orEmpty(),
                 )
@@ -265,5 +231,3 @@ internal fun ServerAccountForm(
         )
     }
 }
-
-private fun homeWifiNames(text: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
