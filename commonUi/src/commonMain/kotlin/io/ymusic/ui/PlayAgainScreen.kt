@@ -2,7 +2,7 @@ package io.ymusic.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,14 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -37,15 +37,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowArtSize
+import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.design.ShelfHeader
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.design.ShowcaseFactKind
-import io.sonora.ui.library.LibraryThumb
+import io.sonora.core.design.TabPill
 import io.ymusic.player.formatProgressClock
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.PlayAgainSession
@@ -163,8 +164,8 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             coordinator.playAgain(session, fromBeginning)
         }
 
-    val gridState = rememberLazyGridState()
-    TrackScroll { gridState.canScrollBackward }
+    val listState = rememberLazyListState()
+    TrackScroll { listState.canScrollBackward }
     val code = errorCode
     val all = sessions?.filter { it.queueId !in hidden }
     val present = all.orEmpty().flatMapTo(LinkedHashSet()) { it.sources }
@@ -174,46 +175,33 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
         code != null -> ErrorState(code) { reloads++ }
         list == null -> CenteredBox { PageLoadingIndicator() }
         list.isEmpty() -> EmptyState(stringResource(Res.string.play_again_empty), icon = Symbols.Outlined.History, onReload = null)
-        else -> LazyVerticalGrid(
-            columns = railStableAdaptive(PlayAgainCardMinWidth),
+        else -> LazyColumn(
             modifier = Modifier.fillMaxSize().itemList(),
-            state = gridState,
-            contentPadding = PaddingValues(
-                start = DesignSpacing.Space16,
-                end = DesignSpacing.Space16,
-                top = DesignSpacing.Space16,
-                bottom = DesignSpacing.Space16 + LocalMiniPlayerInset.current,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
-            verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
+            state = listState,
+            contentPadding = PaddingValues(bottom = DesignSpacing.Space16 + LocalMiniPlayerInset.current),
         ) {
-            item(key = "showcase", span = { GridItemSpan(maxLineSpan) }) {
-                Box(
-                    Modifier.layout { measurable, constraints ->
-                        val side = DesignSpacing.Space16.roundToPx()
-                        val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + 2 * side, minWidth = constraints.minWidth + 2 * side))
-                        layout(constraints.maxWidth, placeable.height - side) { placeable.place(-side, -side) }
-                    },
-                ) {
-                    Showcase(list.take(5), busy = false, key = { it.queueId }, atTop = true) { session ->
-                        ShowcaseSlide(
-                            title = session.label ?: session.title,
-                            subtitle = if (session.label != null) session.title else session.subtitle,
-                            facts = sessionFacts(session.copy(label = null, subtitle = null), formatProgressClock(session.positionMs)),
-                            art = session.thumbnailUrl,
-                            onOpen = { restore(session, fromBeginning = false) },
-                            primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.play_again_resume), onClick = { restore(session, fromBeginning = false) }),
-                            secondary = ShowcaseAction(Symbols.Default.Replay, stringResource(Res.string.menu_play_from_beginning), onClick = { restore(session, fromBeginning = true) }),
-                        ) { ArtImage(session.thumbnailUrl, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Default.MusicNote, 48.dp) } }
-                    }
+            item(key = "showcase") {
+                Showcase(list.take(5), busy = false, key = { it.queueId }, atTop = true) { session ->
+                    ShowcaseSlide(
+                        title = session.label ?: session.title,
+                        subtitle = if (session.label != null) session.title else session.subtitle,
+                        facts = sessionFacts(session.copy(label = null, subtitle = null), formatProgressClock(session.positionMs)),
+                        art = session.thumbnailUrl,
+                        onOpen = { restore(session, fromBeginning = false) },
+                        primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.play_again_resume), onClick = { restore(session, fromBeginning = false) }),
+                        secondary = ShowcaseAction(Symbols.Default.Replay, stringResource(Res.string.menu_play_from_beginning), onClick = { restore(session, fromBeginning = true) }),
+                    ) { ArtImage(session.thumbnailUrl, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Default.MusicNote, 48.dp) } }
                 }
             }
             if (present.size > 1) {
-                item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
-                        AppChip(stringResource(Res.string.downloads_filter_all), selected = active == null) { filter = null }
+                item(key = "filter") {
+                    Row(
+                        Modifier.padding(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space8),
+                        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
+                    ) {
+                        TabPill(stringResource(Res.string.downloads_filter_all), selected = active == null) { filter = null }
                         PlayAgainSource.entries.filter { it in present }.forEach { source ->
-                            AppChip(stringResource(source.label), selected = active == source) { filter = source }
+                            TabPill(stringResource(source.label), selected = active == source) { filter = source }
                         }
                     }
                 }
@@ -223,12 +211,10 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             list.groupBy { Age.of(today - Instant.fromEpochMilliseconds(it.updatedAt).toLocalDateTime(zone).date.toEpochDays()) }
                 .entries.sortedBy { it.key }
                 .forEach { (age, group) ->
-                    item(key = "age:$age", span = { GridItemSpan(maxLineSpan) }) {
-                        Text(stringResource(age.label), style = ShelfTitleStyle, modifier = Modifier.padding(top = DesignSpacing.Space8))
-                    }
+                    item(key = "age:$age") { ShelfHeader(stringResource(age.label)) }
                     items(group, key = { it.queueId }) { session ->
                         SwipeToRemove(onRemove = { remove(session) }, modifier = Modifier.animateItem()) {
-                            PlayAgainCard(
+                            PlayAgainRow(
                                 session,
                                 modifier = Modifier,
                                 onPlay = { restore(session, fromBeginning = false) },
@@ -295,16 +281,9 @@ private val PlayAgainSource.label: StringResource
         PlayAgainSource.Podcast -> Res.string.source_podcasts
     }
 
-/** One column on a phone; side-by-side cards on a wide window. */
-private val PlayAgainCardMinWidth = 340.dp
-private val StripTileSize = 30.dp
-
-/** Room kept for the "+N" label after the tiles (three digits at the sub style). */
-private val StripMoreLabelWidth = 32.dp
-
-/** A saved queue: its current item, a strip of the queue around it (played dimmed, current ringed), Resume. */
+/** A saved queue as a [MediaRow] (its current item, Resume and its ⋮) over the strip of the queue around that item. */
 @Composable
-private fun PlayAgainCard(
+private fun PlayAgainRow(
     session: PlayAgainSession,
     modifier: Modifier,
     onPlay: () -> Unit,
@@ -313,53 +292,31 @@ private fun PlayAgainCard(
 ) {
     val fromBeginning = stringResource(Res.string.menu_play_from_beginning)
     val remove = stringResource(Res.string.menu_remove)
-    val cardShape = RoundedCornerShape(MediaCardCorner)
-    // The list's item stop: Shift+F10 on it opens its ⋮.
-    Column(
-        modifier
-            .fillMaxWidth()
-            .focusRing(cardShape)
-            .focusable()
-            .semantics(mergeDescendants = true) {}
-            .background(DesignColors.SettingsCard, cardShape)
-            .border(1.dp, DesignColors.Divider, cardShape)
-            .padding(start = DesignSpacing.Space16, end = DesignSpacing.Space4, top = DesignSpacing.Space8, bottom = DesignSpacing.Space16),
-        verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(top = DesignSpacing.Space8),
+    val title = session.label ?: session.title
+    val line = sessionLine(session, formatProgressClock(session.positionMs))
+    Column(modifier.background(DesignColors.Surface).clickable(onClick = onPlay).padding(bottom = DesignSpacing.Space8)) {
+        MediaRow(
+            title = title,
+            modifier = Modifier
+                .a11yRowLabel(listOf(title, sessionLine(session, spokenDuration(session.positionMs))).joinToString(", ")),
+            subtitle = line,
+            lead = MediaRowLead.Art { shape -> ArtImage(session.thumbnailUrl, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
+            contentModifier = Modifier.a11ySilent(),
         ) {
-            LibraryThumb(Symbols.Default.MusicNote, badge = null, artUrl = session.thumbnailUrl)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    session.label ?: session.title,
-                    style = ListTitleStyle.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    sessionLine(session, formatProgressClock(session.positionMs)),
-                    style = ListSubStyle,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = DesignSpacing.Space4)
-                        .spokenAs(sessionLine(session, spokenDuration(session.positionMs))),
-                )
-            }
+            FilledTonalIconButton(onClick = onPlay) { Icon(Symbols.Default.PlayArrow, stringResource(Res.string.play_again_resume)) }
             MoreMenu(ItemActions(listOf(MenuEntry(fromBeginning, MenuIcons.PlayFromBeginning, onPlayFromBeginning), MenuEntry(remove, MenuIcons.Remove, onRemove))))
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-            modifier = Modifier.padding(end = DesignSpacing.Space8),
-        ) {
-            QueueStrip(session, Modifier.weight(1f).a11ySilent())
-            PlayPill(Symbols.Default.PlayArrow, stringResource(Res.string.play_again_resume), filled = false, onClick = onPlay)
-        }
+        QueueStrip(session, Modifier.padding(start = StripIndent, end = DesignSpacing.Space16).a11ySilent())
     }
 }
+
+private val StripTileSize = 30.dp
+
+/** Room kept for the "+N" label after the tiles (three digits at the sub style). */
+private val StripMoreLabelWidth = 32.dp
+
+/** Lines the strip up under the row's texts: the row's start padding, its art and their gap. */
+private val StripIndent = 16.dp + MediaRowArtSize + 12.dp
 
 @Composable
 private fun QueueStrip(session: PlayAgainSession, modifier: Modifier) {
