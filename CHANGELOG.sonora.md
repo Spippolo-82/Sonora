@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.0.1
+
+### NEW
+- A music server's home networks can be IP subnets too, filled in with "Current subnet" without the location permission ([f791eba](https://github.com/Spippolo-82/Sonora/commit/f791ebaa6844b15b028e612302c8b18e5e881a07))
+- Multichannel music plays through spatial audio on phones that support it ([7e8a312](https://github.com/Spippolo-82/Sonora/commit/7e8a312cfad2b0ba55f0227549d058624a7b514c))
+
+### IMPROVED
+- Settings, menus, Sleep timer, Rename and App update open as the same bottom sheet as the rest of the app ([a8cb68a](https://github.com/Spippolo-82/Sonora/commit/a8cb68a51d3a9fedf4a4e5687b4bc5fc750c40c2))
+
 ## 4.0.0
 
 Every link to the old YMusic interface is gone: every page and every sheet is now built from Sonora's own pieces, and the whole interface finally feels uniform.
