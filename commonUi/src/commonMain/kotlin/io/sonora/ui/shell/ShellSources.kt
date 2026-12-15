@@ -130,7 +130,7 @@ internal fun shellSearchSources(
         }
         if (AppSource.Local.key in keys) add(SearchSource(AppSource.Local.key, AppSource.Local.icon, localLabel))
         if (active.podcasts && podcasts != null) add(podcastSearchSource(podcastsLabel, podcasts, routes.revealPodcast))
-        if (AppSource.YouTube.key in keys) add(SearchSource(AppSource.YouTube.key, AppSource.YouTube.icon, youtubeLabel))
+        if (active.youtube) add(SearchSource(AppSource.YouTube.key, AppSource.YouTube.icon, youtubeLabel))
     }
 }
 

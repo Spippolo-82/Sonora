@@ -43,17 +43,17 @@ internal class SearchFanOut(
     private fun hits(key: String, results: SearchResults): List<SearchHit> = buildList {
         results.tracks.forEachIndexed { index, track ->
             val line = listOfNotNull(track.artists.joinToString(", ") { it.name }.ifEmpty { null }, track.album?.title).joinToString(" · ")
-            add(SearchHit(track.uri.toString(), SearchKind.Songs, key, track.title, line, track.artworkUrl) { opener.play(results.tracks, index) })
+            add(SearchHit(track.uri.toString(), SearchKind.Songs, key, track.title, line, track.artworkUrl, entity = track) { opener.play(results.tracks, index) })
         }
         results.albums.forEach { album ->
             val line = listOfNotNull(album.artists.joinToString(", ") { it.name }.ifEmpty { null }, album.year?.toString()).joinToString(" · ")
-            add(SearchHit(album.uri.toString(), SearchKind.Albums, key, album.title, line, album.artworkUrl) { opener.open(album) })
+            add(SearchHit(album.uri.toString(), SearchKind.Albums, key, album.title, line, album.artworkUrl, entity = album) { opener.open(album) })
         }
         results.artists.forEach { artist ->
-            add(SearchHit(artist.uri.toString(), SearchKind.Artists, key, artist.name, null, artist.artworkUrl, round = true) { opener.open(artist) })
+            add(SearchHit(artist.uri.toString(), SearchKind.Artists, key, artist.name, null, artist.artworkUrl, round = true, entity = artist) { opener.open(artist) })
         }
         results.playlists.forEach { playlist ->
-            add(SearchHit(playlist.uri.toString(), SearchKind.Playlists, key, playlist.name, playlist.owner, playlist.artworkUrl) { opener.open(playlist) })
+            add(SearchHit(playlist.uri.toString(), SearchKind.Playlists, key, playlist.name, playlist.owner, playlist.artworkUrl, entity = playlist) { opener.open(playlist) })
         }
     }
 }
