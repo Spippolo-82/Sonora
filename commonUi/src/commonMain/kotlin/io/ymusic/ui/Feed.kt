@@ -432,7 +432,7 @@ class EmptyAction(val label: String, val onClick: () -> Unit)
  *  state has no list to pull against and shows its own centered spinner). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PullToRefreshFeed(refreshing: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
+internal fun PullToRefreshFeed(refreshing: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
     if (!platformUsesTouch) {
         content()
         return
@@ -814,7 +814,7 @@ private fun SectionToggle(section: YtSection, collapsedCount: Int, expanded: Boo
 /** An item's tap, the same instance across recompositions: a page appended to [section] copies it, and the row must
  *  still skip. */
 @Composable
-private fun rememberItemClick(
+internal fun rememberItemClick(
     item: YtFeedItem,
     section: YtSection,
     coordinator: PlaybackCoordinator,
@@ -852,7 +852,7 @@ internal val LocalRemoveFromYtPlaylist = compositionLocalOf<((YtFeedItem) -> Uni
 internal val LocalRemoveFromTopTracks = compositionLocalOf<((YtFeedItem) -> Unit)?> { null }
 
 @Composable
-private fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): ItemActions {
+internal fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): ItemActions {
     val downloadLauncher = LocalDownloadLauncher.current
     val quickPreset = downloadLauncher?.quickPreset?.collectAsStateWithLifecycle()?.value
     val removeFromTopTracks = LocalRemoveFromTopTracks.current
@@ -975,7 +975,7 @@ private fun rememberChannelSubscriber(coordinator: PlaybackCoordinator): ((chann
  *  everywhere else). A sort menu, when the page publishes one, rides inline at the end either way. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun FeedChips(state: Pager.State.Ready, pager: Pager) {
+internal fun FeedChips(state: Pager.State.Ready, pager: Pager) {
     if (state.chips.isEmpty() && state.sort.isEmpty()) return
     // Keep-content reload either way: the list stays put with the tapped chip spinning, so a
     // failed chip fetch keeps the current data (error → snackbar) instead of blanking the screen.
