@@ -8,5 +8,6 @@ Podcasts as a Sonora v3 feature module.
 - Subscriptions and episode progress are kept in settings (`podcast.subscriptions`, `podcast.progress`). Feeds are RSS read with the XML parser of `:projectCommon`; the directory search is Apple's.
 - Episodes play through `PlaybackControl.playStreams`; their position is saved and resumed from `PlaybackControl.nowPlaying` and `head`.
 - `PodcastFeature.open` asks the shell to show a podcast's page; the shell watches `opened` and brings the podcasts page up.
+- Extensions: its `FeatureExtension` (`AppSettings.podcastsEnabled`, on by default) hides the Library tab and the Home shelf while off; subscriptions stay.
 - Isolation: it depends only on `:core-model`, `:core-spi`, `:core-design`, `:settings` and the base libraries, never on `:commonUi` or a `:source-*` module.
 - Strings live in this module's compose-resources (English and Italian). Error codes E95001–E95005 keep their sites here.

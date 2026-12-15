@@ -7,13 +7,19 @@ Machine-local dev notes are imported when present: @~/.agents/AGENTS.md
 ## Sonora fork (overrides the upstream rules below where they conflict)
 
 Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navidrome native API first, then Subsonic/Jellyfin), in-app lyrics and device connect.
-- Default branch is `main`; feature work goes on `feature/<topic>` branches. Pushing `main` and `feature/**` is allowed: it runs `.github/workflows/sonora-android.yml`, which builds the test APKs (artifact `sonora-apks`).
+- Default branch is `main`; feature work goes on `feature/<topic>` branches, a release on `release/X.Y.Z`. Agents push `main`, `feature/**` and `release/**` themselves (this overrides the upstream "never push" rule); tags cannot be pushed from the agent environment. Pushing it runs `.github/workflows/sonora-android.yml`, which builds the test APKs (artifact `sonora-apks`).
 - Android first. `desktopRust/` is not ported for now: commit messages say `Rust: n/a. Sonora is Android-first`.
 - No upstream secrets: no Sentry, no remote config. The app id is `io.sonora.android`.
-- Before a release, run `tools/error-codes.py flip` and commit: every code in the tree ships, so its `error-codes.txt` row becomes `D`. The release workflow fails while one is still `-`.
+- Releasing is the agent's job, end to end, without asking the user to click anything:
+  1. On `release/X.Y.Z`: bump `ymusic.versionName` and `ymusic.versionCode` (+1) in `gradle.properties`, and rename the top section of `CHANGELOG.sonora.md` (Sonora's changelog; `CHANGELOG.md` is upstream's) to `## X.Y.Z`.
+  2. Run `tools/error-codes.py flip` and commit: every code in the tree ships, so its `error-codes.txt` row becomes `D`. The release workflow fails while one is still `-`.
+  3. Merge `--no-ff` into `main`, push, then start the release: `gh api -X POST repos/Spippolo-82/Sonora/actions/workflows/sonora-android.yml/dispatches -f ref=main -f 'inputs[release]=X.Y.Z'`. The workflow fails unless the input equals `gradle.properties`' version; it creates the `sonora-vX.Y.Z` tag and the GitHub release itself.
+  4. Follow the run (`gh api repos/Spippolo-82/Sonora/actions/runs/<id>`) and report its outcome.
 - Android updates itself from GitHub Releases: the release workflow attaches `update.json` (per-ABI APK url, size, sha256), read by `androidApp`'s `GitHubUpdateFeed`. Desktop has no self-update yet.
 - Sonora's own UI strings go in `values` (English) and `values-it` only; other locales fall back to English.
 - The UI is Material 3 Expressive: use its stock components and the app's own Expressive pieces, never a hand-made control where one exists. Which component for which job, and the spacing rules, are in [`DESIGN.sonora.md`](DESIGN.sonora.md): read it before writing any UI.
+- Optional features can be turned off by the user in Settings, Extensions: a feature registers an `ExtensionSlot` (`FeatureExtension` for a plain switch, `ExtensionOption`s for its own entries) and calls `UiExtensionRegistry.showWhile(owner, enabled, scope)` so its other slots hide while it is off; its background work checks the same setting. Share, SponsorBlock, scrobbling, Connect and podcasts do this; a new feature does too, on by default.
+- The user writes in Italian: answer in Italian.
 - Upstream is the `upstream` remote (`ymusic-io/YMusicV4`); merge it into `main` to pick up YouTube fixes.
 
 ## Sonora v3 architecture

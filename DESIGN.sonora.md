@@ -30,3 +30,8 @@ Sonora's screens use **Material 3 Expressive** as it is. Before drawing a contro
 - `:commonUi` uses its own Expressive pieces (`AppChip`, `SegmentedList`, `ExpressiveShapes`, `PageLoadingIndicator`, `ShelfTitleStyle`).
 - `:feature-*` and `:source-*` cannot import `:commonUi`: they use the Material 3 Expressive components directly, which are a library and not the app's, and `LocalSonoraWidgets` for what the app styles itself (text fields, chips, artwork, its logo).
 - UI strings go in `values` (English) and `values-it`.
+- A feature's on/off switch and its own options live in Settings, Extensions (`ExtensionSlot`), never in another settings page.
+
+## Share sheet (`:feature-share`), the reference layout
+
+Pager of previews with the next peeking (contentPadding 48 dp, pageSpacing 16 dp) → full-width connected group of tabs (Song/Lyrics/Link, the first labelled with the entity's kind) → centered connected group of card colors (Dynamic/Theme/Static) → the tab's options → one full-width 56 dp main `Button`. New sheets follow the same order.
