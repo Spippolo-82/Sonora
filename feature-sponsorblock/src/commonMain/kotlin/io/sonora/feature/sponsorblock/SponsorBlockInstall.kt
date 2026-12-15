@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.vector.ImageVector
+import io.sonora.core.design.FeatureExtension
 import io.sonora.core.design.LocalSonoraWidgets
 import io.sonora.core.design.NowPlayingActionSlot
 import io.sonora.core.design.NowPlayingToggle
@@ -18,9 +19,13 @@ import io.sonora.core.spi.SponsorSkipState
 import io.sonora.feature.sponsorblock.resources.Res
 import io.sonora.feature.sponsorblock.resources.settings_sponsor_block
 import io.sonora.feature.sponsorblock.resources.sponsor_block_excluded
+import io.sonora.feature.sponsorblock.resources.sponsor_block_extension_hint
 import io.sonora.feature.sponsorblock.resources.sponsor_block_included
 import io.ymusic.remoteconfig.ApiService
+import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
+import io.ymusic.settings.flow
+import io.ymusic.settings.put
 import io.ymusic.ui.sponsorblock.ServiceSponsorBlockApi
 import io.ymusic.ui.sponsorblock.SponsorBlockService
 import io.ymusic.ui.sponsorblock.SponsorBlockStore
@@ -51,6 +56,18 @@ fun installSponsorBlock(
     val coordinator = SkipSegmentsCoordinator(features, service, settings, log)
     features.install<SponsorBlockFeature>(coordinator)
     ui.register(SponsorBlockAction(features, coordinator))
+    val enabled = settings.flow(AppSettings.sponsorBlockEnabled)
+    ui.register(
+        FeatureExtension(
+            SPONSOR_BLOCK_FEATURE,
+            Res.string.settings_sponsor_block,
+            Res.string.sponsor_block_extension_hint,
+            enabled,
+            icon = SponsorBlockIcon,
+            order = 50,
+        ) { settings.put(AppSettings.sponsorBlockEnabled, it) },
+    )
+    ui.showWhile(SPONSOR_BLOCK_FEATURE, enabled, scope)
     scope.launch { coordinator.run() }
 }
 

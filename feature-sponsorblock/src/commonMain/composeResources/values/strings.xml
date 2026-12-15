@@ -3,4 +3,5 @@
     <string name="settings_sponsor_block">SponsorBlock</string>
     <string name="sponsor_block_included">SponsorBlock enabled for this video</string>
     <string name="sponsor_block_excluded">SponsorBlock disabled for this video</string>
+    <string name="sponsor_block_extension_hint">Automatically skip sponsored segments in YouTube videos. Turn off for a video from Now Playing.</string>
 </resources>

@@ -50,7 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.core.spi.SponsorBlockFeature
 import io.sonora.ui.settings.hasExtensionSwitches
 import io.ymusic.dynamicengine.yt.YtLocaleOption
 import io.ymusic.dynamicengine.yt.YtLocales
@@ -104,8 +103,6 @@ import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_source_code
 import io.ymusic.ui.resources.settings_speed_hint
-import io.ymusic.ui.resources.settings_sponsor_block
-import io.ymusic.ui.resources.settings_sponsor_block_hint
 import io.ymusic.ui.resources.settings_terms
 import io.ymusic.ui.resources.settings_theme_artwork
 import io.ymusic.ui.resources.settings_theme_artwork_hint
@@ -264,14 +261,6 @@ fun SettingsScreen(
                     CaptionStyleRow(graph)
                     ToggleRow(graph, AppSettings.enablePip, Res.string.settings_enable_pip, Res.string.settings_enable_pip_hint)
                     if (graph.audioFocusSetting) AudioFocusRow(graph)
-                    if (graph.core.features.get<SponsorBlockFeature>() != null) {
-                        ToggleRow(
-                            graph,
-                            AppSettings.sponsorBlockEnabled,
-                            Res.string.settings_sponsor_block,
-                            Res.string.settings_sponsor_block_hint,
-                        )
-                    }
                     if (hasServer) {
                         ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
                     }
