@@ -25,7 +25,6 @@
     <string name="podcast_latest">Latest episodes</string>
     <string name="nd_back">Back</string>
     <string name="showcase_latest_episode">Latest episode</string>
-    <string name="showcase_episodes">Episodes</string>
     <string name="section_podcasts">Podcasts</string>
     <string name="podcast_extension_hint">Subscribe to podcasts: a tab in the Library and the latest episodes on Home.</string>
 </resources>

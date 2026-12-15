@@ -17,6 +17,7 @@ import io.sonora.core.design.SonoraPages
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalShareLink
 import io.ymusic.ui.LocalShelfLayout
 import io.ymusic.ui.ShelfCodec
 import io.ymusic.ui.ShelfTitleStyle
@@ -25,7 +26,11 @@ import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.StaleShelvesNotice
 import io.ymusic.ui.formatShortDate
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberCachedLoad
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.cd_share
+import org.jetbrains.compose.resources.stringResource
 
 /** The app's page-level pieces, for the pages the features draw. */
 internal object AppPages : SonoraPages {
@@ -63,15 +68,19 @@ internal object AppPages : SonoraPages {
 
     @Composable
     override fun <T> Showcase(items: List<T>, key: (T) -> Any?, page: @Composable (T) -> ShowcasePage) {
+        val share = LocalShareLink.current
+        val shareLabel = stringResource(Res.string.cd_share)
         io.ymusic.ui.Showcase(items, busy = false, key = key) { item ->
             val p = page(item)
+            val shareAction = p.shareLink?.let { link -> share?.let { s -> ShowcaseAction(Symbols.Outlined.Share, shareLabel, { s(link) }) } }
             ShowcaseSlide(
                 title = p.title,
                 subtitle = p.subtitle,
                 facts = p.facts,
                 onOpen = p.onOpen,
                 primary = ShowcaseAction(p.primary.icon, p.primary.label, p.primary.onClick),
-                secondary = p.secondary?.let { ShowcaseAction(it.icon, it.label, it.onClick) },
+                secondary = p.secondary?.let { ShowcaseAction(it.icon, it.label, it.onClick) } ?: shareAction,
+                art = p.art,
                 cover = p.cover,
             )
         }

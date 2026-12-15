@@ -34,10 +34,14 @@ class ShowcaseButton(val icon: ImageVector, val label: String, val onClick: () -
 class ShowcasePage(
     val title: String,
     val subtitle: String?,
-    val facts: String?,
+    val facts: List<ShowcaseFact>,
     val onOpen: () -> Unit,
     val primary: ShowcaseButton,
     val secondary: ShowcaseButton?,
+    /** The cover's address, whose colors tint the showcase. */
+    val art: String? = null,
+    /** A link the page's Share button hands to the platform; no button without one. */
+    val shareLink: String? = null,
     val cover: @Composable BoxScope.() -> Unit,
 )
 

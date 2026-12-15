@@ -166,14 +166,16 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
         TrackScroll { false }
         Showcase(picks, busy = false, key = { it.name + "|" + it.artist }) { album ->
+            val art = localArtUrl(album.songs.first())
             ShowcaseSlide(
                 title = album.name,
                 subtitle = album.artist,
-                facts = listOfNotNull(album.year?.toString(), pluralStringResource(Res.plurals.n_songs, album.songs.size, album.songs.size)).joinToString(" · "),
+                facts = albumFacts(album.year, album.songs.size, album.songs.sumOf { it.durationMs ?: 0L }),
                 onOpen = { openAlbum(album) },
                 primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.cd_play), onClick = { coordinator.playLocal(album.songs, 0, shuffle = false) }),
                 secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { coordinator.playLocal(album.songs, album.songs.indices.random(), shuffle = true) }),
-            ) { ArtImage(localArtUrl(album.songs.first()), ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
+                art = art,
+            ) { ArtImage(art, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
         }
         if (data.sessions.isNotEmpty()) ResumeShelf(graph, coordinator, data.sessions) { navigate(AppSection.PlayAgain) }
         PlaylistShelf(graph, data.playlists, onPlaylistsChanged)

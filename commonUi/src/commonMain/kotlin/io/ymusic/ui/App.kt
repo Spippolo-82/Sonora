@@ -89,6 +89,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.design.ShowcaseFact
+import io.sonora.core.design.ShowcaseFactKind
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.Podcast
@@ -132,6 +134,7 @@ import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.captcha_verify
+import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.coming_soon
 import io.ymusic.ui.resources.dialog_undo
 import io.ymusic.ui.resources.discover_for_you
@@ -167,7 +170,6 @@ import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_library
 import io.ymusic.ui.resources.shell_tab_search
-import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.resources.signin_button
 import io.ymusic.ui.resources.tab_account_library
 import io.ymusic.ui.resources.tab_music
@@ -1916,7 +1918,7 @@ internal suspend fun musicFeed(graph: AppGraph, tab: DiscoverTab, continuation: 
     else -> graph.engines.extractMusicHome(continuation, log)
 }
 
-/** The feed's [Showcase]: its first videos, Play keeping them as the queue, Radio starting the video's Mix. */
+/** The feed's [Showcase]: its first videos, Play keeping them as the queue, Share and the heart. */
 @Composable
 private fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, onOpen: ((YtFeedItem) -> Unit)?) {
     val state by pager.state.collectAsStateWithLifecycle()
@@ -1924,17 +1926,25 @@ private fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, onOpen: (
     val videos = remember(ready.sections) {
         ready.sections.flatMap { it.items }.filter { it.kind == YtFeedItem.KIND_VIDEO }.distinctBy { it.id }.take(10)
     }
+    val share = LocalShareYoutube.current
     Showcase(videos, busy = false) { video ->
         val byline = video.channelTitle ?: video.subtitleLine1
+        val mark = rememberItemMark(coordinator, MarkTarget.Video(video.id))
         ShowcaseSlide(
             title = video.title,
             subtitle = byline,
-            facts = listOfNotNull(video.subtitleLine1.takeIf { it != byline }, video.subtitleLine2, video.duration).joinToString(" · "),
+            facts = listOfNotNull(
+                video.subtitleLine1.takeIf { it != byline }?.let { ShowcaseFact(it) },
+                video.subtitleLine2?.let { ShowcaseFact(it) },
+                video.duration?.let { ShowcaseFact(it, ShowcaseFactKind.Duration) },
+            ),
             onOpen = { onOpen?.invoke(video) ?: coordinator.playNow(video) },
             primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = {
                 coordinator.playAll(videos, videos.indexOf(video))
             }),
-            secondary = ShowcaseAction(Symbols.Outlined.Radio, stringResource(Res.string.showcase_radio), onClick = { coordinator.playNow(video) }),
+            secondary = share?.let { s -> ShowcaseAction(Symbols.Outlined.Share, stringResource(Res.string.cd_share), onClick = { s(YtFeedItem.KIND_VIDEO, video.id) }) },
+            favorite = mark.liked?.let { ShowcaseFavorite(it, mark.toggleLike) },
+            art = video.thumbs.lastOrNull()?.url,
             wide = true,
         ) { ThumbImage(video.thumbs, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.OndemandVideo, 48.dp) } }
     }
