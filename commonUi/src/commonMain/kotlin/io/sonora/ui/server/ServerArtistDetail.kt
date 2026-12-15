@@ -205,6 +205,7 @@ internal fun ArtistDetail(
                         title = artist.name,
                         cover = { shape -> ArtImage(picture, shape) { ThumbPlaceholder(Symbols.Outlined.Person, 64.dp) } },
                         meta = albumCount,
+                        art = picture,
                         round = true,
                         coverSize = ARTIST_PICTURE,
                         onPlay = if (ready) ({ playAll(false) }) else null,

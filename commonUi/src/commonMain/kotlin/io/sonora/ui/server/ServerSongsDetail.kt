@@ -48,16 +48,16 @@ import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PageLoadingIndicator
+import io.ymusic.ui.ShowcaseFactsPill
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.albumFacts
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.detail_minutes
 import io.ymusic.ui.resources.favorite_add
 import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.nd_download
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_shuffle
-import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.server.RatingStars
 import io.ymusic.ui.server.errorText
 import io.ymusic.ui.server.rememberRating
@@ -164,14 +164,7 @@ internal fun SongsDetail(
     val songs = state.result?.getOrNull()
     val downloadLabel = stringResource(Res.string.nd_download)
     val cover = rememberCover(server, coverId ?: songs?.firstOrNull()?.coverId)
-    val meta = songs?.let {
-        val minutes = (it.sumOf { song -> song.durationMs ?: 0L } / 60_000L).toInt()
-        listOfNotNull(
-            year?.toString(),
-            stringResource(Res.string.nd_song_count, it.size),
-            stringResource(Res.string.detail_minutes, minutes).takeIf { minutes > 0 },
-        ).joinToString(" · ")
-    }
+    val facts = songs?.let { albumFacts(year, it.size, it.sumOf { song -> song.durationMs ?: 0L }.takeIf { ms -> ms > 0 }) }.orEmpty()
     val subtitleModifier = Modifier.clip(RoundedCornerShape(10.dp))
         .then(if (onSubtitle != null) Modifier.clickable(onClick = onSubtitle) else Modifier)
         .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -207,9 +200,7 @@ internal fun SongsDetail(
                                     modifier = Modifier.padding(top = 8.dp).offset(x = (-6).dp).then(subtitleModifier),
                                 )
                             }
-                            if (meta != null) {
-                                Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-                            }
+                            ShowcaseFactsPill(facts, MaterialTheme.colorScheme.onSurfaceVariant)
                             albumStars?.let { RatingStars(it, rateAlbumStars, Modifier.padding(top = 8.dp).offset(x = (-6).dp), size = 20.dp) }
                             PlayActions({ songs }, onPlay, onDownload, inline = true, starred = starred, onStar = toggleStar)
                         }
@@ -223,7 +214,8 @@ internal fun SongsDetail(
                         cover = { shape -> ArtImage(cover, shape) { ThumbPlaceholder(placeholder, 64.dp) } },
                         subtitle = subtitle,
                         onSubtitle = onSubtitle,
-                        meta = meta,
+                        facts = facts,
+                        art = cover,
                         onPlay = songs?.takeIf { it.isNotEmpty() }?.let { { onPlay(it, 0, false) } },
                         onShuffle = songs?.takeIf { it.isNotEmpty() }?.let { { onPlay(it, it.indices.random(), true) } },
                         liked = starred,

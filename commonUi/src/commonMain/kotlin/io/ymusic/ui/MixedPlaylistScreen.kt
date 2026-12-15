@@ -43,14 +43,12 @@ import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_remove_from_playlist
 import io.ymusic.ui.resources.menu_rename
 import io.ymusic.ui.resources.mixed_empty_hint
-import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_no_songs
 import io.ymusic.ui.resources.playlist_rename_confirm
 import io.ymusic.ui.resources.playlist_rename_title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
 import projectcommon.log.captureUnlessEnvironmental
@@ -160,7 +158,8 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                     DetailHero(
                         title = loaded.name,
                         cover = { shape -> ArtImage(loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl }, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
-                        meta = pluralStringResource(Res.plurals.n_songs, loaded.items.size, loaded.items.size),
+                        art = loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl },
+                        facts = albumFacts(null, loaded.items.size, loaded.items.sumOf { it.durationMs ?: 0L }.takeIf { it > 0 }),
                         onPlay = { play(loaded, 0) },
                         onShuffle = { play(loaded, loaded.items.indices.random(), shuffle = true) },
                     )

@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,20 +66,21 @@ internal fun albumFacts(year: Int?, songCount: Int, durationMs: Long?): List<Sho
     ShowcaseFact.duration(durationMs),
 )
 
-/** The facts side by side in one tonal pill, each with its icon, thin rules between them. */
+/** The facts side by side in one tonal pill, each with its icon, thin rules between them; read out as one line. */
 @Composable
 internal fun ShowcaseFactsPill(facts: List<ShowcaseFact>, ink: Color) {
     if (facts.isEmpty()) return
     Row(
         Modifier.padding(top = FACTS_PILL_TOP).height(FACTS_PILL_HEIGHT)
             .clip(CircleShape).background(ink.copy(alpha = 0.12f))
+            .clearAndSetSemantics { text = AnnotatedString(facts.joinToString(" · ") { it.text }) }
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         facts.forEachIndexed { index, fact ->
             if (index > 0) Box(Modifier.width(1.dp).height(14.dp).background(ink.copy(alpha = 0.3f)))
-            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 fact.kind.icon()?.let { Icon(it, null, Modifier.size(15.dp), tint = ink) }
                 Text(fact.text, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

@@ -278,6 +278,7 @@ internal fun PlaylistHeader(
         DetailHero(
             title = title,
             cover = { shape -> ThumbImage(thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
+            art = thumbs.lastOrNull()?.url,
             meta = meta,
             onPlay = onPlay,
             onShuffle = onShuffle,
@@ -516,6 +517,7 @@ private fun ChannelHeader(
     DetailHero(
         title = header?.title ?: fallback.title,
         cover = { shape -> ThumbImage(header?.thumbs ?: fallback.thumbs, shape) { ThumbPlaceholder(Symbols.Outlined.Person, 64.dp, DesignColors.PlaceholderDim) } },
+        art = (header?.thumbs ?: fallback.thumbs).lastOrNull()?.url,
         meta = header?.subtitleLine2 ?: header?.subtitleLine1 ?: fallback.subtitleLine1,
         round = true,
         coverSize = 180.dp,
