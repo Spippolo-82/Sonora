@@ -1026,6 +1026,7 @@
     <string name="lib_genre_counts">%1$d album · %2$d brani</string>
     <string name="search_all">Tutto</string>
     <string name="search_all_sources">Tutte</string>
+    <string name="search_top_result">Risultato principale</string>
     <string name="search_everywhere_hint">Cerca ovunque</string>
     <string name="search_empty_hint">Brani, album, artisti e video da tutte le tue sorgenti.</string>
     <string name="library_empty_kind">Ancora niente qui.</string>

@@ -64,11 +64,7 @@ internal class SearchState(private val graph: AppGraph, private val scope: Corou
     }
 
     fun remember(term: String) {
-        val trimmed = term.trim()
-        if (trimmed.isEmpty()) return
-        val recent = recentSearches(graph.settings)
-        val next = (listOf(trimmed) + recent.filter { !it.equals(trimmed, ignoreCase = true) }).take(RECENT_MAX)
-        scope.launch { graph.settings.put(AppSettings.recentSearches, next.joinToString("\n")) }
+        scope.launch { keepRecentSearch(graph.settings, term) }
     }
 
     fun forget(term: String) {
@@ -130,6 +126,14 @@ internal class YouTubeSearch(private val graph: AppGraph, scope: CoroutineScope)
 
 private const val RECENT_MAX = 30
 private const val LEGACY_HISTORY_KEY = "search.history"
+
+/** Puts [term] first in the one list of recent searches every Search shares, Android Auto's included. */
+suspend fun keepRecentSearch(settings: SettingsStore, term: String) {
+    val trimmed = term.trim()
+    if (trimmed.isEmpty()) return
+    val next = (listOf(trimmed) + recentSearches(settings).filter { !it.equals(trimmed, ignoreCase = true) }).take(RECENT_MAX)
+    settings.put(AppSettings.recentSearches, next.joinToString("\n"))
+}
 
 internal fun recentSearches(settings: SettingsStore): List<String> =
     settings.flow(AppSettings.recentSearches).value.lines().filter { it.isNotBlank() }
