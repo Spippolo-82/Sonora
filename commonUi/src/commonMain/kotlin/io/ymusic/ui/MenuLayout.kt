@@ -2,15 +2,9 @@ package io.ymusic.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,15 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MenuEntry
+import io.sonora.ui.widgets.ArrangeSheet
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.settings.AppSettings
@@ -38,7 +30,6 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.cd_share
-import io.ymusic.ui.resources.dialog_ok
 import io.ymusic.ui.resources.drawer_playlists
 import io.ymusic.ui.resources.drawer_sources
 import io.ymusic.ui.resources.menu_add_to_playlist
@@ -53,7 +44,6 @@ import io.ymusic.ui.resources.settings_menu_song_hint
 import io.ymusic.ui.resources.settings_menu_video
 import io.ymusic.ui.resources.settings_menu_video_hint
 import io.ymusic.ui.resources.settings_quick_download
-import io.ymusic.ui.resources.sound_reset
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -205,30 +195,18 @@ internal fun <T> MenuLayoutDialog(
     val scope = rememberCoroutineScope()
     val stored by remember(graph) { graph.settings.flow(setting) }.collectAsStateWithLifecycle()
     val list = remember(stored, all) { arrangeToggled(stored, all, key) }
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_ok)) } },
-        dismissButton = {
-            TextButton(onClick = { scope.launch { graph.settings.put(setting, setting.default) } }) { Text(stringResource(Res.string.sound_reset)) }
-        },
-        title = { Text(stringResource(title)) },
-        text = {
-            ReorderableChecklist(
-                entries = list,
-                key = { key(it.item) },
-                shown = { it.on || locked(it.item) },
-                withShown = { entry, on -> entry.copy(on = on) },
-                onChange = { next -> scope.launch { graph.settings.put(setting, next.stored(key)) } },
-                locked = { locked(it.item) },
-            ) { entry ->
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(icon(entry.item), null, Modifier.size(20.dp), tint = DesignColors.InkSecondary)
-                    Spacer(Modifier.width(12.dp))
-                    Text(label(entry.item), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        },
-    )
+    ArrangeSheet(
+        title = stringResource(title),
+        entries = list,
+        key = { key(it.item) },
+        shown = { it.on || locked(it.item) },
+        withShown = { entry, on -> entry.copy(on = on) },
+        onChange = { next -> scope.launch { graph.settings.put(setting, next.stored(key)) } },
+        onDismiss = onDismiss,
+        onReset = { scope.launch { graph.settings.put(setting, setting.default) } },
+        locked = { locked(it.item) },
+        icon = { icon(it.item) },
+    ) { entry -> label(entry.item) }
 }
 
 /** A settings row: its title over [hint]; a tap runs [onClick]. */

@@ -3,7 +3,6 @@ package io.ymusic.ui
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -12,7 +11,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,12 +21,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.widgets.ArrangeSheet
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
@@ -36,7 +36,6 @@ import io.ymusic.ui.auto.Toggled
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.dialog_ok
 import io.ymusic.ui.resources.quick_mix_device_random
 import io.ymusic.ui.resources.quick_mix_device_top
 import io.ymusic.ui.resources.quick_mix_edit
@@ -47,7 +46,6 @@ import io.ymusic.ui.resources.quick_mix_rediscover
 import io.ymusic.ui.resources.quick_mix_starred
 import io.ymusic.ui.resources.quick_mix_year
 import io.ymusic.ui.resources.quick_mixes
-import io.ymusic.ui.resources.sound_reset
 import io.ymusic.ui.server.playable
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -220,27 +218,15 @@ private fun QuickMixesDialog(graph: AppGraph, all: List<QuickMix>, onDismiss: ()
     val scope = rememberCoroutineScope()
     val stored by remember(graph) { graph.settings.flow(AppSettings.homeQuickMixes) }.collectAsStateWithLifecycle()
     val list = remember(stored, all) { arrangeMixes(stored, all) }
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_ok)) } },
-        dismissButton = {
-            TextButton(onClick = { scope.launch { graph.settings.put(AppSettings.homeQuickMixes, "") } }) { Text(stringResource(Res.string.sound_reset)) }
-        },
-        title = { Text(stringResource(Res.string.quick_mixes)) },
-        text = {
-            ReorderableChecklist(
-                entries = list,
-                key = { it.item.key },
-                shown = { it.on },
-                withShown = { entry, on -> entry.copy(on = on) },
-                onChange = { next -> scope.launch { graph.settings.put(AppSettings.homeQuickMixes, next.stored { it.key }) } },
-            ) { entry ->
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(entry.item.icon, null, Modifier.size(20.dp), tint = DesignColors.InkSecondary)
-                    Spacer(Modifier.width(12.dp))
-                    Text(entry.item.name ?: stringResource(entry.item.title!!), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        },
-    )
+    ArrangeSheet(
+        title = stringResource(Res.string.quick_mixes),
+        entries = list,
+        key = { it.item.key },
+        shown = { it.on },
+        withShown = { entry, on -> entry.copy(on = on) },
+        onChange = { next -> scope.launch { graph.settings.put(AppSettings.homeQuickMixes, next.stored { it.key }) } },
+        onDismiss = onDismiss,
+        onReset = { scope.launch { graph.settings.put(AppSettings.homeQuickMixes, "") } },
+        icon = { rememberVectorPainter(it.item.icon) },
+    ) { entry -> entry.item.name ?: stringResource(entry.item.title!!) }
 }
