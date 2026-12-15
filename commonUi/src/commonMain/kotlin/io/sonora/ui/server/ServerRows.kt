@@ -78,7 +78,7 @@ private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boole
     val cover = if (showArt) rememberCover(server, song.coverId) else null
     ListRow(
         title = song.title,
-        subtitle = song.artist.orEmpty(),
+        subtitle = if (showArt) listOfNotNull(song.artist, song.album).joinToString(" · ") else song.artist.orEmpty(),
         duration = song.durationMs?.let(::formatDuration),
         art = if (showArt) {
             { ArtImage(cover, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } }
