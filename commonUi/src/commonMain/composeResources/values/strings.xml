@@ -282,6 +282,7 @@
     <string name="sleep_pausing_after_track">Pausing after this track</string>
     <string name="sleep_turn_off">Turn off</string>
     <string name="sleep_start">Start</string>
+    <string name="sleep_restart">Restart</string>
     <string name="sleep_hours">%1$d h</string>
     <string name="sleep_hours_minutes">%1$d h %2$d min</string>
     <string name="sleep_add_minutes">+%1$d min</string>

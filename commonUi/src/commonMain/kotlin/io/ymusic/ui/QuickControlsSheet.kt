@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.nowplaying.SleepTimerSheet
 import io.sonora.ui.nowplaying.applySleepChoice
 import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ListTile
@@ -103,7 +104,7 @@ internal fun QuickControlsSheet(coordinator: PlaybackCoordinator, onDismiss: () 
         }
     }
     if (sleepOpen) {
-        SleepTimerDialog(
+        SleepTimerSheet(
             sleepMs = sleepMs,
             afterCurrent = afterCurrent,
             lastMinutes = lastSleepMinutes,

@@ -33,7 +33,6 @@ import io.ymusic.ui.PlaybackFxSheet
 import io.ymusic.ui.PlayerAction
 import io.ymusic.ui.PlayerOverflow
 import io.ymusic.ui.SaveQueueDialog
-import io.ymusic.ui.SleepTimerDialog
 import io.ymusic.ui.arrangeToggled
 import io.ymusic.ui.devicesSlots
 import io.ymusic.ui.goToTargets
@@ -137,7 +136,7 @@ internal fun PlayerActionSheets(coordinator: PlaybackCoordinator, model: PlayerA
     val close = { model.open = null }
     when (model.open) {
         PlayerAction.Devices -> DevicesSheet(coordinator, model.casting, close)
-        PlayerAction.SleepTimer -> SleepTimerDialog(
+        PlayerAction.SleepTimer -> SleepTimerSheet(
             sleepMs = model.sleepMs,
             afterCurrent = sleepAfterCurrent,
             lastMinutes = lastSleepMinutes,
