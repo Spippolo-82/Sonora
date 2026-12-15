@@ -2,6 +2,20 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.10.0
+
+### NEW
+- Select several songs in the queue with a long press, then play them next, add them to a mixed playlist or remove them ([7effa34](https://github.com/Spippolo-82/Sonora/commit/7effa3410f37f01c58f554c6547b5d97c2e713d1))
+- The queue's swipes have their own settings in Personalization, and its menu follows your song menu's order ([5ca2e67](https://github.com/Spippolo-82/Sonora/commit/5ca2e67e44c743ea54027a06f66ab84305573bc8))
+
+### IMPROVED
+- The song playing now is highlighted in the Library and in the server's song lists, as in the queue ([5ca2e67](https://github.com/Spippolo-82/Sonora/commit/5ca2e67e44c743ea54027a06f66ab84305573bc8))
+- The queue's rows match the Library's, with the reorder handle at the end ([5ca2e67](https://github.com/Spippolo-82/Sonora/commit/5ca2e67e44c743ea54027a06f66ab84305573bc8))
+- Settings, Sources and More use the same rows, with standard switches and text ([e3e9c26](https://github.com/Spippolo-82/Sonora/commit/e3e9c269d25e15e3486c7cf004c793215327e550))
+- Downloads is a list of rows with filter pills, the format on each row and a round Retry ([7104281](https://github.com/Spippolo-82/Sonora/commit/7104281d5a1c855f089d3b273ca1b7c41ffb4f6d))
+- Play again and Listening overview use the same rows as the rest of the app; Play again keeps the strip of each queue's covers ([c828231](https://github.com/Spippolo-82/Sonora/commit/c828231476121fcb34075309c433e6de09865548))
+- The YouTube library and YouTube album, playlist and channel pages use the app's own pages and buttons ([2389f5f](https://github.com/Spippolo-82/Sonora/commit/2389f5fbcb0f7a04bb8b001a0ec3e04f831e461f)) ([fc56732](https://github.com/Spippolo-82/Sonora/commit/fc5673221a0b17b9db37532f05afc01073bf9b0f))
+
 ## 3.9.0
 
 ### IMPROVED
