@@ -4,6 +4,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ## Unreleased
 
+### IMPROVED
+- YouTube feeds' filters, error and empty pages and pull to refresh match the rest of the app ([1d33340](https://github.com/Spippolo-82/Sonora/commit/1d333403ca9e0c644c61342920dc7202dee5083e))
+
 ### FIXED
 - Images missing in the Home's YouTube shelves, such as Trending music ([a82e285](https://github.com/Spippolo-82/Sonora/commit/a82e2857624a9d6357189a3204fc30af47e36bd1))
 
