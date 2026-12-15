@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.5.0
+
+### IMPROVED
+- The YouTube home shows each section as a row you swipe sideways: songs in columns, playlists and videos as cards, round channels, moods as colored tiles ([3b14aed](https://github.com/Spippolo-82/Sonora/commit/3b14aed34018a659e4b4aa7b7c41fe3bd8eab27b))
+- The tabs on top of the YouTube home are filled pills, the chosen one in the accent ([3b14aed](https://github.com/Spippolo-82/Sonora/commit/3b14aed34018a659e4b4aa7b7c41fe3bd8eab27b))
+
+### FIXED
+- A featured video's Play button keeps its label on narrow phones ([3b14aed](https://github.com/Spippolo-82/Sonora/commit/3b14aed34018a659e4b4aa7b7c41fe3bd8eab27b))
+
 ## 3.4.0
 
 ### IMPROVED
