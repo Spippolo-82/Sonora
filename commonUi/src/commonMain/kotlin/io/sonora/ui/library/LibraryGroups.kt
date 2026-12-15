@@ -40,6 +40,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
+import io.sonora.ui.widgets.GradientTile
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.ArtImage
@@ -50,8 +53,6 @@ import io.ymusic.ui.GridSubStyle
 import io.ymusic.ui.GridTitleStyle
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LibraryGroupReveal
-import io.ymusic.ui.ListSubStyle
-import io.ymusic.ui.ListTitleStyle
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.NestedBackHandler
@@ -59,16 +60,21 @@ import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SortBar
 import io.ymusic.ui.SortControl
+import io.ymusic.ui.SortRoundButton
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.TrackScroll
 import io.ymusic.ui.hasArtSource
+import io.ymusic.ui.hueTints
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemList
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.railStableWidth
 import io.ymusic.ui.rememberSortState
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.lib_view_grid
+import io.ymusic.ui.resources.lib_view_list
 import io.ymusic.ui.resources.menu_download_location
+import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.spokenAs
 import kotlinx.coroutines.Dispatchers
@@ -88,10 +94,12 @@ internal fun GroupedList(
     coordinator: PlaybackCoordinator,
     sortId: String,
     settings: SettingsStore,
+    style: LibraryGroupStyle,
     reveal: LibraryGroupReveal? = null,
     onRevealHandled: () -> Unit = {},
     keyOf: (MediaStoreItem) -> String?,
 ) {
+    var albumGrid by rememberSaveable { mutableStateOf(true) }
     // Saveable: the opened artist/album/genre survives the tab leaving composition.
     var group by rememberSaveable { mutableStateOf<String?>(null) }
     NestedBackHandler(enabled = group != null) { group = null }
@@ -130,7 +138,14 @@ internal fun GroupedList(
         if (selected != null) songSort.sort(grouped.firstOrNull { it.first == selected }?.second.orEmpty(), songSortOptions) else emptyList()
     val header: @Composable () -> Unit = {
         if (selected == null) {
-            SortBar(groupSortOptions.map { it.label }, sort)
+            SortBar(groupSortOptions.map { it.label }, sort) {
+                if (style == LibraryGroupStyle.Albums) {
+                    SortRoundButton(
+                        if (albumGrid) Symbols.AutoMirrored.Outlined.QueueMusic else Symbols.Outlined.GridView,
+                        stringResource(if (albumGrid) Res.string.lib_view_list else Res.string.lib_view_grid),
+                    ) { albumGrid = !albumGrid }
+                }
+            }
         } else {
             Column {
                 DrillDownHeader("", onBack = { group = null }, trailing = { SortControl(songSortOptions.map { it.label }, songSort) })
@@ -152,26 +167,42 @@ internal fun GroupedList(
     TrackScroll { listState.canScrollBackward || gridState.canScrollBackward }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val layoutWidth = railStableWidth(maxWidth)
-        if (layoutWidth >= LibraryGridMinWidth) {
+        val wide = layoutWidth >= LibraryGridMinWidth
+        val tiles = selected == null && style == LibraryGroupStyle.Genres
+        val cards = selected == null && !tiles && (if (style == LibraryGroupStyle.Albums) albumGrid else wide)
+        if (tiles || cards || (wide && selected != null)) {
+            val accent = DesignColors.Accent
+            val hues = remember(accent, entries.size) { hueTints(accent, entries.size.coerceAtLeast(1)) }
             LazyVerticalGrid(
-                columns = GridCells.Fixed(libraryGridColumns(layoutWidth)),
+                columns = when {
+                    tiles -> GridCells.Adaptive(156.dp)
+                    wide -> GridCells.Fixed(libraryGridColumns(layoutWidth))
+                    else -> GridCells.Adaptive(150.dp)
+                },
                 modifier = Modifier.fillMaxSize().itemList(),
                 contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 4.dp + LocalMiniPlayerInset.current),
+                horizontalArrangement = Arrangement.spacedBy(if (tiles) 8.dp else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(if (tiles) 8.dp else 0.dp),
                 state = gridState,
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) { header() }
-                if (selected == null) {
-                    items(entries, key = { it.first }) { (name, members) -> GroupCard(icon, name, members) { group = name } }
-                } else {
-                    val perRow = librarySongColumns(layoutWidth)
-                    items(
-                        groupSongs.indices.chunked(perRow),
-                        key = { groupSongs[it.first()].id },
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) { g ->
-                        Row(Modifier.fillMaxWidth()) {
-                            g.forEach { i -> Box(Modifier.weight(1f)) { SongRow(groupSongs[i], coordinator) { coordinator.playLocal(groupSongs, i) } } }
-                            repeat(perRow - g.size) { Spacer(Modifier.weight(1f)) }
+                when {
+                    tiles -> items(entries.size, key = { entries[it].first }) { i ->
+                        val (name, members) = entries[i]
+                        GradientTile(accent, hues[i], name, pluralStringResource(Res.plurals.n_songs, members.size, members.size), onClick = { group = name })
+                    }
+                    selected == null -> items(entries, key = { it.first }) { (name, members) -> GroupCard(style, icon, name, members) { group = name } }
+                    else -> {
+                        val perRow = librarySongColumns(layoutWidth)
+                        items(
+                            groupSongs.indices.chunked(perRow),
+                            key = { groupSongs[it.first()].id },
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) { g ->
+                            Row(Modifier.fillMaxWidth()) {
+                                g.forEach { i -> Box(Modifier.weight(1f)) { SongRow(groupSongs[i], coordinator) { coordinator.playLocal(groupSongs, i) } } }
+                                repeat(perRow - g.size) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     }
                 }
@@ -180,7 +211,7 @@ internal fun GroupedList(
             LazyColumn(Modifier.fillMaxSize().itemList(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
                 item { header() }
                 if (selected == null) {
-                    items(entries, key = { it.first }) { (name, members) -> GroupRow(icon, name, members) { group = name } }
+                    items(entries, key = { it.first }) { (name, members) -> GroupRow(style, icon, name, members) { group = name } }
                 } else {
                     itemsIndexed(groupSongs, key = { _, s -> s.id }) { i, song ->
                         SongRow(song, coordinator) { coordinator.playLocal(groupSongs, i) }
@@ -191,37 +222,42 @@ internal fun GroupedList(
     }
 }
 
+/** How a Library tab shows its groups: albums as cards or rows, artists as round rows, genres as tiles. */
+internal enum class LibraryGroupStyle { Albums, Artists, Genres }
+
+/** What a group's row or card says under its name: an album's artist, an artist's albums, then the songs. */
+@Composable
+private fun groupSubtitle(style: LibraryGroupStyle, members: List<MediaStoreItem>): String {
+    val songs = pluralStringResource(Res.plurals.n_songs, members.size, members.size)
+    val lead = when (style) {
+        LibraryGroupStyle.Albums -> members.mapNotNull { it.artist?.takeIf(String::isNotBlank) }.distinct().singleOrNull()
+        LibraryGroupStyle.Artists -> members.mapNotNull { it.album?.takeIf(String::isNotBlank) }.distinct().size.takeIf { it > 0 }
+            ?.let { pluralStringResource(Res.plurals.n_albums, it, it) }
+        LibraryGroupStyle.Genres -> null
+    }
+    return listOfNotNull(lead, songs).joinToString(" · ")
+}
+
 /** A group (artist/album/genre) as a list row. */
 @Composable
-private fun GroupRow(icon: ImageVector, name: String, members: List<MediaStoreItem>, onOpen: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        LibraryThumb(icon, badge = null, artUrl = members.firstOrNull(::hasArtSource)?.let(::localArtUrl))
-        Column(Modifier.weight(1f)) {
-            Text(name, style = ListTitleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                pluralStringResource(Res.plurals.n_songs, members.size, members.size),
-                style = ListSubStyle,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-    }
+private fun GroupRow(style: LibraryGroupStyle, icon: ImageVector, name: String, members: List<MediaStoreItem>, onOpen: () -> Unit) {
+    val art = members.firstOrNull(::hasArtSource)?.let(::localArtUrl)
+    MediaRow(
+        title = name,
+        modifier = Modifier.clickable(onClick = onOpen),
+        subtitle = groupSubtitle(style, members),
+        lead = MediaRowLead.Art(round = style == LibraryGroupStyle.Artists) { shape -> ArtImage(art, shape) { ThumbPlaceholder(icon, 24.dp) } },
+    )
 }
 
 /** A group (artist/album/genre) as a grid card. */
 @Composable
-private fun GroupCard(icon: ImageVector, name: String, members: List<MediaStoreItem>, onOpen: () -> Unit) {
+private fun GroupCard(style: LibraryGroupStyle, icon: ImageVector, name: String, members: List<MediaStoreItem>, onOpen: () -> Unit) {
     LibraryGridCard(
         icon = icon,
         artUrl = members.firstOrNull(::hasArtSource)?.let(::localArtUrl),
         title = name,
-        subtitle = pluralStringResource(Res.plurals.n_songs, members.size, members.size),
+        subtitle = groupSubtitle(style, members),
         onClick = onOpen,
     )
 }

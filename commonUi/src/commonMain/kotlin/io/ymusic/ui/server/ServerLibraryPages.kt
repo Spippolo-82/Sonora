@@ -1,14 +1,10 @@
 package io.ymusic.ui.server
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,7 +22,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -39,15 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
@@ -64,6 +56,7 @@ import io.sonora.ui.server.ErrorBox
 import io.sonora.ui.server.GridAlbum
 import io.sonora.ui.server.PlayActions
 import io.sonora.ui.server.SongRow
+import io.sonora.ui.widgets.GradientTile
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppDropdownMenu
 import io.ymusic.ui.DesignColors
@@ -123,26 +116,6 @@ internal fun ServerLibraryTiles(
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { Column(Modifier.fillMaxWidth().padding(top = 8.dp)) { playlists() } }
-    }
-}
-
-/** A library or genre tile: a gradient from the accent to [hue], [top] above the bold [title] and its [detail]. */
-@Composable
-private fun GradientTile(accent: Color, hue: Color, title: String, detail: String? = null, onClick: () -> Unit, top: @Composable () -> Unit = { Spacer(Modifier) }) {
-    Column(
-        Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MaterialTheme.shapes.large)
-            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), hue.copy(alpha = 0.85f))))
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        top()
-        Column {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (detail != null) {
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
     }
 }
 

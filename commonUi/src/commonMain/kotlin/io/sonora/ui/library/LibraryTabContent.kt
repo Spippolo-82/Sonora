@@ -1,5 +1,6 @@
 package io.sonora.ui.library
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -26,7 +27,6 @@ import io.ymusic.ui.resources.library_no_albums
 import io.ymusic.ui.resources.library_no_artists
 import io.ymusic.ui.resources.library_no_genres
 import io.ymusic.ui.resources.library_no_songs
-import io.ymusic.ui.resources.shuffle_all
 import io.ymusic.ui.resources.unknown_album
 import io.ymusic.ui.resources.unknown_artist
 import io.ymusic.ui.resources.unknown_genre
@@ -87,10 +87,12 @@ internal fun LibraryTabContent(
                 coordinator,
                 selection = songSelection,
                 header = {
-                    SortBar(songSortOptions.map { it.label }, songsSort) {
-                        LibraryChip(stringResource(Res.string.shuffle_all), selected = false, icon = Symbols.Default.Shuffle) {
-                            coordinator.playLocal(sortedSongs, sortedSongs.indices.random(), shuffle = true)
-                        }
+                    Column {
+                        SortBar(songSortOptions.map { it.label }, songsSort)
+                        PlayShuffleButtons(
+                            onPlay = { coordinator.playLocal(sortedSongs, 0) },
+                            onShuffle = { coordinator.playLocal(sortedSongs, sortedSongs.indices.random(), shuffle = true) },
+                        )
                     }
                 },
             )
@@ -106,6 +108,7 @@ internal fun LibraryTabContent(
                 coordinator,
                 sortId = "artists",
                 settings = graph.settings,
+                style = LibraryGroupStyle.Artists,
                 reveal = revealGroup?.takeIf { it.kind == LibraryGroupKind.Artist },
                 onRevealHandled = holder::groupRevealHandled,
             ) { it.artist }
@@ -121,6 +124,7 @@ internal fun LibraryTabContent(
                 coordinator,
                 sortId = "albums",
                 settings = graph.settings,
+                style = LibraryGroupStyle.Albums,
                 reveal = revealGroup?.takeIf { it.kind == LibraryGroupKind.Album },
                 onRevealHandled = holder::groupRevealHandled,
             ) { it.album }
@@ -135,6 +139,7 @@ internal fun LibraryTabContent(
                 coordinator,
                 sortId = "genres",
                 settings = graph.settings,
+                style = LibraryGroupStyle.Genres,
             ) { it.genre }
         }
     }

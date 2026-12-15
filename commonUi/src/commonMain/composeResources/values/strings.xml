@@ -1610,4 +1610,10 @@
     <string name="settings_page_extensions">Extensions</string>
     <string name="settings_page_extensions_hint">Turn the app\'s extra features on or off</string>
     <string name="settings_extension_on">On</string>
+    <plurals name="n_albums">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <string name="library_empty_detail">Pick the folder with your music: Sonora scans it and keeps it up to date.</string>
+    <string name="library_pick_folder">Pick folder</string>
 </resources>

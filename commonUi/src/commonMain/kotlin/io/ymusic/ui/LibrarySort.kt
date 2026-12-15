@@ -1,6 +1,5 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -21,9 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.sonora.ui.library.LibrarySubToolbarHeight
 import io.ymusic.settings.AppSettings
@@ -33,7 +29,6 @@ import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.arrange_songs
-import io.ymusic.ui.resources.cd_sort
 import io.ymusic.ui.resources.cd_sort_ascending
 import io.ymusic.ui.resources.cd_sort_descending
 import kotlinx.coroutines.flow.drop
@@ -76,22 +71,21 @@ internal fun rememberSortState(id: String, settings: SettingsStore, defaultIndex
     return state
 }
 
-/** A full-width row that right-aligns the [SortControl], with optional [leading] actions on the
- *  left. The Folders tab instead drops [SortControl] into its scan row. */
+/** A full-width row with the [SortControl] at the start and [trailing] buttons at the end. */
 @Composable
 internal fun SortBar(
     labels: List<StringResource>,
     state: SortState,
     modifier: Modifier = Modifier,
-    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().height(LibrarySubToolbarHeight).padding(start = 16.dp, end = 8.dp),
+        modifier.fillMaxWidth().height(LibrarySubToolbarHeight).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leading?.invoke()
-        Spacer(Modifier.weight(1f))
         SortControl(labels, state)
+        Spacer(Modifier.weight(1f))
+        trailing?.invoke()
     }
 }
 
@@ -111,27 +105,12 @@ internal fun SortControl(
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
-            ChipTapArea({ open = true }) { indication ->
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .then(indication)
-                        .chipPadding(leadingIcon = true),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Symbols.AutoMirrored.Filled.Sort,
-                        null,
-                        Modifier.size(16.dp).spokenAs(stringResource(Res.string.cd_sort)),
-                        tint = DesignColors.InkSoft,
-                    )
-                    Text(
-                        stringResource(labels.getOrElse(state.index) { labels.first() }),
-                        style = TextStyle(fontSize = ChipTextSize, fontWeight = FontWeight.Medium, color = DesignColors.Ink),
-                    )
-                }
-            }
+            AppChip(
+                stringResource(labels.getOrElse(state.index) { labels.first() }),
+                selected = true,
+                icon = Symbols.AutoMirrored.Filled.Sort,
+                trailingIcon = Symbols.Default.KeyboardArrowDown,
+            ) { open = true }
             AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 labels.forEachIndexed { i, label ->
                     DropdownMenuItem(
@@ -162,14 +141,22 @@ internal fun SortControl(
                 }
             }
         }
+        Spacer(Modifier.width(8.dp))
         if (manual) {
-            ActionIcon(Symbols.Outlined.Edit, stringResource(Res.string.arrange_songs), tint = DesignColors.InkSoft) { onArrange?.invoke() }
+            SortRoundButton(Symbols.Outlined.Edit, stringResource(Res.string.arrange_songs)) { onArrange?.invoke() }
         } else {
-            ActionIcon(
+            SortRoundButton(
                 if (state.descending) Symbols.Default.ArrowDownward else Symbols.Default.ArrowUpward,
                 stringResource(if (state.descending) Res.string.cd_sort_descending else Res.string.cd_sort_ascending),
-                tint = DesignColors.InkSoft,
             ) { state.descending = !state.descending }
         }
+    }
+}
+
+/** A round tonal button beside a sort or filter chip (direction, arrange, grid or list). */
+@Composable
+internal fun SortRoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    androidx.compose.material3.FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
+        Icon(icon, label, Modifier.size(20.dp))
     }
 }
