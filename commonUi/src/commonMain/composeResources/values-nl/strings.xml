@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Toon in Verkenner</string>
     <string name="menu_reveal_file_manager">Toon in bestandsbeheerder</string>
     <string name="section_settings">Instellingen</string>
-    <string name="section_feedback">Feedback</string>
     <string name="coming_soon">%1$s — komt in een latere versie</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Aanbevolen</string>
     <string name="tab_top_tracks">Toptracks</string>
     <string name="tab_account_library">Bibliotheek</string>
-    <string name="discover_needs_account">%1$s volgt je YouTube-account — komt met inloggen</string>
     <string name="discover_no_anonymous_home">YouTube doet aanbevelingen zodra je een paar video's hebt bekeken — zoek iets om af te spelen</string>
     <string name="discover_no_trending">Geen hitlijsten gepubliceerd voor deze regio</string>
     <string name="discover_no_recommendations">Speel een paar nummers af en je aanbevelingen verschijnen hier</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Verkennen</string>
     <string name="ytmusic_tab_new_releases">Nieuwe releases</string>
     <string name="ytmusic_tab_charts">Hitlijsten</string>
-    <string name="ytmusic_tab_library">Bibliotheek</string>
     <string name="ytmusic_search_hint">Zoek nummers, albums, artiesten</string>
     <string name="ytmusic_home_empty">Nu geen muziek om te tonen — trek omlaag om te vernieuwen</string>
     <string name="ytmusic_explore_empty">Nu niets te verkennen — trek omlaag om te vernieuwen</string>
-    <string name="ytmusic_search_empty">Geen resultaten</string>
     <string name="ytmusic_library_empty">Je YouTube Music-bibliotheek is leeg — sla wat afspeellijsten en albums op</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Abonneren</string>
     <string name="subscribed">Geabonneerd</string>
     <string name="channel_sign_in_to_subscribe">Log in om je op dit kanaal te abonneren</string>
-    <string name="cd_save_playlist">Afspeellijst opslaan</string>
-    <string name="cd_remove_playlist_from_library">Verwijderen uit bibliotheek</string>
-    <string name="playlist_sign_in_to_save">Log in om deze afspeellijst op te slaan</string>
     <string name="playlist_saved">Opgeslagen in je bibliotheek</string>
     <string name="playlist_removed">Verwijderd uit je bibliotheek</string>
     <string name="menu_add_to_playlist">Toevoegen aan afspeellijst</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Privé</string>
     <string name="yt_playlist_from_queue">%1$d video's uit de wachtrij worden toegevoegd</string>
     <string name="queue_save_as_yt_playlist">Wachtrij opslaan als YouTube-afspeellijst</string>
-    <string name="yt_playlist_queue_empty">De wachtrij bevat geen YouTube-video's</string>
     <string name="yt_playlist_removed_video">%1$s verwijderd uit de afspeellijst</string>
     <string name="cd_add_to_playlist">Toevoegen aan afspeellijst</string>
     <string name="cd_share">Delen</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Datum gemaakt</string>
     <string name="sort_type">Type</string>
     <string name="sort_track_number">Tracknummer</string>
-    <string name="sort_duration">Duur</string>
-    <string name="sort_song_count">Aantal nummers</string>
     <string name="cd_sort">Sorteren</string>
     <string name="cd_sort_ascending">Sorteervolgorde: oplopend</string>
     <string name="cd_sort_descending">Sorteervolgorde: aflopend</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Geen artiesten</string>
     <string name="library_no_albums">Geen albums</string>
     <string name="library_no_genres">Geen genres</string>
-    <string name="library_scan_folder">+  Map scannen</string>
     <string name="library_add_folder">+  Map toevoegen</string>
     <string name="library_rescan">Mappen opnieuw scannen</string>
     <string name="library_scanning">Scannen…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Lege map</string>
     <string name="library_crumb_root">Bibliotheek</string>
     <string name="library_folder">Map</string>
-    <string name="library_no_playlists">Nog geen afspeellijsten</string>
     <string name="playlist_new">+  Nieuwe afspeellijst</string>
     <string name="playlist_create_title">Nieuwe afspeellijst</string>
     <string name="playlist_rename_title">Afspeellijst hernoemen</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Taal</string>
-    <string name="settings_content_language">Taal van content</string>
     <string name="settings_content_region">Regio van content</string>
     <string name="settings_content_locale_hint">Wat YouTube levert: zoekresultaten, hitlijsten en feedtekst.</string>
     <string name="settings_theme">Thema</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Donker</string>
     <string name="settings_theme_amoled">Zwart (AMOLED)</string>
     <string name="settings_accent_color">Accentkleur</string>
-    <string name="settings_debug">Debug</string>
-    <string name="settings_show_fps">FPS tonen</string>
-    <string name="settings_show_fps_hint">Toon beelden per seconde over de video in Speelt nu. Meten stopt bij pauzeren of als je dat scherm verlaat.</string>
     <string name="settings_licenses">Opensourcelicenties</string>
     <string name="settings_terms">Voorwaarden &amp; privacy</string>
     <string name="settings_licenses_intro">Sonora is open source onder de GNU GPL v3.0. Het bevat deze componenten:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Vertel ons wat er misging of wat je graag zou zien, op GitHub of per e-mail. Voeg je anonieme info hieronder toe zodat we je logs kunnen vinden en kunnen antwoorden.</string>
-    <string name="feedback_info_title">Anonieme info</string>
-    <string name="feedback_copy">Kopiëren</string>
-    <string name="feedback_copied">Gekopieerd</string>
-    <string name="feedback_device_id">Apparaat-ID</string>
-    <string name="feedback_app">App</string>
-    <string name="feedback_engine">Engine</string>
-    <string name="feedback_language">Taal</string>
-    <string name="feedback_info_note">Geen naam, e-mail of account — alleen deze ID’s en de logs van deze app.</string>
-    <string name="feedback_github_title">Een issue openen op GitHub</string>
-    <string name="feedback_github_hint">Openbaar. Het beste voor bugs en ideeën — anderen kunnen meelezen en aanvullen.</string>
-    <string name="feedback_email_title">E-mail naar %1$s</string>
-    <string name="feedback_email_hint">Privé. Het beste voor vragen over je account of persoonlijke vragen.</string>
-    <string name="feedback_email_subject">Sonora-feedback</string>
-    <string name="feedback_prefilled_note">Beide openen met de info al ingevuld. Ontbreekt die, plak hem dan — zonder kunnen we niet helpen.</string>
-    <string name="feedback_reports_off_title">Anonieme rapporten staan uit</string>
-    <string name="feedback_reports_off_message">Om je probleem te onderzoeken hebben we de logs van deze app nodig. Tik op Doorgaan en Sonora zet anonieme rapporten weer aan en verstuurt de logs.</string>
-    <string name="feedback_reports_off_note">Er wordt geen naam, e-mail of account verstuurd. Je kunt rapporten in Instellingen weer uitzetten.</string>
-    <string name="feedback_continue">Doorgaan</string>
-    <string name="feedback_sentry_link">of via Sentry</string>
-    <string name="feedback_sentry_title">Versturen via Sentry</string>
-    <string name="feedback_sentry_label">Wat is er gebeurd?</string>
-    <string name="feedback_sentry_note">Je anonieme info is bijgevoegd. Op berichten die je hier verstuurt kunnen we niet antwoorden, dus gebruik GitHub of e-mail als je een antwoord wilt.</string>
-    <string name="feedback_sentry_send">Versturen</string>
-    <string name="feedback_sentry_sent">Verstuurd via Sentry. Bedankt!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Menu</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Herhalen: alles</string>
     <string name="cd_repeat_one">Herhalen: één</string>
     <string name="play_all">Alles afspelen</string>
-    <string name="shuffle_all">Alles shufflen</string>
     <string name="cd_shuffle">Shuffle</string>
     <string name="cd_scroll_to_now_playing">Naar het spelende nummer</string>
     <string name="cd_sleep_timer">Slaaptimer</string>
     <string name="cd_captions">Ondertiteling</string>
     <string name="cd_drag_to_reorder">Sleep om te herschikken</string>
-    <string name="cd_send">Versturen</string>
     <string name="menu_remove_from_disk">Verwijderen van schijf</string>
     <string name="delete_from_disk_title">Bestand verwijderen?</string>
     <string name="delete_from_disk_message">'%1$s' wordt definitief van dit apparaat verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Abonnementenfeed</string>
     <string name="signin_feature_playlists">Afspeellijsten maken of erop abonneren</string>
     <string name="signin_feature_history">Kijkgeschiedenis, video's toevoegen aan Later bekijken</string>
-    <string name="signin_feature_subscribe">Abonneren op nieuwe kanalen</string>
-    <string name="signin_feature_like">Video's leuk of niet leuk vinden</string>
-    <string name="signin_feature_more">Talloze andere functies</string>
     <string name="signin_button">Inloggen</string>
     <string name="signin_screen_title">Inloggen</string>
-    <string name="signin_loading">Inloggen laden…</string>
     <string name="signin_unavailable">Inloggen is nog niet beschikbaar op dit apparaat</string>
     <string name="signin_qr_title">Scan met de Sonora-app</string>
     <string name="signin_qr_hint">Open op je telefoon Sonora → Instellingen → Apparaten koppelen → Camera openen en scan deze code.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Updates automatisch downloaden</string>
     <string name="settings_auto_update_hint">Nieuwe versies op de achtergrond ophalen en installeren bij de volgende start.</string>
-    <string name="settings_crash_reports">Anonieme crashrapporten versturen</string>
-    <string name="settings_crash_reports_hint">Help bugs op te lossen door crashes en fouten te melden. Rapporten bevatten een willekeurige app-ID — geen accountgegevens, geen luistergeschiedenis.</string>
-    <string name="settings_stats">Anonieme statistieken versturen</string>
-    <string name="settings_stats_hint">Deel anonieme gebruiksgegevens om de app te helpen verbeteren.</string>
     <string name="settings_enable_pip">Scherm-in-scherm</string>
     <string name="settings_enable_pip_hint">Als je een video bekijkt in Speelt nu of op volledig scherm, ga je verder in een klein venster wanneer je de app verlaat. Anders schakelt de video naar alleen audio tot je terugkomt.</string>
     <string name="settings_audio_focus">Audiofocus</string>
     <string name="settings_audio_focus_calls">Alleen pauzeren bij telefoongesprekken</string>
     <string name="settings_audio_focus_apps">Pauzeren wanneer andere apps geluid afspelen</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Gesponsorde segmenten in YouTube-video's automatisch overslaan. Zet het per video uit vanuit Speelt nu.</string>
-    <string name="settings_stable_volume">Stabiel volume</string>
-    <string name="settings_stable_volume_hint">Vlakt harde en zachte delen af en speelt elk nummer op een vergelijkbaar volume af.</string>
     <string name="sponsor_block_included">SponsorBlock ingeschakeld voor deze video</string>
     <string name="sponsor_block_excluded">SponsorBlock uitgeschakeld voor deze video</string>
-    <string name="settings_sound">Geluid</string>
-    <string name="settings_sound_hint">Volume, snelheid, equalizer en virtualizer</string>
     <string name="settings_speed_hint">Afspeelsnelheid en toonhoogte</string>
     <string name="settings_eq_hint">Tienbandsequalizer, basversterking, virtualizer</string>
     <string name="settings_system_audio_fx">Systeemgeluidseffecten gebruiken</string>
     <string name="settings_system_audio_fx_hint">Laat equalizer-apps op je apparaat het geluid vormen. Zet de equalizer in de app uit.</string>
-    <string name="sound_title">Geluid</string>
     <string name="sound_playback">Afspelen</string>
     <string name="sound_volume">Volume %1$d%</string>
     <string name="sound_speed">Snelheid</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Kwaliteit</string>
     <string name="download_format">Formaat</string>
     <string name="download_more_qualities">+%1$d meer</string>
-    <string name="download_down_to">tot %1$s</string>
     <string name="download_less">Minder</string>
     <string name="download_webm_detail">Opus · originele stream</string>
     <string name="download_m4a_detail">AAC · originele stream</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Audio</string>
     <string name="download_default_track">Standaard</string>
-    <string name="download_no_subtitles">Geen beschikbaar</string>
     <string name="dialog_ok_done">Klaar</string>
     <string name="download_captions_as_lyrics">%1$s · als songtekst</string>
     <string name="download_lyrics_note">Deze indeling bewaart ondertiteling als songtekst, getoond door spelers die songteksten lezen.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Afspelen</string>
     <string name="settings_section_downloads">Downloads</string>
     <string name="settings_section_devices">Apparaten</string>
-    <string name="settings_section_privacy">Privacy</string>
     <string name="settings_section_about">Over</string>
     <string name="settings_quick_download">Snelle download</string>
     <string name="sound_bass">Bas</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">Hervatten vanaf %1$s</string>
     <string name="play_again_track_of">%1$d van %2$d</string>
     <string name="video_details">Videodetails en reacties</string>
-    <string name="video_details_description">Beschrijving</string>
     <string name="video_details_comments">Reacties</string>
     <string name="video_details_comments_off">Reacties zijn uitgeschakeld</string>
     <string name="video_details_no_comments">Nog geen reacties</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Muziek en video's kunnen hier niet worden afgespeeld, maar je kunt nog wel bladeren en zoeken.</string>
     <string name="native_blocked_help">Vraag op een werk- of school-pc je beheerder om Sonora toe te staan. Controleer op je eigen pc Smart App Control in Windows-beveiliging.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Vernieuwen</string>
     <string name="a11y_loading">Laden</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Alles selecteren</string>

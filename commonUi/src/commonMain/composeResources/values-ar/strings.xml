@@ -31,8 +31,6 @@
     <string name="downloads_state_preparing">جارٍ التحضير</string>
     <string name="downloads_state_downloading">جارٍ التنزيل</string>
     <string name="downloads_state_processing">جارٍ المعالجة</string>
-    <string name="downloads_state_failed">فشل</string>
-    <string name="downloads_state_done">تم</string>
     <string name="downloads_state_canceled">أُلغي</string>
     <string name="downloads_action_pause">إيقاف مؤقت</string>
     <string name="downloads_action_resume">استئناف</string>
@@ -62,7 +60,6 @@
     <string name="download_location_prompt_message">هل تريد حفظ التنزيلات في “%1$s”؟ يمكنك تغيير ذلك من الإعدادات.</string>
     <string name="section_settings">الإعدادات</string>
     <string name="section_telegram">إعلانات تيليجرام</string>
-    <string name="section_feedback">ملاحظات</string>
     <string name="coming_soon">%1$s — قادم في مرحلة لاحقة</string>
 
     <string name="tab_home">الرئيسية</string>
@@ -70,7 +67,6 @@
     <string name="tab_recommended">مقترحات</string>
     <string name="tab_top_tracks">أفضل المقاطع</string>
     <string name="tab_account_library">المكتبة</string>
-    <string name="discover_needs_account">%1$s يعكس حساب YouTube الخاص بك — يأتي مع تسجيل الدخول</string>
     <string name="discover_no_anonymous_home">يقدم YouTube توصيات بعد مشاهدة بعض الفيديوهات — ابحث عن شيء لتشغيله</string>
     <string name="discover_no_trending">لا توجد قوائم رائجة لهذه المنطقة</string>
     <string name="discover_no_recommendations">شغّل بعض الأغاني وستظهر توصياتك هنا</string>
@@ -79,11 +75,9 @@
     <string name="ytmusic_tab_explore">استكشاف</string>
     <string name="ytmusic_tab_new_releases">إصدارات جديدة</string>
     <string name="ytmusic_tab_charts">القوائم الرائجة</string>
-    <string name="ytmusic_tab_library">المكتبة</string>
     <string name="ytmusic_search_hint">ابحث عن أغانٍ وألبومات وفنانين</string>
     <string name="ytmusic_home_empty">لا توجد موسيقى لعرضها الآن — اسحب للتحديث</string>
     <string name="ytmusic_explore_empty">لا يوجد ما تستكشفه الآن — اسحب للتحديث</string>
-    <string name="ytmusic_search_empty">لا توجد نتائج</string>
     <string name="ytmusic_library_empty">مكتبتك في YouTube Music فارغة — احفظ بعض قوائم التشغيل والألبومات</string>
 
     <string name="chart_trending_music_videos">فيديوهات موسيقية رائجة</string>
@@ -135,9 +129,6 @@
     <string name="subscribe">اشتراك</string>
     <string name="subscribed">مشترك</string>
     <string name="channel_sign_in_to_subscribe">سجّل الدخول للاشتراك في هذه القناة</string>
-    <string name="cd_save_playlist">حفظ قائمة التشغيل</string>
-    <string name="cd_remove_playlist_from_library">إزالة من المكتبة</string>
-    <string name="playlist_sign_in_to_save">سجّل الدخول لحفظ قائمة التشغيل هذه</string>
     <string name="playlist_saved">تم الحفظ في مكتبتك</string>
     <string name="playlist_removed">تمت الإزالة من مكتبتك</string>
     <string name="menu_add_to_playlist">إضافة إلى قائمة التشغيل</string>
@@ -149,7 +140,6 @@
     <string name="yt_playlist_privacy_private">خاصة</string>
     <string name="yt_playlist_from_queue">ستتم إضافة %1$d فيديو من قائمة الانتظار</string>
     <string name="queue_save_as_yt_playlist">حفظ قائمة الانتظار كقائمة تشغيل على YouTube</string>
-    <string name="yt_playlist_queue_empty">لا تحتوي قائمة الانتظار على فيديوهات YouTube</string>
     <string name="yt_playlist_removed_video">تمت إزالة %1$s من قائمة التشغيل</string>
     <string name="cd_add_to_playlist">إضافة إلى قائمة التشغيل</string>
     <string name="cd_share">مشاركة</string>
@@ -205,8 +195,6 @@
     <string name="sort_date_created">تاريخ الإنشاء</string>
     <string name="sort_type">النوع</string>
     <string name="sort_track_number">رقم المقطع</string>
-    <string name="sort_duration">المدة</string>
-    <string name="sort_song_count">عدد الأغاني</string>
     <string name="cd_sort">فرز</string>
     <string name="cd_sort_ascending">ترتيب الفرز: تصاعدي</string>
     <string name="cd_sort_descending">ترتيب الفرز: تنازلي</string>
@@ -216,7 +204,6 @@
     <string name="library_no_artists">لا يوجد فنانون</string>
     <string name="library_no_albums">لا توجد ألبومات</string>
     <string name="library_no_genres">لا توجد أنواع</string>
-    <string name="library_scan_folder">+  فحص مجلد</string>
     <string name="library_add_folder">+  إضافة مجلد</string>
     <string name="library_rescan">إعادة فحص المجلدات</string>
     <string name="library_scanning">جارٍ الفحص…</string>
@@ -229,7 +216,6 @@
     <string name="library_empty_folder">مجلد فارغ</string>
     <string name="library_crumb_root">المكتبة</string>
     <string name="library_folder">مجلد</string>
-    <string name="library_no_playlists">لا توجد قوائم تشغيل بعد</string>
     <string name="playlist_new">+  قائمة تشغيل جديدة</string>
     <string name="playlist_create_title">قائمة تشغيل جديدة</string>
     <string name="playlist_rename_title">إعادة تسمية قائمة التشغيل</string>
@@ -305,7 +291,6 @@
 
 
     <string name="settings_language">اللغة</string>
-    <string name="settings_content_language">لغة المحتوى</string>
     <string name="settings_content_region">منطقة المحتوى</string>
     <string name="settings_content_locale_hint">ما يقدمه يوتيوب: البحث والقوائم ونصوص الموجز.</string>
     <string name="settings_theme">المظهر</string>
@@ -314,9 +299,6 @@
     <string name="settings_theme_dark">داكن</string>
     <string name="settings_theme_amoled">أسود (AMOLED)</string>
     <string name="settings_accent_color">لون التمييز</string>
-    <string name="settings_debug">تصحيح</string>
-    <string name="settings_show_fps">إظهار معدل الإطارات</string>
-    <string name="settings_show_fps_hint">عرض عدد الإطارات في الثانية على فيديو التشغيل الآن. يتوقف القياس عند الإيقاف المؤقت أو مغادرة تلك الشاشة.</string>
     <string name="settings_changelog">سجل التغييرات</string>
     <string name="settings_source_code">الشيفرة المصدرية</string>
     <string name="settings_licenses">تراخيص المصادر المفتوحة</string>
@@ -326,31 +308,6 @@
     <string name="settings_versions_engine">EngineJs %1$s</string>
     <string name="settings_versions_player">PlayerJs %1$s</string>
     <string name="settings_licenses_intro">‏Sonora مفتوح المصدر بموجب رخصة GNU GPL v3.0، ويتضمن المكوّنات التالية:</string>
-    <string name="feedback_intro">أخبرنا بما حدث من خطأ أو بما تودّ رؤيته، عبر GitHub أو البريد الإلكتروني. أرفق معلوماتك المجهولة أدناه حتى نجد سجلاتك ونرد عليك.</string>
-    <string name="feedback_info_title">معلومات مجهولة الهوية</string>
-    <string name="feedback_copy">نسخ</string>
-    <string name="feedback_copied">تم النسخ</string>
-    <string name="feedback_device_id">معرّف الجهاز</string>
-    <string name="feedback_app">التطبيق</string>
-    <string name="feedback_engine">المحرك</string>
-    <string name="feedback_language">اللغة</string>
-    <string name="feedback_info_note">لا اسم ولا بريد إلكتروني ولا حساب — فقط هذه المعرّفات وسجلات هذا التطبيق.</string>
-    <string name="feedback_github_title">فتح مشكلة على GitHub</string>
-    <string name="feedback_github_hint">عام. الأفضل للأخطاء والأفكار — يمكن للآخرين متابعتها والإضافة إليها.</string>
-    <string name="feedback_email_title">مراسلة %1$s</string>
-    <string name="feedback_email_hint">خاص. الأفضل لأسئلة الحساب أو الأسئلة الشخصية.</string>
-    <string name="feedback_email_subject">ملاحظات Sonora</string>
-    <string name="feedback_prefilled_note">كلاهما يُفتح والمعلومات مُعبّأة مسبقًا. إن لم تكن موجودة، الصقها — لا يمكننا المساعدة بدونها.</string>
-    <string name="feedback_reports_off_title">التقارير المجهولة الهوية متوقفة</string>
-    <string name="feedback_reports_off_message">لفحص مشكلتك نحتاج إلى سجلات هذا التطبيق. انقر على متابعة وسيعيد Sonora تشغيل التقارير المجهولة الهوية ويرسل السجلات.</string>
-    <string name="feedback_reports_off_note">لا يُرسل أي اسم أو بريد إلكتروني أو حساب. يمكنك إيقاف التقارير مجددًا من الإعدادات.</string>
-    <string name="feedback_continue">متابعة</string>
-    <string name="feedback_sentry_link">أو عبر Sentry</string>
-    <string name="feedback_sentry_title">إرسال عبر Sentry</string>
-    <string name="feedback_sentry_label">ماذا حدث؟</string>
-    <string name="feedback_sentry_note">معلوماتك المجهولة مرفقة. لا يمكننا الرد على الرسائل المرسلة من هنا، لذا استخدم GitHub أو البريد الإلكتروني إن أردت ردًا.</string>
-    <string name="feedback_sentry_send">إرسال</string>
-    <string name="feedback_sentry_sent">أُرسلت عبر Sentry. شكرًا لك!</string>
 
     <string name="cd_menu">القائمة</string>
     <string name="cd_search">بحث</string>
@@ -386,13 +343,11 @@
     <string name="cd_repeat_all">التكرار: الكل</string>
     <string name="cd_repeat_one">التكرار: مقطع واحد</string>
     <string name="play_all">تشغيل الكل</string>
-    <string name="shuffle_all">تشغيل الكل عشوائيًا</string>
     <string name="cd_shuffle">خلط</string>
     <string name="cd_scroll_to_now_playing">الانتقال إلى الأغنية قيد التشغيل</string>
     <string name="cd_sleep_timer">مؤقت النوم</string>
     <string name="cd_captions">التسميات التوضيحية</string>
     <string name="cd_drag_to_reorder">اسحب لإعادة الترتيب</string>
-    <string name="cd_send">إرسال</string>
     <string name="cd_open_app">فتح Sonora</string>
     <string name="cd_stop_dismiss">إيقاف وإغلاق</string>
     <string name="mini_player_nothing_playing">لا شيء قيد التشغيل</string>
@@ -406,23 +361,14 @@
     <!-- Updates -->
     <string name="settings_auto_update">تنزيل التحديثات تلقائيًا</string>
     <string name="settings_auto_update_hint">تنزيل الإصدارات الجديدة في الخلفية لتكون جاهزة للتثبيت.</string>
-    <string name="settings_crash_reports">إرسال تقارير أعطال مجهولة الهوية</string>
-    <string name="settings_crash_reports_hint">ساعد في إصلاح الأخطاء بالإبلاغ عن الأعطال والأخطاء. تحمل التقارير معرّفًا عشوائيًا للتطبيق — دون بيانات الحساب ودون سجل الاستماع.</string>
-    <string name="settings_stats">إرسال إحصاءات مجهولة الهوية</string>
-    <string name="settings_stats_hint">شارك إشارات استخدام مجهولة الهوية للمساعدة في تحسين التطبيق.</string>
     <string name="settings_enable_pip">صورة داخل صورة</string>
     <string name="settings_enable_pip_hint">عند مشاهدة فيديو في التشغيل الآن أو بملء الشاشة، تابع المشاهدة في نافذة صغيرة إذا غادرت التطبيق. وإلا يتحوّل الفيديو إلى الصوت فقط حتى تعود.</string>
     <string name="settings_audio_focus">تركيز الصوت</string>
     <string name="settings_audio_focus_calls">الإيقاف المؤقت للمكالمات الهاتفية فقط</string>
     <string name="settings_audio_focus_apps">الإيقاف المؤقت عند تشغيل تطبيقات أخرى للصوت</string>
     <string name="settings_sponsor_block">مانع الإعلانات</string>
-    <string name="settings_sponsor_block_hint">تخطي مقاطع الرعاية في فيديوهات يوتيوب تلقائيًا. يمكن إيقافه لفيديو من قيد التشغيل.</string>
-    <string name="settings_stable_volume">مستوى صوت ثابت</string>
-    <string name="settings_stable_volume_hint">يوازن بين الأجزاء العالية والهادئة ويشغّل كل أغنية بمستوى صوت متقارب.</string>
     <string name="sponsor_block_included">حجب الإعلانات المموَّلة لهذا الفيديو</string>
     <string name="sponsor_block_excluded">عرض الإعلانات المموَّلة لهذا الفيديو</string>
-    <string name="settings_sound">الصوت</string>
-    <string name="settings_sound_hint">مستوى الصوت والسرعة والمعادل والمحاكي</string>
     <string name="settings_speed_hint">سرعة التشغيل وطبقة الصوت</string>
     <string name="settings_eq_hint">معادل من عشر نطاقات وتعزيز الباس والمحاكي</string>
     <string name="settings_system_audio_fx">استخدام مؤثرات الصوت في النظام</string>
@@ -434,12 +380,8 @@
     <string name="signin_feature_subscriptions">موجز الاشتراكات</string>
     <string name="signin_feature_playlists">إنشاء قوائم التشغيل أو الاشتراك فيها</string>
     <string name="signin_feature_history">سجل المشاهدة، وإضافة الفيديوهات للمشاهدة لاحقًا</string>
-    <string name="signin_feature_subscribe">الاشتراك في قنوات جديدة</string>
-    <string name="signin_feature_like">الإعجاب أو عدم الإعجاب بالفيديوهات</string>
-    <string name="signin_feature_more">العديد من الميزات الأخرى</string>
     <string name="signin_button">تسجيل الدخول</string>
     <string name="signin_screen_title">تسجيل الدخول</string>
-    <string name="signin_loading">جارٍ تحميل تسجيل الدخول…</string>
     <string name="signin_unavailable">تسجيل الدخول غير متاح على هذا الجهاز بعد</string>
     <string name="signin_qr_title">امسح بتطبيق Sonora</string>
     <string name="signin_qr_hint">على هاتفك، افتح Sonora ← الإعدادات ← ربط الأجهزة ← فتح الكاميرا، ثم امسح هذا الرمز.</string>
@@ -500,7 +442,6 @@
     <string name="account_liked_videos">الفيديوهات التي أعجبتني</string>
     <string name="account_subscriptions">الاشتراكات</string>
     <string name="account_library_empty">مكتبتك فارغة</string>
-    <string name="sound_title">الصوت</string>
     <string name="sound_playback">التشغيل</string>
     <string name="sound_volume">مستوى الصوت %1$d%</string>
     <string name="sound_speed">السرعة</string>
@@ -552,7 +493,6 @@
     <string name="download_quality">الجودة</string>
     <string name="download_format">التنسيق</string>
     <string name="download_more_qualities">+%1$d أخرى</string>
-    <string name="download_down_to">حتى %1$s</string>
     <string name="download_less">أقل</string>
     <string name="download_webm_detail">Opus · البث الأصلي</string>
     <string name="download_m4a_detail">AAC · البث الأصلي</string>
@@ -583,7 +523,6 @@
     <string name="download_size_gb">%1$s غيغابايت</string>
     <string name="download_audio_language">الصوت</string>
     <string name="download_default_track">افتراضي</string>
-    <string name="download_no_subtitles">لا يوجد</string>
     <string name="dialog_ok_done">تم</string>
     <string name="download_captions_as_lyrics">%1$s · ككلمات أغنية</string>
     <string name="download_lyrics_note">يحفظ هذا التنسيق الترجمة ككلمات أغنية، وتظهر في المشغلات التي تدعم الكلمات.</string>
@@ -661,7 +600,6 @@
     <string name="settings_section_playback">التشغيل</string>
     <string name="settings_section_downloads">التنزيلات</string>
     <string name="settings_section_devices">الأجهزة</string>
-    <string name="settings_section_privacy">الخصوصية</string>
     <string name="settings_section_about">حول</string>
     <string name="settings_quick_download">تنزيل سريع</string>
     <string name="sound_bass">Bass</string>
@@ -675,7 +613,6 @@
     <string name="play_again_resume_at">متابعة من %1$s</string>
     <string name="play_again_track_of">%1$d من %2$d</string>
     <string name="video_details">تفاصيل الفيديو والتعليقات</string>
-    <string name="video_details_description">الوصف</string>
     <string name="video_details_comments">التعليقات</string>
     <string name="video_details_comments_off">التعليقات متوقفة</string>
     <string name="video_details_no_comments">لا توجد تعليقات بعد</string>
@@ -837,7 +774,6 @@
     <string name="media_engine_unavailable">لا يمكن تشغيل الموسيقى والفيديوهات هنا، لكن يمكنك مواصلة التصفح والبحث.</string>
     <string name="native_blocked_help">على جهاز العمل أو المدرسة، اطلب من المسؤول السماح بتشغيل Sonora. على جهازك الشخصي، تحقق من Smart App Control في أمان Windows.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">جارٍ التحديث</string>
     <string name="a11y_loading">جارٍ التحميل</string>
     <!-- Download manager multi-select -->
     <string name="select_all">تحديد الكل</string>

@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Покажи във Файлов мениджър</string>
     <string name="menu_reveal_file_manager">Покажи във файловия мениджър</string>
     <string name="section_settings">Настройки</string>
-    <string name="section_feedback">Обратна връзка</string>
     <string name="coming_soon">%1$s — очаквайте в следваща версия</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Препоръчани</string>
     <string name="tab_top_tracks">Топ песни</string>
     <string name="tab_account_library">Библиотека</string>
-    <string name="discover_needs_account">%1$s отразява профила ви в YouTube — очаквайте с влизането</string>
     <string name="discover_no_anonymous_home">YouTube ще препоръчва, след като гледате няколко видеоклипа — потърсете нещо за пускане</string>
     <string name="discover_no_trending">Няма публикувани класации за този регион</string>
     <string name="discover_no_recommendations">Пуснете няколко песни и препоръките ви ще се появят тук</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Разглеждане</string>
     <string name="ytmusic_tab_new_releases">Нови издания</string>
     <string name="ytmusic_tab_charts">Класации</string>
-    <string name="ytmusic_tab_library">Библиотека</string>
     <string name="ytmusic_search_hint">Търсете песни, албуми, изпълнители</string>
     <string name="ytmusic_home_empty">В момента няма музика — дръпнете за опресняване</string>
     <string name="ytmusic_explore_empty">В момента няма какво да се разгледа — дръпнете за опресняване</string>
-    <string name="ytmusic_search_empty">Няма резултати</string>
     <string name="ytmusic_library_empty">Библиотеката ви в YouTube Music е празна — запазете плейлисти и албуми</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Абонирай се</string>
     <string name="subscribed">Абонирани сте</string>
     <string name="channel_sign_in_to_subscribe">Влезте, за да се абонирате за този канал</string>
-    <string name="cd_save_playlist">Запази плейлиста</string>
-    <string name="cd_remove_playlist_from_library">Премахни от библиотеката</string>
-    <string name="playlist_sign_in_to_save">Влезте, за да запазите този плейлист</string>
     <string name="playlist_saved">Запазено в библиотеката ви</string>
     <string name="playlist_removed">Премахнато от библиотеката ви</string>
     <string name="menu_add_to_playlist">Добави в плейлист</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Частен</string>
     <string name="yt_playlist_from_queue">Ще бъдат добавени видеоклипове от опашката: %1$d</string>
     <string name="queue_save_as_yt_playlist">Запази опашката като плейлист в YouTube</string>
-    <string name="yt_playlist_queue_empty">В опашката няма видеоклипове от YouTube</string>
     <string name="yt_playlist_removed_video">„%1$s“ е премахнат от плейлиста</string>
     <string name="cd_add_to_playlist">Добави в плейлист</string>
     <string name="cd_share">Сподели</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Дата на създаване</string>
     <string name="sort_type">Тип</string>
     <string name="sort_track_number">Номер на песента</string>
-    <string name="sort_duration">Продължителност</string>
-    <string name="sort_song_count">Брой песни</string>
     <string name="cd_sort">Сортиране</string>
     <string name="cd_sort_ascending">Ред на сортиране: възходящ</string>
     <string name="cd_sort_descending">Ред на сортиране: низходящ</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Няма изпълнители</string>
     <string name="library_no_albums">Няма албуми</string>
     <string name="library_no_genres">Няма жанрове</string>
-    <string name="library_scan_folder">+  Сканирай папка</string>
     <string name="library_add_folder">+  Добави папка</string>
     <string name="library_rescan">Сканирай папките отново</string>
     <string name="library_scanning">Сканиране…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Празна папка</string>
     <string name="library_crumb_root">Библиотека</string>
     <string name="library_folder">Папка</string>
-    <string name="library_no_playlists">Още няма плейлисти</string>
     <string name="playlist_new">+  Нов плейлист</string>
     <string name="playlist_create_title">Нов плейлист</string>
     <string name="playlist_rename_title">Преименуване на плейлиста</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Език</string>
-    <string name="settings_content_language">Език на съдържанието</string>
     <string name="settings_content_region">Регион на съдържанието</string>
     <string name="settings_content_locale_hint">Какво показва YouTube: търсене, класации и текст в емисията.</string>
     <string name="settings_theme">Тема</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Тъмна</string>
     <string name="settings_theme_amoled">Черна (AMOLED)</string>
     <string name="settings_accent_color">Акцентен цвят</string>
-    <string name="settings_debug">Отстраняване на грешки</string>
-    <string name="settings_show_fps">Показвай FPS</string>
-    <string name="settings_show_fps_hint">Показва кадрите в секунда върху видеото в „Сега се изпълнява“. Отчитането спира при пауза или когато напуснете екрана.</string>
     <string name="settings_licenses">Лицензи за отворен код</string>
     <string name="settings_terms">Условия и поверителност</string>
     <string name="settings_licenses_intro">Sonora е с отворен код под лиценз GNU GPL v3.0. Включва следните компоненти:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Кажете ни какво се е объркало или какво бихте искали да видите – в GitHub или по имейл. Включете анонимната си информация по-долу, за да намерим логовете ви и да отговорим.</string>
-    <string name="feedback_info_title">Анонимна информация</string>
-    <string name="feedback_copy">Копиране</string>
-    <string name="feedback_copied">Копирано</string>
-    <string name="feedback_device_id">ID на устройството</string>
-    <string name="feedback_app">Приложение</string>
-    <string name="feedback_engine">Енджин</string>
-    <string name="feedback_language">Език</string>
-    <string name="feedback_info_note">Без име, имейл или акаунт — само тези ID и логовете на това приложение.</string>
-    <string name="feedback_github_title">Отваряне на проблем в GitHub</string>
-    <string name="feedback_github_hint">Публично. Най-добре за грешки и идеи — други могат да следят и да добавят.</string>
-    <string name="feedback_email_title">Имейл до %1$s</string>
-    <string name="feedback_email_hint">Лично. Най-добре за въпроси за акаунта или лични въпроси.</string>
-    <string name="feedback_email_subject">Отзив за Sonora</string>
-    <string name="feedback_prefilled_note">И двата варианта се отварят с вече попълнена информация. Ако липсва, поставете я — без нея не можем да помогнем.</string>
-    <string name="feedback_reports_off_title">Анонимните отчети са изключени</string>
-    <string name="feedback_reports_off_message">За да проучим проблема ви, ни трябват логовете на това приложение. Докоснете „Продължи“ и Sonora ще включи отново анонимните отчети и ще изпрати логовете.</string>
-    <string name="feedback_reports_off_note">Не се изпраща име, имейл или акаунт. Можете отново да изключите отчетите в Настройки.</string>
-    <string name="feedback_continue">Продължи</string>
-    <string name="feedback_sentry_link">или чрез Sentry</string>
-    <string name="feedback_sentry_title">Изпращане чрез Sentry</string>
-    <string name="feedback_sentry_label">Какво се случи?</string>
-    <string name="feedback_sentry_note">Анонимната ви информация е прикачена. Не можем да отговаряме на съобщения, изпратени оттук, затова използвайте GitHub или имейл, ако искате отговор.</string>
-    <string name="feedback_sentry_send">Изпращане</string>
-    <string name="feedback_sentry_sent">Изпратено чрез Sentry. Благодарим!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Меню</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Повторение: всички</string>
     <string name="cd_repeat_one">Повторение: една</string>
     <string name="play_all">Пусни всички</string>
-    <string name="shuffle_all">Разбъркай всички</string>
     <string name="cd_shuffle">Разбъркване</string>
     <string name="cd_scroll_to_now_playing">Към песента, която звучи</string>
     <string name="cd_sleep_timer">Таймер за сън</string>
     <string name="cd_captions">Субтитри</string>
     <string name="cd_drag_to_reorder">Плъзнете за пренареждане</string>
-    <string name="cd_send">Изпрати</string>
     <string name="menu_remove_from_disk">Премахни от диска</string>
     <string name="delete_from_disk_title">Да се изтрие ли файлът?</string>
     <string name="delete_from_disk_message">„%1$s“ ще бъде изтрит окончателно от това устройство. Действието не може да бъде отменено.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Емисия с абонаменти</string>
     <string name="signin_feature_playlists">Създаване на плейлисти и абониране за тях</string>
     <string name="signin_feature_history">История на гледане, „Гледай по-късно“</string>
-    <string name="signin_feature_subscribe">Абониране за нови канали</string>
-    <string name="signin_feature_like">Харесване и нехаресване на видеоклипове</string>
-    <string name="signin_feature_more">И много други функции</string>
     <string name="signin_button">Вход</string>
     <string name="signin_screen_title">Вход</string>
-    <string name="signin_loading">Зареждане на входа…</string>
     <string name="signin_unavailable">Входът все още не е наличен на това устройство</string>
     <string name="signin_qr_title">Сканирайте с приложението Sonora</string>
     <string name="signin_qr_hint">На телефона си отворете Sonora → Настройки → Свързване на устройства → Отвори камерата и сканирайте този код.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Автоматично изтегляне на актуализации</string>
     <string name="settings_auto_update_hint">Изтегля новите версии във фонов режим и ги инсталира при следващото стартиране.</string>
-    <string name="settings_crash_reports">Изпращане на анонимни отчети за сривове</string>
-    <string name="settings_crash_reports_hint">Помогнете за отстраняването на грешки, като докладвате сривове и грешки. Отчетите съдържат случаен идентификатор на приложението — без данни за профила и история на слушане.</string>
-    <string name="settings_stats">Изпращане на анонимна статистика</string>
-    <string name="settings_stats_hint">Споделяйте анонимни данни за използването, за да помогнете за подобряване на приложението.</string>
     <string name="settings_enable_pip">Картина в картината</string>
     <string name="settings_enable_pip_hint">Когато гледате видео в „Сега се изпълнява“ или на цял екран, продължава в малък прозорец, ако напуснете приложението. Иначе видеото минава в режим само аудио, докато се върнете.</string>
     <string name="settings_audio_focus">Аудио фокус</string>
     <string name="settings_audio_focus_calls">Пауза само при телефонни обаждания</string>
     <string name="settings_audio_focus_apps">Пауза, когато други приложения възпроизвеждат звук</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Автоматично пропуска спонсорираните сегменти във видеоклиповете в YouTube. Изключете за отделно видео от „Сега се изпълнява“.</string>
-    <string name="settings_stable_volume">Стабилна сила на звука</string>
-    <string name="settings_stable_volume_hint">Изравнява силните и тихите части и пуска всяка песен с близка сила на звука.</string>
     <string name="sponsor_block_included">SponsorBlock е включен за това видео</string>
     <string name="sponsor_block_excluded">SponsorBlock е изключен за това видео</string>
-    <string name="settings_sound">Звук</string>
-    <string name="settings_sound_hint">Сила на звука, скорост, еквалайзер и виртуализатор</string>
     <string name="settings_speed_hint">Скорост на възпроизвеждане и височина на тона</string>
     <string name="settings_eq_hint">10-лентов еквалайзер, усилване на басите, виртуализатор</string>
     <string name="settings_system_audio_fx">Системни звукови ефекти</string>
     <string name="settings_system_audio_fx_hint">Позволете на приложенията за еквалайзер на устройството да оформят звука. Изключва вградения еквалайзер.</string>
-    <string name="sound_title">Звук</string>
     <string name="sound_playback">Възпроизвеждане</string>
     <string name="sound_volume">Сила на звука %1$d%</string>
     <string name="sound_speed">Скорост</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Качество</string>
     <string name="download_format">Формат</string>
     <string name="download_more_qualities">Още %1$d</string>
-    <string name="download_down_to">до %1$s</string>
     <string name="download_less">По-малко</string>
     <string name="download_webm_detail">Opus · оригинален поток</string>
     <string name="download_m4a_detail">AAC · оригинален поток</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Аудио</string>
     <string name="download_default_track">По подразбиране</string>
-    <string name="download_no_subtitles">Няма налични</string>
     <string name="dialog_ok_done">Готово</string>
     <string name="download_captions_as_lyrics">%1$s · като текст на песента</string>
     <string name="download_lyrics_note">Този формат запазва субтитрите като текст на песента, който се показва от плейъри с поддръжка на текстове.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Възпроизвеждане</string>
     <string name="settings_section_downloads">Изтегляния</string>
     <string name="settings_section_devices">Устройства</string>
-    <string name="settings_section_privacy">Поверителност</string>
     <string name="settings_section_about">Информация</string>
     <string name="settings_quick_download">Бързо изтегляне</string>
     <string name="sound_bass">Баси</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">Продължи от %1$s</string>
     <string name="play_again_track_of">%1$d от %2$d</string>
     <string name="video_details">Подробности и коментари</string>
-    <string name="video_details_description">Описание</string>
     <string name="video_details_comments">Коментари</string>
     <string name="video_details_comments_off">Коментарите са изключени</string>
     <string name="video_details_no_comments">Още няма коментари</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Музиката и видеоклиповете не могат да се възпроизвеждат тук, но все още можете да разглеждате и търсите.</string>
     <string name="native_blocked_help">На служебен или училищен компютър помолете администратора да разреши Sonora. На собствения си компютър проверете Smart App Control в „Защита на Windows“.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Опресняване</string>
     <string name="a11y_loading">Зареждане</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Избери всички</string>

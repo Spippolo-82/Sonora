@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Erakutsi Fitxategi-arakatzailean</string>
     <string name="menu_reveal_file_manager">Erakutsi fitxategi-kudeatzailean</string>
     <string name="section_settings">Ezarpenak</string>
-    <string name="section_feedback">Iritzia</string>
     <string name="coming_soon">%1$s — geroko bertsio batean helduko da</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Gomendatuak</string>
     <string name="tab_top_tracks">Abesti entzunenak</string>
     <string name="tab_account_library">Liburutegia</string>
-    <string name="discover_needs_account">%1$s: zure YouTube kontuaren isla — saioa hastearekin batera helduko da</string>
     <string name="discover_no_anonymous_home">YouTubek gomendioak egiten ditu bideo batzuk ikusi ondoren — bilatu zerbait erreproduzitzeko</string>
     <string name="discover_no_trending">Ez dago eskualde honetarako argitaratutako zerrendarik</string>
     <string name="discover_no_recommendations">Erreproduzitu abesti batzuk eta zure gomendioak hemen agertuko dira</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Arakatu</string>
     <string name="ytmusic_tab_new_releases">Berritasunak</string>
     <string name="ytmusic_tab_charts">Zerrendak</string>
-    <string name="ytmusic_tab_library">Liburutegia</string>
     <string name="ytmusic_search_hint">Bilatu abestiak, albumak, artistak</string>
     <string name="ytmusic_home_empty">Ez dago musikarik erakusteko orain — tira behera freskatzeko</string>
     <string name="ytmusic_explore_empty">Ez dago ezer arakatzeko orain — tira behera freskatzeko</string>
-    <string name="ytmusic_search_empty">Ez dago emaitzarik</string>
     <string name="ytmusic_library_empty">Zure YouTube Music liburutegia hutsik dago — gorde erreprodukzio-zerrenda eta album batzuk</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Harpidetu</string>
     <string name="subscribed">Harpidetuta</string>
     <string name="channel_sign_in_to_subscribe">Hasi saioa kanal honetara harpidetzeko</string>
-    <string name="cd_save_playlist">Gorde erreprodukzio-zerrenda</string>
-    <string name="cd_remove_playlist_from_library">Kendu liburutegitik</string>
-    <string name="playlist_sign_in_to_save">Hasi saioa erreprodukzio-zerrenda hau gordetzeko</string>
     <string name="playlist_saved">Zure liburutegian gorde da</string>
     <string name="playlist_removed">Zure liburutegitik kendu da</string>
     <string name="menu_add_to_playlist">Gehitu erreprodukzio-zerrendara</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Pribatua</string>
     <string name="yt_playlist_from_queue">Ilarako %1$d bideo gehituko dira</string>
     <string name="queue_save_as_yt_playlist">Gorde ilara YouTube erreprodukzio-zerrenda gisa</string>
-    <string name="yt_playlist_queue_empty">Ilaran ez dago YouTube bideorik</string>
     <string name="yt_playlist_removed_video">Erreprodukzio-zerrendatik kendu da: %1$s</string>
     <string name="cd_add_to_playlist">Gehitu erreprodukzio-zerrendara</string>
     <string name="cd_share">Partekatu</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Sortze-data</string>
     <string name="sort_type">Mota</string>
     <string name="sort_track_number">Pista-zenbakia</string>
-    <string name="sort_duration">Iraupena</string>
-    <string name="sort_song_count">Abesti kopurua</string>
     <string name="cd_sort">Ordenatu</string>
     <string name="cd_sort_ascending">Ordenatzeko modua: gorantz</string>
     <string name="cd_sort_descending">Ordenatzeko modua: beherantz</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Ez dago artistarik</string>
     <string name="library_no_albums">Ez dago albumik</string>
     <string name="library_no_genres">Ez dago generorik</string>
-    <string name="library_scan_folder">+  Eskaneatu karpeta</string>
     <string name="library_add_folder">+  Gehitu karpeta</string>
     <string name="library_rescan">Eskaneatu berriro karpetak</string>
     <string name="library_scanning">Eskaneatzen…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Karpeta hutsa</string>
     <string name="library_crumb_root">Liburutegia</string>
     <string name="library_folder">Karpeta</string>
-    <string name="library_no_playlists">Oraindik ez dago erreprodukzio-zerrendarik</string>
     <string name="playlist_new">+  Zerrenda berria</string>
     <string name="playlist_create_title">Erreprodukzio-zerrenda berria</string>
     <string name="playlist_rename_title">Aldatu zerrendaren izena</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Hizkuntza</string>
-    <string name="settings_content_language">Edukiaren hizkuntza</string>
     <string name="settings_content_region">Edukiaren eskualdea</string>
     <string name="settings_content_locale_hint">YouTubek ematen duena: bilaketa, zerrendak eta jarioko testuak.</string>
     <string name="settings_theme">Gaia</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Iluna</string>
     <string name="settings_theme_amoled">Beltza (AMOLED)</string>
     <string name="settings_accent_color">Nabarmentze-kolorea</string>
-    <string name="settings_debug">Arazketa</string>
-    <string name="settings_show_fps">Erakutsi FPSak</string>
-    <string name="settings_show_fps_hint">Erakutsi segundoko irudiak Orain erreproduzitzen pantailako bideoaren gainean. Neurketa gelditu egiten da pausatzean edo pantaila hori uztean.</string>
     <string name="settings_licenses">Kode irekiko lizentziak</string>
     <string name="settings_terms">Baldintzak eta pribatutasuna</string>
     <string name="settings_licenses_intro">Sonora kode irekikoa da GNU GPL v3.0 lizentziapean. Osagai hauek ditu:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Esaiguzu zer joan den gaizki edo zer ikusi nahiko zenukeen, GitHub-en edo posta elektronikoz. Gehitu beheko zure informazio anonimoa zure erregistroak aurkitu eta erantzun ahal izateko.</string>
-    <string name="feedback_info_title">Informazio anonimoa</string>
-    <string name="feedback_copy">Kopiatu</string>
-    <string name="feedback_copied">Kopiatuta</string>
-    <string name="feedback_device_id">Gailuaren IDa</string>
-    <string name="feedback_app">Aplikazioa</string>
-    <string name="feedback_engine">Motorra</string>
-    <string name="feedback_language">Hizkuntza</string>
-    <string name="feedback_info_note">Izenik, helbide elektronikorik edo konturik ez — ID hauek eta aplikazio honen erregistroak soilik.</string>
-    <string name="feedback_github_title">Ireki arazo bat GitHub-en</string>
-    <string name="feedback_github_hint">Publikoa. Akatsetarako eta ideietarako onena — beste batzuek jarraitu eta gehitu dezakete.</string>
-    <string name="feedback_email_title">Bidali mezua helbide honetara: %1$s</string>
-    <string name="feedback_email_hint">Pribatua. Kontuari buruzko galderetarako edo galdera pertsonaletarako onena.</string>
-    <string name="feedback_email_subject">Sonora-i buruzko iritzia</string>
-    <string name="feedback_prefilled_note">Biak informazioa beteta dutela irekitzen dira. Falta bada, itsatsi — hura gabe ezin dizugu lagundu.</string>
-    <string name="feedback_reports_off_title">Txosten anonimoak desaktibatuta daude</string>
-    <string name="feedback_reports_off_message">Zure arazoa aztertzeko aplikazio honen erregistroak behar ditugu. Sakatu Jarraitu, eta Sonora-ek txosten anonimoak berriro aktibatu eta erregistroak bidaliko ditu.</string>
-    <string name="feedback_reports_off_note">Ez da izenik, helbide elektronikorik edo konturik bidaltzen. Txostenak berriro desaktiba ditzakezu Ezarpenetan.</string>
-    <string name="feedback_continue">Jarraitu</string>
-    <string name="feedback_sentry_link">edo Sentry bidez</string>
-    <string name="feedback_sentry_title">Bidali Sentry bidez</string>
-    <string name="feedback_sentry_label">Zer gertatu da?</string>
-    <string name="feedback_sentry_note">Zure informazio anonimoa erantsita dago. Hemendik bidalitako mezuei ezin diegu erantzun; erabili GitHub edo posta elektronikoa erantzuna nahi baduzu.</string>
-    <string name="feedback_sentry_send">Bidali</string>
-    <string name="feedback_sentry_sent">Sentry bidez bidali da. Eskerrik asko!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Menua</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Errepikatu: guztiak</string>
     <string name="cd_repeat_one">Errepikatu: bat</string>
     <string name="play_all">Erreproduzitu guztiak</string>
-    <string name="shuffle_all">Nahastu guztiak</string>
     <string name="cd_shuffle">Nahastu</string>
     <string name="cd_scroll_to_now_playing">Joan erreproduzitzen ari den abestira</string>
     <string name="cd_sleep_timer">Lo egiteko tenporizadorea</string>
     <string name="cd_captions">Azpitituluak</string>
     <string name="cd_drag_to_reorder">Arrastatu ordena aldatzeko</string>
-    <string name="cd_send">Bidali</string>
     <string name="menu_remove_from_disk">Ezabatu diskotik</string>
     <string name="delete_from_disk_title">Fitxategia ezabatu nahi duzu?</string>
     <string name="delete_from_disk_message">"%1$s" betiko ezabatuko da gailu honetatik. Ezin da desegin.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Harpidetzen jarioa</string>
     <string name="signin_feature_playlists">Sortu erreprodukzio-zerrendak edo harpidetu haietara</string>
     <string name="signin_feature_history">Ikusitakoen historia, gehitu bideoak Ikusteko geroago zerrendara</string>
-    <string name="signin_feature_subscribe">Harpidetu kanal berrietara</string>
-    <string name="signin_feature_like">Eman atsegite edo ez-atsegite bideoei</string>
-    <string name="signin_feature_more">Beste hainbat eginbide</string>
     <string name="signin_button">Hasi saioa</string>
     <string name="signin_screen_title">Hasi saioa</string>
-    <string name="signin_loading">Saio-hasiera kargatzen…</string>
     <string name="signin_unavailable">Saioa hastea ez dago erabilgarri gailu honetan oraindik</string>
     <string name="signin_qr_title">Eskaneatu Sonora aplikazioarekin</string>
     <string name="signin_qr_hint">Telefonoan, ireki Sonora → Ezarpenak → Lotu gailuak → Ireki kamera, eta eskaneatu kode hau.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Deskargatu eguneratzeak automatikoki</string>
     <string name="settings_auto_update_hint">Eskuratu bertsio berriak atzeko planoan eta instalatu hurrengo abiaraztean.</string>
-    <string name="settings_crash_reports">Bidali hutsegite-txosten anonimoak</string>
-    <string name="settings_crash_reports_hint">Lagundu akatsak konpontzen hutsegiteak eta erroreak jakinarazita. Txostenek ausazko aplikazio-ID bat dute — kontuko daturik ez, entzunaldien historiarik ez.</string>
-    <string name="settings_stats">Bidali estatistika anonimoak</string>
-    <string name="settings_stats_hint">Partekatu erabilera-datu anonimoak aplikazioa hobetzen laguntzeko.</string>
     <string name="settings_enable_pip">Pantaila txikia</string>
     <string name="settings_enable_pip_hint">Bideoa Orain erreproduzitzen pantailan edo pantaila osoan ikustean, jarraitu leiho txiki batean aplikaziotik irtetean. Bestela, bideoa audio soilera aldatuko da itzuli arte.</string>
     <string name="settings_audio_focus">Audio-fokua</string>
     <string name="settings_audio_focus_calls">Pausatu deietan soilik</string>
     <string name="settings_audio_focus_apps">Pausatu beste aplikazio batzuek soinua erreproduzitzen dutenean</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Saltatu automatikoki YouTube bideoetako babesleen zatiak. Desaktibatu bideo jakin baterako Orain erreproduzitzen pantailatik.</string>
-    <string name="settings_stable_volume">Bolumen egonkorra</string>
-    <string name="settings_stable_volume_hint">Zati ozenak eta isilak berdintzen ditu eta abesti bakoitza antzeko bolumenean erreproduzitzen du.</string>
     <string name="sponsor_block_included">SponsorBlock gaituta bideo honetarako</string>
     <string name="sponsor_block_excluded">SponsorBlock desgaituta bideo honetarako</string>
-    <string name="settings_sound">Soinua</string>
-    <string name="settings_sound_hint">Bolumena, abiadura, ekualizadorea eta birtualizatzailea</string>
     <string name="settings_speed_hint">Erreprodukzio-abiadura eta tonua</string>
     <string name="settings_eq_hint">Hamar bandako ekualizadorea, baxuen indartzea, birtualizatzailea</string>
     <string name="settings_system_audio_fx">Erabili sistemaren soinu-efektuak</string>
     <string name="settings_system_audio_fx_hint">Utzi gailuko ekualizadore-aplikazioei soinua moldatzen. Aplikazioko ekualizadorea desaktibatzen du.</string>
-    <string name="sound_title">Soinua</string>
     <string name="sound_playback">Erreprodukzioa</string>
     <string name="sound_volume">Bolumena %%1$d</string>
     <string name="sound_speed">Abiadura</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Kalitatea</string>
     <string name="download_format">Formatua</string>
     <string name="download_more_qualities">+%1$d gehiago</string>
-    <string name="download_down_to">gutxienez %1$s</string>
     <string name="download_less">Gutxiago</string>
     <string name="download_webm_detail">Opus · jatorrizko korrontea</string>
     <string name="download_m4a_detail">AAC · jatorrizko korrontea</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Audioa</string>
     <string name="download_default_track">Lehenetsia</string>
-    <string name="download_no_subtitles">Ez dago erabilgarririk</string>
     <string name="dialog_ok_done">Eginda</string>
     <string name="download_captions_as_lyrics">%1$s · letra gisa</string>
     <string name="download_lyrics_note">Formatu honek azpitituluak letra gisa gordetzen ditu; letrak irakurtzen dituzten erreproduzigailuek erakusten dituzte.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Erreprodukzioa</string>
     <string name="settings_section_downloads">Deskargak</string>
     <string name="settings_section_devices">Gailuak</string>
-    <string name="settings_section_privacy">Pribatutasuna</string>
     <string name="settings_section_about">Honi buruz</string>
     <string name="settings_quick_download">Deskarga azkarra</string>
     <string name="sound_bass">Baxuak</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">Jarraitu hemendik: %1$s</string>
     <string name="play_again_track_of">%1$d / %2$d</string>
     <string name="video_details">Bideoaren xehetasunak eta iruzkinak</string>
-    <string name="video_details_description">Deskribapena</string>
     <string name="video_details_comments">Iruzkinak</string>
     <string name="video_details_comments_off">Iruzkinak desaktibatuta daude</string>
     <string name="video_details_no_comments">Oraindik ez dago iruzkinik</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Ezin da musika eta bideorik erreproduzitu hemen, baina oraindik ere arakatu eta bilatu dezakezu.</string>
     <string name="native_blocked_help">Laneko edo ikastetxeko ordenagailu batean, eskatu administratzaileari Sonora baimentzeko. Zure ordenagailuan, begiratu Smart App Control Windows Security atalean.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Freskatzen</string>
     <string name="a11y_loading">Kargatzen</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Hautatu guztiak</string>

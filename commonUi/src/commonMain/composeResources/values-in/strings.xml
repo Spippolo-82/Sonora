@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Tampilkan di File Explorer</string>
     <string name="menu_reveal_file_manager">Tampilkan di pengelola file</string>
     <string name="section_settings">Setelan</string>
-    <string name="section_feedback">Masukan</string>
     <string name="coming_soon">%1$s — hadir di versi mendatang</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Rekomendasi</string>
     <string name="tab_top_tracks">Lagu teratas</string>
     <string name="tab_account_library">Perpustakaan</string>
-    <string name="discover_needs_account">%1$s mengikuti akun YouTube Anda — hadir bersama fitur masuk</string>
     <string name="discover_no_anonymous_home">YouTube memberi rekomendasi setelah Anda menonton beberapa video — cari sesuatu untuk diputar</string>
     <string name="discover_no_trending">Tidak ada tangga lagu untuk wilayah ini</string>
     <string name="discover_no_recommendations">Putar beberapa lagu dan rekomendasi Anda akan muncul di sini</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Jelajahi</string>
     <string name="ytmusic_tab_new_releases">Rilis baru</string>
     <string name="ytmusic_tab_charts">Tangga lagu</string>
-    <string name="ytmusic_tab_library">Perpustakaan</string>
     <string name="ytmusic_search_hint">Cari lagu, album, artis</string>
     <string name="ytmusic_home_empty">Belum ada musik untuk ditampilkan — tarik untuk memuat ulang</string>
     <string name="ytmusic_explore_empty">Belum ada yang bisa dijelajahi — tarik untuk memuat ulang</string>
-    <string name="ytmusic_search_empty">Tidak ada hasil</string>
     <string name="ytmusic_library_empty">Perpustakaan YouTube Music Anda kosong — simpan beberapa daftar putar dan album</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Berlangganan</string>
     <string name="subscribed">Sudah berlangganan</string>
     <string name="channel_sign_in_to_subscribe">Masuk untuk berlangganan channel ini</string>
-    <string name="cd_save_playlist">Simpan daftar putar</string>
-    <string name="cd_remove_playlist_from_library">Hapus dari perpustakaan</string>
-    <string name="playlist_sign_in_to_save">Masuk untuk menyimpan daftar putar ini</string>
     <string name="playlist_saved">Disimpan ke perpustakaan Anda</string>
     <string name="playlist_removed">Dihapus dari perpustakaan Anda</string>
     <string name="menu_add_to_playlist">Tambahkan ke daftar putar</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Pribadi</string>
     <string name="yt_playlist_from_queue">%1$d video dari antrean akan ditambahkan</string>
     <string name="queue_save_as_yt_playlist">Simpan antrean sebagai daftar putar YouTube</string>
-    <string name="yt_playlist_queue_empty">Tidak ada video YouTube di antrean</string>
     <string name="yt_playlist_removed_video">%1$s dihapus dari daftar putar</string>
     <string name="cd_add_to_playlist">Tambahkan ke daftar putar</string>
     <string name="cd_share">Bagikan</string>
@@ -162,8 +154,6 @@
     <string name="sort_date_created">Tanggal dibuat</string>
     <string name="sort_type">Jenis</string>
     <string name="sort_track_number">Nomor trek</string>
-    <string name="sort_duration">Durasi</string>
-    <string name="sort_song_count">Jumlah lagu</string>
     <string name="cd_sort">Urutkan</string>
     <string name="cd_sort_ascending">Urutan: naik</string>
     <string name="cd_sort_descending">Urutan: turun</string>
@@ -173,7 +163,6 @@
     <string name="library_no_artists">Tidak ada artis</string>
     <string name="library_no_albums">Tidak ada album</string>
     <string name="library_no_genres">Tidak ada genre</string>
-    <string name="library_scan_folder">+  Pindai folder</string>
     <string name="library_add_folder">+  Tambah folder</string>
     <string name="library_rescan">Pindai ulang folder</string>
     <string name="library_scanning">Memindai…</string>
@@ -182,7 +171,6 @@
     <string name="library_empty_folder">Folder kosong</string>
     <string name="library_crumb_root">Perpustakaan</string>
     <string name="library_folder">Folder</string>
-    <string name="library_no_playlists">Belum ada daftar putar</string>
     <string name="playlist_new">+  Daftar putar baru</string>
     <string name="playlist_create_title">Daftar putar baru</string>
     <string name="playlist_rename_title">Ganti nama daftar putar</string>
@@ -242,7 +230,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Bahasa</string>
-    <string name="settings_content_language">Bahasa konten</string>
     <string name="settings_content_region">Wilayah konten</string>
     <string name="settings_content_locale_hint">Yang ditampilkan YouTube: pencarian, tangga lagu, dan teks feed.</string>
     <string name="settings_theme">Tema</string>
@@ -251,39 +238,11 @@
     <string name="settings_theme_dark">Gelap</string>
     <string name="settings_theme_amoled">Hitam (AMOLED)</string>
     <string name="settings_accent_color">Warna aksen</string>
-    <string name="settings_debug">Debug</string>
-    <string name="settings_show_fps">Tampilkan FPS</string>
-    <string name="settings_show_fps_hint">Tampilkan jumlah gambar per detik di atas video yang sedang diputar. Pengukuran berhenti saat dijeda atau saat Anda meninggalkan layar tersebut.</string>
     <string name="settings_licenses">Lisensi open source</string>
     <string name="settings_terms">Ketentuan &amp; privasi</string>
     <string name="settings_licenses_intro">Sonora adalah open source di bawah GNU GPL v3.0. Aplikasi ini menyertakan komponen berikut:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Beri tahu kami apa yang bermasalah atau apa yang ingin kamu lihat, di GitHub atau lewat email. Sertakan info anonim di bawah agar kami bisa menemukan log-mu dan membalas.</string>
-    <string name="feedback_info_title">Info anonim</string>
-    <string name="feedback_copy">Salin</string>
-    <string name="feedback_copied">Disalin</string>
-    <string name="feedback_device_id">ID Perangkat</string>
-    <string name="feedback_app">Aplikasi</string>
-    <string name="feedback_engine">Mesin</string>
-    <string name="feedback_language">Bahasa</string>
-    <string name="feedback_info_note">Tanpa nama, email, atau akun — hanya ID ini dan log aplikasi ini.</string>
-    <string name="feedback_github_title">Buka issue di GitHub</string>
-    <string name="feedback_github_hint">Publik. Paling cocok untuk bug dan ide — orang lain bisa mengikuti dan menambahkan.</string>
-    <string name="feedback_email_title">Email ke %1$s</string>
-    <string name="feedback_email_hint">Pribadi. Paling cocok untuk pertanyaan akun atau pribadi.</string>
-    <string name="feedback_email_subject">Masukan Sonora</string>
-    <string name="feedback_prefilled_note">Keduanya terbuka dengan info yang sudah terisi. Jika tidak ada, tempelkan — tanpanya kami tidak bisa membantu.</string>
-    <string name="feedback_reports_off_title">Laporan anonim nonaktif</string>
-    <string name="feedback_reports_off_message">Untuk memeriksa masalah Anda, kami membutuhkan log aplikasi ini. Ketuk Lanjutkan dan Sonora akan mengaktifkan kembali laporan anonim dan mengirim log.</string>
-    <string name="feedback_reports_off_note">Tidak ada nama, email, atau akun yang dikirim. Anda bisa menonaktifkan laporan lagi di Setelan.</string>
-    <string name="feedback_continue">Lanjutkan</string>
-    <string name="feedback_sentry_link">atau lewat Sentry</string>
-    <string name="feedback_sentry_title">Kirim lewat Sentry</string>
-    <string name="feedback_sentry_label">Apa yang terjadi?</string>
-    <string name="feedback_sentry_note">Info anonimmu dilampirkan. Kami tidak bisa membalas pesan yang dikirim dari sini, jadi gunakan GitHub atau email jika kamu ingin jawaban.</string>
-    <string name="feedback_sentry_send">Kirim</string>
-    <string name="feedback_sentry_sent">Terkirim lewat Sentry. Terima kasih!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Menu</string>
@@ -317,13 +276,11 @@
     <string name="cd_repeat_all">Ulangi: semua</string>
     <string name="cd_repeat_one">Ulangi: satu</string>
     <string name="play_all">Putar semua</string>
-    <string name="shuffle_all">Acak semua</string>
     <string name="cd_shuffle">Acak</string>
     <string name="cd_scroll_to_now_playing">Gulir ke lagu yang diputar</string>
     <string name="cd_sleep_timer">Timer tidur</string>
     <string name="cd_captions">Teks</string>
     <string name="cd_drag_to_reorder">Seret untuk mengubah urutan</string>
-    <string name="cd_send">Kirim</string>
     <string name="menu_remove_from_disk">Hapus dari penyimpanan</string>
     <string name="delete_from_disk_title">Hapus file?</string>
     <string name="delete_from_disk_message">“%1$s” akan dihapus secara permanen dari perangkat ini. Tindakan ini tidak dapat dibatalkan.</string>
@@ -338,12 +295,8 @@
     <string name="signin_feature_subscriptions">Feed langganan</string>
     <string name="signin_feature_playlists">Buat atau berlangganan daftar putar</string>
     <string name="signin_feature_history">Riwayat tontonan, tambahkan video ke Tonton nanti</string>
-    <string name="signin_feature_subscribe">Berlangganan channel baru</string>
-    <string name="signin_feature_like">Suka atau tidak suka video</string>
-    <string name="signin_feature_more">Berbagai fitur lainnya</string>
     <string name="signin_button">Masuk</string>
     <string name="signin_screen_title">Masuk</string>
-    <string name="signin_loading">Memuat halaman masuk…</string>
     <string name="signin_unavailable">Fitur masuk belum tersedia di perangkat ini</string>
     <string name="signin_qr_title">Pindai dengan aplikasi Sonora</string>
     <string name="signin_qr_hint">Di ponsel Anda, buka Sonora → Setelan → Tautkan perangkat → Buka kamera, lalu pindai kode ini.</string>
@@ -407,28 +360,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Unduh pembaruan secara otomatis</string>
     <string name="settings_auto_update_hint">Ambil versi baru di latar belakang dan pasang saat aplikasi dibuka berikutnya.</string>
-    <string name="settings_crash_reports">Kirim laporan error anonim</string>
-    <string name="settings_crash_reports_hint">Bantu perbaiki bug dengan melaporkan crash dan error. Laporan hanya berisi ID aplikasi acak — tanpa data akun, tanpa riwayat mendengarkan.</string>
-    <string name="settings_stats">Kirim statistik anonim</string>
-    <string name="settings_stats_hint">Bagikan data penggunaan anonim untuk membantu meningkatkan aplikasi.</string>
     <string name="settings_enable_pip">Picture-in-picture</string>
     <string name="settings_enable_pip_hint">Saat menonton video di layar Sedang diputar atau layar penuh, lanjutkan di jendela kecil jika Anda keluar dari aplikasi. Jika tidak, video beralih ke audio saja sampai Anda kembali.</string>
     <string name="settings_audio_focus">Fokus audio</string>
     <string name="settings_audio_focus_calls">Jeda hanya saat panggilan telepon</string>
     <string name="settings_audio_focus_apps">Jeda saat aplikasi lain memutar suara</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Lewati segmen sponsor di video YouTube secara otomatis. Nonaktifkan untuk video tertentu dari layar Sedang diputar.</string>
-    <string name="settings_stable_volume">Volume stabil</string>
-    <string name="settings_stable_volume_hint">Menyeimbangkan bagian keras dan pelan serta memutar setiap lagu dengan kenyaringan yang serupa.</string>
     <string name="sponsor_block_included">SponsorBlock diaktifkan untuk video ini</string>
     <string name="sponsor_block_excluded">SponsorBlock dinonaktifkan untuk video ini</string>
-    <string name="settings_sound">Suara</string>
-    <string name="settings_sound_hint">Volume, kecepatan, ekualiser, dan virtualizer</string>
     <string name="settings_speed_hint">Kecepatan pemutaran dan nada</string>
     <string name="settings_eq_hint">Ekualiser sepuluh band, penguat bass, virtualizer</string>
     <string name="settings_system_audio_fx">Gunakan efek suara sistem</string>
     <string name="settings_system_audio_fx_hint">Biarkan aplikasi equalizer di perangkat Anda membentuk suara. Mematikan equalizer aplikasi.</string>
-    <string name="sound_title">Suara</string>
     <string name="sound_playback">Pemutaran</string>
     <string name="sound_volume">Volume %1$d%</string>
     <string name="sound_speed">Kecepatan</string>
@@ -462,7 +405,6 @@
     <string name="download_quality">Kualitas</string>
     <string name="download_format">Format</string>
     <string name="download_more_qualities">+%1$d lainnya</string>
-    <string name="download_down_to">hingga %1$s</string>
     <string name="download_less">Lebih sedikit</string>
     <string name="download_webm_detail">Opus · stream asli</string>
     <string name="download_m4a_detail">AAC · stream asli</string>
@@ -490,7 +432,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Audio</string>
     <string name="download_default_track">Default</string>
-    <string name="download_no_subtitles">Tidak tersedia</string>
     <string name="dialog_ok_done">Selesai</string>
     <string name="download_captions_as_lyrics">%1$s · sebagai lirik</string>
     <string name="download_lyrics_note">Format ini menyimpan teks sebagai lirik, ditampilkan oleh pemutar yang mendukung lirik.</string>
@@ -551,7 +492,6 @@
     <string name="settings_section_playback">Pemutaran</string>
     <string name="settings_section_downloads">Unduhan</string>
     <string name="settings_section_devices">Perangkat</string>
-    <string name="settings_section_privacy">Privasi</string>
     <string name="settings_section_about">Tentang</string>
     <string name="settings_quick_download">Unduhan cepat</string>
     <string name="sound_bass">Bass</string>
@@ -565,7 +505,6 @@
     <string name="play_again_resume_at">Lanjutkan di %1$s</string>
     <string name="play_again_track_of">%1$d dari %2$d</string>
     <string name="video_details">Detail video dan komentar</string>
-    <string name="video_details_description">Deskripsi</string>
     <string name="video_details_comments">Komentar</string>
     <string name="video_details_comments_off">Komentar dinonaktifkan</string>
     <string name="video_details_no_comments">Belum ada komentar</string>
@@ -660,7 +599,6 @@
     <string name="media_engine_unavailable">Musik dan video tidak dapat diputar di sini, tetapi Anda tetap dapat menjelajah dan mencari.</string>
     <string name="native_blocked_help">Di PC kantor atau sekolah, minta administrator untuk mengizinkan Sonora. Di PC Anda sendiri, periksa Smart App Control di Keamanan Windows.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Memuat ulang</string>
     <string name="a11y_loading">Memuat</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Pilih semua</string>

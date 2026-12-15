@@ -82,6 +82,19 @@ internal object AppWidgets : SonoraWidgets {
     @Composable
     override fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) = CompactSwitch(checked, onCheckedChange)
 
+    @Composable
+    override fun ListTile(title: String, supporting: String?, icon: ImageVector?, trailing: (@Composable () -> Unit)?, onClick: (() -> Unit)?) =
+        io.sonora.ui.widgets.ListTile(title, supporting = supporting, icon = icon, trailing = trailing, onClick = onClick)
+
+    @Composable
+    override fun ListTileChevron() = io.sonora.ui.widgets.ListTileChevron()
+
+    @Composable
+    override fun SegmentedList(modifier: Modifier, content: @Composable () -> Unit) = io.ymusic.ui.SegmentedList(modifier, content = content)
+
+    @Composable
+    override fun SectionLabel(text: String) = SheetSectionLabel(text)
+
     override suspend fun errorMessage(code: String): String = errorText(code).load()
 
     @Composable

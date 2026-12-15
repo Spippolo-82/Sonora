@@ -1,21 +1,20 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -25,15 +24,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -60,6 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.download.AudioOption
 import io.ymusic.download.AudioQuality
 import io.ymusic.download.CaptionOption
@@ -82,7 +80,6 @@ import io.ymusic.ui.resources.download_captions_as_lyrics
 import io.ymusic.ui.resources.download_captions_off
 import io.ymusic.ui.resources.download_container
 import io.ymusic.ui.resources.download_default_track
-import io.ymusic.ui.resources.download_down_to
 import io.ymusic.ui.resources.download_edit_name
 import io.ymusic.ui.resources.download_failed
 import io.ymusic.ui.resources.download_file_name
@@ -97,7 +94,6 @@ import io.ymusic.ui.resources.download_m4a_detail
 import io.ymusic.ui.resources.download_more_qualities
 import io.ymusic.ui.resources.download_mp3_detail
 import io.ymusic.ui.resources.download_name_empty
-import io.ymusic.ui.resources.download_quality
 import io.ymusic.ui.resources.download_quality_best
 import io.ymusic.ui.resources.download_quality_medium
 import io.ymusic.ui.resources.download_quality_save
@@ -120,8 +116,6 @@ import projectcommon.error.playabilityOf
 
 /** The filled call-to-action: the accent, deepened so white text on it stays readable. */
 internal val downloadPrimary: Color @Composable get() = lerp(DesignColors.Accent, Color.Black, 0.22f)
-
-private const val QUALITY_COLUMNS = 3
 
 /** More qualities than this collapse behind a "+N more" tile. */
 private const val QUALITY_COLLAPSE_OVER = 6
@@ -149,59 +143,55 @@ internal fun DownloadSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(start = DesignSpacing.Space24, end = DesignSpacing.Space24, bottom = DesignSpacing.Space24),
+                .padding(bottom = DesignSpacing.Space24),
             verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
         ) {
             SheetHeader(state, onRename = { renaming = true })
             val options = state.options
             when {
                 state.isLive -> LiveNotDownloadable()
-                options == null && state.errorCode != null -> ProbeFailed(state.errorCode!!, onRetry, onSignIn)
+                options == null && state.errorCode != null -> Box(Modifier.padding(horizontal = DesignSpacing.Space24)) { ProbeFailed(state.errorCode!!, onRetry, onSignIn) }
                 options == null -> ProbeLoading()
                 else -> {
-                    if (state.hasVideo) TypeSegments(state)
-                    if (state.hasVideo && !state.audioOnly) QualityGrid(state) else AudioFormats(state, options.audio)
-                    Column {
+                    if (state.hasVideo) {
+                        ConnectedChoice(
+                            listOf(true, false),
+                            state.audioOnly,
+                            { stringResource(if (it) Res.string.download_audio_only else Res.string.download_video) },
+                            Modifier.padding(horizontal = DesignSpacing.Space24),
+                        ) { state.audioOnly = it }
+                    }
+                    if (state.hasVideo && !state.audioOnly) VideoQualities(state) else AudioQualities(state)
+                    SegmentedList(Modifier.padding(horizontal = DesignSpacing.Space16)) {
                         if (state.format.kind == DownloadKind.VIDEO) {
-                            DropdownOptionRow(
+                            DropdownTile(Symbols.Outlined.InsertDriveFile, stringResource(Res.string.download_container), state.format.displayName(), containerChoices(state))
+                        } else {
+                            DropdownTile(
                                 Symbols.Outlined.InsertDriveFile,
-                                stringResource(Res.string.download_container),
-                                state.format.displayName(),
-                                containerChoices(state),
+                                stringResource(Res.string.download_format),
+                                listOfNotNull(state.audioFormat.displayName(), options.audio.firstOrNull { it.format == state.audioFormat }?.detail()?.ifEmpty { null }).joinToString(" · "),
+                                options.audio.map { option -> Choice(option.format.displayName(), option.format == state.audioFormat) { state.audioFormat = option.format } },
                             )
                         }
-                        if (state.showsAudioQuality) {
-                            DropdownOptionRow(
-                                Symbols.Outlined.HighQuality,
-                                stringResource(Res.string.download_quality),
-                                audioQualityLabel(state),
-                                audioQualityChoices(state),
-                            )
-                        }
-                        DropdownOptionRow(
-                            Symbols.Outlined.RecordVoiceOver,
-                            stringResource(Res.string.download_audio_track),
-                            audioTrackLabel(state),
-                            audioTrackChoices(state),
-                        )
+                        DropdownTile(Symbols.Outlined.RecordVoiceOver, stringResource(Res.string.download_audio_track), audioTrackLabel(state), audioTrackChoices(state))
                         if (options.captions.isNotEmpty() && state.captionsSupported) {
-                            DropdownOptionRow(
-                                Symbols.Outlined.Subtitles,
-                                stringResource(Res.string.download_captions),
-                                captionSummary(state),
-                                captionChoices(state),
-                            )
+                            DropdownTile(Symbols.Outlined.Subtitles, stringResource(Res.string.download_captions), captionSummary(state), captionChoices(state))
                         }
-                        OptionRow(
-                            Symbols.Outlined.Folder,
+                        ListTile(
                             stringResource(Res.string.download_save_to),
-                            locationName ?: stringResource(Res.string.download_location_not_set),
+                            supporting = locationName ?: stringResource(Res.string.download_location_not_set),
+                            icon = Symbols.Outlined.Folder,
+                            trailing = { ListTileChevron() },
                             onClick = onPickLocation,
                         )
+                        ListTile(
+                            stringResource(Res.string.download_save_quick),
+                            icon = Symbols.Default.Tune,
+                            trailing = { CompactSwitch(state.saveAsQuick) { state.saveAsQuick = it } },
+                        ) { state.saveAsQuick = !state.saveAsQuick }
                     }
                 }
             }
-            if (state.options != null && !state.isLive) SaveAsQuickCheckbox(state)
             DownloadButton(state, onDownload)
         }
     }
@@ -210,24 +200,29 @@ internal fun DownloadSheet(
 
 @Composable
 private fun SheetHeader(state: DownloadOptionsState, onRename: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16), verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = DesignSpacing.Space24, end = DesignSpacing.Space8, top = DesignSpacing.Space8),
+        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
             ThumbImage(state.video.thumbs, RoundedCornerShape(12.dp)) {
                 ThumbPlaceholder(Symbols.Outlined.MusicNote, 24.dp)
             }
             Badges(state.badgeItem, Modifier.align(Alignment.BottomEnd).padding(DesignSpacing.Space4), textSize = 10, iconSize = 12.dp)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space4)) {
-            Text(
-                buildAnnotatedString {
-                    append(state.fileName)
-                    withStyle(SpanStyle(color = DesignColors.InkFaint, fontWeight = FontWeight.Medium)) { append(state.extension) }
-                },
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink, lineHeight = 20.sp),
-            )
-        }
+        Text(
+            buildAnnotatedString {
+                append(state.fileName)
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Normal)) { append(state.extension) }
+            },
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
         IconButton(onClick = onRename, modifier = Modifier.a11yActionLabel(stringResource(Res.string.download_edit_name))) {
-            Icon(Symbols.Outlined.Edit, null, tint = DesignColors.InkSoft)
+            Icon(Symbols.Outlined.Edit, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -239,8 +234,8 @@ private fun ProbeLoading() {
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircularProgressIndicator(Modifier.size(20.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
-        Text(stringResource(Res.string.download_loading), style = TextStyle(fontSize = 14.sp, color = DesignColors.InkSecondary))
+        PageLoadingIndicator()
+        Text(stringResource(Res.string.download_loading), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -282,158 +277,44 @@ internal fun ProbeFailed(code: String, onRetry: () -> Unit, onSignIn: (() -> Uni
     }
 }
 
+/** The audio qualities as a centered connected group; MP3 names its bitrate. */
 @Composable
-private fun TypeSegments(state: DownloadOptionsState) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(DesignColors.SurfaceDim)
-            .padding(DesignSpacing.Space4),
-        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space4),
-    ) {
-        Segment(Symbols.Outlined.Headphones, stringResource(Res.string.download_audio_only), state.audioOnly, Modifier.weight(1f)) {
-            state.audioOnly = true
-        }
-        Segment(Symbols.Outlined.Videocam, stringResource(Res.string.download_video), !state.audioOnly, Modifier.weight(1f)) {
-            state.audioOnly = false
-        }
+private fun AudioQualities(state: DownloadOptionsState) {
+    val qualities = state.audioOption?.qualities.orEmpty()
+    val selected = state.selectedAudioQuality ?: return
+    if (!state.showsAudioQuality || qualities.size < 2) return
+    Box(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space24), contentAlignment = Alignment.Center) {
+        ConnectedChoice(
+            qualities,
+            selected,
+            { it.quality.label(state.audioFormat) },
+            Modifier.widthIn(max = 360.dp),
+        ) { state.audioQuality = it.quality }
     }
 }
 
+/** The video's heights as chips with their sizes; past [QUALITY_COLLAPSE_OVER] the rest wait behind a "more" chip. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Segment(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Row(
-        modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) DesignColors.Surface else Color.Transparent)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val color = if (selected) DesignColors.Ink else DesignColors.InkSecondary
-        Icon(icon, null, Modifier.size(16.dp), tint = color)
-        Text(label, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = color))
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text.uppercase(),
-        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp, color = DesignColors.InkSecondary),
-    )
-}
-
-@Composable
-private fun QualityGrid(state: DownloadOptionsState) {
+private fun VideoQualities(state: DownloadOptionsState) {
     val video = state.options?.video.orEmpty()
     var expanded by remember { mutableStateOf(false) }
     val collapsible = video.size > QUALITY_COLLAPSE_OVER
     val shown = if (collapsible && !expanded) video.take(QUALITY_COLLAPSE_OVER - 1) else video
-    val focus = remember { LoadMoreFocus() }
-    focus.Settle(loading = false, count = video.size, controlShown = true)
-    Column(verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
-        SectionLabel(stringResource(Res.string.download_quality))
-        val tiles: List<@Composable (Modifier) -> Unit> = buildList {
-            shown.forEachIndexed { index, option ->
-                add { modifier ->
-                    Tile(option.label(), formatDownloadSize(if (state.format == DownloadFormat.VIDEO_WEBM) option.webmBytes ?: 0 else option.mp4Bytes), option.height == state.height, modifier.then(focus.item(index))) {
-                        state.height = option.height
-                    }
-                }
-            }
-            if (collapsible) {
-                add { modifier ->
-                    if (expanded) {
-                        MoreTile(stringResource(Res.string.download_less), null, modifier.then(focus.control)) {
-                            focus.collapse()
-                            expanded = false
-                        }
-                    } else {
-                        MoreTile(
-                            stringResource(Res.string.download_more_qualities, video.size - shown.size),
-                            stringResource(Res.string.download_down_to, video.last().label()),
-                            modifier.then(focus.control),
-                        ) {
-                            focus.reveal(shown.size)
-                            expanded = true
-                        }
-                    }
-                }
-            }
-        }
-        tiles.chunked(QUALITY_COLUMNS).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
-                row.forEach { it(Modifier.weight(1f)) }
-                repeat(QUALITY_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Tile(label: String, size: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier
-            .height(60.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else DesignColors.Surface)
-            .border(
-                if (selected) BorderStroke(2.dp, DesignColors.Accent) else BorderStroke(1.dp, DesignColors.OutlineSoft),
-                RoundedCornerShape(20.dp),
-            )
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space24),
+        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
     ) {
-        Text(label, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink))
-        Text(size, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
-    }
-}
-
-@Composable
-private fun MoreTile(label: String, detail: String?, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier
-            .height(60.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(DesignColors.SurfaceDim)
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(label, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink))
-        detail?.let { Text(it, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary)) }
-    }
-}
-
-@Composable
-private fun AudioFormats(state: DownloadOptionsState, audio: List<AudioOption>) {
-    Column(verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
-        SectionLabel(stringResource(Res.string.download_format))
-        audio.forEach { option ->
-            val selected = state.audioFormat == option.format
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer else DesignColors.Surface)
-                    .border(
-                        if (selected) BorderStroke(2.dp, DesignColors.Accent) else BorderStroke(1.dp, DesignColors.OutlineSoft),
-                        RoundedCornerShape(20.dp),
-                    )
-                    .selectable(selected = selected, role = Role.RadioButton) { state.audioFormat = option.format }
-                    .padding(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space8),
-                horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = DesignColors.Accent))
-                Column(Modifier.weight(1f)) {
-                    Text(option.format.displayName(), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink))
-                    Text(option.detail(), style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
-                }
+        shown.forEach { option ->
+            val bytes = if (state.format == DownloadFormat.VIDEO_WEBM) option.webmBytes ?: 0 else option.mp4Bytes
+            AppChip("${option.label()} · ${formatDownloadSize(bytes)}", selected = option.height == state.height) { state.height = option.height }
+        }
+        if (collapsible) {
+            if (expanded) {
+                AppChip(stringResource(Res.string.download_less), selected = false, icon = Symbols.Default.KeyboardArrowUp) { expanded = false }
+            } else {
+                AppChip(stringResource(Res.string.download_more_qualities, video.size - shown.size), selected = false, icon = Symbols.Default.KeyboardArrowDown) { expanded = true }
             }
         }
     }
@@ -456,44 +337,17 @@ internal fun AudioOption.detail(): String = when (format) {
     DownloadFormat.VIDEO_WEBM, DownloadFormat.VIDEO_MP4, DownloadFormat.SERVER_FILE -> ""
 }
 
-/** An [OptionRow] that opens a dropdown of [choices] under its value. */
+/** A tile whose value opens a dropdown of [choices], anchored under the tile. */
 @Composable
-private fun DropdownOptionRow(icon: ImageVector, title: String, value: String, choices: List<Choice>) {
+private fun DropdownTile(icon: ImageVector, title: String, value: String, choices: List<Choice>) {
     var open by remember { mutableStateOf(false) }
-    OptionRow(icon, title, value, onClick = { open = true }) {
-        AppDropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            containerColor = DesignColors.Surface,
-        ) { ChoiceMenuItems(choices) { open = false } }
-    }
-}
-
-@Composable
-private fun OptionRow(icon: ImageVector, title: String, value: String, onClick: () -> Unit, menu: @Composable () -> Unit = {}) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = DesignSpacing.Space16),
-        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, Modifier.size(20.dp), tint = DesignColors.InkSoft)
-        Text(title, style = TextStyle(fontSize = 14.sp, color = DesignColors.Ink), maxLines = 1)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            // The inner box hugs the text, so the menu anchors to the value, not the whole row.
-            Box {
-                Text(
-                    value,
-                    style = TextStyle(fontSize = 14.sp, color = DesignColors.InkSecondary, textAlign = TextAlign.End),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                menu()
-            }
+    Box {
+        ListTile(title, supporting = value, icon = icon, trailing = { Icon(Symbols.Default.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) {
+            if (choices.size > 1) open = true
         }
-        Icon(Symbols.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = DesignColors.InkFaint)
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = DesignColors.Surface) {
+            ChoiceMenuItems(choices) { open = false }
+        }
     }
 }
 
@@ -618,17 +472,17 @@ private fun DownloadButton(state: DownloadOptionsState, onDownload: () -> Unit) 
     Button(
         onClick = onDownload,
         enabled = state.options != null && !state.isLive,
-        modifier = Modifier.fillMaxWidth().height(52.dp).focusRing(RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = downloadPrimary, contentColor = Color.White),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space24).heightIn(min = 56.dp),
     ) {
+        Icon(Symbols.Default.Download, null, Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
         Text(
             if (bytes != null && what != null) {
                 stringResource(Res.string.download_action_detail, what, formatDownloadSize(bytes))
             } else {
                 stringResource(Res.string.download_action)
             },
-            style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }

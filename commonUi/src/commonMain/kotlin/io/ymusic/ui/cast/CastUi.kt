@@ -1,22 +1,19 @@
 package io.ymusic.ui.cast
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,8 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.SegmentedList
 import io.ymusic.ui.errorText
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.load
@@ -73,7 +73,7 @@ internal fun CastPanel(coordinator: PlaybackCoordinator, cast: CastController) {
     val current = session
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
-            current != null -> {
+            current != null -> Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(Res.string.cast_casting_to, current.device.name),
                     style = MaterialTheme.typography.titleSmall,
@@ -83,14 +83,14 @@ internal fun CastPanel(coordinator: PlaybackCoordinator, cast: CastController) {
                 )
                 RemoteControls(coordinator, cast)
             }
-            connecting != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+            connecting != null -> Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 Text(stringResource(Res.string.cast_connecting), Modifier.padding(start = 16.dp))
             }
             else -> DeviceList(cast)
         }
         if (current != null || connecting != null) {
-            TextButton(onClick = { cast.stop() }) { Text(stringResource(Res.string.cast_stop)) }
+            FilledTonalButton(onClick = { cast.stop() }, Modifier.padding(horizontal = 24.dp)) { Text(stringResource(Res.string.cast_stop)) }
         }
     }
 }
@@ -98,31 +98,26 @@ internal fun CastPanel(coordinator: PlaybackCoordinator, cast: CastController) {
 @Composable
 private fun DeviceList(cast: CastController) {
     val devices by remember(cast) { cast.devices }.collectAsState(emptyList())
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.cast_hint), style = MaterialTheme.typography.bodySmall, color = DesignColors.InkMuted)
+    Text(
+        stringResource(Res.string.cast_hint),
+        Modifier.padding(horizontal = 28.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (devices.isEmpty()) {
-            Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                Text(stringResource(Res.string.cast_searching), Modifier.padding(start = 16.dp))
-            }
+            ListTile(
+                stringResource(Res.string.cast_searching),
+                lead = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) } },
+            )
         }
-        LazyColumn(Modifier.heightIn(max = 320.dp)) {
-            items(devices, key = { it.id }) { device ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { cast.start(device) }.padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(if (device.kind == CastKind.Chromecast) Symbols.Outlined.Tv else Symbols.Outlined.Speaker, null)
-                    Column(Modifier.padding(start = 16.dp)) {
-                        Text(device.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            if (device.kind == CastKind.Chromecast) "Chromecast" else "DLNA / UPnP",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = DesignColors.InkMuted,
-                        )
-                    }
-                }
-            }
+        devices.forEach { device ->
+            ListTile(
+                device.name,
+                supporting = if (device.kind == CastKind.Chromecast) "Chromecast" else "DLNA / UPnP",
+                icon = if (device.kind == CastKind.Chromecast) Symbols.Outlined.Tv else Symbols.Outlined.Speaker,
+                trailing = { ListTileChevron() },
+            ) { cast.start(device) }
         }
     }
 }

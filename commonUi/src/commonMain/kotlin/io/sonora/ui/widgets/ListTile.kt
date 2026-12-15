@@ -18,8 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.ymusic.ui.icons.Symbols
@@ -66,10 +70,28 @@ internal fun ListTileIcon(icon: ImageVector) {
     }
 }
 
+/** A tile's drawable icon in the same tonal circle. */
+@Composable
+internal fun ListTileIcon(icon: Painter) {
+    Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+    }
+}
+
 /** The trailing chevron of a tile that opens a page. */
 @Composable
 internal fun ListTileChevron() {
     Icon(Symbols.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** The heading of a group of tiles in a sheet, lined up with the tiles' text. */
+@Composable
+internal fun SheetSectionLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold),
+        modifier = Modifier.semantics { heading() }.padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 8.dp),
+    )
 }
 
 /** A tile's title, for rows that lay a tile out themselves (a slider, chips under the text). */

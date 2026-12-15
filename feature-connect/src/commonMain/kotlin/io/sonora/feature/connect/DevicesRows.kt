@@ -1,16 +1,10 @@
 package io.sonora.feature.connect
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -19,13 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.design.LocalSonoraColors
@@ -50,10 +39,13 @@ import org.jetbrains.compose.resources.stringResource
 internal fun LinkedDevicesRows(connect: DeviceConnect, onDone: () -> Unit, openPage: () -> Unit) {
     val peers by connect.transport.peers.collectAsState()
     val linked = peers.filter { it.paired }
+    val widgets = LocalSonoraWidgets.current
     if (linked.isEmpty()) {
-        SheetRow(LinkIcon, stringResource(Res.string.devices_link), stringResource(Res.string.devices_link_hint), onClick = openPage)
+        widgets.SegmentedList(TileGroup) {
+            widgets.ListTile(stringResource(Res.string.devices_link), stringResource(Res.string.devices_link_hint), LinkIcon, { widgets.ListTileChevron() }, openPage)
+        }
     } else {
-        Heading(stringResource(Res.string.connect_paired))
+        widgets.SectionLabel(stringResource(Res.string.connect_paired))
         LinkedDevices(connect, linked, onDone)
     }
 }
@@ -61,55 +53,22 @@ internal fun LinkedDevicesRows(connect: DeviceConnect, onDone: () -> Unit, openP
 /** The Devices sheet's Connect switches and rooms, under its other devices. */
 @Composable
 internal fun OtherDevicesRows(connect: DeviceConnect, openPage: () -> Unit) {
-    InternetRow(connect.transport)
-    SheetRow(GroupsIcon, stringResource(Res.string.devices_together), stringResource(Res.string.devices_together_hint), onClick = openPage)
-}
-
-@Composable
-private fun InternetRow(transport: ConnectTransport) {
-    val internet by transport.internet.collectAsState()
+    val widgets = LocalSonoraWidgets.current
+    val internet by connect.transport.internet.collectAsState()
     val scope = rememberCoroutineScope()
-    val colors = LocalSonoraColors.current
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .toggleable(value = internet, role = Role.Switch) { on -> scope.launch { transport.setInternet(on) } }
-            .padding(horizontal = 24.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(PublicIcon, null, tint = if (internet) colors.accent else colors.inkSecondary)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.connect_internet), style = TextStyle(fontSize = 16.sp, color = colors.ink))
-            Text(stringResource(Res.string.connect_internet_hint), style = TextStyle(fontSize = 13.sp, color = colors.inkSecondary))
-        }
-        LocalSonoraWidgets.current.Switch(internet, null)
+    val setInternet: (Boolean) -> Unit = { on -> scope.launch { connect.transport.setInternet(on) } }
+    widgets.SegmentedList(TileGroup) {
+        widgets.ListTile(
+            stringResource(Res.string.connect_internet),
+            stringResource(Res.string.connect_internet_hint),
+            PublicIcon,
+            { widgets.Switch(internet, setInternet) },
+        ) { setInternet(!internet) }
+        widgets.ListTile(stringResource(Res.string.devices_together), stringResource(Res.string.devices_together_hint), GroupsIcon, { widgets.ListTileChevron() }, openPage)
     }
 }
 
-@Composable
-private fun Heading(text: String) {
-    Text(
-        text,
-        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LocalSonoraColors.current.accent),
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun SheetRow(icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
-    val colors = LocalSonoraColors.current
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = colors.inkSecondary)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = TextStyle(fontSize = 16.sp, color = colors.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            subtitle?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = colors.inkSecondary)) }
-        }
-    }
-}
+private val TileGroup = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
 
 @Composable
 private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onDone: () -> Unit) {
@@ -134,32 +93,38 @@ private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onD
         }
     }
 
-    Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val widgets = LocalSonoraWidgets.current
+    widgets.SegmentedList(TileGroup) {
         linked.forEach { peer ->
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(DevicesIcon, null, tint = colors.inkSecondary)
-                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                        Text(peer.name, style = TextStyle(fontSize = 16.sp, color = colors.ink))
-                        val note = when {
-                            !peer.online -> stringResource(Res.string.connect_offline)
-                            peer.remote -> stringResource(Res.string.connect_via_internet)
-                            else -> null
-                        }
-                        note?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = colors.inkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    }
-                    if (busy == peer.id) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            Column(Modifier.fillMaxWidth()) {
+                val note = when {
+                    !peer.online -> stringResource(Res.string.connect_offline)
+                    peer.remote -> stringResource(Res.string.connect_via_internet)
+                    else -> null
                 }
+                widgets.ListTile(
+                    peer.name,
+                    note,
+                    DevicesIcon,
+                    if (busy == peer.id) {
+                        { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+                    } else {
+                        null
+                    },
+                    null,
+                )
                 if (peer.online) {
                     ListenButtons(
                         onSend = { run(peer.id) { connect.sendTo(peer.id) } },
                         onTake = { run(peer.id) { connect.takeFrom(peer.id) } },
-                        modifier = Modifier.padding(start = 40.dp),
+                        modifier = Modifier.padding(start = 72.dp, end = 16.dp, bottom = 12.dp),
                         enabled = busy == null,
                     )
                 }
             }
         }
+    }
+    Column(Modifier.padding(horizontal = 28.dp)) {
         error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = colors.accent)) }
     }
 }

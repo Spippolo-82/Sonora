@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Εμφάνιση στην Εξερεύνηση αρχείων</string>
     <string name="menu_reveal_file_manager">Εμφάνιση στη διαχείριση αρχείων</string>
     <string name="section_settings">Ρυθμίσεις</string>
-    <string name="section_feedback">Σχόλια</string>
     <string name="coming_soon">%1$s — έρχεται σε επόμενη έκδοση</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Προτεινόμενα</string>
     <string name="tab_top_tracks">Κορυφαία κομμάτια</string>
     <string name="tab_account_library">Βιβλιοθήκη</string>
-    <string name="discover_needs_account">Το %1$s αντικατοπτρίζει τον λογαριασμό σας στο YouTube — έρχεται με τη σύνδεση</string>
     <string name="discover_no_anonymous_home">Το YouTube κάνει προτάσεις αφού δείτε μερικά βίντεο — αναζητήστε κάτι για αναπαραγωγή</string>
     <string name="discover_no_trending">Δεν υπάρχουν charts για αυτήν την περιοχή</string>
     <string name="discover_no_recommendations">Παίξτε μερικά τραγούδια και οι προτάσεις σας θα εμφανιστούν εδώ</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Εξερεύνηση</string>
     <string name="ytmusic_tab_new_releases">Νέες κυκλοφορίες</string>
     <string name="ytmusic_tab_charts">Charts</string>
-    <string name="ytmusic_tab_library">Βιβλιοθήκη</string>
     <string name="ytmusic_search_hint">Αναζήτηση τραγουδιών, άλμπουμ, καλλιτεχνών</string>
     <string name="ytmusic_home_empty">Δεν υπάρχει μουσική αυτή τη στιγμή — σύρετε για ανανέωση</string>
     <string name="ytmusic_explore_empty">Τίποτα για εξερεύνηση αυτή τη στιγμή — σύρετε για ανανέωση</string>
-    <string name="ytmusic_search_empty">Κανένα αποτέλεσμα</string>
     <string name="ytmusic_library_empty">Η βιβλιοθήκη σας στο YouTube Music είναι κενή — αποθηκεύστε λίστες αναπαραγωγής και άλμπουμ</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Εγγραφή</string>
     <string name="subscribed">Εγγεγραμμένος</string>
     <string name="channel_sign_in_to_subscribe">Συνδεθείτε για να εγγραφείτε σε αυτό το κανάλι</string>
-    <string name="cd_save_playlist">Αποθήκευση λίστας αναπαραγωγής</string>
-    <string name="cd_remove_playlist_from_library">Αφαίρεση από τη βιβλιοθήκη</string>
-    <string name="playlist_sign_in_to_save">Συνδεθείτε για να αποθηκεύσετε αυτήν τη λίστα αναπαραγωγής</string>
     <string name="playlist_saved">Αποθηκεύτηκε στη βιβλιοθήκη σας</string>
     <string name="playlist_removed">Αφαιρέθηκε από τη βιβλιοθήκη σας</string>
     <string name="menu_add_to_playlist">Προσθήκη σε λίστα αναπαραγωγής</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Ιδιωτική</string>
     <string name="yt_playlist_from_queue">Θα προστεθούν %1$d βίντεο από την ουρά</string>
     <string name="queue_save_as_yt_playlist">Αποθήκευση ουράς ως λίστα αναπαραγωγής YouTube</string>
-    <string name="yt_playlist_queue_empty">Η ουρά δεν περιέχει βίντεο του YouTube</string>
     <string name="yt_playlist_removed_video">Το %1$s αφαιρέθηκε από τη λίστα αναπαραγωγής</string>
     <string name="cd_add_to_playlist">Προσθήκη σε λίστα αναπαραγωγής</string>
     <string name="cd_share">Κοινοποίηση</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Ημερομηνία δημιουργίας</string>
     <string name="sort_type">Τύπος</string>
     <string name="sort_track_number">Αριθμός κομματιού</string>
-    <string name="sort_duration">Διάρκεια</string>
-    <string name="sort_song_count">Αριθμός τραγουδιών</string>
     <string name="cd_sort">Ταξινόμηση</string>
     <string name="cd_sort_ascending">Σειρά ταξινόμησης: αύξουσα</string>
     <string name="cd_sort_descending">Σειρά ταξινόμησης: φθίνουσα</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Δεν υπάρχουν καλλιτέχνες</string>
     <string name="library_no_albums">Δεν υπάρχουν άλμπουμ</string>
     <string name="library_no_genres">Δεν υπάρχουν είδη</string>
-    <string name="library_scan_folder">+  Σάρωση φακέλου</string>
     <string name="library_add_folder">+  Προσθήκη φακέλου</string>
     <string name="library_rescan">Νέα σάρωση φακέλων</string>
     <string name="library_scanning">Σάρωση…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Κενός φάκελος</string>
     <string name="library_crumb_root">Βιβλιοθήκη</string>
     <string name="library_folder">Φάκελος</string>
-    <string name="library_no_playlists">Δεν υπάρχουν ακόμη λίστες αναπαραγωγής</string>
     <string name="playlist_new">+  Νέα λίστα αναπαραγωγής</string>
     <string name="playlist_create_title">Νέα λίστα αναπαραγωγής</string>
     <string name="playlist_rename_title">Μετονομασία λίστας αναπαραγωγής</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Γλώσσα</string>
-    <string name="settings_content_language">Γλώσσα περιεχομένου</string>
     <string name="settings_content_region">Περιοχή περιεχομένου</string>
     <string name="settings_content_locale_hint">Τι προβάλλει το YouTube: αναζήτηση, charts και κείμενα ροής.</string>
     <string name="settings_theme">Θέμα</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Σκούρο</string>
     <string name="settings_theme_amoled">Μαύρο (AMOLED)</string>
     <string name="settings_accent_color">Χρώμα έμφασης</string>
-    <string name="settings_debug">Εντοπισμός σφαλμάτων</string>
-    <string name="settings_show_fps">Εμφάνιση FPS</string>
-    <string name="settings_show_fps_hint">Εμφανίζει τα καρέ ανά δευτερόλεπτο πάνω στο βίντεο της Αναπαραγωγής τώρα. Η μέτρηση σταματά σε παύση ή όταν φύγετε από την οθόνη.</string>
     <string name="settings_licenses">Άδειες ανοιχτού κώδικα</string>
     <string name="settings_terms">Όροι &amp; απόρρητο</string>
     <string name="settings_licenses_intro">Το Sonora είναι ανοιχτού κώδικα με άδεια GNU GPL v3.0. Περιλαμβάνει τα εξής στοιχεία:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Πείτε μας τι πήγε στραβά ή τι θα θέλατε να δείτε, στο GitHub ή με email. Συμπεριλάβετε τις ανώνυμες πληροφορίες σας παρακάτω για να βρούμε τα αρχεία καταγραφής σας και να απαντήσουμε.</string>
-    <string name="feedback_info_title">Ανώνυμες πληροφορίες</string>
-    <string name="feedback_copy">Αντιγραφή</string>
-    <string name="feedback_copied">Αντιγράφηκε</string>
-    <string name="feedback_device_id">ID συσκευής</string>
-    <string name="feedback_app">Εφαρμογή</string>
-    <string name="feedback_engine">Μηχανή</string>
-    <string name="feedback_language">Γλώσσα</string>
-    <string name="feedback_info_note">Χωρίς όνομα, email ή λογαριασμό — μόνο αυτά τα ID και τα αρχεία καταγραφής της εφαρμογής.</string>
-    <string name="feedback_github_title">Άνοιγμα θέματος στο GitHub</string>
-    <string name="feedback_github_hint">Δημόσιο. Ιδανικό για σφάλματα και ιδέες — άλλοι μπορούν να το παρακολουθούν και να προσθέτουν.</string>
-    <string name="feedback_email_title">Email στο %1$s</string>
-    <string name="feedback_email_hint">Ιδιωτικό. Ιδανικό για ερωτήσεις λογαριασμού ή προσωπικές.</string>
-    <string name="feedback_email_subject">Σχόλια για το Sonora</string>
-    <string name="feedback_prefilled_note">Και τα δύο ανοίγουν με τις πληροφορίες ήδη συμπληρωμένες. Αν λείπουν, επικολλήστε τις — χωρίς αυτές δεν μπορούμε να βοηθήσουμε.</string>
-    <string name="feedback_reports_off_title">Οι ανώνυμες αναφορές είναι απενεργοποιημένες</string>
-    <string name="feedback_reports_off_message">Για να εξετάσουμε το πρόβλημά σας χρειαζόμαστε τα αρχεία καταγραφής της εφαρμογής. Πατήστε Συνέχεια και το Sonora θα ενεργοποιήσει ξανά τις ανώνυμες αναφορές και θα στείλει τα αρχεία.</string>
-    <string name="feedback_reports_off_note">Δεν αποστέλλεται όνομα, email ή λογαριασμός. Μπορείτε να απενεργοποιήσετε ξανά τις αναφορές στις Ρυθμίσεις.</string>
-    <string name="feedback_continue">Συνέχεια</string>
-    <string name="feedback_sentry_link">ή μέσω Sentry</string>
-    <string name="feedback_sentry_title">Αποστολή μέσω Sentry</string>
-    <string name="feedback_sentry_label">Τι συνέβη;</string>
-    <string name="feedback_sentry_note">Οι ανώνυμες πληροφορίες σας επισυνάπτονται. Δεν μπορούμε να απαντήσουμε σε μηνύματα που στέλνονται από εδώ, οπότε χρησιμοποιήστε GitHub ή email αν θέλετε απάντηση.</string>
-    <string name="feedback_sentry_send">Αποστολή</string>
-    <string name="feedback_sentry_sent">Στάλθηκε μέσω Sentry. Ευχαριστούμε!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Μενού</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Επανάληψη: όλα</string>
     <string name="cd_repeat_one">Επανάληψη: ένα</string>
     <string name="play_all">Αναπαραγωγή όλων</string>
-    <string name="shuffle_all">Τυχαία αναπαραγωγή όλων</string>
     <string name="cd_shuffle">Τυχαία σειρά</string>
     <string name="cd_scroll_to_now_playing">Μετάβαση στο τραγούδι που παίζει</string>
     <string name="cd_sleep_timer">Χρονοδιακόπτης</string>
     <string name="cd_captions">Υπότιτλοι</string>
     <string name="cd_drag_to_reorder">Σύρετε για αναδιάταξη</string>
-    <string name="cd_send">Αποστολή</string>
     <string name="menu_remove_from_disk">Διαγραφή από τον δίσκο</string>
     <string name="delete_from_disk_title">Διαγραφή αρχείου;</string>
     <string name="delete_from_disk_message">Το «%1$s» θα διαγραφεί οριστικά από αυτήν τη συσκευή. Η ενέργεια δεν αναιρείται.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Ροή εγγραφών</string>
     <string name="signin_feature_playlists">Δημιουργία ή εγγραφή σε λίστες αναπαραγωγής</string>
     <string name="signin_feature_history">Ιστορικό παρακολούθησης, προσθήκη βίντεο στο «Παρακολούθηση αργότερα»</string>
-    <string name="signin_feature_subscribe">Εγγραφή σε νέα κανάλια</string>
-    <string name="signin_feature_like">Like ή dislike σε βίντεο</string>
-    <string name="signin_feature_more">Πολλές άλλες λειτουργίες</string>
     <string name="signin_button">Σύνδεση</string>
     <string name="signin_screen_title">Σύνδεση</string>
-    <string name="signin_loading">Φόρτωση σύνδεσης…</string>
     <string name="signin_unavailable">Η σύνδεση δεν είναι ακόμη διαθέσιμη σε αυτήν τη συσκευή</string>
     <string name="signin_qr_title">Σάρωση με την εφαρμογή Sonora</string>
     <string name="signin_qr_hint">Στο τηλέφωνό σας, ανοίξτε Sonora → Ρυθμίσεις → Σύνδεση συσκευών → Άνοιγμα κάμερας και σαρώστε αυτόν τον κωδικό.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Αυτόματη λήψη ενημερώσεων</string>
     <string name="settings_auto_update_hint">Λήψη νέων εκδόσεων στο παρασκήνιο και εγκατάσταση στην επόμενη εκκίνηση.</string>
-    <string name="settings_crash_reports">Αποστολή ανώνυμων αναφορών σφαλμάτων</string>
-    <string name="settings_crash_reports_hint">Βοηθήστε στη διόρθωση σφαλμάτων αναφέροντας κρασαρίσματα και σφάλματα. Οι αναφορές φέρουν ένα τυχαίο αναγνωριστικό εφαρμογής — χωρίς δεδομένα λογαριασμού, χωρίς ιστορικό ακρόασης.</string>
-    <string name="settings_stats">Αποστολή ανώνυμων στατιστικών</string>
-    <string name="settings_stats_hint">Μοιραστείτε ανώνυμα δεδομένα χρήσης για να βελτιωθεί η εφαρμογή.</string>
     <string name="settings_enable_pip">Picture-in-picture</string>
     <string name="settings_enable_pip_hint">Όταν βλέπετε βίντεο στην Αναπαραγωγή τώρα ή σε πλήρη οθόνη, συνεχίζει σε μικρό παράθυρο αν βγείτε από την εφαρμογή. Διαφορετικά το βίντεο γίνεται μόνο ήχος μέχρι να επιστρέψετε.</string>
     <string name="settings_audio_focus">Εστίαση ήχου</string>
     <string name="settings_audio_focus_calls">Παύση μόνο για τηλεφωνικές κλήσεις</string>
     <string name="settings_audio_focus_apps">Παύση όταν άλλες εφαρμογές παίζουν ήχο</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Αυτόματη παράλειψη χορηγούμενων τμημάτων στα βίντεο του YouTube. Απενεργοποιήστε το για ένα βίντεο από την Αναπαραγωγή τώρα.</string>
-    <string name="settings_stable_volume">Σταθερή ένταση</string>
-    <string name="settings_stable_volume_hint">Εξισορροπεί τα δυνατά και τα ήσυχα σημεία και παίζει κάθε τραγούδι σε παρόμοια ένταση.</string>
     <string name="sponsor_block_included">Το SponsorBlock ενεργοποιήθηκε για αυτό το βίντεο</string>
     <string name="sponsor_block_excluded">Το SponsorBlock απενεργοποιήθηκε για αυτό το βίντεο</string>
-    <string name="settings_sound">Ήχος</string>
-    <string name="settings_sound_hint">Ένταση, ταχύτητα, ισοσταθμιστής και virtualizer</string>
     <string name="settings_speed_hint">Ταχύτητα αναπαραγωγής και τονικότητα</string>
     <string name="settings_eq_hint">Ισοσταθμιστής δέκα ζωνών, ενίσχυση μπάσων, virtualizer</string>
     <string name="settings_system_audio_fx">Χρήση ηχητικών εφέ συστήματος</string>
     <string name="settings_system_audio_fx_hint">Αφήστε τις εφαρμογές ισοσταθμιστή της συσκευής να διαμορφώνουν τον ήχο. Απενεργοποιεί τον ισοσταθμιστή της εφαρμογής.</string>
-    <string name="sound_title">Ήχος</string>
     <string name="sound_playback">Αναπαραγωγή</string>
     <string name="sound_volume">Ένταση %1$d%</string>
     <string name="sound_speed">Ταχύτητα</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Ποιότητα</string>
     <string name="download_format">Μορφή</string>
     <string name="download_more_qualities">+%1$d ακόμη</string>
-    <string name="download_down_to">έως %1$s</string>
     <string name="download_less">Λιγότερα</string>
     <string name="download_webm_detail">Opus · αρχική ροή</string>
     <string name="download_m4a_detail">AAC · αρχική ροή</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Ήχος</string>
     <string name="download_default_track">Προεπιλογή</string>
-    <string name="download_no_subtitles">Δεν υπάρχουν διαθέσιμοι</string>
     <string name="dialog_ok_done">Τέλος</string>
     <string name="download_captions_as_lyrics">%1$s · ως στίχοι</string>
     <string name="download_lyrics_note">Αυτή η μορφή κρατά τους υπότιτλους ως στίχους, που εμφανίζονται σε προγράμματα που διαβάζουν στίχους.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Αναπαραγωγή</string>
     <string name="settings_section_downloads">Λήψεις</string>
     <string name="settings_section_devices">Συσκευές</string>
-    <string name="settings_section_privacy">Απόρρητο</string>
     <string name="settings_section_about">Σχετικά</string>
     <string name="settings_quick_download">Γρήγορη λήψη</string>
     <string name="sound_bass">Μπάσα</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">Συνέχεια από %1$s</string>
     <string name="play_again_track_of">%1$d από %2$d</string>
     <string name="video_details">Λεπτομέρειες βίντεο και σχόλια</string>
-    <string name="video_details_description">Περιγραφή</string>
     <string name="video_details_comments">Σχόλια</string>
     <string name="video_details_comments_off">Τα σχόλια είναι απενεργοποιημένα</string>
     <string name="video_details_no_comments">Δεν υπάρχουν ακόμη σχόλια</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Η μουσική και τα βίντεο δεν μπορούν να αναπαραχθούν εδώ, αλλά μπορείτε ακόμη να περιηγείστε και να κάνετε αναζήτηση.</string>
     <string name="native_blocked_help">Σε υπολογιστή εργασίας ή σχολείου, ζητήστε από τον διαχειριστή να επιτρέψει το Sonora. Στον δικό σας υπολογιστή, ελέγξτε το Smart App Control στην Ασφάλεια των Windows.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Ανανέωση</string>
     <string name="a11y_loading">Φόρτωση</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Επιλογή όλων</string>

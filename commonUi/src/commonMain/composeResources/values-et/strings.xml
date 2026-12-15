@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Näita failihalduris</string>
     <string name="menu_reveal_file_manager">Näita failihalduris</string>
     <string name="section_settings">Sätted</string>
-    <string name="section_feedback">Tagasiside</string>
     <string name="coming_soon">%1$s — tuleb hilisemas versioonis</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Soovitatud</string>
     <string name="tab_top_tracks">Parimad palad</string>
     <string name="tab_account_library">Kogu</string>
-    <string name="discover_needs_account">%1$s peegeldab sinu YouTube'i kontot — tuleb koos sisselogimisega</string>
     <string name="discover_no_anonymous_home">YouTube hakkab soovitama, kui oled mõne video vaadanud — otsi midagi esitamiseks</string>
     <string name="discover_no_trending">Selle piirkonna edetabeleid pole avaldatud</string>
     <string name="discover_no_recommendations">Esita mõni lugu ja sinu soovitused ilmuvad siia</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Avastamine</string>
     <string name="ytmusic_tab_new_releases">Uued väljaanded</string>
     <string name="ytmusic_tab_charts">Edetabelid</string>
-    <string name="ytmusic_tab_library">Kogu</string>
     <string name="ytmusic_search_hint">Otsi lugusid, albumeid, esitajaid</string>
     <string name="ytmusic_home_empty">Praegu pole muusikat näidata — värskendamiseks tõmba alla</string>
     <string name="ytmusic_explore_empty">Praegu pole midagi avastada — värskendamiseks tõmba alla</string>
-    <string name="ytmusic_search_empty">Tulemusi pole</string>
     <string name="ytmusic_library_empty">Sinu YouTube Musicu kogu on tühi — salvesta mõned esitusloendid ja albumid</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Telli</string>
     <string name="subscribed">Tellitud</string>
     <string name="channel_sign_in_to_subscribe">Selle kanali tellimiseks logi sisse</string>
-    <string name="cd_save_playlist">Salvesta esitusloend</string>
-    <string name="cd_remove_playlist_from_library">Eemalda kogust</string>
-    <string name="playlist_sign_in_to_save">Selle esitusloendi salvestamiseks logi sisse</string>
     <string name="playlist_saved">Salvestatud sinu kogusse</string>
     <string name="playlist_removed">Eemaldatud sinu kogust</string>
     <string name="menu_add_to_playlist">Lisa esitusloendisse</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Privaatne</string>
     <string name="yt_playlist_from_queue">Järjekorrast lisatakse %1$d videot</string>
     <string name="queue_save_as_yt_playlist">Salvesta järjekord YouTube'i esitusloendina</string>
-    <string name="yt_playlist_queue_empty">Järjekorras pole YouTube'i videoid</string>
     <string name="yt_playlist_removed_video">Esitusloendist eemaldatud: %1$s</string>
     <string name="cd_add_to_playlist">Lisa esitusloendisse</string>
     <string name="cd_share">Jaga</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Loomise kuupäev</string>
     <string name="sort_type">Tüüp</string>
     <string name="sort_track_number">Loo number</string>
-    <string name="sort_duration">Kestus</string>
-    <string name="sort_song_count">Lugude arv</string>
     <string name="cd_sort">Sordi</string>
     <string name="cd_sort_ascending">Sortimisjärjekord: kasvav</string>
     <string name="cd_sort_descending">Sortimisjärjekord: kahanev</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Esitajaid pole</string>
     <string name="library_no_albums">Albumeid pole</string>
     <string name="library_no_genres">Žanre pole</string>
-    <string name="library_scan_folder">+  Skanni kaust</string>
     <string name="library_add_folder">+  Lisa kaust</string>
     <string name="library_rescan">Skanni kaustad uuesti</string>
     <string name="library_scanning">Skannimine…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Tühi kaust</string>
     <string name="library_crumb_root">Kogu</string>
     <string name="library_folder">Kaust</string>
-    <string name="library_no_playlists">Esitusloendeid veel pole</string>
     <string name="playlist_new">+  Uus esitusloend</string>
     <string name="playlist_create_title">Uus esitusloend</string>
     <string name="playlist_rename_title">Nimeta esitusloend ümber</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Keel</string>
-    <string name="settings_content_language">Sisu keel</string>
     <string name="settings_content_region">Sisu piirkond</string>
     <string name="settings_content_locale_hint">Mida YouTube pakub: otsing, edetabelid ja voo tekstid.</string>
     <string name="settings_theme">Teema</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Tume</string>
     <string name="settings_theme_amoled">Must (AMOLED)</string>
     <string name="settings_accent_color">Rõhuvärv</string>
-    <string name="settings_debug">Silumine</string>
-    <string name="settings_show_fps">Näita FPS-i</string>
-    <string name="settings_show_fps_hint">Kuva kaadrisagedus vaate Praegu mängib video peal. Mõõtmine peatub pausi ajal või kui sellelt ekraanilt lahkud.</string>
     <string name="settings_licenses">Avatud lähtekoodi litsentsid</string>
     <string name="settings_terms">Tingimused ja privaatsus</string>
     <string name="settings_licenses_intro">Sonora on avatud lähtekoodiga litsentsi GNU GPL v3.0 alusel. See sisaldab järgmisi komponente:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Kirjuta meile, mis läks valesti või mida sooviksid näha, GitHubis või e-postiga. Lisa allolev anonüümne teave, et leiaksime sinu logid ja saaksime vastata.</string>
-    <string name="feedback_info_title">Anonüümne teave</string>
-    <string name="feedback_copy">Kopeeri</string>
-    <string name="feedback_copied">Kopeeritud</string>
-    <string name="feedback_device_id">Seadme ID</string>
-    <string name="feedback_app">Rakendus</string>
-    <string name="feedback_engine">Mootor</string>
-    <string name="feedback_language">Keel</string>
-    <string name="feedback_info_note">Ei nime, e-posti ega kontot — ainult need ID-d ja selle rakenduse logid.</string>
-    <string name="feedback_github_title">Ava probleem GitHubis</string>
-    <string name="feedback_github_hint">Avalik. Sobib kõige paremini vigade ja ideede jaoks — teised saavad seda jälgida ja täiendada.</string>
-    <string name="feedback_email_title">Kirjuta aadressile %1$s</string>
-    <string name="feedback_email_hint">Privaatne. Sobib kõige paremini konto- või isiklike küsimuste jaoks.</string>
-    <string name="feedback_email_subject">YMusicu tagasiside</string>
-    <string name="feedback_prefilled_note">Mõlemad avanevad juba täidetud teabega. Kui see puudub, kleepige see — ilma selleta me aidata ei saa.</string>
-    <string name="feedback_reports_off_title">Anonüümsed aruanded on välja lülitatud</string>
-    <string name="feedback_reports_off_message">Teie probleemi uurimiseks vajame selle rakenduse logisid. Puudutage Jätka ja Sonora lülitab anonüümsed aruanded uuesti sisse ning saadab logid.</string>
-    <string name="feedback_reports_off_note">Nime, e-posti ega kontot ei saadeta. Aruanded saate sätetes uuesti välja lülitada.</string>
-    <string name="feedback_continue">Jätka</string>
-    <string name="feedback_sentry_link">või Sentry kaudu</string>
-    <string name="feedback_sentry_title">Saada Sentry kaudu</string>
-    <string name="feedback_sentry_label">Mis juhtus?</string>
-    <string name="feedback_sentry_note">Sinu anonüümne teave on lisatud. Siit saadetud sõnumitele me vastata ei saa, seega kasuta vastuse saamiseks GitHubi või e-posti.</string>
-    <string name="feedback_sentry_send">Saada</string>
-    <string name="feedback_sentry_sent">Saadetud Sentry kaudu. Aitäh!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Menüü</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Korda: kõik</string>
     <string name="cd_repeat_one">Korda: üks</string>
     <string name="play_all">Esita kõik</string>
-    <string name="shuffle_all">Esita kõik juhuslikult</string>
     <string name="cd_shuffle">Juhuesitus</string>
     <string name="cd_scroll_to_now_playing">Mine esitatava loo juurde</string>
     <string name="cd_sleep_timer">Unetaimer</string>
     <string name="cd_captions">Subtiitrid</string>
     <string name="cd_drag_to_reorder">Lohista järjestuse muutmiseks</string>
-    <string name="cd_send">Saada</string>
     <string name="menu_remove_from_disk">Kustuta kettalt</string>
     <string name="delete_from_disk_title">Kas kustutada fail?</string>
     <string name="delete_from_disk_message">„%1$s” kustutatakse sellest seadmest jäädavalt. Seda ei saa tagasi võtta.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Tellimuste voog</string>
     <string name="signin_feature_playlists">Loo või telli esitusloendeid</string>
     <string name="signin_feature_history">Vaatamisajalugu, lisa videoid hiljem vaatamiseks</string>
-    <string name="signin_feature_subscribe">Telli uusi kanaleid</string>
-    <string name="signin_feature_like">Märgi videod meeldivaks või mittemeeldivaks</string>
-    <string name="signin_feature_more">Palju muid funktsioone</string>
     <string name="signin_button">Logi sisse</string>
     <string name="signin_screen_title">Sisselogimine</string>
-    <string name="signin_loading">Sisselogimise laadimine…</string>
     <string name="signin_unavailable">Sisselogimine pole selles seadmes veel saadaval</string>
     <string name="signin_qr_title">Skanni YMusicu rakendusega</string>
     <string name="signin_qr_hint">Ava telefonis Sonora → Sätted → Seo seadmed → Ava kaamera ja skanni see kood.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Laadi värskendused automaatselt alla</string>
     <string name="settings_auto_update_hint">Too uued versioonid taustal ja paigalda need järgmisel käivitamisel.</string>
-    <string name="settings_crash_reports">Saada anonüümseid krahhiaruandeid</string>
-    <string name="settings_crash_reports_hint">Aita vigu parandada, teatades krahhidest ja vigadest. Aruanded sisaldavad juhuslikku rakenduse ID-d — ei mingeid kontoandmeid ega kuulamisajalugu.</string>
-    <string name="settings_stats">Saada anonüümset statistikat</string>
-    <string name="settings_stats_hint">Jaga anonüümseid kasutusandmeid, et aidata rakendust paremaks teha.</string>
     <string name="settings_enable_pip">Pilt pildis</string>
     <string name="settings_enable_pip_hint">Kui vaatad videot vaates Praegu mängib või täisekraanil, jätkub see rakendusest lahkudes väikeses aknas. Muidu lülitub video kuni naasmiseni ainult helile.</string>
     <string name="settings_audio_focus">Helifookus</string>
     <string name="settings_audio_focus_calls">Peata ainult telefonikõnede ajal</string>
     <string name="settings_audio_focus_apps">Peata, kui teised rakendused heli esitavad</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Jäta YouTube'i videotes sponsitud lõigud automaatselt vahele. Üksiku video jaoks lülita välja vaates Praegu mängib.</string>
-    <string name="settings_stable_volume">Stabiilne helitugevus</string>
-    <string name="settings_stable_volume_hint">Ühtlustab valjud ja vaiksed kohad ning esitab iga loo sarnase valjusega.</string>
     <string name="sponsor_block_included">SponsorBlock on selle video jaoks sees</string>
     <string name="sponsor_block_excluded">SponsorBlock on selle video jaoks väljas</string>
-    <string name="settings_sound">Heli</string>
-    <string name="settings_sound_hint">Helitugevus, kiirus, ekvalaiser ja virtualiseerija</string>
     <string name="settings_speed_hint">Esituskiirus ja helikõrgus</string>
     <string name="settings_eq_hint">Kümneribaline ekvalaiser, bassivõimendus, virtualiseerija</string>
     <string name="settings_system_audio_fx">Kasuta süsteemi heliefekte</string>
     <string name="settings_system_audio_fx_hint">Lase seadme ekvalaiserirakendustel heli kujundada. Lülitab rakenduse ekvalaiseri välja.</string>
-    <string name="sound_title">Heli</string>
     <string name="sound_playback">Esitus</string>
     <string name="sound_volume">Helitugevus %1$d%</string>
     <string name="sound_speed">Kiirus</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Kvaliteet</string>
     <string name="download_format">Vorming</string>
     <string name="download_more_qualities">+%1$d veel</string>
-    <string name="download_down_to">kuni %1$s</string>
     <string name="download_less">Vähem</string>
     <string name="download_webm_detail">Opus · algne voog</string>
     <string name="download_m4a_detail">AAC · algne voog</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Heli</string>
     <string name="download_default_track">Vaikimisi</string>
-    <string name="download_no_subtitles">Pole saadaval</string>
     <string name="dialog_ok_done">Valmis</string>
     <string name="download_captions_as_lyrics">%1$s · laulusõnadena</string>
     <string name="download_lyrics_note">See vorming säilitab subtiitrid laulusõnadena, mida näitavad laulusõnu toetavad pleierid.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Esitus</string>
     <string name="settings_section_downloads">Allalaadimised</string>
     <string name="settings_section_devices">Seadmed</string>
-    <string name="settings_section_privacy">Privaatsus</string>
     <string name="settings_section_about">Teave</string>
     <string name="settings_quick_download">Kiirallalaadimine</string>
     <string name="sound_bass">Bass</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">Jätka kohast %1$s</string>
     <string name="play_again_track_of">%1$d / %2$d</string>
     <string name="video_details">Video üksikasjad ja kommentaarid</string>
-    <string name="video_details_description">Kirjeldus</string>
     <string name="video_details_comments">Kommentaarid</string>
     <string name="video_details_comments_off">Kommentaarid on välja lülitatud</string>
     <string name="video_details_no_comments">Kommentaare veel pole</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Muusikat ja videoid ei saa siin esitada, kuid saate endiselt sirvida ja otsida.</string>
     <string name="native_blocked_help">Töö- või koolisarvutis paluge administraatoril Sonora lubada. Oma arvutis kontrollige Smart App Controli jaotises Windowsi turve.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Värskendamine</string>
     <string name="a11y_loading">Laadimine</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Vali kõik</string>

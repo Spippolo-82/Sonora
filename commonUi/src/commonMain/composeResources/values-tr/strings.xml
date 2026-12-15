@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Dosya Gezgini'nde göster</string>
     <string name="menu_reveal_file_manager">Dosya yöneticisinde göster</string>
     <string name="section_settings">Ayarlar</string>
-    <string name="section_feedback">Geri bildirim</string>
     <string name="coming_soon">%1$s — sonraki bir sürümde geliyor</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Önerilenler</string>
     <string name="tab_top_tracks">En çok dinlenenler</string>
     <string name="tab_account_library">Kitaplık</string>
-    <string name="discover_needs_account">%1$s, YouTube hesabınızı yansıtır — oturum açma ile geliyor</string>
     <string name="discover_no_anonymous_home">YouTube birkaç video izledikten sonra öneri sunar — oynatmak için bir şey arayın</string>
     <string name="discover_no_trending">Bu bölge için yayınlanmış liste yok</string>
     <string name="discover_no_recommendations">Birkaç şarkı çalın, önerileriniz burada görünecek</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Keşfet</string>
     <string name="ytmusic_tab_new_releases">Yeni çıkanlar</string>
     <string name="ytmusic_tab_charts">Listeler</string>
-    <string name="ytmusic_tab_library">Kitaplık</string>
     <string name="ytmusic_search_hint">Şarkı, albüm, sanatçı ara</string>
     <string name="ytmusic_home_empty">Şu anda gösterilecek müzik yok — yenilemek için aşağı çekin</string>
     <string name="ytmusic_explore_empty">Şu anda keşfedilecek bir şey yok — yenilemek için aşağı çekin</string>
-    <string name="ytmusic_search_empty">Sonuç yok</string>
     <string name="ytmusic_library_empty">YouTube Music kitaplığınız boş — birkaç oynatma listesi ve albüm kaydedin</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Abone ol</string>
     <string name="subscribed">Abone olundu</string>
     <string name="channel_sign_in_to_subscribe">Bu kanala abone olmak için giriş yapın</string>
-    <string name="cd_save_playlist">Oynatma listesini kaydet</string>
-    <string name="cd_remove_playlist_from_library">Kitaplıktan kaldır</string>
-    <string name="playlist_sign_in_to_save">Bu oynatma listesini kaydetmek için giriş yapın</string>
     <string name="playlist_saved">Kitaplığınıza kaydedildi</string>
     <string name="playlist_removed">Kitaplığınızdan kaldırıldı</string>
     <string name="menu_add_to_playlist">Oynatma listesine ekle</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Gizli</string>
     <string name="yt_playlist_from_queue">Sıradaki %1$d video eklenecek</string>
     <string name="queue_save_as_yt_playlist">Sırayı YouTube oynatma listesi olarak kaydet</string>
-    <string name="yt_playlist_queue_empty">Sırada YouTube videosu yok</string>
     <string name="yt_playlist_removed_video">%1$s oynatma listesinden kaldırıldı</string>
     <string name="cd_add_to_playlist">Oynatma listesine ekle</string>
     <string name="cd_share">Paylaş</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Oluşturulma tarihi</string>
     <string name="sort_type">Tür</string>
     <string name="sort_track_number">Parça numarası</string>
-    <string name="sort_duration">Süre</string>
-    <string name="sort_song_count">Şarkı sayısı</string>
     <string name="cd_sort">Sırala</string>
     <string name="cd_sort_ascending">Sıralama düzeni: artan</string>
     <string name="cd_sort_descending">Sıralama düzeni: azalan</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Sanatçı yok</string>
     <string name="library_no_albums">Albüm yok</string>
     <string name="library_no_genres">Tür yok</string>
-    <string name="library_scan_folder">+  Klasör tara</string>
     <string name="library_add_folder">+  Klasör ekle</string>
     <string name="library_rescan">Klasörleri yeniden tara</string>
     <string name="library_scanning">Taranıyor…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Boş klasör</string>
     <string name="library_crumb_root">Kitaplık</string>
     <string name="library_folder">Klasör</string>
-    <string name="library_no_playlists">Henüz oynatma listesi yok</string>
     <string name="playlist_new">+  Yeni oynatma listesi</string>
     <string name="playlist_create_title">Yeni oynatma listesi</string>
     <string name="playlist_rename_title">Oynatma listesini yeniden adlandır</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Dil</string>
-    <string name="settings_content_language">İçerik dili</string>
     <string name="settings_content_region">İçerik bölgesi</string>
     <string name="settings_content_locale_hint">YouTube'un sunduğu içerik: arama, listeler ve akış metinleri.</string>
     <string name="settings_theme">Tema</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Koyu</string>
     <string name="settings_theme_amoled">Siyah (AMOLED)</string>
     <string name="settings_accent_color">Vurgu rengi</string>
-    <string name="settings_debug">Hata ayıklama</string>
-    <string name="settings_show_fps">FPS'yi göster</string>
-    <string name="settings_show_fps_hint">Şimdi Çalıyor videosunun üzerinde saniyedeki kare sayısını gösterir. Duraklatıldığında veya ekrandan çıktığınızda ölçüm durur.</string>
     <string name="settings_licenses">Açık kaynak lisansları</string>
     <string name="settings_terms">Koşullar ve gizlilik</string>
     <string name="settings_licenses_intro">Sonora, GNU GPL v3.0 kapsamında açık kaynaklıdır. Şu bileşenleri içerir:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Neyin ters gittiğini ya da ne görmek istediğini GitHub’da veya e-postayla bize anlat. Günlüklerini bulup yanıt verebilmemiz için aşağıdaki anonim bilgilerini ekle.</string>
-    <string name="feedback_info_title">Anonim bilgiler</string>
-    <string name="feedback_copy">Kopyala</string>
-    <string name="feedback_copied">Kopyalandı</string>
-    <string name="feedback_device_id">Cihaz kimliği</string>
-    <string name="feedback_app">Uygulama</string>
-    <string name="feedback_engine">Motor</string>
-    <string name="feedback_language">Dil</string>
-    <string name="feedback_info_note">Ad, e-posta veya hesap yok — yalnızca bu kimlikler ve bu uygulamanın günlükleri.</string>
-    <string name="feedback_github_title">GitHub’da sorun kaydı aç</string>
-    <string name="feedback_github_hint">Herkese açık. Hatalar ve fikirler için en iyisi — başkaları takip edip ekleme yapabilir.</string>
-    <string name="feedback_email_title">%1$s adresine e-posta gönder</string>
-    <string name="feedback_email_hint">Gizli. Hesap veya kişisel sorular için en iyisi.</string>
-    <string name="feedback_email_subject">Sonora geri bildirimi</string>
-    <string name="feedback_prefilled_note">İkisi de bilgiler önceden doldurulmuş olarak açılır. Eksikse yapıştır — onsuz yardımcı olamayız.</string>
-    <string name="feedback_reports_off_title">Anonim raporlar kapalı</string>
-    <string name="feedback_reports_off_message">Sorununu incelemek için bu uygulamanın günlüklerine ihtiyacımız var. Devam’a dokun; Sonora anonim raporları yeniden açıp günlükleri gönderir.</string>
-    <string name="feedback_reports_off_note">Ad, e-posta veya hesap gönderilmez. Raporları Ayarlar’dan yeniden kapatabilirsin.</string>
-    <string name="feedback_continue">Devam</string>
-    <string name="feedback_sentry_link">veya Sentry ile</string>
-    <string name="feedback_sentry_title">Sentry ile gönder</string>
-    <string name="feedback_sentry_label">Ne oldu?</string>
-    <string name="feedback_sentry_note">Anonim bilgilerin ekli. Buradan gönderilen mesajlara yanıt veremiyoruz; yanıt istiyorsan GitHub veya e-posta kullan.</string>
-    <string name="feedback_sentry_send">Gönder</string>
-    <string name="feedback_sentry_sent">Sentry ile gönderildi. Teşekkürler!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Menü</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Tekrarla: tümü</string>
     <string name="cd_repeat_one">Tekrarla: bir</string>
     <string name="play_all">Tümünü oynat</string>
-    <string name="shuffle_all">Tümünü karıştır</string>
     <string name="cd_shuffle">Karıştır</string>
     <string name="cd_scroll_to_now_playing">Çalan şarkıya git</string>
     <string name="cd_sleep_timer">Uyku zamanlayıcısı</string>
     <string name="cd_captions">Altyazılar</string>
     <string name="cd_drag_to_reorder">Yeniden sıralamak için sürükleyin</string>
-    <string name="cd_send">Gönder</string>
     <string name="menu_remove_from_disk">Diskten sil</string>
     <string name="delete_from_disk_title">Dosya silinsin mi?</string>
     <string name="delete_from_disk_message">“%1$s” bu cihazdan kalıcı olarak silinecek. Bu işlem geri alınamaz.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Abonelikler akışı</string>
     <string name="signin_feature_playlists">Oynatma listesi oluşturma veya listelere abone olma</string>
     <string name="signin_feature_history">İzleme geçmişi, videoları Daha sonra izle'ye ekleme</string>
-    <string name="signin_feature_subscribe">Yeni kanallara abone olma</string>
-    <string name="signin_feature_like">Videoları beğenme veya beğenmeme</string>
-    <string name="signin_feature_more">Pek çok başka özellik</string>
     <string name="signin_button">Giriş yap</string>
     <string name="signin_screen_title">Giriş yap</string>
-    <string name="signin_loading">Giriş yükleniyor…</string>
     <string name="signin_unavailable">Bu cihazda giriş henüz kullanılamıyor</string>
     <string name="signin_qr_title">Sonora uygulamasıyla tarayın</string>
     <string name="signin_qr_hint">Telefonunuzda Sonora → Ayarlar → Cihazları bağla → Kamerayı aç'ı açın, ardından bu kodu tarayın.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Güncellemeleri otomatik indir</string>
     <string name="settings_auto_update_hint">Yeni sürümleri arka planda indirir ve bir sonraki açılışta yükler.</string>
-    <string name="settings_crash_reports">Anonim çökme raporları gönder</string>
-    <string name="settings_crash_reports_hint">Çökmeleri ve hataları bildirerek hataların düzeltilmesine yardım edin. Raporlar rastgele bir uygulama kimliği taşır — hesap verisi yok, dinleme geçmişi yok.</string>
-    <string name="settings_stats">Anonim istatistik gönder</string>
-    <string name="settings_stats_hint">Uygulamanın gelişmesine yardımcı olmak için anonim kullanım verileri paylaşın.</string>
     <string name="settings_enable_pip">Pencere içinde pencere</string>
     <string name="settings_enable_pip_hint">Şimdi Çalıyor'da veya tam ekranda video izlerken uygulamadan çıkarsanız küçük bir pencerede devam eder. Aksi halde video, siz dönene kadar yalnızca sese geçer.</string>
     <string name="settings_audio_focus">Ses odağı</string>
     <string name="settings_audio_focus_calls">Yalnızca telefon görüşmelerinde duraklat</string>
     <string name="settings_audio_focus_apps">Diğer uygulamalar ses çaldığında duraklat</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">YouTube videolarındaki sponsorlu bölümleri otomatik atlar. Bir video için Şimdi Çalıyor'dan kapatabilirsiniz.</string>
-    <string name="settings_stable_volume">Sabit ses seviyesi</string>
-    <string name="settings_stable_volume_hint">Yüksek ve alçak bölümleri dengeler, her şarkıyı benzer ses seviyesinde çalar.</string>
     <string name="sponsor_block_included">Bu video için SponsorBlock etkin</string>
     <string name="sponsor_block_excluded">Bu video için SponsorBlock devre dışı</string>
-    <string name="settings_sound">Ses</string>
-    <string name="settings_sound_hint">Ses seviyesi, hız, ekolayzer ve sanallaştırıcı</string>
     <string name="settings_speed_hint">Oynatma hızı ve perde</string>
     <string name="settings_eq_hint">On bantlı ekolayzer, bas güçlendirme, sanallaştırıcı</string>
     <string name="settings_system_audio_fx">Sistem ses efektlerini kullan</string>
     <string name="settings_system_audio_fx_hint">Cihazınızdaki ekolayzer uygulamalarının sesi şekillendirmesine izin verin. Uygulama içi ekolayzeri kapatır.</string>
-    <string name="sound_title">Ses</string>
     <string name="sound_playback">Oynatma</string>
     <string name="sound_volume">Ses seviyesi %1$d%</string>
     <string name="sound_speed">Hız</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Kalite</string>
     <string name="download_format">Biçim</string>
     <string name="download_more_qualities">+%1$d daha</string>
-    <string name="download_down_to">%1$s değerine kadar</string>
     <string name="download_less">Daha az</string>
     <string name="download_webm_detail">Opus · orijinal akış</string>
     <string name="download_m4a_detail">AAC · orijinal akış</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Ses</string>
     <string name="download_default_track">Varsayılan</string>
-    <string name="download_no_subtitles">Mevcut değil</string>
     <string name="dialog_ok_done">Bitti</string>
     <string name="download_captions_as_lyrics">%1$s · şarkı sözü olarak</string>
     <string name="download_lyrics_note">Bu biçim, altyazıları şarkı sözü olarak saklar; şarkı sözlerini okuyan oynatıcılar bunları gösterir.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Oynatma</string>
     <string name="settings_section_downloads">İndirmeler</string>
     <string name="settings_section_devices">Cihazlar</string>
-    <string name="settings_section_privacy">Gizlilik</string>
     <string name="settings_section_about">Hakkında</string>
     <string name="settings_quick_download">Hızlı indirme</string>
     <string name="sound_bass">Bas</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">%1$s konumundan devam et</string>
     <string name="play_again_track_of">%1$d / %2$d</string>
     <string name="video_details">Video ayrıntıları ve yorumlar</string>
-    <string name="video_details_description">Açıklama</string>
     <string name="video_details_comments">Yorumlar</string>
     <string name="video_details_comments_off">Yorumlar kapalı</string>
     <string name="video_details_no_comments">Henüz yorum yok</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Müzik ve videolar burada oynatılamıyor ancak göz atmaya ve aramaya devam edebilirsiniz.</string>
     <string name="native_blocked_help">İş veya okul bilgisayarında yöneticinizden Sonora'e izin vermesini isteyin. Kendi bilgisayarınızda Windows Güvenliği'ndeki Akıllı Uygulama Denetimi'ni kontrol edin.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Yenileniyor</string>
     <string name="a11y_loading">Yükleniyor</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Tümünü seç</string>

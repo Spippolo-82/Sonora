@@ -42,7 +42,6 @@ import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.LocalScrollHost
 import io.ymusic.ui.ThumbPlaceholder
-import io.ymusic.ui.UnderlineTabRow
 import io.ymusic.ui.albumFacts
 import io.ymusic.ui.chipContentColor
 import io.ymusic.ui.chipPadding
@@ -75,7 +74,7 @@ internal fun LibraryChip(label: String, selected: Boolean, icon: ImageVector? = 
     }
 }
 
-/** The Library's tab row — the shared [UnderlineTabRow] (2dp sliding underline) with text labels. */
+/** The Library's tabs as a scrolling row of [TabPill]s. */
 @Composable
 internal fun LibraryTabRow(selected: LibraryTab, onSelect: (LibraryTab) -> Unit) {
     val tabs = LibraryTab.entries

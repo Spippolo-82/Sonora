@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">הצג בסייר הקבצים</string>
     <string name="menu_reveal_file_manager">הצג במנהל הקבצים</string>
     <string name="section_settings">הגדרות</string>
-    <string name="section_feedback">משוב</string>
     <string name="coming_soon">%1$s — יגיע בגרסה עתידית</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">מומלץ</string>
     <string name="tab_top_tracks">השירים המובילים</string>
     <string name="tab_account_library">ספרייה</string>
-    <string name="discover_needs_account">%1$s משקף את חשבון ה-YouTube שלך — יגיע יחד עם הכניסה לחשבון</string>
     <string name="discover_no_anonymous_home">YouTube ימליץ אחרי שתצפה בכמה סרטונים — חפש משהו להשמעה</string>
     <string name="discover_no_trending">לא פורסמו מצעדים לאזור הזה</string>
     <string name="discover_no_recommendations">השמע כמה שירים וההמלצות שלך יופיעו כאן</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">גילוי</string>
     <string name="ytmusic_tab_new_releases">חדשים</string>
     <string name="ytmusic_tab_charts">מצעדים</string>
-    <string name="ytmusic_tab_library">ספרייה</string>
     <string name="ytmusic_search_hint">חיפוש שירים, אלבומים, אמנים</string>
     <string name="ytmusic_home_empty">אין מוזיקה להצגה כרגע — משוך לרענון</string>
     <string name="ytmusic_explore_empty">אין מה לגלות כרגע — משוך לרענון</string>
-    <string name="ytmusic_search_empty">אין תוצאות</string>
     <string name="ytmusic_library_empty">ספריית YouTube Music שלך ריקה — שמור כמה רשימות השמעה ואלבומים</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">הרשמה</string>
     <string name="subscribed">רשום</string>
     <string name="channel_sign_in_to_subscribe">היכנס לחשבון כדי להירשם לערוץ הזה</string>
-    <string name="cd_save_playlist">שמור רשימת השמעה</string>
-    <string name="cd_remove_playlist_from_library">הסר מהספרייה</string>
-    <string name="playlist_sign_in_to_save">היכנס לחשבון כדי לשמור את רשימת ההשמעה</string>
     <string name="playlist_saved">נשמר בספרייה שלך</string>
     <string name="playlist_removed">הוסר מהספרייה שלך</string>
     <string name="menu_add_to_playlist">הוסף לרשימת השמעה</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">פרטית</string>
     <string name="yt_playlist_from_queue">%1$d סרטונים מהתור יתווספו</string>
     <string name="queue_save_as_yt_playlist">שמור את התור כרשימת השמעה ב-YouTube</string>
-    <string name="yt_playlist_queue_empty">אין בתור סרטוני YouTube</string>
     <string name="yt_playlist_removed_video">%1$s הוסר מרשימת ההשמעה</string>
     <string name="cd_add_to_playlist">הוסף לרשימת השמעה</string>
     <string name="cd_share">שיתוף</string>
@@ -168,8 +160,6 @@
     <string name="sort_date_created">תאריך יצירה</string>
     <string name="sort_type">סוג</string>
     <string name="sort_track_number">מספר רצועה</string>
-    <string name="sort_duration">משך</string>
-    <string name="sort_song_count">מספר שירים</string>
     <string name="cd_sort">מיון</string>
     <string name="cd_sort_ascending">סדר מיון: עולה</string>
     <string name="cd_sort_descending">סדר מיון: יורד</string>
@@ -179,7 +169,6 @@
     <string name="library_no_artists">אין אומנים</string>
     <string name="library_no_albums">אין אלבומים</string>
     <string name="library_no_genres">אין ז׳אנרים</string>
-    <string name="library_scan_folder">+  סריקת תיקייה</string>
     <string name="library_add_folder">+  הוספת תיקייה</string>
     <string name="library_rescan">סרוק תיקיות מחדש</string>
     <string name="library_scanning">סורק…</string>
@@ -188,7 +177,6 @@
     <string name="library_empty_folder">תיקייה ריקה</string>
     <string name="library_crumb_root">ספרייה</string>
     <string name="library_folder">תיקייה</string>
-    <string name="library_no_playlists">עדיין אין רשימות השמעה</string>
     <string name="playlist_new">+  רשימת השמעה חדשה</string>
     <string name="playlist_create_title">רשימת השמעה חדשה</string>
     <string name="playlist_rename_title">שינוי שם רשימת השמעה</string>
@@ -252,7 +240,6 @@
 
     <!-- Settings -->
     <string name="settings_language">שפה</string>
-    <string name="settings_content_language">שפת התוכן</string>
     <string name="settings_content_region">אזור התוכן</string>
     <string name="settings_content_locale_hint">מה ש-YouTube מגיש: חיפוש, מצעדים וטקסט הפיד.</string>
     <string name="settings_theme">ערכת נושא</string>
@@ -261,39 +248,11 @@
     <string name="settings_theme_dark">כהה</string>
     <string name="settings_theme_amoled">שחור (AMOLED)</string>
     <string name="settings_accent_color">צבע הדגשה</string>
-    <string name="settings_debug">ניפוי באגים</string>
-    <string name="settings_show_fps">הצג FPS</string>
-    <string name="settings_show_fps_hint">הצגת מספר התמונות לשנייה מעל הסרטון במסך המתנגן כעת. המדידה נעצרת בהשהיה או כשיוצאים מהמסך.</string>
     <string name="settings_licenses">רישיונות קוד פתוח</string>
     <string name="settings_terms">תנאים ופרטיות</string>
     <string name="settings_licenses_intro">Sonora היא תוכנת קוד פתוח ברישיון GNU GPL v3.0. היא כוללת את הרכיבים הבאים:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">ספרו לנו מה השתבש או מה הייתם רוצים לראות, ב־GitHub או באימייל. צרפו את המידע האנונימי שלכם שלמטה כדי שנוכל למצוא את היומנים שלכם ולהשיב.</string>
-    <string name="feedback_info_title">מידע אנונימי</string>
-    <string name="feedback_copy">העתקה</string>
-    <string name="feedback_copied">הועתק</string>
-    <string name="feedback_device_id">מזהה מכשיר</string>
-    <string name="feedback_app">אפליקציה</string>
-    <string name="feedback_engine">מנוע</string>
-    <string name="feedback_language">שפה</string>
-    <string name="feedback_info_note">בלי שם, אימייל או חשבון — רק המזהים האלה והיומנים של האפליקציה.</string>
-    <string name="feedback_github_title">פתיחת issue ב-GitHub</string>
-    <string name="feedback_github_hint">ציבורי. הכי מתאים לבאגים ולרעיונות — אחרים יכולים לעקוב ולהוסיף.</string>
-    <string name="feedback_email_title">שליחת אימייל אל %1$s</string>
-    <string name="feedback_email_hint">פרטי. הכי מתאים לשאלות על החשבון או לשאלות אישיות.</string>
-    <string name="feedback_email_subject">משוב על Sonora</string>
-    <string name="feedback_prefilled_note">שתי האפשרויות נפתחות עם המידע כבר ממולא. אם הוא חסר, הדביקו אותו — בלעדיו לא נוכל לעזור.</string>
-    <string name="feedback_reports_off_title">הדוחות האנונימיים כבויים</string>
-    <string name="feedback_reports_off_message">כדי לבדוק את הבעיה אנחנו צריכים את היומנים של האפליקציה. הקישו על המשך ו-Sonora יפעיל מחדש את הדוחות האנונימיים וישלח את היומנים.</string>
-    <string name="feedback_reports_off_note">לא נשלחים שם, אימייל או חשבון. אפשר לכבות שוב את הדוחות בהגדרות.</string>
-    <string name="feedback_continue">המשך</string>
-    <string name="feedback_sentry_link">או דרך Sentry</string>
-    <string name="feedback_sentry_title">שליחה דרך Sentry</string>
-    <string name="feedback_sentry_label">מה קרה?</string>
-    <string name="feedback_sentry_note">המידע האנונימי שלכם מצורף. איננו יכולים להשיב להודעות שנשלחות מכאן, לכן השתמשו ב־GitHub או באימייל אם תרצו תשובה.</string>
-    <string name="feedback_sentry_send">שליחה</string>
-    <string name="feedback_sentry_sent">נשלח דרך Sentry. תודה!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">תפריט</string>
@@ -327,13 +286,11 @@
     <string name="cd_repeat_all">חזרה על השמעה: הכול</string>
     <string name="cd_repeat_one">חזרה על השמעה: שיר אחד</string>
     <string name="play_all">השמע הכול</string>
-    <string name="shuffle_all">ערבב הכול</string>
     <string name="cd_shuffle">ערבוב</string>
     <string name="cd_scroll_to_now_playing">מעבר לשיר המתנגן</string>
     <string name="cd_sleep_timer">טיימר שינה</string>
     <string name="cd_captions">כתוביות</string>
     <string name="cd_drag_to_reorder">גרור כדי לשנות סדר</string>
-    <string name="cd_send">שליחה</string>
     <string name="menu_remove_from_disk">מחק מהמכשיר</string>
     <string name="delete_from_disk_title">למחוק את הקובץ?</string>
     <string name="delete_from_disk_message">“%1$s” יימחק לצמיתות מהמכשיר הזה. לא ניתן לבטל פעולה זו.</string>
@@ -348,12 +305,8 @@
     <string name="signin_feature_subscriptions">פיד ההרשמות</string>
     <string name="signin_feature_playlists">יצירת רשימות השמעה או הרשמה אליהן</string>
     <string name="signin_feature_history">היסטוריית צפייה, הוספת סרטונים ל"צפייה בהמשך"</string>
-    <string name="signin_feature_subscribe">הרשמה לערוצים חדשים</string>
-    <string name="signin_feature_like">סימון סרטונים באהבתי או לא אהבתי</string>
-    <string name="signin_feature_more">תכונות רבות נוספות</string>
     <string name="signin_button">כניסה</string>
     <string name="signin_screen_title">כניסה</string>
-    <string name="signin_loading">טוען את מסך הכניסה…</string>
     <string name="signin_unavailable">הכניסה עדיין לא זמינה במכשיר הזה</string>
     <string name="signin_qr_title">סרוק עם אפליקציית Sonora</string>
     <string name="signin_qr_hint">בטלפון, פתח את Sonora ← הגדרות ← קישור מכשירים ← פתח מצלמה, ואז סרוק את הקוד הזה.</string>
@@ -417,28 +370,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">הורדת עדכונים אוטומטית</string>
     <string name="settings_auto_update_hint">הורדת גרסאות חדשות ברקע והתקנתן בהפעלה הבאה.</string>
-    <string name="settings_crash_reports">שליחת דוחות קריסה אנונימיים</string>
-    <string name="settings_crash_reports_hint">עזור לתקן באגים באמצעות דיווח על קריסות ושגיאות. הדוחות כוללים מזהה אפליקציה אקראי — ללא נתוני חשבון, ללא היסטוריית האזנה.</string>
-    <string name="settings_stats">שליחת נתונים סטטיסטיים אנונימיים</string>
-    <string name="settings_stats_hint">שתף נתוני שימוש אנונימיים כדי לעזור לשפר את האפליקציה.</string>
     <string name="settings_enable_pip">תמונה בתוך תמונה</string>
     <string name="settings_enable_pip_hint">כשצופים בסרטון במסך המתנגן כעת או במסך מלא, הצפייה תמשיך בחלון קטן אם יוצאים מהאפליקציה. אחרת הסרטון עובר לאודיו בלבד עד שתחזור.</string>
     <string name="settings_audio_focus">מיקוד שמע</string>
     <string name="settings_audio_focus_calls">השהיה רק בשיחות טלפון</string>
     <string name="settings_audio_focus_apps">השהיה כשאפליקציות אחרות משמיעות צליל</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">דילוג אוטומטי על קטעי חסות בסרטוני YouTube. ניתן לכבות לסרטון מסוים מהמסך המתנגן כעת.</string>
-    <string name="settings_stable_volume">עוצמת קול יציבה</string>
-    <string name="settings_stable_volume_hint">מאזן בין קטעים רועשים ושקטים ומנגן כל שיר בעוצמה דומה.</string>
     <string name="sponsor_block_included">SponsorBlock הופעל לסרטון הזה</string>
     <string name="sponsor_block_excluded">SponsorBlock הושבת לסרטון הזה</string>
-    <string name="settings_sound">צליל</string>
-    <string name="settings_sound_hint">עוצמה, מהירות, אקולייזר ו-Virtualizer</string>
     <string name="settings_speed_hint">מהירות השמעה וגובה צליל</string>
     <string name="settings_eq_hint">אקולייזר עשרה ערוצים, הגברת בס, Virtualizer</string>
     <string name="settings_system_audio_fx">שימוש באפקטי הצליל של המערכת</string>
     <string name="settings_system_audio_fx_hint">מאפשר לאפליקציות אקולייזר במכשיר לעצב את הצליל. מכבה את האקולייזר של האפליקציה.</string>
-    <string name="sound_title">צליל</string>
     <string name="sound_playback">השמעה</string>
     <string name="sound_volume">עוצמה %1$d%</string>
     <string name="sound_speed">מהירות</string>
@@ -472,7 +415,6 @@
     <string name="download_quality">איכות</string>
     <string name="download_format">פורמט</string>
     <string name="download_more_qualities">+%1$d נוספות</string>
-    <string name="download_down_to">עד %1$s</string>
     <string name="download_less">פחות</string>
     <string name="download_webm_detail">Opus · הזרם המקורי</string>
     <string name="download_m4a_detail">AAC · הזרם המקורי</string>
@@ -500,7 +442,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">אודיו</string>
     <string name="download_default_track">ברירת מחדל</string>
-    <string name="download_no_subtitles">אין זמינות</string>
     <string name="dialog_ok_done">סיום</string>
     <string name="download_captions_as_lyrics">%1$s · כמילות שיר</string>
     <string name="download_lyrics_note">פורמט זה שומר את הכתוביות כמילות שיר, שמוצגות בנגנים שקוראים מילים.</string>
@@ -569,7 +510,6 @@
     <string name="settings_section_playback">השמעה</string>
     <string name="settings_section_downloads">הורדות</string>
     <string name="settings_section_devices">מכשירים</string>
-    <string name="settings_section_privacy">פרטיות</string>
     <string name="settings_section_about">אודות</string>
     <string name="settings_quick_download">הורדה מהירה</string>
     <string name="sound_bass">בס</string>
@@ -583,7 +523,6 @@
     <string name="play_again_resume_at">המשך מ-%1$s</string>
     <string name="play_again_track_of">%1$d מתוך %2$d</string>
     <string name="video_details">פרטי הסרטון ותגובות</string>
-    <string name="video_details_description">תיאור</string>
     <string name="video_details_comments">תגובות</string>
     <string name="video_details_comments_off">התגובות מושבתות</string>
     <string name="video_details_no_comments">עדיין אין תגובות</string>
@@ -678,7 +617,6 @@
     <string name="media_engine_unavailable">לא ניתן להשמיע כאן מוזיקה וסרטונים, אבל עדיין אפשר לעיין ולחפש.</string>
     <string name="native_blocked_help">במחשב של העבודה או בית הספר, בקש ממנהל המערכת לאפשר את Sonora. במחשב שלך, בדוק את Smart App Control באבטחת Windows.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">מרענן</string>
     <string name="a11y_loading">בטעינה</string>
     <!-- Download manager multi-select -->
     <string name="select_all">בחירת הכול</string>
