@@ -103,6 +103,9 @@ internal sealed interface MergedPick {
     }
 }
 
+// YouTube signs its playlist art URLs; a saved copy older than this shows broken images.
+private const val YouTubeArtLifetimeMs = 6 * 60 * 60 * 1000L
+
 /** A YouTube feed's first videos and playlists, loading itself; a failure with nothing saved leaves it out, its tab shows the error. */
 @Composable
 internal fun YouTubeFeedShelf(
@@ -113,7 +116,7 @@ internal fun YouTubeFeedShelf(
     onItem: (YtFeedItem) -> Unit,
     onSeeAll: () -> Unit,
 ) {
-    val loaded = rememberCachedLoad("youtube:${tab.key}", YtFeedItemsCodec, 0) {
+    val loaded = rememberCachedLoad("youtube:${tab.key}", YtFeedItemsCodec, 0, maxSavedAgeMs = YouTubeArtLifetimeMs) {
         youTubeShelfItems(
             when (tab) {
                 DiscoverTab.Home -> graph.engines.extractHomeFeed(logger = log)
