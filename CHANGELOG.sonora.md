@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.7.0
+
+### NEW
+- One search for every source: recent searches, suggestions, results by kind and YouTube with its filters, all in the same screen ([f2fd206](https://github.com/Spippolo-82/Sonora/commit/f2fd2063df247e7a361b19f8f23051a139348bda))
+- Android Auto search lists the best match first, then songs, albums and artists ([f2fd206](https://github.com/Spippolo-82/Sonora/commit/f2fd2063df247e7a361b19f8f23051a139348bda))
+
+### IMPROVED
+- Personalize Home is a bottom sheet: each shelf with its source and a switch, its items and rows one tap away ([eab0cde](https://github.com/Spippolo-82/Sonora/commit/eab0cde6d27998ac0bd325ad91bd398887191c40))
+
+### FIXED
+- The app opens on the Home again, not on the last source you used ([35995e4](https://github.com/Spippolo-82/Sonora/commit/35995e4d42870ec085500e1ae0945f82c55150f3))
+- ListenBrainz shelves on the Home say why they are empty and offer to retry or reconnect, instead of disappearing ([1b08fda](https://github.com/Spippolo-82/Sonora/commit/1b08fda153146324b16471d4e8f3d4fa61bd0c5f))
+
 ## 3.6.0
 
 ### IMPROVED
