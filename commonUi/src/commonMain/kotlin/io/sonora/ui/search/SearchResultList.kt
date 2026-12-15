@@ -4,8 +4,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -65,8 +67,9 @@ internal fun SearchResultList(
     val viewAll = stringResource(Res.string.cd_view_all)
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
         val top = if (kind == null) topResult(hits, query) else null
-        if (top != null) {
-            item(key = "top:" + top.key) { TopResultCard(graph, top, labels[top.source], opener) { onOpen(top) } }
+        // Always the first item: while the list is at its top, rows that arrive later land below it, in view.
+        item(key = "top") {
+            if (top != null) TopResultCard(graph, top, labels[top.source], opener) { onOpen(top) } else Spacer(Modifier.height(1.dp))
         }
         val kinds = if (kind == null) SearchKind.entries else listOf(kind)
         kinds.forEach { entry ->

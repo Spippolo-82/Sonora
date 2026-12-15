@@ -41,6 +41,7 @@ internal class SearchState(private val graph: AppGraph, private val scope: Corou
     var voicePending by mutableStateOf(false)
     var focusRequests by mutableStateOf(0)
     val listState = LazyListState()
+    private var listShows: Any? = null
     val youtube = YouTubeSearch(graph, scope)
 
     val query get() = field.text.trim()
@@ -61,6 +62,12 @@ internal class SearchState(private val graph: AppGraph, private val scope: Corou
         }
         if (voice) voicePending = true
         if (query == null && !voice) focusRequests++
+    }
+
+    /** Back to the top when the list shows other results, not when it comes back to the same ones. */
+    fun showing(results: Any) {
+        if (listShows != null && listShows != results) listState.requestScrollToItem(0)
+        listShows = results
     }
 
     fun remember(term: String) {
@@ -105,11 +112,13 @@ internal class YouTubeSearch(private val graph: AppGraph, scope: CoroutineScope)
         if (query == submitted) return
         submitted = query
         filterParams = null
+        listState.requestScrollToItem(0)
         pager.refresh()
     }
 
     fun filter(params: String?) {
         filterParams = params
+        listState.requestScrollToItem(0)
         pager.refresh()
     }
 
