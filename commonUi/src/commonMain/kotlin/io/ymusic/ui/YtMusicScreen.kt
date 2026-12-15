@@ -248,7 +248,7 @@ fun MusicDetailScreen(
             onBack,
             onSearch,
         )
-        FeedList(
+        io.sonora.ui.youtube.ExploreFeed(
             session.feed.pager,
             coordinator,
             onPlayItem = if (isFeed) {
