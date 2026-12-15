@@ -47,6 +47,7 @@ internal class ShareSettings(private val settings: SettingsStore) {
 internal class ShareExtension(private val prefs: ShareSettings, pictures: Boolean) : ExtensionSlot {
     override val id = SHARE_FEATURE
     override val ownerId = SHARE_FEATURE
+    override val order = 10
     override val title: StringResource = Res.string.share_title
     override val summary: StringResource = Res.string.share_switch_hint
     override val icon: ImageVector get() = ShareIcon
