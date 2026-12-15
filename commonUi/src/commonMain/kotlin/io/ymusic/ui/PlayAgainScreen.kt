@@ -195,7 +195,7 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                         layout(constraints.maxWidth, placeable.height - side) { placeable.place(-side, -side) }
                     },
                 ) {
-                    Showcase(list.take(5), busy = false, key = { it.queueId }) { session ->
+                    Showcase(list.take(5), busy = false, key = { it.queueId }, atTop = true) { session ->
                         ShowcaseSlide(
                             title = session.label ?: session.title,
                             subtitle = if (session.label != null) session.title else session.subtitle,

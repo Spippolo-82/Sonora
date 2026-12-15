@@ -131,32 +131,37 @@ fun NowPlayingScreen(
             val landscape = wide && maxWidth >= SideBySideMinWidth
             val toggleFullscreen = { fullscreen = !fullscreen }
             val toggleQueue = { queueShown = !queueShown }
+            val belowStatusBar = if (fullscreen) Modifier else Modifier.statusBarsPadding()
             when {
-                landscape && queueShown && !fullscreen -> LandscapeNowPlaying(
-                    graph,
-                    coordinator,
-                    holder,
-                    onClose,
-                    fullscreen = fullscreen,
-                    onToggleFullscreen = toggleFullscreen,
-                    onHideQueue = toggleQueue,
-                )
-                landscape || fullscreen -> VideoOnlyNowPlaying(
-                    graph,
-                    coordinator,
-                    holder,
-                    fullscreen = fullscreen,
-                    onToggleFullscreen = toggleFullscreen,
-                    onShowQueue = if (landscape) toggleQueue else null,
-                    onClose = if (fullscreen) null else onClose,
-                )
+                landscape && queueShown && !fullscreen -> Box(belowStatusBar) {
+                    LandscapeNowPlaying(
+                        graph,
+                        coordinator,
+                        holder,
+                        onClose,
+                        fullscreen = fullscreen,
+                        onToggleFullscreen = toggleFullscreen,
+                        onHideQueue = toggleQueue,
+                    )
+                }
+                landscape || fullscreen -> Box(belowStatusBar) {
+                    VideoOnlyNowPlaying(
+                        graph,
+                        coordinator,
+                        holder,
+                        fullscreen = fullscreen,
+                        onToggleFullscreen = toggleFullscreen,
+                        onShowQueue = if (landscape) toggleQueue else null,
+                        onClose = if (fullscreen) null else onClose,
+                    )
+                }
                 else -> NowPlayingPage(graph, coordinator, holder, onClose, onFullscreen = { fullscreen = true })
             }
         }
     }
     SwipeDownDismissBox(
         onDismiss = onClose,
-        modifier = Modifier.then(if (fullscreen) Modifier else Modifier.statusBarsPadding()).fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         onPeek = onPeek,
         enabled = platformUsesTouch && !desktopLayoutHole,
     ) {

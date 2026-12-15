@@ -31,6 +31,7 @@ import io.ymusic.ui.ChipTapArea
 import io.ymusic.ui.ChipTextSize
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
+import io.ymusic.ui.LocalScrollHost
 import io.ymusic.ui.TabLabel
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.UnderlineTabRow
@@ -38,6 +39,7 @@ import io.ymusic.ui.albumFacts
 import io.ymusic.ui.chipContentColor
 import io.ymusic.ui.chipPadding
 import io.ymusic.ui.chipSurface
+import io.ymusic.ui.chromeTinted
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
@@ -79,7 +81,7 @@ internal fun LibraryTabRow(selected: LibraryTab, dragProgress: () -> Float, onSe
 internal fun DrillDownHeader(title: String, onBack: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Row(
         // The 24dp arrow sits 4dp inside its 32dp button; a 12dp start puts the glyph on the 16dp content inset.
-        modifier = Modifier.fillMaxWidth().height(LibrarySubToolbarHeight).padding(start = 12.dp, end = 8.dp),
+        modifier = Modifier.fillMaxWidth().chromeTinted(LocalScrollHost.current).height(LibrarySubToolbarHeight).padding(start = 12.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

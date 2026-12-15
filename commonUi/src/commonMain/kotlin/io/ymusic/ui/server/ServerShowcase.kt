@@ -76,7 +76,7 @@ internal fun ServerShowcase(
         if (songs.isNotEmpty()) onPlay(songs, if (shuffle) songs.indices.random() else 0, shuffle)
     }
 
-    Showcase(list, busy) { album ->
+    Showcase(list, busy, atTop = true) { album ->
         val cover = rememberCover(server, album.coverId)
         ShowcaseSlide(
             title = album.name,

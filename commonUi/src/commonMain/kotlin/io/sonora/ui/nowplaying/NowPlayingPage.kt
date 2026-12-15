@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +77,7 @@ internal fun NowPlayingPage(
         if (bars && !video) {
             PlayerBars(ui.showsPause, Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.5f).alpha(0.08f))
         }
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
             PlayerTopBar(coordinator, onClose, background = Color.Transparent) {
                 PlayerMoreMenu(coordinator, actions.overflow(group.map { it.first }.toSet() + PlayerAction.Devices))
             }

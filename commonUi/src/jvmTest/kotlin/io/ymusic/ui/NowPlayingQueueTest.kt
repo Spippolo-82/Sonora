@@ -19,10 +19,10 @@ import io.ymusic.dynamicengine.embeddedEngineJsSource
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.QueueState
 import io.ymusic.settings.InMemorySettingsStore
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 /** A queue row's drag handle reorders the queue live through `Player.move`, one swap per row crossed. */
 @OptIn(ExperimentalTestApi::class)

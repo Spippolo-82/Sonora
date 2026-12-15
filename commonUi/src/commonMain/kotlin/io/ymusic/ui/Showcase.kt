@@ -84,14 +84,21 @@ internal class ShowcaseColors(val band: Color, val onBand: Color, val accent: Co
  * The top of every source's home, as in Rufin: one item full width over a wash in its cover's colors that fades
  * into the page, its cover beside the title, subtitle and a pill of facts, the actions under them. A swipe brings
  * the next item; a tap on the cover opens it. A page whose item changes (by [key]) fades to the new one with
- * [RefreshCrossfade].
+ * [RefreshCrossfade]. [atTop] when nothing sits above it, so its wash reaches up behind the bars.
  */
 @Composable
-internal fun <T> Showcase(items: List<T>, busy: Boolean, key: (T) -> Any? = { it }, slide: @Composable (T) -> ShowcaseSlide) {
+internal fun <T> Showcase(
+    items: List<T>,
+    busy: Boolean,
+    key: (T) -> Any? = { it },
+    atTop: Boolean = false,
+    slide: @Composable (T) -> ShowcaseSlide,
+) {
     if (items.isEmpty()) return
     val pager = rememberPagerState { items.size }
     val seeds = remember { mutableStateMapOf<Any?, Color>() }
     val colors = showcaseColors(items.getOrNull(pager.currentPage)?.let { seeds[key(it)] })
+    if (atTop) TintChrome(colors.band)
     Column(
         Modifier.fillMaxWidth().testTag(SHOWCASE_TAG).background(
             Brush.verticalGradient(

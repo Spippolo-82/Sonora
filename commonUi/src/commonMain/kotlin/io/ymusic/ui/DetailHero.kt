@@ -74,6 +74,7 @@ internal fun DetailHero(
     val shape = if (round) CircleShape else ShowcaseCoverShape
     val colors = showcaseColors(rememberShowcaseSeed(art))
     val pill = facts.ifEmpty { metaFacts(meta) }
+    TintChrome(colors.band)
     Column(
         Modifier.fillMaxWidth().background(
             Brush.verticalGradient(

@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -41,6 +44,8 @@ import io.sonora.feature.share.resources.Res
 import io.sonora.feature.share.resources.share_colors_dynamic
 import io.sonora.feature.share.resources.share_colors_static
 import io.sonora.feature.share.resources.share_colors_theme
+import io.sonora.feature.share.resources.share_lyrics_choose
+import io.sonora.feature.share.resources.share_lyrics_hide
 import io.sonora.feature.share.resources.share_tab_link
 import io.sonora.feature.share.resources.share_tab_lyrics
 import kotlinx.coroutines.launch
@@ -74,6 +79,7 @@ internal fun ShareSheet(entity: CanonicalEntity, sheet: ShareSheetState) {
     val tab = tabs[pager.currentPage.coerceAtMost(tabs.lastIndex)]
     var colors by remember { mutableStateOf(sheet.prefs.initialColors()) }
     var selection by remember(entity, shared) { mutableStateOf(shared?.let { defaultLyricsSelection(it, sheet.features) }.orEmpty()) }
+    var picking by remember(entity) { mutableStateOf(false) }
     val draft = remember(entity) { LinkDraft() }
     val cardLayer = rememberGraphicsLayer()
     val lyricsLayer = rememberGraphicsLayer()
@@ -124,7 +130,18 @@ internal fun ShareSheet(entity: CanonicalEntity, sheet: ShareSheetState) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
             )
             if (tab == ShareTab.Lyrics && shared != null) {
-                LyricsLinePicker(shared.lyrics, selection, Modifier.fillMaxWidth().padding(horizontal = 24.dp)) { selection = toggleLine(selection, it) }
+                FilledTonalButton(onClick = { picking = !picking }) {
+                    Text(stringResource(if (picking) Res.string.share_lyrics_hide else Res.string.share_lyrics_choose))
+                }
+                if (picking) {
+                    val reveal = remember { BringIntoViewRequester() }
+                    LaunchedEffect(reveal) { reveal.bringIntoView() }
+                    LyricsLinePicker(
+                        shared.lyrics,
+                        selection,
+                        Modifier.fillMaxWidth().bringIntoViewRequester(reveal).padding(horizontal = 24.dp),
+                    ) { selection = toggleLine(selection, it) }
+                }
             }
         }
     }

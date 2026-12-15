@@ -1,7 +1,6 @@
 package io.ymusic.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -53,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -154,6 +155,17 @@ internal class ScrollHost(scrolled: Boolean = false) {
     fun claim(token: Any) { owner = token }
     fun report(token: Any, value: Boolean) { if (owner === token) state.value = value }
     fun release(token: Any) { if (owner === token) { owner = null; state.value = false } }
+
+    private val tintState = mutableStateOf<Color?>(null)
+
+    /** The color of the band at the top of the active content (a showcase or a page's hero), which the bars take
+     *  while the content sits at its top; null when it has none. */
+    val tint: Color? get() = tintState.value
+
+    private var tintOwner: Any? = null
+    fun claimTint(token: Any) { tintOwner = token }
+    fun reportTint(token: Any, color: Color) { if (tintOwner === token) tintState.value = color }
+    fun releaseTint(token: Any) { if (tintOwner === token) { tintOwner = null; tintState.value = null } }
 }
 
 /** The app shell's [ScrollHost]; null outside the shell. */
@@ -175,6 +187,30 @@ internal fun TrackScroll(scrolled: () -> Boolean) {
         onDispose { host.release(token) }
     }
     LaunchedEffect(host, token) { snapshotFlow(scrolled).collect { host.report(token, it) } }
+}
+
+/** Gives the shell's bars and the strip under the status bar [color] while this call stays composed: for a band
+ *  that starts at the very top of the content, so it reaches the top of the screen. */
+@Composable
+internal fun TintChrome(color: Color) {
+    val host = LocalScrollHost.current ?: return
+    val token = remember { Any() }
+    DisposableEffect(host, token) {
+        host.claimTint(token)
+        onDispose { host.releaseTint(token) }
+    }
+    SideEffect { host.reportTint(token, color) }
+}
+
+/** Paints the shell's tint (see [TintChrome]) behind a row that sits between the app bar and the band, such as a
+ *  page's back row, while the content is at its top. */
+internal fun Modifier.chromeTinted(host: ScrollHost?): Modifier = if (host == null) {
+    this
+} else {
+    drawBehind {
+        val tint = host.tint
+        if (tint != null && !host.scrolled) drawRect(tint)
+    }
 }
 
 /**
@@ -214,8 +250,10 @@ internal fun ReplaceAppBar(enabled: Boolean, slot: AppBarSlot? = LocalAppBarSlot
 
 /** The app chrome's tone, shared by the app bars and the rail so they read as one layer. */
 @Composable
-internal fun chromeTone(elevated: Boolean): Color =
-    animateColorAsState(if (elevated) DesignColors.SurfaceElevated else DesignColors.Surface).value
+internal fun chromeTone(elevated: Boolean, tint: Color? = null): Color {
+    val lift by animateFloatAsState(if (elevated) 1f else 0f)
+    return lerp(tint ?: DesignColors.Surface, DesignColors.SurfaceElevated, lift)
+}
 
 /** The painted elevation falloff, nearest the surface first. Approximates the 6dp blur of [ElevatedBarDialog]'s bars. */
 internal fun elevationShadowStops(alpha: Float): Array<Pair<Float, Color>> = arrayOf(
@@ -231,13 +269,14 @@ internal fun elevationShadowStops(alpha: Float): Array<Pair<Float, Color>> = arr
  *  single shadow itself. */
 @Composable
 internal fun ElevatedBarColumn(bottomShadow: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
-    val elevated = LocalScrollHost.current?.scrolled == true
+    val host = LocalScrollHost.current
+    val elevated = host?.scrolled == true
     // The shadow is PAINTED (a gradient scrim below the bar), not Modifier.shadow — that blur is
     // swallowed in the Scaffold topBar slot. The stops approximate the 6dp elevation blur the
     // ElevatedBarDialog bars cast (soft peak, gaussian-ish falloff), so every lifted bar in the
     // app reads identically.
     val shadowAlpha by animateFloatAsState(if (elevated && bottomShadow) 1f else 0f)
-    val tone = chromeTone(elevated)
+    val tone = chromeTone(elevated, host?.tint)
     Column(
         Modifier
             .zIndex(1f)
