@@ -3,9 +3,8 @@ package io.sonora.ui.nowplaying
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,13 +31,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -144,7 +140,6 @@ private fun QueueRowContent(
     focusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier,
 ) {
-    val sub = listOfNotNull(item.displayDuration, item.displaySubtitle).joinToString(" · ")
     val playLabel = stringResource(Res.string.cd_play)
     val videoId = (item as? PlayableItem.YtMedia)?.videoId
     val offline = videoId != null && videoId in LocalAvailableOffline.current
@@ -160,26 +155,24 @@ private fun QueueRowContent(
             .fillMaxWidth()
             .then(
                 when {
-                    dragging -> Modifier.shadow(4.dp).background(DesignColors.SurfaceElevated)
-                    swiping -> Modifier.background(DesignColors.Surface)
+                    dragging -> Modifier.shadow(4.dp, CurrentShape).background(MaterialTheme.colorScheme.surfaceContainerHighest, CurrentShape)
+                    swiping -> Modifier.background(MaterialTheme.colorScheme.surface)
                     else -> Modifier
                 },
             )
-            .then(if (current) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
+            .then(if (current) Modifier.padding(horizontal = 8.dp).clip(CurrentShape).background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .then(modifier)
             .clickable(role = Role.Button, onClickLabel = playLabel) { coordinator.player.playAt(index) }
             .a11yRowLabel(label)
-            .padding(horizontal = 16.dp, vertical = if (large) 10.dp else 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (large) 12.dp else 8.dp),
-        verticalAlignment = Alignment.Top,
+            .padding(start = if (current) 4.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Symbols.Default.DragHandle,
             null,
             Modifier
-                .align(Alignment.CenterVertically)
-                .size(18.dp)
+                .size(if (large) 24.dp else 20.dp)
                 .pointerInput(dragState, index) {
                     detectDragGestures(
                         onDragStart = { dragState.start(index) },
@@ -190,41 +183,27 @@ private fun QueueRowContent(
                         dragState.drag(amount.y)
                     }
                 },
-            tint = if (current) DesignColors.Accent else DesignColors.Outline,
+            tint = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         )
-        Box(
-            Modifier.size(if (large) 60.dp else 48.dp).clip(RoundedCornerShape(10.dp)).a11ySilent(),
-            contentAlignment = Alignment.Center,
+        MediaRow(
+            title = item.displayTitle,
+            modifier = Modifier.weight(1f),
+            subtitle = item.displaySubtitle,
+            lead = MediaRowLead.Art { shape ->
+                ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Outlined.Image, 18.dp) }
+                if (offline) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
+            },
+            playing = current,
+            duration = item.displayDuration,
+            contentPadding = PaddingValues(start = 8.dp, end = 4.dp, top = if (large) 8.dp else 4.dp, bottom = if (large) 8.dp else 4.dp),
+            contentModifier = Modifier.a11ySilent(),
         ) {
-            ArtImage(item.displayThumbnailUrl, RoundedCornerShape(10.dp)) {
-                ThumbPlaceholder(Symbols.Outlined.Image, 18.dp)
-            }
-            if (offline) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
+            MoreMenu(queueItemActions(coordinator, index, item, current))
         }
-        Column(Modifier.weight(1f).a11ySilent()) {
-            Text(
-                item.displayTitle,
-                style = TextStyle(
-                    fontSize = if (large) 14.sp else 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (current) DesignColors.Accent else DesignColors.Ink,
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (sub.isNotEmpty()) {
-                Text(
-                    sub,
-                    style = TextStyle(fontSize = if (large) 12.5.sp else 11.sp, color = DesignColors.InkSecondary),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = if (large) 4.dp else 2.dp),
-                )
-            }
-        }
-        MoreMenu(queueItemActions(coordinator, index, item, current))
     }
 }
+
+private val CurrentShape = RoundedCornerShape(16.dp)
 
 /** A queue row's menu (the legacy app's queue item menu): a local file gets the song actions, a YouTube
  *  video the video ones; both can jump next in line or leave the queue. */
