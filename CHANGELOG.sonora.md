@@ -2,6 +2,16 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 3.4.0
+
+### IMPROVED
+- Album, artist and playlist pages open with a head in the cover's colors, their details in a pill and the same round buttons as the home ([7db3883](https://github.com/Spippolo-82/Sonora/commit/7db3883fae3e3a496cb7d6dcd9f29a8a71883a43))
+- Songs, albums, artists and episodes look the same in every list: one cover size, the source's icon, the duration and the menu at the end ([650667e](https://github.com/Spippolo-82/Sonora/commit/650667e1b168174a90148ca82a13b2c8f48d130e))
+- Podcast episodes show how far you listened with a bar, and fade once played ([650667e](https://github.com/Spippolo-82/Sonora/commit/650667e1b168174a90148ca82a13b2c8f48d130e))
+
+### FIXED
+- The details pill no longer cuts a long detail short when there is room for it ([7db3883](https://github.com/Spippolo-82/Sonora/commit/7db3883fae3e3a496cb7d6dcd9f29a8a71883a43))
+
 ## 3.3.0
 
 ### NEW
