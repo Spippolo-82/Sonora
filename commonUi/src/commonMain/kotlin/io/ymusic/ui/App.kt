@@ -1805,7 +1805,8 @@ private fun DiscoverFeed(
                     ) { continuation ->
                         when (tab) {
                             // The region's music charts — one page, no continuation ever arrives.
-                            DiscoverTab.Music -> graph.engines.extractTrendingMusicFeed(logger = log)
+                            // Fresh each session: the engine's day-long copy outlives YouTube's signed art URLs.
+                            DiscoverTab.Music -> graph.engines.extractTrendingMusicFeed(logger = log, refresh = true)
                             DiscoverTab.Home -> home(continuation, false)
                             else -> musicFeed(graph, tab, continuation, log)
                         }

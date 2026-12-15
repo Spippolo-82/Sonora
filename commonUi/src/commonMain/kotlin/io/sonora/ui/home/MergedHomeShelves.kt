@@ -43,6 +43,7 @@ import io.sonora.ui.youtube.subtitle
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractHomeFeed
+import io.ymusic.dynamicengine.yt.extractMusicHome
 import io.ymusic.dynamicengine.yt.extractTrendingMusicFeed
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
@@ -103,7 +104,7 @@ internal sealed interface MergedPick {
     }
 }
 
-// YouTube signs its playlist art URLs; a saved copy older than this shows broken images.
+// YouTube signs its playlist art URLs; a saved copy older than this shows broken images, so the refetch skips the engine's own day-long copy too.
 private const val YouTubeArtLifetimeMs = 6 * 60 * 60 * 1000L
 
 /** A YouTube feed's first videos and playlists, loading itself; a failure with nothing saved leaves it out, its tab shows the error. */
@@ -120,7 +121,8 @@ internal fun YouTubeFeedShelf(
         youTubeShelfItems(
             when (tab) {
                 DiscoverTab.Home -> graph.engines.extractHomeFeed(logger = log)
-                DiscoverTab.Music -> graph.engines.extractTrendingMusicFeed(logger = log)
+                DiscoverTab.Music -> graph.engines.extractTrendingMusicFeed(logger = log, refresh = true)
+                DiscoverTab.MusicHome -> graph.engines.extractMusicHome(null, log, refresh = true)
                 else -> musicFeed(graph, tab, null, log)
             },
         )
