@@ -8,16 +8,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -25,6 +23,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
@@ -50,9 +49,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
+import io.sonora.core.design.ShelfHeader
+import io.sonora.core.design.TabPill
+import io.sonora.ui.widgets.ListTile
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -288,11 +291,11 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AppChip(stringResource(Res.string.overview_all_devices), selected = device == ALL_DEVICES || (device != THIS_DEVICE && device !in devices)) {
+                TabPill(stringResource(Res.string.overview_all_devices), selected = device == ALL_DEVICES || (device != THIS_DEVICE && device !in devices)) {
                     device = ALL_DEVICES
                 }
-                AppChip(stringResource(Res.string.overview_this_device), selected = device == THIS_DEVICE) { device = THIS_DEVICE }
-                devices.forEach { name -> AppChip(name, selected = device == name) { device = name } }
+                TabPill(stringResource(Res.string.overview_this_device), selected = device == THIS_DEVICE) { device = THIS_DEVICE }
+                devices.forEach { name -> TabPill(name, selected = device == name) { device = name } }
             }
         }
         val code = errorCode
@@ -368,10 +371,14 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
                 ) {
                     OverviewContent(loaded, period, periodLabel)
                 }
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    AppChip(stringResource(Res.string.overview_auto_play), selected = autoPlay) {
-                        scope.launch { graph.settings.put(AppSettings.overviewAutoPlay, !autoPlay) }
-                    }
+                val toggleAutoPlay = { scope.launch { graph.settings.put(AppSettings.overviewAutoPlay, !autoPlay) }; Unit }
+                SegmentedList(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    ListTile(
+                        stringResource(Res.string.overview_auto_play),
+                        icon = Symbols.Default.PlayCircleOutline,
+                        trailing = { Switch(checked = autoPlay, onCheckedChange = { toggleAutoPlay() }) },
+                        onClick = toggleAutoPlay,
+                    )
                 }
             }
         }
@@ -380,9 +387,9 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
 
 @Composable
 private fun OverviewContent(overview: Overview, period: OverviewPeriod, periodLabel: String) {
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(
-            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp),
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primaryContainer).padding(20.dp),
         ) {
             val onContainer = MaterialTheme.colorScheme.onPrimaryContainer
             Text("${stringResource(Res.string.app_name)} · $periodLabel", style = MaterialTheme.typography.labelLarge, color = onContainer)
@@ -411,9 +418,9 @@ private fun OverviewContent(overview: Overview, period: OverviewPeriod, periodLa
                 )
             }
         }
-        if (overview.tracks.isNotEmpty()) Section(stringResource(Res.string.overview_top_tracks)) { RankedList(overview.tracks, Symbols.Default.MusicNote, round = false) }
-        if (overview.artists.isNotEmpty()) Section(stringResource(Res.string.overview_top_artists)) { RankedList(overview.artists, Symbols.Outlined.Person, round = true) }
-        if (overview.albums.isNotEmpty()) Section(stringResource(Res.string.overview_top_albums)) { RankedList(overview.albums, Symbols.Outlined.Album, round = false) }
+        if (overview.tracks.isNotEmpty()) RankedList(stringResource(Res.string.overview_top_tracks), overview.tracks, Symbols.Default.MusicNote, round = false)
+        if (overview.artists.isNotEmpty()) RankedList(stringResource(Res.string.overview_top_artists), overview.artists, Symbols.Outlined.Person, round = true)
+        if (overview.albums.isNotEmpty()) RankedList(stringResource(Res.string.overview_top_albums), overview.albums, Symbols.Outlined.Album, round = false)
         if (overview.sources.size > 1) {
             Section(stringResource(Res.string.overview_sources)) {
                 val total = overview.sources.sumOf { it.second }.coerceAtLeast(1)
@@ -434,7 +441,7 @@ private fun Stat(value: String, label: String) {
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
     ) {
         Text(title, style = ShelfTitleStyle, modifier = Modifier.padding(bottom = 12.dp).semantics { heading() })
         content()
@@ -475,25 +482,24 @@ private fun Bars(minutes: List<Long>, period: OverviewPeriod) {
     }
 }
 
+/** A top list under its [ShelfHeader]: one [MediaRow] per entry, its rank on the right. */
 @Composable
-private fun RankedList(entries: List<Ranked>, placeholder: ImageVector, round: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun RankedList(title: String, entries: List<Ranked>, placeholder: ImageVector, round: Boolean) {
+    Column {
+        ShelfHeader(title, Modifier.semantics { heading() })
         entries.take(TOP).forEachIndexed { index, entry ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            MediaRow(
+                title = entry.title,
+                subtitle = listOfNotNull(entry.subtitle, pluralStringResource(Res.plurals.overview_n_plays, entry.plays, entry.plays)).joinToString(" · "),
+                lead = MediaRowLead.Art(round = round) { shape -> ArtImage(entry.art, shape) { ThumbPlaceholder(placeholder, 22.dp) } },
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            ) {
                 Text(
-                    "${index + 1}",
+                    "#${index + 1}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.widthIn(min = 24.dp),
                 )
-                val shape = if (round) CircleShape else RoundedCornerShape(10.dp)
-                Box(Modifier.size(48.dp).clip(shape)) { ArtImage(entry.art, shape) { ThumbPlaceholder(placeholder, 24.dp) } }
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(entry.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val line = listOfNotNull(entry.subtitle, pluralStringResource(Res.plurals.overview_n_plays, entry.plays, entry.plays)).joinToString(" · ")
-                    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
             }
         }
     }
