@@ -3,6 +3,7 @@ package io.ymusic.ui
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,12 +16,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -29,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SettingsSection(title: StringResource, content: @Composable () -> Unit) {
     Text(
         stringResource(title),
-        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DesignColors.Accent),
+        style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold),
         modifier = Modifier.semantics { heading() }.padding(
             start = DesignSpacing.SettingsCardInset + DesignSpacing.SettingsRowHorizontal,
             end = DesignSpacing.SettingsCardInset + DesignSpacing.SettingsRowHorizontal,

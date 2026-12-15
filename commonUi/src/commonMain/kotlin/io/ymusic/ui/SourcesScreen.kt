@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +42,8 @@ import io.sonora.core.design.LinkedServiceSlot
 import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerKind
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.ui.backup.backupCipher
 import io.ymusic.ui.files.FolderLibraries
@@ -244,44 +248,18 @@ private fun sourceStatus(source: DrawerSource, server: ServerAccount?, youtube: 
 
 @Composable
 private fun SourceSettingsRow(badge: @Composable () -> Unit, title: String, subtitle: String?, active: Boolean, onClick: () -> Unit, onToggle: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = DesignSpacing.SettingsRowHorizontal, end = 8.dp, top = DesignSpacing.SettingsRowVertical, bottom = DesignSpacing.SettingsRowVertical),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        badge()
-        Column(Modifier.weight(1f)) {
-            Text(title, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = DesignSpacing.Space2),
-                )
-            }
-        }
-        CompactSwitch(active, onCheckedChange = { onToggle() })
-    }
+    ListTile(title, supporting = subtitle, lead = badge, trailing = { CompactSwitch(active, onCheckedChange = { onToggle() }) }, onClick = onClick)
 }
 
 @Composable
 private fun ActionRow(icon: ImageVector, title: String, tint: androidx.compose.ui.graphics.Color = DesignColors.Ink, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = tint)
-        Text(title, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = tint))
-    }
+    ListTile(
+        title,
+        modifier = Modifier.semantics { role = Role.Button },
+        lead = { Icon(icon, null, Modifier.padding(horizontal = 8.dp), tint = tint) },
+        titleColor = tint,
+        onClick = onClick,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -344,7 +322,7 @@ private fun SourceActionsSheet(
                 Column(Modifier.weight(1f)) {
                     Text(source.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     sourceStatus(source, server, youtube)?.let {
-                        Text(it, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(it, style = ListTileSupportingStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -492,7 +470,7 @@ private fun AddSourceRow(badge: @Composable () -> Unit, title: String, hint: Str
         badge()
         Column {
             Text(title, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
-            if (hint != null) Text(hint, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
+            if (hint != null) Text(hint, style = ListTileSupportingStyle)
         }
     }
 }

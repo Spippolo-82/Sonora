@@ -43,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.FloatSetting
 import io.ymusic.settings.flow
@@ -106,11 +108,11 @@ internal fun CaptionStyleRow(graph: AppGraph) {
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(Res.string.settings_caption_style),
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                style = ListTileTitleStyle,
             )
             Text(
                 stringResource(Res.string.settings_caption_style_hint),
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }

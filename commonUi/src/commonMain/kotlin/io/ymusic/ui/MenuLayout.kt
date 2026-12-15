@@ -23,13 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MenuEntry
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.StringSetting
 import io.ymusic.settings.flow
@@ -241,10 +240,10 @@ internal fun SettingsLinkRow(title: StringResource, hint: StringResource, onClic
             .clickable(onClick = onClick)
             .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
     ) {
-        Text(stringResource(title), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+        Text(stringResource(title), style = ListTileTitleStyle)
         Text(
             stringResource(hint),
-            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+            style = ListTileSupportingStyle,
             modifier = Modifier.padding(top = DesignSpacing.Space2),
         )
     }

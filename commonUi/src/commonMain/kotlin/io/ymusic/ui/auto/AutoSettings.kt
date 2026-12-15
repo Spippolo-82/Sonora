@@ -13,11 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.AppAlertDialog
@@ -97,10 +96,10 @@ private fun <T : AutoChoice> OrderedChoiceRow(
             .clickable { open = true }
             .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
     ) {
-        Text(stringResource(title), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink))
+        Text(stringResource(title), style = ListTileTitleStyle)
         Text(
             summary,
-            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+            style = ListTileSupportingStyle,
             modifier = Modifier.padding(top = DesignSpacing.Space2),
         )
     }

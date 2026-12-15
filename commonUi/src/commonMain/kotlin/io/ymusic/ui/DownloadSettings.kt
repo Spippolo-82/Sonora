@@ -17,9 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.mediastore.model.MediaStoreBucket
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -205,7 +205,7 @@ internal fun SettingRow(title: String, value: String, onClick: () -> Unit) {
     ) {
         Text(
             title,
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            style = ListTileTitleStyle,
             modifier = Modifier.weight(1f),
         )
         Text(value, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))

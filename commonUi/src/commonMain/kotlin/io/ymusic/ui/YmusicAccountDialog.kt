@@ -92,6 +92,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.widgets.ListTileSupportingStyle
+import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
@@ -250,14 +252,14 @@ internal fun YmusicAccountRow(graph: AppGraph, accounts: YmusicAccounts, purchas
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(Res.string.ymusic_account_title),
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                style = ListTileTitleStyle,
             )
             Text(
                 when (val current = state) {
                     is YmusicAccountState.SignedIn -> stringResource(Res.string.ymusic_account_row_signed_in, current.account.nickname)
                     YmusicAccountState.SignedOut -> stringResource(Res.string.ymusic_account_row_signed_out)
                 },
-                style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+                style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
         }

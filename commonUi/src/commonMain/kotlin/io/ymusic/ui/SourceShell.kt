@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.spi.server.ServerAccount
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.ui.icons.BrandIcons
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -259,13 +261,13 @@ internal fun MoreScreen(sections: List<AppSection>, onSelect: (AppSection) -> Un
         sections.groupBy { it.group }.values.forEach { group ->
             SegmentedList {
                 group.forEach { section ->
-                    SheetRow(section.icon, stringResource(section.label), null, selected = false, onClick = { onSelect(section) })
+                    ListTile(stringResource(section.label), icon = section.icon, trailing = { ListTileChevron() }, onClick = { onSelect(section) })
                 }
             }
         }
         if (onCheckUpdate != null) {
             SegmentedList {
-                SheetRow(Symbols.Outlined.SystemUpdate, stringResource(Res.string.update_check), null, selected = false, onClick = onCheckUpdate)
+                ListTile(stringResource(Res.string.update_check), icon = Symbols.Outlined.SystemUpdate, onClick = onCheckUpdate)
             }
         }
         Spacer(Modifier.padding(bottom = LocalMiniPlayerInset.current))
