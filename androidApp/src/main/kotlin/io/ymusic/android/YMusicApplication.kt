@@ -786,7 +786,7 @@ class YMusicApplication : Application() {
         }
 
         val connect = androidConnect(this, shared.settings, rootLogger)
-        installConnect(sonoraCore.features, sonoraCore.uiExtensions, connect, shared.settings, stayReachable = true)
+        installConnect(sonoraCore.features, sonoraCore.uiExtensions, connect, shared.settings, appScope, stayReachable = true)
         installTagReader(sonoraCore.features)
         appScope.launch {
             combine(startedActivities, player.status) { started, status -> started > 0 || status.playWhenReady }

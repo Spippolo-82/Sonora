@@ -20,4 +20,6 @@
     <string name="scrobble_network">Impossibile raggiungere il servizio. Controlla la connessione e riprova.</string>
     <string name="scrobble_youtube">Invia anche i video di YouTube</string>
     <string name="scrobble_youtube_hint">Artista e titolo vengono presi dal nome del video e dal canale. I podcast non vengono mai inviati.</string>
+    <string name="scrobble_extension">Scrobbling</string>
+    <string name="scrobble_extension_hint">Invia quello che ascolti a Last.fm, Libre.fm e ListenBrainz.</string>
 </resources>

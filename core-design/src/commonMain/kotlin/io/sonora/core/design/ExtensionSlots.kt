@@ -40,3 +40,19 @@ sealed interface ExtensionOption {
         val onSelect: suspend (String) -> Unit,
     ) : ExtensionOption
 }
+
+/** An [ExtensionSlot] made of its parts, for a feature whose group is only its main switch and [options]. */
+class FeatureExtension(
+    override val id: String,
+    override val title: StringResource,
+    override val summary: StringResource,
+    override val enabled: StateFlow<Boolean>,
+    override val icon: ImageVector? = null,
+    override val order: Int = 0,
+    override val options: List<ExtensionOption> = emptyList(),
+    private val onEnabled: suspend (Boolean) -> Unit,
+) : ExtensionSlot {
+    override val ownerId: String get() = id
+
+    override suspend fun setEnabled(enabled: Boolean) = onEnabled(enabled)
+}

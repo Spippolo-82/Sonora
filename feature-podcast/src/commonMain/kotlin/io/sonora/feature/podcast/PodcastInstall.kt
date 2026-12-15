@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.FeatureExtension
 import io.sonora.core.design.HomeSectionSlot
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.LibraryTabSlot
@@ -23,9 +24,13 @@ import io.sonora.core.spi.EpisodeState
 import io.sonora.core.spi.FeatureRegistry
 import io.sonora.core.spi.PodcastFeature
 import io.sonora.feature.podcast.resources.Res
+import io.sonora.feature.podcast.resources.podcast_extension_hint
 import io.sonora.feature.podcast.resources.podcast_latest
 import io.sonora.feature.podcast.resources.section_podcasts
+import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
+import io.ymusic.settings.flow
+import io.ymusic.settings.put
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -57,6 +62,18 @@ fun installPodcasts(
     features.install<PodcastFeature>(service)
     ui.register(PodcastsTab(pages))
     ui.register(LatestEpisodesSection(pages))
+    val enabled = settings.flow(AppSettings.podcastsEnabled)
+    ui.register(
+        FeatureExtension(
+            PODCAST_FEATURE,
+            Res.string.section_podcasts,
+            Res.string.podcast_extension_hint,
+            enabled,
+            icon = PodcastsIcon,
+            order = 40,
+        ) { settings.put(AppSettings.podcastsEnabled, it) },
+    )
+    ui.showWhile(PODCAST_FEATURE, enabled, scope)
 }
 
 private class PodcastsTab(private val ui: PodcastUi) : LibraryTabSlot {

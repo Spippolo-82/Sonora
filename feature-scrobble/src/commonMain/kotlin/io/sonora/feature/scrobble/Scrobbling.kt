@@ -9,7 +9,9 @@ import io.sonora.core.spi.PlaybackEventStream
 import io.sonora.core.spi.ScrobbleAccount
 import io.sonora.core.spi.ScrobbleFeature
 import io.sonora.core.spi.ScrobbleService
+import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
+import io.ymusic.settings.flow
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -133,7 +135,7 @@ class Scrobbling(
         listening = null
         val accounts = storedAccounts()
         val track = event.track
-        if (accounts.isEmpty() || track.kind != TrackKind.Music) return
+        if (!settings.flow(AppSettings.scrobbleEnabled).value || accounts.isEmpty() || track.kind != TrackKind.Music) return
         val streamedVideo = track.uri.sourceType == YOUTUBE_SOURCE && !track.localCopy
         if (streamedVideo && !youtube.value) return
         val (artist, title) = listenMetadata(track, streamedVideo) ?: return

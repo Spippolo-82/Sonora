@@ -46,4 +46,6 @@
     <string name="cd_previous">Precedente</string>
     <string name="connect_edit">Modifica</string>
     <string name="error_generic">Si è verificato un problema (%1$s)</string>
+    <string name="connect_extension">Connect</string>
+    <string name="connect_extension_hint">Riproduci sugli altri dispositivi Sonora e controllali da qui. Spegnendolo questo dispositivo si scollega.</string>
 </resources>

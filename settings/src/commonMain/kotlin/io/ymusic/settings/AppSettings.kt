@@ -187,6 +187,11 @@ object AppSettings {
     /** Share shows in the menus and Now Playing, where a share feature is installed. */
     val shareEnabled = BoolSetting("share.enabled", true)
 
+    /** The extensions the user can turn off in Settings, Extensions; each is on by default. */
+    val scrobbleEnabled = BoolSetting("scrobble.enabled", true)
+    val connectEnabled = BoolSetting("connect.feature", true)
+    val podcastsEnabled = BoolSetting("podcasts.enabled", true)
+
     /** How strongly the "blur" background blurs the cover: "light", "medium" or "strong". */
     val playerBlur = StringSetting("player.blur", "medium")
 

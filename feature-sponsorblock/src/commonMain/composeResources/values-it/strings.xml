@@ -3,4 +3,5 @@
     <string name="settings_sponsor_block">SponsorBlock</string>
     <string name="sponsor_block_included">SponsorBlock attivato per questo video</string>
     <string name="sponsor_block_excluded">SponsorBlock disattivato per questo video</string>
+    <string name="sponsor_block_extension_hint">Salta automaticamente i segmenti sponsorizzati nei video di YouTube. Disattivabile per singolo video dalla schermata di riproduzione.</string>
 </resources>

@@ -27,4 +27,5 @@
     <string name="showcase_latest_episode">Ultimo episodio</string>
     <string name="showcase_episodes">Episodi</string>
     <string name="section_podcasts">Podcast</string>
+    <string name="podcast_extension_hint">Iscriviti ai podcast: una scheda nella Libreria e gli ultimi episodi nella Home.</string>
 </resources>
