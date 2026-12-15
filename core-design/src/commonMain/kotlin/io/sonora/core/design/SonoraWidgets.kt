@@ -110,6 +110,14 @@ interface SonoraWidgets {
     @Composable
     fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit)
 
+    /** The app's logo. */
+    @Composable
+    fun AppMark(modifier: Modifier) = Unit
+
+    /** The dominant color of the picture at [url], once it is loaded; null without one. */
+    @Composable
+    fun rememberArtworkColor(url: String?): Color? = null
+
     /** A cover or thumbnail from [url], cut to [shape]; [placeholder] shows while there is none. */
     @Composable
     fun Artwork(url: String?, shape: Shape, modifier: Modifier, placeholder: @Composable BoxScope.() -> Unit)

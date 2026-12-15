@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="share_title">Condividi</string>
-    <string name="share_tab_card">Card</string>
     <string name="share_tab_lyrics">Testo</string>
     <string name="share_tab_link">Link</string>
-    <string name="share_image">Condividi immagine</string>
+    <string name="share_image">Condividi</string>
     <string name="share_link_send">Condividi link</string>
-    <string name="share_link_copy">Copia link</string>
+    <string name="share_link_copy">Copia</string>
     <string name="share_link_copied">Link copiato</string>
     <string name="share_link_create">Crea link</string>
     <string name="share_link_expiry">Scadenza</string>
@@ -20,15 +19,16 @@
     <string name="share_link_public_note">Chiunque abbia il link può ascoltare, senza account.</string>
     <string name="share_link_page_note">Il link apre l\'elemento nell\'app web del server: chi lo apre deve avere un account lì.</string>
     <string name="share_link_web_note">Il link apre l\'elemento sul web.</string>
-    <string name="share_colors_cover">Copertina</string>
+    <string name="share_link_ready">Il tuo link è pronto</string>
+    <string name="share_colors_dynamic">Dinamico</string>
     <string name="share_colors_theme">Tema</string>
-    <string name="share_colors_dark">Scuro</string>
-    <string name="share_lyrics_pick">Tocca le righe da mettere nella card</string>
+    <string name="share_colors_static">Statico</string>
+    <string name="share_lyrics_pick">Tocca fino a sei righe da mettere nella scheda</string>
+    <string name="share_lyrics_none">Nessun testo trovato per questo brano</string>
     <string name="share_kind_song">Brano</string>
     <string name="share_kind_album">Album</string>
     <string name="share_kind_artist">Artista</string>
     <string name="share_kind_playlist">Playlist</string>
-    <string name="share_close">Chiudi</string>
     <string name="share_switch_hint">Mostra Condividi nei menu e in Now Playing: schede, testi e link</string>
     <string name="share_cards">Schede immagine</string>
     <string name="share_cards_hint">Condividi una scheda con la copertina o con righe del testo, come immagine</string>

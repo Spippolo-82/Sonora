@@ -21,24 +21,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.design.LocalSonoraWidgets
 
-/** The card's ground: the cover blurred behind it, the theme's accent, or plain dark. */
-internal enum class CardColors { Cover, Theme, Dark }
+/** The card's ground: a gradient from the cover's own color, the theme's accent, or plain dark. */
+internal enum class CardColors { Dynamic, Theme, Static }
 
-private val CARD_WIDTH = 320.dp
-private val CARD_SHAPE = RoundedCornerShape(28.dp)
-private val DARK_GROUND = Color(0xFF141414)
+private val CARD_SHAPE = RoundedCornerShape(32.dp)
+private val STATIC_GROUND = Color(0xFF161616)
 
 /** The card as the picture shares it, drawn into [layer] as well as on screen. */
 @Composable
@@ -46,46 +48,50 @@ internal fun ShareCardFrame(
     subject: ShareSubject,
     colors: CardColors,
     layer: GraphicsLayer,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.(ink: Color) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val seed = LocalSonoraWidgets.current.rememberArtworkColor(subject.artworkUrl)
+    val ground = when (colors) {
+        CardColors.Dynamic -> {
+            val tint = seed ?: scheme.primary
+            Brush.linearGradient(
+                listOf(lerp(STATIC_GROUND, tint, 0.12f), lerp(STATIC_GROUND, tint, 0.38f)),
+                start = Offset.Zero,
+                end = Offset.Infinite,
+            )
+        }
+        CardColors.Theme -> SolidColor(scheme.primaryContainer)
+        CardColors.Static -> SolidColor(STATIC_GROUND)
+    }
     val ink = if (colors == CardColors.Theme) scheme.onPrimaryContainer else Color.White
-    Box(
-        Modifier.width(CARD_WIDTH)
+    Column(
+        modifier
             .drawWithContent {
                 layer.record { this@drawWithContent.drawContent() }
                 drawLayer(layer)
             }
-            .clip(CARD_SHAPE),
-    ) {
-        when (colors) {
-            CardColors.Cover -> {
-                LocalSonoraWidgets.current.Artwork(subject.artworkUrl, CARD_SHAPE, Modifier.matchParentSize().blur(48.dp)) {
-                    Box(Modifier.matchParentSize().background(DARK_GROUND))
-                }
-                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
-            }
-            CardColors.Theme -> Box(Modifier.matchParentSize().background(scheme.primaryContainer))
-            CardColors.Dark -> Box(Modifier.matchParentSize().background(DARK_GROUND))
-        }
-        Column(Modifier.padding(24.dp)) { content(ink) }
-    }
+            .clip(CARD_SHAPE)
+            .background(ground)
+            .padding(24.dp),
+    ) { content(ink) }
 }
 
-/** A track's, album's, artist's or playlist's card: its cover large, its name, and what it is. */
+/** A song's, album's, artist's or playlist's card: its cover large, its name, who made it, and the app. */
 @Composable
 internal fun ColumnScope.EntityCardContent(subject: ShareSubject, ink: Color) {
     CardArtwork(subject, Modifier.fillMaxWidth().aspectRatio(1f))
     Spacer(Modifier.height(20.dp))
-    Text(subject.title, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(subject.title, color = ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     subject.subtitle?.let {
         Spacer(Modifier.height(4.dp))
-        Text(it, color = ink.copy(alpha = 0.8f), fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(it, color = ink.copy(alpha = 0.8f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    CardFooter(subject, ink)
+    CardFooter(ink)
 }
 
-/** A card of lyrics lines under the track's cover and name. */
+/** A card of lyrics lines under the song's cover and name. */
 @Composable
 internal fun ColumnScope.LyricsCardContent(subject: ShareSubject, lines: List<String>, ink: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -96,13 +102,13 @@ internal fun ColumnScope.LyricsCardContent(subject: ShareSubject, lines: List<St
             subject.subtitle?.let { Text(it, color = ink.copy(alpha = 0.8f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
-    Spacer(Modifier.height(20.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Spacer(Modifier.height(24.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         lines.forEach { line ->
-            Text(line, color = ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp)
+            Text(line, color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
         }
     }
-    CardFooter(subject, ink)
+    CardFooter(ink)
 }
 
 @Composable
@@ -116,12 +122,12 @@ private val ArtworkPlaceholder: @Composable BoxScope.() -> Unit = {
 }
 
 @Composable
-private fun CardFooter(subject: ShareSubject, ink: Color) {
+private fun CardFooter(ink: Color) {
     Spacer(Modifier.height(20.dp))
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(subject.kind.uppercase(), color = ink.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-        Spacer(Modifier.weight(1f))
-        Text(APP_NAME, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        LocalSonoraWidgets.current.AppMark(Modifier.size(24.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(APP_NAME, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
