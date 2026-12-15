@@ -46,4 +46,6 @@
     <string name="cd_previous">Previous</string>
     <string name="connect_edit">Edit</string>
     <string name="error_generic">Something went wrong (%1$s)</string>
+    <string name="connect_extension">Connect</string>
+    <string name="connect_extension_hint">Play on your other Sonora devices and control them from here. Turning it off disconnects this device.</string>
 </resources>
