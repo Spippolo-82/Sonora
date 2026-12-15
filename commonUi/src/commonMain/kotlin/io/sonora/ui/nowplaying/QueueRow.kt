@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -47,8 +48,10 @@ import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.LocalYtPlaylistActions
 import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.MoreMenu
+import io.ymusic.ui.MultiSelection
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ReorderDragState
+import io.ymusic.ui.SelectionCheck
 import io.ymusic.ui.SwipeAction
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
@@ -56,12 +59,14 @@ import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.markTargetOf
+import io.ymusic.ui.multiSelectGesture
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_downloaded
 import io.ymusic.ui.resources.a11y_now_playing
 import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_share
+import io.ymusic.ui.resources.downloads_action_select
 import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_go_to_album
@@ -70,6 +75,7 @@ import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.queue_removed
 import io.ymusic.ui.resources.remove_from_queue
+import io.ymusic.ui.selectedItemFill
 import io.ymusic.ui.spokenLength
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -88,18 +94,19 @@ internal fun QueueRow(
     large: Boolean = false,
     focusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier,
+    selection: MultiSelection<Int>? = null,
 ) {
     val dragging = dragState.draggingIndex == index
-    val actions = queueItemActions(coordinator, index, item, current)
+    val actions = queueItemActions(coordinator, index, item, current, onSelect = selection?.let { { it.start(index) } })
     SwipeActionsRow(
-        actions.swipe,
+        if (selection?.active == true) emptyMap() else actions.swipe,
         modifier = Modifier
             .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer { translationY = if (dragging) dragState.dragOffset else 0f },
         setting = LocalQueueSwipeSetting.current,
         enabled = dragState.draggingIndex == null,
     ) {
-        QueueRowContent(coordinator, index, item, current, actions, dragState, large, dragging, focusRequester, modifier)
+        QueueRowContent(coordinator, index, item, current, actions, dragState, large, dragging, selection, focusRequester, modifier)
     }
 }
 
@@ -113,6 +120,7 @@ private fun QueueRowContent(
     dragState: ReorderDragState,
     large: Boolean,
     dragging: Boolean,
+    selection: MultiSelection<Int>?,
     focusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -126,14 +134,36 @@ private fun QueueRowContent(
         item.displaySubtitle,
         if (offline) stringResource(Res.string.a11y_downloaded) else null,
     ).joinToString(", ")
+    val selecting = selection?.active == true
+    val selected = selection != null && index in selection.selected
+    val gesture = if (selection == null) {
+        Modifier.clickable(role = Role.Button, onClickLabel = playLabel) { coordinator.player.playAt(index) }
+    } else {
+        Modifier.multiSelectGesture(
+            selecting = selecting,
+            selected = selected,
+            shape = CurrentShape,
+            requestFocus = selection.focusTarget == index,
+            onFocusRequested = selection::focusHandled,
+            onToggle = { selection.toggle(index) },
+            onStartSelection = { selection.start(index) },
+            onClick = { coordinator.player.playAt(index) },
+        )
+    }
     MediaRow(
         title = item.displayTitle,
         modifier = Modifier
             .then(if (dragging) Modifier.shadow(4.dp, CurrentShape).background(MaterialTheme.colorScheme.surfaceContainerHighest, CurrentShape) else Modifier)
-            .playingBand(current)
+            .then(
+                if (selected) {
+                    Modifier.padding(horizontal = 8.dp).clip(CurrentShape).background(selectedItemFill())
+                } else {
+                    Modifier.playingBand(current)
+                },
+            )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .then(modifier)
-            .clickable(role = Role.Button, onClickLabel = playLabel) { coordinator.player.playAt(index) }
+            .then(gesture)
             .a11yRowLabel(label),
         subtitle = item.displaySubtitle,
         lead = MediaRowLead.Art { shape ->
@@ -142,9 +172,13 @@ private fun QueueRowContent(
         },
         playing = current,
         duration = item.displayDuration,
-        contentPadding = if (current) PlayingBandPadding else MediaRowPadding,
+        contentPadding = if (current || selected) PlayingBandPadding else MediaRowPadding,
         contentModifier = Modifier.a11ySilent(),
     ) {
+        if (selecting) {
+            SelectionCheck(selected)
+            return@MediaRow
+        }
         MoreMenu(actions)
         Icon(
             Symbols.Default.DragHandle,
@@ -172,7 +206,8 @@ private val CurrentShape = RoundedCornerShape(16.dp)
 /** A queue row's menu (the legacy app's queue item menu): a local file gets the song actions, a YouTube
  *  video the video ones; both can jump next in line or leave the queue. */
 @Composable
-private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item: PlayableItem, current: Boolean): ItemActions {
+private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item: PlayableItem, current: Boolean, onSelect: (() -> Unit)?): ItemActions {
+    val selectLabel = stringResource(Res.string.downloads_action_select)
     val player = coordinator.player
     val showUndo = LocalUndoSnackbar.current
     val removedLabel = stringResource(Res.string.queue_removed)
@@ -233,6 +268,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             }
             if (addToMixed != null) add(MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { addToMixed { listOf(item) } })
             add(MenuEntry(removeFromQueue, MenuIcons.Remove) { remove() })
+            if (onSelect != null) add(MenuEntry(selectLabel, MenuIcons.Select, onSelect))
         },
         title = item.displayTitle,
         swipe = buildMap {

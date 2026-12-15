@@ -47,6 +47,7 @@ import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.LoadMoreFocus
 import io.ymusic.ui.LoadingMoreIndicator
+import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PlayPill
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ToggleActionIcon
@@ -57,6 +58,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.label
 import io.ymusic.ui.listKeyboardNavigation
 import io.ymusic.ui.platformUsesTouch
+import io.ymusic.ui.rememberMultiSelection
 import io.ymusic.ui.rememberReorderDragState
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_scroll_to_now_playing
@@ -87,7 +89,14 @@ internal fun ColumnScope.QueuePane(coordinator: PlaybackCoordinator, largeRows: 
     val queue by player.queue.collectAsStateWithLifecycle()
     val queueListState = rememberLazyListState()
     val locateCurrent = rememberLocateCurrent(queueListState, queue.currentIndex, indexOffset = 0)
-    QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent, modes)
+    val selection = rememberMultiSelection<Int>()
+    LaunchedEffect(queue.items) { selection.end() }
+    NestedBackHandler(enabled = selection.active) { selection.end() }
+    if (selection.active) {
+        QueueSelectionBar(coordinator, selection, queue.items.size)
+    } else {
+        QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent, modes)
+    }
     HorizontalDivider(color = DesignColors.Divider)
     val dragState = rememberReorderDragState(queueListState, indexOffset = 0) { from, to -> player.move(from, to) }
     FollowCurrentQueueItem(queueListState, queue.currentIndex)
@@ -103,7 +112,7 @@ internal fun ColumnScope.QueuePane(coordinator: PlaybackCoordinator, largeRows: 
         itemsIndexed(queue.items) { index, item ->
             val current = index == queue.currentIndex
             QueueRow(coordinator, index, item, current = current, dragState, large = largeRows,
-                focusRequester = if (current) currentRowFocus else null, modifier = queueMoreFocus.item(index))
+                focusRequester = if (current) currentRowFocus else null, modifier = queueMoreFocus.item(index), selection = selection)
         }
         queue.more?.let { more -> item { QueueMoreRow(player, more, queue.items.size, queueMoreFocus) } }
     }
