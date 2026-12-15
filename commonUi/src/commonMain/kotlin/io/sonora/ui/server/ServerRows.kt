@@ -15,10 +15,15 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowBadge
 import io.sonora.core.design.MediaRowLead
+import io.sonora.core.design.MediaRowPadding
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.widgets.LocalPlayingItem
+import io.sonora.ui.widgets.PlayingBandPadding
+import io.sonora.ui.widgets.playingBand
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.MoreMenu
@@ -61,6 +66,13 @@ internal val LocalServerSongMenu = compositionLocalOf<((ServerSong) -> ItemActio
 internal fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, onClick: () -> Unit) =
     SwipeActionsRow(LocalServerSongMenu.current?.invoke(song)?.swipe.orEmpty()) { SongRowContent(server, song, showArt, downloaded, onClick) }
 
+/** The id on [server] of the song the player is on, null when it plays none of [server]'s. */
+@Composable
+internal fun playingSongId(server: MusicServer): String? {
+    val item = LocalPlayingItem.current as? PlayableItem.LocalMedia ?: return null
+    return remember(item, server) { server.songIdOf(item.uri) }
+}
+
 @Composable
 private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean, onClick: () -> Unit) {
     val cover = if (showArt) rememberCover(server, song.coverId) else null
@@ -77,6 +89,7 @@ private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boole
         downloaded = downloaded,
         onClick = onClick,
         menu = LocalServerSongMenu.current?.invoke(song),
+        playing = playingSongId(server) == song.id,
     )
 }
 
@@ -107,14 +120,17 @@ internal fun ListRow(
     menu: ItemActions? = null,
     round: Boolean = false,
     duration: String? = null,
+    playing: Boolean = false,
 ) {
     MediaRow(
         title = title,
-        modifier = Modifier.itemPress(onClick, menu),
+        modifier = Modifier.playingBand(playing).itemPress(onClick, menu),
         subtitle = subtitle,
         lead = art?.let { MediaRowLead.Art(round = round) { it() } } ?: leading?.toIntOrNull()?.let(MediaRowLead::Number),
         badge = if (downloaded) MediaRowBadge(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded)) else null,
+        playing = playing,
         duration = duration,
+        contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
     ) {
         if (menu != null && menu.entries.isNotEmpty()) MoreMenu(menu, inFocusableItem = false)
     }

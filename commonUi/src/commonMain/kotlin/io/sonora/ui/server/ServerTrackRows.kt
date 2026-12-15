@@ -17,13 +17,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowBadge
 import io.sonora.core.design.MediaRowLead
+import io.sonora.core.design.MediaRowPadding
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.widgets.PlayingBandPadding
+import io.sonora.ui.widgets.playingBand
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.SwipeActionsRow
@@ -58,16 +62,16 @@ internal fun TrackTableHeader(showArtists: Boolean) {
 }
 
 @Composable
-internal fun TableTrackRow(song: ServerSong, number: Int, showArtists: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) {
+internal fun TableTrackRow(song: ServerSong, number: Int, showArtists: Boolean, downloaded: Boolean, menu: ItemActions?, playing: Boolean = false, onClick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().itemPress(onClick, menu).padding(horizontal = 16.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().playingBand(playing).itemPress(onClick, menu).padding(horizontal = if (playing) 8.dp else 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(number.toString(), style = MaterialTheme.typography.bodyMedium, color = muted, textAlign = TextAlign.Center, modifier = Modifier.width(32.dp))
         Spacer(Modifier.width(8.dp))
         Row(Modifier.weight(2f), verticalAlignment = Alignment.CenterVertically) {
-            Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(song.title, style = MaterialTheme.typography.bodyLarge, color = if (playing) MaterialTheme.colorScheme.primary else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (downloaded) {
                 Icon(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded), Modifier.padding(start = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
             }
@@ -88,18 +92,20 @@ internal fun TableTrackRow(song: ServerSong, number: Int, showArtists: Boolean, 
 }
 
 @Composable
-internal fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) =
-    SwipeActionsRow(menu?.swipe.orEmpty()) { TrackRowContent(song, number, showArtist, downloaded, menu, onClick) }
+internal fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, playing: Boolean = false, onClick: () -> Unit) =
+    SwipeActionsRow(menu?.swipe.orEmpty()) { TrackRowContent(song, number, showArtist, downloaded, menu, playing, onClick) }
 
 @Composable
-private fun TrackRowContent(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) {
+private fun TrackRowContent(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, playing: Boolean, onClick: () -> Unit) {
     MediaRow(
         title = song.title,
-        modifier = Modifier.itemPress(onClick, menu),
+        modifier = Modifier.playingBand(playing).itemPress(onClick, menu),
         subtitle = song.artist?.takeIf { showArtist },
         lead = MediaRowLead.Number(number),
         badge = if (downloaded) MediaRowBadge(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded)) else null,
+        playing = playing,
         duration = song.durationMs?.let(::formatDuration),
+        contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
     ) {
         if (menu != null && menu.entries.isNotEmpty()) MoreMenu(menu, inFocusableItem = false)
     }

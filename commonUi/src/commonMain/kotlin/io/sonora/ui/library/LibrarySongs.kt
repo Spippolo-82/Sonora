@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -29,7 +30,11 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MediaRowPadding
+import io.sonora.ui.widgets.LocalPlayingItem
+import io.sonora.ui.widgets.PlayingBandPadding
+import io.sonora.ui.widgets.playingBand
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.ItemActions
@@ -124,15 +129,22 @@ private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>
     val length = song.durationMs?.takeIf { it > 0 }?.let { spokenDuration(it) }
     val selecting = selection?.active == true
     val selected = selection != null && song.id in selection.selected
+    val playing = (LocalPlayingItem.current as? PlayableItem.LocalMedia)?.mediaId == song.id
     val gesture = if (selection == null) {
-        Modifier.clickable(onClick = onPlay)
+        Modifier.playingBand(playing).clickable(onClick = onPlay)
     } else {
         val shape = RoundedCornerShape(SongRowCorner)
         // Inset so the fill and the focus ring sit inside the list's edges; [contentPadding] keeps the content in place.
         Modifier
             .padding(start = DesignSpacing.Space8, end = DesignSpacing.Space4, top = DesignSpacing.Space2, bottom = DesignSpacing.Space2)
             .clip(shape)
-            .then(if (selected) Modifier.background(selectedItemFill()) else Modifier)
+            .then(
+                when {
+                    selected -> Modifier.background(selectedItemFill())
+                    playing -> Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+                    else -> Modifier
+                },
+            )
             .multiSelectGesture(
                 selecting = selecting,
                 selected = selected,
@@ -145,7 +157,7 @@ private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>
             )
     }
     val contentPadding = if (selection == null) {
-        MediaRowPadding
+        if (playing) PlayingBandPadding else MediaRowPadding
     } else {
         PaddingValues(start = DesignSpacing.Space8, top = SelectableSongRowVertical, bottom = SelectableSongRowVertical)
     }
@@ -154,6 +166,7 @@ private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>
         modifier = Modifier.then(gesture).a11yRowLabel(listOfNotNull(song.title, length, sub.ifEmpty { null }).joinToString(", ")),
         subtitle = sub,
         lead = MediaRowLead.Art { shape -> ArtImage(localArtUrl(song), shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
+        playing = playing,
         duration = song.durationMs?.takeIf { it > 0 }?.let(::formatDuration),
         contentPadding = contentPadding,
         contentModifier = Modifier.a11ySilent(),

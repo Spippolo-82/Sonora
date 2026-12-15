@@ -27,6 +27,7 @@ import io.ymusic.ui.resources.settings_cover_rating_hint
 import io.ymusic.ui.resources.settings_section_auto
 import io.ymusic.ui.resources.settings_section_menus
 import io.ymusic.ui.resources.settings_section_player_look
+import io.ymusic.ui.resources.settings_section_queue_swipe
 import io.ymusic.ui.resources.settings_section_swipe
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -41,7 +42,10 @@ internal fun PersonalizationSections(graph: AppGraph) {
         if (platformUsesTouch) BottomBarPageRow(graph, menuSections)
         MenuSettingsRows(graph, menuSections)
     }
-    if (platformUsesTouch) SettingsSection(Res.string.settings_section_swipe) { SwipeSettingsRows(graph) }
+    if (platformUsesTouch) {
+        SettingsSection(Res.string.settings_section_swipe) { SwipeSettingsRows(graph) }
+        SettingsSection(Res.string.settings_section_queue_swipe) { QueueSwipeSettingsRows(graph) }
+    }
     if (graph.carBrowser) SettingsSection(Res.string.settings_section_auto) { io.ymusic.ui.auto.AutoSettingsRows(graph) }
 }
 

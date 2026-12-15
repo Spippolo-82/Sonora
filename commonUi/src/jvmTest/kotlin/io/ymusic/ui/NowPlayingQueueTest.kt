@@ -49,9 +49,9 @@ class NowPlayingQueueTest {
                 onNodeWithContentDescription("Show queue").performClick()
                 waitForIdle()
 
-                // The handle is the row's unlabelled leading icon: 16dp row padding, then 18dp of glyph.
+                // The handle is the row's unlabelled trailing icon: 40dp wide, 8dp from the row's end.
                 onAllNodes(hasText("song0.mp3", substring = true) and hasClickAction()).onFirst().performTouchInput {
-                    down(centerLeft + Offset(25.dp.toPx(), 0f))
+                    down(centerRight - Offset(28.dp.toPx(), 0f))
                     repeat(8) { moveBy(Offset(0f, 30f)) }
                     up()
                 }
