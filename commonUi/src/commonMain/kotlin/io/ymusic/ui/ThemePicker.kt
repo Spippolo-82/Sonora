@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,11 +57,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /** "" = follow system, per [AppSettings.theme]. */
 private val BasicThemes: List<Pair<String, StringResource>> = listOf(
+    MaterialYouTheme to Res.string.settings_theme_you,
     "" to Res.string.settings_theme_system,
     "light" to Res.string.settings_theme_light,
     "dark" to Res.string.settings_theme_dark,
     "amoled" to Res.string.settings_theme_amoled,
-    MaterialYouTheme to Res.string.settings_theme_you,
 )
 
 @Composable
@@ -133,21 +132,32 @@ private fun ThemePickerSheet(current: String, accentHex: String, onDismiss: () -
             verticalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
         ) {
             ThemeGroupTitle(stringResource(Res.string.settings_theme_basic))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BasicThemes.forEach { (value, _) ->
-                    ThemeTile(themeName(value), designPaletteFor(value, systemDark, accentHex), selected = value == current) { onSelect(value) }
-                }
+            ThemeGrid(BasicThemes) { (value, _), modifier ->
+                ThemeTile(themeName(value), designPaletteFor(value, systemDark, accentHex), selected = value == current, modifier) { onSelect(value) }
             }
             Spacer(Modifier.height(DesignSpacing.Space8))
             ThemeGroupTitle(stringResource(Res.string.settings_theme_palettes))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ThemePresets.forEach { preset ->
-                    ThemeTile(themeName(preset.key), remember(preset) { preset.palette("") }, selected = preset.key == current) { onSelect(preset.key) }
-                }
+            ThemeGrid(ThemePresets) { preset, modifier ->
+                ThemeTile(themeName(preset.key), remember(preset) { preset.palette("") }, selected = preset.key == current, modifier) { onSelect(preset.key) }
             }
         }
     }
 }
+
+/** Three tiles a row, sharing the sheet's width. */
+@Composable
+private fun <T> ThemeGrid(items: List<T>, tile: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items.chunked(THEME_COLUMNS).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { tile(it, Modifier.weight(1f)) }
+                repeat(THEME_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+private const val THEME_COLUMNS = 3
 
 @Composable
 private fun ThemeGroupTitle(text: String) {
@@ -156,9 +166,9 @@ private fun ThemeGroupTitle(text: String) {
 
 /** A miniature of the app in [palette]: bar, a card with two lines of text and the accent's play pill. */
 @Composable
-private fun ThemeTile(name: String, palette: DesignPalette, selected: Boolean, onClick: () -> Unit) {
+private fun ThemeTile(name: String, palette: DesignPalette, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
-    Column(Modifier.width(112.dp).clip(shape).clickable(onClick = onClick)) {
+    Column(modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().height(76.dp).clip(shape).background(palette.Surface)
                 .border(if (selected) 2.dp else 1.dp, if (selected) DesignColors.Accent else DesignColors.OutlineSoft, shape),
@@ -183,7 +193,7 @@ private fun ThemeTile(name: String, palette: DesignPalette, selected: Boolean, o
             style = TextStyle(fontSize = 12.sp, lineHeight = 14.sp, color = DesignColors.Ink),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp, start = 2.dp),
+            modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp, bottom = 2.dp),
         )
     }
 }
