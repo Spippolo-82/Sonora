@@ -114,9 +114,6 @@ object AppSettings {
     /** UI language override (BCP-47); empty = follow the system locale. */
     val uiLanguage = StringSetting("app.uiLanguage", "")
 
-    /** The main section (Discover / Library / YtMusic) the app reopens on: an AppSection key, blank = none yet. */
-    val lastSection = StringSetting("nav.lastSection", "")
-
     /** The phone shell's source (youtube, local, server); empty = the server when signed in, else YouTube. */
     val source = StringSetting("nav.source", "")
 
@@ -217,7 +214,7 @@ object AppSettings {
     val lastDiscoverTab = StringSetting("discover.lastTab", "")
 
     /** Keys no build reads any more; the app deletes them at start. */
-    val retiredKeys = listOf("app.lastSection", "app.lastDiscoverTab", "app.lastLibraryTab", "app.lastYtMusicTab")
+    val retiredKeys = listOf("nav.lastSection", "app.lastSection", "app.lastDiscoverTab", "app.lastLibraryTab", "app.lastYtMusicTab")
 
     /** The codes of the caption tracks last picked anywhere (Now Playing, download pickers), most recent first. */
     val recentTranslateLanguages = StringSetSetting("captions.recentTranslateLanguages")
