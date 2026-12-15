@@ -20,4 +20,6 @@
     <string name="scrobble_network">Couldn’t reach the service. Check your connection and try again.</string>
     <string name="scrobble_youtube">Scrobble YouTube videos</string>
     <string name="scrobble_youtube_hint">Artist and title come from the video’s name and channel. Podcasts are never scrobbled.</string>
+    <string name="scrobble_extension">Scrobbling</string>
+    <string name="scrobble_extension_hint">Send what you listen to to Last.fm, Libre.fm and ListenBrainz.</string>
 </resources>
