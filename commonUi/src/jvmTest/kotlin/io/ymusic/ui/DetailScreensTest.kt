@@ -160,7 +160,9 @@ class DetailScreensTest {
                 onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Show more"))
                 onNodeWithText("Show more").performClick()
                 waitUntilAtLeastOneExists(hasText("Rihanna - Diamonds", substring = true), 20_000)
+                onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("OneRepublic - Counting Stars", substring = true))
                 onNodeWithText("OneRepublic - Counting Stars", substring = true).assertExists()
+                onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Adele - Hello", substring = true))
                 onAllNodesWithText("Adele - Hello", substring = true).assertCountEquals(1)
                 val window2Body = bodies.first { it.contains("YQHsXMglC9A") }
                 assertTrue(window2Body.contains(""""playlistIndex":4"""), window2Body)

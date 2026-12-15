@@ -1,19 +1,20 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,15 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.youtube.ExploreFeed
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.YtPageHeader
@@ -44,15 +40,12 @@ import io.ymusic.dynamicengine.yt.subscribeChannel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_download
-import io.ymusic.ui.resources.cd_remove_playlist_from_library
-import io.ymusic.ui.resources.cd_save_playlist
 import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.channel_sign_in_to_subscribe
 import io.ymusic.ui.resources.detail_playlist
 import io.ymusic.ui.resources.local_playlist_create
 import io.ymusic.ui.resources.playlist_removed
 import io.ymusic.ui.resources.playlist_saved
-import io.ymusic.ui.resources.playlist_sign_in_to_save
 import io.ymusic.ui.resources.subscribe
 import io.ymusic.ui.resources.subscribed
 import io.ymusic.ui.resources.yt_playlist_removed_video
@@ -195,7 +188,7 @@ fun PlaylistDetailScreen(
     Column(Modifier.fillMaxSize()) {
         DetailAppBar(stringResource(Res.string.detail_playlist), onBack, onSearch)
         CompositionLocalProvider(LocalRemoveFromYtPlaylist provides { s.removeVideo(it) }) {
-            FeedList(
+            ExploreFeed(
                 s.feed.pager,
                 coordinator,
                 onPlayItem = { tapped ->
@@ -238,9 +231,8 @@ fun PlaylistDetailScreen(
                         },
                         onDownload = onDownload?.let { open -> { open(title, s.feed.pager) } },
                         onCreateLocal = store?.let { { creatingLocal = title } },
-                        save = ready?.pageHeader?.savePlaylistId?.let { playlistId ->
-                            { SavePlaylistToggle(s.saved, s.saving) { s.toggleSaved(playlistId) } }
-                        },
+                        saved = ready?.pageHeader?.savePlaylistId?.let { s.saved },
+                        onSave = { ready?.pageHeader?.savePlaylistId?.let { s.toggleSaved(it) } },
                         onShare = sharePlaylist(item, ready?.pageHeader),
                     )
                 },
@@ -271,31 +263,28 @@ internal fun PlaylistHeader(
     onPlay: (() -> Unit)? = null,
     onDownload: (() -> Unit)? = null,
     onCreateLocal: (() -> Unit)? = null,
-    save: (@Composable () -> Unit)? = null,
+    saved: Boolean? = null,
+    onSave: () -> Unit = {},
     onShare: (() -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        DetailHero(
-            title = title,
-            cover = { shape -> ThumbImage(thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
-            art = thumbs.lastOrNull()?.url,
-            meta = meta,
-            onPlay = onPlay,
-            onShuffle = onShuffle,
-        ) {
-            Row(
-                Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                save?.invoke()
-                ActionIcon(Symbols.Outlined.Share, stringResource(Res.string.cd_share), enabled = onShare != null, onClick = { onShare?.invoke() })
-                ActionIcon(Symbols.Outlined.FileDownload, stringResource(Res.string.cd_download), enabled = onDownload != null, onClick = { onDownload?.invoke() })
-                if (onCreateLocal != null) ActionIcon(Symbols.Outlined.LibraryAdd, stringResource(Res.string.local_playlist_create), onClick = onCreateLocal)
-            }
-        }
-        HorizontalDivider(color = DesignColors.StackNear, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-    }
+    val shareLabel = stringResource(Res.string.cd_share)
+    val downloadLabel = stringResource(Res.string.cd_download)
+    val localLabel = stringResource(Res.string.local_playlist_create)
+    DetailHero(
+        title = title,
+        cover = { shape -> ThumbImage(thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
+        art = thumbs.lastOrNull()?.url,
+        meta = meta,
+        onPlay = onPlay,
+        onShuffle = onShuffle,
+        liked = saved,
+        onLike = onSave,
+        chips = listOfNotNull(
+            onShare?.let { DetailChip(Symbols.Outlined.Share, shareLabel, it) },
+            onDownload?.let { DetailChip(Symbols.Outlined.FileDownload, downloadLabel, it) },
+            onCreateLocal?.let { DetailChip(Symbols.Outlined.LibraryAdd, localLabel, it) },
+        ),
+    )
 }
 
 /**
@@ -340,7 +329,7 @@ fun FeedDetailScreen(
     val ready = state as? Pager.State.Ready
     Column(Modifier.fillMaxSize()) {
         DetailAppBar(ready?.pageHeader?.title ?: session.title.orEmpty(), onBack, onSearch)
-        FeedList(
+        ExploreFeed(
             session.feed.pager,
             coordinator,
             onOpen = onOpen,
@@ -481,14 +470,13 @@ fun ChannelDetailScreen(
                         s.feed.pager.refresh()
                     }
                 }
-                HorizontalDivider(color = DesignColors.Divider)
             }
         }
         // The channel header (banner · avatar · Subscribe) belongs to the FRONT tab only — content
         // tabs (Videos / Shorts / …) start directly at their feed. Before tabs load, the page IS
         // the front tab.
         val onHomeTab = s.tabs.firstOrNull { it.url == s.url }?.home ?: true
-        FeedList(
+        ExploreFeed(
             s.feed.pager,
             coordinator,
             onOpen = onOpen,
@@ -523,60 +511,34 @@ private fun ChannelHeader(
         coverSize = 180.dp,
     ) {
         header?.channelId?.let { channelId ->
-            Box(Modifier.padding(top = 12.dp, bottom = 8.dp)) { SubscribePill(subscribed, subscribing) { onToggleSubscription(channelId) } }
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) { SubscribeButton(subscribed, subscribing) { onToggleSubscription(channelId) } }
         }
     }
 }
 
-/** Filled "Subscribe", or the quieter outlined "Subscribed" once subscribed; a spinner replaces the
- *  label (keeping the pill's width) while [subscribing]. */
+/** "Subscribe" filled, or the quieter outlined "Subscribed" once subscribed; a spinner replaces the icon while
+ *  [subscribing]. Signed out ([subscribed] null), a tap explains that subscribing needs sign-in. */
 @Composable
-private fun SubscribePill(subscribed: Boolean?, subscribing: Boolean, onToggle: () -> Unit) {
+private fun SubscribeButton(subscribed: Boolean?, subscribing: Boolean, onToggle: () -> Unit) {
     val snackbar = LocalSnackbar.current
     val signIn = stringResource(Res.string.channel_sign_in_to_subscribe)
-    val shape = RoundedCornerShape(999.dp)
-    val contentColor = if (subscribed == true) DesignColors.InkSecondary else DesignColors.OnAccent
-    Box(
-        Modifier
-            .clip(shape)
-            .then(
-                if (subscribed == true) {
-                    Modifier.border(1.dp, DesignColors.OutlineSoft, shape)
-                } else {
-                    Modifier.background(DesignColors.Accent)
-                },
-            )
-            .clickable(enabled = !subscribing) { if (subscribed == null) snackbar(signIn) else onToggle() }
-            .padding(horizontal = 16.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(if (subscribed == true) Res.string.subscribed else Res.string.subscribe),
-            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = contentColor),
-            modifier = Modifier.alpha(if (subscribing) 0f else 1f),
-        )
+    val onClick = { if (subscribed == null) snackbar(signIn) else onToggle() }
+    val content: @Composable RowScope.() -> Unit = {
         if (subscribing) {
-            CircularProgressIndicator(Modifier.size(14.dp), color = contentColor, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+        } else {
+            Icon(
+                if (subscribed == true) Symbols.Default.Check else Symbols.Default.Add,
+                null,
+                Modifier.size(ButtonDefaults.IconSize),
+            )
         }
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(if (subscribed == true) Res.string.subscribed else Res.string.subscribe))
     }
-}
-
-/** Save to / remove from the YouTube library: accent check when saved, a spinner while [saving];
- *  signed out ([saved] null), a tap explains that saving needs sign-in. */
-@Composable
-private fun SavePlaylistToggle(saved: Boolean?, saving: Boolean, onToggle: () -> Unit) {
-    if (saving) {
-        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(Modifier.size(18.dp), color = DesignColors.InkMuted, strokeWidth = 2.dp)
-        }
-        return
+    if (subscribed == true) {
+        OutlinedButton(onClick = onClick, enabled = !subscribing, content = content)
+    } else {
+        Button(onClick = onClick, enabled = !subscribing, content = content)
     }
-    val snackbar = LocalSnackbar.current
-    val signIn = stringResource(Res.string.playlist_sign_in_to_save)
-    ActionIcon(
-        if (saved == true) Symbols.AutoMirrored.Filled.PlaylistAddCheck else Symbols.AutoMirrored.Filled.PlaylistAdd,
-        stringResource(if (saved == true) Res.string.cd_remove_playlist_from_library else Res.string.cd_save_playlist),
-        tint = if (saved == true) DesignColors.Accent else DesignColors.InkMuted,
-        onClick = { if (saved == null) snackbar(signIn) else onToggle() },
-    )
 }

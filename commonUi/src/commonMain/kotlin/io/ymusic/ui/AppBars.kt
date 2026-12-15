@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +42,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -110,6 +114,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import io.sonora.core.design.TabPill
 import io.ymusic.dynamicengine.yt.YtPageTab
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -644,8 +649,18 @@ internal fun ChannelTabRow(tabs: List<YtPageTab>, activeUrl: String?, onSelect: 
     // The page was opened by a link that matches a tab → highlight it; opened by any other link
     // (e.g. a bare channel item) → fall back to the server's selected flag.
     val selected = tabs.firstOrNull { it.url != null && it.url == activeUrl } ?: tabs.firstOrNull { it.selected }
-    UnderlineTabRow(selected, tabs, dragProgress = { 0f }, onSelect) { tab, active ->
-        TabLabel(tab.title, active)
+    val listState = rememberLazyListState()
+    LaunchedEffect(selected) {
+        val i = tabs.indexOf(selected)
+        if (i >= 0) listState.animateScrollToItem((i - 1).coerceAtLeast(0))
+    }
+    LazyRow(
+        Modifier.fillMaxWidth().listKeyboardNavigation(ListOrientation.Horizontal),
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(tabs) { tab -> TabPill(tab.title, selected = tab == selected) { onSelect(tab) } }
     }
 }
 

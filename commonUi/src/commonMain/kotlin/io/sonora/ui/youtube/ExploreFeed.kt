@@ -45,6 +45,7 @@ import io.ymusic.ui.errorMessage
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_view_all
+import io.ymusic.ui.resources.feed_empty
 import io.ymusic.ui.resources.play_all
 import io.ymusic.ui.resources.show_more
 import org.jetbrains.compose.resources.stringResource
@@ -58,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ExploreFeed(
     pager: Pager,
     coordinator: PlaybackCoordinator,
-    emptyMessage: String,
+    emptyMessage: String = stringResource(Res.string.feed_empty),
     modifier: Modifier = Modifier,
     emptyAction: EmptyAction? = null,
     onOpen: ((YtFeedItem) -> Unit)? = null,
