@@ -18,6 +18,7 @@ Sonora is a private fork of YMusicV4 (GPL-3.0) adding music-server sources (Navi
 - Android updates itself from GitHub Releases: the release workflow attaches `update.json` (per-ABI APK url, size, sha256), read by `androidApp`'s `GitHubUpdateFeed`. Desktop has no self-update yet.
 - Sonora's own UI strings go in `values` (English) and `values-it` only; other locales fall back to English.
 - The UI is Material 3 Expressive: use its stock components and the app's own Expressive pieces, never a hand-made control where one exists. Which component for which job, and the spacing rules, are in [`DESIGN.sonora.md`](DESIGN.sonora.md): read it before writing any UI.
+- The UI is being unified into shared, reusable pieces (the showcase, its facts pill, shelves…) so a future kind of content, such as audiobooks, reuses them and stays consistent: extend a shared piece instead of making a one-off screen. The pieces are listed in `DESIGN.sonora.md`, "Shared pieces".
 - Optional features can be turned off by the user in Settings, Extensions: a feature registers an `ExtensionSlot` (`FeatureExtension` for a plain switch, `ExtensionOption`s for its own entries) and calls `UiExtensionRegistry.showWhile(owner, enabled, scope)` so its other slots hide while it is off; its background work checks the same setting. Share, SponsorBlock, scrobbling, Connect and podcasts do this; a new feature does too, on by default.
 - The user writes in Italian: answer in Italian.
 - Upstream is the `upstream` remote (`ymusic-io/YMusicV4`); merge it into `main` to pick up YouTube fixes.
