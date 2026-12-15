@@ -182,7 +182,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseCo
                 }
             }
             Row(
-                Modifier.padding(start = textStart, end = 16.dp, top = 16.dp),
+                Modifier.padding(start = if (slide.wide) 16.dp else textStart, end = 16.dp, top = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
