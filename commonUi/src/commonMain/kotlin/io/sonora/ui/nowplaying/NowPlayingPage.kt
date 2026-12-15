@@ -70,7 +70,7 @@ internal fun NowPlayingPage(
     val video = current is PlayableItem.YtMedia && !showsAudioOnly(player)
     var queueOpen by remember { mutableStateOf(false) }
     val actions = rememberPlayerActionModel(coordinator, onQueue = { queueOpen = true })
-    val group = playerGroup(actions, video) { queueOpen = true }
+    val group = playerGroup(actions, video = current is PlayableItem.YtMedia) { queueOpen = true }
 
     PlayerBackdrop(graph, Modifier.fillMaxSize()) {
         val bars by holder.bars.collectAsStateWithLifecycle()
