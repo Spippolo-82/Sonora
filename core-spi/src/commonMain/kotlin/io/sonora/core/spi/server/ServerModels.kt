@@ -57,6 +57,8 @@ data class ServerAlbum(
     /** How often the user played it and when last, in epoch ms; null where the server does not say. */
     val playCount: Int? = null,
     val playedAt: Long? = null,
+    /** The album's running time; null where the server does not say. */
+    val durationMs: Long? = null,
 )
 
 data class ServerSong(

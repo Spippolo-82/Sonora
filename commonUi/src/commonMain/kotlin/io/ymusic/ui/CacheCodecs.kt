@@ -43,6 +43,7 @@ internal val ServerAlbumsCodec = ShelfCodec<List<ServerAlbum>>(
                         a.coverId?.let { put("coverId", it) }
                         if (a.starred) put("starred", true)
                         a.rating?.let { put("rating", it) }
+                        a.durationMs?.let { put("durationMs", it) }
                     },
                 )
             }
@@ -61,6 +62,7 @@ internal val ServerAlbumsCodec = ShelfCodec<List<ServerAlbum>>(
                 coverId = o.str("coverId"),
                 starred = o.bool("starred"),
                 rating = o["rating"]?.jsonPrimitive?.intOrNull,
+                durationMs = o["durationMs"]?.jsonPrimitive?.longOrNull,
             )
         }
     },
