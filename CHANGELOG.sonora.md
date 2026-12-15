@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.0.2
+
+### NEW
+- Add a podcast by its feed address, and import or export OPML, from one + sheet ([7c71f9e](https://github.com/Spippolo-82/Sonora/commit/7c71f9e3a029b768666bc783bc0a5221ff4dad39))
+- Material You is the default theme ([b3c4185](https://github.com/Spippolo-82/Sonora/commit/b3c4185073508f1b2f5286078413442e948f110d))
+
+### IMPROVED
+- The Podcast and YouTube pages' colors reach up behind the top bar, as on Home ([a5f65b8](https://github.com/Spippolo-82/Sonora/commit/a5f65b811809293c4b8e20bcad7c2a27ca3210e6))
+- The Library's source filters sit on one row that scrolls sideways ([4a2963f](https://github.com/Spippolo-82/Sonora/commit/4a2963f4dba40eafec5adb8e7a1f1e2dda05d175))
+
+### FIXED
+- Theme names no longer cut off in the theme picker ([b3c4185](https://github.com/Spippolo-82/Sonora/commit/b3c4185073508f1b2f5286078413442e948f110d))
+
 ## 4.0.1
 
 ### NEW
