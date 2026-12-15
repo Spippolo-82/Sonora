@@ -9,6 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.widgets.ArtShelfCard
+import io.sonora.ui.widgets.HomeShelfHeader
+import io.sonora.ui.widgets.NewShelfCard
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.home_playlists
@@ -38,7 +41,9 @@ internal fun NewMixedPlaylistDialog(graph: AppGraph, onDismiss: () -> Unit, onCr
     )
 }
 
-private class HomePlaylistCard(val key: String, val title: String, val subtitle: String?, val art: String?, val icon: ImageVector, val open: () -> Unit)
+private class HomePlaylistCard(val key: String, val title: String, val subtitle: String?, val art: String?, val icon: ImageVector, val open: () -> Unit) {
+    val new get() = key.startsWith("new")
+}
 
 /**
  * The Home's own playlists, as a server's Home shows its: cards to make a playlist on this device or a smart playlist
@@ -114,6 +119,8 @@ internal fun HomePlaylistsShelf(
         addAll(mixed)
         addAll(device)
     }
-    ShelfTitle(stringResource(Res.string.home_playlists), onSeeAll)
-    ShelfItems(cards, key = { it.key }) { card -> ShelfCard(card.art, card.title, card.subtitle, card.icon, card.open) }
+    HomeShelfHeader(stringResource(Res.string.home_playlists), onSeeAll)
+    ShelfItems(cards, key = { it.key }) { card ->
+        if (card.new) NewShelfCard(card.icon, card.title, card.open) else ArtShelfCard(card.art, card.title, card.subtitle, card.icon, onClick = card.open)
+    }
 }

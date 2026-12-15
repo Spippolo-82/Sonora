@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +27,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MediaCard
+import io.sonora.core.design.MediaCardSquare
+import io.sonora.core.design.MediaCardWide
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.design.ShowcaseFactKind
 import io.sonora.core.spi.Episode
@@ -35,16 +37,18 @@ import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.ui.server.rememberCover
+import io.sonora.ui.widgets.HomeShelfHeader
+import io.sonora.ui.youtube.squareThumb
+import io.sonora.ui.youtube.subtitle
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractHomeFeed
 import io.ymusic.dynamicengine.yt.extractTrendingMusicFeed
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.Badges
 import io.ymusic.ui.DiscoverTab
-import io.ymusic.ui.FeedGridCard
 import io.ymusic.ui.HomeItemChoices
-import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalAlbum
 import io.ymusic.ui.LocalShareLink
 import io.ymusic.ui.LocalShelfLayout
@@ -53,14 +57,17 @@ import io.ymusic.ui.MergedHomeSource
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ShelfItems
-import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.Showcase
 import io.ymusic.ui.ShowcaseAction
 import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
+import io.ymusic.ui.ThumbImage
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.YtFeedItemsCodec
+import io.ymusic.ui.a11yRowLabel
+import io.ymusic.ui.a11ySilent
 import io.ymusic.ui.albumFacts
+import io.ymusic.ui.feedItemLabel
 import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.localArtUrl
@@ -72,7 +79,6 @@ import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.merged_home_open_source
 import io.ymusic.ui.resources.nd_play_all
-import io.ymusic.ui.resources.server_see_all
 import io.ymusic.ui.resources.showcase_latest_episode
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.rememberShowcaseAlbumFavorite
@@ -128,17 +134,19 @@ private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFee
     when {
         items.isNullOrEmpty() -> Unit
         else -> {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(title, style = ShelfTitleStyle, modifier = Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
-            }
-            val noActions = remember { ItemActions(emptyList()) }
+            HomeShelfHeader(title, onSeeAll)
             val scale = LocalShelfLayout.current.scale
-            ShelfItems(items, key = { it.id }, horizontalPadding = 12.dp, gapTrim = 8.dp) { item ->
-                FeedGridCard(item, noActions, onClick = { onItem(item) }, modifier = Modifier.width(260.dp * scale))
+            ShelfItems(items, key = { it.id }) { item ->
+                val square = item.kind != YtFeedItem.KIND_VIDEO && item.squareThumb() || item.album
+                MediaCard(
+                    title = item.title,
+                    width = (if (square) MediaCardSquare else MediaCardWide) * scale,
+                    modifier = Modifier.clickable { onItem(item) }.a11yRowLabel(feedItemLabel(item)),
+                    subtitle = item.subtitle(),
+                    aspectRatio = if (square) 1f else 16f / 9f,
+                    contentModifier = Modifier.a11ySilent(),
+                    overlay = { Badges(item, Modifier.align(Alignment.BottomEnd).padding(6.dp), textSize = 11, iconSize = 14.dp) },
+                ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 32.dp) } }
             }
         }
     }

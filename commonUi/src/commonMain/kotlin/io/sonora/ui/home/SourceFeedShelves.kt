@@ -34,13 +34,13 @@ import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.ui.sources.CanonicalOpener
 import io.sonora.ui.sources.menuKeyOf
+import io.sonora.ui.widgets.ArtShelfCard
+import io.sonora.ui.widgets.HomeShelfHeader
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalShelfRefresh
 import io.ymusic.ui.MergedHomeSource
-import io.ymusic.ui.ShelfCard
 import io.ymusic.ui.ShelfItems
-import io.ymusic.ui.ShelfTitle
 import io.ymusic.ui.errorMessage
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -111,11 +111,11 @@ internal fun SourceFeedShelves(
 @Composable
 private fun FeedShelf(shelf: HomeShelf, opener: CanonicalOpener) {
     if (shelf.items.isEmpty()) return
-    ShelfTitle(shelfTitle(shelf)?.let { stringResource(it) } ?: shelf.title, onSeeAll = null)
+    HomeShelfHeader(shelfTitle(shelf)?.let { stringResource(it) } ?: shelf.title, onSeeAll = null)
     val tracks = remember(shelf) { shelf.items.filterIsInstance<CanonicalTrack>() }
     ShelfItems(shelf.items, key = { it.uri.toString() }) { entity ->
         val (title, subtitle) = entity.lines()
-        ShelfCard(entity.art(), title, subtitle, entity.placeholder()) {
+        ArtShelfCard(entity.art(), title, subtitle, entity.placeholder(), round = entity is CanonicalArtist) {
             if (entity is CanonicalTrack) opener.play(tracks, tracks.indexOf(entity)) else opener.open(entity)
         }
     }

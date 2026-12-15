@@ -29,7 +29,7 @@ Sonora is being unified: every screen is built from the same pieces, so a new ki
 | A song, video, episode, album or artist in a list, any source or feature | `MediaRow` (`:core-design`): `MediaRowLead.Art` (52 dp, corner 12; `wide` 16:9, `round` for artists) or `MediaRowLead.Number` for a tracklist; source icon and `MediaRowBadge` around the subtitle, `duration`, `progress`, `playing`, `dimmed`; the caller's modifier carries the gestures and `trailing` the menu |
 | An item's details in a line (year, tracks, duration, date) | `ShowcaseFact` with its `ShowcaseFactKind`, shown in `ShowcaseFactsPill` |
 | An album's details | `albumFacts(year, songCount, durationMs)` |
-| A row of cards under a title | `ShelfTitle` + `ShelfItems` (`SonoraPages.ShelfItems`); new shelves use `ShelfHeader` |
+| A row of cards under a title | `ShelfHeader` + `ShelfItems` (`SonoraPages.ShelfItems`); in `:commonUi` the Home's `HomeShelfHeader` (round "See all"), `ArtShelfCard` (a `MediaCard` over one cover url, at the Home's card size), `NewShelfCard` (dashed tile that makes something new) and `CoverLabel` (a count on a cover) |
 | The title over a shelf | `ShelfHeader` (`:core-design`): title, subtitle, a leading source icon, one round `ShelfAction` (open the whole section, play it) |
 | An album, playlist, video or artist on a shelf | `MediaCard` (`:core-design`): `MediaCardSquare` 140 dp, `MediaCardWide` 220 dp at 16:9, `MediaCardRound` 96 dp for artists; corner 16; overlay for a duration or a count |
 | A page's tabs (a source home's For you, Music, Charts…) | `TabPill` (`:core-design`): filled pills, the picked one in the accent |
