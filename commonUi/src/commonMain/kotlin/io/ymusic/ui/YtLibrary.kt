@@ -1,9 +1,7 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +11,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.TabPill
+import io.sonora.ui.youtube.ExploreFeed
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractAccountLibrary
@@ -52,36 +52,37 @@ internal fun YtLibraryScreen(
         !signedIn -> LoginPreface(onLogin)
         else -> {
             var music by rememberSaveable { mutableStateOf(false) }
-            Column(Modifier.fillMaxSize()) {
+            val pills: @Composable () -> Unit = {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FeedChip(stringResource(Res.string.yt_library_youtube), selected = !music) { music = false }
-                    FeedChip(stringResource(Res.string.discover_yt_music), selected = music) { music = true }
+                    TabPill(stringResource(Res.string.yt_library_youtube), selected = !music) { music = false }
+                    TabPill(stringResource(Res.string.discover_yt_music), selected = music) { music = true }
                 }
-                val key = if (music) "MusicLibrary" else "AccountLibrary"
-                val session = remember(key, localeEpoch, loginEpoch) {
-                    sessions.getOrPut(key) {
-                        val log = graph.logger?.fork(key)
-                        FeedSession(scope, log) { continuation ->
-                            if (music) {
-                                graph.engines.extractMusicLibrary(continuation, log)
-                            } else {
-                                graph.engines.extractAccountLibrary(continuation = continuation, logger = log)
-                            }
-                        }.also { it.pager.refresh() }
-                    }
+            }
+            val key = if (music) "MusicLibrary" else "AccountLibrary"
+            val session = remember(key, localeEpoch, loginEpoch) {
+                sessions.getOrPut(key) {
+                    val log = graph.logger?.fork(key)
+                    FeedSession(scope, log) { continuation ->
+                        if (music) {
+                            graph.engines.extractMusicLibrary(continuation, log)
+                        } else {
+                            graph.engines.extractAccountLibrary(continuation = continuation, logger = log)
+                        }
+                    }.also { it.pager.refresh() }
                 }
-                if (music) {
-                    FeedList(
-                        session.pager,
-                        coordinator,
-                        emptyMessage = stringResource(Res.string.ytmusic_library_empty),
-                        onOpen = onOpen,
-                        listState = session.listState,
-                        onDeeplink = onDeeplink,
-                    )
-                } else {
-                    AccountLibraryScreen(session, coordinator, account, onSignOut, onSwitchAccount, onOpen, onDeeplink)
-                }
+            }
+            if (music) {
+                ExploreFeed(
+                    session.pager,
+                    coordinator,
+                    emptyMessage = stringResource(Res.string.ytmusic_library_empty),
+                    onOpen = onOpen,
+                    listState = session.listState,
+                    onDeeplink = onDeeplink,
+                    topContent = pills,
+                )
+            } else {
+                AccountLibraryScreen(session, coordinator, account, onSignOut, onSwitchAccount, onOpen, onDeeplink, pills)
             }
         }
     }
