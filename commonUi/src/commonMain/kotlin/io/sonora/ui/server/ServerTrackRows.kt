@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowBadge
+import io.sonora.core.design.MediaRowLead
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.MoreMenu
@@ -90,31 +93,14 @@ internal fun TrackRow(song: ServerSong, number: Int, showArtist: Boolean, downlo
 
 @Composable
 private fun TrackRowContent(song: ServerSong, number: Int, showArtist: Boolean, downloaded: Boolean, menu: ItemActions?, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().itemPress(onClick, menu).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    MediaRow(
+        title = song.title,
+        modifier = Modifier.itemPress(onClick, menu),
+        subtitle = song.artist?.takeIf { showArtist },
+        lead = MediaRowLead.Number(number),
+        badge = if (downloaded) MediaRowBadge(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded)) else null,
+        duration = song.durationMs?.let(::formatDuration),
     ) {
-        Text(
-            number.toString(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(32.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val artist = song.artist
-            if (showArtist && artist != null) {
-                Text(artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (downloaded) {
-            Icon(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded), Modifier.padding(horizontal = 6.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
-        }
-        song.durationMs?.let {
-            Text(formatDuration(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
-        }
         if (menu != null && menu.entries.isNotEmpty()) MoreMenu(menu, inFocusableItem = false)
     }
 }

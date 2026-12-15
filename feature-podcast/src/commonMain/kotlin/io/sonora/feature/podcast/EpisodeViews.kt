@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.EpisodeState
@@ -120,36 +122,17 @@ internal fun EpisodeRow(
 ) {
     val colors = SonoraTheme.colors
     val played = state?.played == true
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val duration = episode.durationMs
+    val position = state?.positionMs?.takeIf { !played && it > 0 }
+    MediaRow(
+        title = episode.title,
+        modifier = Modifier.clickable(onClick = onPlay),
+        subtitle = episodeMeta(episode, position),
+        lead = imageUrl?.let { MediaRowLead.Art { shape -> PodcastArt(it, shape, Modifier.matchParentSize(), symbolSize = null) } },
+        dimmed = played,
+        progress = if (position != null && duration != null && duration > 0) position.toFloat() / duration else null,
+        titleLines = 2,
     ) {
-        if (imageUrl != null) {
-            Box(Modifier.padding(end = 12.dp).size(56.dp).clip(RoundedCornerShape(12.dp))) {
-                PodcastArt(imageUrl, RoundedCornerShape(12.dp), Modifier.matchParentSize(), symbolSize = null)
-                if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                episode.title,
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (played) colors.inkFaint else colors.ink),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val duration = episode.durationMs
-            val position = state?.positionMs?.takeIf { !played && it > 0 }
-            val meta = episodeMeta(episode, position)
-            if (meta.isNotEmpty()) Text(meta, style = TextStyle(fontSize = 12.sp, color = colors.inkSecondary))
-            if (position != null && duration != null && duration > 0) {
-                LinearProgressIndicator(
-                    progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    color = colors.accent,
-                    trackColor = colors.divider,
-                )
-            }
-        }
         IconButton(onClick = { onTogglePlayed(!played) }) {
             Icon(
                 if (played) PlayedIcon else UnplayedIcon,
