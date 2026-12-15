@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.VisualTransformation
@@ -100,6 +101,12 @@ internal object AppWidgets : SonoraWidgets {
     override fun Artwork(url: String?, shape: Shape, modifier: Modifier, placeholder: @Composable BoxScope.() -> Unit) {
         Box(modifier) { ArtImage(url, shape, placeholder) }
     }
+
+    @Composable
+    override fun AppMark(modifier: Modifier) = AppLogoMark(modifier)
+
+    @Composable
+    override fun rememberArtworkColor(url: String?): Color? = rememberSeedOf(url)
 
     @Composable
     override fun LoadingIndicator(modifier: Modifier) = PageLoadingIndicator(modifier)
