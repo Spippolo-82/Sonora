@@ -1,21 +1,16 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,16 +18,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
 import io.sonora.ui.library.DeletePlaylistDialog
 import io.sonora.ui.library.DrillDownHeader
-import io.sonora.ui.library.LibraryThumb
 import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
@@ -188,25 +182,14 @@ private suspend fun removeAt(store: MixedSongPlaylists, id: Long, songs: MixedPl
 
 @Composable
 internal fun MixedSongRow(item: PlayableItem, server: ImageVector?, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPlay)
-            .padding(start = DesignSpacing.Space16, end = DesignSpacing.Space4, top = DesignSpacing.Space8, bottom = DesignSpacing.Space8),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
+    MediaRow(
+        title = item.displayTitle,
+        modifier = Modifier.clickable(role = Role.Button, onClick = onPlay),
+        subtitle = item.displaySubtitle,
+        lead = MediaRowLead.Art { shape -> ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
+        sourceIcon = sourceIcon(item, server),
+        duration = item.displayDuration,
     ) {
-        LibraryThumb(Symbols.Default.MusicNote, badge = null, artUrl = item.displayThumbnailUrl)
-        Column(Modifier.weight(1f)) {
-            Text(item.displayTitle, style = ListTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space4)) {
-                Icon(sourceIcon(item, server), null, Modifier.size(14.dp), tint = DesignColors.InkSecondary)
-                Text(
-                    listOfNotNull(item.displaySubtitle, item.displayDuration).joinToString(" · "),
-                    style = ListSubStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
         if (onRemove != null) MoreMenu(ItemActions(listOf(MenuEntry(stringResource(Res.string.menu_remove_from_playlist), MenuIcons.RemoveFromPlaylist, onRemove))))
     }
 }

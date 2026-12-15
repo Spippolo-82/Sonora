@@ -26,6 +26,7 @@ Sonora is being unified: every screen is built from the same pieces, so a new ki
 |---|---|
 | The top of a home (one item at a time, swiped) | `Showcase` / `ShowcaseSlide` (`SonoraPages.Showcase` + `ShowcasePage` in a feature): cover, title, subtitle, a pill of `ShowcaseFact`s, Play, one round secondary action, the heart where the item has one; tinted by the cover's colors (`art`) |
 | The head of an album, artist or playlist page, any source | `DetailHero`: drawn like the showcase (cover's colors from `art`, `facts` pill, Play, Shuffle, heart, stars); page-wide actions such as Download go in `chips`, as round buttons at the end of the row |
+| A song, video, episode, album or artist in a list, any source or feature | `MediaRow` (`:core-design`): `MediaRowLead.Art` (52 dp, corner 12; `wide` 16:9, `round` for artists) or `MediaRowLead.Number` for a tracklist; source icon and `MediaRowBadge` around the subtitle, `duration`, `progress`, `playing`, `dimmed`; the caller's modifier carries the gestures and `trailing` the menu |
 | An item's details in a line (year, tracks, duration, date) | `ShowcaseFact` with its `ShowcaseFactKind`, shown in `ShowcaseFactsPill` |
 | An album's details | `albumFacts(year, songCount, durationMs)` |
 | A row of cards under a title | `ShelfTitle` + `ShelfItems` (`SonoraPages.ShelfItems`) |

@@ -2,14 +2,9 @@ package io.sonora.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,23 +17,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
+import io.sonora.core.design.MediaRowPadding
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.ItemActions
-import io.ymusic.ui.ListSubStyle
-import io.ymusic.ui.ListTitleStyle
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MultiSelection
@@ -46,6 +40,7 @@ import io.ymusic.ui.MultiSelectionEffects
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SelectionCheck
 import io.ymusic.ui.SwipeActionsRow
+import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.TrackScroll
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
@@ -150,36 +145,23 @@ private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>
             )
     }
     val contentPadding = if (selection == null) {
-        Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
+        MediaRowPadding
     } else {
-        Modifier.padding(start = DesignSpacing.Space8, top = SelectableSongRowVertical, bottom = SelectableSongRowVertical)
+        PaddingValues(start = DesignSpacing.Space8, top = SelectableSongRowVertical, bottom = SelectableSongRowVertical)
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(gesture)
-            .a11yRowLabel(listOfNotNull(song.title, length, sub.ifEmpty { null }).joinToString(", "))
-            .then(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top,
+    MediaRow(
+        title = song.title,
+        modifier = Modifier.then(gesture).a11yRowLabel(listOfNotNull(song.title, length, sub.ifEmpty { null }).joinToString(", ")),
+        subtitle = sub,
+        lead = MediaRowLead.Art { shape -> ArtImage(localArtUrl(song), shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
+        duration = song.durationMs?.takeIf { it > 0 }?.let(::formatDuration),
+        contentPadding = contentPadding,
+        contentModifier = Modifier.a11ySilent(),
     ) {
-        LibraryThumb(Symbols.Default.MusicNote, formatDuration(song.durationMs), artUrl = localArtUrl(song), modifier = Modifier.a11ySilent())
-        Column(Modifier.weight(1f).a11ySilent()) {
-            Text(song.title, style = ListTitleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub.isNotEmpty()) {
-                Text(
-                    sub,
-                    style = ListSubStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
         if (selecting) {
-            Box(Modifier.padding(top = 2.dp)) { SelectionCheck(selected) }
+            SelectionCheck(selected)
         } else if (actions != null) {
-            MoreMenu(actions, Modifier.padding(top = 2.dp))
+            MoreMenu(actions)
         }
     }
 }
