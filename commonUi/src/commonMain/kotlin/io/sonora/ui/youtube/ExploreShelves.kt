@@ -61,14 +61,14 @@ internal fun shelfKindOf(section: YtSection): ShelfKind = when {
     else -> ShelfKind.Cards
 }
 
-private fun YtFeedItem.squareThumb(): Boolean {
+internal fun YtFeedItem.squareThumb(): Boolean {
     val thumb = thumbs.lastOrNull() ?: return false
     val w = thumb.w ?: return false
     val h = thumb.h ?: return false
     return w in (h * 9 / 10)..(h * 11 / 10)
 }
 
-private fun YtFeedItem.subtitle(): String? = listOfNotNull(subtitleLine1, subtitleLine2).joinToString(" · ").ifBlank { null }
+internal fun YtFeedItem.subtitle(): String? = listOfNotNull(subtitleLine1, subtitleLine2).joinToString(" · ").ifBlank { null }
 
 /** One video, playlist or channel as a [MediaRow]: the rows of a headerless feed, the columns of a songs shelf. */
 @Composable

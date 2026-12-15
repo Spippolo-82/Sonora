@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.MediaCardShape
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.SonoraTheme
@@ -65,9 +65,9 @@ internal fun EpisodeCard(
     val duration = episode.durationMs
     val position = state?.positionMs?.takeIf { !played && it > 0 }
     val size = EPISODE_CARD * SonoraTheme.pages.shelfScale()
-    Column(Modifier.width(size).clip(RoundedCornerShape(20.dp)).clickable(onClick = onPlay)) {
-        Box(Modifier.size(size).clip(RoundedCornerShape(20.dp))) {
-            PodcastArt(episode.imageUrl ?: podcast.imageUrl, RoundedCornerShape(20.dp), Modifier.matchParentSize())
+    Column(Modifier.width(size).clip(MediaCardShape).clickable(onClick = onPlay)) {
+        Box(Modifier.size(size).clip(MediaCardShape)) {
+            PodcastArt(episode.imageUrl ?: podcast.imageUrl, MediaCardShape, Modifier.matchParentSize())
             if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
             if (position != null && duration != null && duration > 0) {
                 LinearProgressIndicator(
@@ -161,7 +161,7 @@ private fun episodeMeta(episode: Episode, position: Long?): String {
 internal fun PodcastTile(podcast: Podcast, onClick: () -> Unit) {
     val colors = SonoraTheme.colors
     Column(Modifier.clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f)) { PodcastArt(podcast.imageUrl, RoundedCornerShape(20.dp), Modifier.matchParentSize()) }
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) { PodcastArt(podcast.imageUrl, MediaCardShape, Modifier.matchParentSize()) }
         Text(
             podcast.title,
             style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.ink),

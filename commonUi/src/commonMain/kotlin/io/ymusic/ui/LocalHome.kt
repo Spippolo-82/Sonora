@@ -1,24 +1,15 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,14 +18,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.widgets.ArtShelfCard
+import io.sonora.ui.widgets.CoverLabel
+import io.sonora.ui.widgets.HomeShelfHeader
+import io.sonora.ui.widgets.NewShelfCard
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.PlayAgainSession
@@ -52,7 +42,6 @@ import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.play_again_on_device
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
-import io.ymusic.ui.resources.server_see_all
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -185,19 +174,11 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
 }
 
 @Composable
-internal fun ShelfTitle(title: String, onSeeAll: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = ShelfTitleStyle, modifier = Modifier.weight(1f))
-        if (onSeeAll != null) TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.server_see_all)) }
-    }
-}
-
-@Composable
 internal fun LocalAlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (LocalAlbum) -> Unit, onSeeAll: (() -> Unit)?) {
     if (albums.isEmpty()) return
-    ShelfTitle(title, onSeeAll)
+    HomeShelfHeader(title, onSeeAll)
     ShelfItems(albums, key = { it.name }) { album ->
-        ShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Symbols.Outlined.Album) { onAlbum(album) }
+        ArtShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Symbols.Outlined.Album) { onAlbum(album) }
     }
 }
 
@@ -214,10 +195,10 @@ private fun ResumeShelf(graph: AppGraph, coordinator: PlaybackCoordinator, sessi
             failed = false
         }
     }
-    ShelfTitle(stringResource(Res.string.local_home_resume), onSeeAll)
+    HomeShelfHeader(stringResource(Res.string.local_home_resume), onSeeAll)
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(sessions.take(LOCAL_SHELF_SIZE), key = { it.queueId }) { session ->
-            ShelfCard(session.thumbnailUrl, session.title, session.device?.let { stringResource(Res.string.play_again_on_device, it) } ?: session.subtitle, Symbols.Default.MusicNote) {
+            ArtShelfCard(session.thumbnailUrl, session.title, session.device?.let { stringResource(Res.string.play_again_on_device, it) } ?: session.subtitle, Symbols.Default.MusicNote) {
                 scope.launch {
                     try {
                         if (!coordinator.playAgain(session)) failed = true
@@ -268,33 +249,20 @@ private fun PlaylistShelf(graph: AppGraph, playlists: List<LocalPlaylist>, onCha
             },
         )
     }
-    ShelfTitle(stringResource(Res.string.home_playlists)) { navigate(AppSection.Library) }
+    HomeShelfHeader(stringResource(Res.string.home_playlists)) { navigate(AppSection.Library) }
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "new") {
-            ShelfCard(null, stringResource(Res.string.playlist_create_title), null, Symbols.Default.Add) { creating = true }
+            NewShelfCard(Symbols.Default.Add, stringResource(Res.string.playlist_create_title)) { creating = true }
         }
         items(playlists, key = { it.id }) { playlist ->
-            ShelfCard(playlist.art, playlist.name, pluralStringResource(Res.plurals.n_songs, playlist.size, playlist.size), Symbols.AutoMirrored.Outlined.QueueMusic) {
+            ArtShelfCard(
+                playlist.art,
+                playlist.name,
+                null,
+                Symbols.AutoMirrored.Outlined.QueueMusic,
+                overlay = { CoverLabel(pluralStringResource(Res.plurals.n_songs, playlist.size, playlist.size)) },
+            ) {
                 open(playlist.id, playlist.name)
-            }
-        }
-    }
-}
-
-private val ShelfCardSize = 140.dp
-
-@Composable
-internal fun ShelfCard(art: String?, title: String, subtitle: String?, placeholder: ImageVector, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
-    val size = ShelfCardSize * LocalShelfLayout.current.scale
-    Column(Modifier.width(size).clip(shape).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
-        Box(Modifier.size(size).clip(shape)) {
-            ArtImage(art, shape) { ThumbPlaceholder(placeholder, 40.dp) }
-        }
-        Column(Modifier.padding(horizontal = CardTextInset)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-            subtitle?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

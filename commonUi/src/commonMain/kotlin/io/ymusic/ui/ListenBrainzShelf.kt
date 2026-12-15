@@ -30,6 +30,8 @@ import io.sonora.core.spi.LbTrack
 import io.sonora.core.spi.ScrobbleService
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.widgets.ArtShelfCard
+import io.sonora.ui.widgets.HomeShelfHeader
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.search
 import io.ymusic.player.PlayableItem
@@ -101,10 +103,10 @@ internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator
     val shown = playlists?.filter { !tracks[it.id].isNullOrEmpty() }.orEmpty()
     if (shown.isEmpty()) return
     var open by remember { mutableStateOf<LbPlaylist?>(null) }
-    ShelfTitle(stringResource(Res.string.lb_playlists), null)
+    HomeShelfHeader(stringResource(Res.string.lb_playlists), null)
     ShelfItems(shown, key = { it.id }) { playlist ->
         val list = tracks[playlist.id].orEmpty()
-        ShelfCard(
+        ArtShelfCard(
             list.firstNotNullOfOrNull { it.coverUrl },
             playlist.shortTitle,
             listOfNotNull(playlist.createdMs?.let { formatShortDate(it) }, pluralStringResource(Res.plurals.lb_songs, list.size, list.size)).joinToString(" · "),

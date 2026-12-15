@@ -3,13 +3,9 @@ package io.ymusic.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,15 +16,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.MediaCard
+import io.sonora.core.design.MediaCardRound
 import io.sonora.core.spi.LbArtistPick
 import io.sonora.core.spi.ScrobbleService
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerArtist
+import io.sonora.ui.widgets.HomeShelfHeader
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -89,7 +85,7 @@ internal fun ListenBrainzArtistsShelf(graph: AppGraph, coordinator: PlaybackCoor
     }
     val shown = suggestions ?: return
     if (shown.owned.isEmpty() && shown.missing.isEmpty()) return
-    ShelfTitle(stringResource(Res.string.lb_artists), null)
+    HomeShelfHeader(stringResource(Res.string.lb_artists), null)
     if (shown.owned.isNotEmpty()) {
         SubTitle(stringResource(Res.string.lb_artists_owned))
         ShelfItems(shown.owned, key = { it.pick.artist.mbid }) { owned ->
@@ -162,36 +158,16 @@ private fun SubTitle(text: String) {
 
 @Composable
 private fun ArtistCard(pick: LbArtistPick, art: String?, onClick: (() -> Unit)?) {
-    val size = ArtistCardSize * LocalShelfLayout.current.scale
-    Column(
-        Modifier.width(size).clip(RoundedCornerShape(12.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(bottom = CardTextBottom),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.size(size).clip(CircleShape).background(DesignColors.Placeholder), contentAlignment = Alignment.Center) {
-            if (art != null) {
-                ArtImage(art, CircleShape) { Initial(pick) }
-            } else {
-                Initial(pick)
-            }
+    MediaCard(
+        title = pick.artist.name,
+        width = MediaCardRound * LocalShelfLayout.current.scale,
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+        subtitle = stringResource(Res.string.lb_similar_to, pick.because),
+        round = true,
+    ) { shape ->
+        Box(Modifier.matchParentSize().background(DesignColors.Placeholder), contentAlignment = Alignment.Center) {
+            if (art != null) ArtImage(art, shape) { Initial(pick) } else Initial(pick)
         }
-        Text(
-            pick.artist.name,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp, start = CardTextInset, end = CardTextInset),
-        )
-        Text(
-            stringResource(Res.string.lb_similar_to, pick.because),
-            style = MaterialTheme.typography.bodySmall,
-            color = DesignColors.InkSecondary,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = CardTextInset),
-        )
     }
 }
 
@@ -204,5 +180,3 @@ private fun Initial(pick: LbArtistPick) {
         color = DesignColors.PlaceholderIcon,
     )
 }
-
-private val ArtistCardSize = 112.dp

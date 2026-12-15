@@ -34,7 +34,6 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.ui.DesignColors
-import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.hueTints
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -91,11 +90,7 @@ private const val RADIO_SIZE = 50
 internal fun MixShelf(server: MusicServer, radioSeed: Boolean, busy: SmartMix?, onMix: (SmartMix) -> Unit) {
     val mixes = SmartMix.entries.filter { mix -> (mix.needs == null || mix.needs in server.albumSorts) && (mix != SmartMix.Radio || radioSeed) }
     if (mixes.isEmpty()) return
-    Text(
-        stringResource(Res.string.server_mixes),
-        style = ShelfTitleStyle,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-    )
+    io.sonora.core.design.ShelfHeader(stringResource(Res.string.server_mixes))
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(mixes, key = { it.name }) { mix -> MixTile(mix, busy == mix, enabled = busy == null) { onMix(mix) } }
     }
