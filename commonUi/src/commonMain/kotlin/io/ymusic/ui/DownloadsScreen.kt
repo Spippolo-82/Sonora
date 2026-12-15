@@ -593,10 +593,10 @@ private fun DownloadRow(
     }
 }
 
-/** The row's second line: the state, then what it has (percent, sizes, format, date), or the error on failures. */
+/** The row's second line: the format, then the state and what it has (percent, sizes, date), or the error on failures. */
 @Composable
 private fun downloadSubtitle(task: DownloadTask): String {
-    if (task.state == DownloadState.FAILED) return downloadErrorText(task)
+    if (task.state == DownloadState.FAILED) return "${task.format.badge()} · ${downloadErrorText(task)}"
     val percent = task.progress?.let { "${(it * 100).toInt()}%" }
     val parts = when (task.state) {
         DownloadState.QUEUED -> listOf(stringResource(Res.string.downloads_state_queued))
@@ -611,10 +611,10 @@ private fun downloadSubtitle(task: DownloadTask): String {
             stringResource(Res.string.downloads_filter_paused),
             task.sizes(),
         )
-        DownloadState.COMPLETED -> listOf(task.format.badge(), humanSize(task.totalBytes), formatShortDate(task.updatedAt))
+        DownloadState.COMPLETED -> listOf(humanSize(task.totalBytes), formatShortDate(task.updatedAt))
         DownloadState.FAILED, DownloadState.CANCELED -> listOf(stringResource(Res.string.downloads_state_canceled))
     }
-    return parts.filterNotNull().joinToString(" · ")
+    return (listOf(task.format.badge()) + parts).filterNotNull().joinToString(" · ")
 }
 
 @Composable
