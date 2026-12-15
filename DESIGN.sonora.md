@@ -16,7 +16,7 @@ Sonora's screens use **Material 3 Expressive** as it is. Before drawing a contro
 | Settings rows | `SettingsSection`, `SegmentedList`, `ToggleRow`, `ChoiceRow` |
 | Pages of the same kind side by side (cards to pick from) | `HorizontalPager` with the next page peeking |
 | Text input | `widgets.TextField` |
-| Entries of a menu or a sheet of actions (an item's ⋮, its long press) | `MenuEntry(label, icon, onClick)` in `ItemActions` (`SonoraPages.MoreMenu` in a feature), drawn by `ActionSheet` / `SheetActionRow`: every command has its icon, taken from `MenuIcons` so one command looks the same in every menu |
+| Entries of a menu or a sheet of actions (an item's ⋮, its long press) | `MenuEntry(label, icon, onClick)` in `ItemActions` (`SonoraPages.MoreMenu` in a feature), drawn by `ActionSheet`: every command has its icon, taken from `MenuIcons` so one command looks the same in every menu. Every ⋮ sheet (Now Playing's too) opens with `ActionSheetHeader` (cover, title, `subtitle`, stars left and heart right), then the first four entries as `ActionTiles` when there are more, the rest as `ListTile`s in a `SegmentedList` |
 
 ## Shared pieces: one component per kind of content
 

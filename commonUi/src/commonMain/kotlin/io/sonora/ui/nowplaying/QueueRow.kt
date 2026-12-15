@@ -271,6 +271,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             if (onSelect != null) add(MenuEntry(selectLabel, MenuIcons.Select, onSelect))
         },
         title = item.displayTitle,
+        subtitle = item.displaySubtitle,
         swipe = buildMap {
             put(SwipeAction.RemoveFromQueue, remove)
             if (!current) put(SwipeAction.PlayNext) { player.moveToPlayNext(index) }

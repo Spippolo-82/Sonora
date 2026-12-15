@@ -187,6 +187,7 @@ private fun serverSongMenu(
                 sharer?.let { MenuEntry(shareLabel, MenuIcons.Share) { it.song(song) } },
             ),
             title = song.title,
+            subtitle = listOfNotNull(song.artist, song.album).joinToString(" · ").ifEmpty { null },
             swipe = buildMap {
                 put(SwipeAction.PlayNext) { holder.queue(song, true) }
                 put(SwipeAction.AddToQueue) { holder.queue(song, false) }

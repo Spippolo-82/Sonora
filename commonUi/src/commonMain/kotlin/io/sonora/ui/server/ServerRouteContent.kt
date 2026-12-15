@@ -236,6 +236,7 @@ private fun ServerPlaylistPage(playlist: ServerPlaylist, context: ServerBrowserC
                             MenuEntry(removeFromPlaylistLabel, MenuIcons.RemoveFromPlaylist) { holder.removeFromPlaylist(playlist.id, index) },
                         ),
                         title = song.title,
+                        subtitle = song.artist,
                         swipe = context.songMenu(song).swipe,
                     )
                 } ?: context.songMenu(song)

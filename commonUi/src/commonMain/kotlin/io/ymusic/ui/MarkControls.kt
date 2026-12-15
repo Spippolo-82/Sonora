@@ -326,8 +326,8 @@ private class AboveEndPosition(private val gap: Int) : PopupPositionProvider {
 internal fun MarkRow(mark: ItemMarkState, modifier: Modifier = Modifier) {
     if (mark.liked == null && mark.rating == null) return
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        mark.liked?.let { AnimatedHeart(it, mark.toggleLike, iconSize = 26.dp, hitSize = 48.dp) }
-        Spacer(Modifier.weight(1f))
         mark.rating?.let { RatingStars(it, mark.rate, size = 26.dp) }
+        Spacer(Modifier.weight(1f))
+        mark.liked?.let { AnimatedHeart(it, mark.toggleLike, iconSize = 26.dp, hitSize = 48.dp) }
     }
 }
