@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Zobrazit v Průzkumníku souborů</string>
     <string name="menu_reveal_file_manager">Zobrazit ve správci souborů</string>
     <string name="section_settings">Nastavení</string>
-    <string name="section_feedback">Zpětná vazba</string>
     <string name="coming_soon">%1$s — přijde v některé z dalších verzí</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Doporučené</string>
     <string name="tab_top_tracks">Nejposlouchanější</string>
     <string name="tab_account_library">Knihovna</string>
-    <string name="discover_needs_account">%1$s zrcadlí váš účet YouTube — bude k dispozici s přihlášením</string>
     <string name="discover_no_anonymous_home">YouTube začne doporučovat, až zhlédnete pár videí — zkuste něco vyhledat</string>
     <string name="discover_no_trending">Pro tento region nejsou zveřejněny žádné žebříčky</string>
     <string name="discover_no_recommendations">Přehrajte pár skladeb a vaše doporučení se zobrazí tady</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Prozkoumat</string>
     <string name="ytmusic_tab_new_releases">Novinky</string>
     <string name="ytmusic_tab_charts">Žebříčky</string>
-    <string name="ytmusic_tab_library">Knihovna</string>
     <string name="ytmusic_search_hint">Hledat skladby, alba, interprety</string>
     <string name="ytmusic_home_empty">Teď tu není žádná hudba — potažením obnovíte</string>
     <string name="ytmusic_explore_empty">Teď tu není co prozkoumat — potažením obnovíte</string>
-    <string name="ytmusic_search_empty">Žádné výsledky</string>
     <string name="ytmusic_library_empty">Vaše knihovna YouTube Music je prázdná — uložte si nějaké playlisty a alba</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Odebírat</string>
     <string name="subscribed">Odebíráno</string>
     <string name="channel_sign_in_to_subscribe">Přihlaste se a odebírejte tento kanál</string>
-    <string name="cd_save_playlist">Uložit playlist</string>
-    <string name="cd_remove_playlist_from_library">Odebrat z knihovny</string>
-    <string name="playlist_sign_in_to_save">Přihlaste se a uložte si tento playlist</string>
     <string name="playlist_saved">Uloženo do knihovny</string>
     <string name="playlist_removed">Odebráno z knihovny</string>
     <string name="menu_add_to_playlist">Přidat do playlistu</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Soukromý</string>
     <string name="yt_playlist_from_queue">Počet videí z fronty, která budou přidána: %1$d</string>
     <string name="queue_save_as_yt_playlist">Uložit frontu jako playlist YouTube</string>
-    <string name="yt_playlist_queue_empty">Ve frontě nejsou žádná videa z YouTube</string>
     <string name="yt_playlist_removed_video">%1$s odebráno z playlistu</string>
     <string name="cd_add_to_playlist">Přidat do playlistu</string>
     <string name="cd_share">Sdílet</string>
@@ -171,8 +163,6 @@
     <string name="sort_date_created">Datum vytvoření</string>
     <string name="sort_type">Typ</string>
     <string name="sort_track_number">Číslo skladby</string>
-    <string name="sort_duration">Délka</string>
-    <string name="sort_song_count">Počet skladeb</string>
     <string name="cd_sort">Seřadit</string>
     <string name="cd_sort_ascending">Pořadí řazení: vzestupně</string>
     <string name="cd_sort_descending">Pořadí řazení: sestupně</string>
@@ -182,7 +172,6 @@
     <string name="library_no_artists">Žádní interpreti</string>
     <string name="library_no_albums">Žádná alba</string>
     <string name="library_no_genres">Žádné žánry</string>
-    <string name="library_scan_folder">+  Prohledat složku</string>
     <string name="library_add_folder">+  Přidat složku</string>
     <string name="library_rescan">Znovu prohledat složky</string>
     <string name="library_scanning">Prohledávání…</string>
@@ -191,7 +180,6 @@
     <string name="library_empty_folder">Prázdná složka</string>
     <string name="library_crumb_root">Knihovna</string>
     <string name="library_folder">Složka</string>
-    <string name="library_no_playlists">Zatím žádné playlisty</string>
     <string name="playlist_new">+  Nový playlist</string>
     <string name="playlist_create_title">Nový playlist</string>
     <string name="playlist_rename_title">Přejmenovat playlist</string>
@@ -257,7 +245,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Jazyk</string>
-    <string name="settings_content_language">Jazyk obsahu</string>
     <string name="settings_content_region">Region obsahu</string>
     <string name="settings_content_locale_hint">Co poskytuje YouTube: vyhledávání, žebříčky a texty ve feedu.</string>
     <string name="settings_theme">Motiv</string>
@@ -266,39 +253,11 @@
     <string name="settings_theme_dark">Tmavý</string>
     <string name="settings_theme_amoled">Černý (AMOLED)</string>
     <string name="settings_accent_color">Barva zvýraznění</string>
-    <string name="settings_debug">Ladění</string>
-    <string name="settings_show_fps">Zobrazit FPS</string>
-    <string name="settings_show_fps_hint">Zobrazí počet snímků za sekundu přes video v Právě hraje. Měření se zastaví při pozastavení nebo opuštění obrazovky.</string>
     <string name="settings_licenses">Licence open source</string>
     <string name="settings_terms">Podmínky a soukromí</string>
     <string name="settings_licenses_intro">Sonora je open source pod licencí GNU GPL v3.0. Obsahuje tyto komponenty:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Napište nám, co se pokazilo nebo co byste rádi viděli, na GitHubu nebo e-mailem. Přiložte své anonymní údaje níže, abychom našli vaše logy a mohli odpovědět.</string>
-    <string name="feedback_info_title">Anonymní údaje</string>
-    <string name="feedback_copy">Kopírovat</string>
-    <string name="feedback_copied">Zkopírováno</string>
-    <string name="feedback_device_id">ID zařízení</string>
-    <string name="feedback_app">Aplikace</string>
-    <string name="feedback_engine">Engine</string>
-    <string name="feedback_language">Jazyk</string>
-    <string name="feedback_info_note">Žádné jméno, e‑mail ani účet — jen tato ID a logy této aplikace.</string>
-    <string name="feedback_github_title">Založit issue na GitHubu</string>
-    <string name="feedback_github_hint">Veřejné. Nejlepší pro chyby a nápady — ostatní je mohou sledovat a doplňovat.</string>
-    <string name="feedback_email_title">Napsat na %1$s</string>
-    <string name="feedback_email_hint">Soukromé. Nejlepší pro dotazy k účtu nebo osobní dotazy.</string>
-    <string name="feedback_email_subject">Zpětná vazba k Sonora</string>
-    <string name="feedback_prefilled_note">Obě možnosti se otevřou s již vyplněnými údaji. Pokud chybí, vložte je — bez nich nemůžeme pomoci.</string>
-    <string name="feedback_reports_off_title">Anonymní hlášení jsou vypnutá</string>
-    <string name="feedback_reports_off_message">Abychom mohli váš problém prošetřit, potřebujeme logy této aplikace. Klepněte na Pokračovat a Sonora anonymní hlášení znovu zapne a logy odešle.</string>
-    <string name="feedback_reports_off_note">Neodesílá se žádné jméno, e‑mail ani účet. Hlášení můžete znovu vypnout v Nastavení.</string>
-    <string name="feedback_continue">Pokračovat</string>
-    <string name="feedback_sentry_link">nebo přes Sentry</string>
-    <string name="feedback_sentry_title">Odeslat přes Sentry</string>
-    <string name="feedback_sentry_label">Co se stalo?</string>
-    <string name="feedback_sentry_note">Vaše anonymní údaje jsou přiloženy. Na zprávy odeslané odsud nemůžeme odpovědět, takže pokud chcete odpověď, použijte GitHub nebo e-mail.</string>
-    <string name="feedback_sentry_send">Odeslat</string>
-    <string name="feedback_sentry_sent">Odesláno přes Sentry. Děkujeme!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Nabídka</string>
@@ -332,13 +291,11 @@
     <string name="cd_repeat_all">Opakovat: vše</string>
     <string name="cd_repeat_one">Opakovat: jednu</string>
     <string name="play_all">Přehrát vše</string>
-    <string name="shuffle_all">Přehrát vše náhodně</string>
     <string name="cd_shuffle">Náhodně</string>
     <string name="cd_scroll_to_now_playing">Přejít na přehrávanou skladbu</string>
     <string name="cd_sleep_timer">Časovač vypnutí</string>
     <string name="cd_captions">Titulky</string>
     <string name="cd_drag_to_reorder">Přetažením změníte pořadí</string>
-    <string name="cd_send">Odeslat</string>
     <string name="menu_remove_from_disk">Odstranit z disku</string>
     <string name="delete_from_disk_title">Smazat soubor?</string>
     <string name="delete_from_disk_message">„%1$s“ bude z tohoto zařízení trvale smazán. Tuto akci nelze vrátit.</string>
@@ -353,12 +310,8 @@
     <string name="signin_feature_subscriptions">Feed odběrů</string>
     <string name="signin_feature_playlists">Vytváření a odebírání playlistů</string>
     <string name="signin_feature_history">Historie sledování, přidávání videí do Na později</string>
-    <string name="signin_feature_subscribe">Odebírání nových kanálů</string>
-    <string name="signin_feature_like">Hodnocení videí palcem nahoru či dolů</string>
-    <string name="signin_feature_more">Mnoho dalších funkcí</string>
     <string name="signin_button">Přihlásit se</string>
     <string name="signin_screen_title">Přihlášení</string>
-    <string name="signin_loading">Načítání přihlášení…</string>
     <string name="signin_unavailable">Přihlášení zatím na tomto zařízení není k dispozici</string>
     <string name="signin_qr_title">Naskenujte aplikací Sonora</string>
     <string name="signin_qr_hint">V telefonu otevřete Sonora → Nastavení → Propojit zařízení → Otevřít fotoaparát a naskenujte tento kód.</string>
@@ -422,28 +375,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Stahovat aktualizace automaticky</string>
     <string name="settings_auto_update_hint">Stahovat nové verze na pozadí a nainstalovat je při dalším spuštění.</string>
-    <string name="settings_crash_reports">Odesílat anonymní hlášení o pádech</string>
-    <string name="settings_crash_reports_hint">Pomozte opravovat chyby hlášením pádů a chyb. Hlášení obsahují náhodné ID aplikace — žádná data účtu ani historii poslechu.</string>
-    <string name="settings_stats">Odesílat anonymní statistiky</string>
-    <string name="settings_stats_hint">Sdílet anonymní údaje o používání a pomoci tak zlepšit aplikaci.</string>
     <string name="settings_enable_pip">Obraz v obraze</string>
     <string name="settings_enable_pip_hint">Při sledování videa v Právě hraje nebo na celé obrazovce pokračovat v malém okně, když aplikaci opustíte. Jinak se video do vašeho návratu přepne jen na zvuk.</string>
     <string name="settings_audio_focus">Zvukový fokus</string>
     <string name="settings_audio_focus_calls">Pozastavit jen při telefonních hovorech</string>
     <string name="settings_audio_focus_apps">Pozastavit, když jiné aplikace přehrávají zvuk</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Automaticky přeskakovat sponzorované úseky ve videích YouTube. Pro konkrétní video to lze vypnout v Právě hraje.</string>
-    <string name="settings_stable_volume">Stabilní hlasitost</string>
-    <string name="settings_stable_volume_hint">Vyrovnává hlasité a tiché pasáže a přehrává každou skladbu s podobnou hlasitostí.</string>
     <string name="sponsor_block_included">SponsorBlock je pro toto video zapnutý</string>
     <string name="sponsor_block_excluded">SponsorBlock je pro toto video vypnutý</string>
-    <string name="settings_sound">Zvuk</string>
-    <string name="settings_sound_hint">Hlasitost, rychlost, ekvalizér a virtualizér</string>
     <string name="settings_speed_hint">Rychlost přehrávání a výška tónu</string>
     <string name="settings_eq_hint">Desetipásmový ekvalizér, zesílení basů, virtualizér</string>
     <string name="settings_system_audio_fx">Použít systémové zvukové efekty</string>
     <string name="settings_system_audio_fx_hint">Nechte aplikace ekvalizéru v zařízení upravovat zvuk. Vypne ekvalizér v aplikaci.</string>
-    <string name="sound_title">Zvuk</string>
     <string name="sound_playback">Přehrávání</string>
     <string name="sound_volume">Hlasitost %1$d%</string>
     <string name="sound_speed">Rychlost</string>
@@ -477,7 +420,6 @@
     <string name="download_quality">Kvalita</string>
     <string name="download_format">Formát</string>
     <string name="download_more_qualities">+%1$d další</string>
-    <string name="download_down_to">až po %1$s</string>
     <string name="download_less">Méně</string>
     <string name="download_webm_detail">Opus · původní stream</string>
     <string name="download_m4a_detail">AAC · původní stream</string>
@@ -505,7 +447,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Zvuk</string>
     <string name="download_default_track">Výchozí</string>
-    <string name="download_no_subtitles">Nejsou k dispozici</string>
     <string name="dialog_ok_done">Hotovo</string>
     <string name="download_captions_as_lyrics">%1$s · jako text písně</string>
     <string name="download_lyrics_note">Tento formát uchová titulky jako text písně, který zobrazí přehrávače podporující texty.</string>
@@ -578,7 +519,6 @@
     <string name="settings_section_playback">Přehrávání</string>
     <string name="settings_section_downloads">Stahování</string>
     <string name="settings_section_devices">Zařízení</string>
-    <string name="settings_section_privacy">Soukromí</string>
     <string name="settings_section_about">O aplikaci</string>
     <string name="settings_quick_download">Rychlé stažení</string>
     <string name="sound_bass">Basy</string>
@@ -592,7 +532,6 @@
     <string name="play_again_resume_at">Pokračovat od %1$s</string>
     <string name="play_again_track_of">%1$d z %2$d</string>
     <string name="video_details">Podrobnosti o videu a komentáře</string>
-    <string name="video_details_description">Popis</string>
     <string name="video_details_comments">Komentáře</string>
     <string name="video_details_comments_off">Komentáře jsou vypnuté</string>
     <string name="video_details_no_comments">Zatím žádné komentáře</string>
@@ -687,7 +626,6 @@
     <string name="media_engine_unavailable">Hudbu a videa tady nelze přehrát, ale dál můžete procházet a vyhledávat.</string>
     <string name="native_blocked_help">Na pracovním nebo školním počítači požádejte správce, aby Sonora povolil. Na vlastním počítači zkontrolujte Smart App Control v Zabezpečení Windows.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Obnovování</string>
     <string name="a11y_loading">Načítání</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Vybrat vše</string>

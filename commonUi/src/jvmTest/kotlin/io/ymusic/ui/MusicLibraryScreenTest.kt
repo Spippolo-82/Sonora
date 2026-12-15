@@ -1,20 +1,10 @@
 package io.ymusic.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.embeddedEngineJsSource
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
-import io.ymusic.settings.InMemorySettingsStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
@@ -106,59 +96,6 @@ class MusicLibraryScreenTest {
             } finally {
                 engines.close()
             }
-        }
-    }
-
-    @Test
-    fun library_tab_renders_grid_chips_and_sort_menu() {
-        Locale.setDefault(Locale.ENGLISH)
-        val bodies = CopyOnWriteArrayList<String>()
-        val engines = DynamicEngineManager(libraryClient(bodies), appVersion = 1, jsSource = embeddedEngineJsSource())
-        runBlocking { engines.start() }
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        try {
-            runComposeUiTest {
-                val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {})
-                val coordinator = PlaybackCoordinator(graph, scope)
-                setContent {
-                    YMusicTheme {
-                        YtMusicScreen(
-                            graph,
-                            coordinator,
-                            sessions = mutableMapOf(),
-                            localeEpoch = 0,
-                            scope = scope,
-                            signedIn = true,
-                        )
-                    }
-                }
-                onNodeWithText("Library").performClick()
-
-                // The landing grid: playlist cards with their privacy/owner line and artist cards.
-                waitUntilAtLeastOneExists(hasText("Mock Text 102", substring = true), 20_000)
-                onNodeWithText("Playlist • Mock User X • 8 tracks", substring = true).assertExists()
-                waitUntilAtLeastOneExists(hasText("Mock Text 104", substring = true), 20_000)
-
-                // The filter chips + the sort trigger naming the current order.
-                onNodeWithText("Songs").assertExists()
-                onNodeWithText("Recent activity").assertExists()
-
-                // A chip tap re-browses the sibling feed.
-                onNodeWithText("Playlists").performClick()
-                waitUntil(timeoutMillis = 20_000) { bodies.any { it.contains("FEmusic_liked_playlists") } }
-
-                // The sort menu opens with the current option marked; picking another re-serves
-                // the page through its continuation.
-                onNodeWithText("Recent activity").performClick()
-                waitUntilAtLeastOneExists(hasText("Recently played"), 20_000)
-                onNodeWithText("Recently played").performClick()
-                waitUntil(timeoutMillis = 20_000) {
-                    bodies.any { it.contains("\"continuation\"") && !it.contains("browseId") }
-                }
-            }
-        } finally {
-            scope.cancel()
-            runBlocking { engines.close() }
         }
     }
 }

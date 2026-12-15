@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Prikaži u Eksploreru za datoteke</string>
     <string name="menu_reveal_file_manager">Prikaži u upravitelju datoteka</string>
     <string name="section_settings">Postavke</string>
-    <string name="section_feedback">Povratne informacije</string>
     <string name="coming_soon">%1$s — stiže u jednoj od sljedećih verzija</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Preporučeno</string>
     <string name="tab_top_tracks">Najslušanije</string>
     <string name="tab_account_library">Zbirka</string>
-    <string name="discover_needs_account">%1$s prati vaš YouTube račun — dostupno nakon prijave</string>
     <string name="discover_no_anonymous_home">YouTube daje preporuke kad pogledate nekoliko videozapisa — potražite nešto za reprodukciju</string>
     <string name="discover_no_trending">Za ovu regiju nema objavljenih ljestvica</string>
     <string name="discover_no_recommendations">Reproducirajte nekoliko pjesama i vaše će se preporuke pojaviti ovdje</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Istraži</string>
     <string name="ytmusic_tab_new_releases">Nova izdanja</string>
     <string name="ytmusic_tab_charts">Ljestvice</string>
-    <string name="ytmusic_tab_library">Zbirka</string>
     <string name="ytmusic_search_hint">Traži pjesme, albume, izvođače</string>
     <string name="ytmusic_home_empty">Trenutačno nema glazbe za prikaz — povucite za osvježavanje</string>
     <string name="ytmusic_explore_empty">Trenutačno nema ničega za istraživanje — povucite za osvježavanje</string>
-    <string name="ytmusic_search_empty">Nema rezultata</string>
     <string name="ytmusic_library_empty">Vaša YouTube Music zbirka je prazna — spremite neke popise za reprodukciju i albume</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Pretplati se</string>
     <string name="subscribed">Pretplaćeni ste</string>
     <string name="channel_sign_in_to_subscribe">Prijavite se da biste se pretplatili na ovaj kanal</string>
-    <string name="cd_save_playlist">Spremi popis za reprodukciju</string>
-    <string name="cd_remove_playlist_from_library">Ukloni iz zbirke</string>
-    <string name="playlist_sign_in_to_save">Prijavite se da biste spremili ovaj popis za reprodukciju</string>
     <string name="playlist_saved">Spremljeno u vašu zbirku</string>
     <string name="playlist_removed">Uklonjeno iz vaše zbirke</string>
     <string name="menu_add_to_playlist">Dodaj na popis za reprodukciju</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Privatno</string>
     <string name="yt_playlist_from_queue">Broj videozapisa iz reda koji će biti dodani: %1$d</string>
     <string name="queue_save_as_yt_playlist">Spremi red kao YouTube popis za reprodukciju</string>
-    <string name="yt_playlist_queue_empty">U redu nema YouTube videozapisa</string>
     <string name="yt_playlist_removed_video">%1$s uklonjeno s popisa za reprodukciju</string>
     <string name="cd_add_to_playlist">Dodaj na popis za reprodukciju</string>
     <string name="cd_share">Dijeli</string>
@@ -168,8 +160,6 @@
     <string name="sort_date_created">Datum izrade</string>
     <string name="sort_type">Vrsta</string>
     <string name="sort_track_number">Broj pjesme</string>
-    <string name="sort_duration">Trajanje</string>
-    <string name="sort_song_count">Broj pjesama</string>
     <string name="cd_sort">Razvrstaj</string>
     <string name="cd_sort_ascending">Redoslijed razvrstavanja: uzlazno</string>
     <string name="cd_sort_descending">Redoslijed razvrstavanja: silazno</string>
@@ -179,7 +169,6 @@
     <string name="library_no_artists">Nema izvođača</string>
     <string name="library_no_albums">Nema albuma</string>
     <string name="library_no_genres">Nema žanrova</string>
-    <string name="library_scan_folder">+  Skeniraj mapu</string>
     <string name="library_add_folder">+  Dodaj mapu</string>
     <string name="library_rescan">Ponovno skeniraj mape</string>
     <string name="library_scanning">Skeniranje…</string>
@@ -188,7 +177,6 @@
     <string name="library_empty_folder">Prazna mapa</string>
     <string name="library_crumb_root">Zbirka</string>
     <string name="library_folder">Mapa</string>
-    <string name="library_no_playlists">Još nema popisa za reprodukciju</string>
     <string name="playlist_new">+  Novi popis</string>
     <string name="playlist_create_title">Novi popis za reprodukciju</string>
     <string name="playlist_rename_title">Preimenuj popis za reprodukciju</string>
@@ -252,7 +240,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Jezik</string>
-    <string name="settings_content_language">Jezik sadržaja</string>
     <string name="settings_content_region">Regija sadržaja</string>
     <string name="settings_content_locale_hint">Što YouTube prikazuje: pretraživanje, ljestvice i tekst feeda.</string>
     <string name="settings_theme">Tema</string>
@@ -261,39 +248,11 @@
     <string name="settings_theme_dark">Tamna</string>
     <string name="settings_theme_amoled">Crna (AMOLED)</string>
     <string name="settings_accent_color">Boja naglaska</string>
-    <string name="settings_debug">Otklanjanje pogrešaka</string>
-    <string name="settings_show_fps">Prikaži FPS</string>
-    <string name="settings_show_fps_hint">Prikazuje broj sličica u sekundi preko videozapisa na zaslonu Sada svira. Mjerenje se zaustavlja pri pauzi ili kad napustite zaslon.</string>
     <string name="settings_licenses">Licence otvorenog koda</string>
     <string name="settings_terms">Uvjeti i privatnost</string>
     <string name="settings_licenses_intro">Sonora je otvorenog koda pod licencom GNU GPL v3.0. Uključuje ove komponente:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Recite nam što je pošlo po zlu ili što biste htjeli vidjeti, na GitHubu ili e-poštom. Priložite svoje anonimne podatke u nastavku kako bismo pronašli vaše zapise i odgovorili.</string>
-    <string name="feedback_info_title">Anonimni podaci</string>
-    <string name="feedback_copy">Kopiraj</string>
-    <string name="feedback_copied">Kopirano</string>
-    <string name="feedback_device_id">ID uređaja</string>
-    <string name="feedback_app">Aplikacija</string>
-    <string name="feedback_engine">Mehanizam</string>
-    <string name="feedback_language">Jezik</string>
-    <string name="feedback_info_note">Bez imena, e-pošte ili računa — samo ovi ID-ovi i zapisnici ove aplikacije.</string>
-    <string name="feedback_github_title">Otvori prijavu na GitHubu</string>
-    <string name="feedback_github_hint">Javno. Najbolje za pogreške i ideje — drugi je mogu pratiti i nadopuniti.</string>
-    <string name="feedback_email_title">Pošalji e-poštu na %1$s</string>
-    <string name="feedback_email_hint">Privatno. Najbolje za pitanja o računu ili osobna pitanja.</string>
-    <string name="feedback_email_subject">Povratne informacije za Sonora</string>
-    <string name="feedback_prefilled_note">Obje mogućnosti otvaraju se s već ispunjenim podacima. Ako nedostaju, zalijepite ih — bez njih ne možemo pomoći.</string>
-    <string name="feedback_reports_off_title">Anonimna izvješća su isključena</string>
-    <string name="feedback_reports_off_message">Da bismo istražili vaš problem, trebaju nam zapisnici ove aplikacije. Dodirnite Nastavi i Sonora će ponovno uključiti anonimna izvješća i poslati zapisnike.</string>
-    <string name="feedback_reports_off_note">Ne šalje se ime, e-pošta ni račun. Izvješća možete ponovno isključiti u Postavkama.</string>
-    <string name="feedback_continue">Nastavi</string>
-    <string name="feedback_sentry_link">ili putem Sentryja</string>
-    <string name="feedback_sentry_title">Pošalji putem Sentryja</string>
-    <string name="feedback_sentry_label">Što se dogodilo?</string>
-    <string name="feedback_sentry_note">Vaši anonimni podaci su priloženi. Na poruke poslane odavde ne možemo odgovoriti, pa koristite GitHub ili e-poštu ako želite odgovor.</string>
-    <string name="feedback_sentry_send">Pošalji</string>
-    <string name="feedback_sentry_sent">Poslano putem Sentryja. Hvala!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Izbornik</string>
@@ -327,13 +286,11 @@
     <string name="cd_repeat_all">Ponavljanje: sve</string>
     <string name="cd_repeat_one">Ponavljanje: jedna</string>
     <string name="play_all">Reproduciraj sve</string>
-    <string name="shuffle_all">Nasumično sve</string>
     <string name="cd_shuffle">Nasumično</string>
     <string name="cd_scroll_to_now_playing">Idi na pjesmu koja svira</string>
     <string name="cd_sleep_timer">Mjerač vremena za spavanje</string>
     <string name="cd_captions">Titlovi</string>
     <string name="cd_drag_to_reorder">Povucite za promjenu redoslijeda</string>
-    <string name="cd_send">Pošalji</string>
     <string name="menu_remove_from_disk">Ukloni s diska</string>
     <string name="delete_from_disk_title">Izbrisati datoteku?</string>
     <string name="delete_from_disk_message">„%1$s” bit će trajno izbrisana s ovog uređaja. Ovo se ne može poništiti.</string>
@@ -348,12 +305,8 @@
     <string name="signin_feature_subscriptions">Feed pretplata</string>
     <string name="signin_feature_playlists">Izradu popisa za reprodukciju i pretplatu na njih</string>
     <string name="signin_feature_history">Povijest gledanja, dodavanje videozapisa u Gledaj kasnije</string>
-    <string name="signin_feature_subscribe">Pretplatu na nove kanale</string>
-    <string name="signin_feature_like">Označavanje videozapisa sa Sviđa mi se ili Ne sviđa mi se</string>
-    <string name="signin_feature_more">Brojne druge značajke</string>
     <string name="signin_button">Prijavi se</string>
     <string name="signin_screen_title">Prijava</string>
-    <string name="signin_loading">Učitavanje prijave…</string>
     <string name="signin_unavailable">Prijava još nije dostupna na ovom uređaju</string>
     <string name="signin_qr_title">Skenirajte aplikacijom Sonora</string>
     <string name="signin_qr_hint">Na telefonu otvorite Sonora → Postavke → Poveži uređaje → Otvori kameru, a zatim skenirajte ovaj kod.</string>
@@ -417,28 +370,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Automatski preuzimaj ažuriranja</string>
     <string name="settings_auto_update_hint">Preuzimaj nove verzije u pozadini i instaliraj ih pri sljedećem pokretanju.</string>
-    <string name="settings_crash_reports">Šalji anonimna izvješća o rušenju</string>
-    <string name="settings_crash_reports_hint">Pomozite ispraviti pogreške prijavljivanjem rušenja i grešaka. Izvješća sadrže nasumični ID aplikacije — bez podataka o računu i povijesti slušanja.</string>
-    <string name="settings_stats">Šalji anonimnu statistiku</string>
-    <string name="settings_stats_hint">Dijelite anonimne podatke o korištenju kako biste pomogli poboljšati aplikaciju.</string>
     <string name="settings_enable_pip">Slika u slici</string>
     <string name="settings_enable_pip_hint">Kad gledate videozapis na zaslonu Sada svira ili preko cijelog zaslona, nastavite u malom prozoru ako napustite aplikaciju. U suprotnom videozapis prelazi na samo zvuk dok se ne vratite.</string>
     <string name="settings_audio_focus">Audio fokus</string>
     <string name="settings_audio_focus_calls">Pauziraj samo za telefonske pozive</string>
     <string name="settings_audio_focus_apps">Pauziraj kada druge aplikacije reproduciraju zvuk</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Automatski preskače sponzorirane dijelove u YouTube videozapisima. Za pojedini videozapis isključite na zaslonu Sada svira.</string>
-    <string name="settings_stable_volume">Stabilna glasnoća</string>
-    <string name="settings_stable_volume_hint">Ujednačuje glasne i tihe dijelove i reproducira svaku pjesmu sličnom glasnoćom.</string>
     <string name="sponsor_block_included">SponsorBlock uključen za ovaj videozapis</string>
     <string name="sponsor_block_excluded">SponsorBlock isključen za ovaj videozapis</string>
-    <string name="settings_sound">Zvuk</string>
-    <string name="settings_sound_hint">Glasnoća, brzina, ekvilizator i virtualizator</string>
     <string name="settings_speed_hint">Brzina reprodukcije i visina tona</string>
     <string name="settings_eq_hint">Ekvilizator s deset pojaseva, pojačanje basa, virtualizator</string>
     <string name="settings_system_audio_fx">Koristi zvučne efekte sustava</string>
     <string name="settings_system_audio_fx_hint">Neka aplikacije ekvilizatora na uređaju oblikuju zvuk. Isključuje ekvilizator aplikacije.</string>
-    <string name="sound_title">Zvuk</string>
     <string name="sound_playback">Reprodukcija</string>
     <string name="sound_volume">Glasnoća %1$d%</string>
     <string name="sound_speed">Brzina</string>
@@ -472,7 +415,6 @@
     <string name="download_quality">Kvaliteta</string>
     <string name="download_format">Format</string>
     <string name="download_more_qualities">+%1$d više</string>
-    <string name="download_down_to">sve do %1$s</string>
     <string name="download_less">Manje</string>
     <string name="download_webm_detail">Opus · izvorni stream</string>
     <string name="download_m4a_detail">AAC · izvorni stream</string>
@@ -500,7 +442,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Zvuk</string>
     <string name="download_default_track">Zadano</string>
-    <string name="download_no_subtitles">Nema dostupnih</string>
     <string name="dialog_ok_done">Gotovo</string>
     <string name="download_captions_as_lyrics">%1$s · kao tekst pjesme</string>
     <string name="download_lyrics_note">Ovaj format čuva titlove kao tekst pjesme, koji prikazuju playeri što podržavaju tekstove.</string>
@@ -569,7 +510,6 @@
     <string name="settings_section_playback">Reprodukcija</string>
     <string name="settings_section_downloads">Preuzimanja</string>
     <string name="settings_section_devices">Uređaji</string>
-    <string name="settings_section_privacy">Privatnost</string>
     <string name="settings_section_about">O aplikaciji</string>
     <string name="settings_quick_download">Brzo preuzimanje</string>
     <string name="sound_bass">Bas</string>
@@ -583,7 +523,6 @@
     <string name="play_again_resume_at">Nastavi od %1$s</string>
     <string name="play_again_track_of">%1$d od %2$d</string>
     <string name="video_details">Detalji videozapisa i komentari</string>
-    <string name="video_details_description">Opis</string>
     <string name="video_details_comments">Komentari</string>
     <string name="video_details_comments_off">Komentari su isključeni</string>
     <string name="video_details_no_comments">Još nema komentara</string>
@@ -678,7 +617,6 @@
     <string name="media_engine_unavailable">Glazba i videozapisi ovdje se ne mogu reproducirati, ali i dalje možete pregledavati i pretraživati.</string>
     <string name="native_blocked_help">Na poslovnom ili školskom računalu zamolite administratora da dopusti Sonora. Na vlastitom računalu provjerite Smart App Control u Sigurnosti sustava Windows.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Osvježavanje</string>
     <string name="a11y_loading">Učitavanje</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Odaberi sve</string>

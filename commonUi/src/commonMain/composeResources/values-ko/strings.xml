@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">파일 탐색기에서 보기</string>
     <string name="menu_reveal_file_manager">파일 관리자에서 보기</string>
     <string name="section_settings">설정</string>
-    <string name="section_feedback">피드백</string>
     <string name="coming_soon">%1$s — 이후 업데이트에서 제공 예정</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">추천</string>
     <string name="tab_top_tracks">인기 트랙</string>
     <string name="tab_account_library">보관함</string>
-    <string name="discover_needs_account">%1$s은(는) YouTube 계정과 연동됩니다 — 로그인 기능과 함께 제공 예정</string>
     <string name="discover_no_anonymous_home">동영상을 몇 개 시청하면 YouTube가 추천해 드립니다 — 먼저 검색해서 재생해 보세요</string>
     <string name="discover_no_trending">이 지역에는 공개된 차트가 없습니다</string>
     <string name="discover_no_recommendations">노래를 몇 곡 재생하면 여기에 추천이 표시됩니다</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">둘러보기</string>
     <string name="ytmusic_tab_new_releases">최신 음악</string>
     <string name="ytmusic_tab_charts">차트</string>
-    <string name="ytmusic_tab_library">보관함</string>
     <string name="ytmusic_search_hint">노래, 앨범, 아티스트 검색</string>
     <string name="ytmusic_home_empty">지금 표시할 음악이 없습니다 — 당겨서 새로고침</string>
     <string name="ytmusic_explore_empty">지금 둘러볼 항목이 없습니다 — 당겨서 새로고침</string>
-    <string name="ytmusic_search_empty">결과 없음</string>
     <string name="ytmusic_library_empty">YouTube Music 보관함이 비어 있습니다 — 재생목록과 앨범을 저장해 보세요</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">구독</string>
     <string name="subscribed">구독중</string>
     <string name="channel_sign_in_to_subscribe">이 채널을 구독하려면 로그인하세요</string>
-    <string name="cd_save_playlist">재생목록 저장</string>
-    <string name="cd_remove_playlist_from_library">보관함에서 삭제</string>
-    <string name="playlist_sign_in_to_save">이 재생목록을 저장하려면 로그인하세요</string>
     <string name="playlist_saved">보관함에 저장했습니다</string>
     <string name="playlist_removed">보관함에서 삭제했습니다</string>
     <string name="menu_add_to_playlist">재생목록에 추가</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">비공개</string>
     <string name="yt_playlist_from_queue">대기열의 동영상 %1$d개가 추가됩니다</string>
     <string name="queue_save_as_yt_playlist">대기열을 YouTube 재생목록으로 저장</string>
-    <string name="yt_playlist_queue_empty">대기열에 YouTube 동영상이 없습니다</string>
     <string name="yt_playlist_removed_video">재생목록에서 %1$s을(를) 삭제했습니다</string>
     <string name="cd_add_to_playlist">재생목록에 추가</string>
     <string name="cd_share">공유</string>
@@ -162,8 +154,6 @@
     <string name="sort_date_created">만든 날짜</string>
     <string name="sort_type">유형</string>
     <string name="sort_track_number">트랙 번호</string>
-    <string name="sort_duration">재생 시간</string>
-    <string name="sort_song_count">곡 수</string>
     <string name="cd_sort">정렬</string>
     <string name="cd_sort_ascending">정렬 순서: 오름차순</string>
     <string name="cd_sort_descending">정렬 순서: 내림차순</string>
@@ -173,7 +163,6 @@
     <string name="library_no_artists">아티스트 없음</string>
     <string name="library_no_albums">앨범 없음</string>
     <string name="library_no_genres">장르 없음</string>
-    <string name="library_scan_folder">+  폴더 스캔</string>
     <string name="library_add_folder">+  폴더 추가</string>
     <string name="library_rescan">폴더 다시 스캔</string>
     <string name="library_scanning">스캔 중…</string>
@@ -182,7 +171,6 @@
     <string name="library_empty_folder">빈 폴더</string>
     <string name="library_crumb_root">보관함</string>
     <string name="library_folder">폴더</string>
-    <string name="library_no_playlists">아직 재생목록이 없습니다</string>
     <string name="playlist_new">+  새 재생목록</string>
     <string name="playlist_create_title">새 재생목록</string>
     <string name="playlist_rename_title">재생목록 이름 변경</string>
@@ -242,7 +230,6 @@
 
     <!-- Settings -->
     <string name="settings_language">언어</string>
-    <string name="settings_content_language">콘텐츠 언어</string>
     <string name="settings_content_region">콘텐츠 지역</string>
     <string name="settings_content_locale_hint">YouTube가 제공하는 검색, 차트, 피드 텍스트에 적용됩니다.</string>
     <string name="settings_theme">테마</string>
@@ -251,39 +238,11 @@
     <string name="settings_theme_dark">다크</string>
     <string name="settings_theme_amoled">블랙(AMOLED)</string>
     <string name="settings_accent_color">강조 색상</string>
-    <string name="settings_debug">디버그</string>
-    <string name="settings_show_fps">FPS 표시</string>
-    <string name="settings_show_fps_hint">재생 중인 동영상 위에 초당 프레임 수를 표시합니다. 일시정지하거나 화면을 벗어나면 측정이 중지됩니다.</string>
     <string name="settings_licenses">오픈소스 라이선스</string>
     <string name="settings_terms">약관 및 개인정보</string>
     <string name="settings_licenses_intro">Sonora은 GNU GPL v3.0에 따른 오픈소스입니다. 다음 구성요소가 포함되어 있습니다.</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">무엇이 잘못됐는지, 무엇을 원하는지 GitHub나 이메일로 알려 주세요. 로그를 찾아 답변할 수 있도록 아래 익명 정보를 함께 보내 주세요.</string>
-    <string name="feedback_info_title">익명 정보</string>
-    <string name="feedback_copy">복사</string>
-    <string name="feedback_copied">복사됨</string>
-    <string name="feedback_device_id">기기 ID</string>
-    <string name="feedback_app">앱</string>
-    <string name="feedback_engine">엔진</string>
-    <string name="feedback_language">언어</string>
-    <string name="feedback_info_note">이름, 이메일, 계정 정보는 없습니다 — 이 ID들과 이 앱의 로그만 포함됩니다.</string>
-    <string name="feedback_github_title">GitHub에 이슈 열기</string>
-    <string name="feedback_github_hint">공개. 버그와 아이디어에 적합 — 다른 사람도 확인하고 의견을 더할 수 있습니다.</string>
-    <string name="feedback_email_title">%1$s(으)로 이메일 보내기</string>
-    <string name="feedback_email_hint">비공개. 계정 관련 또는 개인적인 문의에 적합합니다.</string>
-    <string name="feedback_email_subject">Sonora 의견</string>
-    <string name="feedback_prefilled_note">두 방법 모두 정보가 미리 채워진 상태로 열립니다. 없으면 붙여 넣어 주세요 — 이 정보 없이는 도와드릴 수 없습니다.</string>
-    <string name="feedback_reports_off_title">익명 보고서가 꺼져 있음</string>
-    <string name="feedback_reports_off_message">문제를 확인하려면 이 앱의 로그가 필요합니다. 계속을 탭하면 Sonora이 익명 보고서를 다시 켜고 로그를 보냅니다.</string>
-    <string name="feedback_reports_off_note">이름, 이메일, 계정 정보는 전송되지 않습니다. 설정에서 언제든 보고서를 다시 끌 수 있습니다.</string>
-    <string name="feedback_continue">계속</string>
-    <string name="feedback_sentry_link">또는 Sentry로 보내기</string>
-    <string name="feedback_sentry_title">Sentry로 보내기</string>
-    <string name="feedback_sentry_label">무슨 일이 있었나요?</string>
-    <string name="feedback_sentry_note">익명 정보가 첨부됩니다. 여기서 보낸 메시지에는 답변할 수 없으니, 답변을 원하시면 GitHub나 이메일을 이용해 주세요.</string>
-    <string name="feedback_sentry_send">보내기</string>
-    <string name="feedback_sentry_sent">Sentry로 보냈어요. 감사합니다!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">메뉴</string>
@@ -317,13 +276,11 @@
     <string name="cd_repeat_all">반복: 전체</string>
     <string name="cd_repeat_one">반복: 한 곡</string>
     <string name="play_all">모두 재생</string>
-    <string name="shuffle_all">모두 셔플</string>
     <string name="cd_shuffle">셔플</string>
     <string name="cd_scroll_to_now_playing">재생 중인 곡으로 이동</string>
     <string name="cd_sleep_timer">자동 끄기 타이머</string>
     <string name="cd_captions">자막</string>
     <string name="cd_drag_to_reorder">드래그하여 순서 변경</string>
-    <string name="cd_send">보내기</string>
     <string name="menu_remove_from_disk">디스크에서 삭제</string>
     <string name="delete_from_disk_title">파일을 삭제할까요?</string>
     <string name="delete_from_disk_message">“%1$s” 파일이 이 기기에서 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</string>
@@ -338,12 +295,8 @@
     <string name="signin_feature_subscriptions">구독 피드</string>
     <string name="signin_feature_playlists">재생목록 생성 또는 구독</string>
     <string name="signin_feature_history">시청 기록, 나중에 볼 동영상에 추가</string>
-    <string name="signin_feature_subscribe">새로운 채널 구독</string>
-    <string name="signin_feature_like">동영상 좋아요 또는 싫어요</string>
-    <string name="signin_feature_more">다양한 부가 기능</string>
     <string name="signin_button">로그인</string>
     <string name="signin_screen_title">로그인</string>
-    <string name="signin_loading">로그인 불러오는 중…</string>
     <string name="signin_unavailable">이 기기에서는 아직 로그인할 수 없습니다</string>
     <string name="signin_qr_title">Sonora 앱으로 스캔</string>
     <string name="signin_qr_hint">휴대전화에서 Sonora → 설정 → 기기 연결 → 카메라 열기를 선택한 후 이 코드를 스캔하세요.</string>
@@ -407,28 +360,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">업데이트 자동 다운로드</string>
     <string name="settings_auto_update_hint">새 버전을 백그라운드에서 받아 다음 실행 시 설치합니다.</string>
-    <string name="settings_crash_reports">익명 오류 보고서 보내기</string>
-    <string name="settings_crash_reports_hint">비정상 종료와 오류를 보고하여 버그 수정에 도움을 주세요. 보고서에는 임의의 앱 ID만 포함되며 계정 정보나 감상 기록은 포함되지 않습니다.</string>
-    <string name="settings_stats">익명 통계 보내기</string>
-    <string name="settings_stats_hint">앱 개선을 위해 익명 사용 정보를 공유합니다.</string>
     <string name="settings_enable_pip">PIP 모드</string>
     <string name="settings_enable_pip_hint">재생 화면이나 전체 화면에서 동영상을 보다가 앱을 나가면 작은 창에서 계속 재생합니다. 끄면 돌아올 때까지 오디오 전용으로 전환됩니다.</string>
     <string name="settings_audio_focus">오디오 포커스</string>
     <string name="settings_audio_focus_calls">전화 통화 중에만 일시정지</string>
     <string name="settings_audio_focus_apps">다른 앱에서 소리가 재생되면 일시정지</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">YouTube 동영상의 스폰서 구간을 자동으로 건너뜁니다. 재생 화면에서 동영상별로 끌 수 있습니다.</string>
-    <string name="settings_stable_volume">안정적인 볼륨</string>
-    <string name="settings_stable_volume_hint">큰 소리와 작은 소리의 차이를 줄이고 모든 곡을 비슷한 음량으로 재생합니다.</string>
     <string name="sponsor_block_included">이 동영상에 SponsorBlock 사용</string>
     <string name="sponsor_block_excluded">이 동영상에 SponsorBlock 사용 안 함</string>
-    <string name="settings_sound">사운드</string>
-    <string name="settings_sound_hint">볼륨, 속도, 이퀄라이저, 버추얼라이저</string>
     <string name="settings_speed_hint">재생 속도 및 음높이</string>
     <string name="settings_eq_hint">10밴드 이퀄라이저, 저음 강화, 버추얼라이저</string>
     <string name="settings_system_audio_fx">시스템 사운드 효과 사용</string>
     <string name="settings_system_audio_fx_hint">기기의 이퀄라이저 앱이 사운드를 조정할 수 있도록 합니다. 앱 내 이퀄라이저가 꺼집니다.</string>
-    <string name="sound_title">사운드</string>
     <string name="sound_playback">재생</string>
     <string name="sound_volume">볼륨 %1$d%</string>
     <string name="sound_speed">속도</string>
@@ -462,7 +405,6 @@
     <string name="download_quality">화질</string>
     <string name="download_format">형식</string>
     <string name="download_more_qualities">+%1$d개 더보기</string>
-    <string name="download_down_to">최저 %1$s까지</string>
     <string name="download_less">간략히</string>
     <string name="download_webm_detail">Opus · 원본 스트림</string>
     <string name="download_m4a_detail">AAC · 원본 스트림</string>
@@ -490,7 +432,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">오디오</string>
     <string name="download_default_track">기본값</string>
-    <string name="download_no_subtitles">사용 가능한 항목 없음</string>
     <string name="dialog_ok_done">완료</string>
     <string name="download_captions_as_lyrics">%1$s · 가사로</string>
     <string name="download_lyrics_note">이 형식은 자막을 가사로 저장하며, 가사를 지원하는 플레이어에서 표시됩니다.</string>
@@ -551,7 +492,6 @@
     <string name="settings_section_playback">재생</string>
     <string name="settings_section_downloads">다운로드</string>
     <string name="settings_section_devices">기기</string>
-    <string name="settings_section_privacy">개인정보 보호</string>
     <string name="settings_section_about">정보</string>
     <string name="settings_quick_download">빠른 다운로드</string>
     <string name="sound_bass">저음</string>
@@ -565,7 +505,6 @@
     <string name="play_again_resume_at">%1$s부터 이어서 재생</string>
     <string name="play_again_track_of">%1$d / %2$d</string>
     <string name="video_details">동영상 세부정보 및 댓글</string>
-    <string name="video_details_description">설명</string>
     <string name="video_details_comments">댓글</string>
     <string name="video_details_comments_off">댓글이 사용 중지되었습니다</string>
     <string name="video_details_no_comments">아직 댓글이 없습니다</string>
@@ -660,7 +599,6 @@
     <string name="media_engine_unavailable">여기서는 음악과 동영상을 재생할 수 없지만 둘러보기와 검색은 계속할 수 있습니다.</string>
     <string name="native_blocked_help">회사 또는 학교 PC에서는 관리자에게 Sonora 허용을 요청하세요. 개인 PC에서는 Windows 보안의 스마트 앱 컨트롤을 확인하세요.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">새로고침 중</string>
     <string name="a11y_loading">로드 중</string>
     <!-- Download manager multi-select -->
     <string name="select_all">모두 선택</string>

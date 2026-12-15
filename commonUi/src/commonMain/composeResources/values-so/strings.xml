@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Ku tus File Explorer</string>
     <string name="menu_reveal_file_manager">Ku tus maareeyaha faylasha</string>
     <string name="section_settings">Fadhiga</string>
-    <string name="section_feedback">Warcelin</string>
     <string name="coming_soon">%1$s — wuxuu iman doonaa marxalad dambe</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Laguu sooxulay</string>
     <string name="tab_top_tracks">Kuwaaga ugu shiddan</string>
     <string name="tab_account_library">Boggaaga</string>
-    <string name="discover_needs_account">%1$s wuxuu ka tarjumayaa akoonkaaga YouTube — wuxuu la iman doonaa galitaanka</string>
     <string name="discover_no_anonymous_home">YouTube wax buu kuu soo jeedin doonaa markaad daawato dhowr muuqaal — wax raadi si aad u daarto</string>
     <string name="discover_no_trending">Gobolkan looma daabicin wax shax ah</string>
     <string name="discover_no_recommendations">Daar dhowr hees, waxyaabaha laguu soo jeediyona halkan ayay ka soo muuqan doonaan</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Sahami</string>
     <string name="ytmusic_tab_new_releases">Kuwa cusub</string>
     <string name="ytmusic_tab_charts">Shaxooyinka</string>
-    <string name="ytmusic_tab_library">Boggaaga</string>
     <string name="ytmusic_search_hint">Raadi heeso, albumo, fanaaniin</string>
     <string name="ytmusic_home_empty">Hadda heeso la tuso ma jiraan — hoos u jiid si aad u cusboonaysiiso</string>
     <string name="ytmusic_explore_empty">Hadda wax la sahamiyo ma jiro — hoos u jiid si aad u cusboonaysiiso</string>
-    <string name="ytmusic_search_empty">Wax natiijo ah lama helin</string>
     <string name="ytmusic_library_empty">Boggaaga YouTube Music waa madhan yahay — kaydso xulal iyo albumo</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Rukumo</string>
     <string name="subscribed">Waad rukuntay</string>
     <string name="channel_sign_in_to_subscribe">Gal si aad ugu rukunto kanaalkan</string>
-    <string name="cd_save_playlist">Kaydi xulka</string>
-    <string name="cd_remove_playlist_from_library">Ka saar boggaaga</string>
-    <string name="playlist_sign_in_to_save">Gal si aad u kaydiso xulkan</string>
     <string name="playlist_saved">Waa lagu kaydiyay boggaaga</string>
     <string name="playlist_removed">Waa laga saaray boggaaga</string>
     <string name="menu_add_to_playlist">Ku dar xul</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Gaar ah</string>
     <string name="yt_playlist_from_queue">%1$d muuqaal oo hormada ka mid ah ayaa lagu dari doonaa</string>
     <string name="queue_save_as_yt_playlist">U kaydi hormada xul YouTube ah</string>
-    <string name="yt_playlist_queue_empty">Hormadu ma laha muuqaalo YouTube ah</string>
     <string name="yt_playlist_removed_video">%1$s waa laga saaray xulka</string>
     <string name="cd_add_to_playlist">Ku dar xul</string>
     <string name="cd_share">La wadaag</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Taariikhda la sameeyay</string>
     <string name="sort_type">Nooca</string>
     <string name="sort_track_number">Lambarka heesta</string>
-    <string name="sort_duration">Muddada</string>
-    <string name="sort_song_count">Tirada heesaha</string>
     <string name="cd_sort">Kala horraysii</string>
     <string name="cd_sort_ascending">Habka kala horraynta: kor u kac</string>
     <string name="cd_sort_descending">Habka kala horraynta: hoos u dhac</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Fanaaniin ma jiraan</string>
     <string name="library_no_albums">Albumyo ma jiraan</string>
     <string name="library_no_genres">Noocyo ma jiraan</string>
-    <string name="library_scan_folder">+  Baadh khaanad</string>
     <string name="library_add_folder">+  Ku dar khaanad</string>
     <string name="library_rescan">Dib u baadh khaanadaha</string>
     <string name="library_scanning">Baadhaya…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Khaanad madhan</string>
     <string name="library_crumb_root">Gudaha</string>
     <string name="library_folder">Khaanad</string>
-    <string name="library_no_playlists">Weli xul ma jiro</string>
     <string name="playlist_new">+  Xul cusub</string>
     <string name="playlist_create_title">Xul cusub</string>
     <string name="playlist_rename_title">Baddal magaca xulka</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Luuqada</string>
-    <string name="settings_content_language">Luuqada nuxurka</string>
     <string name="settings_content_region">Wadanka nuxurka</string>
     <string name="settings_content_locale_hint">Waxa YouTube bixiyo: raadinta, shaxooyinka iyo qoraalka bogga.</string>
     <string name="settings_theme">Mawduuca</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Madow</string>
     <string name="settings_theme_amoled">Madow (AMOLED)</string>
     <string name="settings_accent_color">Midabka xoojinta</string>
-    <string name="settings_debug">Cilad-bixin</string>
-    <string name="settings_show_fps">Tus FPS</string>
-    <string name="settings_show_fps_hint">Ku tus tirada sawirada ilbiriqsigiiba muuqaalka La daarayo. Cabbiriddu way joogsataa marka la hakiyo ama aad ka baxdo shaashaddaas.</string>
     <string name="settings_licenses">Laysinada tixraaca furan</string>
     <string name="settings_terms">Shuruudaha &amp; asturnaanta</string>
     <string name="settings_licenses_intro">Sonora waa tixraac furan oo hoos yimaada GNU GPL v3.0. Wuxuu ka kooban yahay qaybahan:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Noo sheeg waxa khaldamay ama waxaad jeclaan lahayd inaad aragto, GitHub ama iimayl. Ku dar xogtaada qarsoon ee hoose si aan u helno diiwaannadaada oo aan kuugu jawaabno.</string>
-    <string name="feedback_info_title">Macluumaad qarsoodi ah</string>
-    <string name="feedback_copy">Koobiyee</string>
-    <string name="feedback_copied">Waa la koobiyeeyay</string>
-    <string name="feedback_device_id">Aqoonsiga Qalabka</string>
-    <string name="feedback_app">App</string>
-    <string name="feedback_engine">Matoor</string>
-    <string name="feedback_language">Luuqad</string>
-    <string name="feedback_info_note">Magac, iimayl ama akoon ma jiro — kaliya aqoonsiyadan iyo diiwaannada app-kan.</string>
-    <string name="feedback_github_title">Ka fur arrin GitHub</string>
-    <string name="feedback_github_hint">Dadweyne. Ugu fiican cilladaha iyo fikradaha — kuwo kale ayaa raaci kara oo ku dari kara.</string>
-    <string name="feedback_email_title">Iimayl u dir %1$s</string>
-    <string name="feedback_email_hint">Gaar ah. Ugu fiican su’aalaha akoonka ama kuwa shakhsiga ah.</string>
-    <string name="feedback_email_subject">Jawaab-celin Sonora</string>
-    <string name="feedback_prefilled_note">Labaduba waxay ku furmaan macluumaadka oo horay loo buuxiyay. Haddii uu maqan yahay, ku dheji — la’aantiis kuma caawin karno.</string>
-    <string name="feedback_reports_off_title">Warbixinnada qarsoodiga ah way dansan yihiin</string>
-    <string name="feedback_reports_off_message">Si aan u baarno dhibaatadaada waxaan u baahanahay diiwaannada app-kan. Taabo Sii wad, Sonora waxay dib u shidaysaa warbixinnada qarsoodiga ah oo diraysaa diiwaannada.</string>
-    <string name="feedback_reports_off_note">Magac, iimayl ama akoon lama diro. Waxaad mar kale ka dami kartaa warbixinnada Fadhiga.</string>
-    <string name="feedback_continue">Sii wad</string>
-    <string name="feedback_sentry_link">ama adigoo isticmaalaya Sentry</string>
-    <string name="feedback_sentry_title">Ku dir Sentry</string>
-    <string name="feedback_sentry_label">Maxaa dhacay?</string>
-    <string name="feedback_sentry_note">Xogtaada qarsoon waa lagu lifaaqay. Ma ka jawaabi karno fariimaha halkan laga diro, markaa isticmaal GitHub ama iimayl haddii aad jawaab rabto.</string>
-    <string name="feedback_sentry_send">Dir</string>
-    <string name="feedback_sentry_sent">Waxaa lagu diray Sentry. Mahadsanid!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Shaxda</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Ku celceli: dhammaan</string>
     <string name="cd_repeat_one">Ku celceli: mid</string>
     <string name="play_all">Wada daar</string>
-    <string name="shuffle_all">Isku dhexqas dhammaan</string>
     <string name="cd_shuffle">Isku dhexqas</string>
     <string name="cd_scroll_to_now_playing">U gudub heesta socota</string>
     <string name="cd_sleep_timer">Gooraynta jiifka</string>
     <string name="cd_captions">Qoraal-hooseed</string>
     <string name="cd_drag_to_reorder">Jiid si aad u kala habayso</string>
-    <string name="cd_send">Dir</string>
     <string name="menu_remove_from_disk">Ka saar kaydka</string>
     <string name="delete_from_disk_title">Tirtir faylka?</string>
     <string name="delete_from_disk_message">“%1$s” si joogto ah ayaa looga tirtiri doonaa aaladdan. Tan dib looma celin karo.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Bogga rukunka</string>
     <string name="signin_feature_playlists">Samee xul ama ku rukumo mid jira</string>
     <string name="signin_feature_history">Waxaad daawatay, ku dar muuqaalo hadhow daawo</string>
-    <string name="signin_feature_subscribe">Ku rukumo kanaalo cusub</string>
-    <string name="signin_feature_like">Ka hel ama ha ka helin muuqaalo</string>
-    <string name="signin_feature_more">Waxyaabo kale oo badan</string>
     <string name="signin_button">Gal</string>
     <string name="signin_screen_title">Gal</string>
-    <string name="signin_loading">Soo kicinaya galitaanka…</string>
     <string name="signin_unavailable">Galitaanku weli kama shaqeeyo aaladdan</string>
     <string name="signin_qr_title">Ku baadh app-ka Sonora</string>
     <string name="signin_qr_hint">Taleefankaaga, fur Sonora → Fadhiga → Isku xidh aaladaha → Fur kamarada, kadibna baadh koodhkan.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Si iskeed ah u daji cusboonaysiinta</string>
     <string name="settings_auto_update_hint">Gadaal kaga soo daji noocyada cusub oo ku shub marka xigta ee la furo.</string>
-    <string name="settings_crash_reports">Dir warbixinno shil oo qarsoodi ah</string>
-    <string name="settings_crash_reports_hint">Naga caawi hagaajinta ciladaha adigoo soo wariya shilalka iyo khaladaadka. Warbixinnadu waxay wataan aqoonsi app oo aan kala sooc lahayn — xog akoon ma laha, taariikh dhagaysi ma laha.</string>
-    <string name="settings_stats">Dir tirakoob qarsoodi ah</string>
-    <string name="settings_stats_hint">La wadaag calaamado isticmaal oo qarsoodi ah si loo hagaajiyo app-ka.</string>
     <string name="settings_enable_pip">Sawir-ku-dhex-sawir</string>
     <string name="settings_enable_pip_hint">Markaad muuqaal ku daawanayso La daarayo ama shaashad buuxda, ku sii wad daaqad yar haddii aad ka baxdo app-ka. Haddii kale muuqaalku wuxuu u beddelmaa cod kaliya ilaa aad soo noqoto.</string>
     <string name="settings_audio_focus">Diiradda codka</string>
     <string name="settings_audio_focus_calls">Jooji kaliya wicitaanada taleefanka</string>
     <string name="settings_audio_focus_apps">Jooji marka apps kale ay cod daaraan</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Si iskeed ah uga bood qaybaha la maalgashaday ee muuqaalada YouTube. Muuqaal gaar ah ka xidh La daarayo.</string>
-    <string name="settings_stable_volume">Cod deggan</string>
-    <string name="settings_stable_volume_hint">Isle ekeysiiya qaybaha dhawaaqa sare iyo kuwa hoose, hees kastana ku shida cod isku mid ah.</string>
     <string name="sponsor_block_included">Muuqaalkan waa loo furay SponsorBlock</string>
     <string name="sponsor_block_excluded">Muuqaalkan waa looga xidhay SponsorBlock</string>
-    <string name="settings_sound">Codka</string>
-    <string name="settings_sound_hint">Heerka codka, xawaaraha, cod-habeeye iyo virtualizer</string>
     <string name="settings_speed_hint">Xawaaraha daaritaanka iyo teembada</string>
     <string name="settings_eq_hint">Cod-habeeye toban xariiq ah, xoojinta bass, virtualizer</string>
     <string name="settings_system_audio_fx">Isticmaal saamaynta codka nidaamka</string>
     <string name="settings_system_audio_fx_hint">U oggolow abka isle'egta ee qalabkaaga inay qaabeeyaan codka. Waxay demisaa isle'egta abka.</string>
-    <string name="sound_title">Codka</string>
     <string name="sound_playback">Daarridda</string>
     <string name="sound_volume">Heerka codka %1$d%</string>
     <string name="sound_speed">Xawaaraha</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Tayada</string>
     <string name="download_format">Qaabka</string>
     <string name="download_more_qualities">+%1$d kale</string>
-    <string name="download_down_to">ilaa %1$s</string>
     <string name="download_less">Wax yar</string>
     <string name="download_webm_detail">Opus · durdurkii asalka ahaa</string>
     <string name="download_m4a_detail">AAC · durdurkii asalka ahaa</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Codka</string>
     <string name="download_default_track">Siduu ahaa</string>
-    <string name="download_no_subtitles">Midna ma jiro</string>
     <string name="dialog_ok_done">Dhameeyay</string>
     <string name="download_captions_as_lyrics">%1$s · sida midhaha heesta</string>
     <string name="download_lyrics_note">Qaabkan wuxuu qoraal-hooseedka u kaydiyaa midhaha heesta, waxaana tusa daarayaasha akhriya midhaha.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Daarridda</string>
     <string name="settings_section_downloads">Dajinta</string>
     <string name="settings_section_devices">Aaladaha</string>
-    <string name="settings_section_privacy">Sirdhawrka</string>
     <string name="settings_section_about">Ku saabsan</string>
     <string name="settings_quick_download">Dajin degdeg ah</string>
     <string name="sound_bass">Bass</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">Ka sii wad %1$s</string>
     <string name="play_again_track_of">%1$d ee %2$d</string>
     <string name="video_details">Faahfaahinta muuqaalka iyo faallooyinka</string>
-    <string name="video_details_description">Sharaxaad</string>
     <string name="video_details_comments">Faallooyinka</string>
     <string name="video_details_comments_off">Faallooyinka waa la xidhay</string>
     <string name="video_details_no_comments">Weli faallo ma jirto</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Muusikada iyo fiidiyowyada halkan lagama shidi karo, laakiin weli waad baadhi kartaa oo raadin kartaa.</string>
     <string name="native_blocked_help">Kombiyuutarka shaqada ama dugsiga, ka codso maamulahaaga inuu oggolaado Sonora. Kombiyuutarkaaga, hubi Smart App Control oo ku jira Windows Security.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Cusboonaysiinaya</string>
     <string name="a11y_loading">Waa la soo rarayaa</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Dooro dhammaan</string>

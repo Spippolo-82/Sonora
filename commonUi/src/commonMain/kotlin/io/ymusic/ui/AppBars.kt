@@ -3,7 +3,6 @@ package io.ymusic.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -20,7 +19,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.horizontalDrag
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
@@ -45,13 +42,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -60,7 +55,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,7 +86,6 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -301,117 +294,6 @@ internal fun ElevatedBarColumn(bottomShadow: Boolean = true, content: @Composabl
             }
             .background(tone),
         content = content,
-    )
-}
-
-/**
- * The shared section tab row (design: a 2dp accent underline that slides AND stretches between tabs).
- * A single indicator reads each tab's (offset, width) via [onGloballyPositioned] and animates, so it
- * glides rather than snapping; [dragProgress] (−1..1 from the content swipe, read per frame) leans it toward the
- * neighbour in the drag direction. The row scrolls when the tabs overflow. [label] renders one tab's
- * content (text or icon) given its active state; a null [selected] draws no underline. Sit it inside an [ElevatedBarColumn] + a
- * [HorizontalDivider] so it reads as one continuous surface with the app bar (see Library / YT Music).
- */
-@Composable
-internal fun <T : Any> UnderlineTabRow(
-    selected: T?,
-    entries: List<T>,
-    dragProgress: () -> Float,
-    onSelect: (T) -> Unit,
-    label: @Composable (tab: T, active: Boolean) -> Unit,
-) {
-    val scrollState = rememberScrollState()
-    val density = LocalDensity.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // Each tab's (offset, width) in the row's own space — the sliding indicator reads the selected one.
-    val bounds = remember(rtl) { mutableStateMapOf<T, Pair<Dp, Dp>>() }
-    // Focus the current tab on first composition so keyboard users land on it on screen entry.
-    val activeTabFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        if (selected != null && selected in entries) activeTabFocus.requestFocus()
-    }
-    HorizontalOverflowBox(scrollState) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .horizontalWheelScroll(scrollState)
-                .horizontalScroll(scrollState)
-                .padding(horizontal = 12.dp),
-        ) {
-            Row(
-                Modifier.listKeyboardNavigation(ListOrientation.Horizontal),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                entries.forEach { t ->
-                    val active = t == selected
-                    Box(
-                        Modifier
-                            .onGloballyPositioned { c ->
-                                val parent = c.parentLayoutCoordinates
-                                val left = parent?.localPositionOf(c)?.x ?: 0f
-                                // Start-relative, as Modifier.offset mirrors in RTL.
-                                val x = if (rtl && parent != null) parent.size.width - left - c.size.width else left
-                                bounds[t] = with(density) { x.toDp() to c.size.width.toDp() }
-                            }
-                            .then(if (active) Modifier.focusRequester(activeTabFocus) else Modifier)
-                            .semantics {
-                                this.selected = active
-                                role = Role.Tab
-                            }
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(t) },
-                    ) { label(t, active) }
-                }
-            }
-            UnderlineTabIndicator(selected, entries, bounds, dragProgress)
-        }
-    }
-}
-
-/** [UnderlineTabRow]'s underline, its own scope: a swipe's per-frame [dragProgress] recomposes only this. */
-@Composable
-private fun <T : Any> UnderlineTabIndicator(selected: T?, entries: List<T>, bounds: Map<T, Pair<Dp, Dp>>, dragProgress: () -> Float) {
-    // Interpolate toward the neighbour in the drag direction so the underline follows the swipe;
-    // at rest (dragProgress 0) it sits on the selected tab. animateDpAsState smooths the
-    // hand-off when the drag releases or commits.
-    val drag = dragProgress()
-    val cur = selected?.let { bounds[it] }
-    val i = entries.indexOf(selected)
-    val neighbor = bounds[entries[(i + if (drag > 0f) 1 else -1).coerceIn(0, entries.lastIndex)]]
-    val frac = abs(drag) * TabIndicatorDragTravel
-    val targetX = if (cur != null && neighbor != null) lerp(cur.first, neighbor.first, frac) else cur?.first ?: 0.dp
-    val targetWidth = if (cur != null && neighbor != null) lerp(cur.second, neighbor.second, frac) else cur?.second ?: 0.dp
-    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
-    val indicatorX by animateDpAsState(targetX, spec, label = "tabIndicatorX")
-    val indicatorWidth by animateDpAsState(targetWidth, spec, label = "tabIndicatorWidth")
-    // M3's primary tab indicator: 3dp, round-topped, as wide as the label rather than the tab.
-    val inset = (indicatorWidth / 2 - 12.dp).coerceIn(0.dp, 8.dp)
-    Box(
-        Modifier
-            .offset(x = indicatorX + inset)
-            .width(indicatorWidth - inset * 2)
-            .height(3.dp)
-            .background(DesignColors.Accent, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
-    )
-}
-
-/** A text tab label for [UnderlineTabRow] — accent + semibold when active, faint otherwise. */
-@Composable
-internal fun TabLabel(text: String, active: Boolean) {
-    // Both weights are always laid out, one hidden, so selecting a tab never changes its width.
-    Box(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
-        TabLabelText(text, FontWeight.Medium, DesignColors.InkFaint, shown = !active)
-        TabLabelText(text, FontWeight.SemiBold, DesignColors.Accent, shown = active)
-    }
-}
-
-@Composable
-private fun TabLabelText(text: String, weight: FontWeight, color: Color, shown: Boolean) {
-    Text(
-        text,
-        style = TextStyle(fontSize = 14.sp, fontWeight = weight, color = color),
-        maxLines = 1,
-        modifier = if (shown) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
     )
 }
 
@@ -643,7 +525,7 @@ internal fun DetailAppBar(
     bottomContent?.invoke()
 }
 
-/** A channel's tabs in the shared [UnderlineTabRow] style. */
+/** A channel's tabs. */
 @Composable
 internal fun ChannelTabRow(tabs: List<YtPageTab>, activeUrl: String?, onSelect: (YtPageTab) -> Unit) {
     // The page was opened by a link that matches a tab → highlight it; opened by any other link
@@ -868,9 +750,6 @@ internal fun <T> SwipeTabSwitcher(
         ) { current -> content(current) }
     }
 }
-
-/** Fraction of the way to the neighbour a tab underline leans while dragging (the rest lands on commit). */
-internal const val TabIndicatorDragTravel = 0.2f
 
 internal val SwipeSwitchDistance = 56.dp
 internal val SwipeSwitchVelocity = 400.dp // per second

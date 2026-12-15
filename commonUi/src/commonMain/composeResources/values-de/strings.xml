@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Im Datei-Explorer anzeigen</string>
     <string name="menu_reveal_file_manager">Im Dateimanager anzeigen</string>
     <string name="section_settings">Einstellungen</string>
-    <string name="section_feedback">Feedback</string>
     <string name="coming_soon">%1$s — kommt in einer späteren Version</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Empfohlen</string>
     <string name="tab_top_tracks">Top-Titel</string>
     <string name="tab_account_library">Mediathek</string>
-    <string name="discover_needs_account">%1$s spiegelt dein YouTube-Konto — kommt mit der Anmeldung</string>
     <string name="discover_no_anonymous_home">YouTube gibt Empfehlungen, sobald du ein paar Videos angesehen hast — suche etwas zum Abspielen</string>
     <string name="discover_no_trending">Für diese Region gibt es keine Charts</string>
     <string name="discover_no_recommendations">Spiele ein paar Songs ab, dann erscheinen hier deine Empfehlungen</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Erkunden</string>
     <string name="ytmusic_tab_new_releases">Neuerscheinungen</string>
     <string name="ytmusic_tab_charts">Charts</string>
-    <string name="ytmusic_tab_library">Mediathek</string>
     <string name="ytmusic_search_hint">Songs, Alben, Künstler suchen</string>
     <string name="ytmusic_home_empty">Gerade keine Musik verfügbar — zum Aktualisieren nach unten ziehen</string>
     <string name="ytmusic_explore_empty">Gerade nichts zu entdecken — zum Aktualisieren nach unten ziehen</string>
-    <string name="ytmusic_search_empty">Keine Ergebnisse</string>
     <string name="ytmusic_library_empty">Deine YouTube Music-Mediathek ist leer — speichere ein paar Playlists und Alben</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Abonnieren</string>
     <string name="subscribed">Abonniert</string>
     <string name="channel_sign_in_to_subscribe">Melde dich an, um diesen Kanal zu abonnieren</string>
-    <string name="cd_save_playlist">Playlist speichern</string>
-    <string name="cd_remove_playlist_from_library">Aus Mediathek entfernen</string>
-    <string name="playlist_sign_in_to_save">Melde dich an, um diese Playlist zu speichern</string>
     <string name="playlist_saved">In deiner Mediathek gespeichert</string>
     <string name="playlist_removed">Aus deiner Mediathek entfernt</string>
     <string name="menu_add_to_playlist">Zu Playlist hinzufügen</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Privat</string>
     <string name="yt_playlist_from_queue">%1$d Videos aus der Warteschlange werden hinzugefügt</string>
     <string name="queue_save_as_yt_playlist">Warteschlange als YouTube-Playlist speichern</string>
-    <string name="yt_playlist_queue_empty">Die Warteschlange enthält keine YouTube-Videos</string>
     <string name="yt_playlist_removed_video">%1$s aus der Playlist entfernt</string>
     <string name="cd_add_to_playlist">Zu Playlist hinzufügen</string>
     <string name="cd_share">Teilen</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Erstellt am</string>
     <string name="sort_type">Typ</string>
     <string name="sort_track_number">Titelnummer</string>
-    <string name="sort_duration">Dauer</string>
-    <string name="sort_song_count">Anzahl Songs</string>
     <string name="cd_sort">Sortieren</string>
     <string name="cd_sort_ascending">Sortierreihenfolge: aufsteigend</string>
     <string name="cd_sort_descending">Sortierreihenfolge: absteigend</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Keine Künstler</string>
     <string name="library_no_albums">Keine Alben</string>
     <string name="library_no_genres">Keine Genres</string>
-    <string name="library_scan_folder">+  Ordner scannen</string>
     <string name="library_add_folder">+  Ordner hinzufügen</string>
     <string name="library_rescan">Ordner neu scannen</string>
     <string name="library_scanning">Wird gescannt…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Leerer Ordner</string>
     <string name="library_crumb_root">Mediathek</string>
     <string name="library_folder">Ordner</string>
-    <string name="library_no_playlists">Noch keine Playlists</string>
     <string name="playlist_new">+  Neue Playlist</string>
     <string name="playlist_create_title">Neue Playlist</string>
     <string name="playlist_rename_title">Playlist umbenennen</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Sprache</string>
-    <string name="settings_content_language">Inhaltssprache</string>
     <string name="settings_content_region">Inhaltsregion</string>
     <string name="settings_content_locale_hint">Was YouTube liefert: Suche, Charts und Feed-Texte.</string>
     <string name="settings_theme">Design</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Dunkel</string>
     <string name="settings_theme_amoled">Schwarz (AMOLED)</string>
     <string name="settings_accent_color">Akzentfarbe</string>
-    <string name="settings_debug">Debug</string>
-    <string name="settings_show_fps">FPS anzeigen</string>
-    <string name="settings_show_fps_hint">Bilder pro Sekunde über dem Video in „Aktuelle Wiedergabe“ einblenden. Die Messung stoppt bei Pause oder wenn du den Bildschirm verlässt.</string>
     <string name="settings_licenses">Open-Source-Lizenzen</string>
     <string name="settings_terms">Nutzungsbedingungen &amp; Datenschutz</string>
     <string name="settings_licenses_intro">Sonora ist Open Source unter der GNU GPL v3.0. Es enthält diese Komponenten:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Sag uns, was schiefgelaufen ist oder was du dir wünschst, auf GitHub oder per E-Mail. Füge deine anonymen Infos von unten bei, damit wir deine Logs finden und antworten können.</string>
-    <string name="feedback_info_title">Anonyme Infos</string>
-    <string name="feedback_copy">Kopieren</string>
-    <string name="feedback_copied">Kopiert</string>
-    <string name="feedback_device_id">Geräte-ID</string>
-    <string name="feedback_app">App</string>
-    <string name="feedback_engine">Engine</string>
-    <string name="feedback_language">Sprache</string>
-    <string name="feedback_info_note">Kein Name, keine E-Mail, kein Konto — nur diese IDs und die Logs dieser App.</string>
-    <string name="feedback_github_title">Issue auf GitHub eröffnen</string>
-    <string name="feedback_github_hint">Öffentlich. Ideal für Fehler und Ideen — andere können mitlesen und ergänzen.</string>
-    <string name="feedback_email_title">E-Mail an %1$s</string>
-    <string name="feedback_email_hint">Privat. Ideal für Fragen zum Konto oder persönliche Anliegen.</string>
-    <string name="feedback_email_subject">Sonora-Feedback</string>
-    <string name="feedback_prefilled_note">Beides öffnet sich mit bereits ausgefüllten Infos. Falls sie fehlen, füge sie ein — ohne sie können wir nicht helfen.</string>
-    <string name="feedback_reports_off_title">Anonyme Berichte sind aus</string>
-    <string name="feedback_reports_off_message">Um dein Problem zu untersuchen, brauchen wir die Logs dieser App. Tippe auf Weiter, dann schaltet Sonora anonyme Berichte wieder ein und sendet die Logs.</string>
-    <string name="feedback_reports_off_note">Es werden kein Name, keine E-Mail und kein Konto gesendet. Du kannst Berichte in den Einstellungen wieder ausschalten.</string>
-    <string name="feedback_continue">Weiter</string>
-    <string name="feedback_sentry_link">oder über Sentry</string>
-    <string name="feedback_sentry_title">Über Sentry senden</string>
-    <string name="feedback_sentry_label">Was ist passiert?</string>
-    <string name="feedback_sentry_note">Deine anonymen Infos sind angehängt. Auf Nachrichten von hier können wir nicht antworten. Nutze GitHub oder E-Mail, wenn du eine Antwort möchtest.</string>
-    <string name="feedback_sentry_send">Senden</string>
-    <string name="feedback_sentry_sent">Über Sentry gesendet. Danke!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Menü</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Wiederholen: alle</string>
     <string name="cd_repeat_one">Wiederholen: einen Titel</string>
     <string name="play_all">Alle abspielen</string>
-    <string name="shuffle_all">Alle zufällig</string>
     <string name="cd_shuffle">Zufallswiedergabe</string>
     <string name="cd_scroll_to_now_playing">Zum laufenden Titel springen</string>
     <string name="cd_sleep_timer">Sleep-Timer</string>
     <string name="cd_captions">Untertitel</string>
     <string name="cd_drag_to_reorder">Zum Neuordnen ziehen</string>
-    <string name="cd_send">Senden</string>
     <string name="menu_remove_from_disk">Vom Gerät löschen</string>
     <string name="delete_from_disk_title">Datei löschen?</string>
     <string name="delete_from_disk_message">„%1$s“ wird dauerhaft von diesem Gerät gelöscht. Dies kann nicht rückgängig gemacht werden.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Abo-Feed</string>
     <string name="signin_feature_playlists">Playlists erstellen oder abonnieren</string>
     <string name="signin_feature_history">Wiedergabeverlauf, Videos zu „Später ansehen“ hinzufügen</string>
-    <string name="signin_feature_subscribe">Neue Kanäle abonnieren</string>
-    <string name="signin_feature_like">Videos mit „Mag ich“ oder „Mag ich nicht“ bewerten</string>
-    <string name="signin_feature_more">Viele weitere Funktionen</string>
     <string name="signin_button">Anmelden</string>
     <string name="signin_screen_title">Anmelden</string>
-    <string name="signin_loading">Anmeldung wird geladen…</string>
     <string name="signin_unavailable">Die Anmeldung ist auf diesem Gerät noch nicht verfügbar</string>
     <string name="signin_qr_title">Mit der Sonora-App scannen</string>
     <string name="signin_qr_hint">Öffne auf deinem Handy Sonora → Einstellungen → Geräte verknüpfen → Kamera öffnen und scanne dann diesen Code.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Updates automatisch herunterladen</string>
     <string name="settings_auto_update_hint">Neue Versionen im Hintergrund laden und beim nächsten Start installieren.</string>
-    <string name="settings_crash_reports">Anonyme Absturzberichte senden</string>
-    <string name="settings_crash_reports_hint">Hilf beim Beheben von Fehlern, indem du Abstürze und Fehler meldest. Berichte enthalten eine zufällige App-ID — keine Kontodaten, keinen Hörverlauf.</string>
-    <string name="settings_stats">Anonyme Statistiken senden</string>
-    <string name="settings_stats_hint">Anonyme Nutzungsdaten teilen, um die App zu verbessern.</string>
     <string name="settings_enable_pip">Bild-im-Bild</string>
     <string name="settings_enable_pip_hint">Wenn du ein Video in „Aktuelle Wiedergabe“ oder im Vollbild ansiehst, läuft es beim Verlassen der App in einem kleinen Fenster weiter. Andernfalls wechselt es zu Nur Audio, bis du zurückkehrst.</string>
     <string name="settings_audio_focus">Audiofokus</string>
     <string name="settings_audio_focus_calls">Nur bei Anrufen pausieren</string>
     <string name="settings_audio_focus_apps">Pausieren, wenn andere Apps Ton abspielen</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Gesponserte Abschnitte in YouTube-Videos automatisch überspringen. In „Aktuelle Wiedergabe“ für einzelne Videos abschaltbar.</string>
-    <string name="settings_stable_volume">Stabile Lautstärke</string>
-    <string name="settings_stable_volume_hint">Gleicht laute und leise Passagen aus und spielt jeden Titel ähnlich laut ab.</string>
     <string name="sponsor_block_included">SponsorBlock für dieses Video aktiviert</string>
     <string name="sponsor_block_excluded">SponsorBlock für dieses Video deaktiviert</string>
-    <string name="settings_sound">Sound</string>
-    <string name="settings_sound_hint">Lautstärke, Geschwindigkeit, Equalizer und Virtualizer</string>
     <string name="settings_speed_hint">Wiedergabegeschwindigkeit und Tonhöhe</string>
     <string name="settings_eq_hint">Zehnband-Equalizer, Bassverstärkung, Virtualizer</string>
     <string name="settings_system_audio_fx">System-Soundeffekte verwenden</string>
     <string name="settings_system_audio_fx_hint">Equalizer-Apps auf deinem Gerät den Klang formen lassen. Schaltet den App-Equalizer aus.</string>
-    <string name="sound_title">Sound</string>
     <string name="sound_playback">Wiedergabe</string>
     <string name="sound_volume">Lautstärke %1$d%</string>
     <string name="sound_speed">Geschwindigkeit</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Qualität</string>
     <string name="download_format">Format</string>
     <string name="download_more_qualities">+%1$d weitere</string>
-    <string name="download_down_to">bis %1$s</string>
     <string name="download_less">Weniger</string>
     <string name="download_webm_detail">Opus · Originalstream</string>
     <string name="download_m4a_detail">AAC · Originalstream</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Audio</string>
     <string name="download_default_track">Standard</string>
-    <string name="download_no_subtitles">Keine verfügbar</string>
     <string name="dialog_ok_done">Fertig</string>
     <string name="download_captions_as_lyrics">%1$s · als Songtext</string>
     <string name="download_lyrics_note">Dieses Format speichert Untertitel als Songtext, der von Playern mit Songtext-Unterstützung angezeigt wird.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Wiedergabe</string>
     <string name="settings_section_downloads">Downloads</string>
     <string name="settings_section_devices">Geräte</string>
-    <string name="settings_section_privacy">Datenschutz</string>
     <string name="settings_section_about">Über</string>
     <string name="settings_quick_download">Schnell-Download</string>
     <string name="sound_bass">Bass</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">Bei %1$s fortsetzen</string>
     <string name="play_again_track_of">%1$d von %2$d</string>
     <string name="video_details">Videodetails und Kommentare</string>
-    <string name="video_details_description">Beschreibung</string>
     <string name="video_details_comments">Kommentare</string>
     <string name="video_details_comments_off">Kommentare sind deaktiviert</string>
     <string name="video_details_no_comments">Noch keine Kommentare</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Musik und Videos können hier nicht abgespielt werden, aber du kannst weiterhin stöbern und suchen.</string>
     <string name="native_blocked_help">Bitte an einem Arbeits- oder Schul-PC deinen Administrator, Sonora zuzulassen. Prüfe auf deinem eigenen PC die intelligente App-Steuerung in der Windows-Sicherheit.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Wird aktualisiert</string>
     <string name="a11y_loading">Wird geladen</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Alle auswählen</string>

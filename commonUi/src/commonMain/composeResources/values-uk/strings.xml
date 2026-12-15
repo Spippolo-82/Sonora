@@ -32,8 +32,6 @@
     <string name="downloads_state_preparing">Підготовка</string>
     <string name="downloads_state_downloading">Завантаження</string>
     <string name="downloads_state_processing">Обробка</string>
-    <string name="downloads_state_failed">Не вдалося</string>
-    <string name="downloads_state_done">Готово</string>
     <string name="downloads_state_canceled">Скасовано</string>
     <string name="downloads_action_pause">Призупинити</string>
     <string name="downloads_action_resume">Відновити</string>
@@ -64,7 +62,6 @@
     <string name="download_location_prompt_message">Зберігати завантаження до «%1$s»? Це можна змінити в налаштуваннях.</string>
     <string name="section_settings">Налаштування</string>
     <string name="section_telegram">Анонси в Telegram</string>
-    <string name="section_feedback">Зворотний зв’язок</string>
     <string name="coming_soon">%1$s — з’явиться в наступних версіях</string>
 
     <!-- Discover tabs -->
@@ -73,7 +70,6 @@
     <string name="tab_recommended">Рекомендації</string>
     <string name="tab_top_tracks">Топ треків</string>
     <string name="tab_account_library">Бібліотека</string>
-    <string name="discover_needs_account">%1$s відображає ваш акаунт YouTube — з’явиться після входу</string>
     <string name="discover_no_anonymous_home">YouTube почне радити, коли ви переглянете кілька відео — знайдіть щось для відтворення</string>
     <string name="discover_no_trending">Для цього регіону немає чартів</string>
     <string name="discover_no_recommendations">Послухайте кілька пісень, і тут з’являться рекомендації</string>
@@ -84,11 +80,9 @@
     <string name="ytmusic_tab_explore">Огляд</string>
     <string name="ytmusic_tab_new_releases">Новинки</string>
     <string name="ytmusic_tab_charts">Чарти</string>
-    <string name="ytmusic_tab_library">Бібліотека</string>
     <string name="ytmusic_search_hint">Пошук пісень, альбомів, виконавців</string>
     <string name="ytmusic_home_empty">Зараз немає музики — потягніть, щоб оновити</string>
     <string name="ytmusic_explore_empty">Зараз нічого показати — потягніть, щоб оновити</string>
-    <string name="ytmusic_search_empty">Нічого не знайдено</string>
     <string name="ytmusic_library_empty">Ваша бібліотека YouTube Music порожня — збережіть плейлисти й альбоми</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -143,9 +137,6 @@
     <string name="subscribe">Підписатися</string>
     <string name="subscribed">Ви підписані</string>
     <string name="channel_sign_in_to_subscribe">Увійдіть, щоб підписатися на цей канал</string>
-    <string name="cd_save_playlist">Зберегти плейлист</string>
-    <string name="cd_remove_playlist_from_library">Видалити з бібліотеки</string>
-    <string name="playlist_sign_in_to_save">Увійдіть, щоб зберегти цей плейлист</string>
     <string name="playlist_saved">Збережено в бібліотеці</string>
     <string name="playlist_removed">Видалено з бібліотеки</string>
     <string name="menu_add_to_playlist">Додати в плейлист</string>
@@ -157,7 +148,6 @@
     <string name="yt_playlist_privacy_private">Приватний</string>
     <string name="yt_playlist_from_queue">Буде додано відео з черги: %1$d</string>
     <string name="queue_save_as_yt_playlist">Зберегти чергу як плейлист YouTube</string>
-    <string name="yt_playlist_queue_empty">У черзі немає відео з YouTube</string>
     <string name="yt_playlist_removed_video">«%1$s» видалено з плейлиста</string>
     <string name="cd_add_to_playlist">Додати в плейлист</string>
     <string name="cd_share">Поділитися</string>
@@ -208,8 +198,6 @@
     <string name="sort_date_created">Дата створення</string>
     <string name="sort_type">Тип</string>
     <string name="sort_track_number">Номер треку</string>
-    <string name="sort_duration">Тривалість</string>
-    <string name="sort_song_count">Кількість пісень</string>
     <string name="cd_sort">Сортування</string>
     <string name="cd_sort_ascending">Порядок сортування: за зростанням</string>
     <string name="cd_sort_descending">Порядок сортування: за спаданням</string>
@@ -219,7 +207,6 @@
     <string name="library_no_artists">Немає виконавців</string>
     <string name="library_no_albums">Немає альбомів</string>
     <string name="library_no_genres">Немає жанрів</string>
-    <string name="library_scan_folder">+  Сканувати папку</string>
     <string name="library_add_folder">+  Додати папку</string>
     <string name="library_rescan">Повторно сканувати папки</string>
     <string name="library_scanning">Сканування…</string>
@@ -232,7 +219,6 @@
     <string name="library_empty_folder">Порожня папка</string>
     <string name="library_crumb_root">Бібліотека</string>
     <string name="library_folder">Папка</string>
-    <string name="library_no_playlists">Плейлистів поки немає</string>
     <string name="playlist_new">+  Новий плейлист</string>
     <string name="playlist_create_title">Новий плейлист</string>
     <string name="playlist_rename_title">Перейменувати плейлист</string>
@@ -303,7 +289,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Мова</string>
-    <string name="settings_content_language">Мова контенту</string>
     <string name="settings_content_region">Регіон контенту</string>
     <string name="settings_content_locale_hint">Що показує YouTube: пошук, чарти й тексти стрічки.</string>
     <string name="settings_theme">Тема</string>
@@ -312,9 +297,6 @@
     <string name="settings_theme_dark">Темна</string>
     <string name="settings_theme_amoled">Чорна (AMOLED)</string>
     <string name="settings_accent_color">Колір акценту</string>
-    <string name="settings_debug">Налагодження</string>
-    <string name="settings_show_fps">Показувати FPS</string>
-    <string name="settings_show_fps_hint">Показувати кількість кадрів за секунду поверх відео на екрані відтворення. Підрахунок зупиняється на паузі або коли ви залишаєте екран.</string>
     <string name="settings_changelog">Журнал змін</string>
     <string name="settings_source_code">Вихідний код</string>
     <string name="settings_licenses">Ліцензії відкритого ПЗ</string>
@@ -324,31 +306,6 @@
     <string name="settings_versions_engine">EngineJs %1$s</string>
     <string name="settings_versions_player">PlayerJs %1$s</string>
     <string name="settings_licenses_intro">Sonora — відкрите ПЗ за ліцензією GNU GPL v3.0. Воно містить такі компоненти:</string>
-    <string name="feedback_intro">Розкажіть, що пішло не так або що ви хотіли б бачити, на GitHub чи поштою. Додайте свої анонімні дані нижче, щоб ми знайшли ваші логи й відповіли.</string>
-    <string name="feedback_info_title">Анонімні дані</string>
-    <string name="feedback_copy">Копіювати</string>
-    <string name="feedback_copied">Скопійовано</string>
-    <string name="feedback_device_id">ID пристрою</string>
-    <string name="feedback_app">Застосунок</string>
-    <string name="feedback_engine">Рушій</string>
-    <string name="feedback_language">Мова</string>
-    <string name="feedback_info_note">Жодних імен, адрес пошти чи облікових записів — лише ці ID та логи цього застосунку.</string>
-    <string name="feedback_github_title">Створити issue на GitHub</string>
-    <string name="feedback_github_hint">Публічно. Найкраще для помилок та ідей — інші зможуть стежити й доповнювати.</string>
-    <string name="feedback_email_title">Написати на %1$s</string>
-    <string name="feedback_email_hint">Приватно. Найкраще для питань щодо облікового запису чи особистих питань.</string>
-    <string name="feedback_email_subject">Відгук про Sonora</string>
-    <string name="feedback_prefilled_note">Обидва варіанти відкриваються з уже заповненими даними. Якщо їх немає, вставте їх — без них ми не зможемо допомогти.</string>
-    <string name="feedback_reports_off_title">Анонімні звіти вимкнено</string>
-    <string name="feedback_reports_off_message">Щоб розібратися з проблемою, нам потрібні логи цього застосунку. Торкніться «Продовжити», і Sonora знову ввімкне анонімні звіти та надішле логи.</string>
-    <string name="feedback_reports_off_note">Ім’я, пошта й обліковий запис не надсилаються. Звіти можна знову вимкнути в Налаштуваннях.</string>
-    <string name="feedback_continue">Продовжити</string>
-    <string name="feedback_sentry_link">або через Sentry</string>
-    <string name="feedback_sentry_title">Надіслати через Sentry</string>
-    <string name="feedback_sentry_label">Що сталося?</string>
-    <string name="feedback_sentry_note">Ваші анонімні дані додано. Ми не можемо відповісти на повідомлення, надіслані звідси, тож якщо потрібна відповідь, скористайтеся GitHub або поштою.</string>
-    <string name="feedback_sentry_send">Надіслати</string>
-    <string name="feedback_sentry_sent">Надіслано через Sentry. Дякуємо!</string>
 
     <!-- Feedback -->
 
@@ -387,13 +344,11 @@
     <string name="cd_repeat_all">Повтор: усі</string>
     <string name="cd_repeat_one">Повтор: один трек</string>
     <string name="play_all">Відтворити все</string>
-    <string name="shuffle_all">Перемішати все</string>
     <string name="cd_shuffle">Перемішати</string>
     <string name="cd_scroll_to_now_playing">До поточного треку</string>
     <string name="cd_sleep_timer">Таймер сну</string>
     <string name="cd_captions">Субтитри</string>
     <string name="cd_drag_to_reorder">Перетягніть, щоб змінити порядок</string>
-    <string name="cd_send">Надіслати</string>
     <string name="cd_open_app">Відкрити Sonora</string>
     <string name="cd_stop_dismiss">Зупинити й закрити</string>
     <string name="mini_player_nothing_playing">Нічого не відтворюється</string>
@@ -412,12 +367,8 @@
     <string name="signin_feature_subscriptions">Стрічка підписок</string>
     <string name="signin_feature_playlists">Створення плейлистів і підписка на них</string>
     <string name="signin_feature_history">Історія переглядів, «Переглянути пізніше»</string>
-    <string name="signin_feature_subscribe">Підписка на нові канали</string>
-    <string name="signin_feature_like">Оцінки «Подобається» й «Не подобається»</string>
-    <string name="signin_feature_more">І багато іншого</string>
     <string name="signin_button">Увійти</string>
     <string name="signin_screen_title">Вхід</string>
-    <string name="signin_loading">Завантаження сторінки входу…</string>
     <string name="signin_unavailable">Вхід поки недоступний на цьому пристрої</string>
     <string name="signin_qr_title">Відскануйте в застосунку Sonora</string>
     <string name="signin_qr_hint">На телефоні відкрийте Sonora → Налаштування → Зв’язати пристрої → Відкрити камеру й відскануйте цей код.</string>
@@ -482,28 +433,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Завантажувати оновлення автоматично</string>
     <string name="settings_auto_update_hint">Завантажувати нові версії у фоні й встановлювати під час наступного запуску.</string>
-    <string name="settings_crash_reports">Надсилати анонімні звіти про збої</string>
-    <string name="settings_crash_reports_hint">Допоможіть виправляти помилки, надсилаючи звіти про збої. Звіти містять випадковий ID застосунку — без даних акаунта й історії прослуховування.</string>
-    <string name="settings_stats">Надсилати анонімну статистику</string>
-    <string name="settings_stats_hint">Ділитися анонімними даними про використання, щоб покращити застосунок.</string>
     <string name="settings_enable_pip">Картинка в картинці</string>
     <string name="settings_enable_pip_hint">Під час перегляду відео на екрані відтворення чи в повноекранному режимі продовжувати в маленькому вікні, якщо ви виходите із застосунку. Інакше відео перемкнеться на аудіо, доки ви не повернетеся.</string>
     <string name="settings_audio_focus">Аудіофокус</string>
     <string name="settings_audio_focus_calls">Пауза лише під час дзвінків</string>
     <string name="settings_audio_focus_apps">Пауза, коли інші застосунки відтворюють звук</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Автоматично пропускати спонсорські вставки у відео YouTube. Для окремого відео можна вимкнути на екрані відтворення.</string>
-    <string name="settings_stable_volume">Стабільна гучність</string>
-    <string name="settings_stable_volume_hint">Вирівнює гучні й тихі фрагменти та відтворює кожен трек зі схожою гучністю.</string>
     <string name="sponsor_block_included">SponsorBlock увімкнено для цього відео</string>
     <string name="sponsor_block_excluded">SponsorBlock вимкнено для цього відео</string>
-    <string name="settings_sound">Звук</string>
-    <string name="settings_sound_hint">Гучність, швидкість, еквалайзер і віртуалізатор</string>
     <string name="settings_speed_hint">Швидкість відтворення й тон</string>
     <string name="settings_eq_hint">10-смуговий еквалайзер, підсилення басів, віртуалізатор</string>
     <string name="settings_system_audio_fx">Системні звукові ефекти</string>
     <string name="settings_system_audio_fx_hint">Дозволити програмам-еквалайзерам на пристрої обробляти звук. Вбудований еквалайзер вимикається.</string>
-    <string name="sound_title">Звук</string>
     <string name="sound_playback">Відтворення</string>
     <string name="sound_volume">Гучність %1$d%</string>
     <string name="sound_speed">Швидкість</string>
@@ -556,7 +497,6 @@
     <string name="download_quality">Якість</string>
     <string name="download_format">Формат</string>
     <string name="download_more_qualities">Ще %1$d</string>
-    <string name="download_down_to">до %1$s</string>
     <string name="download_less">Менше</string>
     <string name="download_webm_detail">Opus · оригінальний потік</string>
     <string name="download_m4a_detail">AAC · оригінальний потік</string>
@@ -585,7 +525,6 @@
     <string name="download_size_gb">%1$s ГБ</string>
     <string name="download_audio_language">Аудіо</string>
     <string name="download_default_track">За замовчуванням</string>
-    <string name="download_no_subtitles">Немає доступних</string>
     <string name="dialog_ok_done">Готово</string>
     <string name="download_captions_as_lyrics">%1$s · як текст пісні</string>
     <string name="download_lyrics_note">У цьому форматі субтитри зберігаються як текст пісні — його показують плеєри з підтримкою текстів.</string>
@@ -675,7 +614,6 @@
     <string name="settings_section_playback">Відтворення</string>
     <string name="settings_section_downloads">Завантаження</string>
     <string name="settings_section_devices">Пристрої</string>
-    <string name="settings_section_privacy">Конфіденційність</string>
     <string name="settings_section_about">Про застосунок</string>
     <string name="settings_quick_download">Швидке завантаження</string>
     <string name="sound_bass">Баси</string>
@@ -689,7 +627,6 @@
     <string name="play_again_resume_at">Продовжити з %1$s</string>
     <string name="play_again_track_of">%1$d з %2$d</string>
     <string name="video_details">Опис і коментарі</string>
-    <string name="video_details_description">Опис</string>
     <string name="video_details_comments">Коментарі</string>
     <string name="video_details_comments_off">Коментарі вимкнено</string>
     <string name="video_details_no_comments">Коментарів поки немає</string>
@@ -842,7 +779,6 @@
     <string name="media_engine_unavailable">Тут не можна відтворювати музику й відео, але ви все ще можете переглядати й шукати.</string>
     <string name="native_blocked_help">На робочому чи навчальному комп’ютері попросіть адміністратора дозволити Sonora. На власному комп’ютері перевірте Smart App Control у розділі «Безпека Windows».</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Оновлення</string>
     <string name="a11y_loading">Завантаження</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Вибрати все</string>

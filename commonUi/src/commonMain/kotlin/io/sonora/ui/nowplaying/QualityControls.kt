@@ -27,17 +27,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.player.Player
 import io.ymusic.player.VideoQualityOption
 import io.ymusic.player.VideoQualityState
-import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.AppDropdownMenu
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.HoldVideoOverlay
 import io.ymusic.ui.a11yActionLabel
-import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.audio_only
 import io.ymusic.ui.resources.download_quality
 import io.ymusic.ui.resources.video_quality_auto
-import io.ymusic.ui.showsAudioOnly
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -66,25 +63,6 @@ internal fun QualityChip(
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
         QualityMenu(open, options, selectedId, onSelect = { onSelect(it); open = false }, onDismiss = { open = false })
-    }
-}
-
-/** Video or audio only at a glance beside the title: its icon says which, a tap lists the qualities. */
-@Composable
-internal fun QualityButton(player: io.ymusic.player.Player, tint: Color = DesignColors.InkMuted) {
-    val choices = qualityChoices(player) ?: return
-    var open by remember { mutableStateOf(false) }
-    HoldVideoOverlay(open)
-    Box {
-        ActionIcon(
-            if (showsAudioOnly(player)) Symbols.Outlined.MusicNote else Symbols.Outlined.Videocam,
-            "${stringResource(Res.string.download_quality)}, ${choices.label}",
-            tint = tint,
-        ) { open = true }
-        QualityMenu(open, choices.options, choices.selectedId, onSelect = {
-            player.selectVideoQuality(it)
-            open = false
-        }, onDismiss = { open = false })
     }
 }
 

@@ -72,7 +72,7 @@ internal fun listedSections(guest: Boolean, showConnect: Boolean): List<AppSecti
     AppSection.entries
         .filter { it != AppSection.PlayAgain || !guest }
         .filter { it != AppSection.Connect || showConnect }
-        .filter { it != AppSection.More && it != AppSection.Search && it != AppSection.MergedHome && it != AppSection.MergedLibrary && it != AppSection.LocalHome && it != AppSection.YtLibrary && it != AppSection.YtMusic && it != AppSection.Sources }
+        .filter { it != AppSection.More && it != AppSection.Search && it != AppSection.MergedHome && it != AppSection.MergedLibrary && it != AppSection.LocalHome && it != AppSection.YtLibrary && it != AppSection.Sources }
         .filter { it != AppSection.Telegram }
 
 /** The navigation drawer (design/final/drawer.html): brand header + three nav sections. */

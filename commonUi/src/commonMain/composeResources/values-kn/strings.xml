@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">ಫೈಲ್ ಎಕ್ಸ್‌ಪ್ಲೋರರ್‌ನಲ್ಲಿ ತೋರಿಸಿ</string>
     <string name="menu_reveal_file_manager">ಫೈಲ್ ಮ್ಯಾನೇಜರ್‌ನಲ್ಲಿ ತೋರಿಸಿ</string>
     <string name="section_settings">ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
-    <string name="section_feedback">ಪ್ರತಿಕ್ರಿಯೆ</string>
     <string name="coming_soon">%1$s — ಮುಂದಿನ ಆವೃತ್ತಿಯಲ್ಲಿ ಬರಲಿದೆ</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">ಶಿಫಾರಸು ಮಾಡಿರುವುದು</string>
     <string name="tab_top_tracks">ಟಾಪ್ ಟ್ರ್ಯಾಕ್‌ಗಳು</string>
     <string name="tab_account_library">ಲೈಬ್ರರಿ</string>
-    <string name="discover_needs_account">%1$s ನಿಮ್ಮ YouTube ಖಾತೆಯನ್ನು ಅನುಸರಿಸುತ್ತದೆ — ಸೈನ್ ಇನ್ ಜೊತೆಗೆ ಬರಲಿದೆ</string>
     <string name="discover_no_anonymous_home">ಕೆಲವು ವೀಡಿಯೊಗಳನ್ನು ನೋಡಿದ ನಂತರ YouTube ಶಿಫಾರಸು ಮಾಡುತ್ತದೆ — ಪ್ಲೇ ಮಾಡಲು ಏನನ್ನಾದರೂ ಹುಡುಕಿ</string>
     <string name="discover_no_trending">ಈ ಪ್ರದೇಶಕ್ಕೆ ಯಾವುದೇ ಚಾರ್ಟ್‌ಗಳು ಪ್ರಕಟವಾಗಿಲ್ಲ</string>
     <string name="discover_no_recommendations">ಕೆಲವು ಹಾಡುಗಳನ್ನು ಪ್ಲೇ ಮಾಡಿ, ನಿಮ್ಮ ಶಿಫಾರಸುಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">ಅನ್ವೇಷಿಸಿ</string>
     <string name="ytmusic_tab_new_releases">ಹೊಸ ಬಿಡುಗಡೆಗಳು</string>
     <string name="ytmusic_tab_charts">ಚಾರ್ಟ್‌ಗಳು</string>
-    <string name="ytmusic_tab_library">ಲೈಬ್ರರಿ</string>
     <string name="ytmusic_search_hint">ಹಾಡುಗಳು, ಆಲ್ಬಮ್‌ಗಳು, ಕಲಾವಿದರನ್ನು ಹುಡುಕಿ</string>
     <string name="ytmusic_home_empty">ಈಗ ತೋರಿಸಲು ಯಾವುದೇ ಸಂಗೀತವಿಲ್ಲ — ರಿಫ್ರೆಶ್ ಮಾಡಲು ಎಳೆಯಿರಿ</string>
     <string name="ytmusic_explore_empty">ಈಗ ಅನ್ವೇಷಿಸಲು ಏನೂ ಇಲ್ಲ — ರಿಫ್ರೆಶ್ ಮಾಡಲು ಎಳೆಯಿರಿ</string>
-    <string name="ytmusic_search_empty">ಯಾವುದೇ ಫಲಿತಾಂಶಗಳಿಲ್ಲ</string>
     <string name="ytmusic_library_empty">ನಿಮ್ಮ YouTube Music ಲೈಬ್ರರಿ ಖಾಲಿಯಾಗಿದೆ — ಕೆಲವು ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳು ಮತ್ತು ಆಲ್ಬಮ್‌ಗಳನ್ನು ಉಳಿಸಿ</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಮಾಡಿ</string>
     <string name="subscribed">ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಮಾಡಲಾಗಿದೆ</string>
     <string name="channel_sign_in_to_subscribe">ಈ ಚಾನಲ್‌ಗೆ ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ</string>
-    <string name="cd_save_playlist">ಪ್ಲೇಲಿಸ್ಟ್ ಉಳಿಸಿ</string>
-    <string name="cd_remove_playlist_from_library">ಲೈಬ್ರರಿಯಿಂದ ತೆಗೆದುಹಾಕಿ</string>
-    <string name="playlist_sign_in_to_save">ಈ ಪ್ಲೇಲಿಸ್ಟ್ ಉಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ</string>
     <string name="playlist_saved">ನಿಮ್ಮ ಲೈಬ್ರರಿಗೆ ಉಳಿಸಲಾಗಿದೆ</string>
     <string name="playlist_removed">ನಿಮ್ಮ ಲೈಬ್ರರಿಯಿಂದ ತೆಗೆದುಹಾಕಲಾಗಿದೆ</string>
     <string name="menu_add_to_playlist">ಪ್ಲೇಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಿ</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">ಖಾಸಗಿ</string>
     <string name="yt_playlist_from_queue">ಸರದಿಯಿಂದ %1$d ವೀಡಿಯೊಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತದೆ</string>
     <string name="queue_save_as_yt_playlist">ಸರದಿಯನ್ನು YouTube ಪ್ಲೇಲಿಸ್ಟ್ ಆಗಿ ಉಳಿಸಿ</string>
-    <string name="yt_playlist_queue_empty">ಸರದಿಯಲ್ಲಿ ಯಾವುದೇ YouTube ವೀಡಿಯೊಗಳಿಲ್ಲ</string>
     <string name="yt_playlist_removed_video">ಪ್ಲೇಲಿಸ್ಟ್‌ನಿಂದ %1$s ತೆಗೆದುಹಾಕಲಾಗಿದೆ</string>
     <string name="cd_add_to_playlist">ಪ್ಲೇಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಿ</string>
     <string name="cd_share">ಹಂಚಿಕೊಳ್ಳಿ</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">ರಚಿಸಿದ ದಿನಾಂಕ</string>
     <string name="sort_type">ಪ್ರಕಾರ</string>
     <string name="sort_track_number">ಟ್ರ್ಯಾಕ್ ಸಂಖ್ಯೆ</string>
-    <string name="sort_duration">ಅವಧಿ</string>
-    <string name="sort_song_count">ಹಾಡುಗಳ ಸಂಖ್ಯೆ</string>
     <string name="cd_sort">ವಿಂಗಡಿಸಿ</string>
     <string name="cd_sort_ascending">ವಿಂಗಡಣೆ ಕ್ರಮ: ಆರೋಹಣ</string>
     <string name="cd_sort_descending">ವಿಂಗಡಣೆ ಕ್ರಮ: ಅವರೋಹಣ</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">ಯಾವುದೇ ಕಲಾವಿದರಿಲ್ಲ</string>
     <string name="library_no_albums">ಯಾವುದೇ ಆಲ್ಬಮ್‌ಗಳಿಲ್ಲ</string>
     <string name="library_no_genres">ಯಾವುದೇ ಪ್ರಕಾರಗಳಿಲ್ಲ</string>
-    <string name="library_scan_folder">+  ಫೋಲ್ಡರ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="library_add_folder">+  ಫೋಲ್ಡರ್ ಸೇರಿಸಿ</string>
     <string name="library_rescan">ಫೋಲ್ಡರ್‌ಗಳನ್ನು ಮರುಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="library_scanning">ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">ಖಾಲಿ ಫೋಲ್ಡರ್</string>
     <string name="library_crumb_root">ಲೈಬ್ರರಿ</string>
     <string name="library_folder">ಫೋಲ್ಡರ್</string>
-    <string name="library_no_playlists">ಇನ್ನೂ ಯಾವುದೇ ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳಿಲ್ಲ</string>
     <string name="playlist_new">+  ಹೊಸ ಪ್ಲೇಲಿಸ್ಟ್</string>
     <string name="playlist_create_title">ಹೊಸ ಪ್ಲೇಲಿಸ್ಟ್</string>
     <string name="playlist_rename_title">ಪ್ಲೇಲಿಸ್ಟ್ ಮರುಹೆಸರಿಸಿ</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">ಭಾಷೆ</string>
-    <string name="settings_content_language">ವಿಷಯದ ಭಾಷೆ</string>
     <string name="settings_content_region">ವಿಷಯದ ಪ್ರದೇಶ</string>
     <string name="settings_content_locale_hint">YouTube ಒದಗಿಸುವುದು: ಹುಡುಕಾಟ, ಚಾರ್ಟ್‌ಗಳು ಮತ್ತು ಫೀಡ್ ಪಠ್ಯ.</string>
     <string name="settings_theme">ಥೀಮ್</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">ಡಾರ್ಕ್</string>
     <string name="settings_theme_amoled">ಕಪ್ಪು (AMOLED)</string>
     <string name="settings_accent_color">ಆಕ್ಸೆಂಟ್ ಬಣ್ಣ</string>
-    <string name="settings_debug">ಡೀಬಗ್</string>
-    <string name="settings_show_fps">FPS ತೋರಿಸಿ</string>
-    <string name="settings_show_fps_hint">Now Playing ವೀಡಿಯೊದ ಮೇಲೆ ಪ್ರತಿ ಸೆಕೆಂಡಿನ ಚಿತ್ರಗಳನ್ನು ತೋರಿಸಿ. ವಿರಾಮಗೊಳಿಸಿದಾಗ ಅಥವಾ ಆ ಪರದೆಯಿಂದ ಹೊರಹೋದಾಗ ಮಾಪನ ನಿಲ್ಲುತ್ತದೆ.</string>
     <string name="settings_licenses">ಓಪನ್ ಸೋರ್ಸ್ ಪರವಾನಗಿಗಳು</string>
     <string name="settings_terms">ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತೆ</string>
     <string name="settings_licenses_intro">Sonora GNU GPL v3.0 ಅಡಿಯಲ್ಲಿ ಓಪನ್ ಸೋರ್ಸ್ ಆಗಿದೆ. ಇದು ಈ ಘಟಕಗಳನ್ನು ಒಳಗೊಂಡಿದೆ:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">ಏನು ತಪ್ಪಾಯಿತು ಅಥವಾ ನೀವು ಏನನ್ನು ನೋಡಲು ಬಯಸುತ್ತೀರಿ ಎಂಬುದನ್ನು GitHub ನಲ್ಲಿ ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ ತಿಳಿಸಿ. ನಿಮ್ಮ ಲಾಗ್‌ಗಳನ್ನು ಹುಡುಕಿ ಉತ್ತರಿಸಲು ಕೆಳಗಿನ ನಿಮ್ಮ ಅನಾಮಧೇಯ ಮಾಹಿತಿಯನ್ನು ಸೇರಿಸಿ.</string>
-    <string name="feedback_info_title">ಅನಾಮಧೇಯ ಮಾಹಿತಿ</string>
-    <string name="feedback_copy">ನಕಲಿಸಿ</string>
-    <string name="feedback_copied">ನಕಲಿಸಲಾಗಿದೆ</string>
-    <string name="feedback_device_id">ಸಾಧನ ID</string>
-    <string name="feedback_app">ಆ್ಯಪ್</string>
-    <string name="feedback_engine">ಎಂಜಿನ್</string>
-    <string name="feedback_language">ಭಾಷೆ</string>
-    <string name="feedback_info_note">ಹೆಸರು, ಇಮೇಲ್ ಅಥವಾ ಖಾತೆ ಇಲ್ಲ — ಈ ID ಗಳು ಮತ್ತು ಈ ಆ್ಯಪ್‌ನ ಲಾಗ್‌ಗಳು ಮಾತ್ರ.</string>
-    <string name="feedback_github_title">GitHub ನಲ್ಲಿ ಸಮಸ್ಯೆ ತೆರೆಯಿರಿ</string>
-    <string name="feedback_github_hint">ಸಾರ್ವಜನಿಕ. ದೋಷಗಳು ಮತ್ತು ಐಡಿಯಾಗಳಿಗೆ ಉತ್ತಮ — ಇತರರು ಅನುಸರಿಸಬಹುದು ಮತ್ತು ಸೇರಿಸಬಹುದು.</string>
-    <string name="feedback_email_title">%1$s ಗೆ ಇಮೇಲ್ ಮಾಡಿ</string>
-    <string name="feedback_email_hint">ಖಾಸಗಿ. ಖಾತೆ ಅಥವಾ ವೈಯಕ್ತಿಕ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತಮ.</string>
-    <string name="feedback_email_subject">Sonora ಪ್ರತಿಕ್ರಿಯೆ</string>
-    <string name="feedback_prefilled_note">ಎರಡೂ ಮಾಹಿತಿಯನ್ನು ಈಗಾಗಲೇ ತುಂಬಿದ ಸ್ಥಿತಿಯಲ್ಲಿ ತೆರೆಯುತ್ತವೆ. ಅದು ಇಲ್ಲದಿದ್ದರೆ, ಅಂಟಿಸಿ — ಅದಿಲ್ಲದೆ ನಾವು ಸಹಾಯ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
-    <string name="feedback_reports_off_title">ಅನಾಮಧೇಯ ವರದಿಗಳು ಆಫ್ ಆಗಿವೆ</string>
-    <string name="feedback_reports_off_message">ನಿಮ್ಮ ಸಮಸ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ನಮಗೆ ಈ ಆ್ಯಪ್‌ನ ಲಾಗ್‌ಗಳು ಬೇಕು. ಮುಂದುವರಿಸಿ ಟ್ಯಾಪ್ ಮಾಡಿ, Sonora ಅನಾಮಧೇಯ ವರದಿಗಳನ್ನು ಮತ್ತೆ ಆನ್ ಮಾಡಿ ಲಾಗ್‌ಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ.</string>
-    <string name="feedback_reports_off_note">ಯಾವುದೇ ಹೆಸರು, ಇಮೇಲ್ ಅಥವಾ ಖಾತೆಯನ್ನು ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ. ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ವರದಿಗಳನ್ನು ಮತ್ತೆ ಆಫ್ ಮಾಡಬಹುದು.</string>
-    <string name="feedback_continue">ಮುಂದುವರಿಸಿ</string>
-    <string name="feedback_sentry_link">ಅಥವಾ Sentry ಮೂಲಕ</string>
-    <string name="feedback_sentry_title">Sentry ಮೂಲಕ ಕಳುಹಿಸಿ</string>
-    <string name="feedback_sentry_label">ಏನಾಯಿತು?</string>
-    <string name="feedback_sentry_note">ನಿಮ್ಮ ಅನಾಮಧೇಯ ಮಾಹಿತಿಯನ್ನು ಲಗತ್ತಿಸಲಾಗಿದೆ. ಇಲ್ಲಿಂದ ಕಳುಹಿಸಿದ ಸಂದೇಶಗಳಿಗೆ ನಾವು ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ, ಉತ್ತರ ಬೇಕಿದ್ದರೆ GitHub ಅಥವಾ ಇಮೇಲ್ ಬಳಸಿ.</string>
-    <string name="feedback_sentry_send">ಕಳುಹಿಸಿ</string>
-    <string name="feedback_sentry_sent">Sentry ಮೂಲಕ ಕಳುಹಿಸಲಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">ಮೆನು</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">ಪುನರಾವರ್ತಿಸಿ: ಎಲ್ಲವೂ</string>
     <string name="cd_repeat_one">ಪುನರಾವರ್ತಿಸಿ: ಒಂದು</string>
     <string name="play_all">ಎಲ್ಲವನ್ನೂ ಪ್ಲೇ ಮಾಡಿ</string>
-    <string name="shuffle_all">ಎಲ್ಲವನ್ನೂ ಷಫಲ್ ಮಾಡಿ</string>
     <string name="cd_shuffle">ಷಫಲ್</string>
     <string name="cd_scroll_to_now_playing">ಪ್ಲೇ ಆಗುತ್ತಿರುವ ಹಾಡಿಗೆ ಹೋಗಿ</string>
     <string name="cd_sleep_timer">ಸ್ಲೀಪ್ ಟೈಮರ್</string>
     <string name="cd_captions">ಶೀರ್ಷಿಕೆಗಳು</string>
     <string name="cd_drag_to_reorder">ಕ್ರಮ ಬದಲಿಸಲು ಎಳೆಯಿರಿ</string>
-    <string name="cd_send">ಕಳುಹಿಸಿ</string>
     <string name="menu_remove_from_disk">ಡಿಸ್ಕ್‌ನಿಂದ ತೆಗೆದುಹಾಕಿ</string>
     <string name="delete_from_disk_title">ಫೈಲ್ ಅಳಿಸಬೇಕೇ?</string>
     <string name="delete_from_disk_message">“%1$s” ಈ ಸಾಧನದಿಂದ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್ ಫೀಡ್</string>
     <string name="signin_feature_playlists">ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳನ್ನು ರಚಿಸಿ ಅಥವಾ ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಮಾಡಿ</string>
     <string name="signin_feature_history">ವೀಕ್ಷಣಾ ಇತಿಹಾಸ, ನಂತರ ವೀಕ್ಷಿಸಲು ವೀಡಿಯೊಗಳನ್ನು ಸೇರಿಸಿ</string>
-    <string name="signin_feature_subscribe">ಹೊಸ ಚಾನಲ್‌ಗಳಿಗೆ ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಮಾಡಿ</string>
-    <string name="signin_feature_like">ವೀಡಿಯೊಗಳನ್ನು ಲೈಕ್ ಅಥವಾ ಡಿಸ್‌ಲೈಕ್ ಮಾಡಿ</string>
-    <string name="signin_feature_more">ಇನ್ನೂ ಹಲವು ವೈಶಿಷ್ಟ್ಯಗಳು</string>
     <string name="signin_button">ಸೈನ್ ಇನ್ ಮಾಡಿ</string>
     <string name="signin_screen_title">ಸೈನ್ ಇನ್</string>
-    <string name="signin_loading">ಸೈನ್ ಇನ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</string>
     <string name="signin_unavailable">ಈ ಸಾಧನದಲ್ಲಿ ಇನ್ನೂ ಸೈನ್ ಇನ್ ಲಭ್ಯವಿಲ್ಲ</string>
     <string name="signin_qr_title">Sonora ಆ್ಯಪ್ ಮೂಲಕ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="signin_qr_hint">ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ Sonora ತೆರೆಯಿರಿ → ಸೆಟ್ಟಿಂಗ್‌ಗಳು → ಸಾಧನಗಳನ್ನು ಲಿಂಕ್ ಮಾಡಿ → ಕ್ಯಾಮರಾ ತೆರೆಯಿರಿ, ನಂತರ ಈ ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">ಅಪ್‌ಡೇಟ್‌ಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ</string>
     <string name="settings_auto_update_hint">ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಹೊಸ ಆವೃತ್ತಿಗಳನ್ನು ಪಡೆದು ಮುಂದಿನ ಪ್ರಾರಂಭದಲ್ಲಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ.</string>
-    <string name="settings_crash_reports">ಅನಾಮಧೇಯ ಕ್ರ್ಯಾಶ್ ವರದಿಗಳನ್ನು ಕಳುಹಿಸಿ</string>
-    <string name="settings_crash_reports_hint">ಕ್ರ್ಯಾಶ್‌ಗಳು ಮತ್ತು ದೋಷಗಳನ್ನು ವರದಿ ಮಾಡುವ ಮೂಲಕ ಬಗ್‌ಗಳನ್ನು ಸರಿಪಡಿಸಲು ಸಹಾಯ ಮಾಡಿ. ವರದಿಗಳಲ್ಲಿ ಯಾದೃಚ್ಛಿಕ ಆ್ಯಪ್ id ಇರುತ್ತದೆ — ಖಾತೆ ಡೇಟಾ ಇಲ್ಲ, ಕೇಳಿದ ಇತಿಹಾಸ ಇಲ್ಲ.</string>
-    <string name="settings_stats">ಅನಾಮಧೇಯ ಅಂಕಿಅಂಶಗಳನ್ನು ಕಳುಹಿಸಿ</string>
-    <string name="settings_stats_hint">ಆ್ಯಪ್ ಸುಧಾರಿಸಲು ಸಹಾಯ ಮಾಡಲು ಅನಾಮಧೇಯ ಬಳಕೆಯ ಮಾಹಿತಿ ಹಂಚಿಕೊಳ್ಳಿ.</string>
     <string name="settings_enable_pip">ಪಿಕ್ಚರ್-ಇನ್-ಪಿಕ್ಚರ್</string>
     <string name="settings_enable_pip_hint">Now Playing ಅಥವಾ ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ವೀಡಿಯೊ ನೋಡುವಾಗ ಆ್ಯಪ್‌ನಿಂದ ಹೊರಹೋದರೆ ಸಣ್ಣ ವಿಂಡೋದಲ್ಲಿ ಮುಂದುವರಿಸಿ. ಇಲ್ಲದಿದ್ದರೆ ನೀವು ಹಿಂತಿರುಗುವವರೆಗೆ ವೀಡಿಯೊ ಆಡಿಯೊ ಮಾತ್ರಕ್ಕೆ ಬದಲಾಗುತ್ತದೆ.</string>
     <string name="settings_audio_focus">ಆಡಿಯೋ ಫೋಕಸ್</string>
     <string name="settings_audio_focus_calls">ಫೋನ್ ಕರೆಗಳಿಗೆ ಮಾತ್ರ ವಿರಾಮ</string>
     <string name="settings_audio_focus_apps">ಇತರ ಆ್ಯಪ್‌ಗಳು ಧ್ವನಿ ಪ್ಲೇ ಮಾಡಿದಾಗ ವಿರಾಮ</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">YouTube ವೀಡಿಯೊಗಳಲ್ಲಿನ ಪ್ರಾಯೋಜಿತ ಭಾಗಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸ್ಕಿಪ್ ಮಾಡಿ. Now Playing ನಿಂದ ಒಂದು ವೀಡಿಯೊಗೆ ಆಫ್ ಮಾಡಿ.</string>
-    <string name="settings_stable_volume">ಸ್ಥಿರ ವಾಲ್ಯೂಮ್</string>
-    <string name="settings_stable_volume_hint">ಜೋರಾದ ಮತ್ತು ಮೆಲ್ಲಗಿನ ಭಾಗಗಳನ್ನು ಸಮಗೊಳಿಸಿ ಪ್ರತಿ ಹಾಡನ್ನು ಸುಮಾರು ಒಂದೇ ಧ್ವನಿಯಲ್ಲಿ ಪ್ಲೇ ಮಾಡುತ್ತದೆ.</string>
     <string name="sponsor_block_included">ಈ ವೀಡಿಯೊಗೆ SponsorBlock ಸಕ್ರಿಯವಾಗಿದೆ</string>
     <string name="sponsor_block_excluded">ಈ ವೀಡಿಯೊಗೆ SponsorBlock ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ</string>
-    <string name="settings_sound">ಧ್ವನಿ</string>
-    <string name="settings_sound_hint">ವಾಲ್ಯೂಮ್, ವೇಗ, ಈಕ್ವಲೈಸರ್ ಮತ್ತು ವರ್ಚುವಲೈಸರ್</string>
     <string name="settings_speed_hint">ಪ್ಲೇಬ್ಯಾಕ್ ವೇಗ ಮತ್ತು ಪಿಚ್</string>
     <string name="settings_eq_hint">ಹತ್ತು-ಬ್ಯಾಂಡ್ ಈಕ್ವಲೈಸರ್, ಬಾಸ್ ಬೂಸ್ಟ್, ವರ್ಚುವಲೈಸರ್</string>
     <string name="settings_system_audio_fx">ಸಿಸ್ಟಮ್ ಸೌಂಡ್ ಎಫೆಕ್ಟ್‌ಗಳನ್ನು ಬಳಸಿ</string>
     <string name="settings_system_audio_fx_hint">ನಿಮ್ಮ ಸಾಧನದ ಈಕ್ವಲೈಸರ್ ಆ್ಯಪ್‌ಗಳು ಧ್ವನಿಯನ್ನು ರೂಪಿಸಲು ಬಿಡಿ. ಆ್ಯಪ್‌ನ ಈಕ್ವಲೈಸರ್ ಆಫ್ ಆಗುತ್ತದೆ.</string>
-    <string name="sound_title">ಧ್ವನಿ</string>
     <string name="sound_playback">ಪ್ಲೇಬ್ಯಾಕ್</string>
     <string name="sound_volume">ವಾಲ್ಯೂಮ್ %1$d%</string>
     <string name="sound_speed">ವೇಗ</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">ಗುಣಮಟ್ಟ</string>
     <string name="download_format">ಫಾರ್ಮ್ಯಾಟ್</string>
     <string name="download_more_qualities">+%1$d ಇನ್ನಷ್ಟು</string>
-    <string name="download_down_to">%1$s ವರೆಗೆ</string>
     <string name="download_less">ಕಡಿಮೆ</string>
     <string name="download_webm_detail">Opus · ಮೂಲ ಸ್ಟ್ರೀಮ್</string>
     <string name="download_m4a_detail">AAC · ಮೂಲ ಸ್ಟ್ರೀಮ್</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">ಆಡಿಯೊ</string>
     <string name="download_default_track">ಡಿಫಾಲ್ಟ್</string>
-    <string name="download_no_subtitles">ಯಾವುದೂ ಲಭ್ಯವಿಲ್ಲ</string>
     <string name="dialog_ok_done">ಮುಗಿದಿದೆ</string>
     <string name="download_captions_as_lyrics">%1$s · ಸಾಹಿತ್ಯವಾಗಿ</string>
     <string name="download_lyrics_note">ಈ ಫಾರ್ಮ್ಯಾಟ್ ಶೀರ್ಷಿಕೆಗಳನ್ನು ಸಾಹಿತ್ಯವಾಗಿ ಇರಿಸುತ್ತದೆ, ಸಾಹಿತ್ಯ ಓದುವ ಪ್ಲೇಯರ್‌ಗಳಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">ಪ್ಲೇಬ್ಯಾಕ್</string>
     <string name="settings_section_downloads">ಡೌನ್‌ಲೋಡ್‌ಗಳು</string>
     <string name="settings_section_devices">ಸಾಧನಗಳು</string>
-    <string name="settings_section_privacy">ಗೌಪ್ಯತೆ</string>
     <string name="settings_section_about">ಕುರಿತು</string>
     <string name="settings_quick_download">ತ್ವರಿತ ಡೌನ್‌ಲೋಡ್</string>
     <string name="sound_bass">ಬಾಸ್</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">%1$s ನಿಂದ ಮುಂದುವರಿಸಿ</string>
     <string name="play_again_track_of">%2$d ರಲ್ಲಿ %1$d</string>
     <string name="video_details">ವೀಡಿಯೊ ವಿವರಗಳು ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳು</string>
-    <string name="video_details_description">ವಿವರಣೆ</string>
     <string name="video_details_comments">ಕಾಮೆಂಟ್‌ಗಳು</string>
     <string name="video_details_comments_off">ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಆಫ್ ಮಾಡಲಾಗಿದೆ</string>
     <string name="video_details_no_comments">ಇನ್ನೂ ಯಾವುದೇ ಕಾಮೆಂಟ್‌ಗಳಿಲ್ಲ</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">ಇಲ್ಲಿ ಸಂಗೀತ ಮತ್ತು ವೀಡಿಯೊಗಳನ್ನು ಪ್ಲೇ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ, ಆದರೆ ನೀವು ಇನ್ನೂ ಬ್ರೌಸ್ ಮಾಡಬಹುದು ಮತ್ತು ಹುಡುಕಬಹುದು.</string>
     <string name="native_blocked_help">ಕೆಲಸದ ಅಥವಾ ಶಾಲೆಯ PC ಯಲ್ಲಿ, Sonora ಗೆ ಅನುಮತಿ ನೀಡಲು ನಿಮ್ಮ ನಿರ್ವಾಹಕರನ್ನು ಕೇಳಿ. ನಿಮ್ಮ ಸ್ವಂತ PC ಯಲ್ಲಿ, Windows Security ಯಲ್ಲಿ Smart App Control ಪರಿಶೀಲಿಸಿ.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">ರಿಫ್ರೆಶ್ ಆಗುತ್ತಿದೆ</string>
     <string name="a11y_loading">ಲೋಡ್ ಆಗುತ್ತಿದೆ</string>
     <!-- Download manager multi-select -->
     <string name="select_all">ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ</string>

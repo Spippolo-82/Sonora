@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Mostra a l'Explorador de fitxers</string>
     <string name="menu_reveal_file_manager">Mostra al gestor de fitxers</string>
     <string name="section_settings">Configuració</string>
-    <string name="section_feedback">Comentaris</string>
     <string name="coming_soon">%1$s — arribarà en una versió posterior</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Recomanat</string>
     <string name="tab_top_tracks">Cançons més escoltades</string>
     <string name="tab_account_library">Biblioteca</string>
-    <string name="discover_needs_account">%1$s reflecteix el teu compte de YouTube — arribarà amb l'inici de sessió</string>
     <string name="discover_no_anonymous_home">YouTube fa recomanacions quan has vist uns quants vídeos — cerca alguna cosa per reproduir</string>
     <string name="discover_no_trending">No hi ha llistes d'èxits publicades per a aquesta regió</string>
     <string name="discover_no_recommendations">Reprodueix unes quantes cançons i les teves recomanacions apareixeran aquí</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Explora</string>
     <string name="ytmusic_tab_new_releases">Novetats</string>
     <string name="ytmusic_tab_charts">Llistes d'èxits</string>
-    <string name="ytmusic_tab_library">Biblioteca</string>
     <string name="ytmusic_search_hint">Cerca cançons, àlbums, artistes</string>
     <string name="ytmusic_home_empty">Ara no hi ha música per mostrar — estira per actualitzar</string>
     <string name="ytmusic_explore_empty">Ara no hi ha res per explorar — estira per actualitzar</string>
-    <string name="ytmusic_search_empty">Cap resultat</string>
     <string name="ytmusic_library_empty">La teva biblioteca de YouTube Music és buida — desa algunes llistes i àlbums</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Subscriu-t'hi</string>
     <string name="subscribed">Subscrit</string>
     <string name="channel_sign_in_to_subscribe">Inicia la sessió per subscriure't a aquest canal</string>
-    <string name="cd_save_playlist">Desa la llista de reproducció</string>
-    <string name="cd_remove_playlist_from_library">Treu de la biblioteca</string>
-    <string name="playlist_sign_in_to_save">Inicia la sessió per desar aquesta llista de reproducció</string>
     <string name="playlist_saved">S'ha desat a la teva biblioteca</string>
     <string name="playlist_removed">S'ha tret de la teva biblioteca</string>
     <string name="menu_add_to_playlist">Afegeix a una llista</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Privada</string>
     <string name="yt_playlist_from_queue">S'afegiran %1$d vídeos de la cua</string>
     <string name="queue_save_as_yt_playlist">Desa la cua com a llista de YouTube</string>
-    <string name="yt_playlist_queue_empty">La cua no té vídeos de YouTube</string>
     <string name="yt_playlist_removed_video">S'ha tret %1$s de la llista</string>
     <string name="cd_add_to_playlist">Afegeix a una llista</string>
     <string name="cd_share">Comparteix</string>
@@ -168,8 +160,6 @@
     <string name="sort_date_created">Data de creació</string>
     <string name="sort_type">Tipus</string>
     <string name="sort_track_number">Número de pista</string>
-    <string name="sort_duration">Durada</string>
-    <string name="sort_song_count">Nombre de cançons</string>
     <string name="cd_sort">Ordena</string>
     <string name="cd_sort_ascending">Ordre: ascendent</string>
     <string name="cd_sort_descending">Ordre: descendent</string>
@@ -179,7 +169,6 @@
     <string name="library_no_artists">No hi ha artistes</string>
     <string name="library_no_albums">No hi ha àlbums</string>
     <string name="library_no_genres">No hi ha gèneres</string>
-    <string name="library_scan_folder">+  Escaneja una carpeta</string>
     <string name="library_add_folder">+  Afegeix una carpeta</string>
     <string name="library_rescan">Torna a escanejar les carpetes</string>
     <string name="library_scanning">S'està escanejant…</string>
@@ -188,7 +177,6 @@
     <string name="library_empty_folder">Carpeta buida</string>
     <string name="library_crumb_root">Biblioteca</string>
     <string name="library_folder">Carpeta</string>
-    <string name="library_no_playlists">Encara no hi ha llistes</string>
     <string name="playlist_new">+  Llista nova</string>
     <string name="playlist_create_title">Llista nova</string>
     <string name="playlist_rename_title">Canvia el nom de la llista</string>
@@ -252,7 +240,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Idioma</string>
-    <string name="settings_content_language">Idioma del contingut</string>
     <string name="settings_content_region">Regió del contingut</string>
     <string name="settings_content_locale_hint">El que ofereix YouTube: cerca, llistes d'èxits i textos del feed.</string>
     <string name="settings_theme">Tema</string>
@@ -261,39 +248,11 @@
     <string name="settings_theme_dark">Fosc</string>
     <string name="settings_theme_amoled">Negre (AMOLED)</string>
     <string name="settings_accent_color">Color d'accent</string>
-    <string name="settings_debug">Depuració</string>
-    <string name="settings_show_fps">Mostra els FPS</string>
-    <string name="settings_show_fps_hint">Mostra els fotogrames per segon sobre el vídeo de Ara sona. La mesura s'atura en pausa o quan surts d'aquesta pantalla.</string>
     <string name="settings_licenses">Llicències de codi obert</string>
     <string name="settings_terms">Condicions i privadesa</string>
     <string name="settings_licenses_intro">Sonora és de codi obert sota la GNU GPL v3.0. Inclou aquests components:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Explica’ns què ha fallat o què t’agradaria veure, a GitHub o per correu. Inclou la teva informació anònima de més avall perquè puguem trobar els teus registres i respondre’t.</string>
-    <string name="feedback_info_title">Informació anònima</string>
-    <string name="feedback_copy">Copia</string>
-    <string name="feedback_copied">Copiat</string>
-    <string name="feedback_device_id">ID del dispositiu</string>
-    <string name="feedback_app">App</string>
-    <string name="feedback_engine">Motor</string>
-    <string name="feedback_language">Idioma</string>
-    <string name="feedback_info_note">Sense nom, correu ni compte — només aquests ID i els registres d’aquesta app.</string>
-    <string name="feedback_github_title">Obre una incidència a GitHub</string>
-    <string name="feedback_github_hint">Pública. Ideal per a errors i idees — altres persones la poden seguir i afegir-hi informació.</string>
-    <string name="feedback_email_title">Envia un correu a %1$s</string>
-    <string name="feedback_email_hint">Privat. Ideal per a preguntes sobre el compte o personals.</string>
-    <string name="feedback_email_subject">Comentaris sobre Sonora</string>
-    <string name="feedback_prefilled_note">Totes dues opcions s’obren amb la informació ja emplenada. Si hi falta, enganxa-la — sense ella no et podem ajudar.</string>
-    <string name="feedback_reports_off_title">Els informes anònims estan desactivats</string>
-    <string name="feedback_reports_off_message">Per investigar el problema necessitem els registres d’aquesta app. Toca Continua i Sonora tornarà a activar els informes anònims i enviarà els registres.</string>
-    <string name="feedback_reports_off_note">No s’envia cap nom, correu ni compte. Pots tornar a desactivar els informes a Configuració.</string>
-    <string name="feedback_continue">Continua</string>
-    <string name="feedback_sentry_link">o a través de Sentry</string>
-    <string name="feedback_sentry_title">Envia a través de Sentry</string>
-    <string name="feedback_sentry_label">Què ha passat?</string>
-    <string name="feedback_sentry_note">S’adjunta la teva informació anònima. No podem respondre els missatges enviats des d’aquí; fes servir GitHub o el correu si vols una resposta.</string>
-    <string name="feedback_sentry_send">Envia</string>
-    <string name="feedback_sentry_sent">Enviat a través de Sentry. Gràcies!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Menú</string>
@@ -327,13 +286,11 @@
     <string name="cd_repeat_all">Repeteix: tot</string>
     <string name="cd_repeat_one">Repeteix: una</string>
     <string name="play_all">Reprodueix-ho tot</string>
-    <string name="shuffle_all">Reprodueix-ho tot aleatòriament</string>
     <string name="cd_shuffle">Aleatori</string>
     <string name="cd_scroll_to_now_playing">Ves a la cançó que sona</string>
     <string name="cd_sleep_timer">Temporitzador per dormir</string>
     <string name="cd_captions">Subtítols</string>
     <string name="cd_drag_to_reorder">Arrossega per reordenar</string>
-    <string name="cd_send">Envia</string>
     <string name="menu_remove_from_disk">Suprimeix del disc</string>
     <string name="delete_from_disk_title">Vols suprimir el fitxer?</string>
     <string name="delete_from_disk_message">«%1$s» se suprimirà permanentment d'aquest dispositiu. No es pot desfer.</string>
@@ -348,12 +305,8 @@
     <string name="signin_feature_subscriptions">Feed de subscripcions</string>
     <string name="signin_feature_playlists">Crear llistes de reproducció o subscriure-t'hi</string>
     <string name="signin_feature_history">Historial de reproduccions, afegir vídeos a Mira més tard</string>
-    <string name="signin_feature_subscribe">Subscriure't a canals nous</string>
-    <string name="signin_feature_like">Indicar que t'agraden o no els vídeos</string>
-    <string name="signin_feature_more">Moltes altres funcions</string>
     <string name="signin_button">Inicia la sessió</string>
     <string name="signin_screen_title">Inici de sessió</string>
-    <string name="signin_loading">S'està carregant l'inici de sessió…</string>
     <string name="signin_unavailable">L'inici de sessió encara no està disponible en aquest dispositiu</string>
     <string name="signin_qr_title">Escaneja amb l'aplicació Sonora</string>
     <string name="signin_qr_hint">Al telèfon, obre Sonora → Configuració → Vincula dispositius → Obre la càmera i escaneja aquest codi.</string>
@@ -417,28 +370,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Descarrega les actualitzacions automàticament</string>
     <string name="settings_auto_update_hint">Obtén les versions noves en segon pla i instal·la-les en el proper inici.</string>
-    <string name="settings_crash_reports">Envia informes d'errors anònims</string>
-    <string name="settings_crash_reports_hint">Ajuda a corregir errors informant de fallades i errors. Els informes porten un identificador d'aplicació aleatori — sense dades del compte ni historial d'escolta.</string>
-    <string name="settings_stats">Envia estadístiques anònimes</string>
-    <string name="settings_stats_hint">Comparteix dades d'ús anònimes per ajudar a millorar l'aplicació.</string>
     <string name="settings_enable_pip">Pantalla en pantalla</string>
     <string name="settings_enable_pip_hint">Quan miris un vídeo a Ara sona o a pantalla completa, continua en una finestra petita si surts de l'aplicació. Si no, el vídeo passa a només àudio fins que tornis.</string>
     <string name="settings_audio_focus">Focus d’àudio</string>
     <string name="settings_audio_focus_calls">Posa en pausa només per a trucades</string>
     <string name="settings_audio_focus_apps">Posa en pausa quan altres apps reprodueixin so</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Omet automàticament els segments patrocinats dels vídeos de YouTube. Desactiva-ho per a un vídeo des d'Ara sona.</string>
-    <string name="settings_stable_volume">Volum estable</string>
-    <string name="settings_stable_volume_hint">Iguala les parts fortes i suaus i reprodueix cada cançó amb un volum semblant.</string>
     <string name="sponsor_block_included">SponsorBlock activat per a aquest vídeo</string>
     <string name="sponsor_block_excluded">SponsorBlock desactivat per a aquest vídeo</string>
-    <string name="settings_sound">So</string>
-    <string name="settings_sound_hint">Volum, velocitat, equalitzador i virtualitzador</string>
     <string name="settings_speed_hint">Velocitat de reproducció i to</string>
     <string name="settings_eq_hint">Equalitzador de deu bandes, reforç de greus, virtualitzador</string>
     <string name="settings_system_audio_fx">Utilitza els efectes de so del sistema</string>
     <string name="settings_system_audio_fx_hint">Deixa que les aplicacions d'equalitzador del dispositiu modelin el so. Desactiva l'equalitzador de l'aplicació.</string>
-    <string name="sound_title">So</string>
     <string name="sound_playback">Reproducció</string>
     <string name="sound_volume">Volum %1$d%</string>
     <string name="sound_speed">Velocitat</string>
@@ -472,7 +415,6 @@
     <string name="download_quality">Qualitat</string>
     <string name="download_format">Format</string>
     <string name="download_more_qualities">+%1$d més</string>
-    <string name="download_down_to">fins a %1$s</string>
     <string name="download_less">Menys</string>
     <string name="download_webm_detail">Opus · flux original</string>
     <string name="download_m4a_detail">AAC · flux original</string>
@@ -500,7 +442,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Àudio</string>
     <string name="download_default_track">Per defecte</string>
-    <string name="download_no_subtitles">Cap de disponible</string>
     <string name="dialog_ok_done">Fet</string>
     <string name="download_captions_as_lyrics">%1$s · com a lletra</string>
     <string name="download_lyrics_note">Aquest format conserva els subtítols com a lletra, que mostren els reproductors compatibles.</string>
@@ -569,7 +510,6 @@
     <string name="settings_section_playback">Reproducció</string>
     <string name="settings_section_downloads">Descàrregues</string>
     <string name="settings_section_devices">Dispositius</string>
-    <string name="settings_section_privacy">Privadesa</string>
     <string name="settings_section_about">Quant a</string>
     <string name="settings_quick_download">Descàrrega ràpida</string>
     <string name="sound_bass">Greus</string>
@@ -583,7 +523,6 @@
     <string name="play_again_resume_at">Reprèn a %1$s</string>
     <string name="play_again_track_of">%1$d de %2$d</string>
     <string name="video_details">Detalls del vídeo i comentaris</string>
-    <string name="video_details_description">Descripció</string>
     <string name="video_details_comments">Comentaris</string>
     <string name="video_details_comments_off">Els comentaris estan desactivats</string>
     <string name="video_details_no_comments">Encara no hi ha comentaris</string>
@@ -678,7 +617,6 @@
     <string name="media_engine_unavailable">La música i els vídeos no es poden reproduir aquí, però encara pots navegar i cercar.</string>
     <string name="native_blocked_help">En un PC de la feina o de l'escola, demana a l'administrador que permeti Sonora. Al teu PC, comprova Smart App Control a Seguretat del Windows.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">S'està actualitzant</string>
     <string name="a11y_loading">S'està carregant</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Selecciona-ho tot</string>

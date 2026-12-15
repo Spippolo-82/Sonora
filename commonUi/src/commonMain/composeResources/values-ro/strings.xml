@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Afișează în Explorer fișiere</string>
     <string name="menu_reveal_file_manager">Afișează în managerul de fișiere</string>
     <string name="section_settings">Setări</string>
-    <string name="section_feedback">Feedback</string>
     <string name="coming_soon">%1$s — disponibil într-o versiune viitoare</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Recomandate</string>
     <string name="tab_top_tracks">Piese de top</string>
     <string name="tab_account_library">Bibliotecă</string>
-    <string name="discover_needs_account">%1$s reflectă contul tău YouTube — disponibil odată cu conectarea</string>
     <string name="discover_no_anonymous_home">YouTube face recomandări după ce urmărești câteva videoclipuri — caută ceva de redat</string>
     <string name="discover_no_trending">Niciun clasament publicat pentru această regiune</string>
     <string name="discover_no_recommendations">Redă câteva melodii și recomandările tale vor apărea aici</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Explorează</string>
     <string name="ytmusic_tab_new_releases">Lansări noi</string>
     <string name="ytmusic_tab_charts">Clasamente</string>
-    <string name="ytmusic_tab_library">Bibliotecă</string>
     <string name="ytmusic_search_hint">Caută melodii, albume, artiști</string>
     <string name="ytmusic_home_empty">Nicio muzică de afișat acum — trage în jos pentru a reîmprospăta</string>
     <string name="ytmusic_explore_empty">Nimic de explorat acum — trage în jos pentru a reîmprospăta</string>
-    <string name="ytmusic_search_empty">Niciun rezultat</string>
     <string name="ytmusic_library_empty">Biblioteca ta YouTube Music este goală — salvează câteva playlisturi și albume</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Abonează-te</string>
     <string name="subscribed">Abonat</string>
     <string name="channel_sign_in_to_subscribe">Conectează-te pentru a te abona la acest canal</string>
-    <string name="cd_save_playlist">Salvează playlistul</string>
-    <string name="cd_remove_playlist_from_library">Elimină din bibliotecă</string>
-    <string name="playlist_sign_in_to_save">Conectează-te pentru a salva acest playlist</string>
     <string name="playlist_saved">Salvat în biblioteca ta</string>
     <string name="playlist_removed">Eliminat din biblioteca ta</string>
     <string name="menu_add_to_playlist">Adaugă în playlist</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Privat</string>
     <string name="yt_playlist_from_queue">Se vor adăuga %1$d videoclipuri din coadă</string>
     <string name="queue_save_as_yt_playlist">Salvează coada ca playlist YouTube</string>
-    <string name="yt_playlist_queue_empty">Coada nu conține videoclipuri YouTube</string>
     <string name="yt_playlist_removed_video">%1$s a fost eliminat din playlist</string>
     <string name="cd_add_to_playlist">Adaugă în playlist</string>
     <string name="cd_share">Distribuie</string>
@@ -168,8 +160,6 @@
     <string name="sort_date_created">Data creării</string>
     <string name="sort_type">Tip</string>
     <string name="sort_track_number">Număr piesă</string>
-    <string name="sort_duration">Durată</string>
-    <string name="sort_song_count">Număr de melodii</string>
     <string name="cd_sort">Sortează</string>
     <string name="cd_sort_ascending">Ordine de sortare: crescătoare</string>
     <string name="cd_sort_descending">Ordine de sortare: descrescătoare</string>
@@ -179,7 +169,6 @@
     <string name="library_no_artists">Niciun artist</string>
     <string name="library_no_albums">Niciun album</string>
     <string name="library_no_genres">Niciun gen</string>
-    <string name="library_scan_folder">+  Scanează un dosar</string>
     <string name="library_add_folder">+  Adaugă un dosar</string>
     <string name="library_rescan">Rescanează dosarele</string>
     <string name="library_scanning">Se scanează…</string>
@@ -188,7 +177,6 @@
     <string name="library_empty_folder">Dosar gol</string>
     <string name="library_crumb_root">Bibliotecă</string>
     <string name="library_folder">Dosar</string>
-    <string name="library_no_playlists">Încă niciun playlist</string>
     <string name="playlist_new">+  Playlist nou</string>
     <string name="playlist_create_title">Playlist nou</string>
     <string name="playlist_rename_title">Redenumește playlistul</string>
@@ -252,7 +240,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Limbă</string>
-    <string name="settings_content_language">Limba conținutului</string>
     <string name="settings_content_region">Regiunea conținutului</string>
     <string name="settings_content_locale_hint">Ce oferă YouTube: căutare, clasamente și textele din feed.</string>
     <string name="settings_theme">Temă</string>
@@ -261,39 +248,11 @@
     <string name="settings_theme_dark">Întunecată</string>
     <string name="settings_theme_amoled">Negru (AMOLED)</string>
     <string name="settings_accent_color">Culoare de accent</string>
-    <string name="settings_debug">Depanare</string>
-    <string name="settings_show_fps">Afișează FPS</string>
-    <string name="settings_show_fps_hint">Afișează cadrele pe secundă peste videoclipul din Se redă acum. Măsurarea se oprește când pui pauză sau părăsești ecranul.</string>
     <string name="settings_licenses">Licențe open source</string>
     <string name="settings_terms">Termeni și confidențialitate</string>
     <string name="settings_licenses_intro">Sonora este open source sub licența GNU GPL v3.0. Include aceste componente:</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Spune-ne ce nu a mers sau ce ți-ai dori să vezi, pe GitHub sau prin e-mail. Include informațiile tale anonime de mai jos ca să găsim jurnalele tale și să-ți răspundem.</string>
-    <string name="feedback_info_title">Informații anonime</string>
-    <string name="feedback_copy">Copiază</string>
-    <string name="feedback_copied">Copiat</string>
-    <string name="feedback_device_id">ID dispozitiv</string>
-    <string name="feedback_app">Aplicație</string>
-    <string name="feedback_engine">Motor</string>
-    <string name="feedback_language">Limbă</string>
-    <string name="feedback_info_note">Fără nume, e-mail sau cont — doar aceste ID-uri și jurnalele acestei aplicații.</string>
-    <string name="feedback_github_title">Deschide o problemă pe GitHub</string>
-    <string name="feedback_github_hint">Public. Ideal pentru erori și idei — alții pot urmări și adăuga.</string>
-    <string name="feedback_email_title">Scrie la %1$s</string>
-    <string name="feedback_email_hint">Privat. Ideal pentru întrebări despre cont sau personale.</string>
-    <string name="feedback_email_subject">Feedback Sonora</string>
-    <string name="feedback_prefilled_note">Ambele se deschid cu informațiile deja completate. Dacă lipsesc, lipește-le — fără ele nu te putem ajuta.</string>
-    <string name="feedback_reports_off_title">Rapoartele anonime sunt dezactivate</string>
-    <string name="feedback_reports_off_message">Ca să investigăm problema, avem nevoie de jurnalele acestei aplicații. Atinge Continuă și Sonora reactivează rapoartele anonime și trimite jurnalele.</string>
-    <string name="feedback_reports_off_note">Nu se trimite niciun nume, e-mail sau cont. Poți dezactiva din nou rapoartele în Setări.</string>
-    <string name="feedback_continue">Continuă</string>
-    <string name="feedback_sentry_link">sau prin Sentry</string>
-    <string name="feedback_sentry_title">Trimite prin Sentry</string>
-    <string name="feedback_sentry_label">Ce s-a întâmplat?</string>
-    <string name="feedback_sentry_note">Informațiile tale anonime sunt atașate. Nu putem răspunde mesajelor trimise de aici, așa că folosește GitHub sau e-mailul dacă vrei un răspuns.</string>
-    <string name="feedback_sentry_send">Trimite</string>
-    <string name="feedback_sentry_sent">Trimis prin Sentry. Mulțumim!</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Meniu</string>
@@ -327,13 +286,11 @@
     <string name="cd_repeat_all">Repetă: tot</string>
     <string name="cd_repeat_one">Repetă: una</string>
     <string name="play_all">Redă tot</string>
-    <string name="shuffle_all">Amestecă tot</string>
     <string name="cd_shuffle">Amestecă</string>
     <string name="cd_scroll_to_now_playing">Mergi la melodia redată</string>
     <string name="cd_sleep_timer">Temporizator</string>
     <string name="cd_captions">Subtitrări</string>
     <string name="cd_drag_to_reorder">Trage pentru a reordona</string>
-    <string name="cd_send">Trimite</string>
     <string name="menu_remove_from_disk">Șterge de pe disc</string>
     <string name="delete_from_disk_title">Ștergi fișierul?</string>
     <string name="delete_from_disk_message">„%1$s” va fi șters definitiv de pe acest dispozitiv. Acțiunea nu poate fi anulată.</string>
@@ -348,12 +305,8 @@
     <string name="signin_feature_subscriptions">Feed abonamente</string>
     <string name="signin_feature_playlists">Creează sau abonează-te la playlisturi</string>
     <string name="signin_feature_history">Istoricul vizionărilor, adaugă videoclipuri la Vizionează mai târziu</string>
-    <string name="signin_feature_subscribe">Abonează-te la canale noi</string>
-    <string name="signin_feature_like">Apreciază sau nu videoclipuri</string>
-    <string name="signin_feature_more">Numeroase alte funcții</string>
     <string name="signin_button">Conectează-te</string>
     <string name="signin_screen_title">Conectare</string>
-    <string name="signin_loading">Se încarcă conectarea…</string>
     <string name="signin_unavailable">Conectarea nu este încă disponibilă pe acest dispozitiv</string>
     <string name="signin_qr_title">Scanează cu aplicația Sonora</string>
     <string name="signin_qr_hint">Pe telefon, deschide Sonora → Setări → Conectează dispozitive → Deschide camera, apoi scanează acest cod.</string>
@@ -417,28 +370,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Descarcă automat actualizările</string>
     <string name="settings_auto_update_hint">Descarcă versiunile noi în fundal și instalează-le la următoarea pornire.</string>
-    <string name="settings_crash_reports">Trimite rapoarte anonime de blocare</string>
-    <string name="settings_crash_reports_hint">Ajută la remedierea erorilor raportând blocările și erorile. Rapoartele conțin un ID aleatoriu al aplicației — fără date de cont, fără istoric de ascultare.</string>
-    <string name="settings_stats">Trimite statistici anonime</string>
-    <string name="settings_stats_hint">Partajează semnale anonime de utilizare pentru a ajuta la îmbunătățirea aplicației.</string>
     <string name="settings_enable_pip">Picture-in-picture</string>
     <string name="settings_enable_pip_hint">Când urmărești un videoclip în Se redă acum sau pe ecran complet, continuă într-o fereastră mică dacă părăsești aplicația. Altfel, videoclipul trece la doar audio până revii.</string>
     <string name="settings_audio_focus">Focus audio</string>
     <string name="settings_audio_focus_calls">Întrerupe doar pentru apeluri telefonice</string>
     <string name="settings_audio_focus_apps">Întrerupe când alte aplicații redau sunet</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Omite automat segmentele sponsorizate din videoclipurile YouTube. Dezactivează pentru un videoclip din Se redă acum.</string>
-    <string name="settings_stable_volume">Volum stabil</string>
-    <string name="settings_stable_volume_hint">Echilibrează pasajele puternice și cele încete și redă fiecare melodie la un volum asemănător.</string>
     <string name="sponsor_block_included">SponsorBlock activat pentru acest videoclip</string>
     <string name="sponsor_block_excluded">SponsorBlock dezactivat pentru acest videoclip</string>
-    <string name="settings_sound">Sunet</string>
-    <string name="settings_sound_hint">Volum, viteză, egalizator și virtualizator</string>
     <string name="settings_speed_hint">Viteza de redare și tonalitatea</string>
     <string name="settings_eq_hint">Egalizator cu zece benzi, amplificare bas, virtualizator</string>
     <string name="settings_system_audio_fx">Folosește efectele sonore ale sistemului</string>
     <string name="settings_system_audio_fx_hint">Lasă aplicațiile de egalizator de pe dispozitiv să modeleze sunetul. Dezactivează egalizatorul aplicației.</string>
-    <string name="sound_title">Sunet</string>
     <string name="sound_playback">Redare</string>
     <string name="sound_volume">Volum %1$d%</string>
     <string name="sound_speed">Viteză</string>
@@ -472,7 +415,6 @@
     <string name="download_quality">Calitate</string>
     <string name="download_format">Format</string>
     <string name="download_more_qualities">încă +%1$d</string>
-    <string name="download_down_to">până la %1$s</string>
     <string name="download_less">Mai puțin</string>
     <string name="download_webm_detail">Opus · flux original</string>
     <string name="download_m4a_detail">AAC · flux original</string>
@@ -500,7 +442,6 @@
     <string name="download_size_gb">%1$s GB</string>
     <string name="download_audio_language">Audio</string>
     <string name="download_default_track">Implicit</string>
-    <string name="download_no_subtitles">Niciuna disponibilă</string>
     <string name="dialog_ok_done">Gata</string>
     <string name="download_captions_as_lyrics">%1$s · ca versuri</string>
     <string name="download_lyrics_note">Acest format păstrează subtitrările ca versuri, afișate de playerele care citesc versuri.</string>
@@ -569,7 +510,6 @@
     <string name="settings_section_playback">Redare</string>
     <string name="settings_section_downloads">Descărcări</string>
     <string name="settings_section_devices">Dispozitive</string>
-    <string name="settings_section_privacy">Confidențialitate</string>
     <string name="settings_section_about">Despre</string>
     <string name="settings_quick_download">Descărcare rapidă</string>
     <string name="sound_bass">Bas</string>
@@ -583,7 +523,6 @@
     <string name="play_again_resume_at">Reia de la %1$s</string>
     <string name="play_again_track_of">%1$d din %2$d</string>
     <string name="video_details">Detalii videoclip și comentarii</string>
-    <string name="video_details_description">Descriere</string>
     <string name="video_details_comments">Comentarii</string>
     <string name="video_details_comments_off">Comentariile sunt dezactivate</string>
     <string name="video_details_no_comments">Încă niciun comentariu</string>
@@ -678,7 +617,6 @@
     <string name="media_engine_unavailable">Muzica și videoclipurile nu pot fi redate aici, dar poți în continuare să răsfoiești și să cauți.</string>
     <string name="native_blocked_help">Pe un PC de la serviciu sau școală, cere administratorului să permită Sonora. Pe PC-ul tău, verifică Smart App Control în Securitate Windows.</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Se reîmprospătează</string>
     <string name="a11y_loading">Se încarcă</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Selectează tot</string>

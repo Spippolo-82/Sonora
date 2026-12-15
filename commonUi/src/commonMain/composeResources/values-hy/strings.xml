@@ -28,7 +28,6 @@
     <string name="menu_reveal_explorer">Ցույց տալ File Explorer-ում</string>
     <string name="menu_reveal_file_manager">Ցույց տալ ֆայլերի կառավարիչում</string>
     <string name="section_settings">Կարգավորումներ</string>
-    <string name="section_feedback">Հետադարձ կապ</string>
     <string name="coming_soon">%1$s — կհայտնվի հաջորդ տարբերակներից մեկում</string>
 
     <!-- Discover tabs -->
@@ -37,7 +36,6 @@
     <string name="tab_recommended">Առաջարկվող</string>
     <string name="tab_top_tracks">Լավագույն երգեր</string>
     <string name="tab_account_library">Գրադարան</string>
-    <string name="discover_needs_account">%1$s-ը արտացոլում է ձեր YouTube հաշիվը — հասանելի կլինի մուտքի հետ</string>
     <string name="discover_no_anonymous_home">YouTube-ը առաջարկներ է անում մի քանի տեսանյութ դիտելուց հետո — որոնեք ինչ-որ բան նվագարկելու համար</string>
     <string name="discover_no_trending">Այս տարածաշրջանի համար վարկանիշներ չկան</string>
     <string name="discover_no_recommendations">Նվագարկեք մի քանի երգ, և ձեր առաջարկները կհայտնվեն այստեղ</string>
@@ -48,11 +46,9 @@
     <string name="ytmusic_tab_explore">Ուսումնասիրել</string>
     <string name="ytmusic_tab_new_releases">Նոր թողարկումներ</string>
     <string name="ytmusic_tab_charts">Վարկանիշներ</string>
-    <string name="ytmusic_tab_library">Գրադարան</string>
     <string name="ytmusic_search_hint">Որոնել երգեր, ալբոմներ, կատարողներ</string>
     <string name="ytmusic_home_empty">Այս պահին ցուցադրելու երաժշտություն չկա — քաշեք թարմացնելու համար</string>
     <string name="ytmusic_explore_empty">Այս պահին ուսումնասիրելու բան չկա — քաշեք թարմացնելու համար</string>
-    <string name="ytmusic_search_empty">Արդյունքներ չկան</string>
     <string name="ytmusic_library_empty">Ձեր YouTube Music գրադարանը դատարկ է — պահեք մի քանի երգացանկ և ալբոմ</string>
 
     <!-- Trending Music chart sections (titles the engine synthesizes; keyed by header titleKey) -->
@@ -106,9 +102,6 @@
     <string name="subscribe">Բաժանորդագրվել</string>
     <string name="subscribed">Բաժանորդագրված եք</string>
     <string name="channel_sign_in_to_subscribe">Մուտք գործեք՝ այս ալիքին բաժանորդագրվելու համար</string>
-    <string name="cd_save_playlist">Պահել երգացանկը</string>
-    <string name="cd_remove_playlist_from_library">Հեռացնել գրադարանից</string>
-    <string name="playlist_sign_in_to_save">Մուտք գործեք՝ այս երգացանկը պահելու համար</string>
     <string name="playlist_saved">Պահվեց ձեր գրադարանում</string>
     <string name="playlist_removed">Հեռացվեց ձեր գրադարանից</string>
     <string name="menu_add_to_playlist">Ավելացնել երգացանկում</string>
@@ -120,7 +113,6 @@
     <string name="yt_playlist_privacy_private">Անձնական</string>
     <string name="yt_playlist_from_queue">Հերթից կավելացվի %1$d տեսանյութ</string>
     <string name="queue_save_as_yt_playlist">Պահել հերթը որպես YouTube երգացանկ</string>
-    <string name="yt_playlist_queue_empty">Հերթում YouTube տեսանյութեր չկան</string>
     <string name="yt_playlist_removed_video">%1$s-ը հեռացվեց երգացանկից</string>
     <string name="cd_add_to_playlist">Ավելացնել երգացանկում</string>
     <string name="cd_share">Կիսվել</string>
@@ -165,8 +157,6 @@
     <string name="sort_date_created">Ստեղծման ամսաթիվ</string>
     <string name="sort_type">Տեսակ</string>
     <string name="sort_track_number">Թրեքի համարը</string>
-    <string name="sort_duration">Տևողություն</string>
-    <string name="sort_song_count">Երգերի քանակ</string>
     <string name="cd_sort">Դասավորել</string>
     <string name="cd_sort_ascending">Դասավորման կարգ: աճման</string>
     <string name="cd_sort_descending">Դասավորման կարգ: նվազման</string>
@@ -176,7 +166,6 @@
     <string name="library_no_artists">Կատարողներ չկան</string>
     <string name="library_no_albums">Ալբոմներ չկան</string>
     <string name="library_no_genres">Ժանրեր չկան</string>
-    <string name="library_scan_folder">+  Սկանավորել թղթապանակը</string>
     <string name="library_add_folder">+  Ավելացնել թղթապանակ</string>
     <string name="library_rescan">Կրկին սկանավորել թղթապանակները</string>
     <string name="library_scanning">Սկանավորում…</string>
@@ -185,7 +174,6 @@
     <string name="library_empty_folder">Դատարկ թղթապանակ</string>
     <string name="library_crumb_root">Գրադարան</string>
     <string name="library_folder">Թղթապանակ</string>
-    <string name="library_no_playlists">Դեռ երգացանկեր չկան</string>
     <string name="playlist_new">+  Նոր երգացանկ</string>
     <string name="playlist_create_title">Նոր երգացանկ</string>
     <string name="playlist_rename_title">Վերանվանել երգացանկը</string>
@@ -247,7 +235,6 @@
 
     <!-- Settings -->
     <string name="settings_language">Լեզու</string>
-    <string name="settings_content_language">Բովանդակության լեզու</string>
     <string name="settings_content_region">Բովանդակության տարածաշրջան</string>
     <string name="settings_content_locale_hint">Այն, ինչ մատուցում է YouTube-ը՝ որոնում, վարկանիշներ և լրահոսի տեքստեր։</string>
     <string name="settings_theme">Թեմա</string>
@@ -256,39 +243,11 @@
     <string name="settings_theme_dark">Մուգ</string>
     <string name="settings_theme_amoled">Սև (AMOLED)</string>
     <string name="settings_accent_color">Շեշտադրման գույն</string>
-    <string name="settings_debug">Վրիպազերծում</string>
-    <string name="settings_show_fps">Ցույց տալ FPS-ը</string>
-    <string name="settings_show_fps_hint">Ցուցադրում է կադրերի քանակը վայրկյանում «Հիմա հնչում է» տեսանյութի վրա։ Չափումը դադարում է դադարի ժամանակ կամ էկրանից դուրս գալիս։</string>
     <string name="settings_licenses">Բաց կոդի լիցենզիաներ</string>
     <string name="settings_terms">Պայմաններ և գաղտնիություն</string>
     <string name="settings_licenses_intro">Sonora-ը բաց կոդով է՝ GNU GPL v3.0 լիցենզիայով։ Այն ներառում է հետևյալ բաղադրիչները՝</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">Պատմեք մեզ, թե ինչն է սխալ գնացել կամ ինչ կցանկանայիք տեսնել՝ GitHub-ում կամ էլ. փոստով։ Կցեք ձեր անանուն տվյալները ստորև, որպեսզի գտնենք ձեր մատյանները և պատասխանենք։</string>
-    <string name="feedback_info_title">Անանուն տեղեկություն</string>
-    <string name="feedback_copy">Պատճենել</string>
-    <string name="feedback_copied">Պատճենված է</string>
-    <string name="feedback_device_id">Սարքի ID</string>
-    <string name="feedback_app">Հավելված</string>
-    <string name="feedback_engine">Շարժիչ</string>
-    <string name="feedback_language">Լեզու</string>
-    <string name="feedback_info_note">Ոչ անուն, ոչ էլ. փոստ, ոչ հաշիվ — միայն այս ID-ները և այս հավելվածի մատյանները։</string>
-    <string name="feedback_github_title">Բացել խնդիր GitHub-ում</string>
-    <string name="feedback_github_hint">Հրապարակային։ Լավագույնը սխալների և գաղափարների համար — մյուսները կարող են հետևել և լրացնել։</string>
-    <string name="feedback_email_title">Գրել %1$s հասցեին</string>
-    <string name="feedback_email_hint">Անձնական։ Լավագույնը հաշվի կամ անձնական հարցերի համար։</string>
-    <string name="feedback_email_subject">Sonora-ի կարծիք</string>
-    <string name="feedback_prefilled_note">Երկուսն էլ բացվում են արդեն լրացված տեղեկությամբ։ Եթե այն բացակայում է, տեղադրեք այն — առանց դրա չենք կարող օգնել։</string>
-    <string name="feedback_reports_off_title">Անանուն հաշվետվություններն անջատված են</string>
-    <string name="feedback_reports_off_message">Ձեր խնդիրն ուսումնասիրելու համար մեզ պետք են այս հավելվածի մատյանները։ Հպեք Շարունակել, և Sonora-ը նորից կմիացնի անանուն հաշվետվությունները ու կուղարկի մատյանները։</string>
-    <string name="feedback_reports_off_note">Անուն, էլ. փոստ կամ հաշիվ չի ուղարկվում։ Հաշվետվությունները կարող եք նորից անջատել Կարգավորումներում։</string>
-    <string name="feedback_continue">Շարունակել</string>
-    <string name="feedback_sentry_link">կամ Sentry-ի միջոցով</string>
-    <string name="feedback_sentry_title">Ուղարկել Sentry-ի միջոցով</string>
-    <string name="feedback_sentry_label">Ի՞նչ պատահեց</string>
-    <string name="feedback_sentry_note">Ձեր անանուն տվյալները կցված են։ Այստեղից ուղարկված հաղորդագրություններին չենք կարող պատասխանել, ուստի պատասխան ստանալու համար օգտագործեք GitHub կամ էլ. փոստ։</string>
-    <string name="feedback_sentry_send">Ուղարկել</string>
-    <string name="feedback_sentry_sent">Ուղարկվեց Sentry-ի միջոցով։ Շնորհակալություն։</string>
 
     <!-- Accessibility labels (contentDescription only) -->
     <string name="cd_menu">Ընտրացանկ</string>
@@ -322,13 +281,11 @@
     <string name="cd_repeat_all">Կրկնել: բոլորը</string>
     <string name="cd_repeat_one">Կրկնել: մեկը</string>
     <string name="play_all">Նվագարկել բոլորը</string>
-    <string name="shuffle_all">Խառնել բոլորը</string>
     <string name="cd_shuffle">Խառնել</string>
     <string name="cd_scroll_to_now_playing">Անցնել նվագվող երգին</string>
     <string name="cd_sleep_timer">Քնի ժամաչափ</string>
     <string name="cd_captions">Ենթագրեր</string>
     <string name="cd_drag_to_reorder">Քաշեք՝ հերթականությունը փոխելու համար</string>
-    <string name="cd_send">Ուղարկել</string>
     <string name="menu_remove_from_disk">Ջնջել սկավառակից</string>
     <string name="delete_from_disk_title">Ջնջե՞լ ֆայլը</string>
     <string name="delete_from_disk_message">«%1$s»-ը ընդմիշտ կջնջվի այս սարքից։ Այս գործողությունը հնարավոր չէ հետարկել։</string>
@@ -343,12 +300,8 @@
     <string name="signin_feature_subscriptions">Բաժանորդագրությունների լրահոս</string>
     <string name="signin_feature_playlists">Երգացանկերի ստեղծում կամ բաժանորդագրում</string>
     <string name="signin_feature_history">Դիտումների պատմություն, տեսանյութերի ավելացում «Դիտել ավելի ուշ»-ում</string>
-    <string name="signin_feature_subscribe">Բաժանորդագրում նոր ալիքներին</string>
-    <string name="signin_feature_like">Տեսանյութերի հավանում կամ չհավանում</string>
-    <string name="signin_feature_more">Բազմաթիվ այլ հնարավորություններ</string>
     <string name="signin_button">Մուտք գործել</string>
     <string name="signin_screen_title">Մուտք գործել</string>
-    <string name="signin_loading">Մուտքը բեռնվում է…</string>
     <string name="signin_unavailable">Մուտքն այս սարքում դեռ հասանելի չէ</string>
     <string name="signin_qr_title">Սկանավորեք Sonora հավելվածով</string>
     <string name="signin_qr_hint">Ձեր հեռախոսում բացեք Sonora → Կարգավորումներ → Կապել սարքերը → Բացել տեսախցիկը, ապա սկանավորեք այս կոդը։</string>
@@ -412,28 +365,18 @@
     <!-- Updates -->
     <string name="settings_auto_update">Ավտոմատ ներբեռնել թարմացումները</string>
     <string name="settings_auto_update_hint">Ներբեռնում է նոր տարբերակները ֆոնային ռեժիմում և տեղադրում հաջորդ գործարկման ժամանակ։</string>
-    <string name="settings_crash_reports">Ուղարկել անանուն խափանման հաշվետվություններ</string>
-    <string name="settings_crash_reports_hint">Օգնեք ուղղել սխալները՝ հաղորդելով խափանումների և սխալների մասին։ Հաշվետվությունները պարունակում են պատահական հավելվածի ID — ոչ մի հաշվի տվյալ, ոչ մի լսելու պատմություն։</string>
-    <string name="settings_stats">Ուղարկել անանուն վիճակագրություն</string>
-    <string name="settings_stats_hint">Կիսվեք օգտագործման անանուն տվյալներով՝ հավելվածը բարելավելու համար։</string>
     <string name="settings_enable_pip">Նկար նկարի մեջ</string>
     <string name="settings_enable_pip_hint">«Հիմա հնչում է» կամ լիաէկրան ռեժիմում տեսանյութ դիտելիս, եթե դուրս գաք հավելվածից, այն կշարունակվի փոքր պատուհանում։ Հակառակ դեպքում տեսանյութը կանցնի միայն աուդիոյի, մինչև վերադառնաք։</string>
     <string name="settings_audio_focus">Աուդիո ֆոկուս</string>
     <string name="settings_audio_focus_calls">Դադարեցնել միայն հեռախոսազանգերի ժամանակ</string>
     <string name="settings_audio_focus_apps">Դադարեցնել, երբ այլ հավելվածներ ձայն են նվագարկում</string>
     <string name="settings_sponsor_block">SponsorBlock</string>
-    <string name="settings_sponsor_block_hint">Ավտոմատ բաց թողնել հովանավորվող հատվածները YouTube տեսանյութերում։ Կոնկրետ տեսանյութի համար անջատեք «Հիմա հնչում է» էկրանից։</string>
-    <string name="settings_stable_volume">Կայուն ձայնի ուժգնություն</string>
-    <string name="settings_stable_volume_hint">Հավասարեցնում է բարձր և ցածր հատվածները և նվագարկում յուրաքանչյուր երգ նման ուժգնությամբ։</string>
     <string name="sponsor_block_included">SponsorBlock-ը միացված է այս տեսանյութի համար</string>
     <string name="sponsor_block_excluded">SponsorBlock-ը անջատված է այս տեսանյութի համար</string>
-    <string name="settings_sound">Ձայն</string>
-    <string name="settings_sound_hint">Ձայնի ուժգնություն, արագություն, էկվալայզեր և վիրտուալիզատոր</string>
     <string name="settings_speed_hint">Նվագարկման արագություն և տոն</string>
     <string name="settings_eq_hint">Տասը շերտանի էկվալայզեր, բասի ուժեղացում, վիրտուալիզատոր</string>
     <string name="settings_system_audio_fx">Օգտագործել համակարգի ձայնային էֆեկտները</string>
     <string name="settings_system_audio_fx_hint">Թույլ տվեք սարքի էկվալայզեր հավելվածներին ձևավորել ձայնը։ Անջատում է հավելվածի էկվալայզերը։</string>
-    <string name="sound_title">Ձայն</string>
     <string name="sound_playback">Նվագարկում</string>
     <string name="sound_volume">Ձայնի ուժգնություն %1$d%</string>
     <string name="sound_speed">Արագություն</string>
@@ -467,7 +410,6 @@
     <string name="download_quality">Որակ</string>
     <string name="download_format">Ձևաչափ</string>
     <string name="download_more_qualities">+%1$d ևս</string>
-    <string name="download_down_to">մինչև %1$s</string>
     <string name="download_less">Ավելի քիչ</string>
     <string name="download_webm_detail">Opus · բնօրինակ հոսք</string>
     <string name="download_m4a_detail">AAC · բնօրինակ հոսք</string>
@@ -495,7 +437,6 @@
     <string name="download_size_gb">%1$s ԳԲ</string>
     <string name="download_audio_language">Աուդիո</string>
     <string name="download_default_track">Լռելյայն</string>
-    <string name="download_no_subtitles">Հասանելի չեն</string>
     <string name="dialog_ok_done">Պատրաստ է</string>
     <string name="download_captions_as_lyrics">%1$s · որպես երգի բառեր</string>
     <string name="download_lyrics_note">Այս ձևաչափը պահում է ենթագրերը որպես երգի բառեր, որոնք ցուցադրվում են բառեր կարդացող նվագարկիչներում։</string>
@@ -560,7 +501,6 @@
     <string name="settings_section_playback">Նվագարկում</string>
     <string name="settings_section_downloads">Ներբեռնումներ</string>
     <string name="settings_section_devices">Սարքեր</string>
-    <string name="settings_section_privacy">Գաղտնիություն</string>
     <string name="settings_section_about">Հավելվածի մասին</string>
     <string name="settings_quick_download">Արագ ներբեռնում</string>
     <string name="sound_bass">Բաս</string>
@@ -574,7 +514,6 @@
     <string name="play_again_resume_at">Շարունակել %1$s-ից</string>
     <string name="play_again_track_of">%1$d / %2$d</string>
     <string name="video_details">Տեսանյութի մանրամասներ և մեկնաբանություններ</string>
-    <string name="video_details_description">Նկարագրություն</string>
     <string name="video_details_comments">Մեկնաբանություններ</string>
     <string name="video_details_comments_off">Մեկնաբանություններն անջատված են</string>
     <string name="video_details_no_comments">Դեռ մեկնաբանություններ չկան</string>
@@ -669,7 +608,6 @@
     <string name="media_engine_unavailable">Երաժշտությունն ու տեսանյութերն այստեղ չեն կարող նվագարկվել, բայց դուք դեռ կարող եք դիտել և որոնել։</string>
     <string name="native_blocked_help">Աշխատանքային կամ դպրոցական համակարգչում խնդրեք ադմինիստրատորին թույլատրել Sonora-ը։ Ձեր համակարգչում ստուգեք Smart App Control-ը Windows Security-ում։</string>
     <!-- A feed reloading in place (desktop) -->
-    <string name="a11y_refreshing">Թարմացվում է</string>
     <string name="a11y_loading">Բեռնվում է</string>
     <!-- Download manager multi-select -->
     <string name="select_all">Ընտրել բոլորը</string>

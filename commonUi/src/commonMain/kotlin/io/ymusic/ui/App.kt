@@ -167,7 +167,6 @@ import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_sources
 import io.ymusic.ui.resources.section_telegram
-import io.ymusic.ui.resources.section_yt_music
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_library
@@ -202,7 +201,6 @@ import kotlin.math.roundToInt
 /** [key] is what a restart resumes by: fixed, shared with the Rust app, never renamed. */
 enum class AppSection(val key: String, val label: StringResource, val icon: ImageVector, val group: Int) {
     Discover("discover", Res.string.section_discover, Symbols.Outlined.OndemandVideo, 0),
-    YtMusic("ytmusic", Res.string.section_yt_music, Symbols.Default.PlayCircleOutline, 0),
 
     /** The YouTube source's Library: the account's playlists, likes and history. */
     YtLibrary("yt_library", Res.string.tab_account_library, Symbols.Outlined.VideoLibrary, 0),
@@ -523,8 +521,6 @@ private fun AppRoot(
         // Discover feeds cache per browseId — switching tab or navigating away and back must show
         // the already-loaded feed at its old scroll position, not reload it.
         val discoverSessions = remember { mutableMapOf<String, FeedSession>() }
-        // YT Music's per-tab feed cache — same lifetime/locale rules as Discover's above.
-        val ytMusicSessions = remember { mutableMapOf<YtMusicTab, FeedSession>() }
         // The content locale decides what every feed CONTAINS and the language of its
         // server-composed text — but it lives in the ENGINE, so the app only hears "it changed"
         // ([AppGraph.localeEpoch], bumped by the Settings pickers) and throws the cached pages
@@ -536,8 +532,6 @@ private fun AppRoot(
         remember(localeEpoch, loginEpoch) {
             discoverSessions.values.forEach { it.close() }
             discoverSessions.clear()
-            ytMusicSessions.values.forEach { it.close() }
-            ytMusicSessions.clear()
         }
         // Each section retains its OWN layer stack: the drawer switches sections laterally — no
         // push, no clear — so a section's pages survive a trip elsewhere and are exactly where the
@@ -785,18 +779,10 @@ private fun AppRoot(
         }
         // The hotkey lands in the input even over submitted results (the results bar takes no typing).
         val hotkeySearch: () -> Unit = { openUnifiedSearch(null, youtube = false) }
-        // YT Music keeps its own search; every other section hands voice to Discover's YouTube search.
         val voiceSearch: () -> Unit = {
             graph.pip.nowPlayingOpen.value = false
             nowPlayingPeeking = false
-            if (section == AppSection.YtMusic) {
-                routes.raiseSearch(AppSection.YtMusic, music = true).session.apply {
-                    editing = true
-                    voicePending = true
-                }
-            } else {
-                openUnifiedSearch(null, youtube = true, voice = true)
-            }
+            openUnifiedSearch(null, youtube = true, voice = true)
         }
         val latestHotkeySearch by rememberUpdatedState(hotkeySearch)
         val latestVoiceSearch by rememberUpdatedState(voiceSearch)
@@ -1298,7 +1284,7 @@ private fun AppRoot(
                         // Only the tabbed sections collapse: without a tab row below, a vanishing toolbar
                         // reads as lost context, not gained space.
                         val collapsible = platformUsesTouch && !wide &&
-                            (section == AppSection.Discover || section == AppSection.YtMusic || section == AppSection.Library)
+                            (section == AppSection.Discover || section == AppSection.Library)
                         var toolbarHeightPx by remember { mutableStateOf(0) }
                         var toolbarOffsetPx by remember { mutableStateOf(0f) }
                         LaunchedEffect(section, discoverTab, layers.isEmpty(), collapsible) {
@@ -1351,7 +1337,7 @@ private fun AppRoot(
                                         // Library's tab row lives in its own body (it needs the loaded state),
                                         // so the shell bar drops its shadow there and lets that row cast it —
                                         // keeping bar + tabs one continuous elevated surface.
-                                        ElevatedBarColumn(bottomShadow = section != AppSection.Library && section != AppSection.YtMusic) {
+                                        ElevatedBarColumn(bottomShadow = section != AppSection.Library) {
                                             Box(
                                                 Modifier.clipToBounds().layout { measurable, constraints ->
                                                     val placeable = measurable.measure(constraints)
@@ -1442,17 +1428,6 @@ private fun AppRoot(
                                                         onLogin = openLogin,
                                                         onSignOut = { accountController.signOut() },
                                                         onSwitchAccount = openSwitchAccount,
-                                                        onOpen = openItem,
-                                                        onDeeplink = openDeeplink,
-                                                    )
-                                                    AppSection.YtMusic -> YtMusicScreen(
-                                                        graph,
-                                                        coordinator,
-                                                        ytMusicSessions,
-                                                        localeEpoch + loginEpoch,
-                                                        scope,
-                                                        signedIn = signedIn,
-                                                        onLogin = openLogin,
                                                         onOpen = openItem,
                                                         onDeeplink = openDeeplink,
                                                     )
