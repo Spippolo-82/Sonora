@@ -11,14 +11,10 @@
     <string name="server_edit_title">Modifica server musicale</string>
     <string name="server_home_auto">Cambio automatico dell'indirizzo</string>
     <string name="server_home_auto_hint">A casa usa l'indirizzo locale, fuori casa quello principale</string>
-    <string name="server_home_probe_hint">Senza nome di rete (cavo, computer) l'app prova l'indirizzo di casa e lo usa se risponde.</string>
+    <string name="server_home_probe_hint">Fuori dalle reti elencate (o senza reti) l\'app prova l\'indirizzo di casa e lo usa se risponde, tranne che con i dati mobili.</string>
     <string name="server_home_title">Rete di casa</string>
     <string name="server_home_url">Indirizzo di casa</string>
     <string name="server_home_url_hint">http://192.168.1.10:4533</string>
-    <string name="server_home_wifi">Reti Wi-Fi di casa</string>
-    <string name="server_home_wifi_current">Usa la rete Wi-Fi attuale</string>
-    <string name="server_home_wifi_hint">Più nomi separati da virgola</string>
-    <string name="server_home_wifi_unreadable">Non riesco a leggere il nome della rete: consenti l'accesso alla posizione, attivala e collegati al Wi-Fi</string>
     <string name="server_kind">Tipo di server</string>
     <string name="server_login_title">Collega il tuo server musicale</string>
     <string name="server_name_optional">Nome (facoltativo)</string>
@@ -27,4 +23,13 @@
     <string name="server_share_url">Indirizzo per i link condivisi</string>
     <string name="server_share_url_placeholder">https://musica.esempio.it</string>
     <string name="server_share_url_hint">L\'indirizzo pubblico messo nei link che condividi, se quello del server è di casa. Lascialo vuoto per usare l\'indirizzo del server.</string>
+    <string name="server_home_networks">Reti di casa</string>
+    <string name="server_home_networks_hint">Nomi Wi-Fi o sottoreti (192.168.1.0/24), separati da virgola</string>
+    <string name="server_home_wifi_now">Wi-Fi attuale</string>
+    <string name="server_home_subnet_current">Sottorete attuale</string>
+    <string name="server_home_subnet_unknown">Nessun indirizzo di rete locale: collegati prima alla rete di casa</string>
+    <string name="server_home_wifi_unreadable_title">Nome Wi-Fi non leggibile</string>
+    <string name="server_home_wifi_unreadable_body">Android mostra il nome della rete solo con il permesso di posizione. Puoi concederlo nelle impostazioni, oppure usare la sottorete attuale, che non richiede permessi e funziona anche via cavo.</string>
+    <string name="server_home_open_settings">Apri impostazioni</string>
+    <string name="server_home_use_subnet">Usa %1$s</string>
 </resources>

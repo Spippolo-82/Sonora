@@ -29,12 +29,18 @@ object HomeNetwork {
     /** Asks for what reading the Wi-Fi name needs (location on Android); true when it can be read. */
     var requestAccess: suspend () -> Boolean = { false }
 
+    /** The device's IPv4 addresses on the active network, each with its prefix length; reading them needs no permission. */
+    var localAddresses: () -> List<Pair<String, Int>> = { emptyList() }
+
+    /** Opens this app's page of the system settings, where the location permission is given back; null where there is none. */
+    var openSettings: (() -> Unit)? = null
+
     /** Bumped on every network change. */
     val changes = MutableStateFlow(0)
 }
 
 /**
- * Picks each server's address: the home one on a home Wi-Fi network, or, where no Wi-Fi name is known and the
+ * Picks each server's address: the home one on a home Wi-Fi network or inside a home subnet, or, where neither matches and the
  * device isn't on mobile data (a cable, a desktop), when the home address answers; the main one otherwise.
  */
 internal object ServerEndpoints {
@@ -69,8 +75,15 @@ internal object ServerEndpoints {
     }
 
     private suspend fun atHome(account: ServerAccount): Boolean {
+        val subnets = account.homeWifi.mapNotNull(HomeSubnet::parse)
+        val names = account.homeWifi.filter { HomeSubnet.parse(it) == null }
+        if (subnets.isNotEmpty()) {
+            val addresses = HomeNetwork.localAddresses().map { it.first }
+            if (addresses.any { address -> subnets.any { address in it } }) return true
+            if (names.isEmpty() && addresses.isNotEmpty()) return false
+        }
         val wifi = HomeNetwork.wifiName()?.trim()
-        if (wifi != null && account.homeWifi.isNotEmpty()) return account.homeWifi.any { it.trim() == wifi }
+        if (wifi != null && names.isNotEmpty()) return names.any { it.trim() == wifi }
         if (NetworkMetering.metered()) return false
         return answers(normalizeBaseUrl(account.localUrl))
     }
