@@ -44,6 +44,9 @@ internal val LocalGoToLibraryGroup = compositionLocalOf<((LibraryGroupKind, Medi
 /** "Share" on a YouTube video / playlist / channel ([YtFeedItem.kind] + its id); null hides the item. */
 internal val LocalShareYoutube = compositionLocalOf<((kind: String, id: String) -> Unit)?> { null }
 
+/** Shares a link through the platform's sheet, or copies it where there is none. */
+internal val LocalShareLink = compositionLocalOf<((link: String) -> Unit)?> { null }
+
 /** Opens the mixed playlist picker for the songs [load] gives; null where there is no play history. */
 internal val LocalAddToMixedPlaylist = compositionLocalOf<((suspend () -> List<PlayableItem>) -> Unit)?> { null }
 
@@ -112,7 +115,10 @@ internal class SongActions(
     }
 
     fun shareYoutube(kind: String, id: String) {
-        val link = youtubeShareLink(kind, id) ?: return
+        shareLink(youtubeShareLink(kind, id) ?: return)
+    }
+
+    fun shareLink(link: String) {
         val share = graph.shareText
         if (share != null) {
             share(link)
@@ -136,6 +142,7 @@ internal class SongActions(
             LocalRevealInFileManager provides revealInFileManager,
             LocalGoToLibraryGroup provides if (store != null) goToGroup else null,
             LocalShareYoutube provides ::shareYoutube,
+            LocalShareLink provides ::shareLink,
         )
     }
 
