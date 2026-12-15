@@ -36,6 +36,7 @@ import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.home.HomeLayoutSheet
 import io.sonora.ui.home.MergedPick
 import io.sonora.ui.home.MergedShowcase
 import io.sonora.ui.home.ShelfLoading
@@ -273,7 +274,7 @@ internal fun MergedHomeScreen(
                     Text(stringResource(Res.string.home_customize))
                 }
             }
-            if (customizing) HomeLayoutDialog(graph, available, offered) { customizing = false }
+            if (customizing) HomeLayoutSheet(graph, available, { sourceOf(it)?.icon }, offered) { customizing = false }
         }
     }
 }

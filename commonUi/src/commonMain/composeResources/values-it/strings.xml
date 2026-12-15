@@ -1234,7 +1234,19 @@
     <string name="playlists_empty_desc">Porta qui le playlist da un’altra app musicale, o ripristina un backup.</string>
     <string name="playlists_empty_restore">Ripristina backup</string>
     <string name="home_customize">Personalizza Home</string>
-    <string name="home_customize_hint">Scegli quali file mostrare nella Home e in che ordine.</string>
+    <string name="home_appearance">Aspetto</string>
+    <string name="home_shelves">Ripiani</string>
+    <string name="home_drag_hint">trascina ⠿ per riordinare</string>
+    <string name="home_all_sources">Tutte le fonti</string>
+    <string name="home_done">Fatto</string>
+    <plurals name="home_items_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementi</item>
+    </plurals>
+    <plurals name="home_rows_count">
+        <item quantity="one">%1$d riga</item>
+        <item quantity="other">%1$d righe</item>
+    </plurals>
     <string name="home_block_showcase">In evidenza</string>
     <string name="home_block_yt_shortcuts">Scorciatoie YouTube</string>
     <string name="playlist_no_songs">Questa playlist è vuota</string>

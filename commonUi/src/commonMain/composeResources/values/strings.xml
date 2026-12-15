@@ -1252,7 +1252,19 @@
     <string name="section_report_problem">Report a problem</string>
     <string name="devices_other">Other devices</string>
     <string name="home_customize">Customize Home</string>
-    <string name="home_customize_hint">Choose which shelves the Home shows and in what order.</string>
+    <string name="home_appearance">Appearance</string>
+    <string name="home_shelves">Shelves</string>
+    <string name="home_drag_hint">drag ⠿ to reorder</string>
+    <string name="home_all_sources">All sources</string>
+    <string name="home_done">Done</string>
+    <plurals name="home_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="home_rows_count">
+        <item quantity="one">%1$d row</item>
+        <item quantity="other">%1$d rows</item>
+    </plurals>
     <string name="home_block_showcase">Highlights</string>
     <string name="home_block_yt_shortcuts">YouTube shortcuts</string>
     <string name="playlist_no_songs">This playlist is empty</string>

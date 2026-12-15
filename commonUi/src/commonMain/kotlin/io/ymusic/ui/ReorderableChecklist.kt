@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,12 +16,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
@@ -35,10 +39,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.ymusic.ui.icons.Symbols
@@ -47,9 +54,12 @@ import io.ymusic.ui.resources.cd_move_down
 import io.ymusic.ui.resources.cd_move_up
 import org.jetbrains.compose.resources.stringResource
 
+/** How a [ReorderableChecklist] row shows and moves: a check and arrows, or a trailing switch with the moves as screen-reader actions. */
+internal enum class ChecklistStyle { Checkbox, Switch }
+
 /**
- * An ordered list of switchable entries: a row moves by dragging its handle, or by its arrows from a keyboard or a
- * screen reader, and its check shows or hides it. [onChange] gets every list the user settles on; a drag reports
+ * An ordered list of switchable entries: a row moves by dragging its handle, or by its arrows (in [ChecklistStyle.Switch],
+ * its screen-reader actions) from a keyboard or a screen reader, and its check or switch shows or hides it. [onChange] gets every list the user settles on; a drag reports
  * only where it ends. [details] draws under a row, and moves with it.
  */
 @Composable
@@ -64,6 +74,8 @@ internal fun <T> ReorderableChecklist(
     details: (@Composable (T) -> Unit)? = null,
     /** A row that always shows: it moves, but its check cannot be cleared. */
     locked: (T) -> Boolean = { false },
+    style: ChecklistStyle = ChecklistStyle.Checkbox,
+    maxHeight: Dp = 520.dp,
     label: @Composable RowScope.(T) -> Unit,
 ) {
     val state = remember(entries) { mutableStateOf(entries) }
@@ -78,7 +90,7 @@ internal fun <T> ReorderableChecklist(
     val listState = rememberLazyListState()
     val offset = if (header != null) 1 else 0
     val dragState = rememberReorderDragState(listState, indexOffset = offset) { from, to -> list = list.moved(from, to) }
-    LazyColumn(modifier.heightIn(max = 520.dp), state = listState) {
+    LazyColumn(modifier.heightIn(max = maxHeight), state = listState) {
         header?.let { item { it() } }
         itemsIndexed(list, key = { _, entry -> key(entry) }) { index, entry ->
             val dragging = dragState.draggingIndex == index
@@ -90,14 +102,30 @@ internal fun <T> ReorderableChecklist(
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent),
             ) {
+                val switches = style == ChecklistStyle.Switch
+                val moveUp = stringResource(Res.string.cd_move_up)
+                val moveDown = stringResource(Res.string.cd_move_down)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .toggleable(value = shown(entry), enabled = !locked(entry), role = Role.Checkbox) { on ->
+                        .toggleable(value = shown(entry), enabled = !locked(entry), role = if (switches) Role.Switch else Role.Checkbox) { on ->
                             commit(list.toMutableList().also { it[index] = withShown(entry, on) })
-                        },
+                        }
+                        .then(
+                            if (switches) {
+                                Modifier.semantics {
+                                    customActions = listOfNotNull(
+                                        CustomAccessibilityAction(moveUp) { commit(list.moved(index, index - 1)); true }.takeIf { index > 0 },
+                                        CustomAccessibilityAction(moveDown) { commit(list.moved(index, index + 1)); true }.takeIf { index < list.lastIndex },
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(end = if (switches) 8.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (switches) 12.dp else 4.dp),
                 ) {
                     val entryKey = key(entry)
                     Icon(
@@ -125,13 +153,27 @@ internal fun <T> ReorderableChecklist(
                             },
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Checkbox(checked = shown(entry), onCheckedChange = null, enabled = !locked(entry))
-                    label(entry)
-                    IconButton(onClick = { commit(list.moved(index, index - 1)) }, enabled = index > 0) {
-                        Icon(Symbols.Default.ArrowUpward, stringResource(Res.string.cd_move_up))
-                    }
-                    IconButton(onClick = { commit(list.moved(index, index + 1)) }, enabled = index < list.lastIndex) {
-                        Icon(Symbols.Default.ArrowDownward, stringResource(Res.string.cd_move_down))
+                    if (switches) {
+                        label(entry)
+                        Switch(
+                            checked = shown(entry),
+                            onCheckedChange = null,
+                            enabled = !locked(entry),
+                            thumbContent = if (shown(entry)) {
+                                { Icon(Symbols.Default.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
+                            } else {
+                                null
+                            },
+                        )
+                    } else {
+                        Checkbox(checked = shown(entry), onCheckedChange = null, enabled = !locked(entry))
+                        label(entry)
+                        IconButton(onClick = { commit(list.moved(index, index - 1)) }, enabled = index > 0) {
+                            Icon(Symbols.Default.ArrowUpward, moveUp)
+                        }
+                        IconButton(onClick = { commit(list.moved(index, index + 1)) }, enabled = index < list.lastIndex) {
+                            Icon(Symbols.Default.ArrowDownward, moveDown)
+                        }
                     }
                 }
                 details?.invoke(entry)
@@ -143,7 +185,14 @@ internal fun <T> ReorderableChecklist(
 /** One choice among a few, as connected toggle buttons filling the width. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun <T> ConnectedChoice(options: List<T>, selected: T, label: @Composable (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+internal fun <T> ConnectedChoice(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    onSelect: (T) -> Unit,
+) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEachIndexed { index, option ->
             ToggleButton(
@@ -155,6 +204,7 @@ internal fun <T> ConnectedChoice(options: List<T>, selected: T, label: @Composab
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
                 modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                contentPadding = contentPadding,
             ) {
                 Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
