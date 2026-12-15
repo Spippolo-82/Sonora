@@ -58,7 +58,7 @@ internal object AppPages : SonoraPages {
         refresh: ShelfRefresh?,
         load: suspend () -> T,
     ): SavedLoad<T> {
-        val loaded = rememberCachedLoad(key, ShelfCodec(encode, decode), retry, refresh, load)
+        val loaded = rememberCachedLoad(key, ShelfCodec(encode, decode), retry, refresh, load = load)
         return SavedLoad(loaded.value, loaded.error, loaded.stale)
     }
 

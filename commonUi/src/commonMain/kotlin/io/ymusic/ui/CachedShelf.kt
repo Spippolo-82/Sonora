@@ -30,6 +30,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -63,6 +64,7 @@ internal fun <T> rememberCachedLoad(
     codec: ShelfCodec<T>,
     retry: Int,
     refresh: ShelfRefresh? = LocalShelfRefresh.current,
+    maxSavedAgeMs: Long? = null,
     load: suspend () -> T,
 ): CachedLoad<T> {
     val cache = LocalScreenCache.current
@@ -85,7 +87,9 @@ internal fun <T> rememberCachedLoad(
                 }
             }
         }
-        if (value != null && openedWith == (retry to attempt) && policy != null && policy.keepsSaved(cache?.savedAt(key))) {
+        val savedAt = cache?.savedAt(key)
+        val young = maxSavedAgeMs == null || (savedAt != null && Clock.System.now().toEpochMilliseconds() - savedAt < maxSavedAgeMs)
+        if (value != null && openedWith == (retry to attempt) && policy != null && young && policy.keepsSaved(savedAt)) {
             return@LaunchedEffect
         }
         val fresh = try {
