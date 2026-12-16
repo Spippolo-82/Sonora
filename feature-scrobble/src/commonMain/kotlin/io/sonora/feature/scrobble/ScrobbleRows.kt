@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,13 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.sonora.core.design.LinkedServiceSlot
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.spi.ScrobbleAccount
@@ -81,7 +78,6 @@ internal class ScrobbleRowsSlot(private val scrobbling: Scrobbling, private val 
 /** One row per service, and whether YouTube videos count. */
 @Composable
 private fun ScrobbleRows(scrobbling: Scrobbling, log: Logger?) {
-    val colors = SonoraTheme.colors
     val spacing = SonoraTheme.spacing
     val accounts by scrobbling.accounts.collectAsState(emptyMap())
     val expired by scrobbling.expired.collectAsState()
@@ -103,19 +99,20 @@ private fun ScrobbleRows(scrobbling: Scrobbling, log: Logger?) {
         ) {
             ServiceBadge(service)
             Column(Modifier.weight(1f)) {
-                Text(service.label, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.ink))
+                Text(service.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     status,
-                    style = TextStyle(fontSize = 12.sp, color = if (service in expired) colors.accent else colors.inkSecondary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (service in expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = spacing.xxs),
                 )
             }
             if (account != null && service !in expired) {
                 TextButton(onClick = { scope.launch { scrobbling.disconnect(service) } }) {
-                    Text(stringResource(Res.string.scrobble_disconnect), color = colors.inkSecondary)
+                    Text(stringResource(Res.string.scrobble_disconnect), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                TextButton(onClick = { connecting = service }) { Text(stringResource(Res.string.scrobble_connect), color = colors.accent) }
+                TextButton(onClick = { connecting = service }) { Text(stringResource(Res.string.scrobble_connect)) }
             }
         }
     }
@@ -127,10 +124,11 @@ private fun ScrobbleRows(scrobbling: Scrobbling, log: Logger?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.scrobble_youtube), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.ink))
+            Text(stringResource(Res.string.scrobble_youtube), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 stringResource(Res.string.scrobble_youtube_hint),
-                style = TextStyle(fontSize = 12.sp, color = colors.inkSecondary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = spacing.xxs),
             )
         }
@@ -161,7 +159,6 @@ private fun ServiceBadge(service: ScrobbleService) {
 
 @Composable
 private fun ConnectDialog(scrobbling: Scrobbling, service: ScrobbleService, previous: ScrobbleAccount?, log: Logger?, onDone: () -> Unit) {
-    val colors = SonoraTheme.colors
     val widgets = SonoraTheme.widgets
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
@@ -211,25 +208,23 @@ private fun ConnectDialog(scrobbling: Scrobbling, service: ScrobbleService, prev
     widgets.AlertDialog(
         onDismissRequest = onDone,
         confirmButton = {
-            TextButton(enabled = ready, onClick = ::submit) {
-                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(Res.string.scrobble_connect))
-            }
+            widgets.PrimaryButton(stringResource(Res.string.scrobble_connect), enabled = ready, onClick = ::submit)
         },
         dismissButton = { widgets.CancelButton(onDone) },
         title = { Text(service.label) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (tokenOnly) {
-                    Text(stringResource(Res.string.scrobble_token_hint), style = TextStyle(fontSize = 13.sp, color = colors.inkSecondary))
+                    Text(stringResource(Res.string.scrobble_token_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { uriHandler.openUri("https://listenbrainz.org/settings/") }) {
-                        Text(stringResource(Res.string.scrobble_token_link), color = colors.accent)
+                        Text(stringResource(Res.string.scrobble_token_link))
                     }
                     field(password, { password = it }, stringResource(Res.string.scrobble_token))
                 } else {
                     if (service == ScrobbleService.LastFm) {
-                        Text(stringResource(Res.string.scrobble_lastfm_key_hint), style = TextStyle(fontSize = 13.sp, color = colors.inkSecondary))
+                        Text(stringResource(Res.string.scrobble_lastfm_key_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { uriHandler.openUri("https://www.last.fm/api/account/create") }) {
-                            Text(stringResource(Res.string.scrobble_lastfm_key_link), color = colors.accent)
+                            Text(stringResource(Res.string.scrobble_lastfm_key_link))
                         }
                         field(apiKey, { apiKey = it }, stringResource(Res.string.scrobble_api_key))
                         field(apiSecret, { apiSecret = it }, stringResource(Res.string.scrobble_api_secret))
@@ -237,7 +232,8 @@ private fun ConnectDialog(scrobbling: Scrobbling, service: ScrobbleService, prev
                     field(user, { user = it }, stringResource(Res.string.scrobble_username))
                     field(password, { password = it }, stringResource(Res.string.scrobble_password), secret = true)
                 }
-                error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = colors.accent)) }
+                error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+                if (busy) widgets.LoadingIndicator(Modifier.size(32.dp).align(Alignment.CenterHorizontally))
             }
         },
     )
