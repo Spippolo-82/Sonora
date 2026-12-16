@@ -1172,6 +1172,11 @@
     <string name="section_report_problem">Report a problem</string>
     <string name="devices_other">Other devices</string>
     <string name="home_customize">Customize Home</string>
+    <string name="home_welcome_title">Welcome to Sonora</string>
+    <string name="home_welcome_body">Add your music server or pick a folder of songs on this device, and your Home fills up with them.</string>
+    <string name="home_welcome_add_server">Add a server</string>
+    <string name="home_welcome_pick_folder">Pick a folder</string>
+    <string name="home_welcome_sources">All sources</string>
     <string name="home_appearance">Appearance</string>
     <string name="home_shelves">Shelves</string>
     <string name="home_drag_hint">drag ⠿ to reorder</string>

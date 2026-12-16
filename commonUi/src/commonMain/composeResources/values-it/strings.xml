@@ -1155,6 +1155,11 @@
     <string name="playlists_empty_desc">Porta qui le playlist da un’altra app musicale, o ripristina un backup.</string>
     <string name="playlists_empty_restore">Ripristina backup</string>
     <string name="home_customize">Personalizza Home</string>
+    <string name="home_welcome_title">Benvenuto in Sonora</string>
+    <string name="home_welcome_body">Aggiungi il tuo server musicale o scegli una cartella di brani su questo dispositivo, e la Home si riempirà.</string>
+    <string name="home_welcome_add_server">Aggiungi un server</string>
+    <string name="home_welcome_pick_folder">Scegli una cartella</string>
+    <string name="home_welcome_sources">Tutte le fonti</string>
     <string name="home_appearance">Aspetto</string>
     <string name="home_shelves">Ripiani</string>
     <string name="home_drag_hint">trascina ⠿ per riordinare</string>

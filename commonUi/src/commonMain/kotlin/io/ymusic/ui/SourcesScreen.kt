@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,11 +110,19 @@ internal fun SourcesScreen(
     onToggle: (String) -> Unit,
     onOpen: (String) -> Unit,
     onServerAdded: (ServerAccount) -> Unit,
+    openAdd: Boolean = false,
+    onAddOpened: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var form by remember { mutableStateOf<ServerForm?>(null) }
     var acting by remember { mutableStateOf<DrawerSource?>(null) }
     var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(openAdd) {
+        if (openAdd) {
+            adding = true
+            onAddOpened()
+        }
+    }
     NestedBackHandler(enabled = form != null) { form = null }
 
     form?.let { shown ->

@@ -37,6 +37,7 @@ import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.home.HomeLayoutSheet
+import io.sonora.ui.home.HomeWelcome
 import io.sonora.ui.home.MergedPick
 import io.sonora.ui.home.MergedShowcase
 import io.sonora.ui.home.ShelfLoading
@@ -100,6 +101,8 @@ internal fun MergedHomeScreen(
     onDevicePlaylist: (Long, String) -> Unit = { _, _ -> },
     onPlaylists: () -> Unit = {},
     onOpenSources: () -> Unit = {},
+    onAddServer: () -> Unit = onOpenSources,
+    onPickFolder: () -> Unit = {},
     servers: List<ServerAccount> = emptyList(),
     opener: CanonicalOpener? = null,
 ) {
@@ -126,8 +129,9 @@ internal fun MergedHomeScreen(
             emptyList()
         }
         var localAlbums by remember(showLocal) { mutableStateOf(if (showLocal) null else emptyList<LocalAlbum>()) }
-        LaunchedEffect(showLocal) {
-            val store = graph.mediaStore?.takeIf { showLocal } ?: return@LaunchedEffect
+        val scanning = LocalScanController.current?.running == true
+        LaunchedEffect(showLocal, scanning) {
+            val store = graph.mediaStore?.takeIf { showLocal && !scanning } ?: return@LaunchedEffect
             localAlbums = try {
                 withContext(Dispatchers.IO) { localAlbums(store.allItems()) }
             } catch (e: CancellationException) {
@@ -165,6 +169,12 @@ internal fun MergedHomeScreen(
             }
         }
 
+        val welcome = !showYouTube && sources.all { it.key == AppSource.Local.key || it.key == AppSource.Podcasts.key } &&
+            (!showLocal || loadedLocal?.isEmpty() == true) && (!showPodcasts || subscriptions.isEmpty())
+        if (welcome) {
+            HomeWelcome(graph.scanLibraryFolder, onAddServer, onPickFolder, onOpenSources, Modifier.padding(bottom = LocalMiniPlayerInset.current))
+            return@CompositionLocalProvider
+        }
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
             TrackScroll { scroll.value > 0 }
