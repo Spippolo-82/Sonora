@@ -1561,4 +1561,6 @@
     <string name="player_action_in_row">In the row</string>
     <string name="player_action_in_menu">In the ⋯ menu</string>
     <string name="player_action_youtube_video">YouTube videos only</string>
+    <string name="audio_bit_depth">%1$d-bit</string>
+    <string name="audio_spatial">Spatial audio</string>
 </resources>
