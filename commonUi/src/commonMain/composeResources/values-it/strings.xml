@@ -870,6 +870,9 @@
     <string name="auto_tab_smart">Mix e playlist smart</string>
     <string name="auto_smart_playlists">Playlist smart</string>
     <string name="auto_home_for_you">Per te su YouTube</string>
+    <string name="auto_home_unavailable">Niente da mostrare al momento</string>
+    <string name="auto_home_unavailable_hint">Controlla la connessione o attiva una fonte nell’app</string>
+    <string name="auto_list_failed">Impossibile caricare l’elenco. Controlla la connessione.</string>
     <string name="auto_home_ytm">Home di YouTube Music</string>
     <string name="settings_section_auto">Android Auto</string>
     <string name="settings_auto_tabs">Schede</string>
