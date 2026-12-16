@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,9 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.spi.Podcast
 import io.sonora.feature.podcast.resources.Res
@@ -50,7 +49,6 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PodcastSearch(ui: PodcastUi, onOpen: (Podcast) -> Unit, onBack: (() -> Unit)?) {
     val scope = rememberCoroutineScope()
     val widgets = SonoraTheme.widgets
-    val colors = SonoraTheme.colors
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Podcast>?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -107,11 +105,11 @@ internal fun PodcastSearch(ui: PodcastUi, onOpen: (Podcast) -> Unit, onBack: (()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(enabled = query.isNotBlank() && !busy, onClick = ::submit) {
-                        Text(stringResource(if (isUrl) Res.string.podcast_add_feed else Res.string.podcast_search), color = colors.accent)
+                        Text(stringResource(if (isUrl) Res.string.podcast_add_feed else Res.string.podcast_search))
                     }
                     if (busy) LoadingIndicator(Modifier.size(20.dp))
                 }
-                error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = colors.inkSecondary)) }
+                error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
             }
         }
         val found = results

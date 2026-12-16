@@ -39,16 +39,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Progress
 import io.ymusic.ui.AudioOnlyCover
-import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.QuickControlsSheet
@@ -106,7 +103,7 @@ internal fun MiniPlayerCard(
                 .padding(horizontal = 8.dp, vertical = 6.dp)
                 .shadow(6.dp, MiniPlayerShape)
                 .clip(MiniPlayerShape)
-                .background(DesignColors.SurfaceDim)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .combinedClickable(
                     onLongClickLabel = quickLabel,
                     onLongClick = {
@@ -130,14 +127,14 @@ internal fun MiniPlayerCard(
                     Column(Modifier.weight(1f)) {
                         Text(
                             item.displayTitle,
-                            style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         artistText(item, status)?.let {
                             Text(
                                 it,
-                                style = TextStyle(fontSize = 11.sp, color = DesignColors.InkSecondary),
+                                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -152,8 +149,8 @@ internal fun MiniPlayerCard(
                         onClick = { coordinator.player.togglePlay() },
                         shape = RoundedCornerShape(CornerSize(corner)),
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = DesignColors.Accent,
-                            contentColor = DesignColors.OnAccent,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
                         modifier = Modifier.a11yActionLabel(
                             stringResource(if (status.showsPause()) Res.string.cd_pause else Res.string.cd_play),
@@ -165,7 +162,7 @@ internal fun MiniPlayerCard(
                         onClick = { coordinator.player.skipNext() },
                         modifier = Modifier.a11yActionLabel(stringResource(Res.string.cd_next)),
                     ) {
-                        Icon(Symbols.Default.SkipNext, null, tint = DesignColors.Accent)
+                        Icon(Symbols.Default.SkipNext, null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -218,7 +215,7 @@ internal fun MiniProgress(progress: () -> Progress, modifier: Modifier = Modifie
             if (current.durationMs > 0) current.positionMs.toFloat() / current.durationMs else 0f
         },
         modifier = modifier.a11ySilent(),
-        color = DesignColors.Accent,
+        color = MaterialTheme.colorScheme.primary,
         trackColor = Color.Transparent,
         strokeCap = StrokeCap.Butt,
         drawStopIndicator = {},

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -17,10 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import io.sonora.core.design.LocalSonoraColors
 import io.sonora.core.design.LocalSonoraWidgets
 import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectPeer
@@ -76,7 +74,6 @@ private val TileGroup = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
 @Composable
 private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val colors = LocalSonoraColors.current
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -128,6 +125,6 @@ private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onD
         }
     }
     Column(Modifier.padding(horizontal = 28.dp)) {
-        error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = colors.accent)) }
+        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
     }
 }
