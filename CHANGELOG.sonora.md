@@ -2,6 +2,18 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.0.3
+
+### NEW
+- One "Add to playlist" for every song: recent playlists, Sonora's own and the song's source's, with Undo ([b30beaf](https://github.com/Spippolo-82/Sonora/commit/b30beaf79b687a2f56e8ab1e98a238a23fbd76ec))
+- "Add to <playlist>" adds a song to the last playlist used in one tap, also with a long press in Now Playing ([b30beaf](https://github.com/Spippolo-82/Sonora/commit/b30beaf79b687a2f56e8ab1e98a238a23fbd76ec))
+- New playlist asks where to keep it: Sonora (songs from any source), the device, a server or YouTube ([b30beaf](https://github.com/Spippolo-82/Sonora/commit/b30beaf79b687a2f56e8ab1e98a238a23fbd76ec))
+- Choose for each Now Playing button whether it sits in the row or in the ⋯ menu ([b30beaf](https://github.com/Spippolo-82/Sonora/commit/b30beaf79b687a2f56e8ab1e98a238a23fbd76ec))
+
+### IMPROVED
+- Now Playing's extra actions open from ⋯ in the bottom row, and the device button is an icon ([b30beaf](https://github.com/Spippolo-82/Sonora/commit/b30beaf79b687a2f56e8ab1e98a238a23fbd76ec))
+- Mixed playlists are now Sonora playlists, made from the one New playlist ([b30beaf](https://github.com/Spippolo-82/Sonora/commit/b30beaf79b687a2f56e8ab1e98a238a23fbd76ec))
+
 ## 4.0.2
 
 ### NEW
