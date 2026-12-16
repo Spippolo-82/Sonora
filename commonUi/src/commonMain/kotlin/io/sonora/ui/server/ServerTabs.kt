@@ -1,39 +1,22 @@
 package io.sonora.ui.server
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.server.MusicServer
-import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerPlaylist
-import io.sonora.core.spi.server.ServerSong
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.nd_search_hint
 import io.ymusic.ui.resources.nd_song_count
-import io.ymusic.ui.resources.nd_songs
-import io.ymusic.ui.resources.nd_tab_albums
-import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.smart_server_new
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -98,61 +81,4 @@ internal fun PlaylistsTab(
             }
         }
     }
-}
-
-@Composable
-internal fun SearchTab(
-    server: MusicServer,
-    onAlbum: (ServerAlbum) -> Unit,
-    onArtist: (ServerArtist) -> Unit,
-    onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
-) {
-    var query by remember(server) { mutableStateOf("") }
-    var submitted by remember(server) { mutableStateOf("") }
-    LaunchedEffect(query) {
-        kotlinx.coroutines.delay(400)
-        submitted = query.trim()
-    }
-    Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(stringResource(Res.string.nd_search_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-        )
-        if (submitted.length < 2) return@Column
-        Loaded(key = server to submitted, load = { server.search(submitted) }) { results ->
-            if (results.songs.isEmpty() && results.albums.isEmpty() && results.artists.isEmpty()) {
-                Empty()
-                return@Loaded
-            }
-            LazyColumn(Modifier.fillMaxSize()) {
-                if (results.artists.isNotEmpty()) {
-                    item { SectionTitle(Res.string.nd_tab_artists) }
-                    items(results.artists, key = { "ar-" + it.id }) { artist -> ArtistRow(artist) { onArtist(artist) } }
-                }
-                if (results.albums.isNotEmpty()) {
-                    item { SectionTitle(Res.string.nd_tab_albums) }
-                    items(results.albums, key = { "al-" + it.id }) { album -> AlbumRow(server, album) { onAlbum(album) } }
-                }
-                if (results.songs.isNotEmpty()) {
-                    item { SectionTitle(Res.string.nd_songs) }
-                    itemsIndexed(results.songs, key = { _, s -> "so-" + s.id }) { index, song ->
-                        SongRow(server, song, showArt = true) { onPlay(results.songs, index, null) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(label: StringResource) {
-    Text(
-        stringResource(label),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-    )
 }

@@ -818,7 +818,6 @@
     <string name="nd_tab_albums">Albums</string>
     <string name="nd_tab_artists">Artists</string>
     <string name="nd_tab_playlists">Playlists</string>
-    <string name="nd_search_hint">Search songs, albums and artists</string>
     <string name="nd_songs">Songs</string>
     <string name="nd_play_all">Play</string>
     <string name="nd_shuffle">Shuffle</string>

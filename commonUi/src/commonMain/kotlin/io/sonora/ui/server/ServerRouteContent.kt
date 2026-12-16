@@ -207,12 +207,6 @@ private fun ServerRootPage(page: ServerPage, context: ServerBrowserContext, radi
         ) {
             playlistShelf("server-library")
         }
-        ServerPage.Search -> SearchTab(
-            server,
-            onAlbum = { navigation.push(ServerRoute.Album(it)) },
-            onArtist = { navigation.push(ServerRoute.Artist(it)) },
-            onPlay = context.play,
-        )
     }
 }
 
