@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import io.sonora.core.design.LinkedServiceSlot
 import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerKind
+import io.sonora.ui.server.HomeWifiNotice
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.SonoraSheet
@@ -108,11 +110,19 @@ internal fun SourcesScreen(
     onToggle: (String) -> Unit,
     onOpen: (String) -> Unit,
     onServerAdded: (ServerAccount) -> Unit,
+    openAdd: Boolean = false,
+    onAddOpened: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var form by remember { mutableStateOf<ServerForm?>(null) }
     var acting by remember { mutableStateOf<DrawerSource?>(null) }
     var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(openAdd) {
+        if (openAdd) {
+            adding = true
+            onAddOpened()
+        }
+    }
     NestedBackHandler(enabled = form != null) { form = null }
 
     form?.let { shown ->
@@ -178,6 +188,7 @@ internal fun SourcesScreen(
     val scrollState = rememberScrollState()
     TrackScroll { scrollState.canScrollBackward }
     Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = DesignSpacing.SettingsSectionGap + LocalMiniPlayerInset.current)) {
+        HomeWifiNotice(graph.servers)
         SettingsSection(Res.string.sources_music) {
             sources.forEach { source ->
                 val server = servers.firstOrNull { serverSourceKey(it) == source.key }
@@ -275,7 +286,7 @@ private fun SourceActionsSheet(
 ) {
     val scope = rememberCoroutineScope()
     var testing by remember { mutableStateOf(false) }
-    var tested by remember { mutableStateOf<StringResource?>(null) }
+    var tested by remember { mutableStateOf<UiText?>(null) }
     var testFailed by remember { mutableStateOf(false) }
     var confirmingRemove by remember { mutableStateOf(false) }
     var confirmingSignOut by remember { mutableStateOf(false) }
@@ -356,7 +367,7 @@ private fun SourceActionsSheet(
                         scope.launch {
                             try {
                                 graph.servers.create(server).signIn()
-                                tested = Res.string.sources_test_ok
+                                tested = UiText.Resource(Res.string.sources_test_ok)
                                 testFailed = false
                             } catch (e: CancellationException) {
                                 throw e
@@ -388,7 +399,7 @@ private fun SourceActionsSheet(
                             tint = if (testFailed) MaterialTheme.colorScheme.error else DesignColors.Accent,
                         )
                     }
-                    tested?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+                    tested?.let { Text(it.resolve(), style = MaterialTheme.typography.bodyMedium) }
                 }
             }
         }
@@ -400,7 +411,7 @@ private fun folderScanStatus(accountId: String): String? {
     val state = FolderLibraries.states.collectAsState().value[accountId] ?: return null
     return when {
         state.running -> stringResource(Res.string.folder_scan_running, state.found, state.read)
-        state.failed != null -> stringResource(Res.string.folder_scan_failed, stringResource(errorText(state.failed)))
+        state.failed != null -> stringResource(Res.string.folder_scan_failed, errorText(state.failed).resolve())
         state.tracks != null -> listOfNotNull(
             pluralStringResource(Res.plurals.folder_songs, state.tracks, state.tracks),
             pluralStringResource(Res.plurals.folder_unlisted, state.unlisted, state.unlisted).takeIf { state.unlisted > 0 },

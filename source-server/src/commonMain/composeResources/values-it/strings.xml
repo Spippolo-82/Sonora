@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nd_bad_credentials">Nome utente o password errati</string>
+    <string name="nd_certificate_invalid">Certificato non valido</string>
     <string name="nd_connection_error">Impossibile raggiungere il server</string>
     <string name="nd_password">Password</string>
     <string name="nd_server_url">Indirizzo del server</string>
@@ -9,6 +10,7 @@
     <string name="nd_username">Nome utente</string>
     <string name="server_edit_save">Salva</string>
     <string name="server_edit_title">Modifica server musicale</string>
+    <string name="server_error_code">Si è verificato un problema (%1$s)</string>
     <string name="server_home_auto">Cambio automatico dell'indirizzo</string>
     <string name="server_home_auto_hint">A casa usa l'indirizzo locale, fuori casa quello principale</string>
     <string name="server_home_probe_hint">Fuori dalle reti elencate (o senza reti) l\'app prova l\'indirizzo di casa e lo usa se risponde, tranne che con i dati mobili.</string>

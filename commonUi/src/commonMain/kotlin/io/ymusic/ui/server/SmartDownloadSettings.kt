@@ -38,6 +38,7 @@ import io.ymusic.ui.DialogPrimaryButton
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.SettingRow
 import io.ymusic.ui.ToggleRow
+import io.ymusic.ui.resolve
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_ok
 import io.ymusic.ui.resources.nd_song_count
@@ -117,7 +118,7 @@ private fun PlaylistPicker(graph: AppGraph, account: ServerAccount, onDismiss: (
         text = {
             val list = playlists
             when {
-                failure != null -> Text(stringResource(errorText(failure!!)))
+                failure != null -> Text(errorText(failure!!).resolve())
                 list == null -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
                 else -> Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     list.forEach { playlist ->

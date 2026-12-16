@@ -745,6 +745,7 @@ private fun AppRoot(
         var checkingUpdate by remember { mutableStateOf(false) }
         val closeSearch: () -> Unit = { onSection(searchReturn ?: sourceHome) }
         var sourcesReturn by remember { mutableStateOf<AppSection?>(null) }
+        var sourcesOpenAdd by remember { mutableStateOf(false) }
         val openSources: () -> Unit = {
             if (section != AppSection.Sources) sourcesReturn = section
             onSection(AppSection.Sources)
@@ -849,7 +850,7 @@ private fun AppRoot(
                         throw e
                     } catch (e: Exception) {
                         graph.logger?.fork("go-to")?.log(Logger.Level.WARN, "server song lookup failed", e)
-                        showSnackbar(getString(io.ymusic.ui.server.errorText(e)))
+                        showSnackbar(io.ymusic.ui.server.errorText(e).load())
                         return@launch
                     }
                     if (reveal == null) {
@@ -1477,6 +1478,11 @@ private fun AppRoot(
                                                         onDevicePlaylist = ::openDevicePlaylist,
                                                         onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
                                                         onOpenSources = openSources,
+                                                        onAddServer = {
+                                                            sourcesOpenAdd = true
+                                                            openSources()
+                                                        },
+                                                        onPickFolder = { if (!active.local) toggleDrawerSource(AppSource.Local.key) },
                                                         servers = servers,
                                                         opener = canonicalOpener,
                                                     )
@@ -1512,6 +1518,8 @@ private fun AppRoot(
                                                         },
                                                         onToggle = ::toggleDrawerSource,
                                                         onOpen = ::pickDrawerSource,
+                                                        openAdd = sourcesOpenAdd,
+                                                        onAddOpened = { sourcesOpenAdd = false },
                                                         onServerAdded = { added ->
                                                             val key = serverSourceKey(added)
                                                             val stored = activeSourceKeys(activeSourcesStored)

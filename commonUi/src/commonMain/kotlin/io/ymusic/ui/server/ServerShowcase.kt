@@ -22,6 +22,7 @@ import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.albumFacts
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.load
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_shuffle
@@ -29,7 +30,6 @@ import io.ymusic.ui.resources.nd_play_all
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private const val SHOWCASE_SIZE = 10
@@ -64,7 +64,7 @@ internal fun ServerShowcase(
                 throw e
             } catch (e: Exception) {
                 log?.fork(action, mapOf("album" to album.id))?.log(Logger.Level.WARN, "the home showcase's $action failed", e)
-                snackbar(getString(errorText(e)))
+                snackbar(errorText(e).load())
             } finally {
                 busy = false
             }

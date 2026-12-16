@@ -7,6 +7,7 @@ import io.sonora.core.spi.server.ServerSong
 import io.ymusic.download.DownloadService
 import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.UiText
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.nd_download_none
@@ -27,7 +28,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import kotlin.time.TimeSource
 
@@ -48,8 +48,8 @@ internal class ServerStateHolder(
     /** The server's smart playlists, where it has them and playlists can be edited. */
     val smartPlaylists: ServerSmartPlaylists? = server.smartPlaylists.takeIf { playlistEdits != null }
 
-    private val error = MutableStateFlow<StringResource?>(null)
-    val playError: StateFlow<StringResource?> = error.asStateFlow()
+    private val error = MutableStateFlow<UiText?>(null)
+    val playError: StateFlow<UiText?> = error.asStateFlow()
 
     private val startingMix = MutableStateFlow<SmartMix?>(null)
     val mixing: StateFlow<SmartMix?> = startingMix.asStateFlow()
@@ -126,12 +126,12 @@ internal class ServerStateHolder(
     }
 
     fun radio(song: ServerSong) = attempt {
-        if (!startServerRadio(coordinator.player, server, song.id, downloads)) error.value = Res.string.mix_empty
+        if (!startServerRadio(coordinator.player, server, song.id, downloads)) error.value = UiText.Resource(Res.string.mix_empty)
     }
 
     fun editSmart(playlist: ServerPlaylist) = attempt {
         val rules = smartPlaylists?.rules(playlist.id)?.let(SmartRules::parse)
-        if (rules == null) error.value = Res.string.smart_server_foreign else editingSmartPlaylist.value = playlist to rules
+        if (rules == null) error.value = UiText.Resource(Res.string.smart_server_foreign) else editingSmartPlaylist.value = playlist to rules
     }
 
     /** Saves the edited smart playlist, then hands the saved one to [onSaved]. */
@@ -167,10 +167,10 @@ internal class ServerStateHolder(
             error.value = null
             try {
                 if (mix == SmartMix.Radio && seed != null) {
-                    if (!startServerRadio(coordinator.player, server, seed, downloads)) error.value = Res.string.mix_empty
+                    if (!startServerRadio(coordinator.player, server, seed, downloads)) error.value = UiText.Resource(Res.string.mix_empty)
                 } else {
                     val songs = server.mixSongs(mix, seed)
-                    if (songs.isEmpty()) error.value = Res.string.mix_empty else play(songs, 0, false, from())
+                    if (songs.isEmpty()) error.value = UiText.Resource(Res.string.mix_empty) else play(songs, 0, false, from())
                 }
             } catch (e: CancellationException) {
                 throw e

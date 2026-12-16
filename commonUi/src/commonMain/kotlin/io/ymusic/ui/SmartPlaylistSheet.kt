@@ -12,7 +12,6 @@ import io.ymusic.mediastore.model.MediaStoreItem
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import io.ymusic.ui.server.errorText as serverErrorText
 
@@ -67,7 +66,7 @@ internal fun SmartPlaylistSheet(
                     throw e
                 } catch (e: Exception) {
                     log?.fork("server-save")?.log(Logger.Level.WARN, "a server smart playlist could not be saved", e)
-                    snackbar(getString(serverErrorText(e)))
+                    snackbar(serverErrorText(e).load())
                 }
             }
         },

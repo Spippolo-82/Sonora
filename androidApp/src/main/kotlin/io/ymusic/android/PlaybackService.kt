@@ -62,6 +62,7 @@ import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.auto_dj
+import io.ymusic.ui.resources.auto_list_failed
 import io.ymusic.ui.resources.cd_repeat_all
 import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
@@ -676,7 +677,14 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = future {
             val tree = browseTree() ?: return@future LibraryResult.ofError(LibraryResult.RESULT_ERROR_UNKNOWN)
-            LibraryResult.ofItemList(ImmutableList.copyOf(tree.children(parentId, page, pageSize, rootChildrenLimit)), params)
+            try {
+                LibraryResult.ofItemList(ImmutableList.copyOf(tree.children(parentId, page, pageSize, rootChildrenLimit)), params)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log?.fork("auto-children", mapOf("parent" to parentId))?.log(Logger.Level.WARN, "an Auto list failed to load", e)
+                LibraryResult.ofError(SessionError(SessionError.ERROR_IO, getString(Res.string.auto_list_failed)))
+            }
         }
 
         override fun onGetItem(

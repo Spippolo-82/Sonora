@@ -155,7 +155,7 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    snackbar(org.jetbrains.compose.resources.getString(io.ymusic.ui.server.errorText(e)))
+                                    snackbar(io.ymusic.ui.server.errorText(e).load())
                                 }
                             }
                         }

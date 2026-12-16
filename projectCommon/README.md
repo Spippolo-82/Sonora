@@ -9,7 +9,8 @@ Small helpers shared by the app's modules, grouped by package. Pure Kotlin, no p
 - `projectcommon.error` — the app's error-code model: `CodedError` / `TechnicalException`
   (`E#####` site codes or well-known categories), `codedError()` / `errorCode()` (the deepest code
   in the cause chain; an uncoded kmpHttp transport failure — `isTransportFailure()` — counts as the
-  `"network"` category, so the UI, download failures and telemetry's network filter agree), `storageFault()`
+  `"network"` category, so the UI, download failures and telemetry's network filter agree), `isCertificateFailure()`
+  (a TLS failure that is the peer's certificate, which the user fixes on the server), `storageFault()`
   (an Android SQLite store that is corrupt or can't be read right now, by typed exception) and
   `isEnvironmental()` (network, disk full or a storage fault), and `runSuspendCatching` (a `runCatching`
   that rethrows cancellation).

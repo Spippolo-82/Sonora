@@ -50,6 +50,8 @@ import io.ymusic.ui.resources.account_subscriptions
 import io.ymusic.ui.resources.account_watch_history
 import io.ymusic.ui.resources.account_watch_later
 import io.ymusic.ui.resources.auto_home_for_you
+import io.ymusic.ui.resources.auto_home_unavailable
+import io.ymusic.ui.resources.auto_home_unavailable_hint
 import io.ymusic.ui.resources.auto_smart_playlists
 import io.ymusic.ui.resources.auto_tab_smart
 import io.ymusic.ui.resources.discover_for_you
@@ -613,8 +615,33 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 }
             }
         }.awaitAll().flatten()
-        shelves.ifEmpty { feedChildren(graph.engines.extractMusicHome()) }
+        shelves.ifEmpty { musicHomeOrNotice() }
     }
+
+    private suspend fun musicHomeOrNotice(): List<MediaItem> {
+        val home = try {
+            feedChildren(graph.engines.extractMusicHome())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            graph.logger?.fork("auto-home")?.log(Logger.Level.WARN, "the YT Music home standing in for Auto's Home failed to load", e)
+            emptyList()
+        }
+        return home.ifEmpty { listOf(homeUnavailableItem()) }
+    }
+
+    /** Neither browsable nor playable: says why Auto's Home is empty. */
+    private suspend fun homeUnavailableItem(): MediaItem = MediaItem.Builder()
+        .setMediaId(HOME_UNAVAILABLE_ID)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(getString(Res.string.auto_home_unavailable))
+                .setArtist(getString(Res.string.auto_home_unavailable_hint))
+                .setIsBrowsable(false)
+                .setIsPlayable(false)
+                .build(),
+        )
+        .build()
 
     private suspend fun homeSection(section: AutoHomeSection): List<MediaItem> = when (section) {
         AutoHomeSection.ServerRecent -> serverAlbumShelf(AlbumSort.Recent, Res.string.nd_sort_recent)
@@ -1001,6 +1028,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         const val TAB_YTMUSIC = "tab_ytmusic"
         const val TAB_PODCASTS = "tab_podcasts"
         const val POD_LATEST = "pod_latest"
+
+        /** The item Auto's Home shows when none of its shelves could load. */
+        const val HOME_UNAVAILABLE_ID = "info:home_unavailable"
 
         /** Most root children Android Auto shows as tabs when the root hints don't say. */
         const val DEFAULT_ROOT_LIMIT = 4

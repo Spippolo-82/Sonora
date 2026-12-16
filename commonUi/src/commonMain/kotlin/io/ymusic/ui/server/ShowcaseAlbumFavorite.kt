@@ -10,10 +10,10 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.ShowcaseFavorite
+import io.ymusic.ui.load
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 
 /** The showcase heart of [album], on a server that keeps favorite albums; it turns at once and back if the server refuses. */
 @Composable
@@ -33,7 +33,7 @@ internal fun rememberShowcaseAlbumFavorite(server: MusicServer?, album: ServerAl
             } catch (e: Exception) {
                 starred = now
                 log?.fork("star", mapOf("album" to album.id))?.log(Logger.Level.WARN, "the showcase's album heart failed", e)
-                snackbar(getString(errorText(e)))
+                snackbar(errorText(e).load())
             }
         }
     }

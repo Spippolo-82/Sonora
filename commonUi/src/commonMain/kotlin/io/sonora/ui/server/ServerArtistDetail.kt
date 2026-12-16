@@ -57,8 +57,10 @@ import io.ymusic.ui.LocalScrollHost
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.TrackScroll
+import io.ymusic.ui.UiText
 import io.ymusic.ui.chromeTinted
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.resolve
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.artist_about
 import io.ymusic.ui.resources.artist_less
@@ -105,7 +107,7 @@ internal fun ArtistDetail(
     val picture = info?.imageUrl ?: cover ?: wiki?.imageUrl
     val scope = rememberCoroutineScope()
     var playing by remember(artist.id) { mutableStateOf(false) }
-    var playFailed by remember(artist.id) { mutableStateOf<StringResource?>(null) }
+    var playFailed by remember(artist.id) { mutableStateOf<UiText?>(null) }
     val playAll: (Boolean) -> Unit = { shuffle ->
         val list = albums
         if (list != null && !playing) {
@@ -223,7 +225,7 @@ internal fun ArtistDetail(
                     )
                 }
             }
-            playFailed?.let { item { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) } }
+            playFailed?.let { item { Text(it.resolve(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) } }
             val biography = info?.biography ?: wiki?.extract
             if (biography != null) {
                 item { Biography(biography, fromWikipedia = info?.biography == null, pageUrl = wiki?.pageUrl) }
@@ -231,7 +233,7 @@ internal fun ArtistDetail(
             item { SectionHeading(Res.string.nd_tab_albums) }
             when {
                 albumsState.result == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
-                albums == null -> item { ErrorBox(errorText(albumsState.result.exceptionOrNull()!!), albumsState.retry) }
+                albums == null -> item { ServerErrorNotice(albumsState.result.exceptionOrNull()!!, albumsState.retry) }
                 albums.isEmpty() -> item { Empty() }
                 else -> items(albums.chunked(columns)) { row ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

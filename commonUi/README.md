@@ -47,7 +47,10 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   `MusicServer`: the shown error, the mix being started, the songs kept offline, the playlist dialogs, play / queue /
   star / mix / radio / download), `ServerNavigation` with `ServerRoute` (the pages opened over a server page),
   `ServerBrowser` and `ServerRouteContent`, then `ServerHome`, `ServerSongsDetail` / `ServerTrackRows`,
-  `ServerArtistDetail`, `ServerTabs`, `ServerRows` and `ServerLoad`. The rest of `io.ymusic.ui.server` (offline,
+  `ServerArtistDetail`, `ServerTabs`, `ServerRows` and `ServerLoad`. `ServerErrors` names a failure as the network,
+  an invalid certificate or wrong credentials (whose `PageNotice` adds Edit account, through
+  `LocalServerAccountEditor`), and otherwise as its code: E90001 for an HTTP error status, E90002 for anything else
+  uncoded; `errorText` is its text. The rest of `io.ymusic.ui.server` (offline,
   radio, smart playlists, Auto DJ, smart downloads) is unchanged.
 
 - **Shell sources** — `io/ymusic/ui/App.kt` keeps upstream's shell; the sources Sonora adds to it are assembled in

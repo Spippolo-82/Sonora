@@ -812,6 +812,8 @@
     <!-- Sonora: Navidrome -->
     <string name="nd_bad_credentials">Wrong username or password</string>
     <string name="nd_connection_error">Could not reach the server</string>
+    <string name="nd_certificate_invalid">The server’s certificate isn’t valid</string>
+    <string name="nd_edit_account">Edit account</string>
     <string name="nd_song_not_found">The server no longer has this song</string>
     <string name="nd_tab_albums">Albums</string>
     <string name="nd_tab_artists">Artists</string>
@@ -1006,6 +1008,9 @@
     <string name="auto_tab_smart">Mixes and smart playlists</string>
     <string name="auto_smart_playlists">Smart playlists</string>
     <string name="auto_home_for_you">For you on YouTube</string>
+    <string name="auto_home_unavailable">Nothing to show right now</string>
+    <string name="auto_home_unavailable_hint">Check the connection, or switch on a source in the app</string>
+    <string name="auto_list_failed">Couldn’t load this list. Check the connection.</string>
     <string name="auto_home_ytm">YouTube Music home</string>
     <string name="settings_section_auto">Android Auto</string>
     <string name="settings_auto_tabs">Tabs</string>
@@ -1170,6 +1175,11 @@
     <string name="section_report_problem">Report a problem</string>
     <string name="devices_other">Other devices</string>
     <string name="home_customize">Customize Home</string>
+    <string name="home_welcome_title">Welcome to Sonora</string>
+    <string name="home_welcome_body">Add your music server or pick a folder of songs on this device, and your Home fills up with them.</string>
+    <string name="home_welcome_add_server">Add a server</string>
+    <string name="home_welcome_pick_folder">Pick a folder</string>
+    <string name="home_welcome_sources">All sources</string>
     <string name="home_appearance">Appearance</string>
     <string name="home_shelves">Shelves</string>
     <string name="home_drag_hint">drag ⠿ to reorder</string>
@@ -1293,6 +1303,11 @@
     <string name="sources_edit">Edit</string>
     <string name="sources_test">Test connection</string>
     <string name="sources_test_ok">The server answers and accepts your sign-in</string>
+    <string name="sources_wifi_unreadable_title">Home Wi-Fi can’t be recognized</string>
+    <string name="sources_wifi_unreadable_body">%1$s will not switch to the home address: Sonora can’t read the Wi-Fi name without the location permission.</string>
+    <string name="sources_wifi_unreadable_subnet">Use current subnet</string>
+    <string name="sources_wifi_unreadable_grant">Grant permission</string>
+    <string name="sources_wifi_unreadable_subnet_none">Not on a local network right now</string>
     <string name="sources_remove_title">Remove %1$s?</string>
     <string name="sources_remove_body">You can add it again at any time.</string>
     <string name="sources_youtube_signed_out">Not signed in</string>

@@ -27,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 import io.ymusic.ui.server.errorText as serverErrorText
 
@@ -204,6 +203,6 @@ internal suspend fun smartEditorSourceSongs(graph: AppGraph, key: String, log: L
     throw e
 } catch (e: Exception) {
     log?.log(Logger.Level.WARN, "smart playlist editor could not read a source's songs", e)
-    notice(getString(serverErrorText(e)))
+    notice(serverErrorText(e).load())
     emptyList()
 }

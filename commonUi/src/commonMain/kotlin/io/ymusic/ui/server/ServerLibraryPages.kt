@@ -52,10 +52,11 @@ import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.server.AlbumRow
 import io.sonora.ui.server.ArtistsTab
 import io.sonora.ui.server.Empty
-import io.sonora.ui.server.ErrorBox
 import io.sonora.ui.server.GridAlbum
 import io.sonora.ui.server.PlayActions
+import io.sonora.ui.server.ServerErrorNotice
 import io.sonora.ui.server.SongRow
+import io.sonora.ui.server.rememberLoad
 import io.sonora.ui.widgets.GradientTile
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppDropdownMenu
@@ -400,21 +401,11 @@ private fun SongsList(
 /** The server's genres, largest first by albums; a tap opens the genre's albums and songs. */
 @Composable
 internal fun ServerGenresPage(server: MusicServer, onGenre: (ServerGenre) -> Unit) {
-    var attempt by remember(server) { mutableStateOf(0) }
-    var result by remember(server) { mutableStateOf<Result<List<ServerGenre>>?>(null) }
-    LaunchedEffect(server, attempt) {
-        result = try {
-            Result.success(server.genres())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-    val current = result
+    val state = rememberLoad(server) { server.genres() }
+    val current = state.result
     when {
         current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
-        current.isFailure -> ErrorBox(errorText(current.exceptionOrNull()!!)) { attempt++ }
+        current.isFailure -> ServerErrorNotice(current.exceptionOrNull()!!, state.retry)
         current.getOrThrow().isEmpty() -> Empty()
         else -> {
             val genres = current.getOrThrow()

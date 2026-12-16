@@ -63,7 +63,6 @@ import io.ymusic.ui.resources.nd_download
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_shuffle
 import io.ymusic.ui.server.RatingStars
-import io.ymusic.ui.server.errorText
 import io.ymusic.ui.server.rememberRating
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -239,7 +238,7 @@ internal fun SongsDetail(
             }
             when {
                 state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
-                songs == null -> item { ErrorBox(errorText(state.result.exceptionOrNull()!!), state.retry) }
+                songs == null -> item { ServerErrorNotice(state.result.exceptionOrNull()!!, state.retry) }
                 songs.isEmpty() -> item { Empty() }
                 else -> itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
                     val number = if (showArtists) index + 1 else song.track ?: (index + 1)

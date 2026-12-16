@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 
 /** The added servers over the settings, with a client per [ServerKind]: the APIs here, others as the app provides them. */
@@ -50,6 +51,24 @@ internal class ServerDirectory(private val settings: SettingsStore) : MusicServe
 
     override fun provide(kind: ServerKind, factory: (ServerAccount) -> MusicServer) = provided.update { it + (kind to factory) }
 
+    override fun unreadableHomeWifi(): Flow<List<ServerAccount>> = combine(store.storedAccountsFlow(), HomeNetwork.changes) { accounts, _ ->
+        if (!HomeNetwork.namesWifi || HomeNetwork.canReadWifi()) emptyList() else accounts.filter { it.listsWifiByName() }
+    }
+
+    override suspend fun requestWifiAccess(): Boolean {
+        val granted = HomeNetwork.requestAccess()
+        if (granted) HomeNetwork.changes.value++ else HomeNetwork.openSettings?.invoke()
+        return granted
+    }
+
+    override suspend fun addCurrentSubnet(account: ServerAccount): Boolean {
+        val subnet = currentHomeSubnet()?.toString() ?: return false
+        val stored = store.storedAccountById(account.id) ?: account
+        if (subnet !in stored.homeWifi) store.update(stored.copy(homeWifi = stored.homeWifi + subnet))
+        HomeNetwork.changes.value++
+        return true
+    }
+
     /** Whether [create] can make a client for [kind] now. */
     fun serves(kind: ServerKind): Boolean = kind != ServerKind.WebDav || kind in provided.value
 
@@ -75,3 +94,5 @@ internal class ServerDirectory(private val settings: SettingsStore) : MusicServe
         }
     }
 }
+
+private fun ServerAccount.listsWifiByName(): Boolean = autoLocal && homeWifi.any { HomeSubnet.parse(it) == null }

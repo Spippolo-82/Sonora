@@ -32,12 +32,9 @@ import io.sonora.core.design.LocalSonoraPages
 import io.sonora.core.design.LocalSonoraWidgets
 import io.sonora.core.design.ServerAccountFormSlot
 import io.sonora.core.spi.server.ServerAccount
-import io.sonora.core.spi.server.ServerAuthException
 import io.sonora.core.spi.server.ServerKind
 import io.sonora.core.spi.server.ServerSource
 import io.sonora.source.server.resources.Res
-import io.sonora.source.server.resources.nd_bad_credentials
-import io.sonora.source.server.resources.nd_connection_error
 import io.sonora.source.server.resources.nd_password
 import io.sonora.source.server.resources.nd_server_url
 import io.sonora.source.server.resources.nd_server_url_hint
@@ -61,7 +58,6 @@ import io.sonora.source.server.resources.server_share_url_placeholder
 import io.sonora.source.server.resources.server_webdav_hint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal class ServerAccountFormSlotImpl(private val directory: ServerDirectory) : ServerAccountFormSlot {
@@ -77,10 +73,6 @@ internal class ServerAccountFormSlotImpl(private val directory: ServerDirectory)
         onSignedIn: suspend (ServerAccount) -> Unit,
     ) = ServerAccountForm(directory, editing, newKind, kindIcon, onCancel, onSignedIn)
 }
-
-/** What went wrong, in the words the form shows. */
-private fun errorText(error: Throwable): StringResource =
-    if (error is ServerAuthException) Res.string.nd_bad_credentials else Res.string.nd_connection_error
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,7 +96,7 @@ internal fun ServerAccountForm(
     var shareUrl by remember { mutableStateOf(editing?.shareUrl.orEmpty()) }
     var homeWifi by remember { mutableStateOf(editing?.homeWifi.orEmpty().joinToString(", ")) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<StringResource?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -197,7 +189,7 @@ internal fun ServerAccountForm(
             HomeNetworkFields(homeWifi) { homeWifi = it }
             Text(stringResource(Res.string.server_home_probe_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         widgets.FormActions(
             confirmLabel = stringResource(if (editing == null) Res.string.nd_sign_in else Res.string.server_edit_save),
             onCancel = onCancel,
@@ -222,7 +214,7 @@ internal fun ServerAccountForm(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        error = errorText(e)
+                        error = signInErrorText(e)
                     } finally {
                         busy = false
                     }

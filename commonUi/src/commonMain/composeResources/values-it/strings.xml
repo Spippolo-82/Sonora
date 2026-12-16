@@ -672,6 +672,8 @@
     <!-- Sonora: Navidrome -->
     <string name="nd_bad_credentials">Nome utente o password errati</string>
     <string name="nd_connection_error">Impossibile raggiungere il server</string>
+    <string name="nd_certificate_invalid">Certificato non valido</string>
+    <string name="nd_edit_account">Modifica account</string>
     <string name="nd_song_not_found">Il server non ha più questo brano</string>
     <string name="nd_tab_albums">Album</string>
     <string name="nd_tab_artists">Artisti</string>
@@ -868,6 +870,9 @@
     <string name="auto_tab_smart">Mix e playlist smart</string>
     <string name="auto_smart_playlists">Playlist smart</string>
     <string name="auto_home_for_you">Per te su YouTube</string>
+    <string name="auto_home_unavailable">Niente da mostrare al momento</string>
+    <string name="auto_home_unavailable_hint">Controlla la connessione o attiva una fonte nell’app</string>
+    <string name="auto_list_failed">Impossibile caricare l’elenco. Controlla la connessione.</string>
     <string name="auto_home_ytm">Home di YouTube Music</string>
     <string name="settings_section_auto">Android Auto</string>
     <string name="settings_auto_tabs">Schede</string>
@@ -1153,6 +1158,11 @@
     <string name="playlists_empty_desc">Porta qui le playlist da un’altra app musicale, o ripristina un backup.</string>
     <string name="playlists_empty_restore">Ripristina backup</string>
     <string name="home_customize">Personalizza Home</string>
+    <string name="home_welcome_title">Benvenuto in Sonora</string>
+    <string name="home_welcome_body">Aggiungi il tuo server musicale o scegli una cartella di brani su questo dispositivo, e la Home si riempirà.</string>
+    <string name="home_welcome_add_server">Aggiungi un server</string>
+    <string name="home_welcome_pick_folder">Scegli una cartella</string>
+    <string name="home_welcome_sources">Tutte le fonti</string>
     <string name="home_appearance">Aspetto</string>
     <string name="home_shelves">Ripiani</string>
     <string name="home_drag_hint">trascina ⠿ per riordinare</string>
@@ -1276,6 +1286,11 @@
     <string name="sources_edit">Modifica</string>
     <string name="sources_test">Prova connessione</string>
     <string name="sources_test_ok">Il server risponde e accetta le tue credenziali</string>
+    <string name="sources_wifi_unreadable_title">Wi-Fi di casa non riconoscibile</string>
+    <string name="sources_wifi_unreadable_body">%1$s non passerà all’indirizzo di casa: senza il permesso di posizione Sonora non può leggere il nome del Wi-Fi.</string>
+    <string name="sources_wifi_unreadable_subnet">Usa sottorete attuale</string>
+    <string name="sources_wifi_unreadable_grant">Concedi permesso</string>
+    <string name="sources_wifi_unreadable_subnet_none">Non sei su una rete locale in questo momento</string>
     <string name="sources_remove_title">Rimuovere %1$s?</string>
     <string name="sources_remove_body">Potrai aggiungerlo di nuovo in qualsiasi momento.</string>
     <string name="sources_youtube_signed_out">Accesso non effettuato</string>

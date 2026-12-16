@@ -40,6 +40,7 @@ import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.add_to_playlist_new
 import io.ymusic.ui.resources.menu_add_to_playlist
@@ -117,7 +118,7 @@ internal fun ServerAddToPlaylistHost(playlists: ServerPlaylists) {
             Result.failure(e)
         }
     }
-    val fail: (Throwable) -> Unit = { e -> scope.launch { snackbar(getString(errorText(e))) } }
+    val fail: (Throwable) -> Unit = { e -> scope.launch { snackbar(errorText(e).load()) } }
     val added: (String) -> Unit = { name -> scope.launch { snackbar(getString(Res.string.server_playlist_added, name)) } }
     SonoraSheet(onDismiss = { playlists.dismiss() }, title = stringResource(Res.string.menu_add_to_playlist)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -187,7 +188,7 @@ internal fun ServerNewPlaylistDialog(server: MusicServer, existing: List<String>
         onDismiss = onDismiss,
         onConfirm = { name ->
             var created: ServerPlaylist? = null
-            playlists.run("create", { e -> scope.launch { snackbar(getString(errorText(e))) } }) { created = server.createPlaylist(name) }
+            playlists.run("create", { e -> scope.launch { snackbar(errorText(e).load()) } }) { created = server.createPlaylist(name) }
             created?.let(onCreated)
         },
     )
@@ -206,7 +207,7 @@ internal fun ServerRenamePlaylistDialog(server: MusicServer, playlist: ServerPla
         existingNames = emptyList(),
         onDismiss = onDismiss,
         onConfirm = { name ->
-            if (playlists.run("rename", { e -> scope.launch { snackbar(getString(errorText(e))) } }) { server.renamePlaylist(playlist.id, name) }) onRenamed(name)
+            if (playlists.run("rename", { e -> scope.launch { snackbar(errorText(e).load()) } }) { server.renamePlaylist(playlist.id, name) }) onRenamed(name)
         },
     )
 }
@@ -224,7 +225,7 @@ internal fun ServerDeletePlaylistSheet(server: MusicServer, playlist: ServerPlay
             Text(stringResource(Res.string.server_playlist_delete_message, playlist.name), color = DesignColors.InkSoft)
             Button(onClick = {
                 scope.launch {
-                    val deleted = playlists.run("delete", { e -> scope.launch { snackbar(getString(errorText(e))) } }) { server.deletePlaylist(playlist.id) }
+                    val deleted = playlists.run("delete", { e -> scope.launch { snackbar(errorText(e).load()) } }) { server.deletePlaylist(playlist.id) }
                     onDismiss()
                     if (deleted) onDeleted()
                 }

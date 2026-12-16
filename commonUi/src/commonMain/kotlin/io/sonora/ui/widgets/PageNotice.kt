@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,8 +31,8 @@ internal class PageNoticeAction(val label: String, val icon: ImageVector? = null
 
 /**
  * A page with nothing to show (failed, empty): an icon in a tonal circle, what happened, the detail
- * (a category or `E` code, or why), then [secondary] as a tonal button and [primary] filled beside it.
- * The page-sized sibling of [ShelfNotice].
+ * (a category or `E` code, or why), then [secondary] as a tonal button and [primary] filled beside it, and
+ * [tertiary], a way elsewhere, as a text button under them. The page-sized sibling of [ShelfNotice].
  */
 @Composable
 internal fun PageNotice(
@@ -41,6 +42,7 @@ internal fun PageNotice(
     modifier: Modifier = Modifier,
     secondary: PageNoticeAction? = null,
     primary: PageNoticeAction? = null,
+    tertiary: PageNoticeAction? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -63,15 +65,17 @@ internal fun PageNotice(
             if (detail != null) {
                 Text(detail, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
-            if (secondary == null && primary == null) return@Column
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (secondary != null) {
-                    FilledTonalButton(onClick = secondary.onClick) { PageNoticeLabel(secondary) }
-                }
-                if (primary != null) {
-                    Button(onClick = primary.onClick) { PageNoticeLabel(primary) }
+            if (secondary != null || primary != null) {
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (secondary != null) {
+                        FilledTonalButton(onClick = secondary.onClick) { PageNoticeLabel(secondary) }
+                    }
+                    if (primary != null) {
+                        Button(onClick = primary.onClick) { PageNoticeLabel(primary) }
+                    }
                 }
             }
+            if (tertiary != null) TextButton(onClick = tertiary.onClick) { PageNoticeLabel(tertiary) }
         }
     }
 }
