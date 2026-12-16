@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -37,6 +38,7 @@ import io.ymusic.mse.AudioFxNative
 import io.ymusic.player.media3.AudioFxProcessor
 import io.ymusic.player.media3.AudioFxProcessorChain
 import io.ymusic.player.media3.AudioFxTimingSink
+import io.ymusic.player.media3.audioStreamOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,7 +73,8 @@ internal class AndroidLocalPlayer(
     context: Context,
     private val videoContainer: ViewGroup? = null,
 ) : LocalPlayer,
-    AudioSessionSource {
+    AudioSessionSource,
+    AudioStreamSource {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _status = MutableStateFlow(PlaybackStatus(state = PlaybackState.Idle))
@@ -88,6 +91,9 @@ internal class AndroidLocalPlayer(
 
     private val _audioTracks = MutableStateFlow(AudioTrackState.DEFAULT)
     override val audioTracks: StateFlow<AudioTrackState> = _audioTracks.asStateFlow()
+
+    private val _audioStream = MutableStateFlow<AudioStreamInfo?>(null)
+    override val audioStream: StateFlow<AudioStreamInfo?> = _audioStream.asStateFlow()
 
     private val fxHandle = AudioFxNative.create()
     private val fxProcessor = AudioFxProcessor(fxHandle)
@@ -520,16 +526,21 @@ internal class AndroidLocalPlayer(
         audioGroups.clear()
         val audio = mutableListOf<AudioTrack>()
         var selectedAudio: String? = null
+        var selectedFormat: Format? = null
         tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSupported }.forEach { g ->
             for (i in 0 until g.length) {
                 val fmt = g.getTrackFormat(i)
                 val id = fmt.id ?: "${fmt.language ?: "und"}#$i"
                 audioGroups[id] = g to i
                 audio.add(AudioTrack(id, fmt.label ?: fmt.language ?: id))
-                if (g.isTrackSelected(i)) selectedAudio = id
+                if (g.isTrackSelected(i)) {
+                    selectedAudio = id
+                    selectedFormat = fmt
+                }
             }
         }
         _audioTracks.value = if (audio.isEmpty()) AudioTrackState.DEFAULT else AudioTrackState(audio, selectedAudio)
+        _audioStream.value = selectedFormat?.let { audioStreamOf(it, appContext, MusicAudioAttributes) }
     }
 
     override fun pcmLevels(out: FloatArray): Int {

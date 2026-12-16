@@ -129,6 +129,25 @@ interface AudioTrackSelectable {
     fun selectAudioTrack(id: String)
 }
 
+// --- Stream details ---
+
+/**
+ * The audio being played as the decoder sees it: [codec] ("FLAC", "Opus"…), [sampleRateHz], [bitDepth] and
+ * [channels] where the stream says them, and whether the system [spatialized] it.
+ */
+data class AudioStreamInfo(
+    val codec: String?,
+    val sampleRateHz: Int?,
+    val bitDepth: Int?,
+    val channels: Int?,
+    val spatialized: Boolean,
+)
+
+/** An engine that reports what its audio stream is; null while nothing plays or it cannot tell. */
+interface AudioStreamSource {
+    val audioStream: StateFlow<AudioStreamInfo?>
+}
+
 // --- System audio effects (Android) ---
 
 /** An engine whose audio output has an Android audio session; 0 while it has none. */
