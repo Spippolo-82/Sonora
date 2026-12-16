@@ -49,13 +49,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** The chevron that closes the player and, centered as in Rufin, where the queue plays from. */
+/** The chevron that closes the player and, centered, where the queue plays from; [trailing] balances the chevron. */
 @Composable
 internal fun PlayerTopBar(
     coordinator: PlaybackCoordinator,
     onClose: () -> Unit,
-    background: Color = DesignColors.Surface,
-    trailing: @Composable () -> Unit = { PlayerSleepTimerButton(coordinator, hitSize = PlayerActionHit, countdown = true) },
+    background: Color = MaterialTheme.colorScheme.surface,
+    trailing: @Composable () -> Unit = {},
 ) {
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
     val labels by coordinator.queueLabels.collectAsStateWithLifecycle()
@@ -129,7 +129,6 @@ internal fun PlayerSleepTimerButton(
     offTint: Color = DesignColors.InkMuted,
     iconSize: Dp = 24.dp,
     hitSize: Dp = 40.dp,
-    countdown: Boolean = false,
 ) {
     val player = coordinator.player
     val sleepMs by player.sleepTimerMs.collectAsStateWithLifecycle()
@@ -144,7 +143,6 @@ internal fun PlayerSleepTimerButton(
         offTint = offTint,
         iconSize = iconSize,
         hitSize = hitSize,
-        countdown = countdown,
     ) { choice -> applySleepChoice(coordinator, scope, choice) }
 }
 
