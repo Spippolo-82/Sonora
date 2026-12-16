@@ -2,6 +2,21 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.1.1
+
+### NEW
+- Now Playing shows the stream's codec, sample rate, bit depth, 5.1/7.1 channels and Spatial Audio (MERGE)
+
+### IMPROVED
+- One Settings entry arranges the menu of songs and videos; the video-only actions are marked (MERGE)
+- A round search button replaces the search field when a long title leaves it no room (MERGE)
+- The equalizer's header carries its icon, and its controls dim more clearly under the system's effects (MERGE)
+- No sleep-timer shortcut in Now Playing's top bar; it stays among the action buttons (MERGE)
+
+### FIXED
+- The last row of Devices scrolls clear of the mini player (MERGE)
+- The listening overview's two buttons have the same size (MERGE)
+
 ## 4.1.0
 
 ### IMPROVED

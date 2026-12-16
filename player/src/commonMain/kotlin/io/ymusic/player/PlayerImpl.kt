@@ -89,6 +89,8 @@ internal class PlayerImpl(
 
     private val _audioTracks = MutableStateFlow(AudioTrackState.DEFAULT)
     override val audioTracks: StateFlow<AudioTrackState> = _audioTracks.asStateFlow()
+    private val _audioStream = MutableStateFlow<AudioStreamInfo?>(null)
+    override val audioStream: StateFlow<AudioStreamInfo?> = _audioStream.asStateFlow()
 
     private val _audioSessionId = MutableStateFlow(0)
     override val audioSessionId: StateFlow<Int> = _audioSessionId.asStateFlow()
@@ -967,6 +969,7 @@ internal class PlayerImpl(
         bindCapability(engine as? CaptionSelectable, _captions, CaptionState.DEFAULT) { it.captions }
         bindCapability(engine as? CaptionRenderable, _captionLines, emptyList()) { it.captionLines }
         bindCapability(engine as? AudioTrackSelectable, _audioTracks, AudioTrackState.DEFAULT) { it.audioTracks }
+        bindCapability(engine as? AudioStreamSource, _audioStream, null) { it.audioStream }
         bindCapability(engine as? AudioSessionSource, _audioSessionId, 0) { it.audioSessionId }
         (engine as? YtEngine)?.let { yt ->
             engineJobs += scope.launch {

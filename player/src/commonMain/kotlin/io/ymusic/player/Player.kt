@@ -32,6 +32,9 @@ interface Player {
     val captionLines: StateFlow<List<CaptionLine>>
     val audioTracks: StateFlow<AudioTrackState>
 
+    /** The playing audio's codec, rate, depth, channels and spatialization; null where the engine cannot tell. */
+    val audioStream: StateFlow<AudioStreamInfo?> get() = NoAudioStream
+
     /** The active engine's [AudioSessionSource.audioSessionId]; 0 when it has none. */
     val audioSessionId: StateFlow<Int>
 
@@ -302,3 +305,5 @@ data class WatchNextSeen(val videoId: String, val contentsJson: String)
 
 /** A SponsorBlock skip range in media time. [startMs] is the play-head that arms the skip. */
 data class SkipSegment(val startMs: Long, val lengthMs: Long)
+
+private val NoAudioStream: StateFlow<AudioStreamInfo?> = kotlinx.coroutines.flow.MutableStateFlow(null)

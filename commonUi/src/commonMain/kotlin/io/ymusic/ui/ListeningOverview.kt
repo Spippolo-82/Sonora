@@ -8,8 +8,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -335,25 +337,31 @@ internal fun ListeningOverviewScreen(graph: AppGraph, coordinator: PlaybackCoord
                         YearInMusicDialog(graph, coordinator, recap) { showYear = false }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     if (loaded.topItems.isNotEmpty()) {
-                        FilledTonalButton(onClick = { coordinator.playItems(loaded.topItems) }) {
+                        FilledTonalButton(onClick = { coordinator.playItems(loaded.topItems) }, Modifier.weight(1f).fillMaxHeight()) {
                             Icon(Symbols.Default.PlayArrow, null, Modifier.size(18.dp))
                             Text(stringResource(Res.string.overview_play_top), Modifier.padding(start = 8.dp))
                         }
                     }
                     if (share != null) {
-                        FilledTonalButton(onClick = {
-                            scope.launch {
-                                try {
-                                    share(layer.toImageBitmap())
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    logger?.log(Logger.Level.WARN, "the overview image could not be shared", e)
+                        FilledTonalButton(
+                            onClick = {
+                                scope.launch {
+                                    try {
+                                        share(layer.toImageBitmap())
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        logger?.log(Logger.Level.WARN, "the overview image could not be shared", e)
+                                    }
                                 }
-                            }
-                        }) {
+                            },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        ) {
                             Icon(Symbols.Outlined.Share, null, Modifier.size(18.dp))
                             Text(stringResource(Res.string.overview_share), Modifier.padding(start = 8.dp))
                         }

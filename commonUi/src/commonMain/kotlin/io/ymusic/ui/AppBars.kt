@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -46,6 +47,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -361,8 +363,14 @@ internal fun DesignAppBar(
             Box(Modifier.weight(1f).padding(start = 16.dp)) { inlineContent() }
             if (pill) SearchPill(searchHint, onSearch, Modifier.padding(end = 8.dp).width(260.dp))
         } else if (pill) {
-            Box(Modifier.weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                SearchPill(searchHint, onSearch, Modifier.widthIn(max = 480.dp).fillMaxWidth())
+            BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                if (maxWidth >= SearchPillMinWidth) {
+                    SearchPill(searchHint, onSearch, Modifier.widthIn(max = 480.dp).fillMaxWidth())
+                } else {
+                    FilledTonalIconButton(onClick = onSearch, Modifier.align(Alignment.CenterEnd).size(48.dp)) {
+                        Icon(Symbols.Default.Search, stringResource(Res.string.cd_search))
+                    }
+                }
             }
         } else {
             Box(Modifier.weight(1f))
@@ -372,6 +380,9 @@ internal fun DesignAppBar(
         }
     }
 }
+
+/** Below this the hint would be cut short, so the bar shows a round search button instead. */
+private val SearchPillMinWidth = 180.dp
 
 /** A field-shaped button that opens the section's search. */
 @Composable

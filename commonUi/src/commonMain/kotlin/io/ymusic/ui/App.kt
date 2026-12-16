@@ -354,9 +354,7 @@ internal class SignInResolver(val signedIn: Boolean, val signIn: (onSignedIn: ()
 /** Null outside the app shell: a sign-in-required failure then offers no sign-in action. */
 internal val LocalSignInResolver = compositionLocalOf<SignInResolver?> { null }
 
-/** Height of the mini player overlaid on the screens' bottom edge (0 when hidden or docked below them):
- *  scrolling content adds it as bottom padding so its last rows can scroll clear of the bar. */
-internal val LocalMiniPlayerInset = compositionLocalOf { 0.dp }
+internal val LocalMiniPlayerInset = io.sonora.core.design.LocalMiniPlayerInset
 
 /** Tells the player whether the picture is on screen. */
 @Composable

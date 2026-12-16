@@ -1206,10 +1206,8 @@
     <string name="player_seek_bars">A barre</string>
     <string name="settings_bottom_bar_page">Terzo pulsante della barra in basso</string>
     <string name="settings_section_menus">Menu</string>
-    <string name="settings_menu_song">Menu del brano</string>
-    <string name="settings_menu_song_hint">Scegli e ordina le azioni nel menu ⋮ di un brano</string>
-    <string name="settings_menu_video">Menu del video</string>
-    <string name="settings_menu_video_hint">Scegli e ordina le azioni nel menu ⋮ di un video YouTube</string>
+    <string name="settings_menu_song">Menu di brani e video</string>
+    <string name="settings_menu_song_hint">Le azioni nel menu di un brano di ogni sorgente o di un video YouTube; alcune valgono solo per i video</string>
     <string name="settings_menu_drawer">Menu laterale</string>
     <string name="settings_menu_drawer_hint">Scegli e ordina cosa mostra il menu laterale</string>
     <string name="quick_mixes">Mix rapidi</string>
@@ -1231,9 +1229,9 @@
     <string name="settings_player_bars">Barre animate</string>
     <string name="settings_player_bars_hint">Una fila di barre che si muove sopra la barra di avanzamento durante la riproduzione</string>
     <string name="settings_player_actions">Pulsanti azione</string>
-    <string name="settings_player_actions_hint">Scegli e ordina i pulsanti della riproduzione: la fila mostra i primi quattro che ci stanno e valgono per ciò che suona, gli altri vanno in ⋯</string>
+    <string name="settings_player_actions_hint">I pulsanti sotto la barra di avanzamento di In riproduzione: la fila mostra i primi che ci stanno e valgono per ciò che suona, gli altri vanno nel menu Altro</string>
     <string name="personalization">Personalizzazione</string>
-    <string name="personalization_hint">Home, In riproduzione, menu e Android Auto</string>
+    <string name="personalization_hint">Home, copertine, In riproduzione, menu, swipe e Android Auto</string>
     <string name="personalization_home">Home</string>
     <string name="personalization_covers">Copertine</string>
     <string name="personalization_home_blocks_hint">Per scegliere e ordinare i blocchi della Home, usa Personalizza Home in fondo alla Home.</string>
@@ -1499,4 +1497,6 @@
     <string name="player_action_in_row">Nella fila</string>
     <string name="player_action_in_menu">Nel menu ⋯</string>
     <string name="player_action_youtube_video">Solo video YouTube</string>
+    <string name="audio_bit_depth">%1$d bit</string>
+    <string name="audio_spatial">Audio spaziale</string>
 </resources>

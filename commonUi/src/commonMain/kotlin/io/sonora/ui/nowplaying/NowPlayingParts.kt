@@ -35,11 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.core.design.ShowcaseFact
-import io.sonora.core.spi.server.MusicServer
 import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.player.LoopMode
-import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.DialogPrimaryButton
 import io.ymusic.ui.DialogSecondaryButton
@@ -47,7 +44,6 @@ import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PlayerAction
 import io.ymusic.ui.SaveQueueDialog
-import io.ymusic.ui.ShowcaseFactsPill
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.label
 import io.ymusic.ui.resources.Res
@@ -157,30 +153,6 @@ private fun LongPressTonalButton(painter: Painter, label: String, shape: Shape, 
         Box(contentAlignment = Alignment.Center) { Icon(painter, null, Modifier.size(22.dp)) }
     }
 }
-
-/** Year-free facts the player knows: where the song plays from and, for a file, its format. */
-@Composable
-internal fun NowPlayingFacts(coordinator: PlaybackCoordinator, current: PlayableItem?) {
-    val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
-    val facts = when (current) {
-        null -> emptyList()
-        is PlayableItem.YtMedia -> listOf(ShowcaseFact("YouTube"))
-        is PlayableItem.LocalMedia -> listOfNotNull(
-            formatOf(current.uri)?.let(::ShowcaseFact),
-            ShowcaseFact(sourceName(server, current) ?: stringResource(Res.string.connect_this_device)),
-        )
-        else -> emptyList()
-    }
-    ShowcaseFactsPill(facts, MaterialTheme.colorScheme.onSurface)
-}
-
-private fun sourceName(server: MusicServer?, item: PlayableItem.LocalMedia): String? =
-    server?.takeIf { it.songIdOf(item.uri) != null }?.account?.let { it.name.ifBlank { it.kind.label } }
-
-private fun formatOf(uri: String): String? =
-    uri.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").uppercase().takeIf { it in AudioFormats }
-
-private val AudioFormats = setOf("MP3", "FLAC", "M4A", "AAC", "OGG", "OPUS", "WAV", "ALAC", "AIFF", "WMA", "APE", "DSF")
 
 @Composable
 internal fun ShuffleToggle(holder: NowPlayingStateHolder, on: Boolean) {
