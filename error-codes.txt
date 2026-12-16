@@ -215,10 +215,10 @@ E80076 D MSE append parse / byte-stream violation (mse)
 E80077 D JNI or a libav DLL refused by an App Control policy: known state, one event per version, playback off (desktopApp)
 E80078 D JNI or a libav DLL failed to load for any other reason: playback off for this launch (desktopApp)
 
-E90001 - music server: a page failed to load because the server answered an HTTP error status (commonUi ServerErrors.serverFailure)
-E90002 - music server: a page failed to load with an uncoded error that is neither the network, the certificate nor the credentials, e.g. an answer that does not parse (commonUi ServerErrors.serverFailure)
-E90011 - music server sign-in: the server answered an HTTP error status (source-server ServerFormErrors.signInErrorText)
-E90012 - music server sign-in: an uncoded failure that is neither the network, the certificate nor the credentials (source-server ServerFormErrors.signInErrorText)
+E90001 D music server: a page failed to load because the server answered an HTTP error status (commonUi ServerErrors.serverFailure)
+E90002 D music server: a page failed to load with an uncoded error that is neither the network, the certificate nor the credentials, e.g. an answer that does not parse (commonUi ServerErrors.serverFailure)
+E90011 D music server sign-in: the server answered an HTTP error status (source-server ServerFormErrors.signInErrorText)
+E90012 D music server sign-in: an uncoded failure that is neither the network, the certificate nor the credentials (source-server ServerFormErrors.signInErrorText)
 E90210 - (example) kmpCommon CodedErrorTest / HOST_PROTOCOLS.md fixture
 
 E91001 D desktop update entry's signature does not match the pinned update key (UpdateService.offer)
