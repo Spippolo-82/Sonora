@@ -71,6 +71,7 @@ import io.ymusic.ui.albumFacts
 import io.ymusic.ui.feedItemLabel
 import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.load
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.musicFeed
 import io.ymusic.ui.rememberCachedLoad
@@ -226,7 +227,7 @@ internal fun MergedShowcase(
                 throw e
             } catch (e: Exception) {
                 graph.logger?.fork("merged-home", mapOf("album" to album.id))?.log(Logger.Level.WARN, "the merged showcase's play failed", e)
-                snackbar(org.jetbrains.compose.resources.getString(io.ymusic.ui.server.errorText(e)))
+                snackbar(io.ymusic.ui.server.errorText(e).load())
             } finally {
                 busy = false
             }

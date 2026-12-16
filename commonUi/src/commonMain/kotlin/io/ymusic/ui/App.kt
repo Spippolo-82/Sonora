@@ -849,7 +849,7 @@ private fun AppRoot(
                         throw e
                     } catch (e: Exception) {
                         graph.logger?.fork("go-to")?.log(Logger.Level.WARN, "server song lookup failed", e)
-                        showSnackbar(getString(io.ymusic.ui.server.errorText(e)))
+                        showSnackbar(io.ymusic.ui.server.errorText(e).load())
                         return@launch
                     }
                     if (reveal == null) {

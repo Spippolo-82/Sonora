@@ -672,6 +672,8 @@
     <!-- Sonora: Navidrome -->
     <string name="nd_bad_credentials">Nome utente o password errati</string>
     <string name="nd_connection_error">Impossibile raggiungere il server</string>
+    <string name="nd_certificate_invalid">Certificato non valido</string>
+    <string name="nd_edit_account">Modifica account</string>
     <string name="nd_song_not_found">Il server non ha più questo brano</string>
     <string name="nd_tab_albums">Album</string>
     <string name="nd_tab_artists">Artisti</string>

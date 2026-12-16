@@ -12,8 +12,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.server.MusicServer
@@ -26,7 +28,9 @@ import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.ServerAccountForm
 import io.ymusic.ui.ServerPage
+import io.ymusic.ui.resolve
 import io.ymusic.ui.server.LocalServerPlaylists
 import io.ymusic.ui.server.ServerDeletePlaylistSheet
 import io.ymusic.ui.server.ServerNewPlaylistDialog
@@ -36,7 +40,6 @@ import io.ymusic.ui.server.rememberServerSongId
 import io.ymusic.ui.server.suggestions
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import org.jetbrains.compose.resources.stringResource
 /** What a server page's routes need from the browser, gathered so it hands them down in one piece. */
 @Immutable
 internal class ServerBrowserContext(
@@ -96,11 +99,21 @@ internal fun ServerBrowser(
     val songMenu = serverSongMenu(graph, holder, navigation, download, sharer)
     val context = ServerBrowserContext(graph, holder, navigation, play, download, songMenu, sharer)
     val playError by holder.playError.collectAsState()
+    var editingAccount by remember(server) { mutableStateOf(false) }
+    NestedBackHandler(enabled = editingAccount) { editingAccount = false }
+    if (editingAccount) {
+        val stored = graph.servers.storedAccountById(server.account.id) ?: server.account
+        ServerAccountForm(graph, editing = stored, onCancel = { editingAccount = false }) { account ->
+            graph.servers.update(account)
+            editingAccount = false
+        }
+        return
+    }
 
-    CompositionLocalProvider(LocalServerSongMenu provides songMenu) {
+    CompositionLocalProvider(LocalServerSongMenu provides songMenu, LocalServerAccountEditor provides { editingAccount = true }) {
         Column(Modifier.fillMaxSize()) {
             playError?.let {
-                Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                Text(it.resolve(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
             val route = stack.lastOrNull()
             PageSlide(route, stack.size, Modifier.weight(1f)) {

@@ -22,7 +22,6 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import projectcommon.error.errorCode
 
 /** What the heart and the stars of one item show and do; a null [liked] or [rating] hides that control. */
@@ -82,7 +81,7 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarg
 
     suspend fun failed(e: Exception, action: String) {
         log?.fork(action)?.log(Logger.Level.WARN, "a heart or stars $action failed", e)
-        snackbar(getString(errorText(e)))
+        snackbar(errorText(e).load())
     }
 
     var serverLiked by remember(serverNow, songId) { mutableStateOf<Boolean?>(null) }

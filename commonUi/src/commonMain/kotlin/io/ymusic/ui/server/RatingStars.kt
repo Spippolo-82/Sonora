@@ -43,12 +43,12 @@ import io.sonora.core.spi.server.RatedKind
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.rating_stars
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -163,7 +163,7 @@ internal fun rememberRating(server: MusicServer, kind: RatedKind, id: String?, k
                 throw e
             } catch (e: Exception) {
                 stars = before
-                snackbar(getString(errorText(e)))
+                snackbar(errorText(e).load())
             }
         }
     }
