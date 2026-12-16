@@ -34,8 +34,8 @@ import io.ymusic.ui.hasUsableDownloadLocation
 import io.ymusic.ui.pickDownloadFolder
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_share
-import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
+import io.ymusic.ui.resources.playlist_quick_add
 import io.ymusic.ui.resources.tag_edit
 import io.ymusic.ui.server.LocalServerPlaylists
 import io.ymusic.ui.server.ServerDeletePlaylistSheet
@@ -169,20 +169,23 @@ private fun serverSongMenu(
     val server = holder.server
     val playlistEdits = holder.playlistEdits
     val addToPlaylistLabel = stringResource(Res.string.menu_add_to_playlist)
-    val addToMixed = io.ymusic.ui.LocalAddToMixedPlaylist.current
-    val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
+    val playlistAdder = io.sonora.ui.playlists.LocalPlaylistAdder.current
+    val quickName = io.sonora.ui.playlists.lastPlaylistName(playlistAdder)
+    val quickLabel = quickName?.let { stringResource(Res.string.playlist_quick_add, it) }
     val songActions = io.ymusic.ui.LocalSongActions.current
     val editTagsLabel = stringResource(Res.string.tag_edit)
     val shareLabel = stringResource(Res.string.cd_share)
     val tagEditor = graph.core.features.get<io.sonora.core.spi.TagEditorFeature>()
     return { song ->
-        val addToPlaylist = playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
+        val load: suspend () -> List<io.ymusic.player.PlayableItem> = { server.playable(listOf(song)) }
+        val addToPlaylist = playlistAdder?.let { adder -> { adder.open(load) } }
+            ?: playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
         val editTags = (server as? io.ymusic.ui.files.FolderLibraryServer)?.takeIf { songActions != null && tagEditor != null }
             ?.tagTarget(song.id, tagEditor!!)
         ItemActions(
             listOfNotNull(
                 addToPlaylist?.let { MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it) },
-                addToMixed?.let { add -> MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { add { server.playable(listOf(song)) } } },
+                quickLabel?.let { label -> MenuEntry(label, MenuIcons.QuickAddToPlaylist) { playlistAdder!!.quickAdd(load) } },
                 editTags?.let { target -> MenuEntry(editTagsLabel, MenuIcons.EditTags) { songActions!!.editTags(target) } },
                 sharer?.let { MenuEntry(shareLabel, MenuIcons.Share) { it.song(song) } },
             ),

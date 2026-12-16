@@ -850,7 +850,6 @@ class YMusicApplication : Application() {
         installPlaylists(
             sonoraCore.features,
             sonoraCore.sources,
-            sonoraCore.uiExtensions,
             shared.settings,
             PlaylistDatabase(playHistory.sharedDriver, playHistory.sharedDispatcher),
             ::localArtUrl,

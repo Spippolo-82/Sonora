@@ -116,10 +116,7 @@
     <string name="queue_save_as_yt_playlist">Salva la coda come playlist di YouTube</string>
     <string name="queue_save_as_playlist">Salva la coda come playlist</string>
     <string name="mixed_playlist_saved">Playlist salvata: %1$s</string>
-    <string name="mixed_playlist_label">Playlist mista</string>
-    <string name="menu_add_to_mixed">Aggiungi a playlist mista</string>
-    <string name="mixed_new">+  Playlist mista</string>
-    <string name="mixed_new_title">Nuova playlist mista</string>
+    <string name="mixed_playlist_label">Playlist Sonora</string>
     <string name="mixed_empty_hint">Aggiungi brani da qualsiasi fonte con Aggiungi a playlist mista nel menu del brano.</string>
     <string name="yt_playlist_removed_video">%1$s rimosso dalla playlist</string>
     <string name="cd_add_to_playlist">Aggiungi a playlist</string>
@@ -1224,7 +1221,7 @@
     <string name="settings_player_bars">Barre animate</string>
     <string name="settings_player_bars_hint">Una fila di barre che si muove sopra la barra di avanzamento durante la riproduzione</string>
     <string name="settings_player_actions">Pulsanti azione</string>
-    <string name="settings_player_actions_hint">Scegli e ordina i pulsanti nella fila in basso della riproduzione. Si vedono i primi che ci stanno e che valgono per ciò che suona</string>
+    <string name="settings_player_actions_hint">Scegli e ordina i pulsanti della riproduzione: la fila mostra i primi quattro che ci stanno e valgono per ciò che suona, gli altri vanno in ⋯</string>
     <string name="personalization">Personalizzazione</string>
     <string name="personalization_hint">Home, In riproduzione, menu e Android Auto</string>
     <string name="personalization_home">Home</string>
@@ -1474,4 +1471,20 @@
     </plurals>
     <string name="library_empty_detail">Scegli la cartella con la tua musica: Sonora la analizza e la tiene aggiornata.</string>
     <string name="library_pick_folder">Scegli cartella</string>
+    <string name="playlist_added_to">Aggiunto a %1$s</string>
+    <string name="playlist_already_in">Già in %1$s</string>
+    <string name="playlist_quick_add">Aggiungi a “%1$s”</string>
+    <string name="picker_section_recent">Recenti</string>
+    <string name="picker_section_sonora">Sonora</string>
+    <string name="picker_section_source">Su %1$s</string>
+    <plurals name="picker_songs_count">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
+    <string name="playlist_home_label">Salvala in</string>
+    <string name="playlist_home_sonora_hint">Accoglie brani da tutte le fonti.</string>
+    <string name="playlist_home_source_hint">Salvata su %1$s: accoglie solo i suoi brani.</string>
+    <string name="player_action_in_row">Nella fila</string>
+    <string name="player_action_in_menu">Nel menu ⋯</string>
+    <string name="player_action_youtube_video">Solo video YouTube</string>
 </resources>

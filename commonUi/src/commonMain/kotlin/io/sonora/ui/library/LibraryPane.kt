@@ -39,6 +39,7 @@ import io.ymusic.ui.ScanController
 import io.ymusic.ui.SwipeTabSwitcher
 import io.ymusic.ui.rememberMultiSelection
 import io.ymusic.ui.rememberSortState
+import io.ymusic.ui.toLocalMedia
 
 /** The Library tab row's [AppBarSlot]: a tab's selection bar takes the tab row's place, and holds the Library on that tab. */
 internal val LocalLibraryTabRowSlot = staticCompositionLocalOf<AppBarSlot?> { null }
@@ -88,8 +89,17 @@ internal fun LibraryPane(
             dialog.onDone()
         }
         when (dialog) {
-            is SongSelectionDialog.AddToPlaylist ->
-                AddToPlaylistDialog(store, dialog.songs, onDismiss = dismiss, onAdded = dialog.onDone)
+            is SongSelectionDialog.AddToPlaylist -> {
+                val adder = io.sonora.ui.playlists.LocalPlaylistAdder.current
+                if (adder != null) {
+                    LaunchedEffect(dialog) {
+                        adder.open { dialog.songs.map { it.toLocalMedia() } }
+                        finish()
+                    }
+                } else {
+                    AddToPlaylistDialog(store, dialog.songs, onDismiss = dismiss, onAdded = dialog.onDone)
+                }
+            }
             is SongSelectionDialog.Delete -> DeleteSelectedFilesDialog(
                 graph,
                 dialog.targets,

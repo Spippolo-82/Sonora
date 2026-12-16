@@ -51,7 +51,6 @@ import io.ymusic.ui.resources.cd_sleep_timer
 import io.ymusic.ui.resources.download_quality
 import io.ymusic.ui.resources.ic_sleep_timer
 import io.ymusic.ui.resources.lyrics_title
-import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_details_comments
 import io.ymusic.ui.resources.menu_go_to_artist
@@ -89,7 +88,6 @@ enum class PlayerAction(val key: String, internal val label: StringResource, pri
     Details("details", Res.string.menu_details_comments, Symbols.Outlined.Info),
     Speed("speed", Res.string.menu_speed_pitch, Symbols.Outlined.Speed),
     Equalizer("equalizer", Res.string.sound_eq, Symbols.Outlined.Equalizer),
-    AddToMixed("add_to_mixed", Res.string.menu_add_to_mixed, Symbols.AutoMirrored.Outlined.PlaylistAdd),
     SaveQueue("save_queue", Res.string.queue_save_as_playlist, Symbols.AutoMirrored.Outlined.PlaylistAdd),
     SaveQueueToYoutube("save_queue_yt", Res.string.queue_save_as_yt_playlist, Symbols.AutoMirrored.Outlined.QueueMusic),
     Reload("reload", Res.string.menu_reload_player, Symbols.Outlined.Refresh),
@@ -183,7 +181,7 @@ internal fun PlayerActionButtons(
     more: @Composable (List<PlayerOverflow>) -> Unit,
 ) {
     val model = rememberPlayerActionModel(coordinator, onQueue)
-    val shown = model.available.take(slots)
+    val shown = model.available.filter { it.first !in model.inMenu }.take(slots)
     shown.forEach { (action, run) ->
         Box {
             TonalAction(action.painter(model.casting), stringResource(action.label), model.active(action), run) { SleepCountdown(model, action) }

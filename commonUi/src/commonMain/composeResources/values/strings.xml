@@ -155,10 +155,7 @@
     <string name="queue_save_as_yt_playlist">Save queue as YouTube playlist</string>
     <string name="queue_save_as_playlist">Save queue as playlist</string>
     <string name="mixed_playlist_saved">Playlist saved: %1$s</string>
-    <string name="mixed_playlist_label">Mixed playlist</string>
-    <string name="menu_add_to_mixed">Add to mixed playlist</string>
-    <string name="mixed_new">+  Mixed playlist</string>
-    <string name="mixed_new_title">New mixed playlist</string>
+    <string name="mixed_playlist_label">Sonora playlist</string>
     <string name="mixed_empty_hint">Add songs from any source with Add to mixed playlist in the song menu.</string>
     <string name="yt_playlist_removed_video">Removed %1$s from the playlist</string>
     <string name="cd_add_to_playlist">Add to playlist</string>
@@ -1241,7 +1238,7 @@
     <string name="settings_player_bars">Animated bars</string>
     <string name="settings_player_bars_hint">A row of bars moving above the seek bar while music plays</string>
     <string name="settings_player_actions">Action buttons</string>
-    <string name="settings_player_actions_hint">Choose and order the buttons in Now Playing's bottom row. It shows the first ones that fit and apply to what's playing</string>
+    <string name="settings_player_actions_hint">Choose and order Now Playing's buttons: the row shows the first four that fit and apply to what's playing, the others go in ⋯</string>
     <string name="personalization">Personalization</string>
     <string name="personalization_hint">Home, Now Playing, menus and Android Auto</string>
     <string name="personalization_home">Home</string>
@@ -1536,4 +1533,20 @@
     </plurals>
     <string name="library_empty_detail">Pick the folder with your music: Sonora scans it and keeps it up to date.</string>
     <string name="library_pick_folder">Pick folder</string>
+    <string name="playlist_added_to">Added to %1$s</string>
+    <string name="playlist_already_in">Already in %1$s</string>
+    <string name="playlist_quick_add">Add to “%1$s”</string>
+    <string name="picker_section_recent">Recent</string>
+    <string name="picker_section_sonora">Sonora</string>
+    <string name="picker_section_source">On %1$s</string>
+    <plurals name="picker_songs_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <string name="playlist_home_label">Keep it in</string>
+    <string name="playlist_home_sonora_hint">Takes songs from every source.</string>
+    <string name="playlist_home_source_hint">Kept on %1$s: takes only its songs.</string>
+    <string name="player_action_in_row">In the row</string>
+    <string name="player_action_in_menu">In the ⋯ menu</string>
+    <string name="player_action_youtube_video">YouTube videos only</string>
 </resources>

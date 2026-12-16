@@ -168,6 +168,12 @@ object AppSettings {
     /** The buttons of Now Playing's bottom row, stored as the menus are. */
     val playerActions = StringSetting("player.actions", "")
 
+    /** The keys of Now Playing's buttons placed in its ⋯ menu instead of the bottom row, comma-separated. */
+    val playerActionsInMenu = StringSetting("player.actions.menu", "")
+
+    /** The playlists songs were last added to, newest first: `mixed:<id>` or `source:<playlist uri>`, then a tab and the name. */
+    val recentPlaylists = StringSetting("playlists.recent", "")
+
     /** What sits behind Now Playing's controls and queue: "theme", "color" (the cover's color) or "blur" (the cover). */
     val playerBackground = StringSetting("player.background", "theme")
 

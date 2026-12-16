@@ -11,7 +11,7 @@ internal object MenuIcons {
     val AddToQueue: ImageVector get() = Symbols.AutoMirrored.Outlined.QueueMusic
     val Radio: ImageVector get() = Symbols.Outlined.Radio
     val AddToPlaylist: ImageVector get() = Symbols.AutoMirrored.Outlined.PlaylistAdd
-    val AddToMixed: ImageVector get() = Symbols.Outlined.LibraryAdd
+    val QuickAddToPlaylist: ImageVector get() = Symbols.Outlined.LibraryAdd
     val RemoveFromPlaylist: ImageVector get() = Symbols.Default.PlaylistRemove
     val Remove: ImageVector get() = Symbols.Outlined.RemoveCircleOutline
     val Delete: ImageVector get() = Symbols.Outlined.DeleteOutline

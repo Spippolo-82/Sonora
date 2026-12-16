@@ -17,7 +17,6 @@ import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.ElevatedBarDialog
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LibraryGroupKind
-import io.ymusic.ui.LocalAddToMixedPlaylist
 import io.ymusic.ui.LocalAddToPlaylist
 import io.ymusic.ui.LocalGoToLibraryGroup
 import io.ymusic.ui.LocalLibraryDelete
@@ -40,7 +39,6 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_add_to_playlist
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.downloads_action_select
-import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_go_to_album
 import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_play
@@ -181,8 +179,8 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
     val revealInFileManagerLabel = revealInFileManager?.let { stringResource(it.label) }
     val requestDelete = LocalLibraryDelete.current
     val addToPlaylist = LocalAddToPlaylist.current
-    val addToMixed = LocalAddToMixedPlaylist.current
-    val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
+    val playlistAdder = io.sonora.ui.playlists.LocalPlaylistAdder.current
+    val playlistEntries = io.sonora.ui.playlists.playlistMenuEntries { listOf(song.toLocalMedia()) }
     val removeFromPlaylist = LocalPlaylistRemove.current
     val trackActions = rememberTrackActions(coordinator.graph, song)
     val removeFromHistory = LocalRemoveFromPlayHistory.current
@@ -198,8 +196,11 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
             add(MenuEntry(next, MenuIcons.PlayNext) { coordinator.queueLocalNext(listOf(song)) })
             add(MenuEntry(last, MenuIcons.AddToQueue) { coordinator.queueLocalLast(listOf(song)) })
             add(MenuEntry(radioLabel, MenuIcons.Radio) { radio(song, false) })
-            if (addToPlaylist != null) add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { addToPlaylist(song) })
-            if (addToMixed != null) add(MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { addToMixed { listOf(song.toLocalMedia()) } })
+            if (playlistAdder != null) {
+                addAll(playlistEntries)
+            } else if (addToPlaylist != null) {
+                add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { addToPlaylist(song) })
+            }
             if (removeFromPlaylist != null) add(MenuEntry(removeFromPlaylistLabel, MenuIcons.RemoveFromPlaylist) { removeFromPlaylist(song) })
             if (removeFromHistory != null) add(MenuEntry(removeFromTopTracks, MenuIcons.Remove) { removeFromHistory(song) })
             if (goToGroup != null) {
@@ -221,7 +222,11 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
             put(SwipeAction.PlayNext) { coordinator.queueLocalNext(listOf(song)) }
             put(SwipeAction.AddToQueue) { coordinator.queueLocalLast(listOf(song)) }
             put(SwipeAction.Radio) { radio(song, false) }
-            if (addToPlaylist != null) put(SwipeAction.AddToPlaylist) { addToPlaylist(song) }
+            if (playlistAdder != null) {
+                put(SwipeAction.AddToPlaylist) { playlistAdder.open { listOf(song.toLocalMedia()) } }
+            } else if (addToPlaylist != null) {
+                put(SwipeAction.AddToPlaylist) { addToPlaylist(song) }
+            }
         },
         kinds = mapOf(
             next to SwipeAction.PlayNext,

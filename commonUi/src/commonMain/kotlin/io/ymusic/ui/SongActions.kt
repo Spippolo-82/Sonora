@@ -14,12 +14,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import io.sonora.core.design.collectSlots
+import io.sonora.core.spi.PlaylistWriteCapability
 import io.sonora.ui.library.AddToPlaylistDialog
 import io.sonora.ui.library.DeleteFromDiskDialog
+import io.sonora.ui.playlists.LocalPlaylistAdder
+import io.sonora.ui.playlists.PlaylistAdder
+import io.sonora.ui.playlists.PlaylistPickerHost
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
-import io.ymusic.player.PlayableItem
-import io.ymusic.ui.playhistory.entriesOf
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.link_copied
 import kotlinx.coroutines.CoroutineScope
@@ -46,9 +48,6 @@ internal val LocalShareYoutube = compositionLocalOf<((kind: String, id: String) 
 
 /** Shares a link through the platform's sheet, or copies it where there is none. */
 internal val LocalShareLink = compositionLocalOf<((link: String) -> Unit)?> { null }
-
-/** Opens the mixed playlist picker for the songs [load] gives; null where there is no play history. */
-internal val LocalAddToMixedPlaylist = compositionLocalOf<((suspend () -> List<PlayableItem>) -> Unit)?> { null }
 
 /** The app-wide [SongActions], for screens that need more than a menu's request (e.g. a follow-up after a delete). */
 internal val LocalSongActions = compositionLocalOf<SongActions?> { null }
@@ -97,11 +96,8 @@ internal class SongActions(
         addingToPlaylist = song
     }
 
-    fun addToMixed(load: suspend () -> List<PlayableItem>) {
-        graph.playlists.addToMixed {
-            val items = load()
-            entriesOf(items, items.map(graph.serverRefs::refOf))
-        }
+    private val playlistAdder: PlaylistAdder? = PlaylistAdder(graph, scope) { showSnackbar(it) }.takeIf {
+        graph.mixedPlaylists != null || graph.core.sources.sourcesWith<PlaylistWriteCapability>().isNotEmpty()
     }
 
     /** Opens the remove-from-disk confirm; [afterDelete] runs once the file and its library row are gone. */
@@ -136,7 +132,7 @@ internal class SongActions(
         return arrayOf(
             LocalSongActions provides this,
             LocalAddToPlaylist provides if (store != null) ::addToPlaylist else null,
-            LocalAddToMixedPlaylist provides if (graph.mixedPlaylists != null) ::addToMixed else null,
+            LocalPlaylistAdder provides playlistAdder,
             LocalLibraryDelete provides if (canDelete) ({ song -> requestDelete(song) }) else null,
             LocalLibraryReveal provides if (store != null) reveal else null,
             LocalRevealInFileManager provides revealInFileManager,
@@ -150,6 +146,7 @@ internal class SongActions(
     fun Dialogs() {
         val overlays by graph.core.uiExtensions.collectSlots<io.sonora.core.design.OverlaySlot>()
         overlays.forEach { it.Content() }
+        playlistAdder?.let { PlaylistPickerHost(it) }
         val store = graph.mediaStore ?: return
         addingToPlaylist?.let { song ->
             AddToPlaylistDialog(store, listOf(song), onDismiss = { addingToPlaylist = null })

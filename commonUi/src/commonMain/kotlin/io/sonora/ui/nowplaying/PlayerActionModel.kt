@@ -24,7 +24,6 @@ import io.ymusic.ui.GoToArtistSheet
 import io.ymusic.ui.HoldVideoOverlay
 import io.ymusic.ui.InSheetRows
 import io.ymusic.ui.LYRICS_PANEL
-import io.ymusic.ui.LocalAddToMixedPlaylist
 import io.ymusic.ui.LocalShareYoutube
 import io.ymusic.ui.LocalYtPlaylistActions
 import io.ymusic.ui.NowPlayingPanelSheet
@@ -49,6 +48,10 @@ internal class PlayerActionModel(
     val sleepArmed: Boolean,
     val quality: QualityChoices?,
     private val openState: MutableState<PlayerAction?>,
+    /** The actions the user placed in the ⋯ menu. */
+    val inMenu: Set<PlayerAction> = emptySet(),
+    /** Adds what is playing to the playlist last used, on a long press of add-to-playlist. */
+    val quickAdd: (() -> Unit)? = null,
 ) {
     var open: PlayerAction?
         get() = openState.value
@@ -58,6 +61,10 @@ internal class PlayerActionModel(
 
     fun active(action: PlayerAction) = (action == PlayerAction.SleepTimer && sleepArmed) || (action == PlayerAction.Devices && casting)
 }
+
+/** The actions placed in the ⋯ menu, as [stored]. */
+internal fun inMenu(stored: String): Set<PlayerAction> =
+    stored.split(',').mapNotNull { key -> PlayerAction.entries.firstOrNull { it.key == key } }.toSet()
 
 @Composable
 internal fun rememberPlayerActionModel(coordinator: PlaybackCoordinator, onQueue: (() -> Unit)?): PlayerActionModel {
@@ -75,7 +82,8 @@ internal fun rememberPlayerActionModel(coordinator: PlaybackCoordinator, onQueue
     val current = queue.currentItem
     val status by player.status.collectAsStateWithLifecycle()
     val ytPlaylists = LocalYtPlaylistActions.current
-    val addToMixed = LocalAddToMixedPlaylist.current
+    val playlistAdder = io.sonora.ui.playlists.LocalPlaylistAdder.current
+    val menuStored by remember(graph) { graph.settings.flow(AppSettings.playerActionsInMenu) }.collectAsStateWithLifecycle()
     val queueVideoIds = remember(queue.items) { queue.items.mapNotNull { it.videoId }.distinct() }
     val songActions = rememberPlayerSongActions(coordinator, current)
     val targets = goToTargets(coordinator, current, status)
@@ -98,14 +106,14 @@ internal fun rememberPlayerActionModel(coordinator: PlaybackCoordinator, onQueue
             PlayerAction.Share -> shareTrack ?: current?.videoId?.let { id -> share?.let { { it(YtFeedItem.KIND_VIDEO, id) } } }
             PlayerAction.Lyrics -> lyricsPanel?.let { current?.let { open(action) } }
             PlayerAction.Queue -> onQueue
-            PlayerAction.Quality -> quality?.let { open(action) }
-            PlayerAction.AddToPlaylist -> songActions.addToPlaylist
+            PlayerAction.Quality -> quality?.takeIf { video != null }?.let { open(action) }
+            PlayerAction.AddToPlaylist -> playlistAdder?.let { adder -> current?.let { item -> { adder.open { listOf(item) } } } }
+                ?: songActions.addToPlaylist
             PlayerAction.Download -> songActions.download
             PlayerAction.Radio -> songActions.radio
             PlayerAction.GoToArtist -> if (current != null && (targets.artistSubject != null || targets.channel != null)) open(action) else null
             PlayerAction.Details -> video?.let { open(action) }
             PlayerAction.Speed, PlayerAction.Equalizer -> open(action)
-            PlayerAction.AddToMixed -> addToMixed?.let { add -> current?.let { item -> { add { listOf(item) } } } }
             PlayerAction.SaveQueue -> if (graph.playHistory != null && queue.items.isNotEmpty()) open(action) else null
             PlayerAction.SaveQueueToYoutube -> ytPlaylists?.takeIf { queueVideoIds.isNotEmpty() }?.let { yt ->
                 { scope.launch { yt.saveAsPlaylist(queueVideoIds) } }
@@ -114,7 +122,8 @@ internal fun rememberPlayerActionModel(coordinator: PlaybackCoordinator, onQueue
         }
         run?.let { action to it }
     }
-    val model = PlayerActionModel(available, casting, sleepMs, sleepMs != null || sleepAfterCurrent, quality, openState)
+    val quickAdd = playlistAdder?.let { adder -> current?.let { item -> { adder.quickAdd { listOf(item) } } } }
+    val model = PlayerActionModel(available, casting, sleepMs, sleepMs != null || sleepAfterCurrent, quality, openState, inMenu(menuStored), quickAdd)
     HoldVideoOverlay(model.open != null)
     return model
 }

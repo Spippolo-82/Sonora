@@ -119,7 +119,7 @@ class MixedPlaylistTest {
                 onAllNodes(hasText("Playlists")).onFirst().performClick()
                 waitUntilAtLeastOneExists(hasText("Mix test"), 20_000)
                 waitUntilDoesNotExist(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), 10_000)
-                assertTrue(onAllNodes(hasText("Mixed playlist", substring = true)).fetchSemanticsNodes().isNotEmpty())
+                assertTrue(onAllNodes(hasText("Sonora playlist", substring = true)).fetchSemanticsNodes().isNotEmpty())
 
                 // One saved while the tab is open shows up without leaving it.
                 runBlocking { mixed.create("Second mix", songs.take(1), listOf(null)) }
@@ -166,7 +166,7 @@ class MixedPlaylistTest {
     }
 
     private fun playlistsCore(history: PlayHistoryStore, settings: SettingsStore, core: SonoraCoreContainer = SonoraCoreContainer()) = core.also {
-        installPlaylists(it.features, it.sources, it.uiExtensions, settings, PlaylistDatabase(history.sharedDriver, history.sharedDispatcher), ::localArtUrl, null)
+        installPlaylists(it.features, it.sources, settings, PlaylistDatabase(history.sharedDriver, history.sharedDispatcher), ::localArtUrl, null)
     }
 
     private fun mixedOf(core: SonoraCoreContainer) = MixedSongPlaylists(core.features.get<PlaylistsFeature>()!!.mixed!!)

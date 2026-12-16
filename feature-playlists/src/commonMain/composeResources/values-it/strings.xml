@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">Nuova playlist…</string>
-    <string name="dialog_cancel">Annulla</string>
-    <string name="menu_add_to_mixed">Aggiungi a playlist mista</string>
-    <string name="mixed_playlist_added">Aggiunto a %1$s</string>
-    <string name="playlist_create_title">Nuova playlist</string>
-    <string name="playlist_create_confirm">Crea</string>
-</resources>

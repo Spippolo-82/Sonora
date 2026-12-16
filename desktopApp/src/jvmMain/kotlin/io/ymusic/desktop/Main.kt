@@ -1280,7 +1280,6 @@ private suspend fun buildGraph(
     installPlaylists(
         core.features,
         core.sources,
-        core.uiExtensions,
         settings,
         playHistory?.let { PlaylistDatabase(it.sharedDriver, it.sharedDispatcher) },
         ::localArtUrl,

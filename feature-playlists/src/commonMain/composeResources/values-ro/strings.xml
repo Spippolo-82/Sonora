@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">Playlist nou…</string>
-    <string name="dialog_cancel">Anulează</string>
-    <string name="playlist_create_title">Playlist nou</string>
-    <string name="playlist_create_confirm">Creează</string>
-</resources>

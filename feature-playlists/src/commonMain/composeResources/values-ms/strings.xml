@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">Senarai main baharu…</string>
-    <string name="dialog_cancel">Batal</string>
-    <string name="playlist_create_title">Senarai main baharu</string>
-    <string name="playlist_create_confirm">Buat</string>
-</resources>

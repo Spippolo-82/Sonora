@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">Yeni oynatma listesi…</string>
-    <string name="dialog_cancel">İptal</string>
-    <string name="playlist_create_title">Yeni oynatma listesi</string>
-    <string name="playlist_create_confirm">Oluştur</string>
-</resources>

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">Νέα λίστα αναπαραγωγής…</string>
-    <string name="dialog_cancel">Ακύρωση</string>
-    <string name="playlist_create_title">Νέα λίστα αναπαραγωγής</string>
-    <string name="playlist_create_confirm">Δημιουργία</string>
-</resources>

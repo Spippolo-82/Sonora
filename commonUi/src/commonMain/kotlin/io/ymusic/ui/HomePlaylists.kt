@@ -15,7 +15,6 @@ import io.sonora.ui.widgets.NewShelfCard
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.home_playlists
-import io.ymusic.ui.resources.mixed_new_title
 import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
@@ -27,27 +26,13 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.onStart
 import org.jetbrains.compose.resources.stringResource
 
-/** Names a new, empty mixed playlist and hands its id to [onCreated]; songs join it from any song's menu. */
-@Composable
-internal fun NewMixedPlaylistDialog(graph: AppGraph, onDismiss: () -> Unit, onCreated: (Long) -> Unit) {
-    val store = graph.mixedPlaylists ?: return
-    PlaylistNameDialog(
-        title = stringResource(Res.string.mixed_new_title),
-        confirmLabel = stringResource(Res.string.playlist_create_confirm),
-        initial = "",
-        existingNames = emptyList(),
-        onDismiss = onDismiss,
-        onConfirm = { name -> onCreated(store.create(name, emptyList(), emptyList())) },
-    )
-}
-
 private class HomePlaylistCard(val key: String, val title: String, val subtitle: String?, val art: String?, val icon: ImageVector, val open: () -> Unit) {
     val new get() = key.startsWith("new")
 }
 
 /**
- * The Home's own playlists, as a server's Home shows its: cards to make a playlist on this device or a smart playlist
- * over any sources, then the smart, mixed and device playlists.
+ * The Home's own playlists, as a server's Home shows its: cards to make a playlist (kept wherever the user picks) or a
+ * smart playlist over any sources, then the smart, mixed and device playlists.
  */
 @Composable
 internal fun HomePlaylistsShelf(
@@ -63,7 +48,6 @@ internal fun HomePlaylistsShelf(
     val smart by remember(graph) { graph.smartPlaylists.playlists }.collectAsState(graph.smartPlaylists.all())
     var creatingPlain by remember { mutableStateOf(false) }
     var creatingSmart by remember { mutableStateOf(false) }
-    var creatingMixed by remember { mutableStateOf(false) }
     var created by remember { mutableStateOf(0) }
     var device by remember { mutableStateOf(emptyList<HomePlaylistCard>()) }
     var mixed by remember { mutableStateOf(emptyList<HomePlaylistCard>()) }
@@ -92,7 +76,12 @@ internal fun HomePlaylistsShelf(
             }
         }
     }
-    if (creatingPlain && store != null) {
+    val adder = io.sonora.ui.playlists.LocalPlaylistAdder.current
+    if (creatingPlain && adder != null) {
+        io.sonora.ui.playlists.NewPlaylistSheet(adder, songs = null, onDismiss = { creatingPlain = false }) { target ->
+            if (target is io.sonora.ui.playlists.PlaylistTarget.Sonora) onMixed(target.id) else created++
+        }
+    } else if (creatingPlain && store != null) {
         PlaylistNameDialog(
             title = stringResource(Res.string.playlist_create_title),
             confirmLabel = stringResource(Res.string.playlist_create_confirm),
@@ -106,14 +95,10 @@ internal fun HomePlaylistsShelf(
         )
     }
     if (creatingSmart) SmartPlaylistSheet(graph, initial = null, onDismiss = { creatingSmart = false })
-    if (creatingMixed) NewMixedPlaylistDialog(graph, onDismiss = { creatingMixed = false }, onCreated = onMixed)
 
     val smartLabel = stringResource(Res.string.smart_desc)
     val cards = buildList {
-        if (store != null) add(HomePlaylistCard("new", stringResource(Res.string.playlist_create_title), null, null, Symbols.Default.Add) { creatingPlain = true })
-        if (mixedStore != null) {
-            add(HomePlaylistCard("new-mixed", stringResource(Res.string.mixed_new_title), null, null, Symbols.Default.Add) { creatingMixed = true })
-        }
+        if (adder != null || store != null) add(HomePlaylistCard("new", stringResource(Res.string.playlist_create_title), null, null, Symbols.Default.Add) { creatingPlain = true })
         add(HomePlaylistCard("new-smart", stringResource(Res.string.smart_server_new), null, null, Symbols.Default.AutoAwesome) { creatingSmart = true })
         smart.forEach { p -> add(HomePlaylistCard("s:${p.id}", p.name, smartLabel, null, Symbols.Default.AutoAwesome) { onSmart(p.id) }) }
         addAll(mixed)

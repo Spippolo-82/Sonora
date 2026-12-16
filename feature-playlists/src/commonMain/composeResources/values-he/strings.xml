@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">רשימת השמעה חדשה…</string>
-    <string name="dialog_cancel">ביטול</string>
-    <string name="playlist_create_title">רשימת השמעה חדשה</string>
-    <string name="playlist_create_confirm">יצירה</string>
-</resources>

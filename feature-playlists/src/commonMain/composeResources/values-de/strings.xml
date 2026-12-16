@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">Neue Playlist…</string>
-    <string name="dialog_cancel">Abbrechen</string>
-    <string name="playlist_create_title">Neue Playlist</string>
-    <string name="playlist_create_confirm">Erstellen</string>
-</resources>

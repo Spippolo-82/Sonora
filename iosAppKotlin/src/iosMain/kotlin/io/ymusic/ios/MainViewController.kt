@@ -337,7 +337,6 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
     installPlaylists(
         core.features,
         core.sources,
-        core.uiExtensions,
         settings,
         PlaylistDatabase(playHistory.sharedDriver, playHistory.sharedDispatcher),
         ::localArtUrl,
