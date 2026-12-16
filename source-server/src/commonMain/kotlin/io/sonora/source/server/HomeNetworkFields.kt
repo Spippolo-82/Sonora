@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,7 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.LocalSonoraWidgets
 import io.sonora.source.server.resources.Res
 import io.sonora.source.server.resources.server_home_networks
 import io.sonora.source.server.resources.server_home_networks_hint
@@ -40,19 +42,23 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun HomeNetworkFields(text: String, onText: (String) -> Unit) {
     val scope = rememberCoroutineScope()
+    val widgets = LocalSonoraWidgets.current
     var wifiUnreadable by remember { mutableStateOf(false) }
     var subnetUnknown by remember { mutableStateOf(false) }
     val add = { entry: String ->
         val entries = homeNetworks(text)
         if (entry !in entries) onText((entries + entry).joinToString(", "))
     }
-    OutlinedTextField(
+    widgets.TextField(
         value = text,
         onValueChange = onText,
-        label = { Text(stringResource(Res.string.server_home_networks)) },
-        supportingText = { Text(stringResource(Res.string.server_home_networks_hint)) },
-        singleLine = true,
+        label = stringResource(Res.string.server_home_networks),
         modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions.Default,
+        visualTransformation = VisualTransformation.None,
+        placeholder = null,
+        supporting = stringResource(Res.string.server_home_networks_hint),
+        enabled = true,
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (HomeNetwork.namesWifi) {
