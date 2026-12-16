@@ -49,6 +49,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -59,11 +60,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
+import io.sonora.ui.widgets.SheetHeader
 import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.settings.AppSettings
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_eq_preamp
 import io.ymusic.ui.resources.settings_system_audio_fx
@@ -122,7 +124,7 @@ private val MasterColumnWidth = 40.dp
 private val MasterTrackWidth = 12.dp
 private val HandleHeight = 4.dp
 private const val PRE_INDEX = -1
-private const val DISABLED_ALPHA = 0.38f
+private const val DISABLED_ALPHA = 0.45f
 
 private data class EqPreset(val label: StringResource, val bands: List<Float>)
 
@@ -154,12 +156,10 @@ internal fun EqualizerFxSheet(graph: AppGraph, onDismiss: () -> Unit) {
     val match = EQ_PRESETS.firstOrNull { bandsMatch(bands, it.bands) }
     SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
-            ActionSheetHeader(
+            SheetHeader(
                 stringResource(Res.string.sound_eq),
                 if (enabled) stringResource(Res.string.sound_eq_hint) else null,
-                null,
-                showArt = false,
-                mark = null,
+                icon = rememberVectorPainter(Symbols.Outlined.Equalizer),
             )
             if (graph.systemAudioEffects) {
                 SegmentedList(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
