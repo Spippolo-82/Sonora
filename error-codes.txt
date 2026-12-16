@@ -170,9 +170,9 @@ E60085 D a source failed to load its shelves on the merged Home, the others stil
 E60086 D a canonical album, artist, playlist or track found by a fan-out failed to open or play (commonUi CanonicalOpener)
 E60087 D a share link could not be made (feature-share ShareLinkPage)
 E60088 D a share card picture could not be captured or shared (feature-share ShareDialog)
-E60089 - songs failed to join a playlist from the unified picker (commonUi PlaylistAdder.add)
-E60090 - songs added to a Sonora playlist failed to come out again on Undo (commonUi PlaylistAdder.restore)
-E60091 - a new playlist failed to be made from the new-playlist sheet (commonUi PlaylistAdder.create)
+E60089 D songs failed to join a playlist from the unified picker (commonUi PlaylistAdder.add)
+E60090 D songs added to a Sonora playlist failed to come out again on Undo (commonUi PlaylistAdder.restore)
+E60091 D a new playlist failed to be made from the new-playlist sheet (commonUi PlaylistAdder.create)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)
