@@ -25,10 +25,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.ui.library.LibraryKindGroup
-import io.sonora.ui.library.LibrarySort
 import io.sonora.ui.library.MergedLibraryFilters
 import io.sonora.ui.library.MergedLibraryResults
 import io.sonora.ui.library.MergedPlaylistActions
+import io.sonora.ui.library.MergedSortLabels
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_all_sources
 import io.ymusic.ui.resources.library_items
@@ -80,8 +80,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
     var picked by rememberSaveable { mutableStateOf(MergedLibraryKinds.first()) }
     val kind = picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: return
     var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    var sortKey by rememberSaveable { mutableStateOf(LibrarySort.Name.name) }
-    val sort = LibrarySort.entries.firstOrNull { it.name == sortKey } ?: LibrarySort.Name
+    val sort = rememberSortState("merged-library", graph.settings)
     var grid by rememberSaveable { mutableStateOf(false) }
     var reloads by remember { mutableStateOf(0) }
     val refresh = remember { ShelfRefresh() }
@@ -135,15 +134,14 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
     val shownSources = if (picks.isEmpty()) holders else holders.filter { it.key in picks }
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val order = holders.map { it.key }
-    val hits = remember(shownAnswers, sort) {
+    val hits = remember(shownAnswers, sort.index, sort.descending) {
         val byTitle = compareBy(String.CASE_INSENSITIVE_ORDER) { hit: SearchHit -> hit.title }
-        val comparator = when (sort) {
-            LibrarySort.Name -> byTitle
-            LibrarySort.NameDesc -> byTitle.reversed()
-            LibrarySort.Artist -> compareBy(String.CASE_INSENSITIVE_ORDER) { hit: SearchHit -> hit.subtitle.orEmpty() }.then(byTitle)
-            LibrarySort.Source -> compareBy { hit: SearchHit -> order.indexOf(hit.source) }.then(byTitle)
+        val comparator = when (sort.index) {
+            1 -> compareBy(String.CASE_INSENSITIVE_ORDER) { hit: SearchHit -> hit.subtitle.orEmpty() }.then(byTitle)
+            2 -> compareBy { hit: SearchHit -> order.indexOf(hit.source) }.then(byTitle)
+            else -> byTitle
         }
-        shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }.sortedWith(comparator)
+        shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }.sortedWith(if (sort.descending) comparator.reversed() else comparator)
     }
     val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
@@ -159,7 +157,6 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
             sort,
             grid,
             onPicks = { chosen = it },
-            onSort = { sortKey = it.name },
             onGrid = { grid = it },
         )
         MergedPlaylistActions(graph, showChips = kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
@@ -168,7 +165,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
         }
         val count = pluralStringResource(Res.plurals.library_items, hits.size, hits.size)
         val from = if (picks.isEmpty()) stringResource(Res.string.library_all_sources) else sources.filter { it.key in picks }.joinToString { it.label }
-        AnimatedContent("$count · $from · ${stringResource(sort.label)}", transitionSpec = { fadeIn() togetherWith fadeOut() }) { line ->
+        AnimatedContent("$count · $from · ${stringResource(MergedSortLabels.getOrElse(sort.index) { MergedSortLabels.first() })}", transitionSpec = { fadeIn() togetherWith fadeOut() }) { line ->
             Text(
                 line,
                 style = TextStyle(fontSize = 12.5.sp, color = DesignColors.InkSecondary),
