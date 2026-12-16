@@ -5,6 +5,7 @@ import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.ServerSmartPlaylists
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.download.DownloadService
+import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mix_empty
@@ -117,7 +118,16 @@ internal class ServerStateHolder(
         if (next) coordinator.player.addToPlayNext(items) else coordinator.player.add(items)
     }
 
-    fun star(song: ServerSong) = attempt { server.setStarred(song.id, true) }
+    /** Makes [song] a favorite, or no longer one when it is. */
+    fun toggleStar(song: ServerSong) = attempt {
+        val starred = !server.isStarred(song.id)
+        server.setStarred(song.id, starred)
+        coordinator.reportLiked(MarkTarget.Song(server, song.id), starred)
+    }
+
+    fun radio(song: ServerSong) = attempt {
+        if (!startServerRadio(coordinator.player, server, song.id, downloads)) error.value = Res.string.mix_empty
+    }
 
     fun editSmart(playlist: ServerPlaylist) = attempt {
         val rules = smartPlaylists?.rules(playlist.id)?.let(SmartRules::parse)
@@ -135,9 +145,19 @@ internal class ServerStateHolder(
         }
     }
 
-    fun removeFromPlaylist(playlistId: String, index: Int) {
+    /** Takes the song at [index] out of the playlist, then hands [onRemoved] what puts it back in its place. */
+    fun removeFromPlaylist(playlistId: String, index: Int, songId: String, onRemoved: (undo: () -> Unit) -> Unit) {
         val edits = playlistEdits ?: return
-        scope.launch { edits.run("remove", ::fail) { server.removeFromPlaylist(playlistId, listOf(index)) } }
+        scope.launch {
+            val removed = edits.run("remove", ::fail) { server.removeFromPlaylist(playlistId, listOf(index)) }
+            if (removed) onRemoved { scope.launch { edits.run("undo-remove", ::fail) { reinsert(playlistId, index, songId) } } }
+        }
+    }
+
+    private suspend fun reinsert(playlistId: String, index: Int, songId: String) {
+        val tail = server.playlistSongs(playlistId).drop(index)
+        if (tail.isNotEmpty()) server.removeFromPlaylist(playlistId, tail.indices.map { index + it })
+        server.addToPlaylist(playlistId, listOf(songId) + tail.map { it.id })
     }
 
     /** Starts [mix]: the radio of [seed] when it is the radio and a song plays, else the mix's songs. */

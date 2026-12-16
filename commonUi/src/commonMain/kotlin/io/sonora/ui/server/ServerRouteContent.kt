@@ -11,6 +11,7 @@ import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.SongSort
 import io.ymusic.ui.ItemActions
+import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.icons.Symbols
@@ -19,7 +20,6 @@ import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.lib_album_artists
 import io.ymusic.ui.resources.lib_genres
 import io.ymusic.ui.resources.lib_recently_played
-import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_remove_from_playlist
 import io.ymusic.ui.resources.menu_rename
@@ -28,6 +28,7 @@ import io.ymusic.ui.resources.nd_sort_starred
 import io.ymusic.ui.resources.nd_tab_albums
 import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
+import io.ymusic.ui.resources.playlist_song_removed
 import io.ymusic.ui.resources.smart_edit
 import io.ymusic.ui.server.BrowseKind
 import io.ymusic.ui.server.MixShelf
@@ -221,7 +222,8 @@ private fun ServerPlaylistPage(playlist: ServerPlaylist, context: ServerBrowserC
     val server = context.server
     val holder = context.holder
     val playlistEdits = holder.playlistEdits
-    val addToPlaylistLabel = stringResource(Res.string.menu_add_to_playlist)
+    val showUndo = LocalUndoSnackbar.current
+    val removedLabel = stringResource(Res.string.playlist_song_removed)
     val removeFromPlaylistLabel = stringResource(Res.string.menu_remove_from_playlist)
     val renameLabel = stringResource(Res.string.menu_rename)
     val deleteLabel = stringResource(Res.string.menu_delete_playlist)
@@ -250,20 +252,17 @@ private fun ServerPlaylistPage(playlist: ServerPlaylist, context: ServerBrowserC
             share,
         ).takeIf { it.isNotEmpty() }?.let { ItemActions(it, title = playlist.name) },
         songMenu = { index, song ->
-            if (playlist.smart) {
-                context.songMenu(song)
+            val menu = context.songMenu(song)
+            if (playlist.smart || playlistEdits == null) {
+                menu
             } else {
-                playlistEdits?.let { edits ->
-                    ItemActions(
-                        listOf(
-                            MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist) { edits.open(server, listOf(song.id)) },
-                            MenuEntry(removeFromPlaylistLabel, MenuIcons.RemoveFromPlaylist) { holder.removeFromPlaylist(playlist.id, index) },
-                        ),
-                        title = song.title,
-                        subtitle = song.artist,
-                        swipe = context.songMenu(song).swipe,
-                    )
-                } ?: context.songMenu(song)
+                menu.with(
+                    listOf(
+                        MenuEntry(removeFromPlaylistLabel, MenuIcons.RemoveFromPlaylist) {
+                            holder.removeFromPlaylist(playlist.id, index, song.id) { undo -> showUndo(removedLabel, undo) }
+                        },
+                    ),
+                )
             }
         },
     )
