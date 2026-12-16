@@ -244,30 +244,35 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
         }
         is PlayableItem.YtMedia -> ytPlaylists?.let { playlists -> { playlists.addToPlaylist(item.videoId) } }
     }
+    val entries = buildList {
+        val video = coordinator.downloadable(item)
+        if (video != null) add(MenuEntry(startRadio, MenuIcons.Radio) { coordinator.playNow(video) })
+        if (!current) {
+            add(MenuEntry(playNext, MenuIcons.PlayNext) { player.moveToPlayNext(index) })
+        }
+        if (playlistAdder != null) {
+            addAll(playlistEntries)
+        } else {
+            addToPlaylistAction?.let { add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it)) }
+        }
+        when (item) {
+            is PlayableItem.LocalMedia -> song?.let { local ->
+                if (goToGroup != null) {
+                    add(MenuEntry(goToArtist, MenuIcons.GoToArtist) { goToGroup(LibraryGroupKind.Artist, local) })
+                    add(MenuEntry(goToAlbum, MenuIcons.GoToAlbum) { goToGroup(LibraryGroupKind.Album, local) })
+                }
+            }
+            is PlayableItem.YtMedia -> {
+                if (video != null && downloadLauncher != null) add(MenuEntry(download, MenuIcons.Download) { downloadLauncher.launch(video) })
+                if (shareYoutube != null) add(MenuEntry(shareLabel, MenuIcons.Share) { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
+            }
+        }
+    }
+    val trackActions = io.ymusic.ui.rememberTrackActions(coordinator.graph, item, server, entries)
     return ItemActions(
         buildList {
-            val video = coordinator.downloadable(item)
-            if (video != null) add(MenuEntry(startRadio, MenuIcons.Radio) { coordinator.playNow(video) })
-            if (!current) {
-                add(MenuEntry(playNext, MenuIcons.PlayNext) { player.moveToPlayNext(index) })
-            }
-            if (playlistAdder != null) {
-                addAll(playlistEntries)
-            } else {
-                addToPlaylistAction?.let { add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it)) }
-            }
-            when (item) {
-                is PlayableItem.LocalMedia -> song?.let { local ->
-                    if (goToGroup != null) {
-                        add(MenuEntry(goToArtist, MenuIcons.GoToArtist) { goToGroup(LibraryGroupKind.Artist, local) })
-                        add(MenuEntry(goToAlbum, MenuIcons.GoToAlbum) { goToGroup(LibraryGroupKind.Album, local) })
-                    }
-                }
-                is PlayableItem.YtMedia -> {
-                    if (video != null && downloadLauncher != null) add(MenuEntry(download, MenuIcons.Download) { downloadLauncher.launch(video) })
-                    if (shareYoutube != null) add(MenuEntry(shareLabel, MenuIcons.Share) { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
-                }
-            }
+            addAll(entries)
+            addAll(trackActions)
             add(MenuEntry(removeFromQueue, MenuIcons.Remove) { remove() })
             if (onSelect != null) add(MenuEntry(selectLabel, MenuIcons.Select, onSelect))
         },

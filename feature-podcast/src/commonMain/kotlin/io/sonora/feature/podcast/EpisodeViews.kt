@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import io.sonora.core.design.MediaCardShape
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.EpisodeState
@@ -112,15 +112,16 @@ internal fun EpisodeCard(
     }
 }
 
+/** An episode in a list, in the accent while [playing]; [menu] is its ⋮. */
 @Composable
 internal fun EpisodeRow(
     episode: Episode,
     state: EpisodeState?,
     imageUrl: String?,
+    playing: Boolean,
+    menu: List<MenuEntry>,
     onPlay: () -> Unit,
-    onTogglePlayed: (Boolean) -> Unit,
 ) {
-    val colors = SonoraTheme.colors
     val played = state?.played == true
     val duration = episode.durationMs
     val position = state?.positionMs?.takeIf { !played && it > 0 }
@@ -129,17 +130,12 @@ internal fun EpisodeRow(
         modifier = Modifier.clickable(onClick = onPlay),
         subtitle = episodeMeta(episode, position),
         lead = imageUrl?.let { MediaRowLead.Art { shape -> PodcastArt(it, shape, Modifier.matchParentSize(), symbolSize = null) } },
-        dimmed = played,
+        playing = playing,
+        dimmed = played && !playing,
         progress = if (position != null && duration != null && duration > 0) position.toFloat() / duration else null,
         titleLines = 2,
     ) {
-        IconButton(onClick = { onTogglePlayed(!played) }) {
-            Icon(
-                if (played) PlayedIcon else UnplayedIcon,
-                stringResource(if (played) Res.string.podcast_mark_unplayed else Res.string.podcast_mark_played),
-                tint = if (played) colors.accent else colors.inkSecondary,
-            )
-        }
+        SonoraTheme.pages.MoreMenu(episode.title, menu)
     }
 }
 

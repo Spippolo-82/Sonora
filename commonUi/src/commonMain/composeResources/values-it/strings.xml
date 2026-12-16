@@ -192,6 +192,7 @@
     <string name="menu_rename">Rinomina</string>
     <string name="menu_delete_playlist">Elimina playlist</string>
     <string name="menu_remove_from_playlist">Rimuovi dalla playlist</string>
+    <string name="playlist_song_removed">Rimosso dalla playlist</string>
     <string name="playlist_delete_title">Eliminare la playlist?</string>
     <string name="playlist_delete_message">“%1$s” verrà rimossa. I brani restano nella tua libreria.</string>
     <plurals name="playlist_remove_selected_title">

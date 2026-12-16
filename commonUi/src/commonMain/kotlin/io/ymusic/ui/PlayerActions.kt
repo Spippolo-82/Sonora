@@ -128,6 +128,13 @@ internal fun rememberPlayerSongActions(coordinator: PlaybackCoordinator, current
     val downloadable = coordinator.downloadable(current)
     val localRadio = rememberLocalRadio(coordinator)
     val librarySong = (current as? PlayableItem.LocalMedia)?.mediaId?.takeIf { coordinator.graph.mediaStore != null }
+    val downloads = coordinator.graph.downloads
+    val scans = LocalScanController.current
+    val serverStream = if (onServer != null && serverSong != null && downloads != null) {
+        (current as? PlayableItem.LocalMedia)?.uri?.let(onServer::songIdOf) != null
+    } else {
+        false
+    }
     return PlayerSongActions(
         addToPlaylist = when {
             video != null && ytPlaylists != null -> ({ ytPlaylists.addToPlaylist(video.videoId) })
@@ -156,7 +163,23 @@ internal fun rememberPlayerSongActions(coordinator: PlaybackCoordinator, current
         } else {
             null
         },
-        download = if (downloadLauncher != null && downloadable != null) ({ downloadLauncher.launch(downloadable) }) else null,
+        download = when {
+            downloadLauncher != null && downloadable != null -> ({ downloadLauncher.launch(downloadable) })
+            serverStream && onServer != null && serverSong != null && downloads != null -> {
+                {
+                    scope.launch {
+                        try {
+                            io.sonora.ui.server.downloadServerSong(coordinator.graph, downloads, onServer, serverSong, snackbar, scans)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            snackbar(getString(io.ymusic.ui.server.errorText(e)))
+                        }
+                    }
+                }
+            }
+            else -> null
+        },
     )
 }
 

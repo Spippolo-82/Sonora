@@ -246,6 +246,7 @@ E95001 D podcasts: searching the directory or adding a feed failed (feature-podc
 E95002 D podcasts: loading a podcast's feed failed (feature-podcast PodcastPage)
 E95005 D podcasts: loading the feeds for the latest episodes failed (feature-podcast PodcastLoads)
 E95006 D podcasts: subscribing to a feed by its address failed (feature-podcast PodcastAddSheet)
+E95007 - podcasts: queueing an episode download failed (commonUi AppStreamActions)
 E96001 D cast: a DLNA renderer refused a UPnP action (DlnaSession)
 E96002 D cast: the Chromecast could not launch the Default Media Receiver (ChromecastSession)
 E96003 D cast: the Chromecast could not load the media (ChromecastSession)

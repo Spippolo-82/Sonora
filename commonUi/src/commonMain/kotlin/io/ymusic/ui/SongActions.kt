@@ -100,6 +100,12 @@ internal class SongActions(
         graph.mixedPlaylists != null || graph.core.sources.sourcesWith<PlaylistWriteCapability>().isNotEmpty()
     }
 
+    init {
+        graph.core.features.install<io.sonora.core.spi.StreamActions>(
+            io.sonora.core.playback.AppStreamActions(graph, scope, playlistAdder) { showSnackbar(it) },
+        )
+    }
+
     /** Opens the remove-from-disk confirm; [afterDelete] runs once the file and its library row are gone. */
     fun requestDelete(song: MediaStoreItem, afterDelete: (suspend () -> Unit)? = null) {
         if (canDelete) confirmingDelete = song to afterDelete

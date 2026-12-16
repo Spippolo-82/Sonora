@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MenuEntry
 import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ActionTile
 import io.sonora.ui.widgets.ActionTiles
@@ -57,6 +59,7 @@ import io.ymusic.ui.displayName
 import io.ymusic.ui.eqPresetLabel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberItemMark
+import io.ymusic.ui.rememberTrackActions
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.auto_dj
 import io.ymusic.ui.resources.cd_more
@@ -115,6 +118,9 @@ internal fun PlayerMoreMenu(
     val config by player.config.collectAsStateWithLifecycle()
     val autoDjAvailable by coordinator.autoDj.available.collectAsStateWithLifecycle()
     val autoDjOn by coordinator.autoDj.enabled.collectAsStateWithLifecycle()
+    val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
+    val shown = overflow.map { MenuEntry(it.label, Symbols.Outlined.MoreHoriz, it.onClick) }
+    val trackActions = rememberTrackActions(coordinator.graph, current, server, shown)
     HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || qualityOpen)
 
     if (trigger) ActionIcon(Symbols.Outlined.MoreHoriz, stringResource(Res.string.cd_more), hitSize = PlayerActionHit, onClick = { open = true })
@@ -124,7 +130,11 @@ internal fun PlayerMoreMenu(
                 if (current != null) {
                     ActionSheetHeader(current.displayTitle, current.displaySubtitle, current.displayThumbnailUrl, showArt = true, mark = rememberItemMark(coordinator, current))
                 }
-                ActionTiles(overflow.map { ActionTile(it.painter, it.label, onClick = it.onClick) }, onDismiss = { open = false })
+                ActionTiles(
+                    overflow.map { ActionTile(it.painter, it.label, onClick = it.onClick) } +
+                        trackActions.map { ActionTile(rememberVectorPainter(it.icon), it.label, onClick = it.onClick) },
+                    onDismiss = { open = false },
+                )
                 OptionsHeader(stringResource(Res.string.settings_section_playback))
                 SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     OptionRow(Symbols.Outlined.Speed, stringResource(Res.string.menu_speed_pitch), "${trimFloat(config.speed)}×") {

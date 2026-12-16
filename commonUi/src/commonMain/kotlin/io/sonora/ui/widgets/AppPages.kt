@@ -10,12 +10,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
+import io.sonora.core.design.DetailHeroPage
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.SavedLoad
 import io.sonora.core.design.ShelfRefresh
+import io.sonora.core.design.ShowcaseButton
 import io.sonora.core.design.ShowcasePage
 import io.sonora.core.design.SonoraPages
 import io.ymusic.ui.AppTextField
+import io.ymusic.ui.DetailChip
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.LocalShareLink
@@ -110,6 +113,25 @@ internal object AppPages : SonoraPages {
     @Composable
     override fun MoreMenu(title: String, entries: List<MenuEntry>) {
         if (entries.isNotEmpty()) io.ymusic.ui.MoreMenu(ItemActions(entries, title = title), inFocusableItem = false)
+    }
+
+    @Composable
+    override fun DetailHero(page: DetailHeroPage) {
+        io.ymusic.ui.DetailHero(
+            title = page.title,
+            cover = page.cover,
+            subtitle = page.subtitle,
+            facts = page.facts,
+            art = page.art,
+            onPlay = page.onPlay,
+            onShuffle = page.onShuffle,
+            chips = page.actions.map { DetailChip(it.icon, it.label, it.onClick) },
+        )
+    }
+
+    @Composable
+    override fun PageNotice(icon: ImageVector, title: String, detail: String?, action: ShowcaseButton?, modifier: Modifier) {
+        io.sonora.ui.widgets.PageNotice(icon, title, detail, modifier, secondary = action?.let { PageNoticeAction(it.label, it.icon, it.onClick) })
     }
 
     @Composable

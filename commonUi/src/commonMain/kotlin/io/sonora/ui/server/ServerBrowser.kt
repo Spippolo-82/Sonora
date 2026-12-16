@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.sonora.core.design.MenuEntry
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.player.PlayableItem
@@ -24,25 +23,15 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalSnackbar
-import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageSlide
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ServerPage
-import io.ymusic.ui.SwipeAction
-import io.ymusic.ui.hasUsableDownloadLocation
-import io.ymusic.ui.pickDownloadFolder
-import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.cd_share
-import io.ymusic.ui.resources.menu_add_to_playlist
-import io.ymusic.ui.resources.playlist_quick_add
-import io.ymusic.ui.resources.tag_edit
 import io.ymusic.ui.server.LocalServerPlaylists
 import io.ymusic.ui.server.ServerDeletePlaylistSheet
 import io.ymusic.ui.server.ServerNewPlaylistDialog
 import io.ymusic.ui.server.ServerRenamePlaylistDialog
 import io.ymusic.ui.server.ServerSmartPlaylistEditor
-import io.ymusic.ui.server.playable
 import io.ymusic.ui.server.rememberServerSongId
 import io.ymusic.ui.server.suggestions
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -98,16 +87,13 @@ internal fun ServerBrowser(
         { songs ->
             holder.download(
                 songs,
-                ensureLocation = {
-                    val gated = graph.mediaStore != null && graph.libraryFolderPicker != null
-                    !gated || hasUsableDownloadLocation(graph) || pickDownloadFolder(graph, snackbar, scans)
-                },
+                ensureLocation = { ensureDownloadLocation(graph, snackbar, scans) },
                 notify = snackbar,
             )
         }
     }
     val sharer = rememberServerSharer(graph, server)
-    val songMenu = serverSongMenu(graph, holder, download, sharer)
+    val songMenu = serverSongMenu(graph, holder, navigation, download, sharer)
     val context = ServerBrowserContext(graph, holder, navigation, play, download, songMenu, sharer)
     val playError by holder.playError.collectAsState()
 
@@ -155,53 +141,5 @@ private fun ServerPlaylistDialogs(graph: AppGraph, holder: ServerStateHolder, na
         ) { name, edited ->
             holder.saveSmart(playlist, name, edited) { navigation.showPlaylist(it, openIfMissing = true) }
         }
-    }
-}
-
-/** The overflow and swipe actions of a server song. */
-@Composable
-private fun serverSongMenu(
-    graph: AppGraph,
-    holder: ServerStateHolder,
-    download: ((List<ServerSong>) -> Unit)?,
-    sharer: ServerSharer?,
-): (ServerSong) -> ItemActions {
-    val server = holder.server
-    val playlistEdits = holder.playlistEdits
-    val addToPlaylistLabel = stringResource(Res.string.menu_add_to_playlist)
-    val playlistAdder = io.sonora.ui.playlists.LocalPlaylistAdder.current
-    val quickName = io.sonora.ui.playlists.lastPlaylistName(playlistAdder)
-    val quickLabel = quickName?.let { stringResource(Res.string.playlist_quick_add, it) }
-    val songActions = io.ymusic.ui.LocalSongActions.current
-    val editTagsLabel = stringResource(Res.string.tag_edit)
-    val shareLabel = stringResource(Res.string.cd_share)
-    val tagEditor = graph.core.features.get<io.sonora.core.spi.TagEditorFeature>()
-    return { song ->
-        val load: suspend () -> List<io.ymusic.player.PlayableItem> = { server.playable(listOf(song)) }
-        val addToPlaylist = playlistAdder?.let { adder -> { adder.open(load) } }
-            ?: playlistEdits?.let { edits -> { edits.open(server, listOf(song.id)) } }
-        val editTags = (server as? io.ymusic.ui.files.FolderLibraryServer)?.takeIf { songActions != null && tagEditor != null }
-            ?.tagTarget(song.id, tagEditor!!)
-        ItemActions(
-            listOfNotNull(
-                addToPlaylist?.let { MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it) },
-                quickLabel?.let { label -> MenuEntry(label, MenuIcons.QuickAddToPlaylist) { playlistAdder!!.quickAdd(load) } },
-                editTags?.let { target -> MenuEntry(editTagsLabel, MenuIcons.EditTags) { songActions!!.editTags(target) } },
-                sharer?.let { MenuEntry(shareLabel, MenuIcons.Share) { it.song(song) } },
-            ),
-            title = song.title,
-            subtitle = listOfNotNull(song.artist, song.album).joinToString(" · ").ifEmpty { null },
-            swipe = buildMap {
-                put(SwipeAction.PlayNext) { holder.queue(song, true) }
-                put(SwipeAction.AddToQueue) { holder.queue(song, false) }
-                put(SwipeAction.Favorite) { holder.star(song) }
-                addToPlaylist?.let { put(SwipeAction.AddToPlaylist, it) }
-                download?.let { put(SwipeAction.Download) { it(listOf(song)) } }
-                sharer?.let { put(SwipeAction.Share) { it.song(song) } }
-            },
-            kinds = mapOf(addToPlaylistLabel to SwipeAction.AddToPlaylist, shareLabel to SwipeAction.Share),
-            mark = io.ymusic.ui.MarkTarget.Song(server, song.id),
-            art = { song.coverId?.let { server.coverUrl(it, 300) } },
-        )
     }
 }
