@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.spi.StreamItem
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.MusicServers
 import io.sonora.core.spi.server.ServerAccount
@@ -30,6 +31,7 @@ object ServerOffline {
      * song id (queued before there could be several servers) for the active server.
      */
     suspend fun file(servers: MusicServers, ref: String): ServerFile {
+        if (ref.startsWith(STREAM_REF)) return ServerFile(ref.removePrefix(STREAM_REF))
         val accountId = ref.substringBefore('/', "")
         val account = accountId.takeIf { it.isNotEmpty() }?.let { servers.accountById(it) }
             ?: servers.account().takeIf { accountId.isEmpty() }
@@ -68,6 +70,26 @@ object ServerOffline {
                     thumbnailUrl = song.coverId?.let { server.coverUrl(it, COVER_SIZE) },
                     format = DownloadFormat.SERVER_FILE,
                     fileName = listOfNotNull(song.artist, song.title).joinToString(" - "),
+                ),
+            )
+        }
+        return missing.size
+    }
+
+    /** Queues [streams] for download as they are, skipping ones downloaded or on their way; the number queued. */
+    suspend fun downloadStreams(downloads: DownloadService, streams: List<StreamItem>): Int {
+        val present = downloads.snapshot().filter { !it.state.isTerminal || it.state == DownloadState.COMPLETED }
+            .mapNotNullTo(HashSet()) { it.serverSongId }
+        val missing = streams.distinctBy { it.url }.filter { STREAM_REF + it.url !in present }
+        for (stream in missing) {
+            downloads.enqueue(
+                DownloadRequest(
+                    videoId = SERVER_SONG_PREFIX + STREAM_REF + stream.url,
+                    title = stream.title,
+                    artist = stream.artist,
+                    thumbnailUrl = stream.artworkUrl,
+                    format = DownloadFormat.SERVER_FILE,
+                    fileName = listOfNotNull(stream.artist, stream.title).joinToString(" - "),
                 ),
             )
         }
@@ -116,4 +138,7 @@ object ServerOffline {
     }
 
     private const val COVER_SIZE = 600
+
+    /** A download ref of a stream fetched from its address as it is, such as a podcast episode. */
+    private const val STREAM_REF = "stream:"
 }

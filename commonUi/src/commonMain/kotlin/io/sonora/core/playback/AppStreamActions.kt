@@ -1,0 +1,74 @@
+package io.sonora.core.playback
+
+import io.sonora.core.spi.ShareFeature
+import io.sonora.core.spi.StreamActions
+import io.sonora.core.spi.StreamItem
+import io.sonora.ui.playlists.PlaylistAdder
+import io.sonora.ui.server.ensureDownloadLocation
+import io.ymusic.player.PlayableItem
+import io.ymusic.ui.AppGraph
+import io.ymusic.ui.MarkTarget
+import io.ymusic.ui.errorText
+import io.ymusic.ui.load
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.nd_download_none
+import io.ymusic.ui.resources.nd_download_queued
+import io.ymusic.ui.server.ServerOffline
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import projectcommon.error.errorCode
+
+/** A stream as the player queues it, the way [AppPlaybackControl] plays one. */
+internal fun StreamItem.toLocalMedia() = PlayableItem.LocalMedia(
+    uri = url,
+    title = title,
+    artist = artist,
+    album = album,
+    thumbnailUrl = artworkUrl,
+    durationMs = durationMs,
+)
+
+/** The app's [StreamActions]: the player's queue, the playlist picker, the Downloads queue and the share sheet. */
+internal class AppStreamActions(
+    private val graph: AppGraph,
+    private val scope: CoroutineScope,
+    playlistAdder: PlaylistAdder?,
+    private val snackbar: (String) -> Unit,
+) : StreamActions {
+    override fun queue(items: List<StreamItem>, next: Boolean) {
+        val media = items.map { it.toLocalMedia() }
+        if (next) graph.player.addToPlayNext(media) else graph.player.add(media)
+    }
+
+    override val addToPlaylist: ((List<StreamItem>) -> Unit)? = playlistAdder?.let { adder ->
+        { items -> adder.open { items.map { it.toLocalMedia() } } }
+    }
+
+    override val download: ((List<StreamItem>) -> Unit)? = graph.downloads?.let { service ->
+        { items ->
+            scope.launch {
+                try {
+                    if (!ensureDownloadLocation(graph, snackbar, null)) return@launch
+                    val queued = ServerOffline.downloadStreams(service, items)
+                    snackbar(if (queued > 0) getString(Res.string.nd_download_queued, queued) else getString(Res.string.nd_download_none))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    graph.logger?.fork("stream-download")?.log(Logger.Level.WARN, "queueing a stream download failed", e)
+                    snackbar(errorText(e.errorCode() ?: "E95007").load())
+                }
+            }
+        }
+    }
+
+    override val share: ((StreamItem) -> Unit)?
+        get() = graph.core.features.get<ShareFeature>()?.let { feature ->
+            { item ->
+                val media = item.toLocalMedia()
+                MarkTarget.File(item.url).mediaUri()?.let { feature.share(media.canonicalTrack(it, episode = true)) }
+            }
+        }
+}

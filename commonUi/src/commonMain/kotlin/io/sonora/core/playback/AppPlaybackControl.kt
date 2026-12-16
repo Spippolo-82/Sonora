@@ -40,19 +40,7 @@ internal class AppPlaybackControl(
 
     override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
 
-    override fun playStreams(items: List<StreamItem>, startIndex: Int) = play(
-        items.map {
-            PlayableItem.LocalMedia(
-                uri = it.url,
-                title = it.title,
-                artist = it.artist,
-                album = it.album,
-                thumbnailUrl = it.artworkUrl,
-                durationMs = it.durationMs,
-            )
-        },
-        startIndex,
-    )
+    override fun playStreams(items: List<StreamItem>, startIndex: Int) = play(items.map { it.toLocalMedia() }, startIndex)
 
     override fun setSkipRanges(entry: Any, ranges: List<SkipRange>) {
         val item = entry as? PlayableItem ?: return
