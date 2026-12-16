@@ -1295,6 +1295,11 @@
     <string name="sources_edit">Edit</string>
     <string name="sources_test">Test connection</string>
     <string name="sources_test_ok">The server answers and accepts your sign-in</string>
+    <string name="sources_wifi_unreadable_title">Home Wi-Fi can’t be recognized</string>
+    <string name="sources_wifi_unreadable_body">%1$s will not switch to the home address: Sonora can’t read the Wi-Fi name without the location permission.</string>
+    <string name="sources_wifi_unreadable_subnet">Use current subnet</string>
+    <string name="sources_wifi_unreadable_grant">Grant permission</string>
+    <string name="sources_wifi_unreadable_subnet_none">Not on a local network right now</string>
     <string name="sources_remove_title">Remove %1$s?</string>
     <string name="sources_remove_body">You can add it again at any time.</string>
     <string name="sources_youtube_signed_out">Not signed in</string>

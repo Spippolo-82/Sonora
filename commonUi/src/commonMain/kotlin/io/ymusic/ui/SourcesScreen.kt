@@ -40,6 +40,7 @@ import io.sonora.core.design.LinkedServiceSlot
 import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerKind
+import io.sonora.ui.server.HomeWifiNotice
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.SonoraSheet
@@ -178,6 +179,7 @@ internal fun SourcesScreen(
     val scrollState = rememberScrollState()
     TrackScroll { scrollState.canScrollBackward }
     Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = DesignSpacing.SettingsSectionGap + LocalMiniPlayerInset.current)) {
+        HomeWifiNotice(graph.servers)
         SettingsSection(Res.string.sources_music) {
             sources.forEach { source ->
                 val server = servers.firstOrNull { serverSourceKey(it) == source.key }

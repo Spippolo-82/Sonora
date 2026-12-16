@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -102,13 +103,24 @@ internal fun BoxScope.CoverLabel(text: String) {
     )
 }
 
-/** What a shelf says in place of its cards: [icon], two lines and, with [action], a button doing [onClick]; the whole row does it too. */
+/**
+ * What a shelf says in place of its cards: [icon], two lines and, with [action], a button doing [onClick]; the whole row
+ * does it too. With a [second] action as well, both buttons go under the lines, [second] first.
+ */
 @Composable
-internal fun ShelfNotice(icon: ImageVector, title: String, detail: String, action: String? = null, onClick: (() -> Unit)? = null) {
+internal fun ShelfNotice(
+    icon: ImageVector,
+    title: String,
+    detail: String,
+    action: String? = null,
+    onClick: (() -> Unit)? = null,
+    second: Pair<String, () -> Unit>? = null,
+) {
     val scheme = MaterialTheme.colorScheme
+    val inline = second == null && action != null && onClick != null
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(start = 16.dp, end = if (action != null) 8.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null && second == null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(start = 16.dp, end = if (inline) 8.dp else 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -116,7 +128,13 @@ internal fun ShelfNotice(icon: ImageVector, title: String, detail: String, actio
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            if (second != null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = second.second) { Text(second.first) }
+                    if (action != null && onClick != null) TextButton(onClick = onClick) { Text(action) }
+                }
+            }
         }
-        if (action != null && onClick != null) TextButton(onClick = onClick) { Text(action) }
+        if (inline) TextButton(onClick = onClick!!) { Text(action!!) }
     }
 }
