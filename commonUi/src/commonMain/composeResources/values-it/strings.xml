@@ -1206,10 +1206,8 @@
     <string name="player_seek_bars">A barre</string>
     <string name="settings_bottom_bar_page">Terzo pulsante della barra in basso</string>
     <string name="settings_section_menus">Menu</string>
-    <string name="settings_menu_song">Menu ⋮ dei brani</string>
-    <string name="settings_menu_song_hint">Le azioni nel menu ⋮ di un brano nelle liste, di ogni sorgente</string>
-    <string name="settings_menu_video">Menu ⋮ dei video YouTube</string>
-    <string name="settings_menu_video_hint">Le azioni nel menu ⋮ di un video YouTube nei feed e nei risultati</string>
+    <string name="settings_menu_song">Menu di brani e video</string>
+    <string name="settings_menu_song_hint">Le azioni nel menu di un brano di ogni sorgente o di un video YouTube; alcune valgono solo per i video</string>
     <string name="settings_menu_drawer">Menu laterale</string>
     <string name="settings_menu_drawer_hint">Scegli e ordina cosa mostra il menu laterale</string>
     <string name="quick_mixes">Mix rapidi</string>
@@ -1231,7 +1229,7 @@
     <string name="settings_player_bars">Barre animate</string>
     <string name="settings_player_bars_hint">Una fila di barre che si muove sopra la barra di avanzamento durante la riproduzione</string>
     <string name="settings_player_actions">Pulsanti azione</string>
-    <string name="settings_player_actions_hint">I pulsanti sotto la barra di avanzamento di In riproduzione: la fila mostra i primi che ci stanno e valgono per ciò che suona, gli altri vanno nel suo menu ⋯</string>
+    <string name="settings_player_actions_hint">I pulsanti sotto la barra di avanzamento di In riproduzione: la fila mostra i primi che ci stanno e valgono per ciò che suona, gli altri vanno nel menu Altro</string>
     <string name="personalization">Personalizzazione</string>
     <string name="personalization_hint">Home, copertine, In riproduzione, menu, swipe e Android Auto</string>
     <string name="personalization_home">Home</string>

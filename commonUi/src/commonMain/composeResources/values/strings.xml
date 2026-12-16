@@ -1223,10 +1223,8 @@
     <string name="player_seek_bars">Bars</string>
     <string name="settings_bottom_bar_page">Third button of the bottom bar</string>
     <string name="settings_section_menus">Menus</string>
-    <string name="settings_menu_song">Song ⋮ menu</string>
-    <string name="settings_menu_song_hint">The actions in a song's ⋮ menu in lists, from any source</string>
-    <string name="settings_menu_video">YouTube video ⋮ menu</string>
-    <string name="settings_menu_video_hint">The actions in a YouTube video's ⋮ menu in feeds and results</string>
+    <string name="settings_menu_song">Song and video menu</string>
+    <string name="settings_menu_song_hint">The actions in the menu of a song from any source, or of a YouTube video; some apply to videos only</string>
     <string name="settings_menu_drawer">Side menu</string>
     <string name="settings_menu_drawer_hint">Choose and order what the side menu shows</string>
     <string name="quick_mixes">Quick mixes</string>
@@ -1248,7 +1246,7 @@
     <string name="settings_player_bars">Animated bars</string>
     <string name="settings_player_bars_hint">A row of bars moving above the seek bar while music plays</string>
     <string name="settings_player_actions">Action buttons</string>
-    <string name="settings_player_actions_hint">The buttons under Now Playing's seek bar: the row shows the first ones that fit and apply to what's playing, the rest go in its ⋯ menu</string>
+    <string name="settings_player_actions_hint">The buttons under Now Playing's seek bar: the row shows the first ones that fit and apply to what's playing, the rest go in its More menu</string>
     <string name="personalization">Personalization</string>
     <string name="personalization_hint">Home, covers, Now Playing, menus, swipes and Android Auto</string>
     <string name="personalization_home">Home</string>

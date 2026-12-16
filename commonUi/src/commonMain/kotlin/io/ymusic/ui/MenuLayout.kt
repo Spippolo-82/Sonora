@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,14 +36,13 @@ import io.ymusic.ui.resources.drawer_sources
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_play_single
 import io.ymusic.ui.resources.menu_start_radio
+import io.ymusic.ui.resources.player_action_youtube_video
 import io.ymusic.ui.resources.queue_last
 import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.settings_menu_drawer
 import io.ymusic.ui.resources.settings_menu_drawer_hint
 import io.ymusic.ui.resources.settings_menu_song
 import io.ymusic.ui.resources.settings_menu_song_hint
-import io.ymusic.ui.resources.settings_menu_video
-import io.ymusic.ui.resources.settings_menu_video_hint
 import io.ymusic.ui.resources.settings_quick_download
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -127,29 +127,22 @@ private fun <T> List<MenuEntry>.arrangedBy(kinds: Map<String, T>, layout: List<T
 @Composable
 internal fun MenuSettingsRows(graph: AppGraph, sections: List<AppSection>) {
     var editing by remember { mutableStateOf<StringSetting?>(null) }
-    SettingsLinkRow(Res.string.settings_menu_song, Res.string.settings_menu_song_hint) { editing = AppSettings.songMenu }
-    SettingsLinkRow(Res.string.settings_menu_video, Res.string.settings_menu_video_hint) { editing = AppSettings.videoMenu }
+    SettingsLinkRow(Res.string.settings_menu_song, Res.string.settings_menu_song_hint) { editing = AppSettings.videoMenu }
     SettingsLinkRow(Res.string.settings_menu_drawer, Res.string.settings_menu_drawer_hint) { editing = AppSettings.drawerLayout }
     when (editing) {
-        AppSettings.songMenu -> MenuLayoutDialog(
-            graph,
-            AppSettings.songMenu,
-            Res.string.settings_menu_song,
-            SongMenuActions,
-            key = { it.key },
-            locked = { false },
-            icon = { rememberVectorPainter(it.icon) },
-            label = { stringResource(it.label) },
-        ) { editing = null }
         AppSettings.videoMenu -> MenuLayoutDialog(
             graph,
             AppSettings.videoMenu,
-            Res.string.settings_menu_video,
+            Res.string.settings_menu_song,
             VideoMenuAction.entries,
             key = { it.key },
             locked = { false },
             icon = { rememberVectorPainter(it.icon) },
             label = { stringResource(it.label) },
+            mirror = AppSettings.songMenu,
+            note = { action ->
+                if (SongMenuActions.none { it.key == action.key }) stringResource(Res.string.player_action_youtube_video) else null
+            },
         ) { editing = null }
         AppSettings.drawerLayout -> MenuLayoutDialog(
             graph,
@@ -190,6 +183,8 @@ internal fun <T> MenuLayoutDialog(
     locked: (T) -> Boolean,
     icon: @Composable (T) -> Painter,
     label: @Composable (T) -> String,
+    mirror: StringSetting? = null,
+    note: (@Composable (T) -> String?)? = null,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -201,11 +196,28 @@ internal fun <T> MenuLayoutDialog(
         key = { key(it.item) },
         shown = { it.on || locked(it.item) },
         withShown = { entry, on -> entry.copy(on = on) },
-        onChange = { next -> scope.launch { graph.settings.put(setting, next.stored(key)) } },
+        onChange = { next ->
+            scope.launch {
+                graph.settings.put(setting, next.stored(key))
+                mirror?.let { graph.settings.put(it, next.stored(key)) }
+            }
+        },
         onDismiss = onDismiss,
-        onReset = { scope.launch { graph.settings.put(setting, setting.default) } },
+        onReset = {
+            scope.launch {
+                graph.settings.put(setting, setting.default)
+                mirror?.let { graph.settings.put(it, it.default) }
+            }
+        },
         locked = { locked(it.item) },
         icon = { icon(it.item) },
+        subline = note?.let { n ->
+            { entry: Toggled<T> ->
+                n(entry.item)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
     ) { entry -> label(entry.item) }
 }
 
