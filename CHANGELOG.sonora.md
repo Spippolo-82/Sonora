@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.1.0
+
+### IMPROVED
+- Now Playing's ⋯ menu shows four quick actions, then the rest as rows; quality and audio track open inside it ([e601925](https://github.com/Spippolo-82/Sonora/commit/e6019258f1647b8a3b45f6f0143da7b3a6746109))
+- The queue opens in a sheet with Clear and Save ([e601925](https://github.com/Spippolo-82/Sonora/commit/e6019258f1647b8a3b45f6f0143da7b3a6746109))
+- Every sheet, sort control, text field and loading indicator follows the same Material 3 Expressive style ([e601925](https://github.com/Spippolo-82/Sonora/commit/e6019258f1647b8a3b45f6f0143da7b3a6746109))
+- The merged library sorts like the other lists, and remembers its order ([e601925](https://github.com/Spippolo-82/Sonora/commit/e6019258f1647b8a3b45f6f0143da7b3a6746109))
+- Larger touch targets for icon buttons and the library toolbars ([e601925](https://github.com/Spippolo-82/Sonora/commit/e6019258f1647b8a3b45f6f0143da7b3a6746109))
+- Now Playing stays smoother while a song plays ([e601925](https://github.com/Spippolo-82/Sonora/commit/e6019258f1647b8a3b45f6f0143da7b3a6746109))
+
+### FIXED
+- Scrobbling and Connect show errors in the error color ([e601925](https://github.com/Spippolo-82/Sonora/commit/e6019258f1647b8a3b45f6f0143da7b3a6746109))
+
 ## 4.0.7
 
 ### NEW
