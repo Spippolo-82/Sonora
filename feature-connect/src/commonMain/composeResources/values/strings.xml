@@ -38,6 +38,7 @@
     <string name="connect_link_show">Show a code</string>
     <string name="connect_link_enter">Enter a code</string>
     <string name="connect_link_show_hint">On the other device, open Connect, turn on Over the internet and enter this code.</string>
+    <string name="connect_link_code_label">Code</string>
     <string name="connect_link_enter_hint">Enter the code the other device shows.</string>
     <string name="connect_via_internet">Over the internet</string>
     <string name="cd_next">Next</string>

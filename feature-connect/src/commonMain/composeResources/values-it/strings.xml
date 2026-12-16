@@ -38,6 +38,7 @@
     <string name="connect_link_show">Mostra un codice</string>
     <string name="connect_link_enter">Inserisci un codice</string>
     <string name="connect_link_show_hint">Sull’altro dispositivo apri Connect, attiva Tramite internet e inserisci questo codice.</string>
+    <string name="connect_link_code_label">Codice</string>
     <string name="connect_link_enter_hint">Inserisci il codice che mostra l’altro dispositivo.</string>
     <string name="connect_via_internet">Tramite internet</string>
     <string name="cd_next">Successivo</string>

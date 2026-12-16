@@ -4,10 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +26,7 @@ import io.sonora.core.spi.ConnectException
 import io.sonora.feature.connect.resources.Res
 import io.sonora.feature.connect.resources.connect_confirm
 import io.sonora.feature.connect.resources.connect_link_code
+import io.sonora.feature.connect.resources.connect_link_code_label
 import io.sonora.feature.connect.resources.connect_link_enter
 import io.sonora.feature.connect.resources.connect_link_enter_hint
 import io.sonora.feature.connect.resources.connect_link_show
@@ -69,7 +72,7 @@ internal fun PairingDialog(pairing: ConnectPairing, transport: ConnectTransport)
         },
         confirmButton = {
             if (!pairing.confirmedHere) {
-                Button(onClick = transport::confirmPairing) { Text(stringResource(Res.string.connect_confirm)) }
+                widgets.PrimaryButton(stringResource(Res.string.connect_confirm), enabled = true, onClick = transport::confirmPairing)
             }
         },
         dismissButton = { widgets.CancelButton(transport::cancelPairing) },
@@ -86,10 +89,20 @@ internal fun RelayDialog(current: String, onDismiss: () -> Unit, onSave: (String
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.connect_relay_hint), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(text, { text = it }, singleLine = true, placeholder = { Text("https://ntfy.sh") })
+                widgets.TextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = stringResource(Res.string.connect_relay),
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    visualTransformation = VisualTransformation.None,
+                    placeholder = "https://ntfy.sh",
+                    supporting = null,
+                    enabled = true,
+                )
             }
         },
-        confirmButton = { Button(onClick = { onSave(text) }) { Text(stringResource(Res.string.connect_save)) } },
+        confirmButton = { widgets.PrimaryButton(stringResource(Res.string.connect_save), enabled = true) { onSave(text) } },
         dismissButton = { widgets.CancelButton(onDismiss) },
     )
 }
@@ -125,7 +138,7 @@ internal fun LinkCodeDialog(transport: ConnectTransport, onDismiss: () -> Unit, 
                 }
                 if (showing) {
                     Text(stringResource(Res.string.connect_link_show_hint), style = MaterialTheme.typography.bodyMedium)
-                    Text(code, Modifier.fillMaxWidth(), fontSize = 32.sp, lineHeight = 44.sp, textAlign = TextAlign.Center, letterSpacing = 2.sp)
+                    Text(code, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center, letterSpacing = 2.sp)
                     Text(
                         stringResource(Res.string.connect_pairing_waiting),
                         style = MaterialTheme.typography.bodySmall,
@@ -133,22 +146,26 @@ internal fun LinkCodeDialog(transport: ConnectTransport, onDismiss: () -> Unit, 
                     )
                 } else {
                     Text(stringResource(Res.string.connect_link_enter_hint), style = MaterialTheme.typography.bodyMedium)
-                    OutlinedTextField(
-                        entered,
-                        { entered = it.uppercase().take(9) },
-                        singleLine = true,
+                    widgets.TextField(
+                        value = entered,
+                        onValueChange = { entered = it.uppercase().take(9) },
+                        label = stringResource(Res.string.connect_link_code_label),
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                        visualTransformation = VisualTransformation.None,
+                        placeholder = "ABCD-EFGH",
+                        supporting = null,
                         enabled = submitted == null,
-                        placeholder = { Text("ABCD-EFGH") },
                     )
                 }
             }
         },
         confirmButton = {
             if (!showing && submitted == null) {
-                Button(
-                    onClick = { submitted = entered },
+                widgets.PrimaryButton(
+                    stringResource(Res.string.connect_pair),
                     enabled = entered.count { it in 'A'..'Z' || it in '0'..'9' } == 8,
-                ) { Text(stringResource(Res.string.connect_pair)) }
+                ) { submitted = entered }
             }
         },
         dismissButton = { widgets.CancelButton(onDismiss) },
