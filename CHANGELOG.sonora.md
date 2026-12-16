@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.0.7
+
+### NEW
+- A welcome on the Home when nothing fills it yet: add a server, pick a folder or open the sources ([eff5626](https://github.com/Spippolo-82/Sonora/commit/eff5626a98522bd5e6b458eca0e4d8fe11a218a5))
+- Sources warns when a server's home Wi-Fi can't be recognized, with Use current subnet and Grant permission ([eff5626](https://github.com/Spippolo-82/Sonora/commit/eff5626a98522bd5e6b458eca0e4d8fe11a218a5))
+
+### IMPROVED
+- Server pages that fail to load say why: no connection, an invalid certificate or wrong credentials (with Edit account), or an error code ([eff5626](https://github.com/Spippolo-82/Sonora/commit/eff5626a98522bd5e6b458eca0e4d8fe11a218a5))
+- Signing in to a server tells an invalid certificate apart from a network error ([eff5626](https://github.com/Spippolo-82/Sonora/commit/eff5626a98522bd5e6b458eca0e4d8fe11a218a5))
+
+### FIXED
+- Android Auto shows a message instead of failing silently when a list or the Home can't load ([eff5626](https://github.com/Spippolo-82/Sonora/commit/eff5626a98522bd5e6b458eca0e4d8fe11a218a5))
+
 ## 4.0.5
 
 ### NEW
