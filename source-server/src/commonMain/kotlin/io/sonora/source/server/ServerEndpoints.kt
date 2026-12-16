@@ -26,6 +26,9 @@ object HomeNetwork {
     /** Whether this platform can name Wi-Fi networks at all. */
     var namesWifi: Boolean = false
 
+    /** Whether the Wi-Fi's name can be read now (Android hides it without the location permission). */
+    var canReadWifi: () -> Boolean = { true }
+
     /** Asks for what reading the Wi-Fi name needs (location on Android); true when it can be read. */
     var requestAccess: suspend () -> Boolean = { false }
 

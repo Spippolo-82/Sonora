@@ -204,6 +204,7 @@ class YMusicApplication : Application() {
         val wifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
         val home = io.sonora.source.server.HomeNetwork
         home.namesWifi = wifi != null
+        home.canReadWifi = { hasLocation() }
         home.wifiName = { currentWifiName(connectivity, wifi) }
         home.requestAccess = {
             hasLocation() || permissionRequester?.invoke(android.Manifest.permission.ACCESS_FINE_LOCATION) == true
