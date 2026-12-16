@@ -22,6 +22,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -53,10 +54,9 @@ import io.sonora.ui.server.AlbumRow
 import io.sonora.ui.server.ArtistsTab
 import io.sonora.ui.server.Empty
 import io.sonora.ui.server.GridAlbum
+import io.sonora.ui.server.Loaded
 import io.sonora.ui.server.PlayActions
-import io.sonora.ui.server.ServerErrorNotice
 import io.sonora.ui.server.SongRow
-import io.sonora.ui.server.rememberLoad
 import io.sonora.ui.widgets.GradientTile
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppDropdownMenu
@@ -401,32 +401,28 @@ private fun SongsList(
 /** The server's genres, largest first by albums; a tap opens the genre's albums and songs. */
 @Composable
 internal fun ServerGenresPage(server: MusicServer, onGenre: (ServerGenre) -> Unit) {
-    val state = rememberLoad(server) { server.genres() }
-    val current = state.result
-    when {
-        current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
-        current.isFailure -> ServerErrorNotice(current.exceptionOrNull()!!, state.retry)
-        current.getOrThrow().isEmpty() -> Empty()
-        else -> {
-            val genres = current.getOrThrow()
-            val accent = DesignColors.Accent
-            val hues = remember(accent, genres.size) { hueTints(accent, genres.size) }
-            LazyVerticalGrid(
-                GridCells.Adaptive(156.dp),
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + LocalMiniPlayerInset.current),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(genres.size, key = { genres[it].id }) { index ->
-                    val genre = genres[index]
-                    val counts = if (genre.albumCount != null || genre.songCount != null) {
-                        stringResource(Res.string.lib_genre_counts, genre.albumCount ?: 0, genre.songCount ?: 0)
-                    } else {
-                        null
-                    }
-                    GradientTile(accent, hues[index], genre.name, counts, onClick = { onGenre(genre) })
+    Loaded(server, { server.genres() }) { genres ->
+        if (genres.isEmpty()) {
+            Empty()
+            return@Loaded
+        }
+        val accent = MaterialTheme.colorScheme.primary
+        val hues = remember(accent, genres.size) { hueTints(accent, genres.size) }
+        LazyVerticalGrid(
+            GridCells.Adaptive(156.dp),
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp + LocalMiniPlayerInset.current),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(genres.size, key = { genres[it].id }) { index ->
+                val genre = genres[index]
+                val counts = if (genre.albumCount != null || genre.songCount != null) {
+                    stringResource(Res.string.lib_genre_counts, genre.albumCount ?: 0, genre.songCount ?: 0)
+                } else {
+                    null
                 }
+                GradientTile(accent, hues[index], genre.name, counts, onClick = { onGenre(genre) })
             }
         }
     }
