@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nd_bad_credentials">Wrong username or password</string>
+    <string name="nd_certificate_invalid">The server’s certificate isn’t valid</string>
     <string name="nd_connection_error">Could not reach the server</string>
     <string name="nd_password">Password</string>
     <string name="nd_server_url">Server address</string>
@@ -9,6 +10,7 @@
     <string name="nd_username">Username</string>
     <string name="server_edit_save">Save</string>
     <string name="server_edit_title">Edit music server</string>
+    <string name="server_error_code">Something went wrong (%1$s)</string>
     <string name="server_home_auto">Switch address automatically</string>
     <string name="server_home_auto_hint">At home use the local address, elsewhere the main one</string>
     <string name="server_home_probe_hint">Outside the listed networks (or with none listed) the app tries the home address and uses it when it answers, except on mobile data.</string>

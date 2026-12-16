@@ -7,6 +7,7 @@
 # Ranges: E1xxxx :quickjs | E2xxxx :dynamic-engine + engine-js | E3xxxx :kmpHttp
 #         E4xxxx :kmpFfmpeg | E5xxxx :media-store / :media-scanner | E6xxxx :player | E7xxxx :download
 #         E8xxxx :mse | E91xxx app updater (desktopApp / androidApp) | E92xxx data dir (desktopApp)
+#         E90xxx music servers (commonUi server pages, source-server sign-in form)
 #         E93xxx Sonora Connect (feature-connect, and its commonUi clients: rooms, server queue, backups)
 #         E99xxx YMusic upstream: E990xx :ymusic-account (+ its commonUi dialogs) | E991xx :ymix (+ its commonUi screen)
 
@@ -214,6 +215,8 @@ E80076 D MSE append parse / byte-stream violation (mse)
 E80077 D JNI or a libav DLL refused by an App Control policy: known state, one event per version, playback off (desktopApp)
 E80078 D JNI or a libav DLL failed to load for any other reason: playback off for this launch (desktopApp)
 
+E90011 - music server sign-in: the server answered an HTTP error status (source-server ServerFormErrors.signInErrorText)
+E90012 - music server sign-in: an uncoded failure that is neither the network, the certificate nor the credentials (source-server ServerFormErrors.signInErrorText)
 E90210 - (example) kmpCommon CodedErrorTest / HOST_PROTOCOLS.md fixture
 
 E91001 D desktop update entry's signature does not match the pinned update key (UpdateService.offer)
