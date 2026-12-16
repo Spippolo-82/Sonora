@@ -5,17 +5,17 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## 4.1.1
 
 ### NEW
-- Now Playing shows the stream's codec, sample rate, bit depth, 5.1/7.1 channels and Spatial Audio (MERGE)
+- Now Playing shows the stream's codec, sample rate, bit depth, 5.1/7.1 channels and Spatial Audio ([1566b5e](https://github.com/Spippolo-82/Sonora/commit/1566b5e65ccc5448a04d9ee87014147abba57536))
 
 ### IMPROVED
-- One Settings entry arranges the menu of songs and videos; the video-only actions are marked (MERGE)
-- A round search button replaces the search field when a long title leaves it no room (MERGE)
-- The equalizer's header carries its icon, and its controls dim more clearly under the system's effects (MERGE)
-- No sleep-timer shortcut in Now Playing's top bar; it stays among the action buttons (MERGE)
+- One Settings entry arranges the menu of songs and videos; the video-only actions are marked ([1566b5e](https://github.com/Spippolo-82/Sonora/commit/1566b5e65ccc5448a04d9ee87014147abba57536))
+- A round search button replaces the search field when a long title leaves it no room ([1566b5e](https://github.com/Spippolo-82/Sonora/commit/1566b5e65ccc5448a04d9ee87014147abba57536))
+- The equalizer's header carries its icon, and its controls dim more clearly under the system's effects ([1566b5e](https://github.com/Spippolo-82/Sonora/commit/1566b5e65ccc5448a04d9ee87014147abba57536))
+- No sleep-timer shortcut in Now Playing's top bar; it stays among the action buttons ([1566b5e](https://github.com/Spippolo-82/Sonora/commit/1566b5e65ccc5448a04d9ee87014147abba57536))
 
 ### FIXED
-- The last row of Devices scrolls clear of the mini player (MERGE)
-- The listening overview's two buttons have the same size (MERGE)
+- The last row of Devices scrolls clear of the mini player ([1566b5e](https://github.com/Spippolo-82/Sonora/commit/1566b5e65ccc5448a04d9ee87014147abba57536))
+- The listening overview's two buttons have the same size ([1566b5e](https://github.com/Spippolo-82/Sonora/commit/1566b5e65ccc5448a04d9ee87014147abba57536))
 
 ## 4.1.0
 
