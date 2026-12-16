@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -127,6 +128,7 @@ private fun ActionIconBox(
 private fun ActionIconContent(modifier: Modifier, interaction: Modifier, hitSize: Dp, content: @Composable () -> Unit) {
     Box(
         modifier
+            .minimumInteractiveComponentSize()
             .size(hitSize)
             .clip(CircleShape)
             .then(interaction),
