@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.LocalSonoraPages
 import io.sonora.core.design.LocalSonoraWidgets
@@ -120,48 +120,61 @@ internal fun ServerAccountForm(
         if (kind == ServerKind.WebDav) {
             Text(stringResource(Res.string.server_webdav_hint), style = MaterialTheme.typography.bodySmall)
         }
-        OutlinedTextField(
+        widgets.TextField(
             value = url,
             onValueChange = { url = it.trim() },
-            label = { Text(stringResource(Res.string.nd_server_url)) },
-            placeholder = { Text(stringResource(Res.string.nd_server_url_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            label = stringResource(Res.string.nd_server_url),
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            visualTransformation = VisualTransformation.None,
+            placeholder = stringResource(Res.string.nd_server_url_hint),
+            supporting = null,
+            enabled = true,
         )
-        OutlinedTextField(
+        widgets.TextField(
             value = user,
             onValueChange = { user = it.trim() },
-            label = { Text(stringResource(Res.string.nd_username)) },
-            singleLine = true,
+            label = stringResource(Res.string.nd_username),
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions.Default,
+            visualTransformation = VisualTransformation.None,
+            placeholder = null,
+            supporting = null,
+            enabled = true,
         )
-        OutlinedTextField(
+        widgets.TextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text(stringResource(Res.string.nd_password)) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            label = stringResource(Res.string.nd_password),
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = PasswordVisualTransformation(),
+            placeholder = null,
+            supporting = null,
+            enabled = true,
         )
-        OutlinedTextField(
+        widgets.TextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text(stringResource(Res.string.server_name_optional)) },
-            singleLine = true,
+            label = stringResource(Res.string.server_name_optional),
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions.Default,
+            visualTransformation = VisualTransformation.None,
+            placeholder = null,
+            supporting = null,
+            enabled = true,
         )
         if (kind != ServerKind.WebDav) {
-            OutlinedTextField(
+            widgets.TextField(
                 value = shareUrl,
                 onValueChange = { shareUrl = it.trim() },
-                label = { Text(stringResource(Res.string.server_share_url)) },
-                placeholder = { Text(stringResource(Res.string.server_share_url_placeholder)) },
-                supportingText = { Text(stringResource(Res.string.server_share_url_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                label = stringResource(Res.string.server_share_url),
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                visualTransformation = VisualTransformation.None,
+                placeholder = stringResource(Res.string.server_share_url_placeholder),
+                supporting = stringResource(Res.string.server_share_url_hint),
+                enabled = true,
             )
         }
         Text(stringResource(Res.string.server_home_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
@@ -177,14 +190,16 @@ internal fun ServerAccountForm(
             widgets.Switch(autoLocal, null)
         }
         if (autoLocal) {
-            OutlinedTextField(
+            widgets.TextField(
                 value = localUrl,
                 onValueChange = { localUrl = it.trim() },
-                label = { Text(stringResource(Res.string.server_home_url)) },
-                placeholder = { Text(stringResource(Res.string.server_home_url_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                label = stringResource(Res.string.server_home_url),
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                visualTransformation = VisualTransformation.None,
+                placeholder = stringResource(Res.string.server_home_url_hint),
+                supporting = null,
+                enabled = true,
             )
             HomeNetworkFields(homeWifi) { homeWifi = it }
             Text(stringResource(Res.string.server_home_probe_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

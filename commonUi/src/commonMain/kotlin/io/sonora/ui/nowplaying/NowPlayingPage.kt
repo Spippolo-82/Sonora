@@ -29,10 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AnimatedHeart
@@ -66,7 +64,7 @@ internal fun NowPlayingPage(
 ) {
     val player = coordinator.player
     val ui by holder.state.collectAsStateWithLifecycle()
-    val progress by holder.progress.collectAsStateWithLifecycle()
+    val progress = holder.progress.collectAsStateWithLifecycle()
     val current = ui.current
     val status = ui.status
     val video = current is PlayableItem.YtMedia && !showsAudioOnly(player)
@@ -102,7 +100,7 @@ internal fun NowPlayingPage(
                 lines.forEach { it.Content(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) }
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { NowPlayingFacts(coordinator, current) }
-            Box(Modifier.padding(top = 12.dp)) { SeekBar(player, progress) }
+            Box(Modifier.padding(top = 12.dp)) { SeekBar(player) { progress.value } }
             TransportRow(
                 holder,
                 ui.showsPause,
@@ -134,14 +132,14 @@ private fun TitleRow(coordinator: PlaybackCoordinator, current: PlayableItem?, s
                 coordinator,
                 current,
                 status,
-                TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
+                MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
                 Modifier.basicMarquee(),
             )
             GoToArtistLine(
                 coordinator,
                 current,
                 status,
-                TextStyle(fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),
+                MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                 Modifier.padding(top = 4.dp),
             )
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,13 +24,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
 import io.ymusic.player.Progress
-import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalSeekStyle
 import io.ymusic.ui.SeekStyle
 import io.ymusic.ui.SliderA11y
@@ -46,14 +45,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The Material 3 Expressive seek bar in the theme's color; the m:ss / h:mm:ss labels underneath. */
 @Composable
-internal fun SeekBar(player: io.ymusic.player.Player, progress: Progress) {
+internal fun SeekBar(player: io.ymusic.player.Player, progressOf: () -> Progress) {
+    val progress = progressOf()
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     val labelProgress = scrubMs?.let { progress.copy(positionMs = it) } ?: progress
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp)) {
-        SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it }, expressive = true)
+        SeekSlider(player, progress, trackColor = MaterialTheme.colorScheme.outlineVariant, onScrubMs = { scrubMs = it }, expressive = true)
         MediaLtr {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                val timeStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary)
+                val timeStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(labelProgress.progressLabel.orEmpty(), style = timeStyle, modifier = Modifier.a11ySilent())
                 Spacer(Modifier.weight(1f))
                 DurationLabel(player, progress, timeStyle)
@@ -80,7 +80,7 @@ internal fun DurationLabel(
     }
     Text(
         text,
-        style = if (progress.highlightDuration) style.copy(color = DesignColors.Accent) else style,
+        style = if (progress.highlightDuration) style.copy(color = MaterialTheme.colorScheme.primary) else style,
         modifier = if (progress.durationIsLive && progress.seekable) {
             Modifier.clickable(role = Role.Button) { player.seekTo(progress.durationMs.coerceAtLeast(0L)) }
         } else {
@@ -96,7 +96,7 @@ internal fun SeekSlider(
     player: io.ymusic.player.Player,
     progress: Progress,
     trackColor: Color,
-    bufferedColor: Color = DesignColors.Accent.copy(alpha = 0.35f),
+    bufferedColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
     onScrubMs: ((Long?) -> Unit)? = null,
     modifier: Modifier = Modifier,
     expressive: Boolean = false,

@@ -40,7 +40,7 @@ internal fun Modifier.bleedGridPadding(): Modifier = layout { measurable, constr
  *  same Y whether you're at the list level or the detail level (nothing jumps on drill-in). Fixed
  *  rather than wrap-content because the pill / chip / icon-button children have slightly different
  *  intrinsic heights. */
-internal val LibrarySubToolbarHeight = 40.dp
+internal val LibrarySubToolbarHeight = 48.dp
 
 /** Library grids size cards by a MAXIMUM width, not an adaptive minimum: the fewest columns that
  *  keep every card ≤ this width, so cards shrink toward the next column instead of ballooning toward

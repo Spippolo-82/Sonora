@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +36,7 @@ internal fun FormActions(
     ) {
         if (onCancel != null) TextButton(onClick = onCancel, enabled = !busy) { Text(stringResource(Res.string.dialog_cancel)) }
         Button(onClick = onConfirm, enabled = enabled && !busy) {
-            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(confirmLabel)
+            if (busy) PageLoadingIndicator(Modifier.size(18.dp)) else Text(confirmLabel)
         }
     }
 }

@@ -80,7 +80,7 @@ enum class ShellTab(val label: StringResource, val icon: ImageVector) {
 }
 
 /** A server source's page; the server section shows the one its tab picked. */
-enum class ServerPage { Home, Library, Search }
+enum class ServerPage { Home, Library }
 
 /** The sections a source's Home and Library open. */
 internal fun homeSection(source: AppSource, guest: Boolean): AppSection = when (source) {

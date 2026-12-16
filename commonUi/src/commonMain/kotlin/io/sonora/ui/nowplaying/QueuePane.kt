@@ -13,8 +13,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,22 +32,20 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.player.LoopMode
 import io.ymusic.player.Player
 import io.ymusic.player.QueueMore
 import io.ymusic.player.QueueState
 import io.ymusic.ui.ActionIcon
-import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.LoadMoreFocus
 import io.ymusic.ui.LoadingMoreIndicator
 import io.ymusic.ui.NestedBackHandler
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlayPill
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ToggleActionIcon
@@ -97,7 +95,7 @@ internal fun ColumnScope.QueuePane(coordinator: PlaybackCoordinator, largeRows: 
     } else {
         QueueHeader(coordinator, queue.currentIndex, queue.displayTotal, queue.shuffle, queue.loopMode, locateCurrent, modes)
     }
-    HorizontalDivider(color = DesignColors.Divider)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     val dragState = rememberReorderDragState(queueListState, indexOffset = 0) { from, to -> player.move(from, to) }
     FollowCurrentQueueItem(queueListState, queue.currentIndex)
     val currentRowFocus = remember { FocusRequester() }
@@ -201,7 +199,7 @@ internal fun QueueMoreRow(player: Player, more: QueueMore, count: Int, focus: Lo
         Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space16),
         contentAlignment = Alignment.Center,
     ) {
-        val noteStyle = TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary)
+        val noteStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
         val error = more.error
         when {
             more.loading -> LoadingMoreIndicator(focus, label = stringResource(Res.string.queue_loading_more)) {
@@ -209,7 +207,7 @@ internal fun QueueMoreRow(player: Player, more: QueueMore, count: Int, focus: Lo
                     horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    PageLoadingIndicator(Modifier.size(16.dp))
                     Text(stringResource(Res.string.queue_loading_more), style = noteStyle, modifier = Modifier.a11ySilent())
                 }
             }
@@ -220,7 +218,7 @@ internal fun QueueMoreRow(player: Player, more: QueueMore, count: Int, focus: Lo
                 Text(stringResource(Res.string.queue_load_failed), style = noteStyle)
                 Text(
                     errorMessage(error.errorCode() ?: "E60063"),
-                    style = TextStyle(fontSize = 12.sp, color = DesignColors.InkFaint),
+                    style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                     textAlign = TextAlign.Center,
                 )
                 Box(Modifier.padding(top = DesignSpacing.Space4)) {
@@ -258,19 +256,19 @@ internal fun QueueHeader(
     ) {
         Text(
             stringResource(Res.string.up_next),
-            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DesignColors.Ink),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
             modifier = Modifier.semantics { heading() },
         )
         Text(
             "${currentIndex + 1} / $total",
-            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkFaint),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant),
             modifier = Modifier.spokenAs(stringResource(Res.string.play_again_track_of, currentIndex + 1, total)),
         )
         if (onLocateCurrent != null) {
             ActionIcon(
                 Symbols.Default.GpsFixed,
                 stringResource(Res.string.cd_scroll_to_now_playing),
-                tint = DesignColors.InkSoft,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = onLocateCurrent,
             )
         }
@@ -279,14 +277,14 @@ internal fun QueueHeader(
         ActionIcon(
             if (loopMode == LoopMode.One) Symbols.Default.RepeatOne else Symbols.Default.Repeat,
             stringResource(loopMode.label()),
-            tint = if (loopMode != LoopMode.None) DesignColors.Accent else DesignColors.InkSoft,
+            tint = if (loopMode != LoopMode.None) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = { player.setLoopMode(loopMode.cycled()) },
         )
         ToggleActionIcon(
             Symbols.Default.Shuffle,
             stringResource(Res.string.cd_shuffle),
             checked = shuffle,
-            tint = if (shuffle) DesignColors.Accent else DesignColors.InkSoft,
+            tint = if (shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             onCheckedChange = { player.setShuffle(it) },
         )
     }

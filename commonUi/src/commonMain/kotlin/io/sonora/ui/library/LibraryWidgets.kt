@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +38,6 @@ import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.ChipTapArea
-import io.ymusic.ui.ChipTextSize
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.LocalScrollHost
@@ -69,7 +69,7 @@ internal fun LibraryChip(label: String, selected: Boolean, icon: ImageVector? = 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) Icon(leading, null, Modifier.size(16.dp), tint = content)
-            Text(label, style = TextStyle(fontSize = ChipTextSize, fontWeight = FontWeight.Medium, color = content))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = content)
         }
     }
 }
@@ -97,15 +97,15 @@ internal fun LibraryTabRow(selected: LibraryTab, onSelect: (LibraryTab) -> Unit)
 @Composable
 internal fun DrillDownHeader(title: String, onBack: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Row(
-        // The 24dp arrow sits 4dp inside its 32dp button; a 12dp start puts the glyph on the 16dp content inset.
-        modifier = Modifier.fillMaxWidth().chromeTinted(LocalScrollHost.current).height(LibrarySubToolbarHeight).padding(start = 12.dp, end = 8.dp),
+        // The 24dp arrow sits 12dp inside its 48dp button; a 4dp start puts the glyph on the 16dp content inset.
+        modifier = Modifier.fillMaxWidth().chromeTinted(LocalScrollHost.current).height(LibrarySubToolbarHeight).padding(start = 4.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionIcon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), hitSize = 32.dp, tint = DesignColors.InkSoft, onClick = onBack)
+        ActionIcon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), hitSize = 48.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant, onClick = onBack)
         Text(
             title,
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             // Fills the gap so [trailing] (a sort control) sits at the end padding — the same right

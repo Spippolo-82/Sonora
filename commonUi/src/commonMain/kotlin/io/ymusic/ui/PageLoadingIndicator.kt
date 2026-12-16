@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
-/** Material 3 Expressive's morphing indicator, for a page or section still loading; small inline waits keep a spinner. */
+/** Material 3 Expressive's morphing indicator, for every wait: a page, a section or a button. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PageLoadingIndicator(modifier: Modifier = Modifier, color: Color = DesignColors.Accent) {

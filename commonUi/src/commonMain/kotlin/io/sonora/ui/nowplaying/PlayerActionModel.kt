@@ -1,17 +1,17 @@
 package io.sonora.ui.nowplaying
 
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.player.PlayableItem
@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** The user's buttons that apply to what is playing, in their order, and the sheet or dialog one of them opened. */
+@Stable
 internal class PlayerActionModel(
     val available: List<Pair<PlayerAction, () -> Unit>>,
     val casting: Boolean,
@@ -183,12 +184,18 @@ internal fun SleepCountdown(model: PlayerActionModel, action: PlayerAction) {
     val seconds = (left + 999) / 1000
     Text(
         "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
-        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
         color = LocalContentColor.current,
     )
 }
 
 /** The buttons, other than those [shown] already, that the ⋮ sheet offers as tiles. */
 @Composable
-internal fun PlayerActionModel.overflow(shown: Set<PlayerAction>): List<PlayerOverflow> = available.filter { it.first !in shown && it.first !in InSheetRows }
-    .map { (action, run) -> PlayerOverflow(action.painter(casting), stringResource(action.label), run) }
+internal fun PlayerActionModel.overflow(shown: Set<PlayerAction>): List<PlayerOverflow> {
+    val picked = remember(available, shown) { available.filter { it.first !in shown && it.first !in InSheetRows } }
+    val labels = picked.map { stringResource(it.first.label) }
+    val painters = picked.map { it.first.painter(casting) }
+    return remember(picked, labels, painters) {
+        picked.mapIndexed { index, (_, run) -> PlayerOverflow(painters[index], labels[index], run) }
+    }
+}

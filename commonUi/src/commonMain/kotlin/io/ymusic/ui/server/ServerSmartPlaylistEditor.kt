@@ -19,10 +19,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,11 +31,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.server.ServerSmartPlaylists
 import io.sonora.ui.library.LibraryChip
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.ui.AppTextField
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.SmartChoicePicker
@@ -77,21 +75,15 @@ internal fun ServerSmartPlaylistEditor(
     onSave: (name: String, rules: SmartRules) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName.orEmpty()) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
+    SonoraSheet(
+        onDismiss = onDismiss,
+        title = stringResource(if (initialName == null) Res.string.smart_title_new else Res.string.smart_title_edit),
     ) {
         Column(
-            Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                stringResource(if (initialName == null) Res.string.smart_title_new else Res.string.smart_title_edit),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(stringResource(Res.string.smart_server_hint), color = DesignColors.InkSoft)
+            Text(stringResource(Res.string.smart_server_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
             AppTextField(name, { name = it }, stringResource(Res.string.smart_name), Modifier.fillMaxWidth())
             ServerSmartRulesForm(initial, values, nameOk = name.isNotBlank()) { rules -> onSave(name.trim(), rules) }
         }
@@ -137,9 +129,9 @@ internal fun ServerSmartRulesForm(
         Icon(Symbols.Default.Add, null)
         Text(stringResource(Res.string.smart_add_rule), Modifier.padding(start = 8.dp))
     }
-    HorizontalDivider(color = DesignColors.Divider)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.smart_sort), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
+        Text(stringResource(Res.string.smart_sort), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
         SmartChoicePicker(
             stringResource(sort.label),
             SmartRuleSort.entries.map { option ->
@@ -151,7 +143,7 @@ internal fun ServerSmartRulesForm(
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.smart_limit), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
+        Text(stringResource(Res.string.smart_limit), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (LIMITS + limit).distinct().sorted().forEach { n ->
                 LibraryChip(if (n == 0) stringResource(Res.string.smart_no_limit) else n.toString(), selected = limit == n) { limit = n }

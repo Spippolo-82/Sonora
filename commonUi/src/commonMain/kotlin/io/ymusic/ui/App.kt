@@ -650,7 +650,6 @@ private fun AppRoot(
             section == AppSection.Server && source == AppSource.Server -> when (serverPage) {
                 ServerPage.Home -> ShellTab.Home
                 ServerPage.Library -> ShellTab.Library
-                ServerPage.Search -> ShellTab.Search
             }
             section == AppSection.Podcasts && source == AppSource.Podcasts -> when (podcastPage) {
                 LibraryPage.Home -> ShellTab.Home
@@ -861,7 +860,6 @@ private fun AppRoot(
                     graph.pip.nowPlayingOpen.value = false
                     nowPlayingPeeking = false
                     graph.settings.put(AppSettings.source, AppSource.Server.key)
-                    if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
                     navigator.popToRoot(AppSection.Server)
                     onSection(AppSection.Server)
                 }
@@ -902,7 +900,6 @@ private fun AppRoot(
                 scope.launch { drawer.close() }
                 pickSource(AppSource.Server)
                 navigator.popToRoot(AppSection.Server)
-                if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
             },
             onOpenLocal = { id, name ->
                 scope.launch { drawer.close() }
@@ -916,7 +913,6 @@ private fun AppRoot(
         fun revealServer(reveal: ServerReveal) {
             coordinator.serverReveal.value = reveal
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Server.key) }
-            if (serverPage == ServerPage.Search) serverPage = ServerPage.Home
             navigator.popToRoot(AppSection.Server)
             onSection(AppSection.Server)
         }

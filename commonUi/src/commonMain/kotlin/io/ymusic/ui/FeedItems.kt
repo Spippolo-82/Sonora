@@ -32,9 +32,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,6 +76,7 @@ import io.sonora.ui.widgets.ActionTile
 import io.sonora.ui.widgets.ActionTiles
 import io.sonora.ui.widgets.ActionTilesPerRow
 import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtSectionHeader
 import io.ymusic.ui.icons.Symbols
@@ -579,11 +578,7 @@ internal val sheetMenus: Boolean get() = platformUsesTouch && !platformIsTelevis
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
+    SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             val mark = actions.mark?.let { target -> LocalPlayback.current?.let { rememberItemMark(it, target) } }
             actions.title?.let { title ->

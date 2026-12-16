@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -37,6 +36,7 @@ import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.GoToArtistLine
 import io.ymusic.ui.GoToTitle
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.VideoOverlayNative
 import io.ymusic.ui.icons.Symbols
@@ -88,14 +88,9 @@ private fun PlaybackStatus.isBufferingOrLoading(): Boolean = when (val s = state
 internal fun BoxScope.BufferingIndicator(
     status: PlaybackStatus,
     size: Dp = 72.dp,
-    strokeWidth: Dp = 3.dp,
 ) {
     if (!status.isBufferingOrLoading()) return
-    CircularProgressIndicator(
-        Modifier.align(Alignment.Center).size(size),
-        color = Color.White,
-        strokeWidth = strokeWidth,
-    )
+    PageLoadingIndicator(Modifier.align(Alignment.Center).size(size), color = Color.White)
 }
 
 /**

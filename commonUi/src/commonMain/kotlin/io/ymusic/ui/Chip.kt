@@ -118,7 +118,7 @@ internal fun AppChip(
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             if (loading) {
-                androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = content, strokeWidth = 2.dp)
+                PageLoadingIndicator(Modifier.size(14.dp), color = content)
             } else if (leading != null) {
                 androidx.compose.material3.Icon(leading, null, Modifier.size(16.dp), tint = content)
             }

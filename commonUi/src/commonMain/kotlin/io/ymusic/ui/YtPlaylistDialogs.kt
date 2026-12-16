@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -202,7 +201,7 @@ private fun YtPlaylistRow(icon: ImageVector, label: String, color: Color, busy: 
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
+        if (busy) PageLoadingIndicator(Modifier.size(18.dp), color = DesignColors.Accent)
     }
 }
 
@@ -264,7 +263,7 @@ private fun CreateYtPlaylistDialog(graph: AppGraph, request: YtPlaylistRequest.C
             DialogSecondaryButton(stringResource(Res.string.dialog_cancel), enabled = !busy, onClick = dismiss)
             if (busy) {
                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(18.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
+                    PageLoadingIndicator(Modifier.size(18.dp), color = DesignColors.Accent)
                 }
             } else {
                 DialogPrimaryButton(stringResource(Res.string.playlist_create_confirm), enabled = canSubmit, onClick = submit)

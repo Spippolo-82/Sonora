@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +25,7 @@ import io.sonora.core.spi.server.ServerSong
 import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackStatus
@@ -183,11 +182,7 @@ private fun GoToSheet(current: PlayableItem, status: PlaybackStatus, targets: Go
             add(Triple(Symbols.Outlined.AccountCircle, label, it))
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
+    SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             val subtitle = listOfNotNull(artistOnlyText(current, status), targets.albumName ?: (current as? PlayableItem.LocalMedia)?.album)
                 .filter { it.isNotBlank() }.joinToString(" · ")

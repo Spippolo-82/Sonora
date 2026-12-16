@@ -27,10 +27,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +55,7 @@ import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.sonora.ui.widgets.NameCheck
 import io.sonora.ui.widgets.NameSheet
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.download.AudioOption
 import io.ymusic.download.AudioQuality
 import io.ymusic.download.CaptionOption
@@ -131,11 +130,7 @@ internal fun DownloadSheet(
     onDismiss: () -> Unit,
 ) {
     var renaming by remember { mutableStateOf(false) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
+    SonoraSheet(onDismiss = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()

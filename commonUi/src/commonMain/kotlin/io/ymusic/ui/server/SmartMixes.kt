@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +33,7 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.hueTints
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -109,7 +109,7 @@ private fun MixTile(mix: SmartMix, busy: Boolean, enabled: Boolean, onClick: () 
     ) {
         Box(Modifier.fillMaxWidth()) {
             if (busy) {
-                CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+                PageLoadingIndicator(Modifier.size(24.dp), color = Color.White)
             } else {
                 Icon(mix.icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
             }

@@ -8,10 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -19,17 +16,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,19 +37,28 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.spi.server.MusicServer
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ActionIcon
+import io.ymusic.ui.DialogPrimaryButton
+import io.ymusic.ui.DialogSecondaryButton
+import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PlayerAction
+import io.ymusic.ui.SaveQueueDialog
 import io.ymusic.ui.ShowcaseFactsPill
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.label
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.cd_clear
 import io.ymusic.ui.resources.cd_fullscreen
 import io.ymusic.ui.resources.cd_more
 import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.connect_this_device
+import io.ymusic.ui.resources.dialog_save
+import io.ymusic.ui.resources.queue_closed
+import io.ymusic.ui.resources.side_panel_queue
 import org.jetbrains.compose.resources.stringResource
 
 /** The user's first [room] buttons placed in the row that apply to what is playing, then the queue. */
@@ -92,10 +100,13 @@ internal fun PlayerButtonGroup(
 ) {
     val own = group.dropLast(1)
     val count = group.size + 1
-    fun shapeAt(index: Int) = when {
-        index == 0 -> RoundedCornerShape(CornerSize(50), CornerSize(8.dp), CornerSize(8.dp), CornerSize(50))
-        index == count - 1 -> RoundedCornerShape(CornerSize(8.dp), CornerSize(50), CornerSize(50), CornerSize(8.dp))
-        else -> RoundedCornerShape(8.dp)
+    val leading = ButtonGroupDefaults.connectedLeadingButtonShapes().shape
+    val middle = ButtonGroupDefaults.connectedMiddleButtonShapes().shape
+    val trailing = ButtonGroupDefaults.connectedTrailingButtonShapes().shape
+    fun shapeAt(index: Int) = when (index) {
+        0 -> leading
+        count - 1 -> trailing
+        else -> middle
     }
     Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         own.forEachIndexed { index, (action, run) ->
@@ -208,12 +219,36 @@ internal fun FullscreenButton(onClick: () -> Unit) {
     ActionIcon(Symbols.Default.Fullscreen, stringResource(Res.string.cd_fullscreen), tint = Color(0xFFDCDCDC), onClick = onClick)
 }
 
-/** The queue, opened from its button, in a sheet over the player. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The queue, opened from its button, in a sheet over the player: Clear and Save at its foot. */
 @Composable
 internal fun QueueSheet(coordinator: PlaybackCoordinator, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f)) {
+    val queue by coordinator.player.queue.collectAsStateWithLifecycle()
+    var saving by remember { mutableStateOf(false) }
+    if (saving) {
+        SaveQueueDialog(coordinator, queue) {
+            saving = false
+            onDismiss()
+        }
+        return
+    }
+    val showUndo = LocalUndoSnackbar.current
+    val closed = stringResource(Res.string.queue_closed)
+    val canSave = coordinator.graph.mixedPlaylists != null && queue.items.isNotEmpty()
+    SonoraSheet(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.side_panel_queue),
+        icon = rememberVectorPainter(Symbols.AutoMirrored.Outlined.QueueMusic),
+        actions = if (queue.items.isEmpty()) null else {
+            {
+                DialogSecondaryButton(stringResource(Res.string.cd_clear)) {
+                    onDismiss()
+                    showUndo(closed, coordinator.clearQueueUndoable())
+                }
+                DialogPrimaryButton(stringResource(Res.string.dialog_save), enabled = canSave) { saving = true }
+            }
+        },
+    ) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.75f)) {
             QueuePane(coordinator, largeRows = false, focusCurrent = true)
         }
     }

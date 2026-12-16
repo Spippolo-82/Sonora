@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -16,6 +14,7 @@ import io.sonora.core.design.NowPlayingActionSlot
 import io.sonora.core.design.NowPlayingPanel
 import io.sonora.core.design.NowPlayingToggle
 import io.sonora.core.design.collectSlots
+import io.sonora.ui.widgets.SonoraSheet
 
 /** The panel of the feature's Now Playing button [id] ("lyrics"); null while no feature offers it. */
 @Composable
@@ -28,11 +27,7 @@ internal fun rememberNowPlayingPanel(graph: AppGraph, id: String): NowPlayingPan
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NowPlayingPanelSheet(panel: NowPlayingPanel, onDismiss: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
+    SonoraSheet(onDismiss = onDismiss) {
         panel.Content(showTitle = true, Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding())
     }
 }
