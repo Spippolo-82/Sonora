@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +20,7 @@ import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.sonora.ui.widgets.ListTileIcon
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.ui.icons.Symbols
@@ -59,11 +58,7 @@ internal fun QuickControlsSheet(coordinator: PlaybackCoordinator, onDismiss: () 
     var devicesOpen by remember { mutableStateOf(false) }
     HoldVideoOverlay(true)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
+    SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             val item = queue.currentItem
             ActionSheetHeader(

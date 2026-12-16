@@ -23,10 +23,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +50,7 @@ import io.sonora.core.spi.playlists.SmartSong
 import io.sonora.core.spi.playlists.SmartSort
 import io.sonora.core.spi.server.ServerSmartPlaylists
 import io.sonora.ui.library.LibraryChip
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -205,23 +203,17 @@ internal fun SmartPlaylistEditor(
     val matching = remember(draft.rules, draft.matchAll, draft.limit, candidates, stats) {
         evaluator.pick(draft.copy(sort = SmartSort.Title), candidates, stats, now).size
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
+    SonoraSheet(
+        onDismiss = onDismiss,
+        title = stringResource(if (initial == null) Res.string.smart_title_new else Res.string.smart_title_edit),
     ) {
         Column(
-            Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                stringResource(if (initial == null) Res.string.smart_title_new else Res.string.smart_title_edit),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
             AppTextField(name, { name = it }, stringResource(Res.string.smart_name), Modifier.fillMaxWidth())
             if (sources.size > 1) {
-                Text(stringResource(Res.string.smart_sources), color = DesignColors.InkSoft)
+                Text(stringResource(Res.string.smart_sources), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     sources.forEach { (key, label, icon) ->
                         val on = key in picked
@@ -233,7 +225,7 @@ internal fun SmartPlaylistEditor(
             }
             if (nativeTarget != null) {
                 val (accountId, smart) = nativeTarget
-                Text(stringResource(Res.string.smart_server_hint), color = DesignColors.InkSoft)
+                Text(stringResource(Res.string.smart_server_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 key(accountId) {
                     ServerSmartRulesForm(SmartRules.NEW, { field -> smart.suggestions(field, log) }, nameOk = name.isNotBlank()) { edited ->
                         onSaveNative(accountId, name.trim(), edited)
@@ -260,13 +252,13 @@ internal fun SmartPlaylistEditor(
                 Icon(Symbols.Default.Add, null)
                 Text(stringResource(Res.string.smart_add_rule), Modifier.padding(start = 8.dp))
             }
-            HorizontalDivider(color = DesignColors.Divider)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.smart_sort), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
+                Text(stringResource(Res.string.smart_sort), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
                 SmartChoicePicker(stringResource(sort.label), SmartSort.entries.map { stringResource(it.label) to { sort = it } })
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.smart_limit), color = DesignColors.InkSoft, modifier = Modifier.width(72.dp))
+                Text(stringResource(Res.string.smart_limit), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SMART_LIMITS.forEach { n ->
                         LibraryChip(if (n == 0) stringResource(Res.string.smart_no_limit) else n.toString(), selected = limit == n) { limit = n }
@@ -274,9 +266,9 @@ internal fun SmartPlaylistEditor(
                 }
             }
             if (loading) {
-                Text(stringResource(Res.string.smart_loading_sources), color = DesignColors.InkSoft)
+                Text(stringResource(Res.string.smart_loading_sources), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Text(pluralStringResource(Res.plurals.smart_matches, matching, matching), color = DesignColors.InkSoft)
+                Text(pluralStringResource(Res.plurals.smart_matches, matching, matching), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FormActions(
                 confirmLabel = stringResource(Res.string.smart_save),

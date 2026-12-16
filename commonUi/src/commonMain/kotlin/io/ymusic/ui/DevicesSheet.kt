@@ -9,8 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +24,7 @@ import io.sonora.core.design.collectSlots
 import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.SheetSectionLabel
+import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.ui.cast.CastPanel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -74,11 +73,7 @@ internal fun DevicesSheet(coordinator: PlaybackCoordinator, casting: Boolean, on
         onDismiss()
         coordinator.goTo.tryEmit(GoToRequest.Devices)
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DesignColors.Surface,
-    ) {
+    SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             ActionSheetHeader(stringResource(Res.string.section_connect), null, null, showArt = false, mark = null)
             SegmentedList(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
