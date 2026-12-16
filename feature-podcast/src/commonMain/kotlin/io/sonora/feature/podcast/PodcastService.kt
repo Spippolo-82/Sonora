@@ -8,16 +8,21 @@ import io.sonora.core.spi.PlaybackControl
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.PodcastFeed
+import io.sonora.core.spi.StreamActions
 import io.sonora.core.spi.StreamItem
 import io.ymusic.settings.SettingsStore
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -90,6 +95,21 @@ internal class PodcastService(
         val control = features.get<PlaybackControl>() ?: return
         tracker.track(episodes.map { it.second.audioUrl })
         control.playStreams(episodes.map { (podcast, episode) -> episode.toStream(podcast) }, startIndex)
+    }
+
+    /** What the app does with an episode beyond playing it; null before the app installs it. */
+    val actions: StreamActions? get() = features.get<StreamActions>()
+
+    /** The address of the stream playing now, if any. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val playingUrl: Flow<String?> =
+        features.observe<PlaybackControl>().flatMapLatest { control -> control?.nowPlaying?.map { it?.streamUrl } ?: flowOf(null) }
+
+    /** Adds [episode] to the queue, after the playing entry when [next]. */
+    fun queue(podcast: Podcast, episode: Episode, next: Boolean) {
+        val actions = actions ?: return
+        tracker.track(listOf(episode.audioUrl))
+        actions.queue(listOf(episode.toStream(podcast)), next)
     }
 
     override fun open(podcast: Podcast) {

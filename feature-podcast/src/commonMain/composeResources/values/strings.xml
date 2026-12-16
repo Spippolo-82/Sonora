@@ -7,7 +7,6 @@
     <string name="podcast_empty">Search for a podcast to subscribe to it. Your subscriptions show here.</string>
     <string name="podcast_subscribe">Subscribe</string>
     <string name="podcast_unsubscribe">Unsubscribe</string>
-    <string name="podcast_subscribed">Subscribed</string>
     <string name="podcast_episodes">%1$d episodes</string>
     <string name="podcast_left">%1$s left</string>
     <string name="podcast_mark_played">Mark as played</string>
@@ -33,4 +32,10 @@
     <string name="podcast_add_url_field">Feed address (RSS)</string>
     <string name="podcast_opml_import_hint">From another podcast app</string>
     <string name="podcast_opml_export_hint">Your subscriptions: %1$d</string>
+    <string name="podcast_queue">Add to queue</string>
+    <string name="podcast_download">Download</string>
+    <string name="podcast_share">Share</string>
+    <string name="podcast_add_to_playlist">Add to playlist</string>
+    <string name="podcast_load_failed">Couldn’t load this podcast</string>
+    <string name="podcast_retry">Retry</string>
 </resources>
