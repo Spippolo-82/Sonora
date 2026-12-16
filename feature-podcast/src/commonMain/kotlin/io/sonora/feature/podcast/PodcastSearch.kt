@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package io.sonora.feature.podcast
 
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +16,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -106,7 +109,7 @@ internal fun PodcastSearch(ui: PodcastUi, onOpen: (Podcast) -> Unit, onBack: (()
                     TextButton(enabled = query.isNotBlank() && !busy, onClick = ::submit) {
                         Text(stringResource(if (isUrl) Res.string.podcast_add_feed else Res.string.podcast_search), color = colors.accent)
                     }
-                    if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    if (busy) LoadingIndicator(Modifier.size(20.dp))
                 }
                 error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = colors.inkSecondary)) }
             }

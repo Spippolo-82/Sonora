@@ -11,7 +11,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -217,7 +216,7 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: AccountLink, signedIn:
             }
             if (busy) {
                 Row(inset, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
-                    CircularProgressIndicator(Modifier.size(18.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
+                    PageLoadingIndicator(Modifier.size(18.dp), color = DesignColors.Accent)
                     Text(stringResource(Res.string.device_link_sending), style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted))
                 }
             }

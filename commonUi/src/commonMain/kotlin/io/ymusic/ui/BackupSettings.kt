@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -309,7 +308,7 @@ private fun ErrorLine(text: String, modifier: Modifier) {
 @Composable
 private fun Busy(text: String, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8)) {
-        CircularProgressIndicator(Modifier.size(18.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
+        PageLoadingIndicator(Modifier.size(18.dp), color = DesignColors.Accent)
         Text(text, style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted))
     }
 }

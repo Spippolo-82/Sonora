@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -29,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SegmentedList
 import io.ymusic.ui.errorText
@@ -84,7 +84,7 @@ internal fun CastPanel(coordinator: PlaybackCoordinator, cast: CastController) {
                 RemoteControls(coordinator, cast)
             }
             connecting != null -> Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                PageLoadingIndicator(Modifier.size(24.dp))
                 Text(stringResource(Res.string.cast_connecting), Modifier.padding(start = 16.dp))
             }
             else -> DeviceList(cast)
@@ -108,7 +108,7 @@ private fun DeviceList(cast: CastController) {
         if (devices.isEmpty()) {
             ListTile(
                 stringResource(Res.string.cast_searching),
-                lead = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) } },
+                lead = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator(Modifier.size(22.dp)) } },
             )
         }
         devices.forEach { device ->

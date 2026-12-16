@@ -8,11 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -286,7 +287,8 @@ object MaterialWidgets : SonoraWidgets {
     }
 
     @Composable
-    override fun LoadingIndicator(modifier: Modifier) = CircularProgressIndicator(modifier)
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    override fun LoadingIndicator(modifier: Modifier) = androidx.compose.material3.LoadingIndicator(modifier)
 
     @Composable
     override fun rememberSnackbar(): (String) -> Unit = {}
@@ -300,7 +302,7 @@ object MaterialWidgets : SonoraWidgets {
     override fun FormActions(confirmLabel: String, onConfirm: () -> Unit, onCancel: (() -> Unit)?, enabled: Boolean, busy: Boolean) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             if (onCancel != null) TextButton(onCancel, enabled = !busy) { Text("✕") }
-            Button(onConfirm, enabled = enabled && !busy) { if (busy) CircularProgressIndicator() else Text(confirmLabel) }
+            Button(onConfirm, enabled = enabled && !busy) { if (busy) LoadingIndicator(Modifier.size(24.dp)) else Text(confirmLabel) }
         }
     }
 

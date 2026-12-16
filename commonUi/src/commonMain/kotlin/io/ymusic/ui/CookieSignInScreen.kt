@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -371,11 +370,7 @@ fun CookieSignInScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
                                     ) {
-                                        CircularProgressIndicator(
-                                            Modifier.size(16.dp),
-                                            color = DesignColors.Accent,
-                                            strokeWidth = 2.dp,
-                                        )
+                                        PageLoadingIndicator(Modifier.size(16.dp))
                                         Text(
                                             stringResource(Res.string.signin_qr_waiting),
                                             style = TextStyle(fontSize = 13.sp, color = DesignColors.InkMuted),

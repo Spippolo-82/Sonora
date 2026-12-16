@@ -200,7 +200,7 @@ internal fun MiniArtTile(
         if (audioOnly || surface == null) {
             AudioOnlyCover(item.displayThumbnailUrl, Modifier.fillMaxSize())
         }
-        BufferingIndicator(status, size = 22.dp, strokeWidth = 2.dp)
+        BufferingIndicator(status, size = 22.dp)
         Box(
             Modifier.matchParentSize()
                 .focusProperties { canFocus = false }

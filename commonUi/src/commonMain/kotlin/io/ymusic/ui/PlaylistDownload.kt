@@ -22,7 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -233,7 +232,7 @@ private fun LoadedHeader(
             FeedChip(pluralStringResource(Res.plurals.playlist_videos_loaded, videos.size, videos.size), selected = false, onClick = null)
             when {
                 ready?.loadingMore == true -> LoadingMoreIndicator(loadFocus) {
-                    CircularProgressIndicator(Modifier.size(18.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
+                    PageLoadingIndicator(Modifier.size(18.dp), color = DesignColors.Accent)
                 }
                 ready?.continuation != null -> Box(loadFocus.control) {
                     FeedChip(stringResource(Res.string.playlist_load_more), selected = true, choice = false) {

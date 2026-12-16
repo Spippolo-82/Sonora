@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedButton
@@ -525,7 +524,7 @@ private fun SubscribeButton(subscribed: Boolean?, subscribing: Boolean, onToggle
     val onClick = { if (subscribed == null) snackbar(signIn) else onToggle() }
     val content: @Composable RowScope.() -> Unit = {
         if (subscribing) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+            PageLoadingIndicator(Modifier.size(18.dp), color = LocalContentColor.current)
         } else {
             Icon(
                 if (subscribed == true) Symbols.Default.Check else Symbols.Default.Add,

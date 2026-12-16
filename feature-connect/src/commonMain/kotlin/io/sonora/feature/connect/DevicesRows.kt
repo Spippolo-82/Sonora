@@ -1,10 +1,13 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package io.sonora.feature.connect
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -107,7 +110,7 @@ private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onD
                     note,
                     DevicesIcon,
                     if (busy == peer.id) {
-                        { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+                        { LoadingIndicator(Modifier.size(20.dp)) }
                     } else {
                         null
                     },

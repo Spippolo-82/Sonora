@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +47,7 @@ import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.LoadMoreFocus
 import io.ymusic.ui.LoadingMoreIndicator
 import io.ymusic.ui.NestedBackHandler
+import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlayPill
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ToggleActionIcon
@@ -209,7 +209,7 @@ internal fun QueueMoreRow(player: Player, more: QueueMore, count: Int, focus: Lo
                     horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    PageLoadingIndicator(Modifier.size(16.dp))
                     Text(stringResource(Res.string.queue_loading_more), style = noteStyle, modifier = Modifier.a11ySilent())
                 }
             }

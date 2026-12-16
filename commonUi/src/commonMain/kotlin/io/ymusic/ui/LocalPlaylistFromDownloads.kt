@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -136,7 +135,7 @@ internal fun LocalPlaylistFromDownloadsDialog(store: BetterMediaStore, title: St
                     FeedChip(pluralStringResource(Res.plurals.local_playlist_downloaded, videos.size, videos.size), selected = false, onClick = null)
                     when {
                         ready?.loadingMore == true -> LoadingMoreIndicator(loadFocus) {
-                            CircularProgressIndicator(Modifier.size(18.dp), color = DesignColors.Accent, strokeWidth = 2.dp)
+                            PageLoadingIndicator(Modifier.size(18.dp), color = DesignColors.Accent)
                         }
                         ready?.continuation != null -> Box(loadFocus.control) {
                             FeedChip(stringResource(Res.string.playlist_load_more), selected = true, choice = false) {
