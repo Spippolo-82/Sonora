@@ -2,6 +2,8 @@ package io.sonora.core.design
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +111,14 @@ interface SonoraPages {
     @Composable
     fun MoreMenu(title: String, entries: List<MenuEntry>)
 
+    /** The head of a detail page, as the app draws an album's. */
+    @Composable
+    fun DetailHero(page: DetailHeroPage)
+
+    /** A page with nothing to show (failed, empty): [icon], what happened, the category or code, and [action] (Retry). */
+    @Composable
+    fun PageNotice(icon: ImageVector, title: String, detail: String?, action: ShowcaseButton?, modifier: Modifier)
+
     @Composable
     fun SearchField(value: String, onValueChange: (String) -> Unit, label: String, autoFocus: Boolean, onSearch: () -> Unit, modifier: Modifier)
 }
@@ -184,6 +195,25 @@ object PlainPages : SonoraPages {
                     })
                 }
             }
+        }
+    }
+
+    @Composable
+    override fun DetailHero(page: DetailHeroPage) {
+        Column(Modifier.padding(16.dp)) {
+            Box(Modifier.size(120.dp)) { page.cover(this, showcaseCoverShape) }
+            Text(page.title, style = MaterialTheme.typography.headlineSmall)
+            page.subtitle?.let { Text(it) }
+        }
+    }
+
+    @Composable
+    override fun PageNotice(icon: ImageVector, title: String, detail: String?, action: ShowcaseButton?, modifier: Modifier) {
+        Column(modifier.padding(24.dp)) {
+            Icon(icon, null)
+            Text(title)
+            detail?.let { Text(it) }
+            action?.let { TextButton(onClick = it.onClick) { Text(it.label) } }
         }
     }
 
