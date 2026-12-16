@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">नयाँ प्लेलिस्ट…</string>
-    <string name="dialog_cancel">रद्द गर्नुहोस्</string>
-    <string name="playlist_create_title">नयाँ प्लेलिस्ट</string>
-    <string name="playlist_create_confirm">बनाउनुहोस्</string>
-</resources>

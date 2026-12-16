@@ -13,7 +13,6 @@ import io.sonora.core.spi.playlists.SourcePlaylistList
 import io.sonora.core.spi.playlists.SourcePlaylists
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.serialization.json.JsonObject
 
 /** Where the shell installed no playlists feature: no mixed or smart playlists, and none can be made. */
 internal object NoPlaylists : PlaylistsFeature {
@@ -44,8 +43,6 @@ internal object NoPlaylists : PlaylistsFeature {
 
         override suspend fun delete(playlist: CanonicalPlaylist) = unsupported()
     }
-
-    override fun addToMixed(load: suspend () -> List<JsonObject>) = Unit
 
     private fun unsupported(): Nothing = error("playlists: no playlists feature installed")
 }

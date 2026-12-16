@@ -37,7 +37,6 @@ import io.ymusic.ui.ArtImage
 import io.ymusic.ui.AvailableOfflineMark
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LibraryGroupKind
-import io.ymusic.ui.LocalAddToMixedPlaylist
 import io.ymusic.ui.LocalAddToPlaylist
 import io.ymusic.ui.LocalAvailableOffline
 import io.ymusic.ui.LocalDownloadLauncher
@@ -67,7 +66,6 @@ import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.downloads_action_select
-import io.ymusic.ui.resources.menu_add_to_mixed
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_go_to_album
 import io.ymusic.ui.resources.menu_go_to_artist
@@ -220,8 +218,8 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
         value = coordinator.graph.mediaStore?.findItem(mediaId)
     }
     val addSongToPlaylist = LocalAddToPlaylist.current
-    val addToMixed = LocalAddToMixedPlaylist.current
-    val addToMixedLabel = stringResource(Res.string.menu_add_to_mixed)
+    val playlistAdder = io.sonora.ui.playlists.LocalPlaylistAdder.current
+    val playlistEntries = io.sonora.ui.playlists.playlistMenuEntries { listOf(item) }
     val serverPlaylists = io.ymusic.ui.server.LocalServerPlaylists.current
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val goToGroup = LocalGoToLibraryGroup.current
@@ -235,7 +233,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
     val remove = { coordinator.removeFromQueueUndoable(index)?.let { showUndo(removedLabel, it) }; Unit }
     val onServer = server
     val localSong = song
-    val addToPlaylistAction: (() -> Unit)? = when (item) {
+    val addToPlaylistAction: (() -> Unit)? = if (playlistAdder != null) ({ playlistAdder.open { listOf(item) } }) else when (item) {
         is PlayableItem.LocalMedia -> {
             val serverSongId = onServer?.songIdOf(item.uri)
             when {
@@ -253,7 +251,11 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             if (!current) {
                 add(MenuEntry(playNext, MenuIcons.PlayNext) { player.moveToPlayNext(index) })
             }
-            addToPlaylistAction?.let { add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it)) }
+            if (playlistAdder != null) {
+                addAll(playlistEntries)
+            } else {
+                addToPlaylistAction?.let { add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it)) }
+            }
             when (item) {
                 is PlayableItem.LocalMedia -> song?.let { local ->
                     if (goToGroup != null) {
@@ -266,7 +268,6 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
                     if (shareYoutube != null) add(MenuEntry(shareLabel, MenuIcons.Share) { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
                 }
             }
-            if (addToMixed != null) add(MenuEntry(addToMixedLabel, MenuIcons.AddToMixed) { addToMixed { listOf(item) } })
             add(MenuEntry(removeFromQueue, MenuIcons.Remove) { remove() })
             if (onSelect != null) add(MenuEntry(selectLabel, MenuIcons.Select, onSelect))
         },

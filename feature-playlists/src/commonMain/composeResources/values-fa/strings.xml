@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">لیست پخش جدید…</string>
-    <string name="dialog_cancel">لغو</string>
-    <string name="playlist_create_title">لیست پخش جدید</string>
-    <string name="playlist_create_confirm">ایجاد</string>
-</resources>

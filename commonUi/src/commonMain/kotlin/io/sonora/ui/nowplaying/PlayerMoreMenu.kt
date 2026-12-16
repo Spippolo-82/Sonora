@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,15 +89,20 @@ internal fun MoreMenuDivider() {
 }
 
 /**
- * The ⋮ at the end of [PlayerActionRow]: a sheet from the bottom headed by the song, its actions as tonal tiles
+ * The ⋯ of the player's rows: a sheet from the bottom headed by the song, its actions as tonal tiles
  * (add to playlist, radio, download, details), then the playback settings with their values and the queue's.
  * Captions live on the video CC control; audio-only is a quality option.
  */
 @Composable
-internal fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<PlayerOverflow>) {
+internal fun PlayerMoreMenu(
+    coordinator: PlaybackCoordinator,
+    overflow: List<PlayerOverflow>,
+    openState: MutableState<Boolean> = remember { mutableStateOf(false) },
+    trigger: Boolean = true,
+) {
     val player = coordinator.player
     val audioTracks by player.audioTracks.collectAsStateWithLifecycle()
-    var open by remember { mutableStateOf(false) }
+    var open by openState
     var playbackOpen by remember { mutableStateOf(false) }
     var eqOpen by remember { mutableStateOf(false) }
     val current = player.queue.collectAsStateWithLifecycle().value.currentItem
@@ -111,7 +117,7 @@ internal fun PlayerMoreMenu(coordinator: PlaybackCoordinator, overflow: List<Pla
     val autoDjOn by coordinator.autoDj.enabled.collectAsStateWithLifecycle()
     HoldVideoOverlay(open || tracksOpen || playbackOpen || eqOpen || qualityOpen)
 
-    ActionIcon(Symbols.Default.MoreVert, stringResource(Res.string.cd_more), hitSize = PlayerActionHit, onClick = { open = true })
+    if (trigger) ActionIcon(Symbols.Outlined.MoreHoriz, stringResource(Res.string.cd_more), hitSize = PlayerActionHit, onClick = { open = true })
     if (open) {
         AppSheet(title = null, onDismiss = { open = false }, buttons = null) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp).navigationBarsPadding()) {

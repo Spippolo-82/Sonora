@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">Nový playlist…</string>
-    <string name="dialog_cancel">Zrušiť</string>
-    <string name="playlist_create_title">Nový playlist</string>
-    <string name="playlist_create_confirm">Vytvoriť</string>
-</resources>

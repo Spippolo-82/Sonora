@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="add_to_playlist_new">Novi popis…</string>
-    <string name="dialog_cancel">Odustani</string>
-    <string name="playlist_create_title">Novi popis za reprodukciju</string>
-    <string name="playlist_create_confirm">Izradi</string>
-</resources>

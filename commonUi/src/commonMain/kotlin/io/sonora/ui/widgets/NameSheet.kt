@@ -35,7 +35,7 @@ internal class NameCheck(val valid: Boolean, val message: String? = null, val er
 
 /**
  * Asks for a name, the current one selected: [clean] runs on every edit (dropping what the name cannot hold), [check]
- * judges the draft, and confirm stays off while it is invalid or [onConfirm] runs. The caller closes it.
+ * judges the draft, and confirm stays off while it is invalid or [onConfirm] runs; [below] sits under the field. The caller closes it.
  */
 @Composable
 internal fun NameSheet(
@@ -48,6 +48,7 @@ internal fun NameSheet(
     clean: (String) -> String = { it },
     suffix: String? = null,
     busy: Boolean = false,
+    below: (@Composable () -> Unit)? = null,
     onConfirm: suspend (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -96,5 +97,6 @@ internal fun NameSheet(
             keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).focusRequester(focus),
         )
+        below?.invoke()
     }
 }

@@ -1,21 +1,18 @@
 package io.sonora.ui.nowplaying
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,13 +20,20 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.ShowcaseFact
@@ -44,81 +48,102 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.label
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_fullscreen
+import io.ymusic.ui.resources.cd_more
 import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.connect_this_device
 import org.jetbrains.compose.resources.stringResource
 
-/** The buttons beside the device: the user's first ones, a video's quality always among them (audio only too), the queue last. */
-@Composable
-internal fun playerGroup(actions: PlayerActionModel, video: Boolean, onQueue: () -> Unit): List<Pair<PlayerAction, () -> Unit>> {
-    val own = actions.available.filter { it.first != PlayerAction.Devices && it.first != PlayerAction.Queue && it.first != PlayerAction.Quality }
-    val quality = if (video && actions.quality != null) PlayerAction.Quality to { actions.open = PlayerAction.Quality } else null
-    val room = GROUP_MAX - 1 - (if (quality != null) 1 else 0)
-    return listOfNotNull(quality) + own.take(room) + (PlayerAction.Queue to onQueue)
+/** The user's first [room] buttons placed in the row that apply to what is playing, then the queue. */
+internal fun playerGroup(actions: PlayerActionModel, room: Int, onQueue: () -> Unit): List<Pair<PlayerAction, () -> Unit>> {
+    val own = actions.available.filter { (action) ->
+        action != PlayerAction.Devices && action != PlayerAction.Queue && action !in actions.inMenu
+    }
+    return own.take(room.coerceIn(0, GROUP_OWN_MAX)) + (PlayerAction.Queue to onQueue)
 }
 
-/** The output in use, opening the devices sheet; empty room where there is nothing to pick. */
+/** How many of the user's buttons fit beside the device button, ⋯ and the queue in [width]. */
+internal fun playerGroupRoom(width: Dp, devices: Boolean): Int {
+    val fixed = (if (devices) PlayerActionHit + 8.dp else 0.dp) + (PlayerActionHit + ButtonGroupDefaults.ConnectedSpaceBetween) * 2
+    return ((width - fixed) / (PlayerActionHit + ButtonGroupDefaults.ConnectedSpaceBetween)).toInt().coerceIn(0, GROUP_OWN_MAX)
+}
+
+/** The output in use, as an icon opening the devices sheet; nothing where there is nothing to pick. */
 @Composable
-internal fun DevicePill(coordinator: PlaybackCoordinator, actions: PlayerActionModel, modifier: Modifier) {
-    if (actions.available.none { it.first == PlayerAction.Devices }) {
-        Spacer(modifier)
-        return
-    }
+internal fun DeviceButton(coordinator: PlaybackCoordinator, actions: PlayerActionModel) {
+    if (actions.available.none { it.first == PlayerAction.Devices }) return
     val session = coordinator.cast?.session?.collectAsStateWithLifecycle()?.value
-    FilledTonalButton(onClick = { actions.open = PlayerAction.Devices }, modifier = modifier.height(PlayerActionHit)) {
-        Icon(
-            if (session != null) Symbols.Default.CastConnected else Symbols.Outlined.Devices,
-            null,
-            Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            session?.device?.name ?: stringResource(Res.string.connect_this_device),
-            modifier = Modifier.padding(start = 8.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    val label = session?.device?.name ?: stringResource(Res.string.connect_this_device)
+    FilledTonalIconButton(
+        onClick = { actions.open = PlayerAction.Devices },
+        modifier = Modifier.size(PlayerActionHit),
+        colors = tonalColors(active = session != null),
+    ) {
+        Icon(if (session != null) Symbols.Default.CastConnected else Symbols.Outlined.Devices, label, Modifier.size(22.dp))
     }
 }
 
-/** [group] as one connected row of icon buttons; the queue, last, filled. */
+/** [group] as one connected row of icon buttons, ⋯ ([onMore]) before the queue, which is last and filled. */
 @Composable
-internal fun PlayerButtonGroup(coordinator: PlaybackCoordinator, actions: PlayerActionModel, group: List<Pair<PlayerAction, () -> Unit>>) {
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        group.forEachIndexed { index, (action, run) ->
-            val shape = when {
-                group.size == 1 -> CircleShape
-                index == 0 -> RoundedCornerShape(CornerSize(50), CornerSize(8.dp), CornerSize(8.dp), CornerSize(50))
-                index == group.lastIndex -> RoundedCornerShape(CornerSize(8.dp), CornerSize(50), CornerSize(50), CornerSize(8.dp))
-                else -> RoundedCornerShape(8.dp)
-            }
+internal fun PlayerButtonGroup(
+    coordinator: PlaybackCoordinator,
+    actions: PlayerActionModel,
+    group: List<Pair<PlayerAction, () -> Unit>>,
+    onMore: () -> Unit,
+) {
+    val own = group.dropLast(1)
+    val count = group.size + 1
+    fun shapeAt(index: Int) = when {
+        index == 0 -> RoundedCornerShape(CornerSize(50), CornerSize(8.dp), CornerSize(8.dp), CornerSize(50))
+        index == count - 1 -> RoundedCornerShape(CornerSize(8.dp), CornerSize(50), CornerSize(50), CornerSize(8.dp))
+        else -> RoundedCornerShape(8.dp)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        own.forEachIndexed { index, (action, run) ->
             val label = stringResource(action.label)
             Box {
-                if (action == PlayerAction.Queue) {
-                    FilledIconButton(onClick = run, shape = shape, modifier = Modifier.size(PlayerActionHit)) {
-                        Icon(action.painter, label, Modifier.size(22.dp))
-                    }
+                val quick = actions.quickAdd.takeIf { action == PlayerAction.AddToPlaylist }
+                if (quick != null) {
+                    LongPressTonalButton(action.painter, label, shapeAt(index), onClick = run, onLongClick = quick)
                 } else {
-                    val active = actions.active(action)
-                    FilledTonalIconButton(
-                        onClick = run,
-                        shape = shape,
-                        modifier = Modifier.size(PlayerActionHit),
-                        colors = if (active) {
-                            IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        } else {
-                            IconButtonDefaults.filledTonalIconButtonColors()
-                        },
-                    ) {
+                    FilledTonalIconButton(onClick = run, shape = shapeAt(index), modifier = Modifier.size(PlayerActionHit), colors = tonalColors(actions.active(action))) {
                         Icon(action.painter(actions.casting), label, Modifier.size(22.dp))
                     }
                 }
                 if (action == PlayerAction.Quality) PlayerQualityMenu(coordinator, actions)
             }
         }
+        FilledTonalIconButton(onClick = onMore, shape = shapeAt(count - 2), modifier = Modifier.size(PlayerActionHit)) {
+            Icon(Symbols.Outlined.MoreHoriz, stringResource(Res.string.cd_more), Modifier.size(22.dp))
+        }
+        val (queue, openQueue) = group.last()
+        FilledIconButton(onClick = openQueue, shape = shapeAt(count - 1), modifier = Modifier.size(PlayerActionHit)) {
+            Icon(queue.painter, stringResource(queue.label), Modifier.size(22.dp))
+        }
+    }
+}
+
+@Composable
+private fun tonalColors(active: Boolean) = if (active) {
+    IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+} else {
+    IconButtonDefaults.filledTonalIconButtonColors()
+}
+
+/** A tonal group button that also answers a long press, which Material's icon buttons do not. */
+@Composable
+private fun LongPressTonalButton(painter: Painter, label: String, shape: Shape, onClick: () -> Unit, onLongClick: () -> Unit) {
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.size(PlayerActionHit).clip(shape)
+            .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        Box(contentAlignment = Alignment.Center) { Icon(painter, null, Modifier.size(22.dp)) }
     }
 }
 
@@ -194,4 +219,4 @@ internal fun QueueSheet(coordinator: PlaybackCoordinator, onDismiss: () -> Unit)
     }
 }
 
-private const val GROUP_MAX = 4
+private const val GROUP_OWN_MAX = 4

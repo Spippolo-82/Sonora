@@ -82,7 +82,4 @@ interface PlaylistsFeature : AppFeatureComponent {
     val smart: SmartPlaylists
 
     val sources: SourcePlaylists
-
-    /** Opens the picker that adds the songs [load] gives, in stored form, to a mixed playlist or a new one. */
-    fun addToMixed(load: suspend () -> List<JsonObject>)
 }

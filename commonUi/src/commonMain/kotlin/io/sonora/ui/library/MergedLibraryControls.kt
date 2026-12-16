@@ -51,11 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.playlists.LocalPlaylistAdder
+import io.sonora.ui.playlists.NewPlaylistSheet
+import io.sonora.ui.playlists.PlaylistTarget
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LibrarySource
-import io.ymusic.ui.NewMixedPlaylistDialog
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SmartPlaylistSheet
 import io.ymusic.ui.icons.Symbols
@@ -69,7 +71,6 @@ import io.ymusic.ui.resources.library_sort_source
 import io.ymusic.ui.resources.library_view
 import io.ymusic.ui.resources.library_view_grid
 import io.ymusic.ui.resources.library_view_list
-import io.ymusic.ui.resources.mixed_new
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.playlist_new
@@ -219,15 +220,18 @@ private fun Modifier.fadingEnd(scroll: ScrollState): Modifier = graphicsLayer(co
         }
     }
 
-/** New playlist, mixed and smart: their chips, while [showChips], and the dialogs they open. */
+/** New playlist (wherever it is kept) and smart: their chips, while [showChips], and the sheets they open. */
 @Composable
 internal fun MergedPlaylistActions(graph: AppGraph, showChips: Boolean, onMixedPlaylist: (Long) -> Unit, onPlainCreated: () -> Unit) {
     var creatingPlain by remember { mutableStateOf(false) }
     var creatingSmart by remember { mutableStateOf(false) }
-    var creatingMixed by remember { mutableStateOf(false) }
-    if (creatingMixed) NewMixedPlaylistDialog(graph, onDismiss = { creatingMixed = false }, onCreated = onMixedPlaylist)
     val store = graph.mediaStore
-    if (creatingPlain && store != null) {
+    val adder = LocalPlaylistAdder.current
+    if (creatingPlain && adder != null) {
+        NewPlaylistSheet(adder, songs = null, onDismiss = { creatingPlain = false }) { created ->
+            if (created is PlaylistTarget.Sonora) onMixedPlaylist(created.id) else onPlainCreated()
+        }
+    } else if (creatingPlain && store != null) {
         PlaylistNameDialog(
             title = stringResource(Res.string.playlist_create_title),
             confirmLabel = stringResource(Res.string.playlist_create_confirm),
@@ -247,8 +251,7 @@ internal fun MergedPlaylistActions(graph: AppGraph, showChips: Boolean, onMixedP
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (store != null) LibraryChip(stringResource(Res.string.playlist_new), selected = false) { creatingPlain = true }
-            if (graph.mixedPlaylists != null) LibraryChip(stringResource(Res.string.mixed_new), selected = false) { creatingMixed = true }
+            if (adder != null || store != null) LibraryChip(stringResource(Res.string.playlist_new), selected = false) { creatingPlain = true }
             LibraryChip(stringResource(Res.string.smart_new), selected = false) { creatingSmart = true }
         }
     }

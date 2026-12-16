@@ -3,38 +3,37 @@ package io.sonora.ui.nowplaying
 import androidx.compose.runtime.Composable
 import io.ymusic.player.Player
 import io.ymusic.ui.ActionIcon
-import io.ymusic.ui.LocalAddToMixedPlaylist
 import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.MultiSelection
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SelectionBar
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.menu_add_to_mixed
+import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.queue_removed
 import io.ymusic.ui.resources.remove_from_queue
 import org.jetbrains.compose.resources.stringResource
 
-/** The queue's selection mode bar: close · "N selected" · select all · play next · add to a mixed playlist · remove. */
+/** The queue's selection mode bar: close · "N selected" · select all · play next · add to a playlist · remove. */
 @Composable
 internal fun QueueSelectionBar(coordinator: PlaybackCoordinator, selection: MultiSelection<Int>, count: Int) {
     val player = coordinator.player
     val all = (0 until count).toList()
     val showUndo = LocalUndoSnackbar.current
     val removedLabel = stringResource(Res.string.queue_removed)
-    val addToMixed = LocalAddToMixedPlaylist.current
+    val playlistAdder = io.sonora.ui.playlists.LocalPlaylistAdder.current
     val selected = selection.selected.filter { it in 0 until count }.sorted()
     SelectionBar(selected.size, selection.allSelected(all), onClose = selection::end, onToggleSelectAll = { selection.toggleAll(all) }) {
         ActionIcon(MenuIcons.PlayNext, stringResource(Res.string.queue_next)) {
             playNext(player, selected)
             selection.end()
         }
-        if (addToMixed != null) {
-            ActionIcon(MenuIcons.AddToMixed, stringResource(Res.string.menu_add_to_mixed)) {
+        if (playlistAdder != null) {
+            ActionIcon(MenuIcons.AddToPlaylist, stringResource(Res.string.menu_add_to_playlist)) {
                 val items = player.queue.value.items
                 val picked = selected.mapNotNull { items.getOrNull(it) }
-                addToMixed { picked }
+                playlistAdder.open { picked }
                 selection.end()
             }
         }
