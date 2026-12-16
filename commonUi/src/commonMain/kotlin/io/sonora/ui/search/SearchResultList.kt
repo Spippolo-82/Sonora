@@ -27,10 +27,13 @@ import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.ShelfAction
 import io.sonora.core.design.ShelfHeader
+import io.sonora.core.model.CanonicalTrack
 import io.sonora.ui.sources.CanonicalOpener
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
@@ -38,6 +41,7 @@ import io.ymusic.ui.SearchSource
 import io.ymusic.ui.SourceAnswer
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberTrackActions
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_view_all
 import io.ymusic.ui.resources.search_no_results
@@ -87,7 +91,7 @@ internal fun SearchResultList(
                 item(key = "shelf:" + entry.name) { HitShelf(ofKind.take(SHELF_MAX), icons, onOpen) }
             } else {
                 val shown = if (kind == null) ofKind.take(PREVIEW) else ofKind
-                items(shown, key = { "r:" + it.key }) { hit -> HitMediaRow(hit, icons[hit.source]) { onOpen(hit) } }
+                items(shown, key = { "r:" + it.key }) { hit -> HitMediaRow(graph, hit, icons[hit.source]) { onOpen(hit) } }
             }
         }
         sources.filter { answers[it.key]?.failed == true }.forEach { source ->
@@ -104,14 +108,17 @@ internal fun SearchResultList(
 }
 
 @Composable
-private fun HitMediaRow(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+private fun HitMediaRow(graph: AppGraph, hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+    val actions = rememberTrackActions(graph, hit.entity as? CanonicalTrack)
     MediaRow(
         title = hit.title,
         modifier = Modifier.clickable(onClick = onClick),
         subtitle = hit.subtitle,
         lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
         sourceIcon = sourceIcon,
-    )
+    ) {
+        if (actions.isNotEmpty()) MoreMenu(ItemActions(actions, title = hit.title, subtitle = hit.subtitle, art = { hit.art }))
+    }
 }
 
 @Composable
