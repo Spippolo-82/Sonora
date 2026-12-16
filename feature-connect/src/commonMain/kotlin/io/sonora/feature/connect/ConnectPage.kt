@@ -2,6 +2,7 @@ package io.sonora.feature.connect
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.ConnectPlacement
 import io.sonora.core.design.ConnectSectionSlot
+import io.sonora.core.design.LocalMiniPlayerInset
 import io.sonora.core.design.LocalSonoraWidgets
 import io.sonora.core.design.LocalUiExtensions
 import io.sonora.core.design.collectSlots
@@ -90,7 +92,11 @@ internal fun ConnectPage(connect: DeviceConnect, settings: SettingsStore, stayRe
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 16.dp + LocalMiniPlayerInset.current),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(Res.string.connect_intro), style = MaterialTheme.typography.bodyMedium)
