@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.0.5
+
+### NEW
+- Server songs get the full song menu: play, queue, radio, playlists, go to album or artist, download and share ([4059185](https://github.com/Spippolo-82/Sonora/commit/40591859b977d072495f255894264610beaa7bf4))
+- Podcast episodes have a ⋮ menu: add to queue, add to playlist, download, share, mark as played ([4059185](https://github.com/Spippolo-82/Sonora/commit/40591859b977d072495f255894264610beaa7bf4))
+- Download the playing server song from Now Playing ([4059185](https://github.com/Spippolo-82/Sonora/commit/40591859b977d072495f255894264610beaa7bf4))
+- Undo after removing a song from a server playlist ([4059185](https://github.com/Spippolo-82/Sonora/commit/40591859b977d072495f255894264610beaa7bf4))
+
+### IMPROVED
+- Edit tags and Share are in the queue's, Now Playing's and search results' menus ([4059185](https://github.com/Spippolo-82/Sonora/commit/40591859b977d072495f255894264610beaa7bf4))
+- The podcast page has the same header as album pages, with Play, Shuffle and Subscribe ([4059185](https://github.com/Spippolo-82/Sonora/commit/40591859b977d072495f255894264610beaa7bf4))
+- The favorite swipe on a server song now also removes it from favorites ([4059185](https://github.com/Spippolo-82/Sonora/commit/40591859b977d072495f255894264610beaa7bf4))
+
 ## 4.0.3
 
 ### NEW
