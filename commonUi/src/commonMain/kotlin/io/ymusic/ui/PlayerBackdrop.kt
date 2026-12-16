@@ -142,16 +142,7 @@ internal fun PlayerLookRows(graph: AppGraph) {
     var editingActions by remember { mutableStateOf(false) }
     SettingsLinkRow(Res.string.settings_player_actions, Res.string.settings_player_actions_hint) { editingActions = true }
     if (editingActions) {
-        MenuLayoutDialog(
-            graph,
-            AppSettings.playerActions,
-            Res.string.settings_player_actions,
-            PlayerAction.entries,
-            key = { it.key },
-            locked = { false },
-            icon = { it.painter },
-            label = { stringResource(it.label) },
-        ) { editingActions = false }
+        io.sonora.ui.nowplaying.PlayerActionsSheet(graph) { editingActions = false }
     }
 }
 

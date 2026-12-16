@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -70,7 +72,7 @@ internal fun NowPlayingPage(
     val video = current is PlayableItem.YtMedia && !showsAudioOnly(player)
     var queueOpen by remember { mutableStateOf(false) }
     val actions = rememberPlayerActionModel(coordinator, onQueue = { queueOpen = true })
-    val group = playerGroup(actions, video = current is PlayableItem.YtMedia) { queueOpen = true }
+    val moreOpen = remember { mutableStateOf(false) }
 
     PlayerBackdrop(graph, Modifier.fillMaxSize()) {
         val bars by holder.bars.collectAsStateWithLifecycle()
@@ -78,9 +80,7 @@ internal fun NowPlayingPage(
             PlayerBars(ui.showsPause, Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.5f).alpha(0.08f))
         }
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
-            PlayerTopBar(coordinator, onClose, background = Color.Transparent) {
-                PlayerMoreMenu(coordinator, actions.overflow(group.map { it.first }.toSet() + PlayerAction.Devices))
-            }
+            PlayerTopBar(coordinator, onClose, background = Color.Transparent)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (video) {
                     VideoBox(graph, coordinator, current, onFullscreen)
@@ -110,13 +110,15 @@ internal fun NowPlayingPage(
                 leading = { ShuffleToggle(holder, ui.shuffle) },
                 trailing = { RepeatToggle(holder, ui.loopMode) },
             )
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DevicePill(coordinator, actions, Modifier.weight(1f))
-                PlayerButtonGroup(coordinator, actions, group)
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
+                val devices = actions.available.any { it.first == PlayerAction.Devices }
+                val group = playerGroup(actions, playerGroupRoom(maxWidth, devices)) { queueOpen = true }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    DeviceButton(coordinator, actions)
+                    Spacer(Modifier.weight(1f))
+                    PlayerButtonGroup(coordinator, actions, group) { moreOpen.value = true }
+                }
+                PlayerMoreMenu(coordinator, actions.overflow(group.map { it.first }.toSet() + PlayerAction.Devices), moreOpen, trigger = false)
             }
         }
     }
