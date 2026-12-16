@@ -65,6 +65,20 @@ interface SonoraWidgets {
         visualTransformation: VisualTransformation,
     )
 
+    /** A [TextField] that shows [placeholder] while empty, [supporting] under it, and can be turned off. */
+    @Composable
+    fun TextField(
+        value: String,
+        onValueChange: (String) -> Unit,
+        label: String,
+        modifier: Modifier,
+        keyboardOptions: KeyboardOptions,
+        visualTransformation: VisualTransformation,
+        placeholder: String?,
+        supporting: String?,
+        enabled: Boolean,
+    ) = TextField(value, onValueChange, label, modifier, keyboardOptions, visualTransformation)
+
     @Composable
     fun AlertDialog(
         onDismissRequest: () -> Unit,

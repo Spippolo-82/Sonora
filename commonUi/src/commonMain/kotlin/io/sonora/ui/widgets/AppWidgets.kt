@@ -48,6 +48,29 @@ internal object AppWidgets : SonoraWidgets {
     ) = AppTextField(value, onValueChange, label, modifier, keyboardOptions = keyboardOptions, visualTransformation = visualTransformation)
 
     @Composable
+    override fun TextField(
+        value: String,
+        onValueChange: (String) -> Unit,
+        label: String,
+        modifier: Modifier,
+        keyboardOptions: KeyboardOptions,
+        visualTransformation: VisualTransformation,
+        placeholder: String?,
+        supporting: String?,
+        enabled: Boolean,
+    ) = AppTextField(
+        value,
+        onValueChange,
+        label,
+        modifier,
+        enabled = enabled,
+        placeholder = placeholder,
+        supportingText = supporting,
+        keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation,
+    )
+
+    @Composable
     override fun AlertDialog(
         onDismissRequest: () -> Unit,
         confirmButton: @Composable () -> Unit,
