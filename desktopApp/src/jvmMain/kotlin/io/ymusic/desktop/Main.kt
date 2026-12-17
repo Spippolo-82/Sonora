@@ -1741,7 +1741,7 @@ internal fun ymusicDataDir(): File =
         ?: File(System.getProperty("user.home"), ".sonora")
 
 private val windowPrefsFile = File(ymusicDataDir(), "window.properties")
-private val defaultWindowSize = DpSize(480.dp, 860.dp)
+private val defaultWindowSize = DpSize(1280.dp, 800.dp)
 
 private fun loadWindowPrefs(): Pair<DpSize, WindowPosition> {
     val p = java.util.Properties()
