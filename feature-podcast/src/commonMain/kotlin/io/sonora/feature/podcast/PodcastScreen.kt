@@ -96,7 +96,7 @@ private fun PodcastOverview(ui: PodcastUi, subscriptions: List<Podcast>, showLat
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (refresh.stale.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "stale") { pages.StaleNotice(refresh) }
+        if (refresh.showsNotice) item(span = { GridItemSpan(maxLineSpan) }, key = "stale") { pages.StaleNotice(refresh) }
         if (showLatest && !latest.isNullOrEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "showcase") {
                 PodcastShowcase(

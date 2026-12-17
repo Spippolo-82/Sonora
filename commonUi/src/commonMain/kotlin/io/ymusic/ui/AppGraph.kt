@@ -538,11 +538,14 @@ class AppGraph(
 
     val localeEpoch = MutableStateFlow(0)
 
-    /** App-wide reload signal (desktop F5/Cmd+R): the visible feed surface refetches. */
-    val refreshRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /**
+     * App-wide reload signal (desktop F5/Cmd+R, Sync now, the automatic sync): the visible feed surface refetches.
+     * Each carries whether the user asked for it, so a screen tells a failure of only those.
+     */
+    val refreshRequests = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
 
-    fun requestRefresh() {
-        refreshRequests.tryEmit(Unit)
+    fun requestRefresh(asked: Boolean = true) {
+        refreshRequests.tryEmit(asked)
     }
 }
 

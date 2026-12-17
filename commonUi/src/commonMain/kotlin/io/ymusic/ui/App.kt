@@ -332,7 +332,7 @@ fun App(
 
 /** App-wide reload requests (desktop F5/Cmd+R) — the composed feed surface collects and refetches.
  *  Null outside the app shell. */
-internal val LocalRefreshRequests = compositionLocalOf<kotlinx.coroutines.flow.Flow<Unit>?> { null }
+internal val LocalRefreshRequests = compositionLocalOf<kotlinx.coroutines.flow.Flow<Boolean>?> { null }
 
 /** Show a transient message in the app's snackbar. No-op outside the app shell (tests, standalone). */
 internal val LocalSnackbar = compositionLocalOf<(String) -> Unit> { {} }

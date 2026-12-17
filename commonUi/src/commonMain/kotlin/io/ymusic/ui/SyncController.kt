@@ -115,7 +115,7 @@ internal class SyncController(private val graph: AppGraph, private val scope: Co
         _running.value = true
         try {
             val startedAt = now()
-            graph.requestRefresh()
+            graph.requestRefresh(asked = !quiet)
             rescanFolders(quiet)
             refreshPodcasts()
             graph.settings.put(AppSettings.syncLast, startedAt.toString())
