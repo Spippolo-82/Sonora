@@ -43,6 +43,7 @@ import io.ymusic.ui.resources.cd_search
 import io.ymusic.ui.resources.reload
 import io.ymusic.ui.resources.shortcuts_escape
 import io.ymusic.ui.resources.shortcuts_help
+import io.ymusic.ui.resources.shortcuts_key_space
 import io.ymusic.ui.resources.shortcuts_nav_menu
 import io.ymusic.ui.resources.shortcuts_now_playing
 import io.ymusic.ui.resources.shortcuts_play_pause
