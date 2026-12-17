@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.1.4
+
+### FIXED
+- The desktop app builds again, so the release ships its Windows and Linux installers ([199603e](https://github.com/Spippolo-82/Sonora/commit/199603e5c9dd0146a617127719980ce6922f4e0c))
+
 ## 4.1.3
 
 ### IMPROVED
