@@ -174,7 +174,7 @@ E60088 D a share card picture could not be captured or shared (feature-share Sha
 E60089 D songs failed to join a playlist from the unified picker (commonUi PlaylistAdder.add)
 E60090 D songs added to a Sonora playlist failed to come out again on Undo (commonUi PlaylistAdder.restore)
 E60091 D a new playlist failed to be made from the new-playlist sheet (commonUi PlaylistAdder.create)
-E60092 - the songs listed in the Library failed to play (commonUi rememberLibraryPlayer)
+E60092 D the songs listed in the Library failed to play (commonUi rememberLibraryPlayer)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)

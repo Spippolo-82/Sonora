@@ -2,20 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.1.5
 
 ### IMPROVED
-- One Library for every source: the sources sit in a row at the top, "All" first, and picking one filters the same page instead of opening a different screen
-- Picking a source in the menu while in the Library filters it too, and Back from a source's own page returns to the Library
-- Sort, direction and grid or list share one row with the item count, above the list instead of under it
-- Every song in the Library has its menu, the one playing is highlighted, and Songs gets Play and Shuffle
-- With one source picked, the Library adds that source's own lists: genres and folders on the device; genres, recently played and a favorites-only heart on a server; history, liked videos and subscriptions on YouTube; latest and unfinished episodes for podcasts
-
-- In a wide window the Library's grid uses larger covers, a Filter field narrows the list by name, a right click on a song opens its menu and a scrollbar shows where you are
-- The desktop window opens at 1280×800 the first time, wide enough for the side rail
+- One Library for every source: the sources sit in a row at the top, "All" first, and picking one filters the same page instead of opening a different screen ([b09c8ad](https://github.com/Spippolo-82/Sonora/commit/b09c8ad682b6a4b1d9bcee378e7bfdf8628024d3))
+- Picking a source in the menu while in the Library filters it too, and Back from a source's own page returns to the Library ([b09c8ad](https://github.com/Spippolo-82/Sonora/commit/b09c8ad682b6a4b1d9bcee378e7bfdf8628024d3))
+- Sort, direction and grid or list share one row with the item count, above the list instead of under it ([b09c8ad](https://github.com/Spippolo-82/Sonora/commit/b09c8ad682b6a4b1d9bcee378e7bfdf8628024d3))
+- Every song in the Library has its menu, the one playing is highlighted, and Songs gets Play and Shuffle ([b09c8ad](https://github.com/Spippolo-82/Sonora/commit/b09c8ad682b6a4b1d9bcee378e7bfdf8628024d3))
+- With one source picked, the Library adds that source's own lists: genres and folders on the device; genres, recently played and a favorites-only heart on a server; history, liked videos and subscriptions on YouTube; latest and unfinished episodes for podcasts ([b09c8ad](https://github.com/Spippolo-82/Sonora/commit/b09c8ad682b6a4b1d9bcee378e7bfdf8628024d3))
+- In a wide window the Library's grid uses larger covers, a Filter field narrows the list by name, a right click on a song opens its menu and a scrollbar shows where you are ([b09c8ad](https://github.com/Spippolo-82/Sonora/commit/b09c8ad682b6a4b1d9bcee378e7bfdf8628024d3))
+- The desktop window opens at 1280×800 the first time, wide enough for the side rail ([b09c8ad](https://github.com/Spippolo-82/Sonora/commit/b09c8ad682b6a4b1d9bcee378e7bfdf8628024d3))
 
 ### FIXED
-- Tapping a song in the Library plays the list as shown, in its order, instead of that song's whole source
+- Tapping a song in the Library plays the list as shown, in its order, instead of that song's whole source ([b09c8ad](https://github.com/Spippolo-82/Sonora/commit/b09c8ad682b6a4b1d9bcee378e7bfdf8628024d3))
 
 ## 4.1.4
 
