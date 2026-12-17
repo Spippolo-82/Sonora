@@ -9,16 +9,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,18 +35,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowLead
+import io.sonora.core.design.MediaRowPadding
+import io.sonora.core.model.CanonicalTrack
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.server.playingSongId
+import io.sonora.ui.widgets.LocalPlayingItem
+import io.sonora.ui.widgets.PlayingBandPadding
+import io.sonora.ui.widgets.playingBand
+import io.ymusic.player.PlayableItem
+import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CardTextBottom
 import io.ymusic.ui.CardTextInset
-import io.ymusic.ui.CenteredBox
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.EmptyState
-import io.ymusic.ui.HitRow
+import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LibrarySource
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PageLoadingIndicator
+import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.ShelfRefresh
@@ -51,14 +65,20 @@ import io.ymusic.ui.StaleShelvesNotice
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icon
 import io.ymusic.ui.refreshMotion
+import io.ymusic.ui.rememberTrackActions
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_empty_kind
 import io.ymusic.ui.resources.library_source_failed
 import org.jetbrains.compose.resources.stringResource
 
-/** What the Library lists of one kind: a spinner, an empty state, or the hits as rows or tiles under any failed sources. */
+/**
+ * What the Library lists of one kind, under [header]: the hits as rows or tiles, then a spinner while more load or the
+ * empty state; a failed source is told above them.
+ */
 @Composable
 internal fun MergedLibraryResults(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
     hits: List<SearchHit>,
     kind: SearchKind,
     loading: Boolean,
@@ -68,33 +88,72 @@ internal fun MergedLibraryResults(
     refresh: ShelfRefresh,
     icons: Map<String, ImageVector>,
     onReload: () -> Unit,
+    onOpen: (index: Int, hit: SearchHit) -> Unit,
+    header: @Composable () -> Unit,
 ) {
-    when {
-        hits.isEmpty() && loading -> CenteredBox { PageLoadingIndicator() }
-        hits.isEmpty() && failed.isEmpty() -> EmptyState(stringResource(Res.string.library_empty_kind), icon = kind.icon, onReload = null)
-        else -> LazyVerticalGrid(
-            columns = if (grid) GridCells.Adaptive(112.dp) else GridCells.Fixed(1),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = if (grid) 12.dp else 0.dp, end = if (grid) 12.dp else 0.dp, bottom = LocalMiniPlayerInset.current),
-            horizontalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
-            verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
-        ) {
-            val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
-            if (stale) item(key = "stale", span = full, contentType = "notice") { StaleShelvesNotice(refresh) }
-            items(failed, key = { "failed:" + it.key }, span = { GridItemSpan(maxLineSpan) }, contentType = { "failed" }) { source ->
-                Text(
-                    stringResource(Res.string.library_source_failed, source.label),
-                    style = TextStyle(fontSize = 13.5.sp, color = DesignColors.InkSecondary),
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = onReload).padding(horizontal = 16.dp, vertical = 12.dp),
-                )
-            }
-            items(hits, key = { it.key }, contentType = { "hit" }) { hit ->
-                Box(refreshMotion()) { if (grid) HitTile(hit, icons[hit.source], hit.open) else HitRow(hit, icons[hit.source], hit.open) }
-            }
-            if (loading) {
-                item(key = "loading", span = full, contentType = "loading") { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
+    LazyVerticalGrid(
+        columns = if (grid) GridCells.Adaptive(112.dp) else GridCells.Fixed(1),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = if (grid) 12.dp else 0.dp, end = if (grid) 12.dp else 0.dp, bottom = LocalMiniPlayerInset.current),
+        horizontalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
+    ) {
+        val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
+        if (stale) item(key = "stale", span = full, contentType = "notice") { StaleShelvesNotice(refresh) }
+        item(key = "header", span = full, contentType = "header") { Box(if (grid) Modifier.bleedGridPadding() else Modifier) { header() } }
+        items(failed, key = { "failed:" + it.key }, span = { GridItemSpan(maxLineSpan) }, contentType = { "failed" }) { source ->
+            Text(
+                stringResource(Res.string.library_source_failed, source.label),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onReload).padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+        }
+        itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
+            Box(refreshMotion()) {
+                if (grid) {
+                    HitTile(hit, icons[hit.source]) { onOpen(index, hit) }
+                } else {
+                    LibraryHitRow(graph, coordinator, hit, icons[hit.source]) { onOpen(index, hit) }
+                }
             }
         }
+        when {
+            loading -> item(key = "loading", span = full, contentType = "loading") {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
+            }
+            hits.isEmpty() && failed.isEmpty() -> item(key = "empty", span = full, contentType = "empty") {
+                Box(Modifier.fillMaxWidth().height(320.dp)) { EmptyState(stringResource(Res.string.library_empty_kind), icon = kind.icon, onReload = null) }
+            }
+        }
+    }
+}
+
+/** A library item as a row with its menu: a device song's own, any other track's from the features. */
+@Composable
+private fun LibraryHitRow(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+    val track = hit.track
+    val actions = if (track is LibraryTrack.Local) {
+        songActions(track.song, coordinator, onSelect = null)
+    } else {
+        rememberTrackActions(graph, hit.entity as? CanonicalTrack).takeIf { it.isNotEmpty() }
+            ?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, art = { hit.art }) }
+    }
+    val playing = when (track) {
+        is LibraryTrack.Local -> (LocalPlayingItem.current as? PlayableItem.LocalMedia)?.mediaId == track.song.id
+        is LibraryTrack.Server -> playingSongId(track.server) == track.song.id
+        null -> false
+    }
+    MediaRow(
+        title = hit.title,
+        modifier = Modifier.playingBand(playing).clickable(onClick = onClick),
+        subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
+        lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
+        sourceIcon = sourceIcon,
+        playing = playing,
+        contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
+    ) {
+        if (actions != null) MoreMenu(actions)
     }
 }
 

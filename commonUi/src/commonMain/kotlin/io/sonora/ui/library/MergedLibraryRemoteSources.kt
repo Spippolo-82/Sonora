@@ -12,6 +12,7 @@ import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
 import io.sonora.ui.search.playServerSongs
+import io.sonora.ui.server.canonicalTrack
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.ui.AppGraph
@@ -139,7 +140,16 @@ internal fun serverLibrarySource(
             paged { server.songs(SongSort.Title, LibraryFilter(), start = it, count = SERVER_PAGE) },
         ) { songs ->
             songs.mapIndexed { index, song ->
-                SearchHit("$key:s:${song.id}", SearchKind.Songs, key, song.title, listOfNotNull(song.artist, song.album).joinToString(" · "), cover(song.coverId)) {
+                SearchHit(
+                    "$key:s:${song.id}",
+                    SearchKind.Songs,
+                    key,
+                    song.title,
+                    listOfNotNull(song.artist, song.album).joinToString(" · "),
+                    cover(song.coverId),
+                    entity = song.canonicalTrack(server.account),
+                    track = LibraryTrack.Server(server, song),
+                ) {
                     scope.launch { playServerSongs(server, songs, index, graph, coordinator) }
                 }
             }

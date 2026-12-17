@@ -71,7 +71,15 @@ internal fun localLibrarySource(
                 SearchKind.Songs -> {
                     val songs = all.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
                     songs.mapIndexed { index, song ->
-                        SearchHit("l:s:${song.id}", SearchKind.Songs, AppSource.Local.key, song.title, listOfNotNull(song.artist, song.album).joinToString(" · "), localArtUrl(song)) {
+                        SearchHit(
+                            "l:s:${song.id}",
+                            SearchKind.Songs,
+                            AppSource.Local.key,
+                            song.title,
+                            listOfNotNull(song.artist, song.album).joinToString(" · "),
+                            localArtUrl(song),
+                            track = LibraryTrack.Local(song),
+                        ) {
                             coordinator.playLocal(songs, index)
                         }
                     }

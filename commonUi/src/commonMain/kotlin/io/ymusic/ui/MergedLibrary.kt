@@ -1,15 +1,10 @@
 package io.ymusic.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,17 +15,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import io.sonora.ui.library.LibraryKindGroup
-import io.sonora.ui.library.MergedLibraryFilters
+import io.sonora.ui.library.LibraryKindPills
+import io.sonora.ui.library.LibrarySourceChips
+import io.sonora.ui.library.LibrarySourceTile
+import io.sonora.ui.library.LibraryToolbar
 import io.sonora.ui.library.MergedLibraryResults
 import io.sonora.ui.library.MergedPlaylistActions
-import io.sonora.ui.library.MergedSortLabels
+import io.sonora.ui.library.PlayShuffleButtons
+import io.sonora.ui.library.rememberLibraryPlayer
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.library_all_sources
 import io.ymusic.ui.resources.library_items
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -43,7 +37,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 
@@ -97,11 +90,20 @@ internal val MergedLibraryKinds = listOf(SearchKind.Playlists, SearchKind.Albums
  * the same chips as Search to keep one kind or one source. A kind loads when it is first shown.
  */
 @Composable
-internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, onMixedPlaylist: (Long) -> Unit = {}) {
-    val kinds = MergedLibraryKinds.filter { k -> sources.any { k in it.kinds } }
+internal fun MergedLibraryScreen(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    sources: List<LibrarySource>,
+    only: String?,
+    onOnly: (String?) -> Unit,
+    onSourcePage: (String) -> Unit,
+    onMixedPlaylist: (Long) -> Unit = {},
+) {
+    val one = sources.firstOrNull { it.key == only }
+    val scoped = one?.let(::listOf) ?: sources
+    val kinds = MergedLibraryKinds.filter { k -> scoped.any { k in it.kinds } }
     var picked by rememberSaveable { mutableStateOf(MergedLibraryKinds.first()) }
     val kind = picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: return
-    var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val sort = rememberSortState("merged-library", graph.settings)
     var grid by rememberSaveable { mutableStateOf(false) }
     var reloads by remember { mutableStateOf(0) }
@@ -109,7 +111,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
     val refresh = memory.refresh
     val answers = memory.answers
     fun slot(source: LibrarySource) = source.key + "|" + kind.name
-    val holders = sources.filter { kind in it.kinds }
+    val holders = scoped.filter { kind in it.kinds }
     LaunchedEffect(graph) {
         val mixedChanges = graph.mixedPlaylists?.changes ?: emptyFlow()
         merge(mixedChanges.map { }, graph.smartPlaylists.playlists.drop(1).map { }).collect {
@@ -161,9 +163,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
             }
         }
     }
-    // A source without this kind is no filter here (YouTube on Podcasts); it stays chosen for the kinds it has.
-    val picks = chosen.filter { key -> holders.any { it.key == key } }
-    val shownSources = if (picks.isEmpty()) holders else holders.filter { it.key in picks }
+    val shownSources = holders
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val order = holders.map { it.key }
     val hits = remember(shownAnswers, sort.index, sort.descending) {
@@ -179,33 +179,17 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
     val icons = sources.associate { it.key to it.icon }
 
+    val play = rememberLibraryPlayer(graph, coordinator, hits)
+    val playable = kind == SearchKind.Songs && hits.any { it.track != null }
     Column(Modifier.fillMaxSize()) {
-        LibraryKindGroup(kinds, kind) { picked = it }
-        MergedLibraryFilters(
-            holders,
-            kind,
-            picks,
-            sort,
-            grid,
-            onPicks = { chosen = it },
-            onGrid = { grid = it },
-        )
-        MergedPlaylistActions(graph, showChips = kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
-            answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
-            reloads++
-        }
-        val count = pluralStringResource(Res.plurals.library_items, hits.size, hits.size)
-        val from = if (picks.isEmpty()) stringResource(Res.string.library_all_sources) else sources.filter { it.key in picks }.joinToString { it.label }
-        AnimatedContent("$count · $from · ${stringResource(MergedSortLabels.getOrElse(sort.index) { MergedSortLabels.first() })}", transitionSpec = { fadeIn() togetherWith fadeOut() }) { line ->
-            Text(
-                line,
-                style = TextStyle(fontSize = 12.5.sp, color = DesignColors.InkSecondary),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+        Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LibrarySourceChips(sources, one?.key, onOnly)
+            LibraryKindPills(kinds, kind) { picked = it }
+            LibraryToolbar(pluralStringResource(Res.plurals.library_items, hits.size, hits.size), holders, kind, sort, grid) { grid = it }
         }
         MergedLibraryResults(
+            graph,
+            coordinator,
             hits,
             kind,
             loading,
@@ -215,7 +199,17 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
             refresh = refresh,
             icons = icons,
             onReload = { reloads++ },
-        )
+            onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
+        ) {
+            Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                one?.let { source -> LibrarySourceTile(source) { onSourcePage(source.key) } }
+                MergedPlaylistActions(graph, showChips = kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
+                    answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
+                    reloads++
+                }
+                if (playable) PlayShuffleButtons(onPlay = { play(0, null) }, onShuffle = { play(hits.indices.random(), true) })
+            }
+        }
     }
 }
 
