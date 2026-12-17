@@ -516,7 +516,7 @@ fun main(args: Array<String>) {
                 if (refresh) graph?.requestRefresh()
                 refresh
             },
-            onKeyEvent = { event -> handleArrowShortcut(event, graph?.player, showVolume) },
+            onKeyEvent = { event -> handleArrowShortcut(event, graph?.player, showVolume) || handleSpaceShortcut(event, graph?.player) },
         ) {
             if (isWindows) followRendererTransparency() else paintWindowGround(Color.Transparent)
             LaunchedEffect(window) { window.minimumSize = minimumWindowSize() }
