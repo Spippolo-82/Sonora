@@ -322,6 +322,7 @@ private var mainWindow: Frame? = null
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
+    io.sonora.desktop.DesktopMemory.limitMallocArenas(rootLogger.fork("memory"))
     if (isWindows) WindowsAppId.claim(rootLogger.fork("app-id"))
     defaultLinuxSoftwareRendering()
     dataDirSetup
@@ -481,6 +482,10 @@ fun main(args: Array<String>) {
         LaunchedEffect(graph, windowVisible, windowState.isMinimized) {
             val pip = graph?.pip ?: return@LaunchedEffect
             if (windowVisible && !windowState.isMinimized) pip.onEnterForeground() else pip.onWindowHidden()
+        }
+        LaunchedEffect(graph, windowVisible, windowState.isMinimized) {
+            if (graph == null || (windowVisible && !windowState.isMinimized)) return@LaunchedEffect
+            io.sonora.desktop.DesktopMemory.releaseWhileHidden(graph?.imageLoader, rootLogger.fork("memory"))
         }
         val volumeToastScope = rememberCoroutineScope()
         val showVolume: (Float) -> Unit = { volume ->
