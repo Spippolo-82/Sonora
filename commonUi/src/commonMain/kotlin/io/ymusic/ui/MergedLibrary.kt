@@ -158,7 +158,8 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
             }
         }
     }
-    val picks = chosen.filter { key -> sources.any { it.key == key } }
+    // A source without this kind is no filter here (YouTube on Podcasts); it stays chosen for the kinds it has.
+    val picks = chosen.filter { key -> holders.any { it.key == key } }
     val shownSources = if (picks.isEmpty()) holders else holders.filter { it.key in picks }
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val order = holders.map { it.key }
@@ -178,7 +179,6 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
     Column(Modifier.fillMaxSize()) {
         LibraryKindGroup(kinds, kind) { picked = it }
         MergedLibraryFilters(
-            sources,
             holders,
             kind,
             picks,
