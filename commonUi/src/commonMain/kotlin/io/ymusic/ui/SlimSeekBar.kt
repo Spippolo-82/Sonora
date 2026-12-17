@@ -1,10 +1,8 @@
 package io.ymusic.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -247,13 +247,21 @@ private fun ExpressiveTrack(
     trackStroke: Dp,
     barSeed: Int?,
 ) {
-    val amplitude by animateFloatAsState(if (waving) 1f else 0f, tween(WAVE_SETTLE_MS), label = "waveAmplitude")
-    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
-        0f,
-        1f,
-        infiniteRepeatable(tween(WAVE_PERIOD_MS, easing = LinearEasing)),
-        label = "wavePhase",
-    )
+    val amplitudeState = animateFloatAsState(if (waving) 1f else 0f, tween(WAVE_SETTLE_MS), label = "waveAmplitude")
+    val amplitude by amplitudeState
+    // The phase only runs while a wave shows: a paused, flat or barred track asks for no frames.
+    val waveDrawn = barSeed == null && trackStroke <= TrackStroke
+    val flat by remember { derivedStateOf { amplitudeState.value == 0f } }
+    val phaseAnim = remember { Animatable(0f) }
+    val phase by phaseAnim.asState()
+    LaunchedEffect(waveDrawn && !flat) {
+        if (!waveDrawn || flat) return@LaunchedEffect
+        while (true) {
+            val left = ((1f - phaseAnim.value) * WAVE_PERIOD_MS).roundToInt().coerceAtLeast(1)
+            phaseAnim.animateTo(1f, tween(left, easing = LinearEasing))
+            phaseAnim.snapTo(0f)
+        }
+    }
     Canvas(Modifier.fillMaxSize()) {
         val stroke = trackStroke.toPx()
         val thumbW = ThumbWidth.toPx()

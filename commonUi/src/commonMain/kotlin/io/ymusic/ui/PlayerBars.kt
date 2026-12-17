@@ -22,9 +22,12 @@ import kotlin.random.Random
 private const val BAR_COUNT = 28
 private const val REST_LEVEL = 0.12f
 
-/** A row of bars that rise and fall at random while [playing], and settle low when paused. */
+/**
+ * A row of bars that rise and fall at random while [playing], and settle low when paused. [alpha] goes into the
+ * bars' own color: a Modifier.alpha would redraw them through an offscreen layer every frame.
+ */
 @Composable
-internal fun PlayerBars(playing: Boolean, modifier: Modifier = Modifier) {
+internal fun PlayerBars(playing: Boolean, modifier: Modifier = Modifier, alpha: Float = 1f) {
     val levels = remember { List(BAR_COUNT) { Animatable(REST_LEVEL) } }
     LaunchedEffect(playing) {
         coroutineScope {
@@ -50,7 +53,7 @@ internal fun PlayerBars(playing: Boolean, modifier: Modifier = Modifier) {
         levels.forEachIndexed { index, level ->
             val height = size.height * level.value
             drawRoundRect(
-                color.copy(alpha = 0.35f + 0.5f * level.value),
+                color.copy(alpha = (0.35f + 0.5f * level.value) * alpha),
                 topLeft = Offset(index * (width + gap), size.height - height),
                 size = Size(width, height),
                 cornerRadius = CornerRadius(width / 2),

@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +74,7 @@ internal fun NowPlayingPage(
     PlayerBackdrop(graph, Modifier.fillMaxSize()) {
         val bars by holder.bars.collectAsStateWithLifecycle()
         if (bars && !video) {
-            PlayerBars(ui.showsPause, Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.5f).alpha(0.08f))
+            PlayerBars(ui.showsPause, Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.5f), alpha = 0.08f)
         }
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
             PlayerTopBar(coordinator, onClose, background = Color.Transparent)
