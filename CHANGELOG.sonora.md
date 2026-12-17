@@ -2,6 +2,21 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.1.3
+
+### IMPROVED
+- Going back to Home or Library no longer reloads everything: pages keep what they loaded in the last 20 minutes ([c8b8715](https://github.com/Spippolo-82/Sonora/commit/c8b87157adeb5e0618f9166486e6a32ae20f6d46))
+- The Home's showcase keeps the card you are looking at instead of switching on its own ([c8b8715](https://github.com/Spippolo-82/Sonora/commit/c8b87157adeb5e0618f9166486e6a32ae20f6d46))
+- The Library comes back as you left it, with its tab, filters and scroll position ([c8b8715](https://github.com/Spippolo-82/Sonora/commit/c8b87157adeb5e0618f9166486e6a32ae20f6d46))
+- Back from a source opened in the menu returns to the Home or Library you came from ([c8b8715](https://github.com/Spippolo-82/Sonora/commit/c8b87157adeb5e0618f9166486e6a32ae20f6d46))
+- Smoother scrolling and lighter memory use for covers in lists, Now Playing and the mini player ([15fa041](https://github.com/Spippolo-82/Sonora/commit/15fa041855009ff27123b8e1a5794eb76a5ca291))
+
+### FIXED
+- "Couldn't refresh, showing saved content" no longer flashes when only one source briefly fails ([c8b8715](https://github.com/Spippolo-82/Sonora/commit/c8b87157adeb5e0618f9166486e6a32ae20f6d46))
+- The Library's source filters list only the sources that have the open tab, so no empty "Nothing here yet" ([c8b8715](https://github.com/Spippolo-82/Sonora/commit/c8b87157adeb5e0618f9166486e6a32ae20f6d46))
+- Apostrophes show correctly in the Add podcast sheet and a few other texts ([c8b8715](https://github.com/Spippolo-82/Sonora/commit/c8b87157adeb5e0618f9166486e6a32ae20f6d46))
+- The mini player's picture no longer jumps in size when it appears ([15fa041](https://github.com/Spippolo-82/Sonora/commit/15fa041855009ff27123b8e1a5794eb76a5ca291))
+
 ## 4.1.1
 
 ### NEW
