@@ -7,7 +7,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,11 +34,11 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.player.PlayableItem
@@ -66,6 +64,7 @@ import io.ymusic.ui.resources.quick_controls
 import io.ymusic.ui.showsAudioOnly
 import io.ymusic.ui.showsPause
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 @Composable
 internal fun MiniPlayerCard(
@@ -85,9 +84,6 @@ internal fun MiniPlayerCard(
     val haptic = LocalHapticFeedback.current
     val quickLabel = stringResource(Res.string.quick_controls)
 
-    val density = LocalDensity.current
-    var colH by remember { mutableIntStateOf(0) }
-    val tileH = with(density) { if (colH > 0) colH.toDp() else 48.dp }
     SwipeDownDismissBox(
         onDismiss = {
             val undo = coordinator.clearQueueUndoable()
@@ -97,7 +93,7 @@ internal fun MiniPlayerCard(
         commitFractionOfHeight = 1f / 3f,
         enabled = platformUsesTouch && !desktopLayoutHole,
     ) {
-        Row(
+        TileBesideTexts(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -112,13 +108,9 @@ internal fun MiniPlayerCard(
                     },
                     onClick = onExpand,
                 ),
-            verticalAlignment = Alignment.CenterVertically,
+            tile = { MiniArtTile(coordinator, item, surface, onExpand, Modifier.fillMaxSize()) },
         ) {
-            MiniArtTile(coordinator, item, surface, onExpand, Modifier.height(tileH).aspectRatio(16f / 9f))
-            Column(
-                Modifier.weight(1f)
-                    .onSizeChanged { colH = it.height },
-            ) {
+            Column {
                 MiniProgress({ progress }, Modifier.fillMaxWidth().height(4.dp))
                 Row(
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
@@ -171,6 +163,27 @@ internal fun MiniPlayerCard(
 }
 
 private val MiniPlayerShape = RoundedCornerShape(16.dp)
+
+/**
+ * [tile] at the left, as tall as [texts] and 16:9 wide, [texts] in the rest: measured in one pass, so the tile has
+ * its size in the first frame. The texts are single lines, so their height does not depend on the width they get.
+ */
+@Composable
+private fun TileBesideTexts(modifier: Modifier, tile: @Composable () -> Unit, texts: @Composable () -> Unit) {
+    Layout(contents = listOf(tile, texts), modifier = modifier) { (tileMeasurables, textMeasurables), constraints ->
+        val textsMeasurable = textMeasurables.first()
+        val width = constraints.maxWidth
+        val height = textsMeasurable.minIntrinsicHeight(width)
+        val tileWidth = (height * 16f / 9f).roundToInt().coerceAtMost(width)
+        val tilePlaceable = tileMeasurables.first().measure(Constraints.fixed(tileWidth, height))
+        val textsPlaceable = textsMeasurable.measure(Constraints.fixedWidth((width - tileWidth).coerceAtLeast(0)))
+        val rowHeight = maxOf(height, textsPlaceable.height)
+        layout(width, rowHeight) {
+            tilePlaceable.place(0, (rowHeight - height) / 2)
+            textsPlaceable.place(tileWidth, (rowHeight - textsPlaceable.height) / 2)
+        }
+    }
+}
 
 /** The mini player's picture: the shared video [surface] while one is passed, else the cover. */
 @Composable
