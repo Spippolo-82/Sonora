@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,6 +66,7 @@ import io.ymusic.ui.ShelfRefresh
 import io.ymusic.ui.StaleShelvesNotice
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icon
+import io.ymusic.ui.itemList
 import io.ymusic.ui.refreshMotion
 import io.ymusic.ui.rememberTrackActions
 import io.ymusic.ui.resources.Res
@@ -84,6 +87,7 @@ internal fun MergedLibraryResults(
     loading: Boolean,
     failed: List<LibrarySource>,
     grid: Boolean,
+    wide: Boolean,
     stale: Boolean,
     refresh: ShelfRefresh,
     icons: Map<String, ImageVector>,
@@ -91,41 +95,48 @@ internal fun MergedLibraryResults(
     onOpen: (index: Int, hit: SearchHit) -> Unit,
     header: @Composable () -> Unit,
 ) {
-    LazyVerticalGrid(
-        columns = if (grid) GridCells.Adaptive(112.dp) else GridCells.Fixed(1),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = if (grid) 12.dp else 0.dp, end = if (grid) 12.dp else 0.dp, bottom = LocalMiniPlayerInset.current),
-        horizontalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
-        verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
-    ) {
-        val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
-        if (stale) item(key = "stale", span = full, contentType = "notice") { StaleShelvesNotice(refresh) }
-        item(key = "header", span = full, contentType = "header") { Box(if (grid) Modifier.bleedGridPadding() else Modifier) { header() } }
-        items(failed, key = { "failed:" + it.key }, span = { GridItemSpan(maxLineSpan) }, contentType = { "failed" }) { source ->
-            Text(
-                stringResource(Res.string.library_source_failed, source.label),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onReload).padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
-        itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
-            Box(refreshMotion()) {
-                if (grid) {
-                    HitTile(hit, icons[hit.source]) { onOpen(index, hit) }
-                } else {
-                    LibraryHitRow(graph, coordinator, hit, icons[hit.source]) { onOpen(index, hit) }
+    val state = rememberLazyGridState()
+    val side = if (!grid) 0.dp else if (wide) 24.dp else 12.dp
+    val gap = if (!grid) 0.dp else if (wide) 16.dp else 12.dp
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = if (grid) GridCells.Adaptive(if (wide) 144.dp else 112.dp) else GridCells.Fixed(1),
+            modifier = Modifier.fillMaxSize().itemList(),
+            state = state,
+            contentPadding = PaddingValues(start = side, end = side, bottom = LocalMiniPlayerInset.current),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
+            if (stale) item(key = "stale", span = full, contentType = "notice") { StaleShelvesNotice(refresh) }
+            item(key = "header", span = full, contentType = "header") { Box(if (grid) Modifier.bleedGridPadding(side) else Modifier) { header() } }
+            items(failed, key = { "failed:" + it.key }, span = { GridItemSpan(maxLineSpan) }, contentType = { "failed" }) { source ->
+                Text(
+                    stringResource(Res.string.library_source_failed, source.label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onReload).padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+            itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
+                Box(refreshMotion()) {
+                    if (grid) {
+                        HitTile(hit, icons[hit.source]) { onOpen(index, hit) }
+                    } else {
+                        LibraryHitRow(graph, coordinator, hit, icons[hit.source]) { onOpen(index, hit) }
+                    }
+                }
+            }
+            when {
+                loading -> item(key = "loading", span = full, contentType = "loading") {
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
+                }
+                hits.isEmpty() && failed.isEmpty() -> item(key = "empty", span = full, contentType = "empty") {
+                    Box(Modifier.fillMaxWidth().height(320.dp)) { EmptyState(stringResource(Res.string.library_empty_kind), icon = kind.icon, onReload = null) }
                 }
             }
         }
-        when {
-            loading -> item(key = "loading", span = full, contentType = "loading") {
-                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
-            }
-            hits.isEmpty() && failed.isEmpty() -> item(key = "empty", span = full, contentType = "empty") {
-                Box(Modifier.fillMaxWidth().height(320.dp)) { EmptyState(stringResource(Res.string.library_empty_kind), icon = kind.icon, onReload = null) }
-            }
-        }
+        ListScrollbar(state, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(bottom = LocalMiniPlayerInset.current))
     }
 }
 
@@ -146,7 +157,7 @@ private fun LibraryHitRow(graph: AppGraph, coordinator: PlaybackCoordinator, hit
     }
     MediaRow(
         title = hit.title,
-        modifier = Modifier.playingBand(playing).clickable(onClick = onClick),
+        modifier = Modifier.playingBand(playing).itemContextClick().clickable(onClick = onClick),
         subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
         lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
         sourceIcon = sourceIcon,

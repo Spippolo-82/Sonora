@@ -1329,6 +1329,7 @@
     <string name="library_sort_source">Source</string>
     <string name="library_view_grid">Grid</string>
     <string name="library_view_list">List</string>
+    <string name="library_filter">Filter</string>
     <string name="library_favorites_only">Favorites only</string>
     <string name="library_extra_history">History</string>
     <string name="library_extra_episodes">Episodes</string>

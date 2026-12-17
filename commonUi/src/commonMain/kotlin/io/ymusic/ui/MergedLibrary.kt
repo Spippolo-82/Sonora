@@ -1,6 +1,7 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -188,7 +189,7 @@ internal fun MergedLibraryScreen(
     val shownSources = holders
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val order = holders.map { it.key }
-    val hits = remember(shownAnswers, sort.index, sort.descending, extra?.ordered) {
+    val sorted = remember(shownAnswers, sort.index, sort.descending, extra?.ordered) {
         if (extra?.ordered == true) return@remember shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }
         val byTitle = compareBy(String.CASE_INSENSITIVE_ORDER) { hit: SearchHit -> hit.title }
         val comparator = when (sort.index) {
@@ -202,50 +203,64 @@ internal fun MergedLibraryScreen(
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
     val icons = sources.associate { it.key to it.icon }
 
+    var filter by rememberSaveable(kind, extra?.id, one?.key) { mutableStateOf("") }
+    val hits = remember(sorted, filter) {
+        val text = filter.trim()
+        if (text.isEmpty()) sorted else sorted.filter { it.title.contains(text, ignoreCase = true) || it.subtitle?.contains(text, ignoreCase = true) == true }
+    }
     val play = rememberLibraryPlayer(graph, coordinator, hits)
     val playable = kind == SearchKind.Songs && hits.any { it.track != null }
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            LibrarySourceChips(sources, one?.key, onOnly)
-            LibraryKindPills(kinds, one?.extras.orEmpty(), kind.takeIf { extra == null }, extra?.id, onExtra = { pickedExtra = it }) {
-                picked = it
-                pickedExtra = null
-            }
-            LibraryToolbar(
-                pluralStringResource(Res.plurals.library_items, hits.size, hits.size),
-                holders.takeIf { extra == null }.orEmpty(),
-                kind,
-                sort.takeUnless { extra?.ordered == true },
-                grid,
-                favorites = favoritesOnly.takeIf { narrows },
-                onFavorites = { favoritesOnly = it },
-            ) { grid = it }
-        }
-        MergedLibraryResults(
-            graph,
-            coordinator,
-            hits,
-            kind,
-            loading,
-            failed,
-            grid,
-            stale = refresh.showsNotice,
-            refresh = refresh,
-            icons = icons,
-            onReload = { reloads++ },
-            onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
-        ) {
-            Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                one?.takeIf { extra == null }?.let { source -> LibrarySourceTile(source) { onSourcePage(source.key) } }
-                MergedPlaylistActions(graph, showChips = extra == null && kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
-                    answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
-                    reloads++
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= LibraryWideWidth
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LibrarySourceChips(sources, one?.key, onOnly)
+                LibraryKindPills(kinds, one?.extras.orEmpty(), kind.takeIf { extra == null }, extra?.id, onExtra = { pickedExtra = it }) {
+                    picked = it
+                    pickedExtra = null
                 }
-                if (playable) PlayShuffleButtons(onPlay = { play(0, null) }, onShuffle = { play(hits.indices.random(), true) })
+                LibraryToolbar(
+                    pluralStringResource(Res.plurals.library_items, hits.size, hits.size),
+                    holders.takeIf { extra == null }.orEmpty(),
+                    kind,
+                    sort.takeUnless { extra?.ordered == true },
+                    grid,
+                    filter = filter.takeIf { wide },
+                    onFilter = { filter = it },
+                    favorites = favoritesOnly.takeIf { narrows },
+                    onFavorites = { favoritesOnly = it },
+                ) { grid = it }
+            }
+            MergedLibraryResults(
+                graph,
+                coordinator,
+                hits,
+                kind,
+                loading,
+                failed,
+                grid,
+                wide,
+                stale = refresh.showsNotice,
+                refresh = refresh,
+                icons = icons,
+                onReload = { reloads++ },
+                onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
+            ) {
+                Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    one?.takeIf { extra == null }?.let { source -> LibrarySourceTile(source) { onSourcePage(source.key) } }
+                    MergedPlaylistActions(graph, showChips = extra == null && kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
+                        answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
+                        reloads++
+                    }
+                    if (playable) PlayShuffleButtons(onPlay = { play(0, null) }, onShuffle = { play(hits.indices.random(), true) })
+                }
             }
         }
     }
 }
+
+/** From this width the Library is laid out for a window: a wider grid and the filter field. */
+private val LibraryWideWidth = 720.dp
 
 internal const val SERVER_PAGE = 500
 

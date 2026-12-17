@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -37,6 +38,7 @@ import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
+import io.ymusic.ui.AppTextField
 import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibrarySource
 import io.ymusic.ui.SearchKind
@@ -48,6 +50,7 @@ import io.ymusic.ui.SortState
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_favorites_only
+import io.ymusic.ui.resources.library_filter
 import io.ymusic.ui.resources.library_sort_artist
 import io.ymusic.ui.resources.library_sort_name
 import io.ymusic.ui.resources.library_sort_source
@@ -109,8 +112,9 @@ internal fun LibraryKindPills(
 }
 
 /**
- * How many items are listed, then the shown sources' own actions, the favorites-only heart while [favorites] is not
- * null, Sort unless the list keeps its own order, and grid or list.
+ * How many items are listed, then a field narrowing them by name while [filter] is not null, the shown sources' own
+ * actions, the favorites-only heart while [favorites] is not null, Sort unless the list keeps its own order, and grid
+ * or list.
  */
 @Composable
 internal fun LibraryToolbar(
@@ -119,6 +123,8 @@ internal fun LibraryToolbar(
     kind: SearchKind,
     sort: SortState?,
     grid: Boolean,
+    filter: String?,
+    onFilter: (String) -> Unit,
     favorites: Boolean?,
     onFavorites: (Boolean) -> Unit,
     onGrid: (Boolean) -> Unit,
@@ -136,6 +142,7 @@ internal fun LibraryToolbar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (filter != null) AppTextField(filter, onFilter, stringResource(Res.string.library_filter), Modifier.width(220.dp))
         shown.forEach { source -> source.actions?.invoke(kind) }
         if (favorites != null) {
             FilledTonalIconToggleButton(favorites, onFavorites, Modifier.size(36.dp)) {

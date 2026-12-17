@@ -1312,6 +1312,7 @@
     <string name="library_sort_source">Fonte</string>
     <string name="library_view_grid">Griglia</string>
     <string name="library_view_list">Elenco</string>
+    <string name="library_filter">Filtra</string>
     <string name="library_favorites_only">Solo preferiti</string>
     <string name="library_extra_history">Cronologia</string>
     <string name="library_extra_episodes">Episodi</string>
