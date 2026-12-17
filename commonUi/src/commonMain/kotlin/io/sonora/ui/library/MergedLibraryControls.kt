@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +37,7 @@ import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
+import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibrarySource
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SegmentedList
@@ -44,12 +47,12 @@ import io.ymusic.ui.SortRoundButton
 import io.ymusic.ui.SortState
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.library_favorites_only
 import io.ymusic.ui.resources.library_sort_artist
 import io.ymusic.ui.resources.library_sort_name
 import io.ymusic.ui.resources.library_sort_source
 import io.ymusic.ui.resources.library_source_page_local
 import io.ymusic.ui.resources.library_source_page_podcasts
-import io.ymusic.ui.resources.library_source_page_server
 import io.ymusic.ui.resources.library_source_page_youtube
 import io.ymusic.ui.resources.library_view_grid
 import io.ymusic.ui.resources.library_view_list
@@ -85,21 +88,41 @@ internal fun LibrarySourceChips(sources: List<LibrarySource>, only: String?, onO
     }
 }
 
-/** The kinds the shown sources have, as the page's tabs. */
+/** The kinds the shown sources have, then the picked source's own lists, as the page's tabs. */
 @Composable
-internal fun LibraryKindPills(kinds: List<SearchKind>, kind: SearchKind, onPick: (SearchKind) -> Unit) {
-    if (kinds.size < 2) return
+internal fun LibraryKindPills(
+    kinds: List<SearchKind>,
+    extras: List<LibraryExtra>,
+    kind: SearchKind?,
+    extra: String?,
+    onExtra: (String) -> Unit,
+    onPick: (SearchKind) -> Unit,
+) {
+    if (kinds.size + extras.size < 2) return
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         kinds.forEach { entry -> TabPill(stringResource(entry.label), selected = entry == kind) { onPick(entry) } }
+        extras.forEach { entry -> TabPill(stringResource(entry.label), selected = entry.id == extra) { onExtra(entry.id) } }
     }
 }
 
-/** How many items are listed, then the shown sources' own actions, Sort and grid or list. */
+/**
+ * How many items are listed, then the shown sources' own actions, the favorites-only heart while [favorites] is not
+ * null, Sort unless the list keeps its own order, and grid or list.
+ */
 @Composable
-internal fun LibraryToolbar(count: String, shown: List<LibrarySource>, kind: SearchKind, sort: SortState, grid: Boolean, onGrid: (Boolean) -> Unit) {
+internal fun LibraryToolbar(
+    count: String,
+    shown: List<LibrarySource>,
+    kind: SearchKind,
+    sort: SortState?,
+    grid: Boolean,
+    favorites: Boolean?,
+    onFavorites: (Boolean) -> Unit,
+    onGrid: (Boolean) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -114,7 +137,16 @@ internal fun LibraryToolbar(count: String, shown: List<LibrarySource>, kind: Sea
             modifier = Modifier.weight(1f),
         )
         shown.forEach { source -> source.actions?.invoke(kind) }
-        SortControl(MergedSortLabels, sort)
+        if (favorites != null) {
+            FilledTonalIconToggleButton(favorites, onFavorites, Modifier.size(36.dp)) {
+                Icon(
+                    if (favorites) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
+                    stringResource(Res.string.library_favorites_only),
+                    Modifier.size(20.dp),
+                )
+            }
+        }
+        sort?.let { SortControl(MergedSortLabels, it) }
         SortRoundButton(
             if (grid) Symbols.AutoMirrored.Outlined.List else Symbols.Outlined.GridView,
             stringResource(if (grid) Res.string.library_view_list else Res.string.library_view_grid),
@@ -122,14 +154,14 @@ internal fun LibraryToolbar(count: String, shown: List<LibrarySource>, kind: Sea
     }
 }
 
-/** The picked source's own page, for what the lists above leave out: folders and scanning, the account, adding a podcast. */
+/** The picked source's own page, for what the lists leave out: scanning, the account, adding a podcast. A server has none. */
 @Composable
 internal fun LibrarySourceTile(source: LibrarySource, onOpen: () -> Unit) {
     val hint = when (source.key) {
         AppSource.Local.key -> Res.string.library_source_page_local
         AppSource.YouTube.key -> Res.string.library_source_page_youtube
         AppSource.Podcasts.key -> Res.string.library_source_page_podcasts
-        else -> Res.string.library_source_page_server
+        else -> return
     }
     SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         ListTile(source.label, supporting = stringResource(hint), icon = source.icon, trailing = { ListTileChevron() }, onClick = onOpen)

@@ -117,6 +117,7 @@ internal class LibraryStateHolder(
             when (request.kind) {
                 LibraryGroupKind.Artist -> LibraryTab.Artists
                 LibraryGroupKind.Album -> LibraryTab.Albums
+                LibraryGroupKind.Genre -> LibraryTab.Genres
             },
         )
     }

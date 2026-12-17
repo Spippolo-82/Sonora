@@ -148,7 +148,7 @@ private fun LibraryHitRow(graph: AppGraph, coordinator: PlaybackCoordinator, hit
         title = hit.title,
         modifier = Modifier.playingBand(playing).clickable(onClick = onClick),
         subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
-        lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
+        lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
         sourceIcon = sourceIcon,
         playing = playing,
         contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
@@ -163,7 +163,7 @@ private fun HitTile(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Uni
     val shape = if (hit.round) CircleShape else RoundedCornerShape(14.dp)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape), contentAlignment = Alignment.Center) {
-            ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 40.dp) }
+            ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 40.dp) }
         }
         Text(
             hit.title,

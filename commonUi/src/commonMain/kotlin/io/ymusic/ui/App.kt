@@ -825,6 +825,7 @@ private fun AppRoot(
             val name = when (kind) {
                 LibraryGroupKind.Artist -> song.artist
                 LibraryGroupKind.Album -> song.album
+                LibraryGroupKind.Genre -> song.genre
             }
             libraryGroupReveal.value = LibraryGroupReveal(kind, name.orEmpty())
             openLibraryRoot()
@@ -963,10 +964,18 @@ private fun AppRoot(
             navigator.popToRoot(AppSection.Library)
             onSection(AppSection.Library)
         }
+        fun openDeviceFolder(bucketId: Long) {
+            if (section == AppSection.MergedLibrary) sourceReturn = section
+            libraryReveal.value = bucketId
+            scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
+            navigator.popToRoot(AppSection.Library)
+            onSection(AppSection.Library)
+        }
         val sourceRoutes = ShellSourceRoutes(
             revealServer = ::revealServer,
             goToLocalGroup = ::goToLocalGroup,
             openDevicePlaylist = ::openDevicePlaylist,
+            openDeviceFolder = ::openDeviceFolder,
             openMixedPlaylist = routes::openMixedPlaylist,
             openSmartPlaylist = routes::openSmartPlaylist,
             openItem = openItem,

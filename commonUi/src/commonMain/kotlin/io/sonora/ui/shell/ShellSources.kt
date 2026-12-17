@@ -49,6 +49,7 @@ internal class ShellSourceRoutes(
     val revealServer: (ServerReveal) -> Unit,
     val goToLocalGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
     val openDevicePlaylist: (Long, String) -> Unit,
+    val openDeviceFolder: (Long) -> Unit,
     val openMixedPlaylist: (Long) -> Unit,
     val openSmartPlaylist: (Long) -> Unit,
     val openItem: (YtFeedItem) -> Unit,
@@ -170,10 +171,11 @@ internal fun shellLibrarySources(
                     onSmart = routes.openSmartPlaylist,
                     onPlaylist = routes.openDevicePlaylist,
                     onGroup = routes.goToLocalGroup,
+                    onFolder = routes.openDeviceFolder,
                 )
             }
         },
-        AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, routes.openItem) else null },
+        AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, coordinator, routes.openItem) else null },
         AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast) } },
     )
 }

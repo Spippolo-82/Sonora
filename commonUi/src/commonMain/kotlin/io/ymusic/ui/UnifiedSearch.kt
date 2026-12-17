@@ -62,6 +62,8 @@ internal class SearchHit(
     val entity: CanonicalEntity? = null,
     /** A library song, as the Library plays and lists it. */
     val track: LibraryTrack? = null,
+    /** Stands in for the art when it has none; the [kind]'s own when null. */
+    val icon: ImageVector? = null,
     val open: () -> Unit,
 )
 

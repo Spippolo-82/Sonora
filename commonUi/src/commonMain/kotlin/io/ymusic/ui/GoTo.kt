@@ -61,6 +61,8 @@ internal sealed interface ServerReveal {
 
     data class Playlist(val playlist: io.sonora.core.spi.server.ServerPlaylist) : ServerReveal
 
+    data class Genre(val genre: io.sonora.core.spi.server.ServerGenre) : ServerReveal
+
     /** The page's own root, as a second tap on its tab asks. */
     data object Root : ServerReveal
 }
