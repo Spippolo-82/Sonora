@@ -212,7 +212,6 @@ import kmpcommon.uri.Uri
 import kmpcommon.uri.filePath
 import kmpcommon.uri.fileUri
 import kmpffmpeg.metadata.FfmpegMetadataGetter
-import kmphttp.KmpHttpClient
 import kmphttp.RedirectOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
