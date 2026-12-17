@@ -28,9 +28,9 @@ internal val LibraryGridMinWidth = 480.dp
 /** A library grid's side padding; with a card's own 6dp it puts card content on the 16dp inset. */
 internal val LibraryGridPadding = 10.dp
 
-/** Full width plus [LibraryGridPadding] on each side, for a full-span grid row that carries its own 16dp inset. */
-internal fun Modifier.bleedGridPadding(): Modifier = layout { measurable, constraints ->
-    val bleed = LibraryGridPadding.roundToPx()
+/** Full width plus [padding] on each side, for a full-span grid row that carries its own 16dp inset. */
+internal fun Modifier.bleedGridPadding(padding: Dp = LibraryGridPadding): Modifier = layout { measurable, constraints ->
+    val bleed = padding.roundToPx()
     val placeable = measurable.measure(constraints.offset(horizontal = 2 * bleed))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
 }

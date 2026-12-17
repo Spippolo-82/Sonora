@@ -252,7 +252,7 @@ internal class ItemMenus {
     }
 }
 
-private val ModifierLocalItemMenus = modifierLocalOf<ItemMenus?> { null }
+internal val ModifierLocalItemMenus = modifierLocalOf<ItemMenus?> { null }
 
 private class ItemMenusElement(val menus: ItemMenus) : ModifierNodeElement<ItemMenusNode>() {
     override fun create() = ItemMenusNode(menus)

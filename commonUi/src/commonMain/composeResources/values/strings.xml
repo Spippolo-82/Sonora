@@ -1329,6 +1329,14 @@
     <string name="library_sort_source">Source</string>
     <string name="library_view_grid">Grid</string>
     <string name="library_view_list">List</string>
+    <string name="library_filter">Filter</string>
+    <string name="library_favorites_only">Favorites only</string>
+    <string name="library_extra_history">History</string>
+    <string name="library_extra_episodes">Episodes</string>
+    <string name="library_extra_in_progress">In progress</string>
+    <string name="library_source_page_local">Scan and manage your folders</string>
+    <string name="library_source_page_youtube">Your channel, Watch later, switch account</string>
+    <string name="library_source_page_podcasts">Search, add a feed, import or export OPML</string>
     <string name="library_all_sources">all sources</string>
     <string name="library_filters_clear">Clear filters</string>
     <plurals name="library_items">

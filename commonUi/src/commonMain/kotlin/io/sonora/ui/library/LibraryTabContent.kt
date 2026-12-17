@@ -132,6 +132,7 @@ internal fun LibraryTabContent(
         LibraryTab.Genres -> if (loaded.songs.isEmpty()) {
             EmptyState(stringResource(Res.string.library_no_genres), onReload = null)
         } else {
+            val revealGroup by holder.revealGroup.collectAsStateWithLifecycle()
             GroupedList(
                 loaded.songs,
                 Symbols.Default.Category,
@@ -140,6 +141,8 @@ internal fun LibraryTabContent(
                 sortId = "genres",
                 settings = graph.settings,
                 style = LibraryGroupStyle.Genres,
+                reveal = revealGroup?.takeIf { it.kind == LibraryGroupKind.Genre },
+                onRevealHandled = holder::groupRevealHandled,
             ) { it.genre }
         }
     }

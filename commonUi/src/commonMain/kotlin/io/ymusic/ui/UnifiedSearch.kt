@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.model.CanonicalEntity
+import io.sonora.ui.library.LibraryTrack
 import io.sonora.ui.search.SearchFanOut
 import io.ymusic.settings.AppSettings
 import io.ymusic.ui.icons.Symbols
@@ -59,6 +60,10 @@ internal class SearchHit(
     val art: String?,
     val round: Boolean = false,
     val entity: CanonicalEntity? = null,
+    /** A library song, as the Library plays and lists it. */
+    val track: LibraryTrack? = null,
+    /** Stands in for the art when it has none; the [kind]'s own when null. */
+    val icon: ImageVector? = null,
     val open: () -> Unit,
 )
 

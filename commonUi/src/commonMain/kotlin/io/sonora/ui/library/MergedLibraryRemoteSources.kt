@@ -1,6 +1,5 @@
 package io.sonora.ui.library
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
@@ -11,7 +10,6 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
-import io.sonora.ui.search.playServerSongs
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.ui.AppGraph
@@ -41,7 +39,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
 
 /** A kind listed over the network: [models] saved under [key] once complete, shown as [hits] at once next time. */
@@ -90,67 +87,57 @@ internal fun serverLibrarySource(
     coordinator: PlaybackCoordinator,
     scope: CoroutineScope,
     onReveal: (ServerReveal) -> Unit,
-): LibrarySource = LibrarySource(key, server.account.kind.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs)) { kind ->
-    suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
-    val cache = graph.playHistory?.screenCache
-    val log = graph.logger?.fork("merged-library", mapOf("source" to key))
-    val saveKey = librarySaveKey(server.account.id, kind)
-    fun <M> paged(page: suspend (start: Int) -> List<M>): Flow<List<M>> = flow {
-        val all = mutableListOf<M>()
-        while (true) {
-            val next = page(all.size)
-            all += next
-            emit(all.toList())
-            if (next.size < SERVER_PAGE) break
-        }
-    }
-    when (kind) {
-        SearchKind.Playlists -> savedLibrary(cache, saveKey, ServerPlaylistsCodec, log, flow { emit(server.playlists()) }) { playlists ->
-            playlists.map { playlist ->
-                SearchHit(
-                    "$key:p:${playlist.id}",
-                    SearchKind.Playlists,
-                    key,
-                    playlist.name,
-                    getPluralString(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
-                    null,
-                ) { onReveal(ServerReveal.Playlist(playlist)) }
-            }
-        }
-        SearchKind.Albums -> savedLibrary(cache, saveKey, ServerAlbumsCodec, log, paged { server.albums(AlbumSort.Name, start = it, count = SERVER_PAGE) }) { albums ->
-            albums.map { album ->
-                SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId)) {
-                    onReveal(ServerReveal.Album(album))
+): LibrarySource {
+    val hits = ServerHits(key, server, graph, coordinator, scope, onReveal)
+    return LibrarySource(
+        key,
+        server.account.kind.icon,
+        label,
+        setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs),
+        extras = serverLibraryExtras(hits),
+        favorites = { kind -> serverFavorites(hits, kind) },
+    ) { kind ->
+        val cache = graph.playHistory?.screenCache
+        val log = graph.logger?.fork("merged-library", mapOf("source" to key))
+        val saveKey = librarySaveKey(server.account.id, kind)
+        when (kind) {
+            SearchKind.Playlists -> savedLibrary(cache, saveKey, ServerPlaylistsCodec, log, flow { emit(server.playlists()) }) { playlists ->
+                playlists.map { playlist ->
+                    SearchHit(
+                        "$key:p:${playlist.id}",
+                        SearchKind.Playlists,
+                        key,
+                        playlist.name,
+                        getPluralString(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
+                        null,
+                    ) { onReveal(ServerReveal.Playlist(playlist)) }
                 }
             }
+            SearchKind.Albums ->
+                savedLibrary(cache, saveKey, ServerAlbumsCodec, log, serverPaged { server.albums(AlbumSort.Name, start = it, count = SERVER_PAGE) }, hits::albums)
+            SearchKind.Artists -> savedLibrary(cache, saveKey, ServerArtistsCodec, log, flow { emit(server.albumArtists()) }, hits::artists)
+            SearchKind.Songs -> savedLibrary(
+                cache,
+                saveKey,
+                ServerSongsCodec,
+                log,
+                serverPaged { server.songs(SongSort.Title, LibraryFilter(), start = it, count = SERVER_PAGE) },
+                hits::songs,
+            )
+            else -> liveLibrary(flow { emit(emptyList()) })
         }
-        SearchKind.Artists -> savedLibrary(cache, saveKey, ServerArtistsCodec, log, flow { emit(server.albumArtists()) }) { artists ->
-            artists.map { artist ->
-                SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true) {
-                    onReveal(ServerReveal.Artist(artist))
-                }
-            }
-        }
-        SearchKind.Songs -> savedLibrary(
-            cache,
-            saveKey,
-            ServerSongsCodec,
-            log,
-            paged { server.songs(SongSort.Title, LibraryFilter(), start = it, count = SERVER_PAGE) },
-        ) { songs ->
-            songs.mapIndexed { index, song ->
-                SearchHit("$key:s:${song.id}", SearchKind.Songs, key, song.title, listOfNotNull(song.artist, song.album).joinToString(" · "), cover(song.coverId)) {
-                    scope.launch { playServerSongs(server, songs, index, graph, coordinator) }
-                }
-            }
-        }
-        else -> liveLibrary(flow { emit(emptyList()) })
     }
 }
 
 /** The signed-in YouTube Music library's playlists, albums and artists; a tap opens the item's page. */
-internal fun youtubeLibrarySource(label: String, graph: AppGraph, onOpen: (YtFeedItem) -> Unit): LibrarySource =
-    LibrarySource(AppSource.YouTube.key, AppSource.YouTube.icon, label, setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists)) { kind ->
+internal fun youtubeLibrarySource(label: String, graph: AppGraph, coordinator: PlaybackCoordinator, onOpen: (YtFeedItem) -> Unit): LibrarySource =
+    LibrarySource(
+        AppSource.YouTube.key,
+        AppSource.YouTube.icon,
+        label,
+        setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists),
+        extras = youtubeLibraryExtras(graph, coordinator, onOpen),
+    ) { kind ->
         val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key))
         val items = flow {
             emit(graph.engines.extractMusicLibrary(logger = log).sections.flatMap { it.items }.distinctBy { it.kind + it.id })

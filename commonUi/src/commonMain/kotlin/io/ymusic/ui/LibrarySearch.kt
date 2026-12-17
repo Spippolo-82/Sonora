@@ -52,6 +52,7 @@ import io.ymusic.ui.resources.library_tab_songs
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.unknown_album
 import io.ymusic.ui.resources.unknown_artist
+import io.ymusic.ui.resources.unknown_genre
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.onStart
 import org.jetbrains.compose.resources.pluralStringResource
@@ -91,11 +92,13 @@ fun LibrarySearchScreen(
     LaunchedEffect(session) { session.collectItems() }
     val unknownArtist = stringResource(Res.string.unknown_artist)
     val unknownAlbum = stringResource(Res.string.unknown_album)
+    val unknownGenre = stringResource(Res.string.unknown_genre)
     // "Go to artist/album" drills in place, like tapping a matched artist/album row.
     val goToGroup: (LibraryGroupKind, MediaStoreItem) -> Unit = { kind, song ->
         val (keyOf, unknown) = when (kind) {
             LibraryGroupKind.Artist -> MediaStoreItem::artist to unknownArtist
             LibraryGroupKind.Album -> MediaStoreItem::album to unknownAlbum
+            LibraryGroupKind.Genre -> MediaStoreItem::genre to unknownGenre
         }
         val name = keyOf(song)?.takeIf(String::isNotBlank)
         session.drill = (name ?: unknown) to session.all.filter { keyOf(it)?.takeIf(String::isNotBlank) == name }

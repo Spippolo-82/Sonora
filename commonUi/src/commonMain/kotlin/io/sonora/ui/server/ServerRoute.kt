@@ -68,6 +68,7 @@ internal class ServerNavigation {
                 is ServerReveal.Album -> ServerRoute.Album(target.album)
                 is ServerReveal.Artist -> ServerRoute.Artist(target.artist)
                 is ServerReveal.Playlist -> ServerRoute.Playlist(target.playlist)
+                is ServerReveal.Genre -> ServerRoute.Browse(target.genre.name, BrowseKind.Albums, filter = LibraryFilter(genre = target.genre))
                 ServerReveal.Root -> null
             },
         )

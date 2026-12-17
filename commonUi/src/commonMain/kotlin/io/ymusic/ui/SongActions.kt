@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 
 /** Which grouped Library tab a "Go to artist/album" opens. */
-internal enum class LibraryGroupKind { Artist, Album }
+internal enum class LibraryGroupKind { Artist, Album, Genre }
 
 /** A pending "open this artist/album in the Library", stashed app-wide and consumed by the Library once it
  *  composes. */
