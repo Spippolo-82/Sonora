@@ -11,6 +11,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Every song in the Library has its menu, the one playing is highlighted, and Songs gets Play and Shuffle
 - With one source picked, the Library adds that source's own lists: genres and folders on the device; genres, recently played and a favorites-only heart on a server; history, liked videos and subscriptions on YouTube; latest and unfinished episodes for podcasts
 
+- In a wide window the Library's grid uses larger covers, a Filter field narrows the list by name, a right click on a song opens its menu and a scrollbar shows where you are
+- The desktop window opens at 1280×800 the first time, wide enough for the side rail
+
 ### FIXED
 - Tapping a song in the Library plays the list as shown, in its order, instead of that song's whole source
 
