@@ -71,14 +71,17 @@ private class LibraryAnswer(val hits: List<SearchHit>, val done: Boolean, val fa
 
 /**
  * What the merged Library loaded, kept while the user is on other screens: coming back shows it as it was, at the
- * same scroll position, and refetches a source's list only once it is [ON_OPEN_FRESH_MS] old.
+ * same scroll position, and refetches a network source's list only once it is [ON_OPEN_FRESH_MS] old. The device's
+ * and the podcasts' lists are read again every time: they are cheap, and can change while the Library is away (a
+ * playlist deleted from its page, a scan).
  */
 private class LibraryMemory {
     val answers = mutableStateMapOf<String, LibraryAnswer>()
     val doneAt = HashMap<String, Long>()
     val refresh = ShelfRefresh()
 
-    fun upToDate(slot: String, nowMs: Long): Boolean {
+    fun upToDate(source: LibrarySource, slot: String, nowMs: Long): Boolean {
+        if (source.key == AppSource.Local.key || source.key == AppSource.Podcasts.key) return false
         val answer = answers[slot] ?: return false
         val at = doneAt[slot] ?: return false
         return answer.done && !answer.failed && !answer.saved && nowMs - at < ON_OPEN_FRESH_MS
@@ -119,7 +122,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
         coroutineScope {
             holders.forEach { source ->
                 val slot = slot(source)
-                if (memory.upToDate(slot, Clock.System.now().toEpochMilliseconds())) {
+                if (memory.upToDate(source, slot, Clock.System.now().toEpochMilliseconds())) {
                     refresh.refreshed(slot)
                     return@forEach
                 }
