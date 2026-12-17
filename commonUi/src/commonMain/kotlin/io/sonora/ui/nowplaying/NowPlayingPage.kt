@@ -85,8 +85,7 @@ internal fun NowPlayingPage(
                     Box(
                         Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
                             .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                            .shadow(16.dp, CoverShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CoverShape),
+                            .shadow(16.dp, CoverShape),
                     ) {
                         ArtImage(current?.displayThumbnailUrl, CoverShape) { ThumbPlaceholder(Symbols.Default.MusicNote, 72.dp) }
                     }

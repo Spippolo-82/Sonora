@@ -186,11 +186,13 @@ internal fun MiniArtTile(
     modifier: Modifier = Modifier,
 ) {
     val status by coordinator.player.status.collectAsStateWithLifecycle()
+    val audioOnly = showsAudioOnly(coordinator.player)
+    // Black only behind a video, which letterboxes; a cover fills the tile itself.
+    val video = surface != null && !audioOnly
     Box(
-        modifier.then(if (desktopLayoutHole) Modifier else Modifier.background(Color.Black)),
+        modifier.then(if (desktopLayoutHole || !video) Modifier else Modifier.background(Color.Black)),
         contentAlignment = Alignment.Center,
     ) {
-        val audioOnly = showsAudioOnly(coordinator.player)
         if (surface != null) {
             VideoHole(coordinator.player, surface, Modifier.fillMaxSize())
         }
