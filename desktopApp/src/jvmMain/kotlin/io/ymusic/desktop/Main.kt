@@ -214,7 +214,6 @@ import kmpcommon.uri.fileUri
 import kmpffmpeg.metadata.FfmpegMetadataGetter
 import kmphttp.KmpHttpClient
 import kmphttp.RedirectOptions
-import kmphttp.create
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -1067,7 +1066,7 @@ private suspend fun buildGraph(
         )
     }
     val mediaProxy = withContext(Dispatchers.IO) {
-        val client = KmpHttpClient.create {
+        val client = projectcommon.net.SharedHttp.client {
             defaultExecuteTimeout = APP_HTTP_TIMEOUT
             logger = rootLogger.fork("kmphttp")
             cookieJar = cookies
@@ -1148,7 +1147,7 @@ private suspend fun buildGraph(
         val store = openDatabase(File(dataDir, "downloads.db"), rootLogger.fork("data-dir")) {
             io.ymusic.download.DownloadStore(io.ymusic.download.downloadDatabaseJdbcDriver("jdbc:sqlite:${it.absolutePath}"), rootLogger)
         }
-        val sabrClient = KmpHttpClient.create {
+        val sabrClient = projectcommon.net.SharedHttp.client {
             interceptors += projectcommon.net.HostCredentials.interceptor
             interceptors += projectcommon.net.ByteRangeFragment.interceptor
             defaultExecuteTimeout = APP_HTTP_TIMEOUT

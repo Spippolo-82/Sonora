@@ -15,7 +15,6 @@ import kmpcommon.uri.filePath
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
-import kmphttp.create
 import kmphttp.toHttpUrlOrNull
 import kmphttp.utf8String
 import kotlinx.coroutines.CancellationException
@@ -253,7 +252,7 @@ internal class LyricsRepository(
         private const val CACHE_SIZE = 64
 
         private val json = Json { ignoreUnknownKeys = true }
-        private val sharedClient: KmpHttpClient by lazy { KmpHttpClient.create { defaultExecuteTimeout = 20.seconds } }
+        private val sharedClient: KmpHttpClient by lazy { projectcommon.net.SharedHttp.client { defaultExecuteTimeout = 20.seconds } }
         private val cache = LinkedHashMap<LyricsQuery, LyricsResult>()
 
         private fun remember(query: LyricsQuery, result: LyricsResult) {

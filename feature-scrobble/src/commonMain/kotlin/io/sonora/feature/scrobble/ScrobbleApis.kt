@@ -10,7 +10,6 @@ import kmphttp.KmpHttpClient
 import kmphttp.MediaTypeX.toMediaType
 import kmphttp.RequestBodyX.toRequestBody
 import kmphttp.RequestBuilder
-import kmphttp.create
 import kmphttp.utf8String
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -43,7 +42,7 @@ class ScrobbleAuthException(message: String, val keyRejected: Boolean = false) :
 /** The service answered with an error that retrying won't fix; the listens it was given are dropped. */
 class ScrobbleRejectedException(val code: Int, message: String, cause: Throwable? = null) : Exception(message, cause)
 
-internal val scrobbleHttp: KmpHttpClient by lazy { KmpHttpClient.create { defaultExecuteTimeout = 20.seconds } }
+internal val scrobbleHttp: KmpHttpClient by lazy { projectcommon.net.SharedHttp.client { defaultExecuteTimeout = 20.seconds } }
 
 /** Last.fm's Scrobbling API 2.0, which Libre.fm speaks too. */
 internal class AudioscrobblerApi(private val endpoint: String, private val apiKey: String, private val secret: String) {

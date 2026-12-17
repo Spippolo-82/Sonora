@@ -6,7 +6,6 @@ import io.sonora.core.spi.PodcastFeed
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
-import kmphttp.create
 import kmphttp.toHttpUrlOrNull
 import kmphttp.utf8String
 import kotlinx.coroutines.CancellationException
@@ -34,7 +33,7 @@ internal class NotAFeedException(message: String) : Exception(message)
 internal object PodcastDirectory {
     private const val USER_AGENT = "Sonora/1.0 (podcasts; https://github.com/Spippolo-82/sonora)"
 
-    private val http: KmpHttpClient by lazy { KmpHttpClient.create {
+    private val http: KmpHttpClient by lazy { projectcommon.net.SharedHttp.client {
         defaultExecuteTimeout = 30.seconds
         interceptors += HostCredentials.interceptor
     } }

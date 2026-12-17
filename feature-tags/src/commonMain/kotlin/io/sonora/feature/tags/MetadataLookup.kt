@@ -7,7 +7,6 @@ import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
 import kmphttp.RequestBuilder
 import kmphttp.byteString
-import kmphttp.create
 import kmphttp.toHttpUrlOrNull
 import kmphttp.utf8String
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +41,7 @@ object MetadataLookup {
     private const val ARTIST_MIN_SCORE = 90
     private val gate = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
-    private val http: KmpHttpClient by lazy { KmpHttpClient.create { defaultExecuteTimeout = 30.seconds } }
+    private val http: KmpHttpClient by lazy { projectcommon.net.SharedHttp.client { defaultExecuteTimeout = 30.seconds } }
     private var lastCall: TimeSource.Monotonic.ValueTimeMark? = null
 
     /**
