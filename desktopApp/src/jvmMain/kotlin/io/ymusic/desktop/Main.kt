@@ -482,10 +482,6 @@ fun main(args: Array<String>) {
             val pip = graph?.pip ?: return@LaunchedEffect
             if (windowVisible && !windowState.isMinimized) pip.onEnterForeground() else pip.onWindowHidden()
         }
-        LaunchedEffect(graph, windowVisible, windowState.isMinimized) {
-            if (graph == null || (windowVisible && !windowState.isMinimized)) return@LaunchedEffect
-            io.sonora.desktop.DesktopMemory.releaseWhileHidden(graph?.imageLoader, rootLogger.fork("memory"))
-        }
         val volumeToastScope = rememberCoroutineScope()
         val showVolume: (Float) -> Unit = { volume ->
             volumeToastScope.launch {
