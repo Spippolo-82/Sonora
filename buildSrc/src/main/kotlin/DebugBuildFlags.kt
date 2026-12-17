@@ -14,11 +14,12 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 /**
  * Per-module `internal const val DEBUG_BUILD`, baked from `-Pymusic.debugLogs` (default true);
  * a production build ([isProductionBuild]) forces it false — it never reports as a debug one.
- * Emitted into that module's own root package (longest common prefix of its source packages).
+ * Emitted into that module's own root package (longest common prefix of its source packages),
+ * or into `ymusic.debugBuildPackage` when the module's `gradle.properties` pins one.
  * Android app modules keep `BuildConfig.DEBUG` — this is not generated there.
  */
 fun Project.installDebugBuildFlag() {
-    val pkg = inferDebugBuildPackage() ?: return
+    val pkg = (findProperty("ymusic.debugBuildPackage") as String?) ?: inferDebugBuildPackage() ?: return
     pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
         extensions.configure<KotlinMultiplatformExtension> {
             sourceSets.named("commonMain") { kotlin.srcDir(debugBuildFlagTask(pkg).flatMap { it.outputDir }) }
