@@ -1474,7 +1474,7 @@
     <!-- The claim was refused: the Premium is on another account. -->
     <!-- Asked before a purchase: they are made in YMusic's paid Google Play app, named Support Development (never translated). -->
     <string name="settings_page_extensions">Estensioni</string>
-    <string name="settings_page_extensions_hint">Attiva o disattiva le funzioni aggiuntive dell\'app</string>
+    <string name="settings_page_extensions_hint">Attiva o disattiva le funzioni aggiuntive dell'app</string>
     <string name="settings_extension_on">Attiva</string>
     <plurals name="n_albums">
         <item quantity="one">%1$d album</item>

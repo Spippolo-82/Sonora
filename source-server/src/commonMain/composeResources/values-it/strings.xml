@@ -13,7 +13,7 @@
     <string name="server_error_code">Si è verificato un problema (%1$s)</string>
     <string name="server_home_auto">Cambio automatico dell'indirizzo</string>
     <string name="server_home_auto_hint">A casa usa l'indirizzo locale, fuori casa quello principale</string>
-    <string name="server_home_probe_hint">Fuori dalle reti elencate (o senza reti) l\'app prova l\'indirizzo di casa e lo usa se risponde, tranne che con i dati mobili.</string>
+    <string name="server_home_probe_hint">Fuori dalle reti elencate (o senza reti) l'app prova l'indirizzo di casa e lo usa se risponde, tranne che con i dati mobili.</string>
     <string name="server_home_title">Rete di casa</string>
     <string name="server_home_url">Indirizzo di casa</string>
     <string name="server_home_url_hint">http://192.168.1.10:4533</string>
@@ -24,7 +24,7 @@
     <string name="server_webdav_hint">L'indirizzo della cartella con la musica, per esempio https://cloud.example.com/remote.php/dav/files/nome/Musica per Nextcloud. Sonora legge i tag una volta e poi li tiene aggiornati; lascia vuoti utente e password se la cartella non li chiede.</string>
     <string name="server_share_url">Indirizzo per i link condivisi</string>
     <string name="server_share_url_placeholder">https://musica.esempio.it</string>
-    <string name="server_share_url_hint">L\'indirizzo pubblico messo nei link che condividi, se quello del server è di casa. Lascialo vuoto per usare l\'indirizzo del server.</string>
+    <string name="server_share_url_hint">L'indirizzo pubblico messo nei link che condividi, se quello del server è di casa. Lascialo vuoto per usare l'indirizzo del server.</string>
     <string name="server_home_networks">Reti di casa</string>
     <string name="server_home_networks_hint">Nomi Wi-Fi o sottoreti (192.168.1.0/24), separati da virgola</string>
     <string name="server_home_wifi_now">Wi-Fi attuale</string>
