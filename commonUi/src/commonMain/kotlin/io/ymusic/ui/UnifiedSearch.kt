@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,7 @@ internal enum class SearchKind(val label: StringResource, val icon: ImageVector)
 }
 
 /** One result: what it is, which source has it, and what a tap does. */
+@Immutable
 internal class SearchHit(
     val key: String,
     val kind: SearchKind,

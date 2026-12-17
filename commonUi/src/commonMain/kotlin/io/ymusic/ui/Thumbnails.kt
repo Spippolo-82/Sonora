@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +54,7 @@ internal fun BoxScope.ThumbImage(
     shape: Shape,
     placeholder: (@Composable BoxScope.() -> Unit)? = null,
 ) {
-    val request = thumbRequestSources(thumbs)
+    val request = remember(thumbs) { thumbRequestSources(thumbs) }
     ImageLayer(request?.first, request?.second.orEmpty(), shape, placeholder)
 }
 
@@ -64,7 +65,7 @@ internal fun BoxScope.ArtImage(
     shape: Shape,
     placeholder: (@Composable BoxScope.() -> Unit)? = null,
 ) {
-    val request = url?.let(::artRequestSources)
+    val request = remember(url) { url?.let(::artRequestSources) }
     ImageLayer(request?.first, request?.second.orEmpty(), shape, placeholder)
 }
 

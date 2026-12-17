@@ -19,6 +19,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -31,14 +32,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** What leads a [MediaRow]: a cover (square, round or 16:9) or a track number, in the same width. */
+@Immutable
 sealed interface MediaRowLead {
-    class Art(val wide: Boolean = false, val round: Boolean = false, val content: @Composable BoxScope.(Shape) -> Unit) : MediaRowLead
+    @Immutable
+    data class Art(val wide: Boolean = false, val round: Boolean = false, val content: @Composable BoxScope.(Shape) -> Unit) : MediaRowLead
 
-    class Number(val value: Int) : MediaRowLead
+    @Immutable
+    data class Number(val value: Int) : MediaRowLead
 }
 
 /** A small icon after the subtitle, such as "downloaded"; [label] is read out. */
-class MediaRowBadge(val icon: ImageVector, val label: String)
+@Immutable
+data class MediaRowBadge(val icon: ImageVector, val label: String)
 
 val MediaRowArtSize = 52.dp
 val MediaRowArtShape = RoundedCornerShape(12.dp)
