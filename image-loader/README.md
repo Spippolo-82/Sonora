@@ -41,7 +41,8 @@ Our own simple Compose image loader (jvm + android + compose-iOS targets).
   the in-process default.
 
 - **Scaled decode + caches** — decodes **scaled to cover (or fit) the view size** (Android subsampled
-  `BitmapFactory`, Skia draw-down on desktop/iOS via a shared `skikoMain` source set — the full-size image never
+  `BitmapFactory`, then drawn down to the box when the power-of-two sample left it 25%+ too large; software
+  ARGB_8888, never HARDWARE, because cover colors, share cards and the WebP cache read pixels; Skia draw-down on desktop/iOS via a shared `skikoMain` source set — the full-size image never
   stays resident), memory-LRUs decoded bitmaps, and persists scaled copies that are smaller than their source as
   lossy WebP (`ScaledImageCache` / `DiskScaledImageCache`, versioned key) so warm starts skip fetch + full decode.
   `DecodedImage` carries the source size; `downscaled` is derived from it. `SourceCrop.Letterbox16x9` takes the

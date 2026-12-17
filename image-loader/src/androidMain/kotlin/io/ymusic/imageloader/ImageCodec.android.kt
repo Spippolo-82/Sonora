@@ -10,6 +10,7 @@ import okio.FileSystem
 import okio.Path
 import okio.Sink
 import okio.buffer
+import kotlin.math.roundToInt
 
 // inSampleSize decodes at 1/2^n directly — the full-size bitmap is never allocated. The result is
 // the smallest power-of-two subsample still covering (or, [fit], still reaching) the target — up to
@@ -24,7 +25,7 @@ internal actual fun decodeScaled(bytes: ByteArray, maxWidth: Int, maxHeight: Int
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         ?: throw IllegalArgumentException("undecodable image (${bytes.size} bytes)")
-    return DecodedImage(bitmap.asImageBitmap(), bounds.outWidth, bounds.outHeight)
+    return DecodedImage(bitmap.scaledTo(maxWidth, maxHeight, fit).asImageBitmap(), bounds.outWidth, bounds.outHeight)
 }
 
 internal actual fun decodeScaledFile(
@@ -48,8 +49,29 @@ internal actual fun decodeScaledFile(
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
     val bitmap = BitmapFactory.decodeFile(file, options)
         ?: throw IllegalArgumentException("undecodable image file: $path")
-    return DecodedImage(bitmap.asImageBitmap(), bounds.outWidth, bounds.outHeight)
+    return DecodedImage(bitmap.scaledTo(maxWidth, maxHeight, fit).asImageBitmap(), bounds.outWidth, bounds.outHeight)
 }
+
+/**
+ * The subsampled decode drawn down to cover (or fit) the box exactly, as the Skia decoders do: a power-of-two
+ * sample alone can leave up to 2x per side, 4x the bytes in the memory cache. Software ARGB_8888 on purpose:
+ * cover colors, share cards and the WebP disk cache read pixels, which a HARDWARE bitmap refuses.
+ */
+private fun Bitmap.scaledTo(maxWidth: Int, maxHeight: Int, fit: Boolean): Bitmap {
+    if (maxWidth <= 0 || maxHeight <= 0) return this
+    val sx = maxWidth.toFloat() / width
+    val sy = maxHeight.toFloat() / height
+    val scale = if (fit) minOf(sx, sy) else maxOf(sx, sy)
+    if (scale >= EXACT_SCALE_MIN_GAIN) return this
+    val w = (width * scale).roundToInt().coerceAtLeast(1)
+    val h = (height * scale).roundToInt().coerceAtLeast(1)
+    val scaled = Bitmap.createScaledBitmap(this, w, h, true)
+    if (scaled !== this) recycle()
+    return scaled
+}
+
+/** Below this share of the sampled size a draw-down pays for itself; above it the saving is too small. */
+private const val EXACT_SCALE_MIN_GAIN = 0.8f
 
 /** Halving keeps covering while both sides stay >= the box; keeps fitting while either does. */
 private fun sampleSize(width: Int, height: Int, maxWidth: Int, maxHeight: Int, fit: Boolean): Int {
