@@ -1415,7 +1415,7 @@
     <string name="sync_mode_open">Every time a page opens</string>
     <string name="sync_mode_interval">At intervals</string>
     <string name="sync_mode_manual">Only by hand</string>
-    <string name="sync_mode_open_hint">Each page loads fresh content every time you open it.</string>
+    <string name="sync_mode_open_hint">Each page loads fresh content when you open it, once what it shows is more than 20 minutes old.</string>
     <string name="sync_mode_interval_hint">Pages keep what they showed and all update together at the chosen interval, while Sonora is open and at start when one is due.</string>
     <string name="sync_mode_manual_hint">Pages keep what they showed until you tap Sync now.</string>
     <string name="backup_section">Backup</string>

@@ -35,12 +35,18 @@ internal enum class SyncMode(val key: String) {
 }
 
 /**
- * What a page with saved content does under the [mode]: refetch on every open, or keep what was saved since the
- * last sync ([lastSyncMs]).
+ * What a page with saved content does under the [mode]: refetch on opening once it is [ON_OPEN_FRESH_MS] old, or
+ * keep what was saved since the last sync ([lastSyncMs]).
  */
 internal class SyncPolicy(val mode: SyncMode, val lastSyncMs: Long?) {
-    fun keepsSaved(savedAtMs: Long?): Boolean = mode != SyncMode.OnOpen && savedAtMs != null && savedAtMs >= (lastSyncMs ?: 0L)
+    fun keepsSaved(savedAtMs: Long?, nowMs: Long = Clock.System.now().toEpochMilliseconds()): Boolean {
+        if (savedAtMs == null || savedAtMs < (lastSyncMs ?: 0L)) return false
+        return mode != SyncMode.OnOpen || nowMs - savedAtMs < ON_OPEN_FRESH_MS
+    }
 }
+
+/** How long a page keeps what it saved before opening it again fetches it anew, in [SyncMode.OnOpen]. */
+internal const val ON_OPEN_FRESH_MS = 20L * 60 * 1000
 
 internal val LocalSyncPolicy = staticCompositionLocalOf<SyncPolicy?> { null }
 

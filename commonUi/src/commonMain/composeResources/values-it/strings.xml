@@ -1402,7 +1402,7 @@
     <string name="sync_mode_open">A ogni apertura di una pagina</string>
     <string name="sync_mode_interval">A intervalli</string>
     <string name="sync_mode_manual">Solo a mano</string>
-    <string name="sync_mode_open_hint">Ogni pagina carica i contenuti aggiornati ogni volta che la apri.</string>
+    <string name="sync_mode_open_hint">Ogni pagina carica i contenuti aggiornati quando la apri, se quelli che mostra hanno più di 20 minuti.</string>
     <string name="sync_mode_interval_hint">Le pagine mantengono quello che mostravano e si aggiornano tutte insieme all'intervallo scelto, mentre Sonora è aperta e all'avvio se è il momento.</string>
     <string name="sync_mode_manual_hint">Le pagine mantengono quello che mostravano finché non premi Sincronizza ora.</string>
     <string name="backup_section">Backup</string>
