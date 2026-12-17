@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -70,6 +71,7 @@ internal fun <T> rememberCachedLoad(
     val cache = LocalScreenCache.current
     val log = LocalShelfLog.current
     val attempt = refresh?.attempt ?: 0
+    val asked by rememberUpdatedState(refresh?.asked ?: 0)
     // The text [value] was decoded from or encoded to: another screen may write a newer text under the same key.
     var shownText by remember(key) { mutableStateOf(cache?.peek(key)) }
     var value by remember(key) { mutableStateOf(shownText?.let { decodeSaved(codec, key, it, log) }) }
@@ -77,55 +79,62 @@ internal fun <T> rememberCachedLoad(
     var stale by remember(key) { mutableStateOf(false) }
     val policy = LocalSyncPolicy.current
     val openedWith = remember(key) { retry to attempt }
+    val askedAtOpen = remember(key) { asked }
     LaunchedEffect(key, retry, attempt) {
         val opened = TimeSource.Monotonic.markNow()
-        if (value == null) {
-            cache?.read(key)?.let { text ->
-                decodeSaved(codec, key, text, log)?.let {
-                    value = it
-                    shownText = text
+        refresh?.loading(key)
+        try {
+            if (value == null) {
+                cache?.read(key)?.let { text ->
+                    decodeSaved(codec, key, text, log)?.let {
+                        value = it
+                        shownText = text
+                    }
                 }
             }
-        }
-        val savedAt = cache?.savedAt(key)
-        val young = maxSavedAgeMs == null || (savedAt != null && Clock.System.now().toEpochMilliseconds() - savedAt < maxSavedAgeMs)
-        if (value != null && openedWith == (retry to attempt) && policy != null && young && policy.keepsSaved(savedAt)) {
-            return@LaunchedEffect
-        }
-        val fresh = try {
-            load()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log?.log(Logger.Level.WARN, "shelf $key could not refresh", e)
-            if (value != null) {
-                stale = true
-                refresh?.stale?.put(key, Unit)
+            val savedAt = cache?.savedAt(key)
+            val young = maxSavedAgeMs == null || (savedAt != null && Clock.System.now().toEpochMilliseconds() - savedAt < maxSavedAgeMs)
+            if (value != null && openedWith == (retry to attempt) && policy != null && young && policy.keepsSaved(savedAt)) {
+                refresh?.refreshed(key)
+                return@LaunchedEffect
             }
-            error = e
-            return@LaunchedEffect
-        }
-        val text = try {
-            codec.encode(fresh)
-        } catch (e: Exception) {
-            log?.log(Logger.Level.WARN, "shelf $key could not be encoded", e)
-            null
-        }
-        val unchanged = value != null && text != null && text == shownText
-        if (!unchanged) {
-            if (value != null) delay(CALM_REFRESH - opened.elapsedNow())
-            value = fresh
-            shownText = text
-        }
-        error = null
-        stale = false
-        refresh?.stale?.remove(key)
-        try {
-            if (text != null) cache?.write(key, text)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log?.log(Logger.Level.WARN, "shelf $key could not be saved", e)
+            val fresh = try {
+                load()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log?.log(Logger.Level.WARN, "shelf $key could not refresh", e)
+                if (value != null) {
+                    stale = true
+                    refresh?.failed(key, asked = retry != openedWith.first || asked != askedAtOpen)
+                }
+                error = e
+                return@LaunchedEffect
+            }
+            val text = try {
+                codec.encode(fresh)
+            } catch (e: Exception) {
+                log?.log(Logger.Level.WARN, "shelf $key could not be encoded", e)
+                null
+            }
+            val unchanged = value != null && text != null && text == shownText
+            if (!unchanged) {
+                if (value != null) delay(CALM_REFRESH - opened.elapsedNow())
+                value = fresh
+                shownText = text
+            }
+            error = null
+            stale = false
+            refresh?.refreshed(key)
+            try {
+                if (text != null) cache?.write(key, text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log?.log(Logger.Level.WARN, "shelf $key could not be saved", e)
+            }
+        } finally {
+            refresh?.settled(key)
         }
     }
     return CachedLoad(value, if (value == null) error else null, stale)
@@ -138,10 +147,13 @@ private fun <T> decodeSaved(codec: ShelfCodec<T>, key: String, text: String, log
     null
 }
 
-/** Shown above a screen's shelves while some show saved content because they could not refresh. */
+/**
+ * Shown above a screen's shelves while they show saved content because they could not refresh, when that matters:
+ * see [ShelfRefresh.showsNotice].
+ */
 @Composable
 internal fun StaleShelvesNotice(refresh: ShelfRefresh) {
-    if (refresh.stale.isEmpty()) return
+    if (!refresh.showsNotice) return
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = RoundedCornerShape(16.dp),
@@ -158,7 +170,7 @@ internal fun StaleShelvesNotice(refresh: ShelfRefresh) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f).padding(vertical = 12.dp),
             )
-            TextButton(onClick = { refresh.attempt++ }) { Text(stringResource(Res.string.nd_retry)) }
+            TextButton(onClick = refresh::retry) { Text(stringResource(Res.string.nd_retry)) }
         }
     }
 }

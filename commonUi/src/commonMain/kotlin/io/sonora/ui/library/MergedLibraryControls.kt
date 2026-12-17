@@ -103,7 +103,6 @@ internal fun LibraryKindGroup(kinds: List<SearchKind>, kind: SearchKind, onPick:
 /** The clear button, one chip per source to keep only those, the shown sources' own actions and Sort. */
 @Composable
 internal fun MergedLibraryFilters(
-    sources: List<LibrarySource>,
     holders: List<LibrarySource>,
     kind: SearchKind,
     picks: List<String>,
@@ -128,8 +127,8 @@ internal fun MergedLibraryFilters(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (sources.size > 1) {
-                sources.forEach { source ->
+            if (holders.size > 1) {
+                holders.forEach { source ->
                     val on = source.key in picks
                     AppChip(source.label, selected = on, icon = source.icon.takeUnless { on }) {
                         onPicks(if (on) picks - source.key else picks + source.key)

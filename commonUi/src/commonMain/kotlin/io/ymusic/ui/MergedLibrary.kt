@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 import kotlin.time.TimeSource
 
 /**
@@ -68,6 +69,27 @@ internal class LibraryLoad(val saved: suspend () -> List<SearchHit>?, val fresh:
 /** [saved]: the hits shown come from what was saved last, until the source lists them again. */
 private class LibraryAnswer(val hits: List<SearchHit>, val done: Boolean, val failed: Boolean, val saved: Boolean = false)
 
+/**
+ * What the merged Library loaded, kept while the user is on other screens: coming back shows it as it was, at the
+ * same scroll position, and refetches a network source's list only once it is [ON_OPEN_FRESH_MS] old. The device's
+ * and the podcasts' lists are read again every time: they are cheap, and can change while the Library is away (a
+ * playlist deleted from its page, a scan).
+ */
+private class LibraryMemory {
+    val answers = mutableStateMapOf<String, LibraryAnswer>()
+    val doneAt = HashMap<String, Long>()
+    val refresh = ShelfRefresh()
+
+    fun upToDate(source: LibrarySource, slot: String, nowMs: Long): Boolean {
+        if (source.key == AppSource.Local.key || source.key == AppSource.Podcasts.key) return false
+        val answer = answers[slot] ?: return false
+        val at = doneAt[slot] ?: return false
+        return answer.done && !answer.failed && !answer.saved && nowMs - at < ON_OPEN_FRESH_MS
+    }
+}
+
+private val libraryMemories = HashMap<AppGraph, LibraryMemory>()
+
 internal val MergedLibraryKinds = listOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs, SearchKind.Podcasts)
 
 /**
@@ -83,8 +105,9 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
     val sort = rememberSortState("merged-library", graph.settings)
     var grid by rememberSaveable { mutableStateOf(false) }
     var reloads by remember { mutableStateOf(0) }
-    val refresh = remember { ShelfRefresh() }
-    val answers = remember { mutableStateMapOf<String, LibraryAnswer>() }
+    val memory = remember(graph) { libraryMemories.getOrPut(graph) { LibraryMemory() } }
+    val refresh = memory.refresh
+    val answers = memory.answers
     fun slot(source: LibrarySource) = source.key + "|" + kind.name
     val holders = sources.filter { kind in it.kinds }
     LaunchedEffect(graph) {
@@ -94,12 +117,17 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
             reloads++
         }
     }
+    val askedAtOpen = remember { refresh.asked }
     LaunchedEffect(kind, holders.map { it.key }, reloads, refresh.attempt) {
         coroutineScope {
             holders.forEach { source ->
                 val slot = slot(source)
-                if (answers[slot]?.let { it.done && !it.failed && !it.saved } == true) return@forEach
+                if (memory.upToDate(source, slot, Clock.System.now().toEpochMilliseconds())) {
+                    refresh.refreshed(slot)
+                    return@forEach
+                }
                 val load = source.load(kind)
+                refresh.loading(slot)
                 launch {
                     val opened = TimeSource.Monotonic.markNow()
                     val shown = answers[slot]?.hits?.takeIf { it.isNotEmpty() }
@@ -113,7 +141,8 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
                         }
                         if (saved != null) delay(CALM_REFRESH - opened.elapsedNow())
                         answers[slot] = LibraryAnswer(fresh, done = true, failed = false)
-                        refresh.stale.remove(slot)
+                        memory.doneAt[slot] = Clock.System.now().toEpochMilliseconds()
+                        refresh.refreshed(slot)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -121,16 +150,19 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
                             ?.log(Logger.Level.WARN, "a source's library failed to load", e)
                         if (saved != null) {
                             answers[slot] = LibraryAnswer(saved, done = true, failed = false, saved = true)
-                            refresh.stale[slot] = Unit
+                            refresh.failed(slot, asked = refresh.asked != askedAtOpen)
                         } else {
                             answers[slot] = LibraryAnswer(answers[slot]?.hits.orEmpty(), done = true, failed = true)
                         }
+                    } finally {
+                        refresh.settled(slot)
                     }
                 }
             }
         }
     }
-    val picks = chosen.filter { key -> sources.any { it.key == key } }
+    // A source without this kind is no filter here (YouTube on Podcasts); it stays chosen for the kinds it has.
+    val picks = chosen.filter { key -> holders.any { it.key == key } }
     val shownSources = if (picks.isEmpty()) holders else holders.filter { it.key in picks }
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val order = holders.map { it.key }
@@ -150,7 +182,6 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
     Column(Modifier.fillMaxSize()) {
         LibraryKindGroup(kinds, kind) { picked = it }
         MergedLibraryFilters(
-            sources,
             holders,
             kind,
             picks,
@@ -180,7 +211,7 @@ internal fun MergedLibraryScreen(graph: AppGraph, sources: List<LibrarySource>, 
             loading,
             failed,
             grid,
-            stale = shownSources.any { refresh.stale.containsKey(slot(it)) },
+            stale = refresh.showsNotice,
             refresh = refresh,
             icons = icons,
             onReload = { reloads++ },

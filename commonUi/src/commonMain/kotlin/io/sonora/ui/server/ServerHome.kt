@@ -80,7 +80,7 @@ internal fun ServerHome(
     ).filter { it.first in server.albumSorts }
     val refresh = remember(server) { ShelfRefresh() }
     val refreshRequests = LocalRefreshRequests.current
-    LaunchedEffect(refresh, refreshRequests) { refreshRequests?.collect { refresh.attempt++ } }
+    LaunchedEffect(refresh, refreshRequests) { refreshRequests?.collect { asked -> refresh.follow(asked) } }
     CompositionLocalProvider(LocalShelfRefresh provides refresh) {
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {

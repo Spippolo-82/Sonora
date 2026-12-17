@@ -27,10 +27,10 @@
     <string name="podcast_extension_hint">Iscriviti ai podcast: una scheda nella Libreria e gli ultimi episodi nella Home.</string>
     <string name="podcast_add_directory">Cerca nella directory</string>
     <string name="podcast_add_directory_hint">Per nome o autore</string>
-    <string name="podcast_add_url">Aggiungi con l\'indirizzo del feed</string>
+    <string name="podcast_add_url">Aggiungi con l'indirizzo del feed</string>
     <string name="podcast_add_url_hint">Un link RSS (https://…)</string>
     <string name="podcast_add_url_field">Indirizzo del feed (RSS)</string>
-    <string name="podcast_opml_import_hint">Da un\'altra app di podcast</string>
+    <string name="podcast_opml_import_hint">Da un'altra app di podcast</string>
     <string name="podcast_opml_export_hint">Le tue iscrizioni: %1$d</string>
     <string name="podcast_queue">Aggiungi in fondo alla coda</string>
     <string name="podcast_download">Scarica</string>

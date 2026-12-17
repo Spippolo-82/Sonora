@@ -332,7 +332,7 @@ fun App(
 
 /** App-wide reload requests (desktop F5/Cmd+R) — the composed feed surface collects and refetches.
  *  Null outside the app shell. */
-internal val LocalRefreshRequests = compositionLocalOf<kotlinx.coroutines.flow.Flow<Unit>?> { null }
+internal val LocalRefreshRequests = compositionLocalOf<kotlinx.coroutines.flow.Flow<Boolean>?> { null }
 
 /** Show a transient message in the app's snackbar. No-op outside the app shell (tests, standalone). */
 internal val LocalSnackbar = compositionLocalOf<(String) -> Unit> { {} }
@@ -742,6 +742,9 @@ private fun AppRoot(
         var checkingUpdate by remember { mutableStateOf(false) }
         val closeSearch: () -> Unit = { onSection(searchReturn ?: sourceHome) }
         var sourcesReturn by remember { mutableStateOf<AppSection?>(null) }
+        // The merged Home or Library a source was opened from in the drawer: back from the source returns there,
+        // however many sources the drawer went through in between.
+        var sourceReturn by remember { mutableStateOf<AppSection?>(null) }
         var sourcesOpenAdd by remember { mutableStateOf(false) }
         val openSources: () -> Unit = {
             if (section != AppSection.Sources) sourcesReturn = section
@@ -760,6 +763,7 @@ private fun AppRoot(
                         serverPage = if (tab == ShellTab.Home) ServerPage.Home else ServerPage.Library
                     }
                     if (from == AppSource.Podcasts) podcastPage = if (tab == ShellTab.Home) LibraryPage.Home else LibraryPage.Library
+                    if (target == AppSection.MergedHome || target == AppSection.MergedLibrary) sourceReturn = null
                     if (target == section && highlightedTab == tab) navigator.popToRoot(target)
                     onSection(target)
                 }
@@ -772,6 +776,7 @@ private fun AppRoot(
         }
         val pickSource: (AppSource) -> Unit = { picked ->
             pickingSource = false
+            if (section == AppSection.MergedHome || section == AppSection.MergedLibrary) sourceReturn = section
             scope.launch {
                 graph.settings.put(AppSettings.source, picked.key)
             }
@@ -985,7 +990,10 @@ private fun AppRoot(
                 atPodcastSubPage -> podcastPage = LibraryPage.Home
                 section == AppSection.Search -> closeSearch()
                 section == AppSection.Sources -> onSection(sourcesReturn ?: rootSection)
-                else -> onSection(rootSection)
+                else -> {
+                    onSection(sourceReturn?.takeIf { mergedHome && it != section } ?: rootSection)
+                    sourceReturn = null
+                }
             }
         }
         PlatformBackHandler(enabled = backEnabled, onBack = onBack)

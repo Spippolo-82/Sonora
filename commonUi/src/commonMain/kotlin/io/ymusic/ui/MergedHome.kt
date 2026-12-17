@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,7 @@ import io.sonora.ui.home.ShelfLoading
 import io.sonora.ui.home.SourceFeedShelves
 import io.sonora.ui.home.SourceHeader
 import io.sonora.ui.home.YouTubeFeedShelf
+import io.sonora.ui.home.rememberSteady
 import io.sonora.ui.server.AlbumShelf
 import io.sonora.ui.server.recentlyPlayedAlbums
 import io.sonora.ui.sources.ActiveSources
@@ -68,6 +70,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+import kotlin.random.Random
 
 /** One active source on the merged Home; [key] is its menu key (youtube, local, podcasts, server:<id>). */
 internal class MergedHomeSource(val key: String, val icon: ImageVector, val title: String)
@@ -113,7 +116,7 @@ internal fun MergedHomeScreen(
     val showPodcasts = active.podcasts && podcasts != null
     val showYouTube = active.youtube
     val refresh = remember { ShelfRefresh() }
-    LaunchedEffect(refresh) { graph.refreshRequests.collect { refresh.attempt++ } }
+    LaunchedEffect(refresh) { graph.refreshRequests.collect { asked -> refresh.follow(asked) } }
     val openYouTubeItem: (YtFeedItem) -> Unit = { item ->
         if (item.kind == YtFeedItem.KIND_VIDEO) coordinator.playNow(item) else onYouTubeItem(item)
     }
@@ -156,18 +159,23 @@ internal fun MergedHomeScreen(
 
         val loadedServer = serverPicks
         val loadedLocal = localAlbums
-        val picks = remember(loadedServer, loadedLocal, latest) {
+        // One shuffle per Home: coming back to it, or the same lists read again, give the same picks.
+        val shuffleSeed = rememberSaveable { Random.nextInt() }
+        val newestPicks = remember(loadedServer, loadedLocal, latest) {
             if (loadedServer == null && loadedLocal == null && latest == null) {
                 null
             } else {
                 val lanes = listOf(
                     loadedServer.orEmpty().map { MergedPick.ServerPick(it) },
-                    loadedLocal.orEmpty().shuffled().take(PICKS_PER_SOURCE).map { MergedPick.LocalPick(it) },
-                    latest.orEmpty().distinctBy { it.first.feedUrl }.shuffled().take(PICKS_PER_SOURCE).map { (p, e) -> MergedPick.EpisodePick(p, e) },
+                    loadedLocal.orEmpty().shuffled(Random(shuffleSeed)).take(PICKS_PER_SOURCE).map { MergedPick.LocalPick(it) },
+                    latest.orEmpty().distinctBy { it.first.feedUrl }.shuffled(Random(shuffleSeed)).take(PICKS_PER_SOURCE)
+                        .map { (p, e) -> MergedPick.EpisodePick(p, e) },
                 )
                 (0 until PICKS_PER_SOURCE).flatMap { i -> lanes.mapNotNull { it.getOrNull(i) } }
             }
         }
+        val picksSettled = loadedServer != null && loadedLocal != null && latest != null
+        val picks = rememberSteady(newestPicks, picksSettled, listOf(refresh.asked, showServer, showLocal, showPodcasts)) { it.key }
 
         val welcome = !showYouTube && sources.all { it.key == AppSource.Local.key || it.key == AppSource.Podcasts.key } &&
             (!showLocal || loadedLocal?.isEmpty() == true) && (!showPodcasts || subscriptions.isEmpty())

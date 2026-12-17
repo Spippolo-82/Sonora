@@ -1415,7 +1415,7 @@
     <string name="sync_mode_open">Every time a page opens</string>
     <string name="sync_mode_interval">At intervals</string>
     <string name="sync_mode_manual">Only by hand</string>
-    <string name="sync_mode_open_hint">Each page loads fresh content every time you open it.</string>
+    <string name="sync_mode_open_hint">Each page loads fresh content when you open it, once what it shows is more than 20 minutes old.</string>
     <string name="sync_mode_interval_hint">Pages keep what they showed and all update together at the chosen interval, while Sonora is open and at start when one is due.</string>
     <string name="sync_mode_manual_hint">Pages keep what they showed until you tap Sync now.</string>
     <string name="backup_section">Backup</string>
@@ -1536,7 +1536,7 @@
     <!-- The claim was refused: the Premium is on another account. -->
     <!-- Asked before a purchase: they are made in YMusic's paid Google Play app, named Support Development (never translated). -->
     <string name="settings_page_extensions">Extensions</string>
-    <string name="settings_page_extensions_hint">Turn the app\'s extra features on or off</string>
+    <string name="settings_page_extensions_hint">Turn the app's extra features on or off</string>
     <string name="settings_extension_on">On</string>
     <plurals name="n_albums">
         <item quantity="one">%1$d album</item>
