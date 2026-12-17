@@ -212,9 +212,7 @@ import kmpcommon.uri.Uri
 import kmpcommon.uri.filePath
 import kmpcommon.uri.fileUri
 import kmpffmpeg.metadata.FfmpegMetadataGetter
-import kmphttp.KmpHttpClient
 import kmphttp.RedirectOptions
-import kmphttp.create
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -323,6 +321,7 @@ private var mainWindow: Frame? = null
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
+    io.sonora.desktop.DesktopMemory.limitMallocArenas(rootLogger.fork("memory"))
     if (isWindows) WindowsAppId.claim(rootLogger.fork("app-id"))
     defaultLinuxSoftwareRendering()
     dataDirSetup
@@ -483,6 +482,10 @@ fun main(args: Array<String>) {
             val pip = graph?.pip ?: return@LaunchedEffect
             if (windowVisible && !windowState.isMinimized) pip.onEnterForeground() else pip.onWindowHidden()
         }
+        LaunchedEffect(graph, windowVisible, windowState.isMinimized) {
+            if (graph == null || (windowVisible && !windowState.isMinimized)) return@LaunchedEffect
+            io.sonora.desktop.DesktopMemory.releaseWhileHidden(graph?.imageLoader, rootLogger.fork("memory"))
+        }
         val volumeToastScope = rememberCoroutineScope()
         val showVolume: (Float) -> Unit = { volume ->
             volumeToastScope.launch {
@@ -512,7 +515,7 @@ fun main(args: Array<String>) {
                 if (refresh) graph?.requestRefresh()
                 refresh
             },
-            onKeyEvent = { event -> handleArrowShortcut(event, graph?.player, showVolume) },
+            onKeyEvent = { event -> handleArrowShortcut(event, graph?.player, showVolume) || handleSpaceShortcut(event, graph?.player) },
         ) {
             if (isWindows) followRendererTransparency() else paintWindowGround(Color.Transparent)
             LaunchedEffect(window) { window.minimumSize = minimumWindowSize() }
@@ -1067,7 +1070,7 @@ private suspend fun buildGraph(
         )
     }
     val mediaProxy = withContext(Dispatchers.IO) {
-        val client = KmpHttpClient.create {
+        val client = projectcommon.net.SharedHttp.client {
             defaultExecuteTimeout = APP_HTTP_TIMEOUT
             logger = rootLogger.fork("kmphttp")
             cookieJar = cookies
@@ -1148,7 +1151,7 @@ private suspend fun buildGraph(
         val store = openDatabase(File(dataDir, "downloads.db"), rootLogger.fork("data-dir")) {
             io.ymusic.download.DownloadStore(io.ymusic.download.downloadDatabaseJdbcDriver("jdbc:sqlite:${it.absolutePath}"), rootLogger)
         }
-        val sabrClient = KmpHttpClient.create {
+        val sabrClient = projectcommon.net.SharedHttp.client {
             interceptors += projectcommon.net.HostCredentials.interceptor
             interceptors += projectcommon.net.ByteRangeFragment.interceptor
             defaultExecuteTimeout = APP_HTTP_TIMEOUT

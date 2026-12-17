@@ -5,7 +5,6 @@ import kmphttp.Cache
 import kmphttp.DefaultPlatformCache
 import kmphttp.HttpLogInterceptor
 import kmphttp.KmpHttpClient
-import kmphttp.create
 import okio.FileSystem
 import okio.Path
 import projectcommon.net.ByteRangeFragment
@@ -18,9 +17,9 @@ const val DefaultHttpCacheBytes: Long = 32L * 1024 * 1024
 
 /**
  * The app's HTTP stack: ONE disk cache under [cacheDir], and ONE client on it — the [engine]
- * client, which carries **no** cookie jar (the scraping JS owns cookie policy). A second
- * `KmpHttpClient.create {}` would silently drop the cache, and a second [Cache] over the same
- * directory would corrupt it — derive any variant from [engine] via `newBuilder()`.
+ * client, which carries **no** cookie jar (the scraping JS owns cookie policy). A client not derived
+ * from [engine] would silently drop the cache, and a second [Cache] over the same directory would
+ * corrupt it — derive any variant from [engine] via `newBuilder()`.
  *
  * Thumbnails stay out of this: `:image-loader` streams originals into its own disk cache and decodes
  * from the file, so an HTTP cache in front of it would store every image twice.
@@ -38,7 +37,7 @@ class AppHttpClients(
         DefaultPlatformCache(cacheDir, maxSizeBytes)
     }
 
-    private val base: KmpHttpClient = KmpHttpClient.create {
+    private val base: KmpHttpClient = projectcommon.net.SharedHttp.client {
         defaultExecuteTimeout = APP_HTTP_TIMEOUT
         cache = diskCache
         this.logger = httpLogger // `logger` alone resolves to the constructor parameter

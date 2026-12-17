@@ -6,7 +6,6 @@ import kmphttp.KmpHttpClient
 import kmphttp.MediaTypeX.toMediaType
 import kmphttp.RequestBodyX.toRequestBody
 import kmphttp.RequestBuilder
-import kmphttp.create
 import kmphttp.utf8String
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -80,7 +79,7 @@ internal class LyricsTranslator(private val http: KmpHttpClient = sharedClient) 
         const val CHUNK_CHARS = 3_000
         const val CACHE_SIZE = 32
 
-        val sharedClient: KmpHttpClient by lazy { KmpHttpClient.create { defaultExecuteTimeout = 20.seconds } }
+        val sharedClient: KmpHttpClient by lazy { projectcommon.net.SharedHttp.client { defaultExecuteTimeout = 20.seconds } }
         val cache = LinkedHashMap<Pair<String, String>, LyricsTranslation>()
 
         fun formEncode(value: String): String = buildString {

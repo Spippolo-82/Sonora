@@ -18,6 +18,8 @@ cp "$icon" "$appdir/sonora.png"
 cat > "$appdir/AppRun" <<'RUN'
 #!/bin/sh
 here="$(dirname "$(readlink -f "$0")")"
+# glibc's malloc arenas otherwise grow to 8 per core, each holding freed native memory.
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 exec "$here/usr/lib/sonora/bin/Sonora" "$@"
 RUN
 chmod +x "$appdir/AppRun"

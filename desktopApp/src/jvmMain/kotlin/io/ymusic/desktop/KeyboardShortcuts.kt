@@ -82,6 +82,18 @@ internal fun handleArrowShortcut(event: KeyEvent, player: Player?, onVolume: (Fl
     return true
 }
 
+/**
+ * Space plays or pauses. For the window's onKeyEvent, so it only sees a Space nothing inside took: a
+ * text field types it, a focused button clicks with it.
+ */
+internal fun handleSpaceShortcut(event: KeyEvent, player: Player?): Boolean {
+    if (event.type != KeyEventType.KeyDown || event.key != Key.Spacebar) return false
+    if (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed || event.isShiftPressed) return false
+    val transport = player ?: return false
+    transport.togglePlay()
+    return true
+}
+
 private fun seekBy(player: Player, deltaMs: Long) {
     val dur = player.progress.value.durationMs
     val cap = if (dur > 0) dur else Long.MAX_VALUE

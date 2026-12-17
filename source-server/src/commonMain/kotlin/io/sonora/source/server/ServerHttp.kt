@@ -1,7 +1,6 @@
 package io.sonora.source.server
 
 import kmphttp.KmpHttpClient
-import kmphttp.create
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.seconds
 
@@ -16,7 +15,7 @@ internal fun plainBiography(html: String?): String? = html
 
 internal val serverJson = Json { ignoreUnknownKeys = true }
 
-internal val serverHttp: KmpHttpClient by lazy { KmpHttpClient.create {
+internal val serverHttp: KmpHttpClient by lazy { projectcommon.net.SharedHttp.client {
     defaultExecuteTimeout = 30.seconds
     interceptors += projectcommon.net.HostCredentials.interceptor
     interceptors += projectcommon.net.ByteRangeFragment.interceptor

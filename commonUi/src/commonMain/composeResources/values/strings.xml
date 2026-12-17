@@ -753,6 +753,7 @@
     <string name="tray_quit">Quit</string>
     <string name="shortcuts_title">Keyboard shortcuts</string>
     <string name="shortcuts_play_pause">Play / pause</string>
+    <string name="shortcuts_key_space">Space</string>
     <string name="shortcuts_now_playing">Show or hide Now Playing</string>
     <string name="shortcuts_nav_menu">Open or close the menu</string>
     <string name="shortcuts_switch_tabs">Switch tabs</string>

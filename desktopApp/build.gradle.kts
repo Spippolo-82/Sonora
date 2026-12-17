@@ -99,6 +99,8 @@ tasks.withType<JavaExec>().matching { !it.name.contains("Distributable") }.confi
         systemProperty("ymusic.devWorkspace", workspace.name)
     }
     devRunBranch?.let { systemProperty("ymusic.devBranch", it) }
+    // What DesktopMemory.limitMallocArenas sets in a packaged app, for the arenas made before main.
+    if (org.gradle.internal.os.OperatingSystem.current().isLinux) environment("MALLOC_ARENA_MAX", "2")
 }
 
 // Host ffmpeg pack (CLI + libav DSOs) plus the MSE JNI that links the same libav, into compose
@@ -332,7 +334,9 @@ compose.desktop {
         fullJdkHome?.let { javaHome = it }
         // Compose SwingPanel (MSE blit) needs AWT internals opened on the JBR/JDK.
         // Heap: without these, packaged HotSpot picks ~1/4 RAM (16g here) and
-        // InitialHeapSize=Xmx. Live use peaks ~31m browsing + video; Xmx keeps room for big libraries.
+        // InitialHeapSize=Xmx. Xmx is a ceiling for big server libraries, not what is committed: the
+        // free ratios make G1 give back what a collection frees, and the periodic collection does so
+        // while idle (playback in the tray). The resident size is mostly native; see DesktopMemory.
         // GC threads: HotSpot sizes them by core count, and each parallel one costs ~2MB of queues.
         // Skia GPU cache default is 256m.
         jvmArgs(
@@ -340,8 +344,13 @@ compose.desktop {
             "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED",
             "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED",
             "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED",
+            "-XX:+UseG1GC",
             "-Xms32m",
-            "-Xmx128m",
+            "-Xmx256m",
+            "-XX:MinHeapFreeRatio=10",
+            "-XX:MaxHeapFreeRatio=25",
+            "-XX:G1PeriodicGCInterval=60000",
+            "-XX:+UseStringDeduplication",
             "-XX:ParallelGCThreads=4",
             "-XX:ConcGCThreads=1",
             "-XX:ReservedCodeCacheSize=64m",

@@ -28,3 +28,24 @@ Module detail for the one-line summary in the root [`AGENTS.md`](../AGENTS.md) â
 ## Open With
 
 Media files list the app under the OS's Open With without taking any default: `CFBundleDocumentTypes` in the macOS plist, `OpenWithProgids` in `installer/windows/ymusic.iss`, `MimeType` and `%F` added to the `.desktop` entry when the deb is built. The file types follow the packed ffmpeg's demuxers, so update all three together. Opened files arrive as arguments (handed to the running app by `SingleInstance`) or, on macOS, through the open-file handler, and play as a temporary queue (`IncomingFiles`). The OS reads these from an installed app, so `:desktopApp:run` never shows up; use `createDistributable`.
+
+## Memory
+
+The resident size of the packaged app is mostly native, outside `-Xmx`: Skia pixels of decoded images, the
+JIT's code, glibc's malloc arenas and the libav/QuickJS natives. What keeps it down:
+
+- **Heap**: G1, `-Xmx256m` as a ceiling, `Min/MaxHeapFreeRatio` 10/25 and a 60 s periodic collection, so the
+  committed heap follows the live set and goes back while playback idles (`build.gradle.kts`, `jvmArgs`).
+- **Images**: the decoded-image LRU is 1/128 of RAM, 16â€“30 MB (`:image-loader`'s `MemoryBudget.jvm.kt`).
+  Its pixels are native, so it stays below Android's 96 MB on purpose.
+- **glibc arenas** (Linux): capped at 2, as `MALLOC_ARENA_MAX=2` does. `DesktopMemory.limitMallocArenas`
+  calls `mallopt` first in `main`, because a jpackage launcher cannot set env; the AppImage's `AppRun` and
+  dev runs export the variable as well. An explicit `MALLOC_ARENA_MAX` wins.
+- **Out of sight**: 3 s after the window is minimized or sent to the tray, `DesktopMemory.releaseWhileHidden`
+  empties the image cache, runs one collection and returns freed native memory (`malloc_trim` on Linux, the
+  working set on Windows). Playback goes on.
+- **Rendering**: Linux defaults to `skiko.renderApi=SOFTWARE_FAST` (GPU skiko is unreliable under NVIDIA and
+  Xwayland), so no GPU buffers are held there; `SKIKO_RENDER_API=OPENGL` opts back in, and Vulkan is not
+  offered on Linux by this skiko. Windows renders with Direct3D, its resource cache capped at 64 MB.
+- **HTTP**: every client derives from `projectcommon.net.SharedHttp`, so there is one OkHttp connection and
+  thread pool.
