@@ -72,7 +72,7 @@ internal fun SearchResultList(
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
         val top = if (kind == null) topResult(hits, query) else null
         // Always the first item: while the list is at its top, rows that arrive later land below it, in view.
-        item(key = "top") {
+        item(key = "top", contentType = "top") {
             if (top != null) TopResultCard(graph, top, labels[top.source], opener) { onOpen(top) } else Spacer(Modifier.height(1.dp))
         }
         val kinds = if (kind == null) SearchKind.entries else listOf(kind)
@@ -80,7 +80,7 @@ internal fun SearchResultList(
             val ofKind = hits.filter { it.kind == entry && it !== top }
             if (ofKind.isEmpty()) return@forEach
             val expandable = kind == null && ofKind.size > PREVIEW
-            item(key = "h:" + entry.name) {
+            item(key = "h:" + entry.name, contentType = "header") {
                 ShelfHeader(
                     stringResource(entry.label),
                     count = ofKind.size,
@@ -88,10 +88,10 @@ internal fun SearchResultList(
                 )
             }
             if (kind == null && (entry == SearchKind.Albums || entry == SearchKind.Artists)) {
-                item(key = "shelf:" + entry.name) { HitShelf(ofKind.take(SHELF_MAX), icons, onOpen) }
+                item(key = "shelf:" + entry.name, contentType = "shelf") { HitShelf(ofKind.take(SHELF_MAX), icons, onOpen) }
             } else {
                 val shown = if (kind == null) ofKind.take(PREVIEW) else ofKind
-                items(shown, key = { "r:" + it.key }) { hit -> HitMediaRow(graph, hit, icons[hit.source]) { onOpen(hit) } }
+                items(shown, key = { "r:" + it.key }, contentType = { "row" }) { hit -> HitMediaRow(graph, hit, icons[hit.source]) { onOpen(hit) } }
             }
         }
         sources.filter { answers[it.key]?.failed == true }.forEach { source ->

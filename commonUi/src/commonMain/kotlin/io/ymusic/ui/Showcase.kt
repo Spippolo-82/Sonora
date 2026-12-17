@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,8 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.ShowcaseFact
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.sonora.ui.art.ArtSeeds
 
 internal const val SHOWCASE_TAG = "showcase"
 
@@ -140,22 +138,12 @@ internal fun showcaseColors(seed: Color?): ShowcaseColors {
 @Composable
 internal fun rememberShowcaseSeed(url: String?): Color? {
     val loader = LocalImageLoader.current
-    val seed by produceState(url?.let { showcaseSeeds[it] }, url, loader) {
-        if (url == null || loader == null || url in showcaseSeeds) return@produceState
-        val request = artImageRequest(url, SEED_IMAGE_PX, SEED_IMAGE_PX)
-        val bitmap = loader.peek(request) ?: loader.loadOrNull(request)
-        val found = withContext(Dispatchers.Default) { bitmap?.toPixelMap()?.buffer?.let(::seedOf) }
-        showcaseSeeds[url] = found
-        if (showcaseSeeds.size > SEED_CACHE) showcaseSeeds.remove(showcaseSeeds.keys.first())
-        value = found
-    }
-    return seed
+    return produceState(url?.let(ArtSeeds::cached), url, loader) {
+        if (url == null || loader == null) return@produceState
+        value = ArtSeeds.of(loader, url)
+    }.value
 }
 
-private val showcaseSeeds = LinkedHashMap<String, Color?>()
-
-private const val SEED_IMAGE_PX = 112
-private const val SEED_CACHE = 64
 private const val SHOWCASE_BLEND_MS = 500
 
 @Composable

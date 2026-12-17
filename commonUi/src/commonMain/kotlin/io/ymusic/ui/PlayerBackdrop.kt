@@ -82,7 +82,7 @@ internal fun PlayerBackdrop(graph: AppGraph, modifier: Modifier = Modifier, cont
         when (PlayerBackground.of(pref)) {
             PlayerBackground.Theme -> Unit
             PlayerBackground.Color -> {
-                val seed by rememberArtworkSeed(graph.player, graph.imageLoader, enabled = true, log = graph.logger?.fork("player-backdrop"))
+                val seed by rememberArtworkSeed(graph.player, graph.imageLoader, enabled = true)
                 val tint by animateColorAsState(seed ?: DesignColors.Surface, tween(COLOR_FADE_MS))
                 Box(
                     Modifier.matchParentSize().background(

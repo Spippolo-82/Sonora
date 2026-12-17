@@ -261,8 +261,8 @@ internal fun FoldersTab(
                         contentPadding = PaddingValues(start = LibraryGridPadding, end = LibraryGridPadding, top = 4.dp, bottom = 4.dp + LocalMiniPlayerInset.current),
                         state = folderGridState,
                     ) {
-                        item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.bleedGridPadding()) { header() } }
-                        items(sortedFolders, key = { "b${it.id}" }) { bucket ->
+                        item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { Box(Modifier.bleedGridPadding()) { header() } }
+                        items(sortedFolders, key = { "b${it.id}" }, contentType = { "folder" }) { bucket ->
                             LibraryGridCard(
                                 icon = Symbols.Default.Folder,
                                 artUrl = null,
@@ -282,6 +282,7 @@ internal fun FoldersTab(
                             sortedItems.indices.chunked(songsPerRow),
                             key = { sortedItems[it.first()].id },
                             span = { GridItemSpan(maxLineSpan) },
+                            contentType = { "song-row" },
                         ) { group ->
                             Row(Modifier.bleedGridPadding()) {
                                 group.forEach { i ->
@@ -295,8 +296,8 @@ internal fun FoldersTab(
                     }
                 } else {
                     LazyColumn(Modifier.fillMaxSize().itemList(), state = folderListState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
-                        item { header() }
-                        items(sortedFolders, key = { "b${it.id}" }) { bucket ->
+                        item(contentType = "header") { header() }
+                        items(sortedFolders, key = { "b${it.id}" }, contentType = { "folder" }) { bucket ->
                             FolderRow(
                                 bucket,
                                 folderActions(bucket, onRemove, onExclude, onInclude, isDownloadLocation(bucket), onToggleDownloadLocation),
@@ -304,7 +305,7 @@ internal fun FoldersTab(
                                 inert = foldersInert,
                             ) { openFolder(bucket) }
                         }
-                        itemsIndexed(sortedItems, key = { _, s -> s.id }) { index, song ->
+                        itemsIndexed(sortedItems, key = { _, s -> s.id }, contentType = { _, _ -> "song" }) { index, song ->
                             SongRow(song, coordinator, songSelection) { coordinator.playLocal(currentSortedItems, index) }
                         }
                     }

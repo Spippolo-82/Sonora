@@ -7,25 +7,19 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
+import io.sonora.ui.art.ArtSeeds
 import io.ymusic.ui.LocalImageLoader
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.ymusic_logo_square
-import io.ymusic.ui.seedOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
-
-private const val SEED_PX = 112
 
 /** The seed color of the picture at [url], as the theme takes one from a cover; null until loaded or without one. */
 @Composable
 internal fun rememberSeedOf(url: String?): Color? {
     val loader = LocalImageLoader.current
-    return produceState<Color?>(null, url, loader) {
+    return produceState(url?.let(ArtSeeds::cached), url, loader) {
         if (url == null || loader == null) return@produceState
-        val bitmap = loader.loadOrNull(url, SEED_PX, SEED_PX)
-        value = withContext(Dispatchers.Default) { bitmap?.toPixelMap()?.buffer?.let(::seedOf) }
+        value = ArtSeeds.of(loader, url)
     }.value
 }
 

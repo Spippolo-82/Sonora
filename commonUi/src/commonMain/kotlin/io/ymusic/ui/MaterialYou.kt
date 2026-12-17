@@ -16,20 +16,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.toPixelMap
 import com.materialkolor.blend.Blend
 import com.materialkolor.hct.Hct
 import com.materialkolor.quantize.QuantizerCelebi
 import com.materialkolor.scheme.SchemeTonalSpot
 import com.materialkolor.score.Score
+import io.sonora.ui.art.ArtSeeds
 import io.ymusic.imageloader.ImageLoader
 import io.ymusic.player.Player
-import kmpcommon.log.Logger
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 
 /** [AppSettings.theme] value of the Material You theme: M3 roles from one seed, light or dark with the system. */
 const val MaterialYouTheme = "you"
@@ -137,41 +133,22 @@ fun seedOf(pixels: IntArray): Color? {
 
 /**
  * The seed of the playing song's cover, while [enabled]: null before the first cover or for an item without one,
- * and the last seed holds through a cover that yields none.
+ * and the last seed holds through a cover that yields none. A cover seen before gives its seed on the first frame.
  */
 @Composable
-internal fun rememberArtworkSeed(player: Player, imageLoader: ImageLoader?, enabled: Boolean, log: Logger?): State<Color?> {
-    val seeds = remember { LinkedHashMap<String, Color?>() }
-    return produceState<Color?>(null, player, imageLoader, enabled) {
+internal fun rememberArtworkSeed(player: Player, imageLoader: ImageLoader?, enabled: Boolean): State<Color?> {
+    val initial = if (enabled) player.queue.value.currentItem?.displayThumbnailUrl?.let(ArtSeeds::cached) else null
+    return produceState(initial, player, imageLoader, enabled) {
         if (!enabled || imageLoader == null) {
             value = null
             return@produceState
         }
         player.queue.map { it.currentItem?.displayThumbnailUrl }.distinctUntilChanged().collect { url ->
             if (url == null) return@collect
-            val seed = if (url in seeds) {
-                seeds[url]
-            } else {
-                try {
-                    val bitmap = imageLoader.loadOrNull(url, SEED_IMAGE_PX, SEED_IMAGE_PX)
-                    withContext(Dispatchers.Default) { bitmap?.toPixelMap()?.buffer?.let(::seedOf) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    log?.log(Logger.Level.WARN, "artwork seed failed", e)
-                    null
-                }.also {
-                    seeds[url] = it
-                    if (seeds.size > SEED_CACHE) seeds.remove(seeds.keys.first())
-                }
-            }
-            if (seed != null) value = seed
+            ArtSeeds.of(imageLoader, url)?.let { value = it }
         }
     }
 }
-
-private const val SEED_IMAGE_PX = 112
-private const val SEED_CACHE = 64
 
 /** [target], reached from the palette shown before it in a short blend, so a new cover's colors flow in. */
 @Composable

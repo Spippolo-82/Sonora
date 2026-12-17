@@ -93,15 +93,15 @@ internal fun SongList(
                 state = gridState,
                 contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current),
             ) {
-                if (header != null) item(span = { GridItemSpan(maxLineSpan) }) { header() }
-                items(songs.size, key = { songs[it].id }) { index ->
+                if (header != null) item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { header() }
+                items(songs.size, key = { songs[it].id }, contentType = { "song" }) { index ->
                     SongRow(songs[index], coordinator, selection) { coordinator.playLocal(currentSongs, index) }
                 }
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().itemList(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
-                if (header != null) item { header() }
-                itemsIndexed(songs, key = { _, s -> s.id }) { index, song ->
+                if (header != null) item(contentType = "header") { header() }
+                itemsIndexed(songs, key = { _, s -> s.id }, contentType = { _, _ -> "song" }) { index, song ->
                     SongRow(song, coordinator, selection) { coordinator.playLocal(currentSongs, index) }
                 }
             }

@@ -107,12 +107,13 @@ internal fun ColumnScope.QueuePane(coordinator: PlaybackCoordinator, largeRows: 
     val queueMoreFocus = remember { LoadMoreFocus() }
     QueueMoreSettle(queueMoreFocus, queue)
     LazyColumn(state = queueListState, modifier = Modifier.weight(1f).listKeyboardNavigation(items = true)) {
-        itemsIndexed(queue.items) { index, item ->
+        // Unkeyed on purpose: QueueRow's drag gesture is keyed by index and must survive the live swaps.
+        itemsIndexed(queue.items, contentType = { _, _ -> "queue-row" }) { index, item ->
             val current = index == queue.currentIndex
             QueueRow(coordinator, index, item, current = current, dragState, large = largeRows,
                 focusRequester = if (current) currentRowFocus else null, modifier = queueMoreFocus.item(index), selection = selection)
         }
-        queue.more?.let { more -> item { QueueMoreRow(player, more, queue.items.size, queueMoreFocus) } }
+        queue.more?.let { more -> item(key = "more", contentType = "queue-more") { QueueMoreRow(player, more, queue.items.size, queueMoreFocus) } }
     }
 }
 
