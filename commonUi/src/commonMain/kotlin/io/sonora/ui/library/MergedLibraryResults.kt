@@ -80,19 +80,19 @@ internal fun MergedLibraryResults(
             verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 0.dp),
         ) {
             val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
-            if (stale) item(key = "stale", span = full) { StaleShelvesNotice(refresh) }
-            items(failed, key = { "failed:" + it.key }, span = { GridItemSpan(maxLineSpan) }) { source ->
+            if (stale) item(key = "stale", span = full, contentType = "notice") { StaleShelvesNotice(refresh) }
+            items(failed, key = { "failed:" + it.key }, span = { GridItemSpan(maxLineSpan) }, contentType = { "failed" }) { source ->
                 Text(
                     stringResource(Res.string.library_source_failed, source.label),
                     style = TextStyle(fontSize = 13.5.sp, color = DesignColors.InkSecondary),
                     modifier = Modifier.fillMaxWidth().clickable(onClick = onReload).padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
-            items(hits, key = { it.key }) { hit ->
+            items(hits, key = { it.key }, contentType = { "hit" }) { hit ->
                 Box(refreshMotion()) { if (grid) HitTile(hit, icons[hit.source], hit.open) else HitRow(hit, icons[hit.source], hit.open) }
             }
             if (loading) {
-                item(key = "loading", span = full) { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
+                item(key = "loading", span = full, contentType = "loading") { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
             }
         }
     }

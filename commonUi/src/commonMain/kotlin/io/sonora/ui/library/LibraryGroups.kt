@@ -185,19 +185,20 @@ internal fun GroupedList(
                 verticalArrangement = Arrangement.spacedBy(if (tiles) 8.dp else 0.dp),
                 state = gridState,
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) { header() }
+                item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { header() }
                 when {
-                    tiles -> items(entries.size, key = { entries[it].first }) { i ->
+                    tiles -> items(entries.size, key = { entries[it].first }, contentType = { "group-tile" }) { i ->
                         val (name, members) = entries[i]
                         GradientTile(accent, hues[i], name, pluralStringResource(Res.plurals.n_songs, members.size, members.size), onClick = { group = name })
                     }
-                    selected == null -> items(entries, key = { it.first }) { (name, members) -> GroupCard(style, icon, name, members) { group = name } }
+                    selected == null -> items(entries, key = { it.first }, contentType = { "group" }) { (name, members) -> GroupCard(style, icon, name, members) { group = name } }
                     else -> {
                         val perRow = librarySongColumns(layoutWidth)
                         items(
                             groupSongs.indices.chunked(perRow),
                             key = { groupSongs[it.first()].id },
                             span = { GridItemSpan(maxLineSpan) },
+                            contentType = { "song-row" },
                         ) { g ->
                             Row(Modifier.fillMaxWidth()) {
                                 g.forEach { i -> Box(Modifier.weight(1f)) { SongRow(groupSongs[i], coordinator) { coordinator.playLocal(groupSongs, i) } } }
@@ -209,11 +210,11 @@ internal fun GroupedList(
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().itemList(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
-                item { header() }
+                item(contentType = "header") { header() }
                 if (selected == null) {
-                    items(entries, key = { it.first }) { (name, members) -> GroupRow(style, icon, name, members) { group = name } }
+                    items(entries, key = { it.first }, contentType = { "group" }) { (name, members) -> GroupRow(style, icon, name, members) { group = name } }
                 } else {
-                    itemsIndexed(groupSongs, key = { _, s -> s.id }) { i, song ->
+                    itemsIndexed(groupSongs, key = { _, s -> s.id }, contentType = { _, _ -> "song" }) { i, song ->
                         SongRow(song, coordinator) { coordinator.playLocal(groupSongs, i) }
                     }
                 }

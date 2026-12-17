@@ -235,7 +235,7 @@ internal fun ArtistDetail(
                 albumsState.result == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
                 albums == null -> item { ServerErrorNotice(albumsState.result.exceptionOrNull()!!, albumsState.retry) }
                 albums.isEmpty() -> item { Empty() }
-                else -> items(albums.chunked(columns)) { row ->
+                else -> items(albums.chunked(columns), contentType = { "album-row" }) { row ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { album -> Box(Modifier.weight(1f)) { GridAlbum(server, album) { onAlbum(album) } } }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }

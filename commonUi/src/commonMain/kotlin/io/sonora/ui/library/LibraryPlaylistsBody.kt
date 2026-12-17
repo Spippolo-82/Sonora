@@ -74,9 +74,9 @@ internal fun PlaylistsBody(
                 contentPadding = PaddingValues(start = LibraryGridPadding, end = LibraryGridPadding, top = 4.dp, bottom = 4.dp + LocalMiniPlayerInset.current),
                 state = gridState,
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.bleedGridPadding()) { header() } }
+                item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { Box(Modifier.bleedGridPadding()) { header() } }
                 if (open == null) {
-                    items(level.entries, key = { it.id }) { entry ->
+                    items(level.entries, key = { it.id }, contentType = { "playlist" }) { entry ->
                         PlaylistCard(
                             entry,
                             onOpen = onOpenEntry,
@@ -86,27 +86,28 @@ internal fun PlaylistsBody(
                             onDeleteRule = { dialogs.deletingRule = it },
                         )
                     }
-                    if (level.showEmptyHint) item("empty", span = { GridItemSpan(maxLineSpan) }) { NoPlaylistsHint(transfer) }
+                    if (level.showEmptyHint) item("empty", span = { GridItemSpan(maxLineSpan) }, contentType = "empty") { NoPlaylistsHint(transfer) }
                 } else {
                     val perRow = librarySongColumns(layoutWidth)
                     items(
                         songs.indices.chunked(perRow),
                         key = { songs[it.first()].id },
                         span = { GridItemSpan(maxLineSpan) },
+                        contentType = { "song-row" },
                     ) { group ->
                         Row(Modifier.bleedGridPadding()) {
                             group.forEach { i -> Box(Modifier.weight(1f)) { SongRow(songs[i], coordinator, selection) { coordinator.playLocal(songs, i, from = open.second) } } }
                             repeat(perRow - group.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
-                    if (level.openEmpty) item("empty", span = { GridItemSpan(maxLineSpan) }) { EmptyPlaylist() }
+                    if (level.openEmpty) item("empty", span = { GridItemSpan(maxLineSpan) }, contentType = "empty") { EmptyPlaylist() }
                 }
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().itemList(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
-                item { header() }
+                item(contentType = "header") { header() }
                 if (open == null) {
-                    items(level.entries, key = { it.id }) { entry ->
+                    items(level.entries, key = { it.id }, contentType = { "playlist" }) { entry ->
                         PlaylistRow(
                             entry,
                             onOpen = onOpenEntry,
@@ -116,12 +117,12 @@ internal fun PlaylistsBody(
                             onDeleteRule = { dialogs.deletingRule = it },
                         )
                     }
-                    if (level.showEmptyHint) item("empty") { NoPlaylistsHint(transfer) }
+                    if (level.showEmptyHint) item("empty", contentType = "empty") { NoPlaylistsHint(transfer) }
                 } else {
-                    itemsIndexed(songs, key = { _, s -> s.id }) { i, song ->
+                    itemsIndexed(songs, key = { _, s -> s.id }, contentType = { _, _ -> "song" }) { i, song ->
                         SongRow(song, coordinator, selection) { coordinator.playLocal(songs, i, from = open.second) }
                     }
-                    if (level.openEmpty) item("empty") { EmptyPlaylist() }
+                    if (level.openEmpty) item("empty", contentType = "empty") { EmptyPlaylist() }
                 }
             }
         }

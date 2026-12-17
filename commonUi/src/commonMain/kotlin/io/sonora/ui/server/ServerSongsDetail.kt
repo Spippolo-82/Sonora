@@ -240,7 +240,7 @@ internal fun SongsDetail(
                 state.result == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() } }
                 songs == null -> item { ServerErrorNotice(state.result.exceptionOrNull()!!, state.retry) }
                 songs.isEmpty() -> item { Empty() }
-                else -> itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }) { index, song ->
+                else -> itemsIndexed(songs, key = { i, s -> "$i-${s.id}" }, contentType = { _, _ -> "song" }) { index, song ->
                     val number = if (showArtists) index + 1 else song.track ?: (index + 1)
                     if (wide) {
                         TableTrackRow(song, number, showArtists, downloaded = song.id in offline, menu = songMenu(index, song), playing = song.id == playingId) { onPlay(songs, index, null) }
