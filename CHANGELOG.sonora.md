@@ -2,11 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.1.6
 
 ### FIXED
-- A queue in Play again listened to at home on a server's local address starts again away from home
-- Play again, mixed and smart playlists say so when the server cannot be reached, instead of staying silent
+- A queue in Play again listened to at home on a server's local address starts again away from home ([a793a15](https://github.com/Spippolo-82/Sonora/commit/a793a15c5a2f7d478be5589b572a149673eef0a5))
+- Play again, mixed and smart playlists say so when the server cannot be reached, instead of staying silent ([a793a15](https://github.com/Spippolo-82/Sonora/commit/a793a15c5a2f7d478be5589b572a149673eef0a5))
 
 ## 4.1.5
 
