@@ -2,14 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.1.8
 
 ### IMPROVED
-- The Library counts what it lists by its name (albums, songs, artists…) instead of "items"
-- With the device picked, the Library has a Scan button, and its lists follow a scan as it ends
-- YouTube's playlists, albums, artists, history, liked videos and subscriptions list every page, not only the first
-- Songs shown as a grid in the Library have their menu too, also on a right click
-- In a wide window the Library's Filter is a pill with a search icon and a clear button, and a right click opens the menu where the pointer is
+- The Library counts what it lists by its name (albums, songs, artists…) instead of "items" ([b3289a4](https://github.com/Spippolo-82/Sonora/commit/b3289a4e9d1311afe15a479b89dd57c8449c935a))
+- With the device picked, the Library has a Scan button, and its lists follow a scan as it ends ([b3289a4](https://github.com/Spippolo-82/Sonora/commit/b3289a4e9d1311afe15a479b89dd57c8449c935a))
+- YouTube's playlists, albums, artists, history, liked videos and subscriptions list every page, not only the first ([b3289a4](https://github.com/Spippolo-82/Sonora/commit/b3289a4e9d1311afe15a479b89dd57c8449c935a))
+- Songs shown as a grid in the Library have their menu too, also on a right click ([b3289a4](https://github.com/Spippolo-82/Sonora/commit/b3289a4e9d1311afe15a479b89dd57c8449c935a))
+- In a wide window the Library's Filter is a pill with a search icon and a clear button, and a right click opens the menu where the pointer is ([b3289a4](https://github.com/Spippolo-82/Sonora/commit/b3289a4e9d1311afe15a479b89dd57c8449c935a))
 
 ## 4.1.7
 
