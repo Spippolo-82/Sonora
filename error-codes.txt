@@ -175,9 +175,9 @@ E60089 D songs failed to join a playlist from the unified picker (commonUi Playl
 E60090 D songs added to a Sonora playlist failed to come out again on Undo (commonUi PlaylistAdder.restore)
 E60091 D a new playlist failed to be made from the new-playlist sheet (commonUi PlaylistAdder.create)
 E60092 D the songs listed in the Library failed to play (commonUi rememberLibraryPlayer)
-E60093 - an entry of an album's, artist's or playlist's menu in the Library failed (commonUi collectionActions)
-E60094 - a playlist failed to be renamed or deleted from its menu in the Library (commonUi LibraryPlaylistEditDialogs)
-E60095 - episodes downloaded failed to play from the Library's Downloaded list (commonUi shellLibrarySources)
+E60093 D an entry of an album's, artist's or playlist's menu in the Library failed (commonUi collectionActions)
+E60094 D a playlist failed to be renamed or deleted from its menu in the Library (commonUi LibraryPlaylistEditDialogs)
+E60095 D episodes downloaded failed to play from the Library's Downloaded list (commonUi shellLibrarySources)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)
