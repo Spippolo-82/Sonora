@@ -121,7 +121,7 @@ internal fun MergedLibraryResults(
             itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
                 Box(refreshMotion()) {
                     if (grid) {
-                        HitTile(hit, icons[hit.source]) { onOpen(index, hit) }
+                        HitTile(hitActions(graph, coordinator, hit), hit, icons[hit.source]) { onOpen(index, hit) }
                     } else {
                         LibraryHitRow(graph, coordinator, hit, icons[hit.source]) { onOpen(index, hit) }
                     }
@@ -144,12 +144,7 @@ internal fun MergedLibraryResults(
 @Composable
 private fun LibraryHitRow(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
     val track = hit.track
-    val actions = if (track is LibraryTrack.Local) {
-        songActions(track.song, coordinator, onSelect = null)
-    } else {
-        rememberTrackActions(graph, hit.entity as? CanonicalTrack).takeIf { it.isNotEmpty() }
-            ?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, art = { hit.art }) }
-    }
+    val actions = hitActions(graph, coordinator, hit)
     val playing = when (track) {
         is LibraryTrack.Local -> (LocalPlayingItem.current as? PlayableItem.LocalMedia)?.mediaId == track.song.id
         is LibraryTrack.Server -> playingSongId(track.server) == track.song.id
@@ -168,11 +163,23 @@ private fun LibraryHitRow(graph: AppGraph, coordinator: PlaybackCoordinator, hit
     }
 }
 
-/** A library item as a grid tile: its art square (round for an artist), its name and subtitle under it. */
+/** A song's menu: a device song's own, any other track's from the features; null for what has none. */
 @Composable
-private fun HitTile(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+private fun hitActions(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit): ItemActions? {
+    val track = hit.track
+    return if (track is LibraryTrack.Local) {
+        songActions(track.song, coordinator, onSelect = null)
+    } else {
+        rememberTrackActions(graph, hit.entity as? CanonicalTrack).takeIf { it.isNotEmpty() }
+            ?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, art = { hit.art }) }
+    }
+}
+
+/** A library item as a grid tile: its art square (round for an artist), its name with its menu, its subtitle under it. */
+@Composable
+private fun HitTile(actions: ItemActions?, hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
     val shape = if (hit.round) CircleShape else RoundedCornerShape(14.dp)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).itemContextClick().clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape), contentAlignment = Alignment.Center) {
             ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 40.dp) }
         }
@@ -183,14 +190,20 @@ private fun HitTile(hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Uni
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp, start = CardTextInset, end = CardTextInset),
         )
-        Row(Modifier.padding(horizontal = CardTextInset), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.padding(start = CardTextInset, end = if (actions == null) CardTextInset else 0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             sourceIcon?.let { Icon(it, null, Modifier.size(12.dp), tint = DesignColors.InkFaint) }
             Text(
                 hit.subtitle.orEmpty(),
                 style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            if (actions != null) MoreMenu(actions, hitSize = 28.dp)
         }
     }
 }

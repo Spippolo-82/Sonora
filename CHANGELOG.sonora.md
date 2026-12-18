@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### IMPROVED
+- The Library counts what it lists by its name (albums, songs, artists…) instead of "items"
+- With the device picked, the Library has a Scan button, and its lists follow a scan as it ends
+- YouTube's playlists, albums, artists, history, liked videos and subscriptions list every page, not only the first
+- Songs shown as a grid in the Library have their menu too, also on a right click
+- In a wide window the Library's Filter is a pill with a search icon and a clear button, and a right click opens the menu where the pointer is
+
 ## 4.1.7
 
 ### FIXED

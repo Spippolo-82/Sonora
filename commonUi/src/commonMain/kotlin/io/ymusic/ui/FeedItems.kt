@@ -56,6 +56,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -67,6 +69,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
@@ -643,11 +646,14 @@ internal fun MoreMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     var openedByKey by remember { mutableStateOf(false) }
+    var pointer by remember { mutableStateOf<Offset?>(null) }
+    var height by remember { mutableStateOf(0) }
     val moreLabel = stringResource(Res.string.cd_more)
     val itemMenu = if (inFocusableItem) {
         Modifier
-            .itemMenuAnchor {
-                openedByKey = true
+            .itemMenuAnchor { at ->
+                openedByKey = at == null
+                pointer = at
                 open = true
             }
             .semantics {
@@ -661,7 +667,7 @@ internal fun MoreMenu(
     } else {
         Modifier
     }
-    Box(modifier.then(itemMenu)) {
+    Box(modifier.then(itemMenu).onSizeChanged { height = it.height }) {
         ActionIcon(
             Symbols.Default.MoreVert,
             moreLabel,
@@ -677,12 +683,14 @@ internal fun MoreMenu(
         val dismiss = {
             open = false
             openedByKey = false
+            pointer = null
         }
         if (sheetMenus) {
             if (open) ActionSheet(actions, onDismiss = dismiss)
             return@Box
         }
-        DropdownMenu(expanded = open, onDismissRequest = dismiss) {
+        val at = pointer?.let { with(LocalDensity.current) { DpOffset(it.x.toDp(), (it.y - height).toDp()) } } ?: DpOffset.Zero
+        DropdownMenu(expanded = open, onDismissRequest = dismiss, offset = at) {
             val firstEntry = remember { FocusRequester() }
             actions.mark?.let { target ->
                 LocalPlayback.current?.let { playback -> MarkRow(rememberItemMark(playback, target), Modifier.padding(horizontal = 4.dp)) }

@@ -37,6 +37,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
 
@@ -124,13 +125,29 @@ internal fun serverLibraryExtras(hits: ServerHits) = listOfNotNull(
     },
 )
 
-/** The account's watch history, liked videos and subscribed channels: the first page of each, in YouTube's order. */
+/** A YouTube list page after page, growing as they arrive, up to [YOUTUBE_LIST_PAGES]. */
+internal fun youtubePaged(fetch: suspend (continuation: String?) -> YtFeedPage): Flow<List<YtFeedItem>> = flow {
+    val all = LinkedHashMap<String, YtFeedItem>()
+    var next: String? = null
+    var pages = 0
+    do {
+        val page = fetch(next)
+        page.sections.flatMap { it.items }.forEach { all.getOrPut(it.kind + it.id) { it } }
+        emit(all.values.toList())
+        val token = page.continuation ?: page.sections.lastOrNull()?.continuation
+        next = token.takeIf { it != next }
+    } while (next != null && ++pages < YOUTUBE_LIST_PAGES)
+}
+
+private const val YOUTUBE_LIST_PAGES = 20
+
+/** The account's watch history, liked videos and subscribed channels, in YouTube's order. */
 internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordinator, onOpen: (YtFeedItem) -> Unit): List<LibraryExtra> {
-    fun extra(id: String, label: org.jetbrains.compose.resources.StringResource, wanted: String, page: suspend (Logger?) -> YtFeedPage): LibraryExtra {
+    fun extra(id: String, label: org.jetbrains.compose.resources.StringResource, wanted: String, page: suspend (Logger?, String?) -> YtFeedPage): LibraryExtra {
         val shape = if (wanted == YtFeedItem.KIND_CHANNEL) SearchKind.Artists else SearchKind.Videos
         return LibraryExtra("youtube.$id", label, shape, ordered = true) {
             val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key, "list" to id))
-            val items = flow { emit(page(log).sections.flatMap { it.items }.filter { it.kind == wanted }.distinctBy { it.id }) }
+            val items = youtubePaged { page(log, it) }.map { all -> all.filter { it.kind == wanted } }
             savedLibrary(graph.playHistory?.screenCache, "library:youtube:$id", YtFeedItemsCodec, log, items) { all ->
                 all.map { item ->
                     SearchHit(
@@ -147,10 +164,10 @@ internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordina
         }
     }
     return listOf(
-        extra("history", Res.string.library_extra_history, YtFeedItem.KIND_VIDEO) { graph.engines.extractChannelDetail("/feed/history", logger = it) },
-        extra("liked", Res.string.account_liked_videos, YtFeedItem.KIND_VIDEO) { graph.engines.extractPlaylistDetail("/playlist?list=LL", logger = it) },
-        extra("subscriptions", Res.string.account_subscriptions, YtFeedItem.KIND_CHANNEL) {
-            graph.engines.extractChannelDetail("/feed/subscriptions", logger = it)
+        extra("history", Res.string.library_extra_history, YtFeedItem.KIND_VIDEO) { log, next -> graph.engines.extractChannelDetail("/feed/history", next, log) },
+        extra("liked", Res.string.account_liked_videos, YtFeedItem.KIND_VIDEO) { log, next -> graph.engines.extractPlaylistDetail("/playlist?list=LL", next, log) },
+        extra("subscriptions", Res.string.account_subscriptions, YtFeedItem.KIND_CHANNEL) { log, next ->
+            graph.engines.extractChannelDetail("/feed/subscriptions", next, log)
         },
     )
 }

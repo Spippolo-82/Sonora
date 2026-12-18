@@ -1312,6 +1312,20 @@
     <string name="library_sort_source">Fonte</string>
     <string name="library_view_grid">Griglia</string>
     <string name="library_view_list">Elenco</string>
+    <plurals name="n_artists">
+        <item quantity="one">%1$d artista</item>
+        <item quantity="other">%1$d artisti</item>
+    </plurals>
+    <plurals name="n_podcasts">
+        <item quantity="one">%1$d programma</item>
+        <item quantity="other">%1$d programmi</item>
+    </plurals>
+    <plurals name="n_videos">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d video</item>
+    </plurals>
+    <string name="library_scan">Scansiona</string>
+    <string name="library_filter_clear">Cancella il filtro</string>
     <string name="library_filter">Filtra</string>
     <string name="library_favorites_only">Solo preferiti</string>
     <string name="library_extra_history">Cronologia</string>
