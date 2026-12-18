@@ -140,13 +140,19 @@ internal fun serverLibrarySource(
 }
 
 /** The signed-in YouTube Music library's playlists, albums and artists; a tap opens the item's page. */
-internal fun youtubeLibrarySource(label: String, graph: AppGraph, coordinator: PlaybackCoordinator, onOpen: (YtFeedItem) -> Unit): LibrarySource =
+internal fun youtubeLibrarySource(
+    label: String,
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    onOpen: (YtFeedItem) -> Unit,
+    onDownload: ((YtFeedItem) -> Unit)?,
+): LibrarySource =
     LibrarySource(
         AppSource.YouTube.key,
         AppSource.YouTube.icon,
         label,
         setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists),
-        extras = youtubeLibraryExtras(graph, coordinator, onOpen),
+        extras = youtubeLibraryExtras(graph, coordinator, onOpen, onDownload),
     ) { kind ->
         val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key))
         val items = youtubePaged { graph.engines.extractMusicLibrary(it, log) }
@@ -167,7 +173,7 @@ internal fun youtubeLibrarySource(label: String, graph: AppGraph, coordinator: P
                     listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
                     item.thumbs.largestThumbUrl(),
                     round = kind == SearchKind.Artists,
-                    menu = youtubeMenu(graph, item),
+                    menu = youtubeMenu(graph, item, onDownload),
                 ) { onOpen(item) }
             }
         }

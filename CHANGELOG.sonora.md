@@ -10,6 +10,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - The app's own playlists can be renamed and deleted from their menu in the Library, and a smart playlist played from it
 - A YouTube playlist or album plays whole from its menu, a channel plays its page of videos, and videos in History and Liked have the full video menu
 - With podcasts picked, the Library lists the downloaded episodes
+- A YouTube playlist or album has Download in its Library menu, which opens the download page with the format choice
 
 ## 4.1.8
 

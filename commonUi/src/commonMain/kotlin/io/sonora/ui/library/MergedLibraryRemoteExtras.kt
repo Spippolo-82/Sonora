@@ -30,6 +30,7 @@ import io.ymusic.ui.largestThumbUrl
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.account_liked_videos
 import io.ymusic.ui.resources.account_subscriptions
+import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.favorite_add
 import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.lib_recently_played
@@ -209,7 +210,12 @@ internal fun youtubePaged(fetch: suspend (continuation: String?) -> YtFeedPage):
 private const val YOUTUBE_LIST_PAGES = 20
 
 /** The account's watch history, liked videos and subscribed channels, in YouTube's order. */
-internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordinator, onOpen: (YtFeedItem) -> Unit): List<LibraryExtra> {
+internal fun youtubeLibraryExtras(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    onOpen: (YtFeedItem) -> Unit,
+    onDownload: ((YtFeedItem) -> Unit)?,
+): List<LibraryExtra> {
     fun extra(id: String, label: org.jetbrains.compose.resources.StringResource, wanted: String, page: suspend (Logger?, String?) -> YtFeedPage): LibraryExtra {
         val shape = if (wanted == YtFeedItem.KIND_CHANNEL) SearchKind.Artists else SearchKind.Videos
         return LibraryExtra("youtube.$id", label, shape, ordered = true) {
@@ -225,7 +231,7 @@ internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordina
                         listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
                         item.thumbs.largestThumbUrl(),
                         round = shape == SearchKind.Artists,
-                        menu = youtubeMenu(graph, item),
+                        menu = youtubeMenu(graph, item, onDownload),
                     ) { if (item.kind == YtFeedItem.KIND_VIDEO) coordinator.playNow(item) else onOpen(item) }
                 }
             }
@@ -241,7 +247,7 @@ internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordina
 }
 
 /** A YouTube item's menu: its own entries, after play and queue for a playlist or an album, or a channel's page of videos. */
-internal fun youtubeMenu(graph: AppGraph, item: YtFeedItem): HitMenu {
+internal fun youtubeMenu(graph: AppGraph, item: YtFeedItem, onDownload: ((YtFeedItem) -> Unit)?): HitMenu {
     val url = item.url.takeIf { item.kind == YtFeedItem.KIND_PLAYLIST || item.kind == YtFeedItem.KIND_CHANNEL }
     val items: (suspend () -> List<PlayableItem>)? = url?.let {
         {
@@ -253,5 +259,11 @@ internal fun youtubeMenu(graph: AppGraph, item: YtFeedItem): HitMenu {
             pages.last().filter { video -> video.kind == YtFeedItem.KIND_VIDEO }.distinctBy { video -> video.id }.map { video -> video.toYtMedia() }
         }
     }
-    return HitMenu(items = items, youtube = item)
+    val download = onDownload?.takeIf { item.kind == YtFeedItem.KIND_PLAYLIST && item.url != null }?.let {
+        HitMenuEntry(Res.string.cd_download, MenuIcons.Download) {
+            it(item)
+            null
+        }
+    }
+    return HitMenu(items = items, entries = listOfNotNull(download), youtube = item)
 }

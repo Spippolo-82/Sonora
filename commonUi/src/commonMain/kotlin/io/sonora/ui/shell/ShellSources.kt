@@ -62,6 +62,7 @@ internal class ShellSourceRoutes(
     val openMixedPlaylist: (Long) -> Unit,
     val openSmartPlaylist: (Long) -> Unit,
     val openItem: (YtFeedItem) -> Unit,
+    val downloadPlaylist: ((YtFeedItem) -> Unit)?,
     val revealPodcast: (Podcast) -> Unit,
     val showPodcasts: (LibraryPage) -> Unit,
 )
@@ -202,7 +203,7 @@ internal fun shellLibrarySources(
                 )
             }
         },
-        AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, coordinator, routes.openItem) else null },
+        AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, coordinator, routes.openItem, routes.downloadPlaylist) else null },
         AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast, graph.downloads, playDownloads) } },
     )
 }
