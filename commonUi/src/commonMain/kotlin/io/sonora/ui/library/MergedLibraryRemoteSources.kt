@@ -139,9 +139,7 @@ internal fun youtubeLibrarySource(label: String, graph: AppGraph, coordinator: P
         extras = youtubeLibraryExtras(graph, coordinator, onOpen),
     ) { kind ->
         val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key))
-        val items = flow {
-            emit(graph.engines.extractMusicLibrary(logger = log).sections.flatMap { it.items }.distinctBy { it.kind + it.id })
-        }
+        val items = youtubePaged { graph.engines.extractMusicLibrary(it, log) }
         savedLibrary(graph.playHistory?.screenCache, "library:youtube", YtFeedItemsCodec, log, items) { all ->
             all.filter { item ->
                 when (kind) {

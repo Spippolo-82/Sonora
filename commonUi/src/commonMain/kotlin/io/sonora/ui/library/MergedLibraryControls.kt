@@ -38,9 +38,9 @@ import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
-import io.ymusic.ui.AppTextField
 import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibrarySource
+import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SegmentedList
 import io.ymusic.ui.SmartPlaylistSheet
@@ -50,7 +50,6 @@ import io.ymusic.ui.SortState
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_favorites_only
-import io.ymusic.ui.resources.library_filter
 import io.ymusic.ui.resources.library_sort_artist
 import io.ymusic.ui.resources.library_sort_name
 import io.ymusic.ui.resources.library_sort_source
@@ -142,7 +141,7 @@ internal fun LibraryToolbar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (filter != null) AppTextField(filter, onFilter, stringResource(Res.string.library_filter), Modifier.width(220.dp))
+        if (filter != null) LibraryFilterField(filter, onFilter, Modifier.width(220.dp))
         shown.forEach { source -> source.actions?.invoke(kind) }
         if (favorites != null) {
             FilledTonalIconToggleButton(favorites, onFavorites, Modifier.size(36.dp)) {
@@ -163,7 +162,7 @@ internal fun LibraryToolbar(
 
 /** The picked source's own page, for what the lists leave out: scanning, the account, adding a podcast. A server has none. */
 @Composable
-internal fun LibrarySourceTile(source: LibrarySource, onOpen: () -> Unit) {
+internal fun LibrarySourceTile(graph: AppGraph, source: LibrarySource, onOpen: () -> Unit) {
     val hint = when (source.key) {
         AppSource.Local.key -> Res.string.library_source_page_local
         AppSource.YouTube.key -> Res.string.library_source_page_youtube
@@ -171,7 +170,14 @@ internal fun LibrarySourceTile(source: LibrarySource, onOpen: () -> Unit) {
         else -> return
     }
     SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        ListTile(source.label, supporting = stringResource(hint), icon = source.icon, trailing = { ListTileChevron() }, onClick = onOpen)
+        val scans = LocalScanController.current
+        val rescan = graph.rescanLibrary
+        val trailing: @Composable () -> Unit = if (source.key == AppSource.Local.key && scans != null && rescan != null) {
+            { LibraryScanButton(scans, rescan) }
+        } else {
+            { ListTileChevron() }
+        }
+        ListTile(source.label, supporting = stringResource(hint), icon = source.icon, trailing = trailing, onClick = onOpen)
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,12 @@ import io.sonora.ui.library.PlayShuffleButtons
 import io.sonora.ui.library.rememberLibraryPlayer
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_items
+import io.ymusic.ui.resources.n_albums
+import io.ymusic.ui.resources.n_artists
+import io.ymusic.ui.resources.n_playlists
+import io.ymusic.ui.resources.n_podcasts
+import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.resources.n_videos
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
@@ -37,6 +44,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import kotlin.time.Clock
@@ -142,6 +150,10 @@ internal fun MergedLibraryScreen(
             reloads++
         }
     }
+    val scans = LocalScanController.current
+    LaunchedEffect(scans) {
+        snapshotFlow { scans?.running == true }.drop(1).collect { running -> if (!running) reloads++ }
+    }
     val askedAtOpen = remember { refresh.asked }
     LaunchedEffect(kind, extra?.id, narrowed, holders.map { it.key }, reloads, refresh.attempt) {
         coroutineScope {
@@ -220,7 +232,7 @@ internal fun MergedLibraryScreen(
                     pickedExtra = null
                 }
                 LibraryToolbar(
-                    pluralStringResource(Res.plurals.library_items, hits.size, hits.size),
+                    pluralStringResource(if (extra != null) Res.plurals.library_items else kind.counted, hits.size, hits.size),
                     holders.takeIf { extra == null }.orEmpty(),
                     kind,
                     sort.takeUnless { extra?.ordered == true },
@@ -247,7 +259,7 @@ internal fun MergedLibraryScreen(
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    one?.takeIf { extra == null }?.let { source -> LibrarySourceTile(source) { onSourcePage(source.key) } }
+                    one?.takeIf { extra == null }?.let { source -> LibrarySourceTile(graph, source) { onSourcePage(source.key) } }
                     MergedPlaylistActions(graph, showChips = extra == null && kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
                         answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
                         reloads++
@@ -258,6 +270,16 @@ internal fun MergedLibraryScreen(
         }
     }
 }
+
+private val SearchKind.counted: PluralStringResource
+    get() = when (this) {
+        SearchKind.Songs -> Res.plurals.n_songs
+        SearchKind.Albums -> Res.plurals.n_albums
+        SearchKind.Artists -> Res.plurals.n_artists
+        SearchKind.Playlists -> Res.plurals.n_playlists
+        SearchKind.Podcasts -> Res.plurals.n_podcasts
+        SearchKind.Videos -> Res.plurals.n_videos
+    }
 
 /** From this width the Library is laid out for a window: a wider grid and the filter field. */
 private val LibraryWideWidth = 720.dp
