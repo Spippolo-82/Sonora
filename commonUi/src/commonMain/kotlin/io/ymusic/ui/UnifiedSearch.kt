@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.model.CanonicalEntity
+import io.sonora.ui.library.HitMenu
 import io.sonora.ui.library.LibraryTrack
 import io.sonora.ui.search.SearchFanOut
 import io.ymusic.settings.AppSettings
@@ -64,6 +65,8 @@ internal class SearchHit(
     val track: LibraryTrack? = null,
     /** Stands in for the art when it has none; the [kind]'s own when null. */
     val icon: ImageVector? = null,
+    /** What its menu in the Library acts on; a song's menu comes from [track] and [entity]. */
+    val menu: HitMenu? = null,
     val open: () -> Unit,
 )
 

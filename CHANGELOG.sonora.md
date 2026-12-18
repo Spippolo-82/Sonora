@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Albums, artists and playlists in the Library have a menu, on ⋮ and on a right click: Play, Shuffle, Queue next, Queue last and Add to playlist; Download and Share on a server; Go to artist on an album; Rename and Delete on the app's own playlists; YouTube's own entries on its items
+
 ## 4.1.8
 
 ### IMPROVED

@@ -163,9 +163,10 @@ private fun LibraryHitRow(graph: AppGraph, coordinator: PlaybackCoordinator, hit
     }
 }
 
-/** A song's menu: a device song's own, any other track's from the features; null for what has none. */
+/** The item's menu: an album's, artist's or playlist's own, a device song's, any other track's from the features. */
 @Composable
 private fun hitActions(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit): ItemActions? {
+    hit.menu?.let { return collectionActions(graph, coordinator, hit, it) }
     val track = hit.track
     return if (track is LibraryTrack.Local) {
         songActions(track.song, coordinator, onSelect = null)

@@ -13,10 +13,12 @@ import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractChannelDetail
 import io.ymusic.dynamicengine.yt.extractPlaylistDetail
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibraryLoad
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SERVER_PAGE
 import io.ymusic.ui.SearchHit
@@ -31,8 +33,11 @@ import io.ymusic.ui.resources.account_subscriptions
 import io.ymusic.ui.resources.lib_recently_played
 import io.ymusic.ui.resources.library_extra_history
 import io.ymusic.ui.resources.library_tab_genres
+import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.server.ServerOffline
+import io.ymusic.ui.toYtMedia
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -64,11 +69,29 @@ internal class ServerHits(
     private suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
 
     suspend fun albums(albums: List<ServerAlbum>): List<SearchHit> = albums.map { album ->
-        SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId)) { onReveal(ServerReveal.Album(album)) }
+        val menu = HitMenu(
+            items = { ServerOffline.queue(server, server.albumSongs(album.id), 0, graph.downloads).first },
+            download = { ServerOffline.download(it, server, server.albumSongs(album.id)) },
+            entries = listOfNotNull(
+                album.artistId?.let { id ->
+                    HitMenuEntry(Res.string.menu_go_to_artist, MenuIcons.GoToArtist) { onReveal(ServerReveal.Artist(ServerArtist(id, album.artist.orEmpty(), null))) }
+                },
+            ),
+            server = server,
+            share = { it.album(album) },
+        )
+        SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId), menu = menu) { onReveal(ServerReveal.Album(album)) }
     }
 
     suspend fun artists(artists: List<ServerArtist>): List<SearchHit> = artists.map { artist ->
-        SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true) {
+        val songs: suspend () -> List<ServerSong> = { server.artistAlbums(artist.id).flatMap { server.albumSongs(it.id) } }
+        val menu = HitMenu(
+            items = { ServerOffline.queue(server, songs(), 0, graph.downloads).first },
+            download = { ServerOffline.download(it, server, songs()) },
+            server = server,
+            share = { it.artist(artist, null) },
+        )
+        SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true, menu = menu) {
             onReveal(ServerReveal.Artist(artist))
         }
     }
@@ -158,6 +181,7 @@ internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordina
                         listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
                         item.thumbs.largestThumbUrl(),
                         round = shape == SearchKind.Artists,
+                        menu = youtubeMenu(graph, item),
                     ) { if (item.kind == YtFeedItem.KIND_VIDEO) coordinator.playNow(item) else onOpen(item) }
                 }
             }
@@ -170,4 +194,13 @@ internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordina
             graph.engines.extractChannelDetail("/feed/subscriptions", next, log)
         },
     )
+}
+
+/** A YouTube item's menu: its own entries, after play and queue for a playlist or an album (its first page). */
+internal fun youtubeMenu(graph: AppGraph, item: YtFeedItem): HitMenu {
+    val url = item.url.takeIf { item.kind == YtFeedItem.KIND_PLAYLIST }
+    val items: (suspend () -> List<PlayableItem>)? = url?.let {
+        { graph.engines.extractPlaylistDetail(it).sections.flatMap { section -> section.items }.filter { video -> video.kind == YtFeedItem.KIND_VIDEO }.map { video -> video.toYtMedia() } }
+    }
+    return HitMenu(items = items, youtube = item)
 }

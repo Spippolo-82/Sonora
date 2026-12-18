@@ -33,6 +33,7 @@ import io.ymusic.ui.librarySaveKey
 import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.server.ServerOffline
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -110,6 +111,12 @@ internal fun serverLibrarySource(
                         playlist.name,
                         getPluralString(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
                         null,
+                        menu = HitMenu(
+                            items = { ServerOffline.queue(server, server.playlistSongs(playlist.id), 0, graph.downloads).first },
+                            download = { ServerOffline.download(it, server, server.playlistSongs(playlist.id)) },
+                            server = server,
+                            share = { it.playlist(playlist) },
+                        ),
                     ) { onReveal(ServerReveal.Playlist(playlist)) }
                 }
             }
@@ -157,6 +164,7 @@ internal fun youtubeLibrarySource(label: String, graph: AppGraph, coordinator: P
                     listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
                     item.thumbs.largestThumbUrl(),
                     round = kind == SearchKind.Artists,
+                    menu = youtubeMenu(graph, item),
                 ) { onOpen(item) }
             }
         }

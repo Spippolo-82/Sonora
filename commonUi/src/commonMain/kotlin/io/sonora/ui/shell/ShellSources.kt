@@ -14,6 +14,7 @@ import io.sonora.core.spi.observeOffers
 import io.sonora.core.spi.offers
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAccount
+import io.sonora.ui.library.LibraryPlaylistEdits
 import io.sonora.ui.library.localLibrarySource
 import io.sonora.ui.library.podcastLibrarySource
 import io.sonora.ui.library.serverLibrarySource
@@ -149,6 +150,7 @@ internal fun shellLibrarySources(
     routes: ShellSourceRoutes,
 ): List<LibrarySource> {
     val localLabel = stringResource(AppSource.Local.label)
+    val playlistEdits = remember { LibraryPlaylistEdits() }
     val mixedLabel = stringResource(Res.string.mixed_playlist_label)
     val smartLabel = stringResource(Res.string.smart_desc)
     val podcastsLabel = stringResource(AppSource.Podcasts.label)
@@ -172,6 +174,8 @@ internal fun shellLibrarySources(
                     onPlaylist = routes.openDevicePlaylist,
                     onGroup = routes.goToLocalGroup,
                     onFolder = routes.openDeviceFolder,
+                    edits = playlistEdits,
+                    serverRefs = graph.serverRefs,
                 )
             }
         },
