@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- The covers in Play again, and of a queue started from it, show away from home for music listened to on a server's local address
+
 ## 4.1.6
 
 ### FIXED
