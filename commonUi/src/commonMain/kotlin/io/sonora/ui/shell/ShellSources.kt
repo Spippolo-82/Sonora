@@ -14,6 +14,7 @@ import io.sonora.core.spi.observeOffers
 import io.sonora.core.spi.offers
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAccount
+import io.sonora.ui.library.LibraryPlaylistEdits
 import io.sonora.ui.library.localLibrarySource
 import io.sonora.ui.library.podcastLibrarySource
 import io.sonora.ui.library.serverLibrarySource
@@ -23,6 +24,7 @@ import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.sources.CanonicalOpener
 import io.sonora.ui.sources.asks
 import io.sonora.ui.sources.menuKeyOf
+import io.ymusic.download.DownloadTask
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -35,14 +37,21 @@ import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchSource
 import io.ymusic.ui.ServerReveal
+import io.ymusic.ui.errorText
 import io.ymusic.ui.icon
+import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mixed_playlist_label
 import io.ymusic.ui.resources.smart_desc
 import io.ymusic.ui.serverSourceKey
+import io.ymusic.ui.smartPlaylistSongs
 import io.ymusic.ui.sourceTitle
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import projectcommon.error.TechnicalException
 
 /** Where the merged Search and Library land when one of their hits is opened. */
 internal class ShellSourceRoutes(
@@ -53,6 +62,7 @@ internal class ShellSourceRoutes(
     val openMixedPlaylist: (Long) -> Unit,
     val openSmartPlaylist: (Long) -> Unit,
     val openItem: (YtFeedItem) -> Unit,
+    val downloadPlaylist: ((YtFeedItem) -> Unit)?,
     val revealPodcast: (Podcast) -> Unit,
     val showPodcasts: (LibraryPage) -> Unit,
 )
@@ -149,13 +159,28 @@ internal fun shellLibrarySources(
     routes: ShellSourceRoutes,
 ): List<LibrarySource> {
     val localLabel = stringResource(AppSource.Local.label)
+    val playlistEdits = remember { LibraryPlaylistEdits() }
+    val snackbar = LocalSnackbar.current
+    val playDownloads: (List<DownloadTask>, String) -> Unit = { tasks, id ->
+        scope.launch {
+            try {
+                coordinator.playDownloads(tasks, id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val failure = TechnicalException("E60095", "downloaded episodes failed to play from the Library", cause = e)
+                graph.logger?.fork("merged-library")?.log(Logger.Level.WARN, failure.message.orEmpty(), failure)
+                snackbar(errorText(failure.code).load())
+            }
+        }
+    }
     val mixedLabel = stringResource(Res.string.mixed_playlist_label)
     val smartLabel = stringResource(Res.string.smart_desc)
     val podcastsLabel = stringResource(AppSource.Podcasts.label)
     val youtubeLabel = stringResource(AppSource.YouTube.label)
     return active.build(
         server?.key to {
-            server?.let { serverLibrarySource(it.key, it.label, it.server, graph, coordinator, scope, routes.revealServer) }
+            server?.let { serverLibrarySource(it.key, it.label, it.server, graph, coordinator, scope, routes.revealServer, playlistEdits) }
         },
         AppSource.Local.key to {
             graph.mediaStore?.let { store ->
@@ -168,14 +193,17 @@ internal fun shellLibrarySources(
                     onMixed = routes.openMixedPlaylist,
                     smart = graph.smartPlaylists,
                     smartLabel = smartLabel,
+                    smartSongs = { id -> smartPlaylistSongs(graph, id) },
                     onSmart = routes.openSmartPlaylist,
                     onPlaylist = routes.openDevicePlaylist,
                     onGroup = routes.goToLocalGroup,
                     onFolder = routes.openDeviceFolder,
+                    edits = playlistEdits,
+                    serverRefs = graph.serverRefs,
                 )
             }
         },
-        AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, coordinator, routes.openItem) else null },
-        AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast) } },
+        AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, coordinator, routes.openItem, routes.downloadPlaylist) else null },
+        AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast, graph.downloads, playDownloads) } },
     )
 }

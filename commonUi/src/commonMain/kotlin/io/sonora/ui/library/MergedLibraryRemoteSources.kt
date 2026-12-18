@@ -33,6 +33,7 @@ import io.ymusic.ui.librarySaveKey
 import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.server.ServerOffline
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -87,6 +88,7 @@ internal fun serverLibrarySource(
     coordinator: PlaybackCoordinator,
     scope: CoroutineScope,
     onReveal: (ServerReveal) -> Unit,
+    edits: LibraryPlaylistEdits,
 ): LibrarySource {
     val hits = ServerHits(key, server, graph, coordinator, scope, onReveal)
     return LibrarySource(
@@ -96,6 +98,7 @@ internal fun serverLibrarySource(
         setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs),
         extras = serverLibraryExtras(hits),
         favorites = { kind -> serverFavorites(hits, kind) },
+        edits = edits,
     ) { kind ->
         val cache = graph.playHistory?.screenCache
         val log = graph.logger?.fork("merged-library", mapOf("source" to key))
@@ -110,6 +113,13 @@ internal fun serverLibrarySource(
                         playlist.name,
                         getPluralString(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
                         null,
+                        menu = HitMenu(
+                            items = { ServerOffline.queue(server, server.playlistSongs(playlist.id), 0, graph.downloads).first },
+                            download = { ServerOffline.download(it, server, server.playlistSongs(playlist.id)) },
+                            entries = edits.entries(PlaylistEdit(playlist.name, { server.renamePlaylist(playlist.id, it) }) { server.deletePlaylist(playlist.id) }),
+                            server = server,
+                            share = { it.playlist(playlist) },
+                        ),
                     ) { onReveal(ServerReveal.Playlist(playlist)) }
                 }
             }
@@ -130,13 +140,19 @@ internal fun serverLibrarySource(
 }
 
 /** The signed-in YouTube Music library's playlists, albums and artists; a tap opens the item's page. */
-internal fun youtubeLibrarySource(label: String, graph: AppGraph, coordinator: PlaybackCoordinator, onOpen: (YtFeedItem) -> Unit): LibrarySource =
+internal fun youtubeLibrarySource(
+    label: String,
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    onOpen: (YtFeedItem) -> Unit,
+    onDownload: ((YtFeedItem) -> Unit)?,
+): LibrarySource =
     LibrarySource(
         AppSource.YouTube.key,
         AppSource.YouTube.icon,
         label,
         setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists),
-        extras = youtubeLibraryExtras(graph, coordinator, onOpen),
+        extras = youtubeLibraryExtras(graph, coordinator, onOpen, onDownload),
     ) { kind ->
         val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key))
         val items = youtubePaged { graph.engines.extractMusicLibrary(it, log) }
@@ -157,6 +173,7 @@ internal fun youtubeLibrarySource(label: String, graph: AppGraph, coordinator: P
                     listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
                     item.thumbs.largestThumbUrl(),
                     round = kind == SearchKind.Artists,
+                    menu = youtubeMenu(graph, item, onDownload),
                 ) { onOpen(item) }
             }
         }

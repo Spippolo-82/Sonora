@@ -9,6 +9,7 @@ import io.ymusic.download.DownloadFormat
 import io.ymusic.download.DownloadRequest
 import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadState
+import io.ymusic.download.DownloadTask
 import io.ymusic.download.SERVER_SONG_PREFIX
 import io.ymusic.download.ServerFile
 import io.ymusic.download.serverSongId
@@ -75,6 +76,12 @@ object ServerOffline {
         }
         return missing.size
     }
+
+    /** The streams downloaded as they are ([downloadStreams]), each address with its finished task. */
+    suspend fun downloadedStreams(downloads: DownloadService): List<Pair<String, DownloadTask>> =
+        downloads.snapshot().filter { it.state == DownloadState.COMPLETED }.mapNotNull { task ->
+            task.serverSongId?.takeIf { it.startsWith(STREAM_REF) }?.let { it.removePrefix(STREAM_REF) to task }
+        }
 
     /** Queues [streams] for download as they are, skipping ones downloaded or on their way; the number queued. */
     suspend fun downloadStreams(downloads: DownloadService, streams: List<StreamItem>): Int {

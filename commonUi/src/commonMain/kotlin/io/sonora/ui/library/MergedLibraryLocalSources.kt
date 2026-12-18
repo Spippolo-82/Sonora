@@ -10,6 +10,8 @@ import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.playlists.SmartPlaylists
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
+import io.ymusic.download.DownloadService
+import io.ymusic.download.DownloadTask
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.AppSource
@@ -17,6 +19,7 @@ import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibraryGroupKind
 import io.ymusic.ui.LibraryLoad
 import io.ymusic.ui.LibrarySource
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
@@ -24,11 +27,16 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.MixedSongPlaylists
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.library_extra_downloaded
 import io.ymusic.ui.resources.library_extra_episodes
 import io.ymusic.ui.resources.library_extra_in_progress
 import io.ymusic.ui.resources.library_tab_folders
 import io.ymusic.ui.resources.library_tab_genres
+import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.server.ServerOffline
+import io.ymusic.ui.server.ServerRefs
+import io.ymusic.ui.toLocalMedia
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -49,27 +57,43 @@ internal fun localLibrarySource(
     onMixed: (Long) -> Unit,
     smart: SmartPlaylists,
     smartLabel: String,
+    smartSongs: suspend (Long) -> List<MediaStoreItem>,
     onSmart: (Long) -> Unit,
     onPlaylist: (Long, String) -> Unit,
     onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
     onFolder: (Long) -> Unit,
+    edits: LibraryPlaylistEdits,
+    serverRefs: ServerRefs,
 ): LibrarySource = LibrarySource(
     AppSource.Local.key,
     AppSource.Local.icon,
     label,
     setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs),
     extras = localLibraryExtras(store, onGroup, onFolder),
+    edits = edits,
 ) { kind ->
     liveLibrary(flow {
         if (kind == SearchKind.Playlists) {
             val device = withContext(Dispatchers.IO) { store.playlists() }.map { playlist ->
-                SearchHit("l:p:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, null, null) { onPlaylist(playlist.id, playlist.name) }
+                val menu = HitMenu(
+                    items = { store.playlistItemDetails(playlist.id).map { it.mediaItem.toLocalMedia() } },
+                    entries = edits.entries(PlaylistEdit(playlist.name, { store.renamePlaylist(playlist.id, it) }) { store.deletePlaylist(playlist.id) }),
+                )
+                SearchHit("l:p:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, null, null, menu = menu) { onPlaylist(playlist.id, playlist.name) }
             }
             val mixedHits = mixed?.playlists().orEmpty().map { playlist ->
-                SearchHit("l:x:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, mixedLabel, playlist.thumbnailUrl) { onMixed(playlist.id) }
+                val menu = HitMenu(
+                    items = { mixed?.load(playlist.id)?.let { serverRefs.refreshed(it.items, it.serverRefs) }.orEmpty() },
+                    entries = edits.entries(PlaylistEdit(playlist.name, { mixed?.rename(playlist.id, it) }) { mixed?.delete(playlist.id) }),
+                )
+                SearchHit("l:x:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, mixedLabel, playlist.thumbnailUrl, menu = menu) { onMixed(playlist.id) }
             }
             val smartHits = smart.all().map { playlist ->
-                SearchHit("l:sm:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, smartLabel, null) { onSmart(playlist.id) }
+                val menu = HitMenu(
+                    items = { smartSongs(playlist.id).map { it.toLocalMedia() } },
+                    entries = edits.entries(PlaylistEdit(playlist.name, null) { smart.delete(playlist.id) }),
+                )
+                SearchHit("l:sm:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, smartLabel, null, menu = menu) { onSmart(playlist.id) }
             }
             emit(smartHits + mixedHits + device)
             return@flow
@@ -78,10 +102,20 @@ internal fun localLibrarySource(
         emit(
             when (kind) {
                 SearchKind.Albums -> all.filter { !it.album.isNullOrBlank() }.distinctBy { it.album!!.lowercase() }.map { song ->
-                    SearchHit("l:a:${song.album}", SearchKind.Albums, AppSource.Local.key, song.album!!, song.artist, localArtUrl(song)) { onGroup(LibraryGroupKind.Album, song) }
+                    val menu = HitMenu(
+                        items = { all.filter { it.album.equals(song.album, ignoreCase = true) }.sortedBy { it.trackNumber ?: Int.MAX_VALUE }.map { it.toLocalMedia() } },
+                        entries = listOfNotNull(
+                            HitMenuEntry(Res.string.menu_go_to_artist, MenuIcons.GoToArtist) {
+                                onGroup(LibraryGroupKind.Artist, song)
+                                null
+                            }.takeIf { !song.artist.isNullOrBlank() },
+                        ),
+                    )
+                    SearchHit("l:a:${song.album}", SearchKind.Albums, AppSource.Local.key, song.album!!, song.artist, localArtUrl(song), menu = menu) { onGroup(LibraryGroupKind.Album, song) }
                 }
                 SearchKind.Artists -> all.filter { !it.artist.isNullOrBlank() }.distinctBy { it.artist!!.lowercase() }.map { song ->
-                    SearchHit("l:r:${song.artist}", SearchKind.Artists, AppSource.Local.key, song.artist!!, null, localArtUrl(song), round = true) {
+                    val menu = HitMenu(items = { all.filter { it.artist.equals(song.artist, ignoreCase = true) }.map { it.toLocalMedia() } })
+                    SearchHit("l:r:${song.artist}", SearchKind.Artists, AppSource.Local.key, song.artist!!, null, localArtUrl(song), round = true, menu = menu) {
                         onGroup(LibraryGroupKind.Artist, song)
                     }
                 }
@@ -96,6 +130,9 @@ internal fun localLibrarySource(
                             listOfNotNull(song.artist, song.album).joinToString(" · "),
                             localArtUrl(song),
                             track = LibraryTrack.Local(song),
+                            artist = song.artist,
+                            album = song.album,
+                            durationMs = song.durationMs,
                         ) {
                             coordinator.playLocal(songs, index)
                         }
@@ -147,6 +184,8 @@ internal fun podcastLibrarySource(
     tab: LibraryTabSlot?,
     onPage: (LibraryPage) -> Unit,
     onOpen: (Podcast) -> Unit,
+    downloads: DownloadService?,
+    playDownloads: (List<DownloadTask>, String) -> Unit,
 ): LibrarySource =
     LibrarySource(
         AppSource.Podcasts.key,
@@ -154,7 +193,22 @@ internal fun podcastLibrarySource(
         label,
         setOf(SearchKind.Podcasts),
         actions = { kind -> if (kind == SearchKind.Podcasts) tab?.Actions(onPage) },
-        extras = listOf(
+        extras = listOfNotNull(
+            downloads?.let { service ->
+                LibraryExtra("podcasts.downloaded", Res.string.library_extra_downloaded, SearchKind.Podcasts, ordered = true) {
+                    liveLibrary(flow {
+                        // Episodes are the only streams the app downloads as they are.
+                        val tasks = ServerOffline.downloadedStreams(service).map { it.second }
+                        emit(
+                            tasks.map { task ->
+                                SearchHit("p:d:${task.id}", SearchKind.Podcasts, AppSource.Podcasts.key, task.title, task.artist, task.thumbnailUrl) {
+                                    playDownloads(tasks, task.id)
+                                }
+                            },
+                        )
+                    })
+                }
+            },
             LibraryExtra("podcasts.latest", Res.string.library_extra_episodes, SearchKind.Podcasts, ordered = true) {
                 liveLibrary(flow { emit(episodeHits(podcasts, latestEpisodes(podcasts))) })
             },

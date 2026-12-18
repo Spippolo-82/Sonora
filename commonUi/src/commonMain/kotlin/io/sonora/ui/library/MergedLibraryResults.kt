@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowHeader
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MediaRowPadding
 import io.sonora.core.model.CanonicalTrack
@@ -58,6 +59,7 @@ import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LibrarySource
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.MoreMenu
+import io.ymusic.ui.MoreMenuHitSize
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchHit
@@ -91,6 +93,7 @@ internal fun MergedLibraryResults(
     stale: Boolean,
     refresh: ShelfRefresh,
     icons: Map<String, ImageVector>,
+    labels: Map<String, String>,
     onReload: () -> Unit,
     onOpen: (index: Int, hit: SearchHit) -> Unit,
     header: @Composable () -> Unit,
@@ -98,6 +101,7 @@ internal fun MergedLibraryResults(
     val state = rememberLazyGridState()
     val side = if (!grid) 0.dp else if (wide) 24.dp else 12.dp
     val gap = if (!grid) 0.dp else if (wide) 16.dp else 12.dp
+    val columns = if (grid || !wide || hits.isEmpty()) null else rememberLibraryColumns(kind, hits, labels)
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = if (grid) GridCells.Adaptive(if (wide) 144.dp else 112.dp) else GridCells.Fixed(1),
@@ -118,12 +122,15 @@ internal fun MergedLibraryResults(
                     modifier = Modifier.fillMaxWidth().clickable(onClick = onReload).padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
+            columns?.let {
+                item(key = "columns", span = full, contentType = "columns") { MediaRowHeader(it.title, it.names, it.duration, MoreMenuHitSize) }
+            }
             itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
                 Box(refreshMotion()) {
                     if (grid) {
                         HitTile(hitActions(graph, coordinator, hit), hit, icons[hit.source]) { onOpen(index, hit) }
                     } else {
-                        LibraryHitRow(graph, coordinator, hit, icons[hit.source]) { onOpen(index, hit) }
+                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], columns) { onOpen(index, hit) }
                     }
                 }
             }
@@ -142,7 +149,14 @@ internal fun MergedLibraryResults(
 
 /** A library item as a row with its menu: a device song's own, any other track's from the features. */
 @Composable
-private fun LibraryHitRow(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+private fun LibraryHitRow(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    hit: SearchHit,
+    sourceIcon: ImageVector?,
+    columns: LibraryColumns?,
+    onClick: () -> Unit,
+) {
     val track = hit.track
     val actions = hitActions(graph, coordinator, hit)
     val playing = when (track) {
@@ -155,17 +169,20 @@ private fun LibraryHitRow(graph: AppGraph, coordinator: PlaybackCoordinator, hit
         modifier = Modifier.playingBand(playing).itemContextClick().clickable(onClick = onClick),
         subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
         lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
-        sourceIcon = sourceIcon,
+        sourceIcon = sourceIcon.takeIf { columns?.sources != true },
         playing = playing,
+        duration = columns?.duration?.let { formatDuration(hit.durationMs).orEmpty() },
+        columns = columns?.cells(hit).orEmpty(),
         contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
     ) {
-        if (actions != null) MoreMenu(actions)
+        if (columns != null) Box(Modifier.size(MoreMenuHitSize)) { if (actions != null) MoreMenu(actions) } else if (actions != null) MoreMenu(actions)
     }
 }
 
-/** A song's menu: a device song's own, any other track's from the features; null for what has none. */
+/** The item's menu: an album's, artist's or playlist's own, a device song's, any other track's from the features. */
 @Composable
 private fun hitActions(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit): ItemActions? {
+    hit.menu?.let { return collectionActions(graph, coordinator, hit, it) }
     val track = hit.track
     return if (track is LibraryTrack.Local) {
         songActions(track.song, coordinator, onSelect = null)

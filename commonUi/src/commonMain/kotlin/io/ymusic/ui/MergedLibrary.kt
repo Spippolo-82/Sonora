@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import io.sonora.ui.library.LibraryKindPills
+import io.sonora.ui.library.LibraryPlaylistEditDialogs
+import io.sonora.ui.library.LibraryPlaylistEdits
 import io.sonora.ui.library.LibrarySourceChips
 import io.sonora.ui.library.LibrarySourceTile
 import io.sonora.ui.library.LibraryToolbar
@@ -64,6 +66,8 @@ internal class LibrarySource(
     val extras: List<LibraryExtra> = emptyList(),
     /** A kind narrowed to the user's favorites, null for a kind it cannot narrow. */
     val favorites: (SearchKind) -> LibraryLoad? = { null },
+    /** The rename and delete dialogs its playlists' menus open. */
+    val edits: LibraryPlaylistEdits? = null,
     val load: (SearchKind) -> LibraryLoad,
 )
 
@@ -154,6 +158,14 @@ internal fun MergedLibraryScreen(
     LaunchedEffect(scans) {
         snapshotFlow { scans?.running == true }.drop(1).collect { running -> if (!running) reloads++ }
     }
+    sources.forEach { source ->
+        source.edits?.let { edits ->
+            LibraryPlaylistEditDialogs(graph, edits) {
+                answers.remove(source.key + "|" + SearchKind.Playlists.name)
+                reloads++
+            }
+        }
+    }
     val askedAtOpen = remember { refresh.asked }
     LaunchedEffect(kind, extra?.id, narrowed, holders.map { it.key }, reloads, refresh.attempt) {
         coroutineScope {
@@ -214,6 +226,7 @@ internal fun MergedLibraryScreen(
     val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
     val icons = sources.associate { it.key to it.icon }
+    val labels = remember(sources) { sources.associate { it.key to it.label } }
 
     var filter by rememberSaveable(kind, extra?.id, one?.key) { mutableStateOf("") }
     val hits = remember(sorted, filter) {
@@ -255,6 +268,7 @@ internal fun MergedLibraryScreen(
                 stale = refresh.showsNotice,
                 refresh = refresh,
                 icons = icons,
+                labels = labels,
                 onReload = { reloads++ },
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {

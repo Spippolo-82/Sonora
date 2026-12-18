@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** What leads a [MediaRow]: a cover (square, round or 16:9) or a track number, in the same width. */
@@ -47,6 +50,7 @@ data class MediaRowBadge(val icon: ImageVector, val label: String)
 
 val MediaRowArtSize = 52.dp
 val MediaRowArtShape = RoundedCornerShape(12.dp)
+val MediaRowDurationWidth = 72.dp
 val MediaRowPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
 
 /**
@@ -54,7 +58,8 @@ val MediaRowPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 6.dp, botto
  * title (in the accent while [playing]), a subtitle line after the [sourceIcon] and before the [badge], an optional
  * [progress] bar, then the [duration] and [trailing] (a menu, a check, a button). The caller's [modifier] carries the
  * gestures; the row draws the content only. [contentModifier] goes on the lead, the texts and the duration, such as
- * semantics that a row reading itself out as one label clears.
+ * semantics that a row reading itself out as one label clears. With [columns], for a wide window, the subtitle gives
+ * way to one cell each after the title, the [sourceIcon] in the first, under a [MediaRowHeader].
  */
 @Composable
 fun MediaRow(
@@ -69,6 +74,7 @@ fun MediaRow(
     progress: Float? = null,
     duration: String? = null,
     titleLines: Int = 1,
+    columns: List<String?> = emptyList(),
     contentPadding: PaddingValues = MediaRowPadding,
     contentModifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = {},
@@ -94,7 +100,7 @@ fun MediaRow(
             )
             null -> {}
         }
-        Column(contentModifier.weight(1f).alpha(if (dimmed) DIMMED_ALPHA else 1f)) {
+        Column(contentModifier.weight(if (columns.isEmpty()) 1f else MEDIA_ROW_TITLE_WEIGHT).alpha(if (dimmed) DIMMED_ALPHA else 1f)) {
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -103,7 +109,7 @@ fun MediaRow(
                 maxLines = titleLines,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!subtitle.isNullOrEmpty() || sourceIcon != null || badge != null) {
+            if (columns.isEmpty() && (!subtitle.isNullOrEmpty() || sourceIcon != null || badge != null)) {
                 Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     sourceIcon?.let { Icon(it, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant) }
                     if (!subtitle.isNullOrEmpty()) {
@@ -129,9 +135,48 @@ fun MediaRow(
                 )
             }
         }
-        duration?.let { Text(it, contentModifier, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
+        columns.forEachIndexed { index, text ->
+            Row(
+                contentModifier.weight(MEDIA_ROW_COLUMN_WEIGHT).alpha(if (dimmed) DIMMED_ALPHA else 1f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (index == 0) sourceIcon?.let { Icon(it, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant) }
+                Text(text.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        duration?.let {
+            val cell = if (columns.isEmpty()) contentModifier else contentModifier.width(MediaRowDurationWidth)
+            Text(it, cell, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.End)
+        }
         trailing()
     }
 }
+
+/** The names over a list of [MediaRow]s with columns, cell for cell; [trailing] is the width the rows' own trailing takes. */
+@Composable
+fun MediaRowHeader(title: String, columns: List<String>, duration: String?, trailing: Dp, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(MediaRowPadding),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(Modifier.width(MediaRowArtSize))
+            val cell: @Composable (String, Modifier, TextAlign) -> Unit = { text, cellModifier, align ->
+                Text(text, cellModifier, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align)
+            }
+            cell(title, Modifier.weight(MEDIA_ROW_TITLE_WEIGHT), TextAlign.Start)
+            columns.forEach { cell(it, Modifier.weight(MEDIA_ROW_COLUMN_WEIGHT), TextAlign.Start) }
+            duration?.let { cell(it, Modifier.width(MediaRowDurationWidth), TextAlign.End) }
+            Spacer(Modifier.width(trailing))
+        }
+        HorizontalDivider(color = scheme.outlineVariant)
+    }
+}
+
+private const val MEDIA_ROW_TITLE_WEIGHT = 3f
+private const val MEDIA_ROW_COLUMN_WEIGHT = 2f
 
 private const val DIMMED_ALPHA = 0.5f

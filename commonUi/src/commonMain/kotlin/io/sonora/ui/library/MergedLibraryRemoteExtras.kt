@@ -13,10 +13,12 @@ import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractChannelDetail
 import io.ymusic.dynamicengine.yt.extractPlaylistDetail
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibraryLoad
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SERVER_PAGE
 import io.ymusic.ui.SearchHit
@@ -28,15 +30,28 @@ import io.ymusic.ui.largestThumbUrl
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.account_liked_videos
 import io.ymusic.ui.resources.account_subscriptions
+import io.ymusic.ui.resources.cd_download
+import io.ymusic.ui.resources.favorite_add
+import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.lib_recently_played
 import io.ymusic.ui.resources.library_extra_history
+import io.ymusic.ui.resources.library_favorite_added
+import io.ymusic.ui.resources.library_favorite_removed
 import io.ymusic.ui.resources.library_tab_genres
+import io.ymusic.ui.resources.menu_go_to_artist
+import io.ymusic.ui.resources.menu_start_radio
+import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.server.ServerOffline
+import io.ymusic.ui.server.startServerRadio
+import io.ymusic.ui.toYtMedia
 import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
@@ -64,11 +79,64 @@ internal class ServerHits(
     private suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
 
     suspend fun albums(albums: List<ServerAlbum>): List<SearchHit> = albums.map { album ->
-        SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId)) { onReveal(ServerReveal.Album(album)) }
+        val menu = HitMenu(
+            items = { ServerOffline.queue(server, server.albumSongs(album.id), 0, graph.downloads).first },
+            download = { ServerOffline.download(it, server, server.albumSongs(album.id)) },
+            entries = listOfNotNull(
+                album.artistId?.let { id ->
+                    HitMenuEntry(Res.string.menu_go_to_artist, MenuIcons.GoToArtist) {
+                        onReveal(ServerReveal.Artist(ServerArtist(id, album.artist.orEmpty(), null)))
+                        null
+                    }
+                },
+                favoriteEntry(album.starred, { server.isAlbumStarred(album.id) }) { server.setAlbumStarred(album.id, it) }.takeIf { server.starsAlbums },
+            ),
+            server = server,
+            share = { it.album(album) },
+        )
+        SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId), menu = menu) { onReveal(ServerReveal.Album(album)) }
     }
 
-    suspend fun artists(artists: List<ServerArtist>): List<SearchHit> = artists.map { artist ->
-        SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true) {
+    /** [listed] is what the list said; the server is asked again on the tap, so a stale list cannot undo the wish. */
+    private fun favoriteEntry(listed: Boolean, isOn: suspend () -> Boolean, set: suspend (Boolean) -> Unit) =
+        HitMenuEntry(if (listed) Res.string.favorite_remove else Res.string.favorite_add, if (listed) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder) {
+            val on = !isOn()
+            set(on)
+            if (on) Res.string.library_favorite_added else Res.string.library_favorite_removed
+        }
+
+    suspend fun artists(artists: List<ServerArtist>): List<SearchHit> {
+        val starred = if (!server.starsArtists) {
+            null
+        } else {
+            try {
+                server.starredArtists().mapTo(HashSet()) { it.id }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                graph.logger?.fork("merged-library")?.log(Logger.Level.WARN, "the favorite artists failed to load; their menus offer no favorite", e)
+                null
+            }
+        }
+        return artists.map { artist -> artistHit(artist, starred) }
+    }
+
+    private suspend fun artistHit(artist: ServerArtist, starred: Set<String>?): SearchHit {
+        val songs: suspend () -> List<ServerSong> = { server.artistAlbums(artist.id).flatMap { server.albumSongs(it.id) } }
+        val menu = HitMenu(
+            items = { ServerOffline.queue(server, songs(), 0, graph.downloads).first },
+            download = { ServerOffline.download(it, server, songs()) },
+            entries = listOfNotNull(
+                HitMenuEntry(Res.string.menu_start_radio, MenuIcons.Radio) {
+                    val seed = songs().firstOrNull()
+                    if (seed != null && startServerRadio(graph.player, server, seed.id, graph.downloads)) null else Res.string.mix_empty
+                },
+                starred?.let { favoriteEntry(artist.id in it, { server.isArtistStarred(artist.id) }) { on -> server.setArtistStarred(artist.id, on) } },
+            ),
+            server = server,
+            share = { it.artist(artist, null) },
+        )
+        return SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true, menu = menu) {
             onReveal(ServerReveal.Artist(artist))
         }
     }
@@ -83,6 +151,9 @@ internal class ServerHits(
             cover(song.coverId),
             entity = song.canonicalTrack(server.account),
             track = LibraryTrack.Server(server, song),
+            artist = song.artist,
+            album = song.album,
+            durationMs = song.durationMs,
         ) {
             scope.launch { playServerSongs(server, songs, index, graph, coordinator) }
         }
@@ -142,7 +213,12 @@ internal fun youtubePaged(fetch: suspend (continuation: String?) -> YtFeedPage):
 private const val YOUTUBE_LIST_PAGES = 20
 
 /** The account's watch history, liked videos and subscribed channels, in YouTube's order. */
-internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordinator, onOpen: (YtFeedItem) -> Unit): List<LibraryExtra> {
+internal fun youtubeLibraryExtras(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    onOpen: (YtFeedItem) -> Unit,
+    onDownload: ((YtFeedItem) -> Unit)?,
+): List<LibraryExtra> {
     fun extra(id: String, label: org.jetbrains.compose.resources.StringResource, wanted: String, page: suspend (Logger?, String?) -> YtFeedPage): LibraryExtra {
         val shape = if (wanted == YtFeedItem.KIND_CHANNEL) SearchKind.Artists else SearchKind.Videos
         return LibraryExtra("youtube.$id", label, shape, ordered = true) {
@@ -158,6 +234,7 @@ internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordina
                         listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
                         item.thumbs.largestThumbUrl(),
                         round = shape == SearchKind.Artists,
+                        menu = youtubeMenu(graph, item, onDownload),
                     ) { if (item.kind == YtFeedItem.KIND_VIDEO) coordinator.playNow(item) else onOpen(item) }
                 }
             }
@@ -170,4 +247,26 @@ internal fun youtubeLibraryExtras(graph: AppGraph, coordinator: PlaybackCoordina
             graph.engines.extractChannelDetail("/feed/subscriptions", next, log)
         },
     )
+}
+
+/** A YouTube item's menu: its own entries, after play and queue for a playlist or an album, or a channel's page of videos. */
+internal fun youtubeMenu(graph: AppGraph, item: YtFeedItem, onDownload: ((YtFeedItem) -> Unit)?): HitMenu {
+    val url = item.url.takeIf { item.kind == YtFeedItem.KIND_PLAYLIST || item.kind == YtFeedItem.KIND_CHANNEL }
+    val items: (suspend () -> List<PlayableItem>)? = url?.let {
+        {
+            val pages = if (item.kind == YtFeedItem.KIND_CHANNEL) {
+                flow { emit(graph.engines.extractChannelDetail(it).sections.flatMap { section -> section.items }) }
+            } else {
+                youtubePaged { next -> graph.engines.extractPlaylistDetail(it, next) }
+            }
+            pages.last().filter { video -> video.kind == YtFeedItem.KIND_VIDEO }.distinctBy { video -> video.id }.map { video -> video.toYtMedia() }
+        }
+    }
+    val download = onDownload?.takeIf { item.kind == YtFeedItem.KIND_PLAYLIST && item.url != null }?.let {
+        HitMenuEntry(Res.string.cd_download, MenuIcons.Download) {
+            it(item)
+            null
+        }
+    }
+    return HitMenu(items = items, entries = listOfNotNull(download), youtube = item)
 }

@@ -128,6 +128,7 @@ import io.ymusic.dynamicengine.yt.extractMusicCharts
 import io.ymusic.dynamicengine.yt.extractMusicExplore
 import io.ymusic.dynamicengine.yt.extractMusicHome
 import io.ymusic.dynamicengine.yt.extractMusicNewReleases
+import io.ymusic.dynamicengine.yt.extractPlaylistDetail
 import io.ymusic.dynamicengine.yt.extractTrendingMusicFeed
 import io.ymusic.dynamicengine.yt.getRecommendedFeed
 import io.ymusic.player.PlayableItem
@@ -979,6 +980,9 @@ private fun AppRoot(
             openMixedPlaylist = routes::openMixedPlaylist,
             openSmartPlaylist = routes::openSmartPlaylist,
             openItem = openItem,
+            downloadPlaylist = openPlaylistDownload?.let { open ->
+                { item -> item.url?.let { url -> open(item.title, Pager(scope, logger = graph.logger) { next -> graph.engines.extractPlaylistDetail(url, next) }) } }
+            },
             revealPodcast = revealPodcast,
             showPodcasts = ::showPodcasts,
         )

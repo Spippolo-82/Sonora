@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Albums, artists and playlists in the Library have a menu, on ⋮ and on a right click: Play, Shuffle, Queue next, Queue last and Add to playlist
+- On a server the menu also has Download, Share, Add to or Remove from favorites for albums and artists, Start radio for an artist, and Rename and Delete for a playlist
+- The app's own playlists can be renamed and deleted from their menu in the Library, and a smart playlist played from it
+- A YouTube playlist or album plays whole from its menu, a channel plays its page of videos, and videos in History and Liked have the full video menu
+- With podcasts picked, the Library lists the downloaded episodes
+- A YouTube playlist or album has Download in its Library menu, which opens the download page with the format choice
+
+### IMPROVED
+- In a wide window the Library's list is laid out in columns under a header: Title, Artist, Album and Duration for songs
+
 ## 4.1.8
 
 ### IMPROVED
