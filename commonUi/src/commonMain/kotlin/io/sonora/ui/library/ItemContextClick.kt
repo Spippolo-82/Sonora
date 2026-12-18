@@ -36,7 +36,7 @@ private class ItemContextClickNode :
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
-                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed && openMenu()) {
+                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed && openMenu(event.changes.first().position)) {
                             event.changes.forEach { it.consume() }
                         }
                     }
@@ -45,11 +45,11 @@ private class ItemContextClickNode :
         )
     }
 
-    private fun openMenu(): Boolean {
+    private fun openMenu(at: androidx.compose.ui.geometry.Offset): Boolean {
         val menus = ModifierLocalItemMenus.current ?: return false
         val coordinates = requireLayoutCoordinates()
         val root = coordinates.findRootCoordinates()
         val bounds = Rect(root.localPositionOf(coordinates, androidx.compose.ui.geometry.Offset.Zero), coordinates.size.toSize())
-        return menus.openInside(RootBounds(root, bounds))
+        return menus.openInsideAt(RootBounds(root, bounds), root.localPositionOf(coordinates, at))
     }
 }

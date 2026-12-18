@@ -12,6 +12,7 @@ import androidx.compose.ui.focus.Focusability
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.getFocusedRect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -226,7 +227,8 @@ internal val KeyEvent.isMenuKey: Boolean
 
 /** One [itemList]'s ⋮ menus on screen, so the context-menu key on a focused item opens the one inside it. */
 internal class ItemMenus {
-    class Anchor(val open: () -> Unit) {
+    /** [open] takes where the pointer asked, from the anchor's top left; null when a key did. */
+    class Anchor(val open: (at: Offset?) -> Unit) {
         var coordinates: LayoutCoordinates? = null
     }
 
@@ -240,14 +242,17 @@ internal class ItemMenus {
         anchors -= anchor
     }
 
-    fun openInside(item: RootBounds): Boolean {
+    fun openInside(item: RootBounds): Boolean = openInsideAt(item, null)
+
+    /** [at] is where the pointer asked, in the root's coordinates. */
+    fun openInsideAt(item: RootBounds, at: Offset?): Boolean {
         val root = item.root
         val bounds = item.rect
         val anchor = anchors.firstOrNull { anchor ->
             val coordinates = anchor.coordinates?.takeIf { it.isAttached && it.findRootCoordinates() === root }
             coordinates != null && bounds.contains(root.localBoundingBoxOf(coordinates, clipBounds = false).center)
         } ?: return false
-        anchor.open()
+        anchor.open(at?.let { anchor.coordinates?.localPositionOf(root, it) })
         return true
     }
 }
@@ -271,9 +276,9 @@ private class ItemMenusNode(menus: ItemMenus) : Modifier.Node(), ModifierLocalMo
 }
 
 /** Registers this ⋮ with its [itemList]'s [ItemMenus], opened by [open] when its item holds focus. */
-internal fun Modifier.itemMenuAnchor(open: () -> Unit): Modifier = then(ItemMenuAnchorElement(open))
+internal fun Modifier.itemMenuAnchor(open: (at: Offset?) -> Unit): Modifier = then(ItemMenuAnchorElement(open))
 
-private class ItemMenuAnchorElement(val open: () -> Unit) : ModifierNodeElement<ItemMenuAnchorNode>() {
+private class ItemMenuAnchorElement(val open: (Offset?) -> Unit) : ModifierNodeElement<ItemMenuAnchorNode>() {
     override fun create() = ItemMenuAnchorNode(open)
 
     override fun update(node: ItemMenuAnchorNode) {
@@ -285,11 +290,11 @@ private class ItemMenuAnchorElement(val open: () -> Unit) : ModifierNodeElement<
     override fun hashCode() = open.hashCode()
 }
 
-private class ItemMenuAnchorNode(var open: () -> Unit) :
+private class ItemMenuAnchorNode(var open: (Offset?) -> Unit) :
     Modifier.Node(),
     ModifierLocalModifierNode,
     GlobalPositionAwareModifierNode {
-    private val anchor = ItemMenus.Anchor { open() }
+    private val anchor = ItemMenus.Anchor { open(it) }
     private var menus: ItemMenus? = null
 
     override fun onAttach() {
