@@ -226,6 +226,7 @@ internal fun MergedLibraryScreen(
     val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
     val icons = sources.associate { it.key to it.icon }
+    val labels = remember(sources) { sources.associate { it.key to it.label } }
 
     var filter by rememberSaveable(kind, extra?.id, one?.key) { mutableStateOf("") }
     val hits = remember(sorted, filter) {
@@ -267,6 +268,7 @@ internal fun MergedLibraryScreen(
                 stale = refresh.showsNotice,
                 refresh = refresh,
                 icons = icons,
+                labels = labels,
                 onReload = { reloads++ },
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {

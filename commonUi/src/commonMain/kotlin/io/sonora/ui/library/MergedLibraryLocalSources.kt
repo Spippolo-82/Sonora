@@ -130,6 +130,9 @@ internal fun localLibrarySource(
                             listOfNotNull(song.artist, song.album).joinToString(" · "),
                             localArtUrl(song),
                             track = LibraryTrack.Local(song),
+                            artist = song.artist,
+                            album = song.album,
+                            durationMs = song.durationMs,
                         ) {
                             coordinator.playLocal(songs, index)
                         }

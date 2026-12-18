@@ -67,6 +67,10 @@ internal class SearchHit(
     val icon: ImageVector? = null,
     /** What its menu in the Library acts on; a song's menu comes from [track] and [entity]. */
     val menu: HitMenu? = null,
+    /** A song's own cells, for a list in columns. */
+    val artist: String? = null,
+    val album: String? = null,
+    val durationMs: Long? = null,
     val open: () -> Unit,
 )
 

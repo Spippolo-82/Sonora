@@ -12,6 +12,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - With podcasts picked, the Library lists the downloaded episodes
 - A YouTube playlist or album has Download in its Library menu, which opens the download page with the format choice
 
+### IMPROVED
+- In a wide window the Library's list is laid out in columns under a header: Title, Artist, Album and Duration for songs
+
 ## 4.1.8
 
 ### IMPROVED

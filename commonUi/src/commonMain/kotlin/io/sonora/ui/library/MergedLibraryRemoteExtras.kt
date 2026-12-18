@@ -151,6 +151,9 @@ internal class ServerHits(
             cover(song.coverId),
             entity = song.canonicalTrack(server.account),
             track = LibraryTrack.Server(server, song),
+            artist = song.artist,
+            album = song.album,
+            durationMs = song.durationMs,
         ) {
             scope.launch { playServerSongs(server, songs, index, graph, coordinator) }
         }

@@ -1325,6 +1325,7 @@
         <item quantity="other">%1$d video</item>
     </plurals>
     <string name="library_scan">Scansiona</string>
+    <string name="library_column_duration">Durata</string>
     <string name="library_filter_clear">Cancella il filtro</string>
     <string name="library_favorite_added">Aggiunto ai preferiti</string>
     <string name="library_favorite_removed">Tolto dai preferiti</string>
