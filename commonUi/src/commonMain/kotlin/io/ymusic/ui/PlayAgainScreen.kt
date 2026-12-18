@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -167,7 +168,8 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val listState = rememberLazyListState()
     TrackScroll { listState.canScrollBackward }
     val code = errorCode
-    val all = sessions?.filter { it.queueId !in hidden }
+    val servers by graph.serverRefs.servers.collectAsState()
+    val all = remember(sessions, hidden, servers) { sessions?.filter { it.queueId !in hidden }?.map(graph.serverRefs::artNow) }
     val present = all.orEmpty().flatMapTo(LinkedHashSet()) { it.sources }
     val active = filter?.takeIf { it in present }
     val list = all?.filter { active == null || active in it.sources }

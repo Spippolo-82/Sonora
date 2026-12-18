@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- The covers in Play again, and of a queue started from it, show away from home for music listened to on a server's local address
+- A queue from a server keeps playing, also from the mini player, after the server moves between its home and main address
+
 ## 4.1.6
 
 ### FIXED

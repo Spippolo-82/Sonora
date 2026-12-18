@@ -4,6 +4,7 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.MusicServers
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.playhistory.PlayAgainSession
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +18,8 @@ import kotlinx.coroutines.flow.stateIn
  * which carries the server's address and the signed-in credentials.
  */
 class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log: Logger?) {
-    private val servers: StateFlow<List<MusicServer>> = directory.accountsFlow()
+    /** The added servers, each on the address it is reached at now. */
+    val servers: StateFlow<List<MusicServer>> = directory.accountsFlow()
         .map { accounts -> accounts.map { directory.create(it) } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
@@ -29,6 +31,28 @@ class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log
         val uri = (item as? PlayableItem.LocalMedia)?.uri ?: return null
         return servers.value.firstNotNullOfOrNull { server -> server.songIdOf(uri)?.let { "${server.account.id}/$it" } }
     }
+
+    /** [url] on the address its server is reached at now, when it was saved on another one the server answers on. */
+    fun urlNow(url: String?): String? {
+        url ?: return null
+        for (server in servers.value) {
+            val account = server.account
+            val saved = account.addresses.firstOrNull { url.startsWith("$it/") } ?: continue
+            return account.baseUrl.trimEnd('/') + url.substring(saved.length)
+        }
+        return url
+    }
+
+    /** [item] streamed, and its cover fetched, from the address its server is reached at now. */
+    fun onAddressNow(item: PlayableItem): PlayableItem {
+        if (item !is PlayableItem.LocalMedia) return item
+        val uri = urlNow(item.uri) ?: item.uri
+        val art = urlNow(item.thumbnailUrl)
+        return if (uri == item.uri && art == item.thumbnailUrl) item else item.copy(uri = uri, thumbnailUrl = art)
+    }
+
+    fun artNow(session: PlayAgainSession): PlayAgainSession =
+        session.copy(thumbnailUrl = urlNow(session.thumbnailUrl), stripThumbs = session.stripThumbs.map(::urlNow))
 
     /**
      * [items] with each one [refs] names streamed again from its server as it is set up now; an item whose server
@@ -68,7 +92,7 @@ class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log
             }
             indices.zip(fresh).forEach { (index, item) ->
                 val saved = items[index] as PlayableItem.LocalMedia
-                out[index] = item.copy(thumbnailUrl = item.thumbnailUrl ?: saved.thumbnailUrl)
+                out[index] = item.copy(thumbnailUrl = item.thumbnailUrl ?: urlNow(saved.thumbnailUrl))
             }
         }
         return out

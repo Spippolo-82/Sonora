@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -184,7 +185,9 @@ internal fun LocalAlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (
 }
 
 @Composable
-private fun ResumeShelf(graph: AppGraph, coordinator: PlaybackCoordinator, sessions: List<PlayAgainSession>, onSeeAll: () -> Unit) {
+private fun ResumeShelf(graph: AppGraph, coordinator: PlaybackCoordinator, saved: List<PlayAgainSession>, onSeeAll: () -> Unit) {
+    val servers by graph.serverRefs.servers.collectAsState()
+    val sessions = remember(saved, servers) { saved.map(graph.serverRefs::artNow) }
     val scope = rememberCoroutineScope()
     val showSnackbar = LocalSnackbar.current
     val log = remember { graph.logger?.fork("local-home") }
