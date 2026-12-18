@@ -160,7 +160,7 @@ internal fun MergedLibraryScreen(
     }
     sources.forEach { source ->
         source.edits?.let { edits ->
-            LibraryPlaylistEditDialogs(edits) {
+            LibraryPlaylistEditDialogs(graph, edits) {
                 answers.remove(source.key + "|" + SearchKind.Playlists.name)
                 reloads++
             }

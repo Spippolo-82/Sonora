@@ -63,7 +63,8 @@ internal class HitMenu(
     val youtube: YtFeedItem? = null,
 )
 
-internal class HitMenuEntry(val label: StringResource, val icon: ImageVector, val run: () -> Unit)
+/** One more entry of a [HitMenu]; [run] answers what to tell the user once done, if anything. */
+internal class HitMenuEntry(val label: StringResource, val icon: ImageVector, val run: suspend () -> StringResource?)
 
 /** A playlist kept by the app that can be deleted, and renamed where [rename] is not null. */
 internal class PlaylistEdit(val name: String, val rename: (suspend (String) -> Unit)?, val delete: suspend () -> Unit)
@@ -75,14 +76,33 @@ internal class LibraryPlaylistEdits {
     var deleting by mutableStateOf<PlaylistEdit?>(null)
 
     fun entries(edit: PlaylistEdit) = listOfNotNull(
-        HitMenuEntry(Res.string.menu_rename, MenuIcons.Rename) { renaming = edit }.takeIf { edit.rename != null },
-        HitMenuEntry(Res.string.menu_delete_playlist, MenuIcons.Delete) { deleting = edit },
+        HitMenuEntry(Res.string.menu_rename, MenuIcons.Rename) {
+            renaming = edit
+            null
+        }.takeIf { edit.rename != null },
+        HitMenuEntry(Res.string.menu_delete_playlist, MenuIcons.Delete) {
+            deleting = edit
+            null
+        },
     )
 }
 
 /** Shows [edits]' open dialog; [onChanged] runs once a playlist was renamed or deleted. */
 @Composable
-internal fun LibraryPlaylistEditDialogs(edits: LibraryPlaylistEdits, onChanged: () -> Unit) {
+internal fun LibraryPlaylistEditDialogs(graph: AppGraph, edits: LibraryPlaylistEdits, onChanged: () -> Unit) {
+    val snackbar = LocalSnackbar.current
+    suspend fun attempt(what: String, block: suspend () -> Unit) {
+        try {
+            block()
+            onChanged()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val failure = TechnicalException("E60094", "a playlist failed to $what from the Library", cause = e)
+            graph.logger?.fork("merged-library")?.log(Logger.Level.WARN, failure.message.orEmpty(), failure)
+            snackbar(errorText(failure.code).load())
+        }
+    }
     edits.renaming?.let { edit ->
         PlaylistNameDialog(
             title = stringResource(Res.string.playlist_rename_title),
@@ -90,20 +110,14 @@ internal fun LibraryPlaylistEditDialogs(edits: LibraryPlaylistEdits, onChanged: 
             initial = edit.name,
             existingNames = emptyList(),
             onDismiss = { edits.renaming = null },
-            onConfirm = { name ->
-                edit.rename?.invoke(name)
-                onChanged()
-            },
+            onConfirm = { name -> attempt("rename") { edit.rename?.invoke(name) } },
         )
     }
     edits.deleting?.let { edit ->
         DeletePlaylistDialog(
             edit.name,
             onDismiss = { edits.deleting = null },
-            delete = {
-                edit.delete()
-                onChanged()
-            },
+            delete = { attempt("delete") { edit.delete() } },
         )
     }
 }
@@ -133,7 +147,7 @@ internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator
     val entries = buildList {
         menu.items?.let { load ->
             add(MenuEntry(stringResource(Res.string.menu_play), MenuIcons.Play, run("play") { coordinator.playItems(load(), from = hit.title) }))
-            add(MenuEntry(stringResource(Res.string.cd_shuffle), Symbols.Default.Shuffle, run("shuffle") { coordinator.playItems(load().shuffled(), from = hit.title) }))
+            add(MenuEntry(stringResource(Res.string.cd_shuffle), Symbols.Default.Shuffle, run("shuffle") { coordinator.playItems(load(), from = hit.title, shuffle = true) }))
             add(MenuEntry(stringResource(Res.string.queue_next), MenuIcons.PlayNext, run("queue next") { graph.player.addToPlayNext(load()) }))
             add(MenuEntry(stringResource(Res.string.queue_last), MenuIcons.AddToQueue, run("queue last") { graph.player.add(load()) }))
             adder?.let { add(MenuEntry(stringResource(Res.string.menu_add_to_playlist), MenuIcons.AddToPlaylist) { it.open(load) }) }
@@ -154,7 +168,7 @@ internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator
                 ),
             )
         }
-        menu.entries.forEach { add(MenuEntry(stringResource(it.label), it.icon, it.run)) }
+        menu.entries.forEach { entry -> add(MenuEntry(stringResource(entry.label), entry.icon, run("entry") { entry.run()?.let { snackbar(getString(it)) } })) }
         val share = menu.share
         if (sharer != null && share != null) add(MenuEntry(stringResource(Res.string.cd_share), MenuIcons.Share) { share(sharer) })
         own?.entries?.let(::addAll)

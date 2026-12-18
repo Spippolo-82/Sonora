@@ -355,11 +355,13 @@ class PlaybackCoordinator(
         }
     }
 
-    /** Play [items], of any source, as the queue from the first. */
-    fun playItems(items: List<PlayableItem>, from: String? = null) {
+    /** Play [items], of any source, as the queue: from the first, or from any of them with [shuffle] on. */
+    fun playItems(items: List<PlayableItem>, from: String? = null, shuffle: Boolean? = null) {
         if (items.isEmpty()) return
-        startOnce(queueRequest(QueueOrigin.Playlist, items, 0, null), from) {
-            player.setQueue(items, origin = QueueOrigin.Playlist)
+        val start = if (shuffle == true) items.indices.random() else 0
+        startOnce(queueRequest(QueueOrigin.Playlist, items, start, null, shuffle), from, reload = shuffle == true) {
+            shuffle?.let(player::setShuffle)
+            player.setQueue(items, playIndex = start, origin = QueueOrigin.Playlist)
         }
     }
 

@@ -1326,6 +1326,9 @@
     </plurals>
     <string name="library_scan">Scansiona</string>
     <string name="library_filter_clear">Cancella il filtro</string>
+    <string name="library_favorite_added">Aggiunto ai preferiti</string>
+    <string name="library_favorite_removed">Tolto dai preferiti</string>
+    <string name="library_extra_downloaded">Scaricati</string>
     <string name="library_filter">Filtra</string>
     <string name="library_favorites_only">Solo preferiti</string>
     <string name="library_extra_history">Cronologia</string>

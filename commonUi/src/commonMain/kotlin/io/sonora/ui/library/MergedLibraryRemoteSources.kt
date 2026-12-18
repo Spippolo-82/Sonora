@@ -88,6 +88,7 @@ internal fun serverLibrarySource(
     coordinator: PlaybackCoordinator,
     scope: CoroutineScope,
     onReveal: (ServerReveal) -> Unit,
+    edits: LibraryPlaylistEdits,
 ): LibrarySource {
     val hits = ServerHits(key, server, graph, coordinator, scope, onReveal)
     return LibrarySource(
@@ -97,6 +98,7 @@ internal fun serverLibrarySource(
         setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs),
         extras = serverLibraryExtras(hits),
         favorites = { kind -> serverFavorites(hits, kind) },
+        edits = edits,
     ) { kind ->
         val cache = graph.playHistory?.screenCache
         val log = graph.logger?.fork("merged-library", mapOf("source" to key))
@@ -114,6 +116,7 @@ internal fun serverLibrarySource(
                         menu = HitMenu(
                             items = { ServerOffline.queue(server, server.playlistSongs(playlist.id), 0, graph.downloads).first },
                             download = { ServerOffline.download(it, server, server.playlistSongs(playlist.id)) },
+                            entries = edits.entries(PlaylistEdit(playlist.name, { server.renamePlaylist(playlist.id, it) }) { server.deletePlaylist(playlist.id) }),
                             server = server,
                             share = { it.playlist(playlist) },
                         ),

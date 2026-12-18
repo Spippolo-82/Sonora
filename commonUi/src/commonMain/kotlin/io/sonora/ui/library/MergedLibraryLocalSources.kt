@@ -10,6 +10,8 @@ import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.playlists.SmartPlaylists
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
+import io.ymusic.download.DownloadService
+import io.ymusic.download.DownloadTask
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.AppSource
@@ -25,12 +27,14 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.MixedSongPlaylists
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.library_extra_downloaded
 import io.ymusic.ui.resources.library_extra_episodes
 import io.ymusic.ui.resources.library_extra_in_progress
 import io.ymusic.ui.resources.library_tab_folders
 import io.ymusic.ui.resources.library_tab_genres
 import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.ServerRefs
 import io.ymusic.ui.toLocalMedia
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +57,7 @@ internal fun localLibrarySource(
     onMixed: (Long) -> Unit,
     smart: SmartPlaylists,
     smartLabel: String,
+    smartSongs: suspend (Long) -> List<MediaStoreItem>,
     onSmart: (Long) -> Unit,
     onPlaylist: (Long, String) -> Unit,
     onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
@@ -84,7 +89,10 @@ internal fun localLibrarySource(
                 SearchHit("l:x:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, mixedLabel, playlist.thumbnailUrl, menu = menu) { onMixed(playlist.id) }
             }
             val smartHits = smart.all().map { playlist ->
-                val menu = HitMenu(entries = edits.entries(PlaylistEdit(playlist.name, null) { smart.delete(playlist.id) }))
+                val menu = HitMenu(
+                    items = { smartSongs(playlist.id).map { it.toLocalMedia() } },
+                    entries = edits.entries(PlaylistEdit(playlist.name, null) { smart.delete(playlist.id) }),
+                )
                 SearchHit("l:sm:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, smartLabel, null, menu = menu) { onSmart(playlist.id) }
             }
             emit(smartHits + mixedHits + device)
@@ -97,7 +105,10 @@ internal fun localLibrarySource(
                     val menu = HitMenu(
                         items = { all.filter { it.album.equals(song.album, ignoreCase = true) }.sortedBy { it.trackNumber ?: Int.MAX_VALUE }.map { it.toLocalMedia() } },
                         entries = listOfNotNull(
-                            HitMenuEntry(Res.string.menu_go_to_artist, MenuIcons.GoToArtist) { onGroup(LibraryGroupKind.Artist, song) }.takeIf { !song.artist.isNullOrBlank() },
+                            HitMenuEntry(Res.string.menu_go_to_artist, MenuIcons.GoToArtist) {
+                                onGroup(LibraryGroupKind.Artist, song)
+                                null
+                            }.takeIf { !song.artist.isNullOrBlank() },
                         ),
                     )
                     SearchHit("l:a:${song.album}", SearchKind.Albums, AppSource.Local.key, song.album!!, song.artist, localArtUrl(song), menu = menu) { onGroup(LibraryGroupKind.Album, song) }
@@ -170,6 +181,8 @@ internal fun podcastLibrarySource(
     tab: LibraryTabSlot?,
     onPage: (LibraryPage) -> Unit,
     onOpen: (Podcast) -> Unit,
+    downloads: DownloadService?,
+    playDownloads: (List<DownloadTask>, String) -> Unit,
 ): LibrarySource =
     LibrarySource(
         AppSource.Podcasts.key,
@@ -177,7 +190,22 @@ internal fun podcastLibrarySource(
         label,
         setOf(SearchKind.Podcasts),
         actions = { kind -> if (kind == SearchKind.Podcasts) tab?.Actions(onPage) },
-        extras = listOf(
+        extras = listOfNotNull(
+            downloads?.let { service ->
+                LibraryExtra("podcasts.downloaded", Res.string.library_extra_downloaded, SearchKind.Podcasts, ordered = true) {
+                    liveLibrary(flow {
+                        // Episodes are the only streams the app downloads as they are.
+                        val tasks = ServerOffline.downloadedStreams(service).map { it.second }
+                        emit(
+                            tasks.map { task ->
+                                SearchHit("p:d:${task.id}", SearchKind.Podcasts, AppSource.Podcasts.key, task.title, task.artist, task.thumbnailUrl) {
+                                    playDownloads(tasks, task.id)
+                                }
+                            },
+                        )
+                    })
+                }
+            },
             LibraryExtra("podcasts.latest", Res.string.library_extra_episodes, SearchKind.Podcasts, ordered = true) {
                 liveLibrary(flow { emit(episodeHits(podcasts, latestEpisodes(podcasts))) })
             },
