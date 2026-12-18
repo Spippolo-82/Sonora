@@ -32,7 +32,7 @@ class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log
 
     /**
      * [items] with each one [refs] names streamed again from its server as it is set up now; an item whose server
-     * was removed or doesn't answer stays as saved.
+     * was removed stays as saved. A server that doesn't answer throws: the saved address may be one it has left.
      */
     suspend fun refreshed(items: List<PlayableItem>, refs: List<String?>): List<PlayableItem> {
         val out = items.toMutableList()
@@ -64,7 +64,7 @@ class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log
                 throw e
             } catch (e: Exception) {
                 log?.log(Logger.Level.WARN, "saved server songs could not be streamed again", e)
-                continue
+                throw e
             }
             indices.zip(fresh).forEach { (index, item) ->
                 val saved = items[index] as PlayableItem.LocalMedia

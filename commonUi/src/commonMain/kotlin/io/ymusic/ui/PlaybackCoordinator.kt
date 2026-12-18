@@ -435,7 +435,13 @@ class PlaybackCoordinator(
         if (queue.items.isEmpty()) return false
         val items = graph.serverRefs.refreshed(queue.items, queue.serverRefs)
         val index = saved.queueIndex.coerceIn(0, items.lastIndex)
-        startOnce(queueRequest(QueueOrigin.Resume, items, index, "resume:${saved.queueId}:$fromBeginning"), from = saved.label) {
+        val loaded = player.queue.value
+        val playing = loaded.currentItem as? PlayableItem.LocalMedia
+        val now = items.getOrNull(loaded.currentIndex) as? PlayableItem.LocalMedia
+        // The queue still in the player may stream from an address the server has left (home, then away).
+        val moved = loaded.queueId == saved.queueId && playing != null && now != null &&
+            playing.uri.substringBefore('?') != now.uri.substringBefore('?')
+        startOnce(queueRequest(QueueOrigin.Resume, items, index, "resume:${saved.queueId}:$fromBeginning"), from = saved.label, reload = moved) {
             player.setQueue(
                 items,
                 playIndex = index,
@@ -453,7 +459,7 @@ class PlaybackCoordinator(
      * still on its item. A repeat tap then reloads nothing; a paused item resumes. An ended or failed
      * item, a different item or a queue replaced since all start again.
      */
-    private inline fun startOnce(request: QueueRequest, from: String? = null, start: () -> Unit) {
+    private inline fun startOnce(request: QueueRequest, from: String? = null, reload: Boolean = false, start: () -> Unit) {
         // A TV goes straight to the full-screen video, as TV apps do.
         if (platformIsTelevision) {
             graph.nowPlayingQueueShown.value = false
@@ -462,7 +468,8 @@ class PlaybackCoordinator(
         }
         val queue = player.queue.value
         val status = player.status.value
-        val repeat = request == lastRequest &&
+        val repeat = !reload &&
+            request == lastRequest &&
             queue.queueId != null &&
             queue.queueId == lastRequestQueueId &&
             itemId(queue.currentItem) == request.itemIds.getOrNull(request.index) &&
@@ -539,7 +546,7 @@ private fun queueRequest(origin: QueueOrigin, items: List<PlayableItem>, index: 
 /** One line per playback-state change — what a report needs for buffering / black screen / stuck. */
 private fun itemId(item: PlayableItem?): String = when (item) {
     is PlayableItem.YtMedia -> item.videoId
-    is PlayableItem.LocalMedia -> item.uri.substringBefore('?').substringAfterLast('/')
+    is PlayableItem.LocalMedia -> item.uri.substringBefore('?').split('/').takeLast(2).joinToString("/") + streamedSongId(item.uri)
     null -> "-"
 }
 
@@ -603,3 +610,9 @@ fun YtFeedItem.toYtMedia() = PlayableItem.YtMedia(
     durationMs = durationMs,
     live = live,
 )
+
+/** The `id` a server's stream address names its song with, so two songs of one server are told apart; empty without one. */
+private fun streamedSongId(uri: String): String {
+    val query = uri.substringAfter('?', "")
+    return query.split('&').firstOrNull { it.startsWith("id=") }?.let { ":" + it.removePrefix("id=") }.orEmpty()
+}

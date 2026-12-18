@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- A queue in Play again listened to at home on a server's local address starts again away from home
+- Play again, mixed and smart playlists say so when the server cannot be reached, instead of staying silent
+
 ## 4.1.5
 
 ### IMPROVED
