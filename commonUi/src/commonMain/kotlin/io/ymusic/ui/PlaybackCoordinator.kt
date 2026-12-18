@@ -423,6 +423,26 @@ class PlaybackCoordinator(
         }
     }
 
+    init {
+        scope.launch { graph.serverRefs.servers.collect { followServerAddresses() } }
+    }
+
+    /** Reloads the queue where it stands when a server it streams from is now reached at another address. */
+    private fun followServerAddresses() {
+        val queue = player.queue.value
+        val items = queue.items.map(graph.serverRefs::onAddressNow)
+        if (items.indices.all { items[it] === queue.items[it] }) return
+        player.setQueue(
+            items,
+            playIndex = queue.currentIndex.coerceAtLeast(0),
+            startPositionMs = player.progress.value.positionMs.coerceAtLeast(0L),
+            playWhenReady = player.status.value.playWhenReady,
+            queueId = queue.queueId,
+            source = queue.more?.resumeToken?.let { NextQueueSource.resume(it, graph.engines, items, log?.fork("queue-source")) },
+            origin = queue.origin,
+        )
+    }
+
     /**
      * Resume a "Play again" queue as the same queue (its session keeps updating), its playlist
      * continuing from where the queue had loaded to. Mid-item only for long content

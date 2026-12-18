@@ -33,7 +33,7 @@ class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log
     }
 
     /** [url] on the address its server is reached at now, when it was saved on another one the server answers on. */
-    fun artNow(url: String?): String? {
+    fun urlNow(url: String?): String? {
         url ?: return null
         for (server in servers.value) {
             val account = server.account
@@ -43,8 +43,16 @@ class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log
         return url
     }
 
+    /** [item] streamed, and its cover fetched, from the address its server is reached at now. */
+    fun onAddressNow(item: PlayableItem): PlayableItem {
+        if (item !is PlayableItem.LocalMedia) return item
+        val uri = urlNow(item.uri) ?: item.uri
+        val art = urlNow(item.thumbnailUrl)
+        return if (uri == item.uri && art == item.thumbnailUrl) item else item.copy(uri = uri, thumbnailUrl = art)
+    }
+
     fun artNow(session: PlayAgainSession): PlayAgainSession =
-        session.copy(thumbnailUrl = artNow(session.thumbnailUrl), stripThumbs = session.stripThumbs.map(::artNow))
+        session.copy(thumbnailUrl = urlNow(session.thumbnailUrl), stripThumbs = session.stripThumbs.map(::urlNow))
 
     /**
      * [items] with each one [refs] names streamed again from its server as it is set up now; an item whose server
@@ -84,7 +92,7 @@ class ServerRefs(directory: MusicServers, scope: CoroutineScope, private val log
             }
             indices.zip(fresh).forEach { (index, item) ->
                 val saved = items[index] as PlayableItem.LocalMedia
-                out[index] = item.copy(thumbnailUrl = item.thumbnailUrl ?: artNow(saved.thumbnailUrl))
+                out[index] = item.copy(thumbnailUrl = item.thumbnailUrl ?: urlNow(saved.thumbnailUrl))
             }
         }
         return out
