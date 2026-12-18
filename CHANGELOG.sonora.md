@@ -2,11 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.1.7
 
 ### FIXED
-- The covers in Play again, and of a queue started from it, show away from home for music listened to on a server's local address
-- A queue from a server keeps playing, also from the mini player, after the server moves between its home and main address
+- The covers in Play again, and of a queue started from it, show away from home for music listened to on a server's local address ([b40a1f2](https://github.com/Spippolo-82/Sonora/commit/b40a1f2ff1f9293d65647a9e9edc25d01626a071))
+- A queue from a server keeps playing, also from the mini player, after the server moves between its home and main address ([b40a1f2](https://github.com/Spippolo-82/Sonora/commit/b40a1f2ff1f9293d65647a9e9edc25d01626a071))
 
 ## 4.1.6
 
