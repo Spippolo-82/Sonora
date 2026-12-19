@@ -1593,4 +1593,14 @@
     <string name="server_cert_changed_detail">Sonora won’t connect to “%1$s” until you check it</string>
     <string name="server_cert_review">Check</string>
     <string name="server_password_needed">The server asks for the password: open the account to confirm</string>
+    <string name="downloads_wifi_only">Download on Wi-Fi only</string>
+    <string name="downloads_wifi_only_hint">The downloads you start wait for an unmetered network</string>
+    <string name="downloads_state_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="downloads_on_mobile_data">You’re on mobile data</string>
+    <string name="downloads_now">Download now</string>
+    <string name="downloads_starts_on_wifi">It will start on Wi-Fi</string>
+    <plurals name="downloads_waiting_wifi">
+        <item quantity="one">%1$d download waits for Wi-Fi</item>
+        <item quantity="other">%1$d downloads wait for Wi-Fi</item>
+    </plurals>
 </resources>

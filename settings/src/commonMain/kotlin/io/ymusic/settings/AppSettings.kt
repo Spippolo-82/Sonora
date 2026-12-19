@@ -177,6 +177,9 @@ object AppSettings {
     /** What sits behind Now Playing's controls and queue: "theme", "color" (the cover's color) or "blur" (the cover). */
     val playerBackground = StringSetting("player.background", "theme")
 
+    /** Downloads wait for an unmetered network before they start. */
+    val downloadsWifiOnly = BoolSetting("downloads.wifiOnly", false)
+
     /**
      * Smart downloads keep the active server's favorite songs and the chosen playlists (`<server id>/<playlist id>`,
      * comma separated) on the device, up to a limit in GB ("0" for none), on Wi-Fi only if asked.

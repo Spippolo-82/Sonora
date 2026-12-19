@@ -1531,4 +1531,15 @@
     <string name="server_cert_changed_detail">Sonora non si collega a «%1$s» finché non lo controlli</string>
     <string name="server_cert_review">Controlla</string>
     <string name="server_password_needed">Il server chiede la password: apri l'account per confermare</string>
+    <string name="downloads_wifi_only">Scarica solo con Wi-Fi</string>
+    <string name="downloads_wifi_only_hint">I download che avvii tu aspettano una rete non a consumo</string>
+    <string name="downloads_state_waiting_wifi">In attesa del Wi-Fi</string>
+    <string name="downloads_on_mobile_data">Sei su rete mobile</string>
+    <string name="downloads_now">Scarica ora</string>
+    <string name="downloads_starts_on_wifi">Partirà con il Wi-Fi</string>
+    <plurals name="downloads_waiting_wifi">
+        <item quantity="one">%1$d download aspetta il Wi-Fi</item>
+        <item quantity="many">%1$d download aspettano il Wi-Fi</item>
+        <item quantity="other">%1$d download aspettano il Wi-Fi</item>
+    </plurals>
 </resources>

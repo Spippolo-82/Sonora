@@ -362,6 +362,11 @@ class AppGraph(
         io.ymusic.ui.server.SmartDownloads(settings, servers, service, processScope, logger)
     }
 
+    /** Queued downloads kept back on a metered network while the user asked for Wi-Fi only; null without downloads. */
+    val wifiOnlyDownloads by lazy {
+        downloads?.let { io.sonora.ui.downloads.WifiOnlyDownloads(settings, it, processScope, logger) }
+    }
+
     /** Work that must outlive any screen or activity: the process also runs without the UI. */
     internal val processScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
@@ -458,6 +463,7 @@ class AppGraph(
         bindings.launch { historySync }
         bindings.launch { accountLink }
         bindings.launch { smartDownloads }
+        bindings.launch { wifiOnlyDownloads }
         bindings.launch {
             val savedLoop = settings.string(PlaybackLoopModeKey, "").value
             player.setLoopMode(LoopMode.entries.firstOrNull { it.name == savedLoop } ?: LoopMode.None)

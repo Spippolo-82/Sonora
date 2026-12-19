@@ -55,9 +55,10 @@ class SmartDownloads(
             settings.flow(AppSettings.smartDownloadsLimitGb),
             settings.flow(AppSettings.smartDownloadsWifiOnly),
         ) { _, _, _, _, _ -> }
+        val allDownloads = settings.flow(AppSettings.downloadsWifiOnly).map { }
         val finished = downloads.changes.map { }.onStart { emit(Unit) }
         scope.launch {
-            merge(config, ticks, finished, servers.accountFlow().map { }).debounce(DEBOUNCE_MS).collect {
+            merge(config, allDownloads, ticks, finished, servers.accountFlow().map { }).debounce(DEBOUNCE_MS).collect {
                 try {
                     round()
                 } catch (e: CancellationException) {
@@ -71,7 +72,8 @@ class SmartDownloads(
 
     private suspend fun round() {
         if (!settings.flow(AppSettings.smartDownloads).value) return
-        if (settings.flow(AppSettings.smartDownloadsWifiOnly).value && NetworkMetering.metered()) return
+        val wifiOnly = settings.flow(AppSettings.smartDownloadsWifiOnly).value || settings.flow(AppSettings.downloadsWifiOnly).value
+        if (wifiOnly && NetworkMetering.metered()) return
         val account = servers.account() ?: return
         val tasks = downloads.snapshot()
         val limitBytes = (settings.flow(AppSettings.smartDownloadsLimitGb).value.toLongOrNull() ?: 0L) * BYTES_PER_GB

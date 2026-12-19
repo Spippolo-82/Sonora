@@ -151,6 +151,8 @@ import io.ymusic.ui.resources.discover_no_recommendations
 import io.ymusic.ui.resources.discover_no_top_tracks
 import io.ymusic.ui.resources.discover_no_trending
 import io.ymusic.ui.resources.discover_yt_music
+import io.ymusic.ui.resources.downloads_now
+import io.ymusic.ui.resources.downloads_starts_on_wifi
 import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
@@ -446,6 +448,16 @@ private fun AppRoot(
             scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(message)
+            }
+        }
+        val waitsForWifi = stringResource(Res.string.downloads_starts_on_wifi)
+        val downloadNow = stringResource(Res.string.downloads_now)
+        LaunchedEffect(graph) {
+            val wifiOnly = graph.wifiOnlyDownloads ?: return@LaunchedEffect
+            wifiOnly.heldBack.collect {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(waitsForWifi, actionLabel = downloadNow, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) wifiOnly.downloadNow()
             }
         }
         val undoLabel = stringResource(Res.string.dialog_undo)

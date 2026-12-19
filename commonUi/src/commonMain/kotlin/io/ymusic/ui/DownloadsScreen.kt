@@ -41,6 +41,7 @@ import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.TabPill
+import io.sonora.ui.widgets.ShelfNotice
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.download.DownloadFormat
 import io.ymusic.download.DownloadService
@@ -84,6 +85,8 @@ import io.ymusic.ui.resources.downloads_filter_running
 import io.ymusic.ui.resources.downloads_filter_waiting
 import io.ymusic.ui.resources.downloads_none_message
 import io.ymusic.ui.resources.downloads_none_title
+import io.ymusic.ui.resources.downloads_now
+import io.ymusic.ui.resources.downloads_on_mobile_data
 import io.ymusic.ui.resources.downloads_pause_all
 import io.ymusic.ui.resources.downloads_remove_selected_message
 import io.ymusic.ui.resources.downloads_remove_selected_title
@@ -93,7 +96,9 @@ import io.ymusic.ui.resources.downloads_state_downloading
 import io.ymusic.ui.resources.downloads_state_preparing
 import io.ymusic.ui.resources.downloads_state_processing
 import io.ymusic.ui.resources.downloads_state_queued
+import io.ymusic.ui.resources.downloads_state_waiting_wifi
 import io.ymusic.ui.resources.downloads_unavailable
+import io.ymusic.ui.resources.downloads_waiting_wifi
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_play
 import io.ymusic.ui.resources.menu_remove
@@ -110,6 +115,7 @@ import kmpcommon.uri.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
@@ -179,6 +185,8 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val currentShown by rememberUpdatedState(shown)
     val running = visible.any { it.state.isActive }
     val paused = visible.any { it.state == DownloadState.PAUSED }
+    val wifiOnly = graph.wifiOnlyDownloads
+    val waitingForWifi by remember(wifiOnly) { wifiOnly?.waiting ?: MutableStateFlow(0) }.collectAsStateWithLifecycle()
 
     // Report scroll into the shell's ScrollHost so the shared app bar lifts on scroll, like Library/Discover.
     val listState = rememberLazyListState()
@@ -325,9 +333,26 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                     }
                 }
             }
+            if (waitingForWifi > 0 && wifiOnly != null) {
+                item(key = "wifi") {
+                    Box(
+                        Modifier.padding(horizontal = DesignSpacing.MarginCompact).padding(bottom = DesignSpacing.Space8)
+                            .clip(RoundedCornerShape(DesignSpacing.SettingsCardCorner)).background(DesignColors.SettingsCard),
+                    ) {
+                        ShelfNotice(
+                            icon = Symbols.Outlined.Wifi,
+                            title = pluralStringResource(Res.plurals.downloads_waiting_wifi, waitingForWifi, waitingForWifi),
+                            detail = stringResource(Res.string.downloads_on_mobile_data),
+                            action = stringResource(Res.string.downloads_now),
+                            onClick = wifiOnly::downloadNow,
+                        )
+                    }
+                }
+            }
             items(shown, key = { task -> task.id }) { task ->
                 DownloadRow(
                     task, service,
+                    waitingForWifi = waitingForWifi > 0,
                     modifier = Modifier.animateItem(),
                     selecting = selecting,
                     selected = task.id in selection,
@@ -533,6 +558,7 @@ private enum class DownloadFilter(val label: StringResource, val empty: StringRe
 private fun DownloadRow(
     task: DownloadTask,
     service: DownloadService,
+    waitingForWifi: Boolean,
     modifier: Modifier,
     selecting: Boolean,
     selected: Boolean,
@@ -549,7 +575,7 @@ private fun DownloadRow(
 ) {
     val failed = task.state == DownloadState.FAILED
     val shape = RoundedCornerShape(RowCorner)
-    val subtitle = downloadSubtitle(task)
+    val subtitle = downloadSubtitle(task, waitingForWifi)
     val gesture = Modifier
         .padding(horizontal = DesignSpacing.Space8, vertical = DesignSpacing.Space2)
         .clip(shape)
@@ -594,11 +620,11 @@ private fun DownloadRow(
 
 /** The row's second line: the format, then the state and what it has (percent, sizes, date), or the error on failures. */
 @Composable
-private fun downloadSubtitle(task: DownloadTask): String {
+private fun downloadSubtitle(task: DownloadTask, waitingForWifi: Boolean): String {
     if (task.state == DownloadState.FAILED) return "${task.format.badge()} · ${downloadErrorText(task)}"
     val percent = task.progress?.let { "${(it * 100).toInt()}%" }
     val parts = when (task.state) {
-        DownloadState.QUEUED -> listOf(stringResource(Res.string.downloads_state_queued))
+        DownloadState.QUEUED -> listOf(stringResource(if (waitingForWifi) Res.string.downloads_state_waiting_wifi else Res.string.downloads_state_queued))
         DownloadState.PREPARING -> listOf(stringResource(Res.string.downloads_state_preparing))
         DownloadState.DOWNLOADING -> listOf(
             stringResource(Res.string.downloads_state_downloading),
