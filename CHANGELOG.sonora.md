@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.1
 
 ### NEW
 - A server with a self-signed or private certificate can be trusted from its sign-in form, after comparing its fingerprint; the trust holds for that server alone ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
