@@ -2,6 +2,7 @@ package io.ymusic.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import io.sonora.core.design.MenuEntry
@@ -51,8 +52,7 @@ internal fun rememberTrackActions(graph: AppGraph, track: CanonicalTrack?, shown
 /** [rememberTrackActions] for menus built outside the composition, one item at a time. */
 @Composable
 internal fun rememberTrackActionMaker(graph: AppGraph): (CanonicalTrack?, List<MenuEntry>) -> List<MenuEntry> {
-    val slots by graph.core.uiExtensions.collectSlots<TrackActionSlot>()
-    val labelled = slots.map { it to stringResource(it.label) }
+    val labelled = LocalTrackActionSlots.current ?: labelledTrackActions(graph)
     return { track, shown ->
         if (track == null) {
             emptyList()
@@ -63,4 +63,13 @@ internal fun rememberTrackActionMaker(graph: AppGraph): (CanonicalTrack?, List<M
             }
         }
     }
+}
+
+/** The features' track actions with their labels, collected once for the screens under the app's root; null outside it. */
+internal val LocalTrackActionSlots = compositionLocalOf<List<Pair<TrackActionSlot, String>>?> { null }
+
+@Composable
+internal fun labelledTrackActions(graph: AppGraph): List<Pair<TrackActionSlot, String>> {
+    val slots by graph.core.uiExtensions.collectSlots<TrackActionSlot>()
+    return slots.map { it to stringResource(it.label) }
 }

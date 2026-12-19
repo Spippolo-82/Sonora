@@ -59,6 +59,9 @@ import io.sonora.source.server.resources.server_webdav_hint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import projectcommon.net.ServerTrust
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 internal class ServerAccountFormSlotImpl(private val directory: ServerDirectory) : ServerAccountFormSlot {
     override val id: String = "server.account-form"
@@ -95,9 +98,63 @@ internal fun ServerAccountForm(
     var localUrl by remember { mutableStateOf(editing?.localUrl.orEmpty()) }
     var shareUrl by remember { mutableStateOf(editing?.shareUrl.orEmpty()) }
     var homeWifi by remember { mutableStateOf(editing?.homeWifi.orEmpty().joinToString(", ")) }
+    var cleartextSince by remember { mutableStateOf(editing?.cleartextSince ?: 0L) }
+    var cleartextFor by remember { mutableStateOf(editing?.cleartextKey().orEmpty()) }
+    var plainPassword by remember { mutableStateOf(editing?.plainPassword == true) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var question by remember { mutableStateOf<SecurityQuestion?>(null) }
     val scope = rememberCoroutineScope()
+
+    fun draft(): ServerAccount {
+        val account = ServerAccount(
+            kind, normalizeBaseUrl(url), user, password,
+            id = editing?.id.orEmpty(),
+            name = name.trim(),
+            localUrl = localUrl.takeIf { it.isNotBlank() }?.let(::normalizeBaseUrl).orEmpty(),
+            homeWifi = homeNetworks(homeWifi),
+            autoLocal = autoLocal && localUrl.isNotBlank(),
+            shareUrl = shareUrl.takeIf { it.isNotBlank() && kind != ServerKind.WebDav }?.let(::normalizeBaseUrl).orEmpty(),
+            plainPassword = kind == ServerKind.Subsonic && plainPassword,
+        )
+        return if (account.usesPublicHttp() && cleartextFor == account.cleartextKey()) account.copy(cleartextSince = cleartextSince) else account
+    }
+
+    fun agreeToCleartext(account: ServerAccount): ServerAccount {
+        cleartextSince = nowMs()
+        cleartextFor = account.cleartextKey()
+        return account.copy(cleartextSince = cleartextSince)
+    }
+
+    fun submit(account: ServerAccount) {
+        question = null
+        if (account.usesPublicHttp() && account.cleartextSince == 0L) {
+            question = SecurityQuestion.Cleartext(account)
+            return
+        }
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                directory.signIn(account)
+                onSignedIn(account)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                question = securityQuestion(account, e)
+                if (question == null) error = signInErrorText(e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun submitOverHttps(account: ServerAccount) {
+        val secure = account.withHttps()
+        url = secure.baseUrl
+        if (localUrl.isNotBlank()) localUrl = secure.localUrl
+        submit(secure)
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).padding(bottom = LocalSonoraPages.current.miniPlayerInset()),
@@ -204,37 +261,57 @@ internal fun ServerAccountForm(
             HomeNetworkFields(homeWifi) { homeWifi = it }
             Text(stringResource(Res.string.server_home_probe_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (editing != null && url.isNotBlank()) {
+            val current = draft()
+            ServerSecuritySection(
+                url = current.baseUrl,
+                publicHttp = current.usesPublicHttp(),
+                cleartextSince = current.cleartextSince,
+                onCleartext = { allowed -> if (allowed) agreeToCleartext(current) else cleartextSince = 0L },
+                takesPassword = kind == ServerKind.Subsonic,
+                plainPassword = plainPassword,
+                onPlainPassword = { plainPassword = it },
+            )
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         widgets.FormActions(
             confirmLabel = stringResource(if (editing == null) Res.string.nd_sign_in else Res.string.server_edit_save),
             onCancel = onCancel,
             busy = busy,
             enabled = !busy && url.isNotEmpty() && (kind == ServerKind.WebDav || (user.isNotEmpty() && password.isNotEmpty())),
-            onConfirm = {
-                busy = true
-                error = null
-                val account = ServerAccount(
-                    kind, normalizeBaseUrl(url), user, password,
-                    id = editing?.id.orEmpty(),
-                    name = name.trim(),
-                    localUrl = localUrl.takeIf { it.isNotBlank() }?.let(::normalizeBaseUrl).orEmpty(),
-                    homeWifi = homeNetworks(homeWifi),
-                    autoLocal = autoLocal && localUrl.isNotBlank(),
-                    shareUrl = shareUrl.takeIf { it.isNotBlank() && kind != ServerKind.WebDav }?.let(::normalizeBaseUrl).orEmpty(),
-                )
-                scope.launch {
-                    try {
-                        directory.signIn(account)
-                        onSignedIn(account)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        error = signInErrorText(e)
-                    } finally {
-                        busy = false
-                    }
-                }
+            onConfirm = { submit(draft()) },
+        )
+    }
+
+    when (val asked = question) {
+        null -> Unit
+        is SecurityQuestion.Cleartext -> CleartextSheet(
+            asked.account.baseUrl,
+            onDismiss = { question = null },
+            onHttps = { submitOverHttps(asked.account) },
+            onConnect = { submit(agreeToCleartext(asked.account)) },
+        )
+        is SecurityQuestion.Certificate -> CertificateSheet(
+            asked.presented,
+            asked.known,
+            onDismiss = { question = null },
+            onTrust = {
+                ServerTrust.trust(asked.presented, only = asked.known?.only == true)
+                submit(asked.account)
+            },
+        )
+        is SecurityQuestion.Password -> PasswordSheet(
+            asked.account.baseUrl,
+            asked.allowedHere,
+            onDismiss = { question = null },
+            onHttps = { submitOverHttps(asked.account) },
+            onSend = {
+                plainPassword = true
+                submit(asked.account.copy(plainPassword = true))
             },
         )
     }
 }
+
+@OptIn(ExperimentalTime::class)
+private fun nowMs(): Long = Clock.System.now().toEpochMilliseconds()

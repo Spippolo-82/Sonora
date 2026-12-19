@@ -13,6 +13,11 @@ name: sonora-android
 # carrying update-v3-beta.json instead, which the stable app never reads (it follows releases/latest).
 # Signed with the SONORA_KEYSTORE_* secrets when set (so each build installs over the last one),
 # otherwise with a throwaway debug key (uninstall the previous build first).
+# A release run takes its secrets from the `sonora-release` environment, which the repository can limit to main:
+# kept there, the release keystore and SONORA_UPDATE_KEY are out of reach of a push to any other branch. With
+# SONORA_TEST_KEYSTORE_* set, a test build is signed with that key instead and installs beside the released app as
+# io.sonora.android.test. With SONORA_UPDATE_KEY (an EC P-256 private key, PEM) a release's update.json carries a
+# signature per APK, which the app checks once gradle.properties has sonora.updatePublicKey.
 on:
   push:
     branches: [main, 'feature/**']
@@ -131,6 +136,7 @@ jobs:
   android:
     needs: ffmpeg-android
     runs-on: ubuntu-24.04
+    environment: ${{ (inputs.release != '' || startsWith(github.ref, 'refs/tags/sonora-v')) && 'sonora-release' || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -191,24 +197,34 @@ jobs:
           RELEASE: ${{ inputs.release }}
           KEYSTORE_B64: ${{ secrets.SONORA_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.SONORA_KEYSTORE_PASSWORD }}
+          TEST_KEYSTORE_B64: ${{ secrets.SONORA_TEST_KEYSTORE_B64 }}
+          TEST_KEYSTORE_PASSWORD: ${{ secrets.SONORA_TEST_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sonora.jks"
+          sign_with() {
+            echo "$1" | base64 -d > "$RUNNER_TEMP/sonora.jks"
             {
               echo "YMUSIC_ANDROID_STORE_FILE=$RUNNER_TEMP/sonora.jks"
-              echo "YMUSIC_ANDROID_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "YMUSIC_ANDROID_STORE_PASSWORD=$2"
               echo "YMUSIC_ANDROID_KEY_ALIAS=sonora"
             } >> "$GITHUB_ENV"
-          elif [[ "$GITHUB_REF" == refs/tags/sonora-v* || -n "$RELEASE" ]]; then
+          }
+          release=false
+          if [[ "$GITHUB_REF" == refs/tags/sonora-v* || -n "$RELEASE" ]]; then release=true; fi
+          if ! $release && [ -n "$TEST_KEYSTORE_B64" ] && [ -n "$TEST_KEYSTORE_PASSWORD" ]; then
+            sign_with "$TEST_KEYSTORE_B64" "$TEST_KEYSTORE_PASSWORD"
+            echo "SONORA_TEST_BUILD=true" >> "$GITHUB_ENV"
+          elif [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            sign_with "$KEYSTORE_B64" "$KEYSTORE_PASSWORD"
+          elif $release; then
             echo "::error::a production release needs the SONORA_KEYSTORE_B64 and SONORA_KEYSTORE_PASSWORD secrets"
             exit 1
           else
-            echo "::warning::SONORA_KEYSTORE_* secrets not set: the APK is debug-signed and will not install over a previous build"
+            echo "::warning::no signing secrets here: the APK is debug-signed and will not install over a previous build"
           fi
 
       - name: Assemble APKs
         working-directory: sonora
-        run: ./gradlew :androidApp:assembleRelease
+        run: ./gradlew :androidApp:assembleRelease ${SONORA_TEST_BUILD:+-Psonora.testBuild=true}
 
       - run: rm -f "$RUNNER_TEMP/sonora.jks"
         if: always()
@@ -430,6 +446,7 @@ jobs:
       startsWith(github.ref, 'refs/tags/sonora-v') || inputs.release != '')
     needs: [android, desktop-linux, desktop-windows]
     runs-on: ubuntu-24.04
+    environment: ${{ (inputs.release != '' || startsWith(github.ref, 'refs/tags/sonora-v')) && 'sonora-release' || '' }}
     permissions:
       contents: write
     steps:
@@ -450,16 +467,41 @@ jobs:
           TAG: ${{ inputs.release != '' && format('sonora-v{0}', inputs.release) || github.ref_type == 'tag' && github.ref_name || 'sonora-test' }}
           RELEASE: ${{ inputs.release }}
           CHANNEL: ${{ (github.ref == 'refs/heads/main' && !inputs.prerelease) && 'stable' || 'beta' }}
+          UPDATE_KEY: ${{ secrets.SONORA_UPDATE_KEY }}
         run: |
           shopt -s nullglob
           # update.json: what the app's updater reads from releases/latest/download/update.json.
-          # $3 is the manifest's file name and $4 its download page.
+          # $3 is the manifest's file name and $4 its download page. Each APK entry is signed with UPDATE_KEY over
+          # "app-android-<abi>:<versionCode>:<sha256>", as the app's GitHubUpdateFeed checks it; a release of an app
+          # that pins a public key (sonora.updatePublicKey) fails without that key or with one that does not match.
           update_json() {
             props=$(gh api "repos/$GITHUB_REPOSITORY/contents/gradle.properties?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw')
-            VERSION_CODE=$(sed -n 's/^ymusic.versionCode=//p' <<<"$props") VERSION_NAME="$1" NOTES_FILE="$2" MANIFEST="$3" DOWNLOAD_PAGE="$4" python3 - <<'PY'
-          import hashlib, json, os, re, glob
+            VERSION_CODE=$(sed -n 's/^ymusic.versionCode=//p' <<<"$props") UPDATE_PUBLIC_KEY=$(sed -n 's/^sonora.updatePublicKey=//p' <<<"$props") \
+              VERSION_NAME="$1" NOTES_FILE="$2" MANIFEST="$3" DOWNLOAD_PAGE="$4" python3 - <<'PY'
+          import base64, hashlib, json, os, re, glob, subprocess, sys, tempfile
           repo, tag = os.environ["GITHUB_REPOSITORY"], os.environ["TAG"]
           base = f"https://github.com/{repo}/releases/download/{tag}/"
+          version_code = int(os.environ["VERSION_CODE"])
+          key, pinned = os.environ.get("UPDATE_KEY", "").strip(), os.environ.get("UPDATE_PUBLIC_KEY", "").strip()
+          if pinned and not key:
+              sys.exit("::error::gradle.properties pins sonora.updatePublicKey but the SONORA_UPDATE_KEY secret is not set")
+          scratch = tempfile.TemporaryDirectory()
+          work = scratch.name
+          def path_of(name, text):
+              path = os.path.join(work, name)
+              with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                  f.write(text)
+              return path
+          def signature(abi, sha256):
+              message = path_of("message", f"app-android-{abi}:{version_code}:{sha256}")
+              der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", path_of("key.pem", key + "\n"), message], check=True, capture_output=True).stdout
+              if pinned:
+                  public = path_of("public.pem", "-----BEGIN PUBLIC KEY-----\n" + pinned + "\n-----END PUBLIC KEY-----\n")
+                  with open(os.path.join(work, "signature"), "wb") as f:
+                      f.write(der)
+                  if subprocess.run(["openssl", "dgst", "-sha256", "-verify", public, "-signature", f.name, message], capture_output=True).returncode != 0:
+                      sys.exit("::error::SONORA_UPDATE_KEY is not the key of gradle.properties' sonora.updatePublicKey")
+              return base64.b64encode(der).decode()
           android = {}
           for path in sorted(glob.glob("apks/*.apk")):
               m = re.search(r"-(arm64-v8a|armeabi-v7a|x86_64|x86)-release\.apk$", os.path.basename(path))
@@ -467,13 +509,15 @@ jobs:
                   continue
               data = open(path, "rb").read()
               android[m.group(1)] = {"url": base + os.path.basename(path), "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+              if key:
+                  android[m.group(1)]["signature"] = signature(m.group(1), android[m.group(1)]["sha256"])
           notes = []
           for line in open(os.environ["NOTES_FILE"]).read().splitlines():
               line = re.sub(r"\s*\(\[[0-9a-f]{7}\]\([^)]*\)\)", "", line).strip()
               if line.startswith("- "):
                   notes.append(line[2:])
           json.dump({
-              "versionCode": int(os.environ["VERSION_CODE"]),
+              "versionCode": version_code,
               "versionName": os.environ["VERSION_NAME"],
               "notes": "\n".join(notes),
               "changelogUrl": f"https://github.com/{repo}/releases/tag/{tag}",

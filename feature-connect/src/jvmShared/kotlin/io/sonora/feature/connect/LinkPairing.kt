@@ -61,13 +61,15 @@ internal class LinkPairing(
         val addresses = withContext(Dispatchers.IO) { lan.lanAddresses() }
         if (addresses.isEmpty()) return null
         val token = ByteArray(QR_TOKEN_BYTES).also(ConnectCrypto.random::nextBytes)
-        pairings.qrToken = token
+        pairings.openQrInvite(token)
         return listOf(QR_PREFIX + PROTOCOL, myId(), port.toString(), addresses.joinToString(","), b64(token)).joinToString("|")
     }
 
     suspend fun pairWithQr(invite: String): String = withContext(Dispatchers.IO) {
         val parts = invite.trim().split('|')
-        if (parts.size != 5 || parts[0] != QR_PREFIX + PROTOCOL) throw ConnectException(Reason.Failed, "not a Sonora pairing code")
+        val version = parts[0].removePrefix(QR_PREFIX).toIntOrNull()?.takeIf { parts[0].startsWith(QR_PREFIX) }
+        if (parts.size != 5 || version == null || version > PROTOCOL) throw ConnectException(Reason.Failed, "not a Sonora pairing code")
+        if (version < PROTOCOL) throw ConnectException(Reason.Outdated, "a pairing code of the old protocol")
         val peerId = parts[1].takeIf(ID_PATTERN::matches) ?: throw ConnectException(Reason.Failed, "bad id in the pairing code")
         val port = parts[2].toIntOrNull()?.takeIf { it in 1..65535 } ?: throw ConnectException(Reason.Failed, "bad port in the pairing code")
         val token = unb64(parts[4]).takeIf { it.size == QR_TOKEN_BYTES } ?: throw ConnectException(Reason.Failed, "bad token in the pairing code")

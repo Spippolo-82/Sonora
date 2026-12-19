@@ -1,6 +1,7 @@
 package io.ymusic.ui.cast
 
 import kmpcommon.log.Logger
+import projectcommon.net.HostCredentials
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -21,12 +22,16 @@ import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
-/** A local file a cast device can fetch: its [length] and a stream from a byte offset. */
-class LocalMediaSource(val length: Long, val mimeType: String?, val open: (offset: Long) -> InputStream)
+/**
+ * Something a cast device can fetch: its [length] and a stream from a byte offset. Without a length (a stream its
+ * server makes as it sends it) it is served whole, from offset 0 only.
+ */
+class LocalMediaSource(val length: Long?, val mimeType: String?, val open: (offset: Long) -> InputStream)
 
 /**
- * Serves published local files over HTTP on the LAN, with byte ranges so devices can seek. Each file gets an
- * unguessable token; only published files are reachable.
+ * Serves published local files and relayed http(s) streams over HTTP on the LAN, with byte ranges so devices can
+ * seek. Each gets an unguessable token; only what was published is reachable, and a relayed address never leaves
+ * this device.
  */
 class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: Logger?) {
     private val log = log?.fork("cast-http")
@@ -98,12 +103,19 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
             }
             val parts = requestLine.split(' ')
             val method = parts.getOrNull(0).orEmpty()
+            val chunked = parts.getOrNull(2) != "HTTP/1.0"
             val token = parts.getOrNull(1)?.removePrefix("/m/")?.substringBefore('/')
             val entry = token?.let(published::get)
             val out = it.getOutputStream()
             if (method != "GET" && method != "HEAD") return@use respond(out, "405 Method Not Allowed")
             entry ?: return@use respond(out, "404 Not Found")
-            serveRange(out, method == "HEAD", entry.source, entry.source.mimeType ?: entry.mimeType, headers["range"])
+            val mime = entry.source.mimeType ?: entry.mimeType
+            val length = entry.source.length
+            if (length == null) {
+                serveWhole(out, method == "HEAD", entry.source, mime, chunked)
+            } else {
+                serveRange(out, method == "HEAD", entry.source, length, mime, headers["range"])
+            }
         } catch (e: SocketException) {
             // The device closing a connection mid-transfer (a seek, a stop) is normal.
             log?.log(Logger.Level.DEBUG, "a cast client went away", e)
@@ -112,8 +124,37 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
         }
     }
 
-    private fun serveRange(out: OutputStream, head: Boolean, source: LocalMediaSource, mime: String, range: String?) {
-        val length = source.length
+    /** A source of unknown length: no ranges, and chunks unless the device speaks HTTP/1.0, which reads to the close. */
+    private fun serveWhole(out: OutputStream, head: Boolean, source: LocalMediaSource, mime: String, chunked: Boolean) {
+        val header = buildString {
+            append("HTTP/1.1 200 OK\r\n")
+            append("Content-Type: $mime\r\n")
+            if (chunked) append("Transfer-Encoding: chunked\r\n")
+            append("Accept-Ranges: none\r\n")
+            append("transferMode.dlna.org: Streaming\r\n")
+            append("contentFeatures.dlna.org: DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000\r\n")
+            append("Access-Control-Allow-Origin: *\r\n")
+            append("Connection: close\r\n\r\n")
+        }
+        out.write(header.toByteArray(Charsets.ISO_8859_1))
+        if (!head) {
+            source.open(0).use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    if (n == 0) continue
+                    if (chunked) out.write("${n.toString(16)}\r\n".toByteArray(Charsets.ISO_8859_1))
+                    out.write(buffer, 0, n)
+                    if (chunked) out.write(CRLF)
+                }
+            }
+            if (chunked) out.write("0\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
+        }
+        out.flush()
+    }
+
+    private fun serveRange(out: OutputStream, head: Boolean, source: LocalMediaSource, length: Long, mime: String, range: String?) {
         val match = range?.let { Regex("""bytes=(\d*)-(\d*)""").find(it) }
         var start = 0L
         var end = length - 1
@@ -174,8 +215,8 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
         }
     }
 
-    /** An http(s) stream relayed by byte ranges, or null when its server gives no total length. */
-    private fun remoteSource(url: String): LocalMediaSource? {
+    /** An http(s) stream relayed by byte ranges, or whole when its server gives no total length. */
+    private fun remoteSource(url: String): LocalMediaSource {
         val probe = rangeRequest(url, 0)
         val (length, type) = try {
             val total = probe.getHeaderField("Content-Range")?.substringAfterLast('/')?.trim()?.toLongOrNull()
@@ -184,7 +225,6 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
         } finally {
             probe.disconnect()
         }
-        length ?: return null
         return LocalMediaSource(length, type) { offset ->
             val c = rangeRequest(url, offset)
             if (offset > 0 && c.responseCode != 206) {
@@ -200,6 +240,7 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
             connectTimeout = 10_000
             readTimeout = 30_000
             setRequestProperty("Range", "bytes=$offset-")
+            HostCredentials.authorizationFor(url)?.let { setRequestProperty("Authorization", it) }
             if (responseCode !in 200..299) {
                 val code = responseCode
                 disconnect()
@@ -211,6 +252,7 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
         const val MAX_PUBLISHED = 500
         const val MAX_CLIENTS = 16
         const val MAX_HEADERS = 64
+        val CRLF = "\r\n".toByteArray(Charsets.ISO_8859_1)
     }
 }
 

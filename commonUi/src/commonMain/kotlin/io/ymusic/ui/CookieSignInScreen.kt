@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.spi.ConnectFeature
 import io.ymusic.remoteconfig.ApiService
 import io.ymusic.ui.accounts.AccountInbox
 import io.ymusic.ui.icons.Symbols
@@ -76,6 +77,7 @@ import io.ymusic.ui.resources.signin_qr_waiting
 import io.ymusic.ui.resources.signin_screen_title
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -163,8 +165,12 @@ fun CookieSignInScreen(
             invite = null
             inviteMissing = false
             if (!connectOn) return@LaunchedEffect
-            invite = connect.transport.newQrInvite()
-            inviteMissing = invite == null
+            while (true) {
+                invite = connect.transport.newQrInvite()
+                inviteMissing = invite == null
+                if (inviteMissing) break
+                delay(ConnectFeature.QR_INVITE_LIFE_MS)
+            }
         }
     }
 

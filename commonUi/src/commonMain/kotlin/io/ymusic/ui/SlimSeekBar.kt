@@ -262,6 +262,7 @@ private fun ExpressiveTrack(
             phaseAnim.snapTo(0f)
         }
     }
+    val wave = remember { Path() }
     Canvas(Modifier.fillMaxSize()) {
         val stroke = trackStroke.toPx()
         val thumbW = ThumbWidth.toPx()
@@ -330,7 +331,7 @@ private fun ExpressiveTrack(
                 drawLine(color, Offset(x(start), cy), Offset(x(activeEnd), cy), stroke, StrokeCap.Round)
             } else {
                 val wavelength = WaveLength.toPx()
-                val path = Path()
+                val path = wave.apply { reset() }
                 var px = start
                 while (true) {
                     val y = cy + amp * sin(2 * PI.toFloat() * (px / wavelength - phase))

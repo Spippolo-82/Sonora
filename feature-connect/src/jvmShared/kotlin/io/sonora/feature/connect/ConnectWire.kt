@@ -2,17 +2,22 @@ package io.sonora.feature.connect
 
 import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectException.Reason
+import io.sonora.core.spi.ConnectFeature
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
-/** A paired device and the key both devices agreed when pairing. */
-internal data class PairedDevice(val id: String, val name: String, val key: ByteArray)
+/**
+ * A paired device and the key both devices agreed when pairing. [signsBeacons] once it has proven a beacon with that
+ * key: from then on an unproven beacon in its name is not believed.
+ */
+internal data class PairedDevice(val id: String, val name: String, val key: ByteArray, val signsBeacons: Boolean = false)
 
 /** The constants of Connect's wire protocol and of the settings it keeps. */
 @OptIn(ExperimentalEncodingApi::class)
 internal object ConnectWire {
     const val APP = "sonora"
-    const val PROTOCOL = 1
+    /** 2: pairing commits to its key before the other side shows its own, and beacons carry a proof for paired devices. */
+    const val PROTOCOL = 2
     const val ENABLED = "connect.enabled"
     const val NAME = "connect.name"
     const val ID = "connect.id"
@@ -37,7 +42,13 @@ internal object ConnectWire {
     const val IV_BYTES = 12
     const val TAG_BITS = 128
     const val SAS_LENGTH = 6
-    const val KDF_LABEL = "sonora-connect-v1"
+    const val KDF_LABEL = "sonora-connect-v2"
+    const val COMMIT_LABEL = "sonora-connect-commit"
+    const val COMMIT_NONCE_BYTES = 32
+    const val BEACON_LABEL = "sonora-connect-beacon"
+    const val BEACON_TAG_BYTES = 8
+    const val BEACON_MAX_TAGS = 16
+    const val BEACON_MAX_ADDRESSES = 8
     const val SAS_LABEL = "sonora-connect-sas"
     val ID_PATTERN = Regex("[0-9a-f]{24}")
     const val INTERNET = "connect.internet"
@@ -56,6 +67,9 @@ internal object ConnectWire {
     const val QR_TOKEN_BYTES = 16
     const val QR_PORT_WAIT_MS = 5_000L
     const val QR_MAX_ADDRESSES = 4
+
+    /** A little past the life a screen gives an invite, so its next one is there before this one ends. */
+    const val QR_VALID_MS = ConnectFeature.QR_INVITE_LIFE_MS + 15_000L
 
     val EMOJI = listOf(
         "🐶", "🐱", "🦁", "🐎", "🦄", "🐷", "🐘", "🐰", "🐼", "🐓", "🐧", "🐢", "🐟", "🐙", "🦋", "🌷",

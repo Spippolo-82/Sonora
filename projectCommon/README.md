@@ -19,5 +19,11 @@ Small helpers shared by the app's modules, grouped by package. Pure Kotlin, no p
   `captureUnlessEnvironmental` (a job's crash record, or a warning when the device ended it),
   and `FileAttachment` (a `captureError` prop attached by path). The app log itself is
   [`:log-store`](../log-store/README.md).
+- `projectcommon.net` — `SharedHttp` (the app's one HTTP client root), `NetworkMetering` and `ServerTrust`: the
+  certificates the user chose to trust, one `TrustedCertificate` per `host:port`. On the JVM and Android it wraps the
+  platform trust manager and hostname verifier of the shared client and of `HttpsURLConnection`: a trusted
+  certificate is accepted for its own endpoint and nowhere else, and with `only` set that endpoint accepts nothing
+  else, a valid one included. `ServerTrust.presented(url)` reads the certificate a server shows without trusting it
+  (a handshake, no request). Native targets keep the list but do not apply it yet.
 
 Library-shaped code with its own identity (`:kmpCommon`, `:kmpHttp`) stays out of this module — and app logic stays out of those: they are meant to be publishable.

@@ -1,6 +1,7 @@
 package io.ymusic.android
 
 import android.os.Build
+import io.ymusic.dynamicengine.verifyBundleSignature
 import io.ymusic.remoteconfig.AppUpdate
 import kmpcommon.log.Logger
 import kmphttp.HttpStatusException
@@ -27,19 +28,23 @@ import projectcommon.json.stringOrNull
 
 /**
  * The newest release on GitHub, from the update.json the release workflow attaches to it: the APK
- * for this device's ABI. Checked at start and every [CHECK_EVERY_MS] while the app runs.
+ * for this device's ABI. Checked at start and every [CHECK_EVERY_MS] while the app runs, unless not [enabled].
+ * With a [publicKey] (base64 X.509 SubjectPublicKeyInfo) an APK is offered only when the feed carries the
+ * update key's signature over its ABI, version code and hash.
  */
 class GitHubUpdateFeed(
     private val client: KmpHttpClient,
     scope: CoroutineScope,
     private val logger: Logger?,
+    private val publicKey: String = "",
+    private val enabled: Boolean = true,
 ) {
     private val _latest = MutableStateFlow<AppUpdate?>(null)
     val latest: StateFlow<AppUpdate?> = _latest
 
     init {
         scope.launch {
-            while (true) {
+            while (enabled) {
                 try {
                     refresh()
                 } catch (cancel: CancellationException) {
@@ -54,6 +59,7 @@ class GitHubUpdateFeed(
 
     /** Fetches the feed now; null when the latest release carries no build for this device. */
     suspend fun refresh(): AppUpdate? {
+        if (!enabled) return null
         val update = withContext(Dispatchers.IO) {
             client.execute(RequestBuilder().url(FEED_URL).get().build()).use { response ->
                 // A release published before the feed existed has no update.json.
@@ -68,17 +74,24 @@ class GitHubUpdateFeed(
 
     private fun parse(json: JsonObject): AppUpdate? {
         val builds = json.objectOrNull("android") ?: return null
-        val apk = Build.SUPPORTED_ABIS.firstNotNullOfOrNull { builds.objectOrNull(it) } ?: return null
+        val abi = Build.SUPPORTED_ABIS.firstOrNull { builds.objectOrNull(it) != null } ?: return null
+        val apk = builds.objectOrNull(abi) ?: return null
         val url = apk.string("url")
         check(url.startsWith(RELEASE_FILES)) { "update feed: the APK is not one of this repository's release files" }
+        val versionCode = json.int("versionCode")
+        val sha256 = apk.string("sha256").lowercase()
+        val signature = apk.stringOrNull("signature").orEmpty()
+        check(publicKey.isBlank() || verifyBundleSignature(publicKey, "$SIGNED_NAME$abi", versionCode.toLong(), sha256, signature)) {
+            "update feed: the $abi APK of $versionCode is not signed with the update key"
+        }
         return AppUpdate(
-            versionCode = json.int("versionCode"),
+            versionCode = versionCode,
             versionName = json.string("versionName"),
             notes = json.stringOrNull("notes").orEmpty(),
             url = url,
             size = apk.long("size"),
-            sha256 = apk.string("sha256").lowercase(),
-            signature = "",
+            sha256 = sha256,
+            signature = signature,
             changelogUrl = json.stringOrNull("changelogUrl"),
             downloadPage = json.stringOrNull("downloadPage") ?: DOWNLOAD_PAGE,
         )
@@ -88,6 +101,7 @@ class GitHubUpdateFeed(
         const val DOWNLOAD_PAGE = "https://github.com/Spippolo-82/Sonora/releases/latest"
         private const val FEED_URL = "$DOWNLOAD_PAGE/download/update.json"
         private const val RELEASE_FILES = "https://github.com/Spippolo-82/Sonora/releases/download/"
+        private const val SIGNED_NAME = "app-android-"
         private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
     }
 }

@@ -30,6 +30,10 @@ data class ServerAccount(
     val mainUrl: String = "",
     /** The address put in links shared with others, for a server known by a home address; empty when none. */
     val shareUrl: String = "",
+    /** When the user agreed to plain http outside their own network, in epoch ms; 0 while they have not. */
+    val cleartextSince: Long = 0L,
+    /** The user agreed to send the password itself to a server that takes no one-time token (LDAP accounts). */
+    val plainPassword: Boolean = false,
 ) {
     /** Where links shared with others point: [shareUrl], else the saved address even while at home. */
     val linkBase: String get() = shareUrl.ifBlank { mainUrl.ifBlank { baseUrl } }.trimEnd('/')
@@ -135,6 +139,9 @@ data class LibraryFilter(val starred: Boolean = false, val genre: ServerGenre? =
 
 /** Wrong user or password: the one sign-in failure the screen explains in words. */
 class ServerAuthException : Exception("music server: bad credentials")
+
+/** The server takes only the password itself, which the user has not agreed to send: the account form asks. */
+class ServerPasswordNeededException(cause: Throwable) : Exception("music server: only the password itself is accepted", cause)
 
 /** A song's stream: [uri] plays it, [thumbnailUrl] is its cover at queue size. */
 data class ServerStream(val song: ServerSong, val uri: String, val thumbnailUrl: String?)

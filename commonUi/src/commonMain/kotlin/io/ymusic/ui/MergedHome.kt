@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -241,45 +242,47 @@ internal fun MergedHomeScreen(
                 val openSource = { source?.let { onOpenSource(it.key) } ?: Unit }
                 val count = entry.items
                 val shelf = ShelfLayout(count, entry.rows, HomeSize.of(size).scale, HomeSpacing.of(spacing).gap)
-                CompositionLocalProvider(LocalShelfLayout provides shelf) {
-                    when (block) {
-                        HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast, atTop) }
-                        HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
-                        HomeBlock.Playlists -> HomePlaylistsShelf(graph, onSmartPlaylist, onMixedPlaylist, onDevicePlaylist, onPlaylists)
-                        HomeBlock.ListenBrainzArtists -> ListenBrainzArtistsShelf(
-                            graph,
-                            coordinator,
-                            LbArtistActions(server.takeIf { showServer }, showLocal, onServerArtist, onLocalArtist, onSearchOnline.takeIf { showYouTube }),
-                            onOpenSources,
-                        )
-                        HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, showYouTube), onOpenSources)
-                        HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openSource) }
-                        HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openSource) }
-                        HomeBlock.ServerStarred -> server?.let { AlbumShelf(it, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count, openSource) }
-                        HomeBlock.ServerRandom -> server?.let { AlbumShelf(it, AlbumSort.Random, Res.string.server_home_random, onServerAlbum, count, openSource) }
-                        HomeBlock.ServerRecentlyPlayed -> server?.let { s ->
-                            AlbumShelf(s, block to count, Res.string.lib_recently_played, { recentlyPlayedAlbums(s, count) }, onServerAlbum, openSource)
-                        }
-                        HomeBlock.LocalRecent -> {
-                            val recent = remember(loadedLocal) { loadedLocal?.sortedByDescending { it.addedAt }?.take(HomeItemChoices.last()) }
-                            if (recent == null) {
-                                ShelfLoading()
-                            } else {
-                                LocalAlbumShelf(stringResource(Res.string.local_home_recent), recent, onLocalAlbum, openSource)
+                key(block) {
+                    CompositionLocalProvider(LocalShelfLayout provides shelf) {
+                        when (block) {
+                            HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast, atTop) }
+                            HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
+                            HomeBlock.Playlists -> HomePlaylistsShelf(graph, onSmartPlaylist, onMixedPlaylist, onDevicePlaylist, onPlaylists)
+                            HomeBlock.ListenBrainzArtists -> ListenBrainzArtistsShelf(
+                                graph,
+                                coordinator,
+                                LbArtistActions(server.takeIf { showServer }, showLocal, onServerArtist, onLocalArtist, onSearchOnline.takeIf { showYouTube }),
+                                onOpenSources,
+                            )
+                            HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, showYouTube), onOpenSources)
+                            HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openSource) }
+                            HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openSource) }
+                            HomeBlock.ServerStarred -> server?.let { AlbumShelf(it, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count, openSource) }
+                            HomeBlock.ServerRandom -> server?.let { AlbumShelf(it, AlbumSort.Random, Res.string.server_home_random, onServerAlbum, count, openSource) }
+                            HomeBlock.ServerRecentlyPlayed -> server?.let { s ->
+                                AlbumShelf(s, block to count, Res.string.lib_recently_played, { recentlyPlayedAlbums(s, count) }, onServerAlbum, openSource)
                             }
-                        }
-                        HomeBlock.PodcastLatest -> FeatureHomeSection(graph, PODCAST_LATEST_SECTION)
-                        HomeBlock.YouTubeShortcuts -> LazyRow(
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items(youtubeTabs.size, key = { youtubeTabs[it].key }) { index ->
-                                val tab = youtubeTabs[index]
-                                AppChip(stringResource(tab.label), selected = false) { onYouTubeTab(tab) }
+                            HomeBlock.LocalRecent -> {
+                                val recent = remember(loadedLocal) { loadedLocal?.sortedByDescending { it.addedAt }?.take(HomeItemChoices.last()) }
+                                if (recent == null) {
+                                    ShelfLoading()
+                                } else {
+                                    LocalAlbumShelf(stringResource(Res.string.local_home_recent), recent, onLocalAlbum, openSource)
+                                }
                             }
-                        }
-                        else -> block.youtubeTab?.let { tab ->
-                            YouTubeFeedShelf(graph, tab, stringResource(block.title), log, openYouTubeItem) { onYouTubeTab(tab) }
+                            HomeBlock.PodcastLatest -> FeatureHomeSection(graph, PODCAST_LATEST_SECTION)
+                            HomeBlock.YouTubeShortcuts -> LazyRow(
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                items(youtubeTabs.size, key = { youtubeTabs[it].key }) { index ->
+                                    val tab = youtubeTabs[index]
+                                    AppChip(stringResource(tab.label), selected = false) { onYouTubeTab(tab) }
+                                }
+                            }
+                            else -> block.youtubeTab?.let { tab ->
+                                YouTubeFeedShelf(graph, tab, stringResource(block.title), log, openYouTubeItem) { onYouTubeTab(tab) }
+                            }
                         }
                     }
                 }

@@ -54,6 +54,7 @@ kotlin {
 
                 api(project(":kmpFfmpeg"))
                 api(project(":download"))
+                api(project(":log-store")) // LogStore rides AppGraph, for the page that reads the log
                 api(project(":core-design"))
                 implementation(compose.runtime)
                 implementation(compose.foundation)

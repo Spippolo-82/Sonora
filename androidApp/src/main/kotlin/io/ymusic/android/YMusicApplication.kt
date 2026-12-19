@@ -42,12 +42,14 @@ import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.sonora.feature.tags.reader.installTagReader
+import io.sonora.source.local.CachedMediaStore
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
 import io.sonora.source.youtube.installYouTubeSource
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
+import io.ymusic.download.db.DownloadDatabase
 import io.ymusic.dynamicengine.CacheStore
 import io.ymusic.dynamicengine.DefaultJsSourceProvider
 import io.ymusic.dynamicengine.DynamicEngineManager
@@ -116,12 +118,12 @@ import io.ymusic.ui.importSessionCookies
 import io.ymusic.ui.loaderYoutubeArt
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.mediaStoreArtFetcher
+import io.ymusic.ui.playhistory.PlayHistorySchema
 import io.ymusic.ui.playhistory.PlayHistoryStore
-import io.ymusic.ui.playhistory.playHistoryAndroidDriver
 import io.ymusic.ui.registerCompletedDownload
 import io.ymusic.ui.server.ServerOffline
+import io.ymusic.ui.sponsorblock.SponsorBlockSchema
 import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
-import io.ymusic.ui.sponsorblock.sponsorBlockAndroidDriver
 import io.ymusic.ui.toScanResult
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
 import io.ymusic.ytmedia.cache.DiskMediaBlobCache
@@ -129,7 +131,7 @@ import io.ymusic.ytmedia.cache.MediaCache
 import io.ymusic.ytmedia.cache.SqlDelightBlobIndex
 import io.ymusic.ytmedia.cache.SqlDelightCacheStats
 import io.ymusic.ytmedia.cache.SqlDelightSegmentIndex
-import io.ymusic.ytmedia.cache.androidSegmentDatabaseDriver
+import io.ymusic.ytmedia.db.SegmentDatabase
 import io.ymusic.ytmedia.proxy.LocalMediaProxy
 import kmpcommon.WorkerThread
 import kmpcommon.log.Logger
@@ -504,7 +506,7 @@ class YMusicApplication : Application() {
         )
         engines.start()
 
-        val mediaStore = BetterMediaStore.create(mediaStoreAndroidDriver(this))
+        val mediaStore: BetterMediaStore = CachedMediaStore(BetterMediaStore.create(mediaStoreAndroidDriver(this)), scope)
 
         // Thumbnails: everything is a fetcher — http on a cache-less client (originals stream to
         // the fetcher's disk cache, decode from file) + local files + art:// embedded covers via
@@ -552,7 +554,7 @@ class YMusicApplication : Application() {
             logger = rootLogger,
             ioDispatcher = Dispatchers.IO,
         )
-        val updateFeed = GitHubUpdateFeed(http.engine, scope, rootLogger)
+        val updateFeed = GitHubUpdateFeed(http.engine, scope, rootLogger, BuildConfig.UPDATE_PUBLIC_KEY, enabled = !BuildConfig.TEST_BUILD)
         val updates = AndroidAppUpdates(
             context = this,
             client = http.engine,
@@ -600,7 +602,7 @@ class YMusicApplication : Application() {
             graph.core.features,
             graph.core.uiExtensions,
             graph.settings,
-            SqliteSponsorBlockStore(sponsorBlockAndroidDriver(this)),
+            SqliteSponsorBlockStore(walDriver(SponsorBlockSchema, this, "sponsor-block.db", rootLogger)),
             graph.api,
             scope,
             rootLogger,
@@ -684,7 +686,7 @@ class YMusicApplication : Application() {
         // cached from playback (never writing into it).
         val playerCache = run {
             val cacheRoot = File(applicationContext.cacheDir, "player-cache").apply { mkdirs() }
-            val driver = androidSegmentDatabaseDriver(applicationContext) // shared: span index + segment index
+            val driver = walDriver(SegmentDatabase.Schema, applicationContext, "yt_segments.db", rootLogger) // shared: span index + segment index
             MediaCache(
                 DiskMediaBlobCache(
                     cacheRoot.toOkioPath(),
@@ -773,7 +775,7 @@ class YMusicApplication : Application() {
             // Leftover scratch root of beta builds; best-effort, the OS may trim it anyway.
             File(cacheDir, "download-work").deleteRecursively()
             io.ymusic.download.DownloadService(
-                store = io.ymusic.download.DownloadStore(io.ymusic.download.downloadDatabaseAndroidDriver(applicationContext), rootLogger),
+                store = io.ymusic.download.DownloadStore(walDriver(DownloadDatabase.Schema, applicationContext, "downloads.db", rootLogger), rootLogger),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + uncaught("downloads")),
                 now = { System.currentTimeMillis() },
                 resolver = ytResolver,
@@ -792,7 +794,7 @@ class YMusicApplication : Application() {
                 mediaCache = playerCache, // read-only (see YtStreamDownloader): reuse cached playback bytes
                 // Own segment index for SABR resume (byte range per segment), separate from the player cache DB.
                 segmentIndex = SqlDelightSegmentIndex(
-                    androidSegmentDatabaseDriver(applicationContext, name = "download_segments.db"),
+                    walDriver(SegmentDatabase.Schema, applicationContext, "download_segments.db", rootLogger),
                     now = { System.currentTimeMillis() },
                 ),
                 // The user's chosen download location (SAF content:// or file://). The flow picks one before
@@ -856,7 +858,7 @@ class YMusicApplication : Application() {
         )
         installLocalSource(sonoraCore.sources, localLibrary, shared.settings, appScope)
         installYouTubeSource(sonoraCore.sources, shared.engines, shared.settings, appScope, rootLogger)
-        val playHistory = PlayHistoryStore(playHistoryAndroidDriver(this))
+        val playHistory = PlayHistoryStore(walDriver(PlayHistorySchema, this, "play-history.db", rootLogger))
         installPlaylists(
             sonoraCore.features,
             sonoraCore.sources,
@@ -892,6 +894,7 @@ class YMusicApplication : Application() {
                         .apply { clipData = android.content.ClipData.newRawUri(null, uri) },
                 )
             },
+            logStore = logStore,
             shareLog = {
                 val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     File(cacheDir, "shared").apply { mkdirs() }.resolve("sonora-log.txt.gz")

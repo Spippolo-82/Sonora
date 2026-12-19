@@ -110,6 +110,7 @@ import io.ymusic.ui.resources.chart_trending_music_videos
 import io.ymusic.ui.resources.play_all
 import io.ymusic.ui.resources.section_subscribed_channels
 import org.jetbrains.compose.resources.stringResource
+import projectcommon.error.runSuspendCatching
 
 /**
  * The feed building blocks from design/final/feed-components.html: one SectionHeader + the six
@@ -586,7 +587,7 @@ internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
             val mark = actions.mark?.let { target -> LocalPlayback.current?.let { rememberItemMark(it, target) } }
             actions.title?.let { title ->
                 val load = actions.art
-                val url by produceState<String?>(null, load) { value = load?.let { runCatching { it() }.getOrNull() } }
+                val url by produceState<String?>(null, load) { value = load?.let { runSuspendCatching { it() }.getOrNull() } }
                 ActionSheetHeader(title, actions.subtitle, url, showArt = load != null, mark = mark)
             } ?: mark?.let { MarkRow(it, Modifier.padding(horizontal = 12.dp)) }
             val arranged = actions.arranged()

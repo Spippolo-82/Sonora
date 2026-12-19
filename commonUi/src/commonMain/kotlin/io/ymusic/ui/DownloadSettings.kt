@@ -31,6 +31,8 @@ import io.ymusic.ui.resources.download_location_prompt_message
 import io.ymusic.ui.resources.download_location_prompt_not_now
 import io.ymusic.ui.resources.download_location_prompt_set_default
 import io.ymusic.ui.resources.download_location_read_only
+import io.ymusic.ui.resources.downloads_wifi_only
+import io.ymusic.ui.resources.downloads_wifi_only_hint
 import io.ymusic.ui.resources.menu_download_location
 import kmpcommon.uri.Uri
 import kotlinx.coroutines.async
@@ -49,6 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun DownloadSettingsRows(graph: AppGraph) {
     if (graph.mediaStore != null) DownloadLocationRow(graph)
     QuickDownloadRow(graph)
+    ToggleRow(graph, AppSettings.downloadsWifiOnly, Res.string.downloads_wifi_only, Res.string.downloads_wifi_only_hint)
     io.ymusic.ui.server.SmartDownloadRows(graph)
 }
 

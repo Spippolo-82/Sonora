@@ -57,7 +57,8 @@ import kotlin.math.abs
  * Connect over the local network and, for paired devices elsewhere, over an ntfy relay. On the network each device
  * announces itself with a UDP broadcast beacon and answers on a TCP port. Pairing agrees an ECDH (P-256) key that
  * both users check as a row of emoji; after that every request and answer is AES-GCM sealed with it, one TCP
- * connection per request, or relay messages on topics derived from the key that only the pair can name.
+ * connection per request, or relay messages on topics derived from the key that only the pair can name, and the
+ * beacons carry a proof of that key for each paired device.
  * [onLocalNetwork] lets Android hold a multicast lock while the network side runs.
  */
 class SonoraConnect(
@@ -91,7 +92,7 @@ class SonoraConnect(
 
     private val book = PairedBook(settings)
     private val answered = AnsweredRequests()
-    private val lan = LanNetwork(scope, log, deviceName, active, onLocalNetwork, ::answer)
+    private val lan = LanNetwork(scope, log, deviceName, active, book, onLocalNetwork, ::answer)
     private val pairings = Pairing(scope, log, ::myId, deviceName, book::add)
     private val relay = RelayChannel(scope, log, ::myId, ::serveBody, ::outcome)
     private val links = LinkPairing(log, lan, pairings, relay, book.paired, ::myId)
@@ -127,7 +128,7 @@ class SonoraConnect(
                     try {
                         lan.run(myId())
                     } finally {
-                        pairings.qrToken = null
+                        pairings.closeQrInvite()
                     }
                 }
             }

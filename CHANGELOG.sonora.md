@@ -2,6 +2,33 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- A server with a self-signed or private certificate can be trusted from its sign-in form, after comparing its fingerprint; the trust holds for that server alone ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
+- Editing a server shows a Security group: the certificate and who issued it, "Accept only this certificate", and "Send the password to the server" for LDAP accounts ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
+- Downloads can wait for Wi-Fi: a switch in Settings, Downloads; the Downloads page says how many are waiting and has "Download now" ([cce60f9](https://github.com/Spippolo-82/Sonora/commit/cce60f936c5b3b630ee68b01361aa26e03fa91a3))
+- The app log can be read in the app, with filters and a search, from Settings, About and from "Report a problem" ([a38e0f6](https://github.com/Spippolo-82/Sonora/commit/a38e0f6948bb52ffe5ae3723d1a16e2254a1666a))
+- A download cut off by closing the app starts again when the app comes back, and one that failed on the network is tried again by itself, at growing intervals ([7b6518d](https://github.com/Spippolo-82/Sonora/commit/7b6518d35d08ee31fe4663e93aa4cfdd9db3bfbe))
+
+### IMPROVED
+- A server on a public address over plain http asks before connecting, and offers https first ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
+- A Subsonic server that refuses the one-time code asks before the password is sent with every request ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
+- A server whose certificate changed says so on its page, with the old and the new fingerprint to compare ([7756fe3](https://github.com/Spippolo-82/Sonora/commit/7756fe3a6f39a1b3c193b62df054e7f88e24eb4f))
+- In Italian, dates are written day first with Italian month names ([2d590f0](https://github.com/Spippolo-82/Sonora/commit/2d590f065d12949223939bad95505b37ea296992))
+- A server song's download goes on from the bytes it already has ([4b07078](https://github.com/Spippolo-82/Sonora/commit/4b0707844edce652d641eeea15f40360fdb64395))
+- The device library opens faster on large collections: its list is read once between changes ([7760f2b](https://github.com/Spippolo-82/Sonora/commit/7760f2b5727387966b344508e36be752d741e932))
+- On Android the download queue and the play history write faster and block readers less ([8189daa](https://github.com/Spippolo-82/Sonora/commit/8189daa24a4e5c789c07b3fea75606bfe9b4863e))
+- With several servers, a song counts as downloaded only on the server it came from ([21bfb1a](https://github.com/Spippolo-82/Sonora/commit/21bfb1a5bcf338a0e92a6f5d746598a1809564a7))
+- Screens of the same server share one connection, and changing one server no longer reloads the others ([227bf3a](https://github.com/Spippolo-82/Sonora/commit/227bf3a31d599157717a3e670565b011e2ab6562))
+- Moving or hiding a block of Home no longer reloads the blocks after it ([7b8332e](https://github.com/Spippolo-82/Sonora/commit/7b8332e77ed4373844144c259e68c505b84d41df))
+- Connect: the emoji shown when pairing can no longer be steered by a device in between. Pairing a new device needs this version on both; devices already paired keep working ([ca79226](https://github.com/Spippolo-82/Sonora/commit/ca7922644a6a5b96f3ea8eaa0c5bd4d8c082ea70))
+- Connect: a QR code for pairing works for five minutes, then the screen shows a new one ([ca79226](https://github.com/Spippolo-82/Sonora/commit/ca7922644a6a5b96f3ea8eaa0c5bd4d8c082ea70))
+- Connect: a paired device is found on the network only through its own, proven announcements ([0c33bf5](https://github.com/Spippolo-82/Sonora/commit/0c33bf527c4be741269a29471c2377bfdd4d6752))
+- Cast: a server's songs and covers reach the cast device through this one, so the account's token never leaves it ([3fd9d9e](https://github.com/Spippolo-82/Sonora/commit/3fd9d9e21e75ac3df549926d6c3efb5f56407bc7))
+- Cast: music in a WebDAV folder can be cast ([6804930](https://github.com/Spippolo-82/Sonora/commit/680493072adc04d19a314691b7af8ac80d77a5a7))
+- Cast on Android: the phone keeps casting with the screen off or the app in the background, and a silent notification names the device and can stop it ([bde80fc](https://github.com/Spippolo-82/Sonora/commit/bde80fc7564c713077be163537d9cdaf0ab4b7d5))
+
 ## 4.2.0
 
 ### NEW

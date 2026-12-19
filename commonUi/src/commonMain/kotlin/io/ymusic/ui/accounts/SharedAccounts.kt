@@ -15,6 +15,7 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import projectcommon.json.objects
@@ -45,6 +46,8 @@ data class SharedAccounts(
                     if (s.shareUrl.isNotEmpty()) put("shareUrl", s.shareUrl)
                     if (s.homeWifi.isNotEmpty()) putJsonArray("homeWifi") { s.homeWifi.forEach { add(JsonPrimitive(it)) } }
                     if (s.autoLocal) put("autoLocal", true)
+                    if (s.cleartextSince > 0) put("cleartext", s.cleartextSince)
+                    if (s.kind == ServerKind.Subsonic) put("plainPassword", s.plainPassword)
                 }
             }
         }
@@ -76,8 +79,9 @@ data class SharedAccounts(
         fun parse(o: JsonObject) = SharedAccounts(
             youtube = o.stringOrNull("youtube")?.let { decodeCookies(it.encodeToByteArray()) }.orEmpty(),
             servers = o.objects("servers").mapNotNull { s ->
+                val kind = ServerKind.of(s.stringOrNull("kind").orEmpty()) ?: return@mapNotNull null
                 ServerAccount(
-                    ServerKind.of(s.stringOrNull("kind").orEmpty()) ?: return@mapNotNull null,
+                    kind,
                     s.stringOrNull("url") ?: return@mapNotNull null,
                     s.stringOrNull("user").orEmpty(),
                     s.stringOrNull("password").orEmpty(),
@@ -86,6 +90,8 @@ data class SharedAccounts(
                     homeWifi = (s["homeWifi"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
                     autoLocal = (s["autoLocal"] as? JsonPrimitive)?.booleanOrNull == true,
                     shareUrl = s.stringOrNull("shareUrl").orEmpty(),
+                    cleartextSince = (s["cleartext"] as? JsonPrimitive)?.longOrNull ?: 0L,
+                    plainPassword = (s["plainPassword"] as? JsonPrimitive)?.booleanOrNull ?: (kind == ServerKind.Subsonic),
                 )
             },
             scrobbles = o.objects("scrobbles").mapNotNull { a ->

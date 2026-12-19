@@ -112,6 +112,20 @@ interface SonoraWidgets {
     fun Sheet(title: String, onDismiss: () -> Unit, body: @Composable () -> Unit) =
         BarDialog(title, onDismiss, canScrollBackward = false, canScrollForward = false, buttons = {}, body = body)
 
+    /**
+     * The app's sheet for a question: [icon] beside the [title] and its [subtitle], the [body], then
+     * [actions] sharing the width at the foot, the main one last.
+     */
+    @Composable
+    fun Sheet(
+        title: String,
+        subtitle: String?,
+        icon: ImageVector?,
+        onDismiss: () -> Unit,
+        actions: @Composable RowScope.() -> Unit,
+        body: @Composable () -> Unit,
+    ) = BarDialog(title, onDismiss, canScrollBackward = false, canScrollForward = false, buttons = actions, body = body)
+
     /** A dialog's secondary action, which leaves the accent to the primary one. */
     @Composable
     fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit)
@@ -160,6 +174,15 @@ interface SonoraWidgets {
             trailingContent = trailing,
         )
     }
+
+    /** A [ListTile] whose value is a [code] to compare by eye, in fixed-width type; [copyable] adds a copy button. */
+    @Composable
+    fun CodeTile(title: String, code: String, icon: ImageVector?, copyable: Boolean) = ListTile(title, code, icon, null, null)
+
+    /** A [ListTile] with a switch, toggled by the whole row; while not [enabled] it shows its state and takes no tap. */
+    @Composable
+    fun ToggleTile(title: String, supporting: String?, icon: ImageVector?, checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) =
+        ListTile(title, supporting, icon, { Switch(checked, null) }, if (enabled) ({ onCheckedChange(!checked) }) else null)
 
     /** The trailing mark of a [ListTile] that opens a page. */
     @Composable

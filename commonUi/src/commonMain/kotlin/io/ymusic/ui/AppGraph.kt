@@ -159,6 +159,8 @@ class AppGraph(
     val shareLog: (suspend () -> Unit)? = null,
     /** Writes the app log to a file the user picks, where there is no share sheet; false when the pick was canceled. */
     val saveLog: (suspend () -> Boolean)? = null,
+    /** The app log, for the page that reads it; null hides the page. */
+    val logStore: io.ymusic.logstore.LogStore? = null,
     /** Renames downloaded files in place (Downloads' "Rename"); null hides the action. */
     val fileRenaming: FileRenaming? = null,
     val castPlatform: io.ymusic.ui.cast.CastPlatform? = null,
@@ -362,6 +364,18 @@ class AppGraph(
         io.ymusic.ui.server.SmartDownloads(settings, servers, service, processScope, logger)
     }
 
+    /** Queued downloads kept back on a metered network while the user asked for Wi-Fi only; null without downloads. */
+    val wifiOnlyDownloads by lazy {
+        downloads?.let { io.sonora.ui.downloads.WifiOnlyDownloads(settings, it, processScope, logger) }
+    }
+
+    /** Unfinished and network-failed downloads coming back by themselves; null without downloads. */
+    val downloadRecovery by lazy {
+        val service = downloads ?: return@lazy null
+        wifiOnlyDownloads // its hold is in place before anything is resumed
+        io.sonora.ui.downloads.DownloadRecovery(service, processScope, logger)
+    }
+
     /** Work that must outlive any screen or activity: the process also runs without the UI. */
     internal val processScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
@@ -458,6 +472,8 @@ class AppGraph(
         bindings.launch { historySync }
         bindings.launch { accountLink }
         bindings.launch { smartDownloads }
+        bindings.launch { wifiOnlyDownloads }
+        bindings.launch { downloadRecovery }
         bindings.launch {
             val savedLoop = settings.string(PlaybackLoopModeKey, "").value
             player.setLoopMode(LoopMode.entries.firstOrNull { it.name == savedLoop } ?: LoopMode.None)

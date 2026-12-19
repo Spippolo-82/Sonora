@@ -147,3 +147,12 @@ interface ServerAccountFormSlot : UiExtensionSlot {
         onSignedIn: suspend (ServerAccount) -> Unit,
     )
 }
+
+/**
+ * The sheet that shows the certificate [account]'s server presents now, against the one the user trusted
+ * if any, and lets them trust it: [onTrusted] follows that choice, [onDismiss] closes the sheet.
+ */
+interface ServerCertificateSlot : UiExtensionSlot {
+    @Composable
+    fun Content(account: ServerAccount, onDismiss: () -> Unit, onTrusted: () -> Unit)
+}

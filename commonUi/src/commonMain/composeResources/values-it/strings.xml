@@ -1526,4 +1526,52 @@
     <string name="player_action_youtube_video">Solo video YouTube</string>
     <string name="audio_bit_depth">%1$d bit</string>
     <string name="audio_spatial">Audio spaziale</string>
+    <string name="copy">Copia</string>
+    <string name="server_cert_changed_notice">Il certificato del server è cambiato</string>
+    <string name="server_cert_changed_detail">Sonora non si collega a «%1$s» finché non lo controlli</string>
+    <string name="server_cert_review">Controlla</string>
+    <string name="server_password_needed">Il server chiede la password: apri l'account per confermare</string>
+    <string name="downloads_wifi_only">Scarica solo con Wi-Fi</string>
+    <string name="downloads_wifi_only_hint">I download che avvii tu aspettano una rete non a consumo</string>
+    <string name="downloads_state_waiting_wifi">In attesa del Wi-Fi</string>
+    <string name="downloads_on_mobile_data">Sei su rete mobile</string>
+    <string name="downloads_now">Scarica ora</string>
+    <string name="downloads_starts_on_wifi">Partirà con il Wi-Fi</string>
+    <plurals name="downloads_waiting_wifi">
+        <item quantity="one">%1$d download aspetta il Wi-Fi</item>
+        <item quantity="many">%1$d download aspettano il Wi-Fi</item>
+        <item quantity="other">%1$d download aspettano il Wi-Fi</item>
+    </plurals>
+    <string name="app_log_title">Log dell'app</string>
+    <string name="app_log_search">Cerca nel log</string>
+    <string name="app_log_empty">Nessuna riga</string>
+    <string name="app_log_filter_all">Tutto</string>
+    <string name="app_log_filter_errors">Errori</string>
+    <string name="app_log_filter_warnings">Avvisi</string>
+    <string name="app_log_filter_launch">Questo avvio</string>
+    <string name="app_log_level_debug">DEBUG</string>
+    <string name="app_log_level_info">INFO</string>
+    <string name="app_log_level_warning">AVVISO</string>
+    <string name="app_log_level_error">ERRORE</string>
+    <string name="report_problem_read_log">Leggi il log</string>
+    <plurals name="report_problem_log_lines">
+        <item quantity="one">%1$s righe dell'ultimo giorno</item>
+        <item quantity="many">%1$s righe degli ultimi %2$d giorni</item>
+        <item quantity="other">%1$s righe degli ultimi %2$d giorni</item>
+    </plurals>
+    <string name="downloads_completed_date">%2$d %1$s %3$d</string>
+    <string-array name="month_abbr">
+        <item>gen</item>
+        <item>feb</item>
+        <item>mar</item>
+        <item>apr</item>
+        <item>mag</item>
+        <item>giu</item>
+        <item>lug</item>
+        <item>ago</item>
+        <item>set</item>
+        <item>ott</item>
+        <item>nov</item>
+        <item>dic</item>
+    </string-array>
 </resources>

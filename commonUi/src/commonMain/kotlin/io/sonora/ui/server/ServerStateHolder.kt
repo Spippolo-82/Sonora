@@ -76,8 +76,8 @@ internal class ServerStateHolder(
     init {
         downloads?.let { service ->
             scope.launch {
-                offlineIds.value = ServerOffline.downloaded(service).keys
-                service.changes.collect { offlineIds.value = ServerOffline.downloaded(service).keys }
+                offlineIds.value = ServerOffline.downloaded(service, server).keys
+                service.changes.collect { offlineIds.value = ServerOffline.downloaded(service, server).keys }
             }
         }
     }

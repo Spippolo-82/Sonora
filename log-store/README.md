@@ -17,4 +17,7 @@ The app log: every line from every layer in one SQLite table (`logs.db`), writte
   through claimed lines of every launch until `markSent` settles them. Nothing in Sonora sends them.
 - **Feedback** — `exportGzip(fs, path)` dumps every line as text (local time, level, trail, message; a
   `--- launch <id> ---` header per app open) into a gzip file the Feedback report attaches.
+- **Reading** — `counts()` (lines, warnings, errors, the oldest line's time) and `page(beforeSeq, limit, level,
+  launch, text)`, newest first, for the app's log page; the text is matched in message and trail, and a line is
+  redacted again on the way out as in the export.
 - **Drivers** — `androidLogDatabaseDriver(context)`, `jvmLogDatabaseDriver(path)`, `nativeLogDatabaseDriver()`.

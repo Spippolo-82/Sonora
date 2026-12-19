@@ -1,8 +1,11 @@
 package io.sonora.feature.connect
 
+import io.sonora.feature.connect.BeaconProof.prove
+import io.sonora.feature.connect.BeaconProof.proven
 import io.sonora.feature.connect.ConnectWire.APP
 import io.sonora.feature.connect.ConnectWire.BEACON_INTERVAL_MS
 import io.sonora.feature.connect.ConnectWire.BEACON_MAX
+import io.sonora.feature.connect.ConnectWire.BEACON_MAX_ADDRESSES
 import io.sonora.feature.connect.ConnectWire.BEACON_PORT
 import io.sonora.feature.connect.ConnectWire.CONNECT_TIMEOUT_MS
 import io.sonora.feature.connect.ConnectWire.IDLE_BEACON_INTERVAL_MS
@@ -41,21 +44,33 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 
-/** [onlineMs]: how long the peer counts as online after this beacon, from the interval it announced. */
-internal data class Seen(val name: String, val address: InetAddress, val port: Int, val atMs: Long, val onlineMs: Long = PEER_ONLINE_MS) {
+/**
+ * [onlineMs]: how long the peer counts as online after this beacon, from the interval it announced. [provenTs]: the
+ * time its sender put in it, when the beacon was proven with the pairing key.
+ */
+internal data class Seen(
+    val name: String,
+    val address: InetAddress,
+    val port: Int,
+    val atMs: Long,
+    val onlineMs: Long = PEER_ONLINE_MS,
+    val provenTs: Long = 0,
+) {
     fun online(now: Long) = now - atMs < onlineMs
 }
 
 /**
  * Connect's side on the local network: each device announces itself with a UDP broadcast beacon and takes links on
  * a TCP port, whose connections go to [onSocket]. [active] slows the beacons down while false; [onLocalNetwork]
- * hears whether the network side runs.
+ * hears whether the network side runs. A device of [book] is found only where a beacon proven with its pairing key
+ * says, once it has sent one.
  */
 internal class LanNetwork(
     private val scope: CoroutineScope,
     private val log: Logger?,
     private val deviceName: StateFlow<String>,
     private val active: StateFlow<Boolean>,
+    private val book: PairedBook,
     private val onLocalNetwork: (Boolean) -> Unit,
     private val onSocket: suspend (Socket) -> Unit,
 ) {
@@ -188,9 +203,14 @@ internal class LanNetwork(
             val every = beacon.longOrNull("every")?.coerceIn(BEACON_INTERVAL_MS, IDLE_BEACON_INTERVAL_MS) ?: BEACON_INTERVAL_MS
             val onlineMs = PEER_ONLINE_MS + 3 * (every - BEACON_INTERVAL_MS)
             val now = System.currentTimeMillis()
+            val peer = book.paired.value[id]
+            val provenTs = peer?.let { proven(beacon, it, port, packet.address, now) }
+            if (peer != null && provenTs == null && peer.signsBeacons) continue
+            if (provenTs != null && provenTs < (seen.value[id]?.provenTs ?: 0)) continue
+            if (peer != null && provenTs != null && !peer.signsBeacons) book.signsBeacons(id)
             val before = seen.getAndUpdate { known ->
                 val kept = if (known.size < MAX_SEEN || id in known) known else known - known.minBy { it.value.atMs }.key
-                kept + (id to Seen(name, packet.address, port, now, onlineMs))
+                kept + (id to Seen(name, packet.address, port, now, onlineMs, provenTs ?: 0))
             }
             if (id !in before) log?.log(Logger.Level.INFO, "connect: a device is beaconing on the local network")
         }
@@ -198,16 +218,21 @@ internal class LanNetwork(
 
     private suspend fun beaconLoop(udp: DatagramSocket, myId: String, port: Int) {
         var warned = false
+        var round = 0
         while (!udp.isClosed) {
-            val payload = buildJsonObject {
-                put("app", APP)
-                put("v", PROTOCOL)
-                put("id", myId)
-                put("name", deviceName.value)
-                put("port", port)
-                put("every", if (active.value) BEACON_INTERVAL_MS else IDLE_BEACON_INTERVAL_MS)
-            }.toString().toByteArray(Charsets.UTF_8)
-            for (target in broadcastAddresses()) {
+            val every = if (active.value) BEACON_INTERVAL_MS else IDLE_BEACON_INTERVAL_MS
+            val peers = book.paired.value.values
+            val now = System.currentTimeMillis()
+            for ((target, sources) in broadcastTargets()) {
+                val payload = buildJsonObject {
+                    put("app", APP)
+                    put("v", PROTOCOL)
+                    put("id", myId)
+                    put("name", deviceName.value)
+                    put("port", port)
+                    put("every", every)
+                    prove(peers, myId, port, every, sources, now, round)
+                }.toString().toByteArray(Charsets.UTF_8)
                 try {
                     udp.send(DatagramPacket(payload, payload.size, target, BEACON_PORT))
                 } catch (e: IOException) {
@@ -217,6 +242,7 @@ internal class LanNetwork(
                     warned = true
                 }
             }
+            round++
             if (active.value) {
                 delay(BEACON_INTERVAL_MS)
             } else {
@@ -225,12 +251,15 @@ internal class LanNetwork(
         }
     }
 
-    private fun broadcastAddresses(): Set<InetAddress> {
-        val subnets = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+    /** Each broadcast address with the addresses its beacon can leave from: the subnet's own, any of them for the limited one. */
+    private fun broadcastTargets(): Map<InetAddress, List<String>> {
+        val own = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
             .filter { it.isUp && !it.isLoopback }
             .flatMap { it.interfaceAddresses }
-            .mapNotNull { it.broadcast }
-        return (subnets + InetAddress.getByName("255.255.255.255")).toSet()
+            .filter { it.address is java.net.Inet4Address }
+        val subnets = own.filter { it.broadcast != null }.groupBy({ it.broadcast }, { it.address.hostAddress })
+        val all = own.sortedByDescending { it.address.isSiteLocalAddress }.map { it.address.hostAddress }.distinct().take(BEACON_MAX_ADDRESSES)
+        return subnets.mapValues { it.value.take(BEACON_MAX_ADDRESSES) } + (InetAddress.getByName("255.255.255.255") to all)
     }
 
     private companion object {

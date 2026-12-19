@@ -178,6 +178,7 @@ E60092 D the songs listed in the Library failed to play (commonUi rememberLibrar
 E60093 D an entry of an album's, artist's or playlist's menu in the Library failed (commonUi collectionActions)
 E60094 D a playlist failed to be renamed or deleted from its menu in the Library (commonUi LibraryPlaylistEditDialogs)
 E60095 D episodes downloaded failed to play from the Library's Downloaded list (commonUi shellLibrarySources)
+E60096 - the app log could not be read for its page (commonUi AppLogPage)
 
 E70001 D unclassified download failure (download DownloadService.execute fallback)
 E70010 D no SABR stream; progressive download not yet supported (download YtStreamDownloader)

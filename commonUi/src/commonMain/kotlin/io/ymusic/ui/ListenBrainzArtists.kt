@@ -48,6 +48,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+import projectcommon.error.runSuspendCatching
 import kotlin.time.Clock
 
 /** A suggested artist the user's sources already hold: on the server ([serverArtist], with its [art]) or the device ([song]). */
@@ -139,7 +140,7 @@ private suspend fun splitByOwnership(graph: AppGraph, actions: LbArtistActions, 
             }
             val song = localByArtist[key]?.firstOrNull()
             when {
-                onServer != null -> OwnedArtist(pick, onServer, null, onServer.coverId?.let { id -> runCatching { server.coverUrl(id, 300) }.getOrNull() })
+                onServer != null -> OwnedArtist(pick, onServer, null, onServer.coverId?.let { id -> runSuspendCatching { server.coverUrl(id, 300) }.getOrNull() })
                 song != null -> OwnedArtist(pick, null, song, localArtUrl(song))
                 else -> null
             }

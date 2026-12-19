@@ -1588,4 +1588,35 @@
     <string name="player_action_youtube_video">YouTube videos only</string>
     <string name="audio_bit_depth">%1$d-bit</string>
     <string name="audio_spatial">Spatial audio</string>
+    <string name="copy">Copy</string>
+    <string name="server_cert_changed_notice">The server’s certificate changed</string>
+    <string name="server_cert_changed_detail">Sonora won’t connect to “%1$s” until you check it</string>
+    <string name="server_cert_review">Check</string>
+    <string name="server_password_needed">The server asks for the password: open the account to confirm</string>
+    <string name="downloads_wifi_only">Download on Wi-Fi only</string>
+    <string name="downloads_wifi_only_hint">The downloads you start wait for an unmetered network</string>
+    <string name="downloads_state_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="downloads_on_mobile_data">You’re on mobile data</string>
+    <string name="downloads_now">Download now</string>
+    <string name="downloads_starts_on_wifi">It will start on Wi-Fi</string>
+    <plurals name="downloads_waiting_wifi">
+        <item quantity="one">%1$d download waits for Wi-Fi</item>
+        <item quantity="other">%1$d downloads wait for Wi-Fi</item>
+    </plurals>
+    <string name="app_log_title">App log</string>
+    <string name="app_log_search">Search the log</string>
+    <string name="app_log_empty">No lines</string>
+    <string name="app_log_filter_all">All</string>
+    <string name="app_log_filter_errors">Errors</string>
+    <string name="app_log_filter_warnings">Warnings</string>
+    <string name="app_log_filter_launch">This launch</string>
+    <string name="app_log_level_debug">DEBUG</string>
+    <string name="app_log_level_info">INFO</string>
+    <string name="app_log_level_warning">WARNING</string>
+    <string name="app_log_level_error">ERROR</string>
+    <string name="report_problem_read_log">Read the log</string>
+    <plurals name="report_problem_log_lines">
+        <item quantity="one">%1$s lines from the last day</item>
+        <item quantity="other">%1$s lines from the last %2$d days</item>
+    </plurals>
 </resources>

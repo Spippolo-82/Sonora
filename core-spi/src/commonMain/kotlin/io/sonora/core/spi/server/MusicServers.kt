@@ -62,7 +62,7 @@ interface MusicServers : AppFeatureComponent {
     /** Moves a sign-in saved before servers became a list into the list. */
     suspend fun migrate()
 
-    /** A client for [account]; each call makes a new one, signed out. */
+    /** A client for [account]: for a saved account the one already made for it while it is unchanged, so readers share its sign-in. */
     fun create(account: ServerAccount): MusicServer
 
     /** Signs in at the main address, or, from inside a home network that can't reach it, at the home one. */

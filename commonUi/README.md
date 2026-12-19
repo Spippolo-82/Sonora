@@ -39,6 +39,12 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
 - **Casting and folder tags** — the cast contracts and the tag model live in `:core-spi` (`io.sonora.core.spi.cast`,
   `io.sonora.core.spi.tags`); `io.ymusic.ui.cast` and `io.ymusic.ui.files` keep their names as typealiases.
   `JvmCastPlatform` runs DLNA and the media server and takes the shell's `ChromecastProtocol` (`:feature-connect`).
+  `CastController` hands a device an address as it is only when the address carries no credentials: a stream or
+  cover signed by its server (a token in the query, a user part, or a host in `HostCredentials`) is published on
+  `MediaServer` and fetched through this device, original first, then the server's MP3. `MediaServer` relays with
+  byte ranges when the server gives a length and whole (chunked) when it does not. The shell holds the device awake
+  while a session is open (`onCasting`): on Android a wake lock, a Wi-Fi lock and `CastForegroundService`, whose
+  notification names the device and has "Stop casting".
   `TagReader` delegates to the `FileTagReader` the shell installs (`:feature-tags`); a shell without one reads
   network-folder files as untagged.
 
@@ -133,6 +139,23 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   (`LoadMoreFocus.kt`): activating it focuses the spinner (`LoadingMoreIndicator`, read as "Loading"), and when the
   page settles focus moves to the first new item, else to the control that is back, else to the last item. A collapsed
   section's Show more (N) focuses the first revealed item; Show less keeps focus on the (keyed) toggle.
+
+- **App log page** (`io.sonora.ui.log`) — Settings, About, "App log" and the report dialog's "Read the log" open
+  `AppLogPage` over the shell (`LocalAppLogOpener`): `LogStore.page` newest first, chips for warnings, errors and
+  this launch, a search, a line opening to its trail and full message, and Share for the same gzip the report
+  attaches. Hidden when `AppGraph.logStore` is null.
+
+- **Downloads on Wi-Fi only** (`io.sonora.ui.downloads.WifiOnlyDownloads`) — with `AppSettings.downloadsWifiOnly`
+  on, `DownloadService.held` keeps queued tasks from starting while `NetworkMetering` says the network is metered;
+  a download already running goes on. The Downloads page shows how many wait and "Download now", which lifts the
+  hold until the queue is empty.
+
+- **Downloads that come back** (`io.sonora.ui.downloads.DownloadRecovery`) — at start it resumes what the last run left
+  running or queued (`DownloadService.interruptedAtStart`, which upstream only pauses) and what had failed on the
+  network; later, a download a network failure ends is retried after 15 s, 1, 5, 15, 30 and 60 minutes, the count
+  starting over once it gets further than before. A download the user paused, or one that failed for another
+  reason, is left alone. A server song's file goes on from the bytes already there (`Range` with `If-Range`)
+  when the server gave a validator for it.
 
 - **Thumbnails** — render through `:image-loader` (`LocalImageLoader` provided from `AppGraph.imageLoader`; null
   keeps placeholder boxes).

@@ -45,7 +45,10 @@ internal class ServerDirectory(private val settings: SettingsStore) : MusicServe
 
     override suspend fun setActive(id: String) = store.setActive(id)
 
-    override suspend fun remove(id: String) = store.remove(id)
+    override suspend fun remove(id: String) {
+        store.remove(id)
+        clients.update { it - id }
+    }
 
     override suspend fun migrate() = store.migrate()
 
@@ -72,7 +75,16 @@ internal class ServerDirectory(private val settings: SettingsStore) : MusicServe
     /** Whether [create] can make a client for [kind] now. */
     fun serves(kind: ServerKind): Boolean = kind != ServerKind.WebDav || kind in provided.value
 
-    override fun create(account: ServerAccount): MusicServer = when (account.kind) {
+    /** The client last made for each saved account: one sign-in serves every reader of that server. */
+    private val clients = MutableStateFlow<Map<String, MusicServer>>(emptyMap())
+
+    override fun create(account: ServerAccount): MusicServer {
+        if (account.id.isEmpty()) return make(account)
+        clients.value[account.id]?.takeIf { it.account == account }?.let { return it }
+        return make(account).also { made -> clients.update { it + (account.id to made) } }
+    }
+
+    private fun make(account: ServerAccount): MusicServer = when (account.kind) {
         ServerKind.Navidrome -> NavidromeClient(account, streamKbps = { streamKbps(settings) })
         ServerKind.Subsonic -> SubsonicServer(account, streamKbps = { streamKbps(settings) })
         ServerKind.Jellyfin -> JellyfinServer(account, deviceId = { store.deviceId() }, streamKbps = { streamKbps(settings) })
@@ -83,14 +95,14 @@ internal class ServerDirectory(private val settings: SettingsStore) : MusicServe
 
     override suspend fun signIn(account: ServerAccount) {
         try {
-            create(account).signIn()
+            make(account).signIn()
         } catch (e: CancellationException) {
             throw e
         } catch (e: ServerAuthException) {
             throw e
         } catch (e: Exception) {
-            if (!account.autoLocal || account.localUrl.isBlank()) throw e
-            create(account.copy(baseUrl = account.localUrl, mainUrl = account.baseUrl)).signIn()
+            if (!account.autoLocal || account.localUrl.isBlank() || e.asksTheUser()) throw e
+            make(account.copy(baseUrl = account.localUrl, mainUrl = account.baseUrl)).signIn()
         }
     }
 }

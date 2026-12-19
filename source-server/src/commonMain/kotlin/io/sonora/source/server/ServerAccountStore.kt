@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import projectcommon.json.stringOrNull
 import kotlin.random.Random
@@ -130,6 +131,8 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                         if (a.homeWifi.isNotEmpty()) put("homeWifi", JsonArray(a.homeWifi.map(::JsonPrimitive)))
                         if (a.autoLocal) put("autoLocal", true)
                         if (a.shareUrl.isNotEmpty()) put("shareUrl", a.shareUrl)
+                        if (a.cleartextSince > 0) put("cleartext", a.cleartextSince)
+                        if (a.kind == ServerKind.Subsonic) put("plainPassword", a.plainPassword)
                     }
                 },
             ).toString(),
@@ -140,8 +143,9 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
     private fun parse(stored: String): List<ServerAccount> =
         (serverJson.parseToJsonElement(stored) as? JsonArray).orEmpty().mapNotNull { element ->
             val o = element as? JsonObject ?: return@mapNotNull null
+            val kind = ServerKind.of(o.stringOrNull("kind").orEmpty()) ?: return@mapNotNull null
             ServerAccount(
-                kind = ServerKind.of(o.stringOrNull("kind").orEmpty()) ?: return@mapNotNull null,
+                kind = kind,
                 baseUrl = o.stringOrNull("url") ?: return@mapNotNull null,
                 username = o.stringOrNull("user") ?: return@mapNotNull null,
                 password = o.stringOrNull("password")?.let(settings::unseal).orEmpty(),
@@ -151,6 +155,9 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                 homeWifi = (o["homeWifi"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
                 autoLocal = (o["autoLocal"] as? JsonPrimitive)?.booleanOrNull == true,
                 shareUrl = o.stringOrNull("shareUrl").orEmpty(),
+                cleartextSince = (o["cleartext"] as? JsonPrimitive)?.longOrNull ?: 0L,
+                // An account saved before the question existed keeps signing in as it did.
+                plainPassword = (o["plainPassword"] as? JsonPrimitive)?.booleanOrNull ?: (kind == ServerKind.Subsonic),
             )
         }
 

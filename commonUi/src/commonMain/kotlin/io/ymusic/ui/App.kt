@@ -95,6 +95,8 @@ import io.sonora.core.design.SonoraTheme
 import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
+import io.sonora.ui.log.AppLogPage
+import io.sonora.ui.log.LocalAppLogOpener
 import io.sonora.ui.navigation.AppLayer
 import io.sonora.ui.navigation.GoToHandler
 import io.sonora.ui.navigation.LayerActions
@@ -105,6 +107,7 @@ import io.sonora.ui.search.SearchFanOut
 import io.sonora.ui.search.SearchState
 import io.sonora.ui.search.UnifiedSearchScreen
 import io.sonora.ui.search.mergeLegacyHistory
+import io.sonora.ui.server.LocalSourcesOpener
 import io.sonora.ui.settings.CheckUpdateSheet
 import io.sonora.ui.settings.UpdateSheet
 import io.sonora.ui.shell.ShellSourceRoutes
@@ -150,6 +153,8 @@ import io.ymusic.ui.resources.discover_no_recommendations
 import io.ymusic.ui.resources.discover_no_top_tracks
 import io.ymusic.ui.resources.discover_no_trending
 import io.ymusic.ui.resources.discover_yt_music
+import io.ymusic.ui.resources.downloads_now
+import io.ymusic.ui.resources.downloads_starts_on_wifi
 import io.ymusic.ui.resources.link_open_failed
 import io.ymusic.ui.resources.link_queued_last
 import io.ymusic.ui.resources.link_queued_next
@@ -407,6 +412,8 @@ private fun AppRoot(
         val serversFlow = remember(graph) { graph.servers.accountsFlow() }
         val servers by serversFlow.collectAsStateWithLifecycle(graph.servers.accounts())
         var reportingProblem by rememberSaveable { mutableStateOf(false) }
+        var readingLog by rememberSaveable { mutableStateOf(false) }
+        val openAppLog: (() -> Unit)? = if (graph.logStore != null) ({ readingLog = true }) else null
         LaunchedEffect(graph) { graph.servers.migrate() }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
         val podcasts by remember(graph) { graph.core.features.observe<PodcastFeature>() }.collectAsStateWithLifecycle(graph.core.features.get<PodcastFeature>())
@@ -445,6 +452,16 @@ private fun AppRoot(
             scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(message)
+            }
+        }
+        val waitsForWifi = stringResource(Res.string.downloads_starts_on_wifi)
+        val downloadNow = stringResource(Res.string.downloads_now)
+        LaunchedEffect(graph) {
+            val wifiOnly = graph.wifiOnlyDownloads ?: return@LaunchedEffect
+            wifiOnly.heldBack.collect {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(waitsForWifi, actionLabel = downloadNow, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) wifiOnly.downloadNow()
             }
         }
         val undoLabel = stringResource(Res.string.dialog_undo)
@@ -1360,6 +1377,9 @@ private fun AppRoot(
                             LocalScreenCache provides graph.playHistory?.screenCache,
                             LocalShelfLog provides shelfLog,
                             LocalScanController provides scanController,
+                            LocalSourcesOpener provides openSources,
+                            LocalTrackActionSlots provides labelledTrackActions(graph),
+                            LocalAppLogOpener provides openAppLog,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
                             LocalYtPlaylistActions provides ytPlaylistActions,
@@ -1644,8 +1664,14 @@ private fun AppRoot(
                     ReportProblemDialog(
                         graph,
                         onOpenReport = { uriHandler.openUri(reportProblemUrl(graph, AppLinks(config).feedbackIssue)) },
+                        onReadLog = openAppLog,
                         onDismiss = { reportingProblem = false },
                     )
+                }
+                val logStore = graph.logStore
+                if (readingLog && logStore != null) {
+                    PlatformBackHandler(enabled = true) { readingLog = false }
+                    AppLogPage(graph, logStore) { readingLog = false }
                 }
                 if (pickingSource) {
                     SourcePickerSheet(

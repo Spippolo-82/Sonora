@@ -98,6 +98,7 @@ import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.sonora.feature.tags.reader.installTagReader
+import io.sonora.source.local.CachedMediaStore
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
@@ -1021,11 +1022,11 @@ private suspend fun buildGraph(
     }
     engines.start()
 
-    val mediaStore = withContext(Dispatchers.IO) {
+    val mediaStore: BetterMediaStore = withContext(Dispatchers.IO) {
         openDatabase(File(dataDir, "media-store.db"), rootLogger.fork("data-dir")) {
             BetterMediaStore.create(mediaStoreJdbcDriver(it.absolutePath))
         }
-    }
+    }.let { CachedMediaStore(it, CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
 
     // Without ffmpeg no fetcher takes art:// at all, so every art:// url (even art://yt) shows the view's placeholder.
     val imageSourceCache = ImageSourceCache(FileSystem.SYSTEM, File(dataDir, "image-source-cache").absolutePath.toPath())
@@ -1350,6 +1351,7 @@ private suspend fun buildGraph(
         remoteConfig = remoteConfig.config,
         platformInfo = "${System.getProperty("os.name")} ${System.getProperty("os.version")} · ${desktopArch()}",
         windowStyleSettings = true,
+        logStore = logStore,
         saveLog = {
             val file = pickSaveFile("sonora-log.txt.gz", getString(Res.string.report_problem_save_log))
             if (file != null) logStore.exportGzip(FileSystem.SYSTEM, file.toOkioPath())

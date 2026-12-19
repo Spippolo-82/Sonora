@@ -27,6 +27,7 @@ import projectcommon.error.TechnicalException
 import projectcommon.error.codedError
 import projectcommon.error.errorCode
 import projectcommon.error.playabilityOf
+import kotlin.concurrent.Volatile
 import kotlin.random.Random
 
 /**
@@ -100,11 +101,24 @@ class DownloadService(
     // The worker slots. `gate` guards them, the global-pause flag, and the interrupt reasons.
     private val gate = Mutex()
     private var queuePaused = false
+
+    /** While it answers true no queued task starts: the shell's own rule, such as waiting for an unmetered network. */
+    @Volatile
+    var held: () -> Boolean = { false }
     private val active = mutableMapOf<String, Job>()
     private val interrupts = mutableMapOf<String, DownloadState>()
 
     private val initMutex = Mutex()
     private var initialized = false
+
+    @Volatile
+    private var interrupted: List<String> = emptyList()
+
+    /** The tasks the app's last run left running or queued, which start-up put on pause. */
+    suspend fun interruptedAtStart(): List<String> {
+        initIfNotYet()
+        return interrupted
+    }
 
     /**
      * One-time startup recovery, run lazily on first use (no explicit start-up call): anything left
@@ -117,6 +131,7 @@ class DownloadService(
         if (initialized) return
         initMutex.withLock {
             if (initialized) return
+            interrupted = store.all().filter { it.state.isActive }.map { it.id }
             store.pauseActiveAndQueued(now())
             pruneOrphanScratch()
             initialized = true
@@ -263,6 +278,9 @@ class DownloadService(
         }
     }
 
+    /** Starts what [held] kept back, once it lets go. */
+    fun refill() = fillSlots()
+
     // --- worker --------------------------------------------------------------------------------------
 
     /** Start queued tasks until [maxConcurrent] are running (unless the queue is globally paused). Each
@@ -270,7 +288,7 @@ class DownloadService(
     private fun fillSlots() {
         command(null) {
             gate.withLock {
-                if (queuePaused) return@withLock
+                if (queuePaused || held()) return@withLock
                 while (active.size < maxConcurrent) {
                     val next = store.nextQueued() ?: break
                     // Unreachable by construction (see runTask); never start a second run on one scratch dir.

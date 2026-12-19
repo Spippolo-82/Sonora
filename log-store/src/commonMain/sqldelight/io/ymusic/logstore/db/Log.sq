@@ -38,3 +38,15 @@ SELECT * FROM log_line WHERE state = 1 AND seq > :after ORDER BY seq LIMIT :limi
 
 linesAfter:
 SELECT * FROM log_line WHERE seq > :after ORDER BY seq LIMIT :limit;
+
+countByLevel:
+SELECT level, COUNT(*) AS lines, MIN(ts) AS oldest FROM log_line GROUP BY level;
+
+linesBefore:
+SELECT * FROM log_line
+WHERE seq < :before
+  AND (level = :level OR :level IS NULL)
+  AND (launch = :launch OR :launch IS NULL)
+  AND (message LIKE :text ESCAPE '\' OR trail LIKE :text ESCAPE '\' OR :text IS NULL)
+ORDER BY seq DESC
+LIMIT :limit;
