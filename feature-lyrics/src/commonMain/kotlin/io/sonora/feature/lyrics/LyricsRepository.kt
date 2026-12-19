@@ -20,6 +20,7 @@ import kmphttp.utf8String
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -92,19 +93,26 @@ internal class LyricsRepository(
         )
     }
 
-    /** One search at a time: the pane, the current line and the share card ask for the same song together. */
+    /** One search per song at a time: the pane, the current line and the share card ask for the same song together. */
     suspend fun find(query: LyricsQuery): LyricsResult {
-        cached.withLock { cache[query] }?.let { return it }
-        return searching.withLock {
+        val search = cached.withLock {
+            cache[query]?.let { return it }
+            searches.getOrPut(query) { Mutex() }
+        }
+        return search.withLock {
             cached.withLock { cache[query] }?.let { return it }
-            val failures = mutableListOf<Throwable>()
-            val picked = settings.string(PICK_PREFIX + query.songKey, "").value.takeIf { it.isNotEmpty() }
-            val lyrics = picked?.let { pick -> attempt(failures) { fromPick(query, pick) } }
-                ?: attempt(failures) { fromSidecar(query) }
-                ?: attempt(failures) { fromEmbedded(query) }
-                ?: attempt(failures) { fromServer(query) }
-                ?: attempt(failures) { fromLrcLib(query) }
-            LyricsResult(lyrics, failures).also { if (failures.isEmpty()) cached.withLock { remember(query, it) } }
+            try {
+                val failures = mutableListOf<Throwable>()
+                val picked = settings.string(PICK_PREFIX + query.songKey, "").value.takeIf { it.isNotEmpty() }
+                val lyrics = picked?.let { pick -> attempt(failures) { fromPick(query, pick) } }
+                    ?: attempt(failures) { fromSidecar(query) }
+                    ?: attempt(failures) { fromEmbedded(query) }
+                    ?: attempt(failures) { fromServer(query) }
+                    ?: attempt(failures) { fromLrcLib(query) }
+                LyricsResult(lyrics, failures).also { if (failures.isEmpty()) cached.withLock { remember(query, it) } }
+            } finally {
+                withContext(NonCancellable) { cached.withLock { if (searches[query] === search) searches.remove(query) } }
+            }
         }
     }
 
@@ -261,7 +269,7 @@ internal class LyricsRepository(
         private val sharedClient: KmpHttpClient by lazy { projectcommon.net.SharedHttp.client { defaultExecuteTimeout = 20.seconds } }
         private val cache = LinkedHashMap<LyricsQuery, LyricsResult>()
         private val cached = Mutex()
-        private val searching = Mutex()
+        private val searches = HashMap<LyricsQuery, Mutex>()
 
         private fun remember(query: LyricsQuery, result: LyricsResult) {
             cache[query] = result
