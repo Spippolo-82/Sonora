@@ -26,6 +26,7 @@ fun installServerSources(
     settings: SettingsStore,
     scope: CoroutineScope,
 ): MusicServers {
+    installServerTrust(settings, scope)
     val directory = ServerDirectory(settings)
     features.install<MusicServers>(directory)
     uiExtensions.register(ServerAccountFormSlotImpl(directory))
