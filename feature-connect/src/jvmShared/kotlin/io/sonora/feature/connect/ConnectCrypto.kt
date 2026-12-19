@@ -2,9 +2,11 @@ package io.sonora.feature.connect
 
 import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectException.Reason
+import io.sonora.feature.connect.ConnectWire.COMMIT_LABEL
 import io.sonora.feature.connect.ConnectWire.EMOJI
 import io.sonora.feature.connect.ConnectWire.FRAME_MAX
 import io.sonora.feature.connect.ConnectWire.IV_BYTES
+import io.sonora.feature.connect.ConnectWire.KDF_LABEL
 import io.sonora.feature.connect.ConnectWire.QR_LABEL
 import io.sonora.feature.connect.ConnectWire.SAS_LABEL
 import io.sonora.feature.connect.ConnectWire.SAS_LENGTH
@@ -21,6 +23,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
 import java.net.Socket
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.zip.Deflater
 import java.util.zip.Inflater
@@ -40,6 +43,28 @@ internal object ConnectCrypto {
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }.doFinal(SAS_LABEL.toByteArray())
         return (0 until SAS_LENGTH).joinToString(" ") { EMOJI[(mac[it].toInt() and 0xff) % EMOJI.size] }
     }
+
+    /** What the asking device sends before any key: it fixes [publicKey] without showing it. */
+    fun commitment(nonce: ByteArray, publicKey: ByteArray, deviceId: String): ByteArray = MessageDigest.getInstance("SHA-256").run {
+        update(COMMIT_LABEL.toByteArray())
+        update(nonce)
+        update(publicKey)
+        update(deviceId.toByteArray())
+        digest()
+    }
+
+    /** The pair's key, from the ECDH [secret] and everything both sides said to reach it. */
+    fun pairKey(secret: ByteArray, askingId: String, answeringId: String, askingKey: ByteArray, answeringKey: ByteArray, nonce: ByteArray): ByteArray =
+        MessageDigest.getInstance("SHA-256").run {
+            update(KDF_LABEL.toByteArray())
+            update(secret)
+            update(askingId.toByteArray())
+            update(answeringId.toByteArray())
+            update(askingKey)
+            update(answeringKey)
+            update(nonce)
+            digest()
+        }
 
     fun qrProof(token: ByteArray, key: ByteArray, deviceId: String): ByteArray =
         Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(token, "HmacSHA256")) }.doFinal(key + QR_LABEL.toByteArray() + deviceId.toByteArray())

@@ -127,7 +127,7 @@ class SonoraConnect(
                     try {
                         lan.run(myId())
                     } finally {
-                        pairings.qrToken = null
+                        pairings.closeQrInvite()
                     }
                 }
             }

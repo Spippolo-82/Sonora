@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.spi.ConnectException
+import io.sonora.core.spi.ConnectFeature
 import io.sonora.core.spi.PodcastFeature
 import io.ymusic.dynamicengine.yt.ytLoginStatus
 import io.ymusic.ui.accounts.AccountLink
@@ -63,6 +64,7 @@ import io.ymusic.ui.resources.settings_send_accounts
 import io.ymusic.ui.resources.settings_send_accounts_hint
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -159,8 +161,12 @@ internal fun SendAccountsDialog(graph: AppGraph, connect: AccountLink, signedIn:
                 connect.transport.setEnabled(true)
                 return@LaunchedEffect
             }
-            invite = connect.transport.newQrInvite()
-            missing = invite == null
+            while (true) {
+                invite = connect.transport.newQrInvite()
+                missing = invite == null
+                if (missing) break
+                delay(ConnectFeature.QR_INVITE_LIFE_MS)
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 package io.sonora.feature.connect
 
 import io.sonora.core.spi.ConnectException
+import io.sonora.core.spi.ConnectFeature
 import io.sonora.core.spi.ConnectPeer
 import io.sonora.core.spi.RoomLink
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +49,8 @@ interface ConnectTransport {
 
     /**
      * What this device's QR shows so a phone on the same network can pair by scanning it, with no emoji to compare;
-     * one invite at a time, used once. Null while Connect is off or has no network address yet.
+     * one invite at a time, used once and within [ConnectFeature.QR_INVITE_LIFE_MS]. Null while Connect is off or has no network
+     * address yet.
      */
     suspend fun newQrInvite(): String?
 

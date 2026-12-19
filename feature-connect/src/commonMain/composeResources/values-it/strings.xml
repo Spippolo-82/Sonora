@@ -27,6 +27,7 @@
     <string name="connect_error_nothing">Niente di quello che c'è qui si può ascoltare sull'altro dispositivo.</string>
     <string name="connect_error_refused">L'altro dispositivo non ha confermato.</string>
     <string name="connect_error_busy">Il server di inoltro sta ricevendo troppi messaggi da questo dispositivo. Riprova tra poco.</string>
+    <string name="connect_error_outdated">Sonora sull'altro dispositivo è troppo vecchia per abbinarsi a questo. Aggiornala lì, poi riprova.</string>
     <string name="connect_internet">Tramite internet</string>
     <string name="connect_internet_hint">Raggiungi i dispositivi collegati anche quando sono su un’altra rete.</string>
     <string name="connect_stay_reachable">Resta raggiungibile</string>

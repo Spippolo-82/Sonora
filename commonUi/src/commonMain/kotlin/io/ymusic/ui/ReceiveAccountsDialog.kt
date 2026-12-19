@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import io.sonora.core.spi.ConnectException
+import io.sonora.core.spi.ConnectFeature
 import io.ymusic.dynamicengine.yt.ytLoginStatus
 import io.ymusic.ui.accounts.AccountInbox
 import io.ymusic.ui.accounts.AccountLink
@@ -30,6 +31,7 @@ import io.ymusic.ui.resources.settings_receive_accounts_hint
 import io.ymusic.ui.resources.signin_cookies_rejected
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -108,8 +110,12 @@ private fun ReceiveAccountsDialog(graph: AppGraph, connect: AccountLink, onDismi
         invite = null
         missing = false
         if (!connectOn) return@LaunchedEffect
-        invite = connect.transport.newQrInvite()
-        missing = invite == null
+        while (true) {
+            invite = connect.transport.newQrInvite()
+            missing = invite == null
+            if (missing) break
+            delay(ConnectFeature.QR_INVITE_LIFE_MS)
+        }
     }
     AppAlertDialog(
         onDismissRequest = onDismiss,

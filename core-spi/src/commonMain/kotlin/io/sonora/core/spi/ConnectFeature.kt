@@ -12,7 +12,8 @@ data class ConnectPeer(val id: String, val name: String, val paired: Boolean, va
 
 /** Why a Connect action failed, for the message the user sees. */
 class ConnectException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {
-    enum class Reason { Offline, NotPaired, NothingToPlay, Refused, Busy, Failed }
+    /** [Outdated]: the other device runs a Sonora too old to pair with this one. */
+    enum class Reason { Offline, NotPaired, NothingToPlay, Refused, Busy, Failed, Outdated }
 }
 
 /** A listening room's channel: every member sees what the others send, sealed with a key only the room code gives. */
@@ -46,7 +47,8 @@ interface ConnectFeature : AppFeatureComponent {
 
     /**
      * What this device's QR shows so a phone on the same network can pair by scanning it; one invite at a time,
-     * used once. Null while Connect is off or has no network address yet.
+     * used once and within [QR_INVITE_LIFE_MS]: a screen that still shows one then asks for the next. Null while
+     * Connect is off or has no network address yet.
      */
     suspend fun newQrInvite(): String?
 
@@ -64,4 +66,8 @@ interface ConnectFeature : AppFeatureComponent {
 
     /** The message the user sees for [error]. */
     suspend fun errorMessage(error: ConnectException): String
+
+    companion object {
+        const val QR_INVITE_LIFE_MS = 5 * 60_000L
+    }
 }
