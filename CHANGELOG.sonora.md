@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.2
 
 ### NEW
 - A download waiting for another try says when ("Retrying in 5 min"), and the Downloads page has a notice with "Retry" for all of them ([7ba44d7](https://github.com/Spippolo-82/Sonora/commit/7ba44d7eb8def1b67b47b4cc5ca4a006c8998483))
