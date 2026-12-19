@@ -9,12 +9,19 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Editing a server shows a Security group: the certificate and who issued it, "Accept only this certificate", and "Send the password to the server" for LDAP accounts ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
 - Downloads can wait for Wi-Fi: a switch in Settings, Downloads; the Downloads page says how many are waiting and has "Download now" ([cce60f9](https://github.com/Spippolo-82/Sonora/commit/cce60f936c5b3b630ee68b01361aa26e03fa91a3))
 - The app log can be read in the app, with filters and a search, from Settings, About and from "Report a problem" ([a38e0f6](https://github.com/Spippolo-82/Sonora/commit/a38e0f6948bb52ffe5ae3723d1a16e2254a1666a))
+- A download cut off by closing the app starts again when the app comes back, and one that failed on the network is tried again by itself, at growing intervals ([7b6518d](https://github.com/Spippolo-82/Sonora/commit/7b6518d35d08ee31fe4663e93aa4cfdd9db3bfbe))
 
 ### IMPROVED
 - A server on a public address over plain http asks before connecting, and offers https first ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
 - A Subsonic server that refuses the one-time code asks before the password is sent with every request ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
 - A server whose certificate changed says so on its page, with the old and the new fingerprint to compare ([7756fe3](https://github.com/Spippolo-82/Sonora/commit/7756fe3a6f39a1b3c193b62df054e7f88e24eb4f))
 - In Italian, dates are written day first with Italian month names ([2d590f0](https://github.com/Spippolo-82/Sonora/commit/2d590f065d12949223939bad95505b37ea296992))
+- A server song's download goes on from the bytes it already has ([4b07078](https://github.com/Spippolo-82/Sonora/commit/4b0707844edce652d641eeea15f40360fdb64395))
+- The device library opens faster on large collections: its list is read once between changes ([7760f2b](https://github.com/Spippolo-82/Sonora/commit/7760f2b5727387966b344508e36be752d741e932))
+- On Android the download queue and the play history write faster and block readers less ([8189daa](https://github.com/Spippolo-82/Sonora/commit/8189daa24a4e5c789c07b3fea75606bfe9b4863e))
+- With several servers, a song counts as downloaded only on the server it came from ([21bfb1a](https://github.com/Spippolo-82/Sonora/commit/21bfb1a5bcf338a0e92a6f5d746598a1809564a7))
+- Screens of the same server share one connection, and changing one server no longer reloads the others ([227bf3a](https://github.com/Spippolo-82/Sonora/commit/227bf3a31d599157717a3e670565b011e2ab6562))
+- Moving or hiding a block of Home no longer reloads the blocks after it ([7b8332e](https://github.com/Spippolo-82/Sonora/commit/7b8332e77ed4373844144c259e68c505b84d41df))
 
 ## 4.2.0
 
