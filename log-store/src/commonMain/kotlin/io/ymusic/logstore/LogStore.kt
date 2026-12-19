@@ -180,6 +180,7 @@ class LogStore(
     /** [first] and the lines queued behind it, in one transaction: a burst costs one commit, not one per line. */
     private fun writeBatch(first: Line) {
         var taken = 0
+        val lostBefore = lostLines
         try {
             queries.transaction {
                 var line: Line? = first
@@ -190,7 +191,7 @@ class LogStore(
                 }
             }
         } catch (e: Throwable) {
-            lostLines += taken
+            lostLines = lostBefore + taken
             lostCause = e.toString().take(STACK_CAP)
             rowCount = -1
         }
