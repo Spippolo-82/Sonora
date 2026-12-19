@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** The settings the YouTube engine's scripts read: scripts YouTube serves run beside them, so they see nothing else. */
-val EngineSettingKeys: Set<String> = setOf(AppSettings.uiLanguage.key)
+val EngineSettingKeys: Set<String> = setOf(AppSettings.uiLanguage.key, AppSettings.stableVolume.key)
 
 /**
  * This store limited to [keys], for a holder that runs code the app did not write. Any other key reads as its
