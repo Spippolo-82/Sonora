@@ -7,6 +7,7 @@ import io.sonora.feature.connect.ConnectWire.unb64
 import io.ymusic.settings.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
+import projectcommon.json.boolOrNull
 import projectcommon.json.stringOrNull
 
 /** The paired devices, kept in the settings. */
@@ -24,6 +26,12 @@ internal class PairedBook(private val settings: SettingsStore) {
     suspend fun add(device: PairedDevice) {
         state.update { it + (device.id to device) }
         save()
+    }
+
+    /** [peerId] proved a beacon with its key. */
+    suspend fun signsBeacons(peerId: String) {
+        val before = state.getAndUpdate { known -> known[peerId]?.let { known + (peerId to it.copy(signsBeacons = true)) } ?: known }
+        if (before[peerId]?.signsBeacons == false) save()
     }
 
     suspend fun forget(peerId: String) {
@@ -44,7 +52,7 @@ internal class PairedBook(private val settings: SettingsStore) {
         return list.filterIsInstance<JsonObject>().mapNotNull { o ->
             val id = o.stringOrNull("id") ?: return@mapNotNull null
             val key = o.stringOrNull("key")?.let(settings::unseal)?.let(::unb64)?.takeIf { it.size == KEY_BYTES } ?: return@mapNotNull null
-            PairedDevice(id, o.stringOrNull("name") ?: id, key)
+            PairedDevice(id, o.stringOrNull("name") ?: id, key, o.boolOrNull("signs") == true)
         }.associateBy { it.id }
     }
 
@@ -65,6 +73,7 @@ internal class PairedBook(private val settings: SettingsStore) {
                     put("id", p.id)
                     put("name", p.name)
                     put("key", settings.seal(b64(p.key)))
+                    if (p.signsBeacons) put("signs", true)
                 }
             }
             kept.forEach(::add)
