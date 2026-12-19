@@ -94,7 +94,8 @@ internal class DlnaDiscovery(private val log: Logger?) {
             return false
         }
         val bytes = address.address
-        return address.isSiteLocalAddress || address.isLinkLocalAddress || (bytes.size == 16 && bytes[0].toInt() and 0xfe == 0xfc)
+        val carrierNat = bytes.size == 4 && bytes[0].toInt() == 100 && bytes[1].toInt() and 0xc0 == 0x40
+        return address.isSiteLocalAddress || address.isLinkLocalAddress || carrierNat || (bytes.size == 16 && bytes[0].toInt() and 0xfe == 0xfc)
     }
 
     private companion object {
