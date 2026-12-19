@@ -1121,7 +1121,7 @@ class PlaybackService : MediaLibraryService() {
                 // pure-local playback keeps just the partial wake lock (legacy useWifi gating).
                 // The play intent outlives a failed load and the queue's end, where nothing plays.
                 val active = isPlaying(status, queue) && status.state !is PlaybackState.Error && !status.state.isEnded()
-                active to queue.items.any { it is PlayableItem.YtMedia }
+                active to queue.items.any { it is PlayableItem.YtMedia || (it is PlayableItem.LocalMedia && it.uri.startsWith("http")) }
             }.distinctUntilChanged().collectLatest { (playing, online) ->
                 if (playing) {
                     @Suppress("WakelockTimeout")
