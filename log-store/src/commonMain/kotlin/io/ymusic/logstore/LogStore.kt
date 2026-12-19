@@ -44,7 +44,7 @@ data class LogRecord(
  * The app's log: every line from every layer in one SQLite table, the source of the feedback report
  * ([exportGzip]) and of the lines an error event takes to Sentry ([claimUnsent]). [enqueue] never
  * blocks (engine-thread safe) and drops the oldest queued line under a burst. All database work runs
- * one task at a time: queued lines are inserted one by one, and every query runs after the lines queued
+ * one task at a time: queued lines are inserted in batches, and every query runs after the lines queued
  * before it, so it sees them. Nothing is trimmed until [setMaxLines] gives the cap.
  */
 class LogStore(
@@ -70,7 +70,7 @@ class LogStore(
 
     init {
         scope.launch {
-            for (line in lines) writeOrDrop { write(line) }
+            for (line in lines) writeBatch(line)
         }
     }
 
@@ -173,8 +173,26 @@ class LogStore(
 
     private fun drainLines() {
         while (true) {
-            val line = lines.tryReceive().getOrNull() ?: return
-            writeOrDrop { write(line) }
+            writeBatch(lines.tryReceive().getOrNull() ?: return)
+        }
+    }
+
+    /** [first] and the lines queued behind it, in one transaction: a burst costs one commit, not one per line. */
+    private fun writeBatch(first: Line) {
+        var taken = 0
+        try {
+            queries.transaction {
+                var line: Line? = first
+                while (line != null) {
+                    taken++
+                    write(line)
+                    line = if (taken < BATCH_MAX) lines.tryReceive().getOrNull() else null
+                }
+            }
+        } catch (e: Throwable) {
+            lostLines += taken
+            lostCause = e.toString().take(STACK_CAP)
+            rowCount = -1
         }
     }
 
@@ -201,6 +219,7 @@ class LogStore(
         const val DEFAULT_QUEUE_CAPACITY = 1_000
         const val EXPORT_PAGE = 2_000L
         const val STACK_CAP = 2_000
+        const val BATCH_MAX = 200
 
         fun levelOf(ordinal: Long): Logger.Level = Logger.Level.entries.getOrElse(ordinal.toInt()) { Logger.Level.INFO }
 
