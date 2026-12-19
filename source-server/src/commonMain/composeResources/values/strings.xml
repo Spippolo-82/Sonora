@@ -65,7 +65,7 @@
     <string name="server_security">Security</string>
     <string name="server_cleartext_title">Unencrypted connection</string>
     <string name="server_cleartext_body">Without https your password and what you listen to travel readable by anyone on the same network or along the way.</string>
-    <string name="server_cleartext_anyway">Connect anyway</string>
+    <string name="server_cleartext_anyway">Use http</string>
     <string name="server_try_https">Try https</string>
     <string name="server_cleartext_since">Allowed by you on %1$s</string>
     <string name="server_cleartext_off">Sonora asks you when you save</string>

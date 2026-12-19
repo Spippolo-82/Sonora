@@ -65,7 +65,7 @@
     <string name="server_security">Sicurezza</string>
     <string name="server_cleartext_title">Connessione non cifrata</string>
     <string name="server_cleartext_body">Senza https la password e quello che ascolti viaggiano leggibili da chi è sulla stessa rete o lungo il percorso.</string>
-    <string name="server_cleartext_anyway">Collega comunque</string>
+    <string name="server_cleartext_anyway">Usa http</string>
     <string name="server_try_https">Prova con https</string>
     <string name="server_cleartext_since">Consentita da te il %1$s</string>
     <string name="server_cleartext_off">Sonora te lo chiede quando salvi</string>
