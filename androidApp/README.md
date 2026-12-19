@@ -18,6 +18,8 @@ Module detail for the one-line summary in the root [`AGENTS.md`](../AGENTS.md) �
 
 - **Share targets** — `ShareActivity` behind the `.SharePlay` / `.ShareDownloadMp3` / `.ShareDownloadM4a` / `.ShareDownload` aliases. Play and Download (options dialog) forward the link to `MainActivity`. MP3 / M4A run commonUi's `quickDownloadLink` in the app scope and answer with a Toast, never opening the app; it falls back to `MainActivity` wherever App would show something (folder picker, re-download confirm, MP3 without ffmpeg, a link that isn't a video). Until that answer the activity stays up, invisible (window alpha 0, not touchable, so touches reach the app below): only a visible app may start the download's foreground service and the fallback activity.
 
+- **Databases** — the shell opens the download queue, the play history, SponsorBlock and the two segment indexes itself through `walDriver` (`WalDriver.kt`): WAL with `synchronous=NORMAL`, as upstream's library driver and the log's already are. The schemas, their versions and migrations stay upstream's: Sonora adds no `.sqm` to them, since a version number taken here would collide with the next upstream migration.
+
 - **compileSdk** — 37.1 (Compose Multiplatform 1.13 demands it; okhttp 5.5 needs 37 for app modules).
 
 - **Not wired yet** — media store/SAF scanner.
