@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -34,6 +35,8 @@ class PlayAgainRecorder(
 ) {
     private class Snapshot(val queue: QueueState, val session: PlayAgainSession, val playing: Boolean)
 
+    private class QueueParts(val queue: QueueState, val stripStart: Int, val stripThumbs: List<String?>, val sources: Set<PlayAgainSource>)
+
     private val heard = HashSet<String>()
     private var listeningTo: String? = null
     private var listenedMs = 0L
@@ -48,11 +51,24 @@ class PlayAgainRecorder(
         scope.launch {
             var current: Snapshot? = null
             try {
-                combine(player.queue, player.progress, player.status) { playerQueue, progress, status ->
-                    val queue = playerQueue.persistable() ?: return@combine null
+                // The parts read off the whole queue are worked out per queue, not per progress tick.
+                val queues = player.queue.map { playerQueue ->
+                    val queue = playerQueue.persistable() ?: return@map null
+                    if (queue.currentItem == null || queue.queueId == null) return@map null
+                    val stripStart = PlayAgainSession.stripStart(queue.currentIndex, queue.items.size)
+                    QueueParts(
+                        queue,
+                        stripStart,
+                        queue.items
+                            .subList(stripStart, (stripStart + PlayAgainSession.STRIP_SIZE).coerceAtMost(queue.items.size))
+                            .map { it.displayThumbnailUrl },
+                        queue.items.mapTo(LinkedHashSet(), ::sourceOf),
+                    )
+                }
+                combine(queues, player.progress, player.status) { parts, progress, status ->
+                    val queue = parts?.queue ?: return@combine null
                     val item = queue.currentItem ?: return@combine null
                     val live = progress.isLive || (item as? PlayableItem.YtMedia)?.live == true
-                    val stripStart = PlayAgainSession.stripStart(queue.currentIndex, queue.items.size)
                     val queueId = queue.queueId ?: return@combine null
                     Snapshot(
                         queue,
@@ -65,13 +81,11 @@ class PlayAgainRecorder(
                             queueSize = queue.items.size,
                             positionMs = if (live) 0L else progress.positionMs.coerceAtLeast(0L),
                             durationMs = if (live) 0L else progress.durationMs.takeIf { it > 0 } ?: item.durationMs ?: 0L,
-                            stripStart = stripStart,
-                            stripThumbs = queue.items
-                                .subList(stripStart, (stripStart + PlayAgainSession.STRIP_SIZE).coerceAtMost(queue.items.size))
-                                .map { it.displayThumbnailUrl },
+                            stripStart = parts.stripStart,
+                            stripThumbs = parts.stripThumbs,
                             sourceToken = queue.more?.resumeToken,
                             label = labelOf(queueId),
-                            sources = queue.items.mapTo(LinkedHashSet(), ::sourceOf),
+                            sources = parts.sources,
                         ),
                         isPlaying(status, queue),
                     )
