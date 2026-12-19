@@ -14,8 +14,10 @@ import io.ymusic.download.SERVER_SONG_PREFIX
 import io.ymusic.download.ServerFile
 import io.ymusic.download.serverSongId
 import io.ymusic.player.PlayableItem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okio.IOException
 import projectcommon.error.TechnicalException
 
@@ -119,7 +121,7 @@ object ServerOffline {
         songs: List<ServerSong>,
         index: Int,
         downloads: DownloadService?,
-    ): Pair<List<PlayableItem.LocalMedia>, Int> {
+    ): Pair<List<PlayableItem.LocalMedia>, Int> = withContext(Dispatchers.Default) {
         val local = downloaded(downloads, server)
         val streams = try {
             server.playable(songs)
@@ -148,7 +150,7 @@ object ServerOffline {
             item?.let { i to it }
         }
         val start = kept.indexOfFirst { it.first >= index }.takeIf { it >= 0 } ?: 0
-        return kept.map { it.second } to start
+        kept.map { it.second } to start
     }
 
     private const val COVER_SIZE = 600
