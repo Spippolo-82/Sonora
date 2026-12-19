@@ -25,6 +25,7 @@ class ItemMarks(private val driver: SqlDriver) {
     private val io = playHistoryDispatcher()
     private val all = MutableStateFlow<Map<String, ItemMark>?>(null)
     private val loading = Mutex()
+    private val writing = Mutex()
 
     fun mark(key: String): Flow<ItemMark> = all.onStart { load() }.filterNotNull().map { it[key] ?: ItemMark() }.distinctUntilChanged()
 
@@ -60,17 +61,19 @@ class ItemMarks(private val driver: SqlDriver) {
     @OptIn(ExperimentalTime::class)
     private suspend fun update(key: String, change: (ItemMark) -> ItemMark) {
         load()
-        val next = change(all.value?.get(key) ?: ItemMark())
-        all.value = all.value.orEmpty() + (key to next)
-        withContext(io) {
-            if (next == ItemMark()) {
-                driver.execute(null, "DELETE FROM item_marks WHERE key = ?", 1) { bindString(0, key) }
-            } else {
-                driver.execute(null, "INSERT OR REPLACE INTO item_marks(key, liked, rating, updated_at) VALUES (?, ?, ?, ?)", 4) {
-                    bindString(0, key)
-                    bindLong(1, if (next.liked) 1L else 0L)
-                    bindLong(2, next.rating.toLong())
-                    bindLong(3, Clock.System.now().toEpochMilliseconds())
+        writing.withLock {
+            val next = change(all.value?.get(key) ?: ItemMark())
+            all.value = all.value.orEmpty() + (key to next)
+            withContext(io) {
+                if (next == ItemMark()) {
+                    driver.execute(null, "DELETE FROM item_marks WHERE key = ?", 1) { bindString(0, key) }
+                } else {
+                    driver.execute(null, "INSERT OR REPLACE INTO item_marks(key, liked, rating, updated_at) VALUES (?, ?, ?, ?)", 4) {
+                        bindString(0, key)
+                        bindLong(1, if (next.liked) 1L else 0L)
+                        bindLong(2, next.rating.toLong())
+                        bindLong(3, Clock.System.now().toEpochMilliseconds())
+                    }
                 }
             }
         }

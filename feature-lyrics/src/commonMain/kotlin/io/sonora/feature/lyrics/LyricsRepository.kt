@@ -20,6 +20,8 @@ import kmphttp.utf8String
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -90,16 +92,20 @@ internal class LyricsRepository(
         )
     }
 
+    /** One search at a time: the pane, the current line and the share card ask for the same song together. */
     suspend fun find(query: LyricsQuery): LyricsResult {
-        cache[query]?.let { return it }
-        val failures = mutableListOf<Throwable>()
-        val picked = settings.string(PICK_PREFIX + query.songKey, "").value.takeIf { it.isNotEmpty() }
-        val lyrics = picked?.let { pick -> attempt(failures) { fromPick(query, pick) } }
-            ?: attempt(failures) { fromSidecar(query) }
-            ?: attempt(failures) { fromEmbedded(query) }
-            ?: attempt(failures) { fromServer(query) }
-            ?: attempt(failures) { fromLrcLib(query) }
-        return LyricsResult(lyrics, failures).also { if (failures.isEmpty()) remember(query, it) }
+        cached.withLock { cache[query] }?.let { return it }
+        return searching.withLock {
+            cached.withLock { cache[query] }?.let { return it }
+            val failures = mutableListOf<Throwable>()
+            val picked = settings.string(PICK_PREFIX + query.songKey, "").value.takeIf { it.isNotEmpty() }
+            val lyrics = picked?.let { pick -> attempt(failures) { fromPick(query, pick) } }
+                ?: attempt(failures) { fromSidecar(query) }
+                ?: attempt(failures) { fromEmbedded(query) }
+                ?: attempt(failures) { fromServer(query) }
+                ?: attempt(failures) { fromLrcLib(query) }
+            LyricsResult(lyrics, failures).also { if (failures.isEmpty()) cached.withLock { remember(query, it) } }
+        }
     }
 
     /** The lyrics the song's own file and server hold, then LRCLIB's matches for [title] by [artist]. */
@@ -138,7 +144,7 @@ internal class LyricsRepository(
     /** Shows [pick] (a [LyricsCandidate.pick]) for the song from now on; null goes back to the automatic search. */
     suspend fun choose(query: LyricsQuery, pick: String?) {
         settings.putString(PICK_PREFIX + query.songKey, pick.orEmpty())
-        cache.keys.filter { it.songKey == query.songKey }.forEach { cache.remove(it) }
+        cached.withLock { cache.keys.filter { it.songKey == query.songKey }.forEach { cache.remove(it) } }
     }
 
     /** How far the song's synced lyrics are moved, in ms: positive shows them later. */
@@ -254,6 +260,8 @@ internal class LyricsRepository(
         private val json = Json { ignoreUnknownKeys = true }
         private val sharedClient: KmpHttpClient by lazy { projectcommon.net.SharedHttp.client { defaultExecuteTimeout = 20.seconds } }
         private val cache = LinkedHashMap<LyricsQuery, LyricsResult>()
+        private val cached = Mutex()
+        private val searching = Mutex()
 
         private fun remember(query: LyricsQuery, result: LyricsResult) {
             cache[query] = result

@@ -76,7 +76,14 @@ internal class ServerHits(
     private val scope: CoroutineScope,
     val onReveal: (ServerReveal) -> Unit,
 ) {
-    private suspend fun cover(id: String?) = id?.let { runCatching { server.coverUrl(it, 200) }.getOrNull() }
+    private suspend fun cover(id: String?): String? = try {
+        id?.let { server.coverUrl(it, 200) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        graph.logger?.fork("merged-library")?.log(Logger.Level.INFO, "a server gave no cover address", e)
+        null
+    }
 
     suspend fun albums(albums: List<ServerAlbum>): List<SearchHit> = albums.map { album ->
         val menu = HitMenu(
