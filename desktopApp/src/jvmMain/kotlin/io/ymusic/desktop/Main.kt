@@ -402,9 +402,6 @@ fun main(args: Array<String>) {
             ensureAppLanguage(it)
         }
     }
-    val engineSettings = settings.limitedTo(EngineSettingKeys) { key ->
-        rootLogger.fork("engine-settings").log(Logger.Level.WARN, "the engine asked for the setting $key, which it may not see")
-    }
     // Whether this launch is dark, decided before any window exists: it drives both the OS window
     // decorations and the colour the frame wears before Compose has drawn a thing.
     val darkChrome = isDarkTheme(settings.flow(AppSettings.theme).value, systemDark = true)
@@ -925,6 +922,9 @@ private suspend fun buildGraph(
     beforeRelaunch: () -> Unit,
 ): AppGraph {
     val dataDir = ymusicDataDir().apply { mkdirs() }
+    val engineSettings = settings.limitedTo(EngineSettingKeys) { key ->
+        rootLogger.fork("engine-settings").log(Logger.Level.WARN, "the engine asked for the setting $key, which it may not see")
+    }
     // File-backed jar for YouTube (engine cookie/get|set + player + proxy) and the YMusic API.
     // Desktop has no WebView cookie store: sign-in imports cookies from a phone QR or a browser paste.
     val cookies = session.jar
