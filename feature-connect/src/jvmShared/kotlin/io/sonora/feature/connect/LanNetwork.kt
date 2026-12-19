@@ -1,5 +1,6 @@
 package io.sonora.feature.connect
 
+import io.sonora.core.spi.DeviceKind
 import io.sonora.feature.connect.BeaconProof.prove
 import io.sonora.feature.connect.BeaconProof.proven
 import io.sonora.feature.connect.ConnectWire.APP
@@ -46,7 +47,7 @@ import java.net.Socket
 
 /**
  * [onlineMs]: how long the peer counts as online after this beacon, from the interval it announced. [provenTs]: the
- * time its sender put in it, when the beacon was proven with the pairing key.
+ * time its sender put in it, when the beacon was proven with the pairing key. [version]: the protocol it speaks.
  */
 internal data class Seen(
     val name: String,
@@ -55,6 +56,8 @@ internal data class Seen(
     val atMs: Long,
     val onlineMs: Long = PEER_ONLINE_MS,
     val provenTs: Long = 0,
+    val version: Int = PROTOCOL,
+    val kind: DeviceKind = DeviceKind.Unknown,
 ) {
     fun online(now: Long) = now - atMs < onlineMs
 }
@@ -69,6 +72,7 @@ internal class LanNetwork(
     private val scope: CoroutineScope,
     private val log: Logger?,
     private val deviceName: StateFlow<String>,
+    private val deviceKind: DeviceKind,
     private val active: StateFlow<Boolean>,
     private val book: PairedBook,
     private val onLocalNetwork: (Boolean) -> Unit,
@@ -208,9 +212,12 @@ internal class LanNetwork(
             if (peer != null && provenTs == null && peer.signsBeacons) continue
             if (provenTs != null && provenTs < (seen.value[id]?.provenTs ?: 0)) continue
             if (peer != null && provenTs != null && !peer.signsBeacons) book.signsBeacons(id)
+            val version = beacon.intOrNull("v") ?: 1
+            val kind = deviceKind(beacon.stringOrNull("kind"))
+            if (peer != null && kind != DeviceKind.Unknown && kind != peer.kind) book.kind(id, kind)
             val before = seen.getAndUpdate { known ->
                 val kept = if (known.size < MAX_SEEN || id in known) known else known - known.minBy { it.value.atMs }.key
-                kept + (id to Seen(name, packet.address, port, now, onlineMs, provenTs ?: 0))
+                kept + (id to Seen(name, packet.address, port, now, onlineMs, provenTs ?: 0, version, kind))
             }
             if (id !in before) log?.log(Logger.Level.INFO, "connect: a device is beaconing on the local network")
         }
@@ -229,6 +236,7 @@ internal class LanNetwork(
                     put("v", PROTOCOL)
                     put("id", myId)
                     put("name", deviceName.value)
+                    if (deviceKind != DeviceKind.Unknown) put("kind", deviceKind.wire())
                     put("port", port)
                     put("every", every)
                     prove(peers, myId, port, every, sources, now, round)

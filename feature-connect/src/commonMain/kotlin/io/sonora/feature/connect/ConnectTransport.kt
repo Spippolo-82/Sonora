@@ -3,7 +3,9 @@ package io.sonora.feature.connect
 import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectFeature
 import io.sonora.core.spi.ConnectPeer
+import io.sonora.core.spi.DeviceKind
 import io.sonora.core.spi.RoomLink
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 
@@ -63,11 +65,17 @@ interface ConnectTransport {
     /** This device's name as other devices list it. */
     val deviceName: StateFlow<String>
 
+    /** What this device tells the others it is. */
+    val deviceKind: DeviceKind
+
     suspend fun setDeviceName(name: String)
 
     val peers: StateFlow<List<ConnectPeer>>
 
     val pairing: StateFlow<ConnectPairing?>
+
+    /** The name of each device that asked to pair and was refused because its Sonora is too old, once per device. */
+    val outdatedAsks: Flow<String>
 
     /** Asks [peerId] to pair; returns once both users confirmed the code. Throws [ConnectException] otherwise. */
     suspend fun pair(peerId: String)

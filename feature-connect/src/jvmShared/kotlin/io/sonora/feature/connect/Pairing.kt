@@ -9,6 +9,7 @@ import io.sonora.feature.connect.ConnectCrypto.readFrame
 import io.sonora.feature.connect.ConnectCrypto.writeFrame
 import io.sonora.feature.connect.ConnectWire.COMMIT_NONCE_BYTES
 import io.sonora.feature.connect.ConnectWire.ID_PATTERN
+import io.sonora.feature.connect.ConnectWire.MAX_OUTDATED_ASKS
 import io.sonora.feature.connect.ConnectWire.NAME_MAX
 import io.sonora.feature.connect.ConnectWire.PAIRING_TIMEOUT_MS
 import io.sonora.feature.connect.ConnectWire.PROTOCOL
@@ -22,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -42,6 +45,7 @@ import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.KeyAgreement
 
 /** The two pairing transports: a TCP socket on the network, or a link-code topic on the relay. */
@@ -89,6 +93,12 @@ internal class Pairing(
     @Volatile private var pending: PendingPairing? = null
 
     @Volatile private var qrInvite: QrInvite? = null
+
+    private val refusedOutdated = MutableSharedFlow<String>(extraBufferCapacity = MAX_OUTDATED_ASKS)
+    private val toldOutdated = ConcurrentHashMap.newKeySet<String>()
+
+    /** The name of each device refused for pairing the old way, once per device and for a few devices only. */
+    val outdatedAsks: Flow<String> = refusedOutdated
 
     val busy: Boolean get() = pending != null
 
@@ -193,6 +203,7 @@ internal class Pairing(
             who(theirs, myId)
         } catch (e: ConnectException) {
             link.send(buildJsonObject { put("t", "confirm"); put("ok", false) })
+            if (e.reason == Reason.Outdated) tellOutdated(theirs)
             throw e
         }
         val commit = unb64(theirs.stringOrNull("commit"))
@@ -224,6 +235,13 @@ internal class Pairing(
         val id = hello.stringOrNull("id")?.takeIf { ID_PATTERN.matches(it) && it != myId } ?: throw ConnectException(Reason.Failed, "bad pairing id")
         val name = hello.stringOrNull("name")?.take(NAME_MAX) ?: throw ConnectException(Reason.Failed, "bad pairing name")
         return id to name
+    }
+
+    /** Anyone on the network can send an old hello, so only the first few devices are told of. */
+    private fun tellOutdated(hello: JsonObject) {
+        val name = hello.stringOrNull("name")?.trim()?.take(NAME_MAX)?.takeIf { it.isNotEmpty() } ?: return
+        val who = hello.stringOrNull("id")?.takeIf(ID_PATTERN::matches) ?: name
+        if (toldOutdated.size < MAX_OUTDATED_ASKS && toldOutdated.add(who)) refusedOutdated.tryEmit(name)
     }
 
     private fun takeQrInvite(): ByteArray? {

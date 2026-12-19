@@ -4,11 +4,23 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 
+/** What a Sonora device is, as it says itself; [Unknown] for one that does not say. */
+enum class DeviceKind { Unknown, Phone, Tablet, Computer, Tv }
+
 /**
  * Another Sonora device: one seen on this network, one paired with this device, or both. [remote] when it is
- * reached over the internet relay rather than this network.
+ * reached over the internet relay rather than this network; [outdated] when its Sonora is too old to pair with
+ * this one.
  */
-data class ConnectPeer(val id: String, val name: String, val paired: Boolean, val online: Boolean, val remote: Boolean = false)
+data class ConnectPeer(
+    val id: String,
+    val name: String,
+    val paired: Boolean,
+    val online: Boolean,
+    val remote: Boolean = false,
+    val kind: DeviceKind = DeviceKind.Unknown,
+    val outdated: Boolean = false,
+)
 
 /** Why a Connect action failed, for the message the user sees. */
 class ConnectException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {

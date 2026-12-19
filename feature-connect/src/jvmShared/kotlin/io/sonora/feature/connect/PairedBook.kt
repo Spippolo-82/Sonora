@@ -1,5 +1,6 @@
 package io.sonora.feature.connect
 
+import io.sonora.core.spi.DeviceKind
 import io.sonora.feature.connect.ConnectWire.KEY_BYTES
 import io.sonora.feature.connect.ConnectWire.PEERS
 import io.sonora.feature.connect.ConnectWire.b64
@@ -34,6 +35,12 @@ internal class PairedBook(private val settings: SettingsStore) {
         if (before[peerId]?.signsBeacons == false) save()
     }
 
+    /** [peerId] says what it is. */
+    suspend fun kind(peerId: String, kind: DeviceKind) {
+        val before = state.getAndUpdate { known -> known[peerId]?.let { known + (peerId to it.copy(kind = kind)) } ?: known }
+        if (before[peerId]?.let { it.kind != kind } == true) save()
+    }
+
     suspend fun forget(peerId: String) {
         state.update { it - peerId }
         save()
@@ -52,7 +59,7 @@ internal class PairedBook(private val settings: SettingsStore) {
         return list.filterIsInstance<JsonObject>().mapNotNull { o ->
             val id = o.stringOrNull("id") ?: return@mapNotNull null
             val key = o.stringOrNull("key")?.let(settings::unseal)?.let(::unb64)?.takeIf { it.size == KEY_BYTES } ?: return@mapNotNull null
-            PairedDevice(id, o.stringOrNull("name") ?: id, key, o.boolOrNull("signs") == true)
+            PairedDevice(id, o.stringOrNull("name") ?: id, key, o.boolOrNull("signs") == true, deviceKind(o.stringOrNull("kind")))
         }.associateBy { it.id }
     }
 
@@ -74,6 +81,7 @@ internal class PairedBook(private val settings: SettingsStore) {
                     put("name", p.name)
                     put("key", settings.seal(b64(p.key)))
                     if (p.signsBeacons) put("signs", true)
+                    if (p.kind != DeviceKind.Unknown) put("kind", p.kind.wire())
                 }
             }
             kept.forEach(::add)
