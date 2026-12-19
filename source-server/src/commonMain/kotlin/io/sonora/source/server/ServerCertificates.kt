@@ -17,9 +17,13 @@ import projectcommon.net.TrustedCertificate
 
 private const val CERTIFICATES = "server.certificates"
 
-/** Hands the saved certificate choices to [ServerTrust] and saves every later one for as long as [scope] lives. */
-internal fun installServerTrust(settings: SettingsStore, scope: CoroutineScope) {
-    ServerTrust.install(parseCertificates(settings.string(CERTIFICATES, "").value))
+/**
+ * Hands the saved certificate choices to [ServerTrust] and saves every later one for as long as [scope] lives.
+ * A choice made for a server that was never added, or was removed since, is left behind.
+ */
+internal fun installServerTrust(settings: SettingsStore, store: ServerAccountStore, scope: CoroutineScope) {
+    val used = store.storedAccounts().flatMap { listOf(it.baseUrl, it.localUrl) }.mapNotNull(ServerTrust::endpointOf).toSet()
+    ServerTrust.install(parseCertificates(settings.string(CERTIFICATES, "").value).filter { it.endpoint in used })
     scope.launch {
         ServerTrust.trusted.drop(1).collect { settings.putString(CERTIFICATES, formatCertificates(it.values)) }
     }

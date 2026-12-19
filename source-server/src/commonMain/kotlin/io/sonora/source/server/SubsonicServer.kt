@@ -13,6 +13,7 @@ import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerAuthException
 import io.sonora.core.spi.server.ServerDownload
 import io.sonora.core.spi.server.ServerGenre
+import io.sonora.core.spi.server.ServerPasswordNeededException
 import io.sonora.core.spi.server.ServerPlayQueue
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.ServerSearchResults
@@ -110,6 +111,7 @@ internal class SubsonicServer(
         } catch (e: SubsonicException) {
             if (e.code != TOKEN_AUTH_UNSUPPORTED || !useToken) throw e
             if (!plainPasswordAllowed) throw PlainPasswordRefusedException(e)
+            if (!account.plainPassword) throw ServerPasswordNeededException(e)
             useToken = false
             return request(endpoint, query, repeated)
         }

@@ -89,7 +89,7 @@ internal class ServerDirectory(private val settings: SettingsStore) : MusicServe
         } catch (e: ServerAuthException) {
             throw e
         } catch (e: Exception) {
-            if (!account.autoLocal || account.localUrl.isBlank()) throw e
+            if (!account.autoLocal || account.localUrl.isBlank() || e.asksTheUser()) throw e
             create(account.copy(baseUrl = account.localUrl, mainUrl = account.baseUrl)).signIn()
         }
     }
