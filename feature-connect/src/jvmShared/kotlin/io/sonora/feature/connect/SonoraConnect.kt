@@ -23,8 +23,10 @@ import io.sonora.feature.connect.ConnectWire.hex
 import io.ymusic.settings.SettingsStore
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -64,7 +67,9 @@ class SonoraConnect(
     onLocalNetwork: (Boolean) -> Unit = {},
 ) : ConnectTransport {
     private val log = logger?.fork("connect")
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> log?.log(Logger.Level.ERROR, "connect: a background job failed", e) },
+    )
 
     /** False while the app is in the background and not playing: beacons slow down and the multicast lock is let go. */
     private val active = MutableStateFlow(true)
@@ -85,15 +90,20 @@ class SonoraConnect(
     @Volatile private var handler: (suspend (String, JsonObject) -> JsonObject)? = null
 
     private val book = PairedBook(settings)
+    private val answered = AnsweredRequests()
     private val lan = LanNetwork(scope, log, deviceName, active, onLocalNetwork, ::answer)
     private val pairings = Pairing(scope, log, ::myId, deviceName, book::add)
     private val relay = RelayChannel(scope, log, ::myId, ::serveBody, ::outcome)
     private val links = LinkPairing(log, lan, pairings, relay, book.paired, ::myId)
 
-    private val ticks = flow {
-        while (true) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val ticks = combine(enabled, internet) { lan, relayed -> lan || relayed }.distinctUntilChanged().flatMapLatest { running ->
+        flow {
             emit(System.currentTimeMillis())
-            delay(PEER_TICK_MS)
+            while (running) {
+                delay(PEER_TICK_MS)
+                emit(System.currentTimeMillis())
+            }
         }
     }
 
@@ -184,7 +194,15 @@ class SonoraConnect(
         socket.use {
             try {
                 socket.soTimeout = READ_TIMEOUT_MS
-                val first = readFrame(socket)
+                val slow = scope.launch {
+                    delay(READ_TIMEOUT_MS.toLong())
+                    socket.close()
+                }
+                val first = try {
+                    readFrame(socket)
+                } finally {
+                    slow.cancel()
+                }
                 when (first.stringOrNull("t")) {
                     "pair" -> pairings.answer(socket, first)
                     "msg" -> answerRequest(socket, first)
@@ -210,7 +228,9 @@ class SonoraConnect(
         val request = Json.parseToJsonElement(open(peer.key, frame, "req|${peer.id}|$myId")) as? JsonObject
             ?: throw ConnectException(Reason.Failed, "request is not an object")
         val ts = request.longOrNull("ts") ?: 0L
-        if (abs(System.currentTimeMillis() - ts) > MAX_CLOCK_SKEW_MS) throw ConnectException(Reason.Failed, "stale request")
+        val now = System.currentTimeMillis()
+        if (abs(now - ts) > MAX_CLOCK_SKEW_MS) throw ConnectException(Reason.Failed, "stale request")
+        if (!answered.firstTime("${peer.id}|${frame.stringOrNull("iv")}", now)) throw ConnectException(Reason.Failed, "repeated request")
         val body = request.objectOrNull("body") ?: throw ConnectException(Reason.Failed, "request has no body")
         writeFrame(socket, seal(peer.key, serveBody(peer, body).toString(), "res|$myId|${peer.id}"))
     }

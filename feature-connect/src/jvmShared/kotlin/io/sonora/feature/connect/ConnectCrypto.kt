@@ -133,11 +133,27 @@ internal object ConnectCrypto {
         val input = DataInputStream(socket.getInputStream())
         val size = input.readInt()
         if (size !in 1..FRAME_MAX) throw IOException("frame of $size bytes")
-        val bytes = ByteArray(size).also(input::readFully)
+        // Grown as the bytes arrive: a length that was only announced reserves nothing.
+        val bytes = if (size <= FRAME_STEP) {
+            ByteArray(size).also(input::readFully)
+        } else {
+            val out = java.io.ByteArrayOutputStream(FRAME_STEP)
+            val step = ByteArray(FRAME_STEP)
+            var left = size
+            while (left > 0) {
+                val n = minOf(left, step.size)
+                input.readFully(step, 0, n)
+                out.write(step, 0, n)
+                left -= n
+            }
+            out.toByteArray()
+        }
         return try {
             Json.parseToJsonElement(String(bytes, Charsets.UTF_8)) as? JsonObject
         } catch (e: IllegalArgumentException) {
             null
         } ?: throw IOException("frame is not a JSON object")
     }
+
+    private const val FRAME_STEP = 64 * 1024
 }
