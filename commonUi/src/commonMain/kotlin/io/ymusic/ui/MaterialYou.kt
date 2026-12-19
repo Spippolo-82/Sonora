@@ -8,6 +8,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -168,7 +169,7 @@ internal fun animatedPalette(target: DesignPalette): DesignPalette {
         progress.animateTo(1f, tween(PALETTE_BLEND_MS))
     }
     // Stepped: each step recomposes the themed tree, so a handful of steps carries the blend.
-    val step = (progress.value * PALETTE_BLEND_STEPS).toInt() / PALETTE_BLEND_STEPS.toFloat()
+    val step by remember { derivedStateOf { (progress.value * PALETTE_BLEND_STEPS).toInt() / PALETTE_BLEND_STEPS.toFloat() } }
     return remember(from, to, step) { if (step >= 1f) to else lerpPalette(from, to, step) }
 }
 
