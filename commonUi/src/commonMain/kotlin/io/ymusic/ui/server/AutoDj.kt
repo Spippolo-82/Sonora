@@ -122,7 +122,7 @@ class AutoDj(
     }
 
     private suspend fun fromServer(server: MusicServer, songId: String, count: Int): List<PlayableItem.LocalMedia> {
-        val downloaded = ServerOffline.downloaded(downloads)
+        val downloaded = ServerOffline.downloaded(downloads, server)
         val queued = player.queue.value.items.mapNotNullTo(HashSet()) { item ->
             (item as? PlayableItem.LocalMedia)?.uri?.let { uri -> server.songIdOf(uri) ?: downloaded.entries.firstOrNull { it.value == uri }?.key }
         }

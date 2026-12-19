@@ -46,21 +46,28 @@ object ServerOffline {
 
     /** The server song [uri] plays: one of [server]'s streams, or a song's downloaded copy. */
     suspend fun songIdOf(server: MusicServer, uri: String, downloads: DownloadService?): String? =
-        server.songIdOf(uri) ?: downloaded(downloads).entries.firstOrNull { it.value == uri }?.key
+        server.songIdOf(uri) ?: downloaded(downloads, server).entries.firstOrNull { it.value == uri }?.key
 
-    /** The downloaded copies of server songs, by song id. */
-    suspend fun downloaded(downloads: DownloadService?): Map<String, String> {
+    /** The downloaded copies of [server]'s songs, by song id. */
+    suspend fun downloaded(downloads: DownloadService?, server: MusicServer): Map<String, String> {
         downloads ?: return emptyMap()
         return downloads.snapshot()
             .filter { it.state == DownloadState.COMPLETED }
-            .mapNotNull { task -> task.serverSongId?.let { ref -> task.fileUri?.let { songIdOf(ref) to it } } }
+            .mapNotNull { task -> task.songOn(server)?.let { id -> task.fileUri?.let { id to it } } }
             .toMap()
+    }
+
+    /** The song of [server] this task downloads; a task queued before servers had ids counts for any server. */
+    private fun DownloadTask.songOn(server: MusicServer): String? {
+        val ref = serverSongId?.takeIf { !it.startsWith(STREAM_REF) } ?: return null
+        val owner = ref.substringBefore('/', "")
+        return songIdOf(ref).takeIf { owner.isEmpty() || owner == server.account.id }
     }
 
     /** Queues [songs] for download, skipping ones downloaded or on their way; the number queued. */
     suspend fun download(downloads: DownloadService, server: MusicServer, songs: List<ServerSong>): Int {
         val present = downloads.snapshot().filter { !it.state.isTerminal || it.state == DownloadState.COMPLETED }
-            .mapNotNullTo(HashSet()) { it.serverSongId?.let(::songIdOf) }
+            .mapNotNullTo(HashSet()) { it.songOn(server) }
         val missing = songs.distinctBy { it.id }.filter { it.id !in present }
         for (song in missing) {
             downloads.enqueue(
@@ -113,7 +120,7 @@ object ServerOffline {
         index: Int,
         downloads: DownloadService?,
     ): Pair<List<PlayableItem.LocalMedia>, Int> {
-        val local = downloaded(downloads)
+        val local = downloaded(downloads, server)
         val streams = try {
             server.playable(songs)
         } catch (e: IOException) {
