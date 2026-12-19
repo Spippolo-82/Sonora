@@ -2,6 +2,20 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- A server with a self-signed or private certificate can be trusted from its sign-in form, after comparing its fingerprint; the trust holds for that server alone ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
+- Editing a server shows a Security group: the certificate and who issued it, "Accept only this certificate", and "Send the password to the server" for LDAP accounts ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
+- Downloads can wait for Wi-Fi: a switch in Settings, Downloads; the Downloads page says how many are waiting and has "Download now" ([cce60f9](https://github.com/Spippolo-82/Sonora/commit/cce60f936c5b3b630ee68b01361aa26e03fa91a3))
+- The app log can be read in the app, with filters and a search, from Settings, About and from "Report a problem" ([a38e0f6](https://github.com/Spippolo-82/Sonora/commit/a38e0f6948bb52ffe5ae3723d1a16e2254a1666a))
+
+### IMPROVED
+- A server on a public address over plain http asks before connecting, and offers https first ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
+- A Subsonic server that refuses the one-time code asks before the password is sent with every request ([0a1e42d](https://github.com/Spippolo-82/Sonora/commit/0a1e42d82b011735a0d47735a4c9c457f8c1c211))
+- A server whose certificate changed says so on its page, with the old and the new fingerprint to compare ([7756fe3](https://github.com/Spippolo-82/Sonora/commit/7756fe3a6f39a1b3c193b62df054e7f88e24eb4f))
+- In Italian, dates are written day first with Italian month names ([2d590f0](https://github.com/Spippolo-82/Sonora/commit/2d590f065d12949223939bad95505b37ea296992))
+
 ## 4.2.0
 
 ### NEW
