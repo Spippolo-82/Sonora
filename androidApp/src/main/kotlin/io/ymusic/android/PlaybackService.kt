@@ -205,6 +205,7 @@ class PlaybackService : MediaLibraryService() {
         )
         bitmapLoader.delegate = graph.imageLoader?.let {
             ImageLoaderBitmapLoader(
+                applicationContext,
                 it,
                 serviceScope,
                 artworkAuthority(this@PlaybackService),
@@ -589,8 +590,8 @@ class PlaybackService : MediaLibraryService() {
         private suspend fun browseTree(): MediaBrowseTree? =
             withTimeoutOrNull(INIT_TIMEOUT_MS) { ready.await() }?.let { this@PlaybackService.tree }
 
-        // Media3 gives untrusted controllers (any third-party app, e.g. a screen reader dispatching
-        // media keys) read-only player commands and drops the rest silently; any app may drive playback.
+        // Any app may bind this exported service and drive playback (media keys, a screen reader). The library
+        // and the custom commands, which reach the user's servers, go only to the system's own surfaces.
         @OptIn(UnstableApi::class)
         override fun onConnectAsync(
             session: MediaSession,
@@ -599,16 +600,29 @@ class PlaybackService : MediaLibraryService() {
             MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
                 .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
                 .setAvailableSessionCommands(
-                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
-                        .add(COMMAND_SHUFFLE)
-                        .add(COMMAND_REPEAT)
-                        .add(COMMAND_CLOSE)
-                        .add(COMMAND_FAVORITE)
-                        .add(COMMAND_AUTO_DJ)
-                        .build(),
+                    if (trusts(session, controller)) {
+                        MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                            .add(COMMAND_SHUFFLE)
+                            .add(COMMAND_REPEAT)
+                            .add(COMMAND_CLOSE)
+                            .add(COMMAND_FAVORITE)
+                            .add(COMMAND_AUTO_DJ)
+                            .build()
+                    } else {
+                        MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_SESSION_COMMANDS
+                    },
                 )
                 .build(),
         )
+
+        /** The app itself, the notification, Android Auto and Automotive, and whatever the system vouches for. */
+        @OptIn(UnstableApi::class)
+        private fun trusts(session: MediaSession, controller: MediaSession.ControllerInfo): Boolean =
+            controller.isTrusted ||
+                controller.packageName == packageName ||
+                session.isMediaNotificationController(controller) ||
+                session.isAutomotiveController(controller) ||
+                session.isAutoCompanionController(controller)
 
         override fun onCustomCommand(
             session: MediaSession,
