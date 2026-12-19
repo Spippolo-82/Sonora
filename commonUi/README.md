@@ -43,7 +43,8 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   cover signed by its server (a token in the query, a user part, or a host in `HostCredentials`) is published on
   `MediaServer` and fetched through this device, original first, then the server's MP3. `MediaServer` relays with
   byte ranges when the server gives a length and whole (chunked) when it does not. The shell holds the device awake
-  while a session is open (`onCasting`): on Android a wake lock and a Wi-Fi lock, not a foreground service.
+  while a session is open (`onCasting`): on Android a wake lock, a Wi-Fi lock and `CastForegroundService`, whose
+  notification names the device and has "Stop casting".
   `TagReader` delegates to the `FileTagReader` the shell installs (`:feature-tags`); a shell without one reads
   network-folder files as untagged.
 
