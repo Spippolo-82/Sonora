@@ -18,6 +18,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.ServerCertificateSlot
+import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.player.PlayableItem
@@ -110,7 +112,12 @@ internal fun ServerBrowser(
         return
     }
 
-    CompositionLocalProvider(LocalServerSongMenu provides songMenu, LocalServerAccountEditor provides { editingAccount = true }) {
+    val certificateSlots by graph.core.uiExtensions.collectSlots<ServerCertificateSlot>()
+    CompositionLocalProvider(
+        LocalServerSongMenu provides songMenu,
+        LocalServerAccountEditor provides { editingAccount = true },
+        LocalServerCertificateReview provides certificateSlots.firstOrNull()?.let { ServerCertificateReview(server.account, it) },
+    ) {
         Column(Modifier.fillMaxSize()) {
             playError?.let {
                 Text(it.resolve(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))

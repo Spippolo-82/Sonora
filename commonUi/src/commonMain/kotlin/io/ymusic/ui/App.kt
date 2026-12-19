@@ -105,6 +105,7 @@ import io.sonora.ui.search.SearchFanOut
 import io.sonora.ui.search.SearchState
 import io.sonora.ui.search.UnifiedSearchScreen
 import io.sonora.ui.search.mergeLegacyHistory
+import io.sonora.ui.server.LocalSourcesOpener
 import io.sonora.ui.settings.CheckUpdateSheet
 import io.sonora.ui.settings.UpdateSheet
 import io.sonora.ui.shell.ShellSourceRoutes
@@ -1360,6 +1361,7 @@ private fun AppRoot(
                             LocalScreenCache provides graph.playHistory?.screenCache,
                             LocalShelfLog provides shelfLog,
                             LocalScanController provides scanController,
+                            LocalSourcesOpener provides openSources,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
                             LocalYtPlaylistActions provides ytPlaylistActions,

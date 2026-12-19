@@ -1527,4 +1527,8 @@
     <string name="audio_bit_depth">%1$d bit</string>
     <string name="audio_spatial">Audio spaziale</string>
     <string name="copy">Copia</string>
+    <string name="server_cert_changed_notice">Il certificato del server è cambiato</string>
+    <string name="server_cert_changed_detail">Sonora non si collega a «%1$s» finché non lo controlli</string>
+    <string name="server_cert_review">Controlla</string>
+    <string name="server_password_needed">Il server chiede la password: apri l'account per confermare</string>
 </resources>
