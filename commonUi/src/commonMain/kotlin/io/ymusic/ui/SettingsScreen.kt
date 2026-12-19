@@ -66,6 +66,7 @@ import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.app_log_title
 import io.ymusic.ui.resources.cd_back
 import io.ymusic.ui.resources.dialog_cancel
 import io.ymusic.ui.resources.personalization
@@ -302,6 +303,9 @@ fun SettingsScreen(
                     LinkRow(Res.string.settings_source_code, links.sourceCode)
                     LinkRow(Res.string.settings_terms, links.terms)
                     LicensesRow()
+                    io.sonora.ui.log.LocalAppLogOpener.current?.let { open ->
+                        ListTile(stringResource(Res.string.app_log_title), trailing = { ListTileChevron() }, onClick = open)
+                    }
                 }
             }
         }

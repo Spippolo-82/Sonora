@@ -159,6 +159,8 @@ class AppGraph(
     val shareLog: (suspend () -> Unit)? = null,
     /** Writes the app log to a file the user picks, where there is no share sheet; false when the pick was canceled. */
     val saveLog: (suspend () -> Boolean)? = null,
+    /** The app log, for the page that reads it; null hides the page. */
+    val logStore: io.ymusic.logstore.LogStore? = null,
     /** Renames downloaded files in place (Downloads' "Rename"); null hides the action. */
     val fileRenaming: FileRenaming? = null,
     val castPlatform: io.ymusic.ui.cast.CastPlatform? = null,

@@ -1542,4 +1542,21 @@
         <item quantity="many">%1$d download aspettano il Wi-Fi</item>
         <item quantity="other">%1$d download aspettano il Wi-Fi</item>
     </plurals>
+    <string name="app_log_title">Log dell'app</string>
+    <string name="app_log_search">Cerca nel log</string>
+    <string name="app_log_empty">Nessuna riga</string>
+    <string name="app_log_filter_all">Tutto</string>
+    <string name="app_log_filter_errors">Errori</string>
+    <string name="app_log_filter_warnings">Avvisi</string>
+    <string name="app_log_filter_launch">Questo avvio</string>
+    <string name="app_log_level_debug">DEBUG</string>
+    <string name="app_log_level_info">INFO</string>
+    <string name="app_log_level_warning">AVVISO</string>
+    <string name="app_log_level_error">ERRORE</string>
+    <string name="report_problem_read_log">Leggi il log</string>
+    <plurals name="report_problem_log_lines">
+        <item quantity="one">%1$s righe dell'ultimo giorno</item>
+        <item quantity="many">%1$s righe degli ultimi %2$d giorni</item>
+        <item quantity="other">%1$s righe degli ultimi %2$d giorni</item>
+    </plurals>
 </resources>

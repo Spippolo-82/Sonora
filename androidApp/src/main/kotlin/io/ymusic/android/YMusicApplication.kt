@@ -892,6 +892,7 @@ class YMusicApplication : Application() {
                         .apply { clipData = android.content.ClipData.newRawUri(null, uri) },
                 )
             },
+            logStore = logStore,
             shareLog = {
                 val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     File(cacheDir, "shared").apply { mkdirs() }.resolve("sonora-log.txt.gz")

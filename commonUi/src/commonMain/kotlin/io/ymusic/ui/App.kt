@@ -95,6 +95,8 @@ import io.sonora.core.design.SonoraTheme
 import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
+import io.sonora.ui.log.AppLogPage
+import io.sonora.ui.log.LocalAppLogOpener
 import io.sonora.ui.navigation.AppLayer
 import io.sonora.ui.navigation.GoToHandler
 import io.sonora.ui.navigation.LayerActions
@@ -410,6 +412,8 @@ private fun AppRoot(
         val serversFlow = remember(graph) { graph.servers.accountsFlow() }
         val servers by serversFlow.collectAsStateWithLifecycle(graph.servers.accounts())
         var reportingProblem by rememberSaveable { mutableStateOf(false) }
+        var readingLog by rememberSaveable { mutableStateOf(false) }
+        val openAppLog: (() -> Unit)? = if (graph.logStore != null) ({ readingLog = true }) else null
         LaunchedEffect(graph) { graph.servers.migrate() }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
         val podcasts by remember(graph) { graph.core.features.observe<PodcastFeature>() }.collectAsStateWithLifecycle(graph.core.features.get<PodcastFeature>())
@@ -1374,6 +1378,7 @@ private fun AppRoot(
                             LocalShelfLog provides shelfLog,
                             LocalScanController provides scanController,
                             LocalSourcesOpener provides openSources,
+                            LocalAppLogOpener provides openAppLog,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
                             LocalYtPlaylistActions provides ytPlaylistActions,
@@ -1658,8 +1663,14 @@ private fun AppRoot(
                     ReportProblemDialog(
                         graph,
                         onOpenReport = { uriHandler.openUri(reportProblemUrl(graph, AppLinks(config).feedbackIssue)) },
+                        onReadLog = openAppLog,
                         onDismiss = { reportingProblem = false },
                     )
+                }
+                val logStore = graph.logStore
+                if (readingLog && logStore != null) {
+                    PlatformBackHandler(enabled = true) { readingLog = false }
+                    AppLogPage(graph, logStore) { readingLog = false }
                 }
                 if (pickingSource) {
                     SourcePickerSheet(

@@ -1603,4 +1603,20 @@
         <item quantity="one">%1$d download waits for Wi-Fi</item>
         <item quantity="other">%1$d downloads wait for Wi-Fi</item>
     </plurals>
+    <string name="app_log_title">App log</string>
+    <string name="app_log_search">Search the log</string>
+    <string name="app_log_empty">No lines</string>
+    <string name="app_log_filter_all">All</string>
+    <string name="app_log_filter_errors">Errors</string>
+    <string name="app_log_filter_warnings">Warnings</string>
+    <string name="app_log_filter_launch">This launch</string>
+    <string name="app_log_level_debug">DEBUG</string>
+    <string name="app_log_level_info">INFO</string>
+    <string name="app_log_level_warning">WARNING</string>
+    <string name="app_log_level_error">ERROR</string>
+    <string name="report_problem_read_log">Read the log</string>
+    <plurals name="report_problem_log_lines">
+        <item quantity="one">%1$s lines from the last day</item>
+        <item quantity="other">%1$s lines from the last %2$d days</item>
+    </plurals>
 </resources>
