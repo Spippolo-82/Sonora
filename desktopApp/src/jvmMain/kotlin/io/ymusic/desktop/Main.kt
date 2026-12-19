@@ -150,8 +150,10 @@ import io.ymusic.remoteconfig.RemoteConfig
 import io.ymusic.remoteconfig.RunningBundles
 import io.ymusic.remoteconfig.StatUsage
 import io.ymusic.settings.AppSettings
+import io.ymusic.settings.EngineSettingKeys
 import io.ymusic.settings.anonymousDeviceId
 import io.ymusic.settings.flow
+import io.ymusic.settings.limitedTo
 import io.ymusic.settings.put
 import io.ymusic.ui.APP_HTTP_TIMEOUT
 import io.ymusic.ui.ActionIcon
@@ -399,6 +401,9 @@ fun main(args: Array<String>) {
             // First launch decides the app language (device if supported, else English) and persists it.
             ensureAppLanguage(it)
         }
+    }
+    val engineSettings = settings.limitedTo(EngineSettingKeys) { key ->
+        rootLogger.fork("engine-settings").log(Logger.Level.WARN, "the engine asked for the setting $key, which it may not see")
     }
     // Whether this launch is dark, decided before any window exists: it drives both the OS window
     // decorations and the colour the frame wears before Compose has drawn a thing.
@@ -1004,7 +1009,7 @@ private suspend fun buildGraph(
             logger = rootLogger,
             cacheStore = engineCache,
             cookieJar = cookies,
-            settings = settings,
+            settings = engineSettings,
             remoteFeature = { remoteConfig.awaitLoaded().features.getByKey(it) },
             strictStints = DEBUG_BUILD,
             onBackendVersion = { version ->
@@ -1101,7 +1106,7 @@ private suspend fun buildGraph(
                         logger = rootLogger,
                         cacheStore = engineCache,
                         cookieJar = cookies,
-                        settings = settings,
+                        settings = engineSettings,
                         remoteFeature = { remoteConfig.awaitLoaded().features.getByKey(it) },
                         videoSurface = mseSurface,
                         main = engines,

@@ -95,8 +95,11 @@ import io.ymusic.remoteconfig.RemoteConfig
 import io.ymusic.remoteconfig.RunningBundles
 import io.ymusic.remoteconfig.StatUsage
 import io.ymusic.settings.AppSettings
+import io.ymusic.settings.EngineSettingKeys
+import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.anonymousDeviceId
 import io.ymusic.settings.flow
+import io.ymusic.settings.limitedTo
 import io.ymusic.settings.put
 import io.ymusic.ui.APP_HTTP_TIMEOUT
 import io.ymusic.ui.AndroidInputMode
@@ -175,6 +178,8 @@ class SharedServices(
     val http: AppHttpClients,
     val cookies: WebViewCookieJar,
     val settings: PrefsSettingsStore,
+    /** [settings] as the YouTube engines see it. */
+    val engineSettings: SettingsStore,
     val engines: DynamicEngineManager,
     val cacheStore: CacheStore,
     val mediaStore: BetterMediaStore,
@@ -387,6 +392,9 @@ class YMusicApplication : Application() {
         // One client stack, one disk cache, shared by the engine and the player's embed fetch.
         val http = AppHttpClients(cacheDir.resolve("http-cache").toOkioPath(), logger = rootLogger)
         val settings = PrefsSettingsStore.open(this)
+        val engineSettings = settings.limitedTo(EngineSettingKeys) { key ->
+            rootLogger.fork("engine-settings").log(Logger.Level.WARN, "the engine asked for the setting $key, which it may not see")
+        }
         if (Build.VERSION.SDK_INT >= 31) {
             val uiModes = getSystemService(UiModeManager::class.java)
             scope.launch {
@@ -483,7 +491,7 @@ class YMusicApplication : Application() {
             logger = rootLogger,
             cacheStore = cacheStore,
             cookieJar = cookies,
-            settings = settings,
+            settings = engineSettings,
             remoteFeature = { remoteConfig.awaitLoaded().features.getByKey(it) },
             // Debug builds crash on an engine-thread stall (StrictMode-style); release only logs.
             strictStints = BuildConfig.DEBUG,
@@ -563,7 +571,7 @@ class YMusicApplication : Application() {
             imageCoverCache.clear()
             imageLoader.clearDiskCache()
         }
-        return SharedServices(http, cookies, settings, engines, cacheStore, mediaStore, playerJs, imageLoader, clearImageCaches, stats, updates, api, remoteConfig, runningBundles)
+        return SharedServices(http, cookies, settings, engineSettings, engines, cacheStore, mediaStore, playerJs, imageLoader, clearImageCaches, stats, updates, api, remoteConfig, runningBundles)
     }
 
     private suspend fun buildGraph(): AppGraph {
@@ -716,7 +724,7 @@ class YMusicApplication : Application() {
                         logger = rootLogger,
                         cacheStore = shared.cacheStore,
                         cookieJar = shared.cookies,
-                        settings = shared.settings,
+                        settings = shared.engineSettings,
                         remoteFeature = { shared.remoteConfig.awaitLoaded().features.getByKey(it) },
                         videoSurface = MseVideoSurface(),
                         main = shared.engines,
