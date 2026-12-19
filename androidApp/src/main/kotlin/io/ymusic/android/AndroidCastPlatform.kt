@@ -12,8 +12,9 @@ import java.io.File
 import java.io.FileInputStream
 
 /**
- * Casting with Android's local files (content:// and file://), a multicast lock while scanning, and the CPU and
- * Wi-Fi held awake while a session is open: the device fetches the music from this one.
+ * Casting with Android's local files (content:// and file://), a multicast lock while scanning, and, while a session
+ * is open, the CPU and Wi-Fi held awake and [CastForegroundService] in the foreground: the device fetches the music
+ * from this one.
  */
 internal fun androidCastPlatform(context: Context, log: Logger?): JvmCastPlatform {
     val resolver = context.contentResolver
@@ -49,14 +50,15 @@ internal fun androidCastPlatform(context: Context, log: Logger?): JvmCastPlatfor
         log = log,
         chromecast = Chromecast(log?.fork("cast")),
         onScanning = { scanning -> if (scanning) lock.acquire() else if (lock.isHeld) lock.release() },
-        onCasting = { casting ->
-            if (casting) {
+        onCasting = { device ->
+            if (device != null) {
                 awake.acquire()
                 wifiAwake.acquire()
             } else {
                 if (awake.isHeld) awake.release()
                 if (wifiAwake.isHeld) wifiAwake.release()
             }
+            CastForegroundService.casting(context.applicationContext, device?.name, log?.fork("cast"))
         },
     )
 }

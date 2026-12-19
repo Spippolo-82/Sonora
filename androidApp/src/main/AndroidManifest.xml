@@ -297,6 +297,12 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <!-- Keeps a cast session's relay and queue running in standby; see CastForegroundService. -->
+        <service
+            android:name=".CastForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- Home-screen player widgets; see PlayerWidgets. -->
         <receiver
             android:name=".SmallPlayerWidget"

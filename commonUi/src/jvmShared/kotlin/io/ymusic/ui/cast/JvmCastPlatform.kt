@@ -14,15 +14,15 @@ import kotlinx.coroutines.withContext
 /**
  * Casting over plain JVM sockets, shared by Android and desktop: Chromecast through the shell's [chromecast], DLNA by
  * SSDP + UPnP AVTransport, and local files and relayed streams served by [MediaServer]. [onScanning] lets Android
- * hold a multicast lock while devices are searched for; [onCasting] lets it stay awake while a session is open,
- * since the device fetches the music from here.
+ * hold a multicast lock while devices are searched for; [onCasting] gets the device while a session is open and null
+ * at its close, so the shell stays awake: the device fetches the music from here.
  */
 class JvmCastPlatform(
     opener: (uri: String) -> LocalMediaSource?,
     log: Logger?,
     private val chromecast: ChromecastProtocol,
     private val onScanning: (Boolean) -> Unit = {},
-    private val onCasting: (Boolean) -> Unit = {},
+    private val onCasting: (CastDevice?) -> Unit = {},
 ) : CastPlatform {
     private val log = log?.fork("cast")
     private val server = MediaServer(opener, this.log)
@@ -64,12 +64,12 @@ class JvmCastPlatform(
                 log,
             )
         }
-        onCasting(true)
+        onCasting(device)
         return object : CastSession by session {
             override suspend fun close() = try {
                 session.close()
             } finally {
-                onCasting(false)
+                onCasting(null)
             }
         }
     }
