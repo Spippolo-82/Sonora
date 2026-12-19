@@ -24,6 +24,7 @@ kotlin {
             api(project(":kmpCommon"))
             implementation(project(":kmpHttp:core")) // codedError(): a transport failure is the "network" category
             api(Libs.Kotlinx.serializationJson)
+            api(Libs.Kotlinx.coroutinesCore) // ServerTrust.trusted is a StateFlow
             implementation(Libs.Kotlinx.atomicfu) // SynchronizedObject for HostCredentials
         }
 
