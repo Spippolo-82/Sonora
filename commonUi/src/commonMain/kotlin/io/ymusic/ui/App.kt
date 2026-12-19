@@ -1378,6 +1378,7 @@ private fun AppRoot(
                             LocalShelfLog provides shelfLog,
                             LocalScanController provides scanController,
                             LocalSourcesOpener provides openSources,
+                            LocalTrackActionSlots provides labelledTrackActions(graph),
                             LocalAppLogOpener provides openAppLog,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
