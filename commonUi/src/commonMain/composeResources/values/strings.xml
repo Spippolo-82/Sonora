@@ -1588,4 +1588,5 @@
     <string name="player_action_youtube_video">YouTube videos only</string>
     <string name="audio_bit_depth">%1$d-bit</string>
     <string name="audio_spatial">Spatial audio</string>
+    <string name="copy">Copy</string>
 </resources>

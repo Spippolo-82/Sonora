@@ -666,10 +666,11 @@ private fun LocalePickerDialog(
 
 /** The M3 switch every settings tile uses, its thumb checked while on. */
 @Composable
-internal fun CompactSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)? = null) {
+internal fun CompactSwitch(checked: Boolean, enabled: Boolean = true, onCheckedChange: ((Boolean) -> Unit)? = null) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        enabled = enabled,
         thumbContent = if (checked) {
             { Icon(Symbols.Default.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
         } else {

@@ -10,23 +10,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.plainTextClipEntry
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.copy
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * One row of a grouped list (a tile of `SegmentedList`): a [lead] (by default [icon] in a tonal circle), the title
@@ -59,6 +71,49 @@ internal fun ListTile(
             }
         }
         trailing?.invoke()
+    }
+}
+
+/** A tile with a switch, toggled by the whole row; while not [enabled] it shows its state and takes no tap. */
+@Composable
+internal fun ToggleTile(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    ListTile(
+        title,
+        modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        supporting = supporting,
+        icon = icon,
+        trailing = { CompactSwitch(checked, enabled = enabled) },
+    )
+}
+
+/** A tile whose value is a [code] to compare by eye (a fingerprint), in fixed-width type; [copyable] adds the copy button. */
+@Composable
+internal fun CodeTile(title: String, code: String, modifier: Modifier = Modifier, icon: ImageVector? = null, copyable: Boolean = false) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = if (copyable) 4.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        icon?.let { ListTileIcon(it) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = ListTileTitleStyle)
+            Text(code, style = ListTileSupportingStyle.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.padding(top = 2.dp))
+        }
+        if (copyable) {
+            IconButton(onClick = { scope.launch { clipboard.setClipEntry(plainTextClipEntry(code)) } }) {
+                Icon(Symbols.Outlined.ContentCopy, stringResource(Res.string.copy), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
