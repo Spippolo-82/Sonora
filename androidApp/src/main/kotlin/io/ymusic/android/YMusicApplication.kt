@@ -42,6 +42,7 @@ import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.sonora.feature.tags.reader.installTagReader
+import io.sonora.source.local.CachedMediaStore
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
@@ -504,7 +505,7 @@ class YMusicApplication : Application() {
         )
         engines.start()
 
-        val mediaStore = BetterMediaStore.create(mediaStoreAndroidDriver(this))
+        val mediaStore: BetterMediaStore = CachedMediaStore(BetterMediaStore.create(mediaStoreAndroidDriver(this)), scope)
 
         // Thumbnails: everything is a fetcher — http on a cache-less client (originals stream to
         // the fetcher's disk cache, decode from file) + local files + art:// embedded covers via
