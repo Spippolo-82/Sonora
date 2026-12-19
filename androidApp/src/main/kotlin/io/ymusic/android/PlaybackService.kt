@@ -590,30 +590,26 @@ class PlaybackService : MediaLibraryService() {
         private suspend fun browseTree(): MediaBrowseTree? =
             withTimeoutOrNull(INIT_TIMEOUT_MS) { ready.await() }?.let { this@PlaybackService.tree }
 
-        // Any app may bind this exported service and drive playback (media keys, a screen reader). The library
-        // and the custom commands, which reach the user's servers, go only to the system's own surfaces.
+        // Any app may bind this exported service to browse and play, as a navigation app's media panel does: what
+        // it gets carries no server address. The commands that write to the user's servers go only to the
+        // system's own surfaces.
         @OptIn(UnstableApi::class)
         override fun onConnectAsync(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
-        ): ListenableFuture<MediaSession.ConnectionResult> = Futures.immediateFuture(
-            MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
-                .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
-                .setAvailableSessionCommands(
-                    if (trusts(session, controller)) {
-                        MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
-                            .add(COMMAND_SHUFFLE)
-                            .add(COMMAND_REPEAT)
-                            .add(COMMAND_CLOSE)
-                            .add(COMMAND_FAVORITE)
-                            .add(COMMAND_AUTO_DJ)
-                            .build()
-                    } else {
-                        MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_SESSION_COMMANDS
-                    },
-                )
-                .build(),
-        )
+        ): ListenableFuture<MediaSession.ConnectionResult> {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                .add(COMMAND_SHUFFLE)
+                .add(COMMAND_REPEAT)
+                .add(COMMAND_CLOSE)
+            if (trusts(session, controller)) commands.add(COMMAND_FAVORITE).add(COMMAND_AUTO_DJ)
+            return Futures.immediateFuture(
+                MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                    .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+                    .setAvailableSessionCommands(commands.build())
+                    .build(),
+            )
+        }
 
         /** The app itself, the notification, Android Auto and Automotive, and whatever the system vouches for. */
         @OptIn(UnstableApi::class)
