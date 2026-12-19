@@ -99,7 +99,21 @@ class Scrobbling(
         val plain = root.values.any { o ->
             listOf("secret", "apiSecret").any { settings.needsSealing((o as? JsonObject)?.stringOrNull(it).orEmpty()) }
         }
-        if (plain) settings.putString(ACCOUNTS, encodeAccounts(settings::seal, readAccounts()))
+        if (plain) storeAccounts(readAccounts())
+    }
+
+    /**
+     * Stores [all], keeping the accounts whose sealed secret does not open right now (but [disconnected]), so a
+     * failed read erases nothing. Called under [storeLock].
+     */
+    private suspend fun storeAccounts(all: Map<ScrobbleService, ScrobbleAccount>, disconnected: ScrobbleService? = null) {
+        val written = json.parseToJsonElement(encodeAccounts(settings::seal, all)) as JsonObject
+        val stored = settings.string(ACCOUNTS, "").value
+        val unopened = (if (stored.isEmpty()) null else json.parseToJsonElement(stored) as? JsonObject).orEmpty().filter { (id, account) ->
+            val secret = (account as? JsonObject)?.stringOrNull("secret")
+            id !in written && id != disconnected?.id && !secret.isNullOrEmpty() && settings.unseal(secret) == null
+        }
+        settings.putString(ACCOUNTS, JsonObject(written + unopened).toString())
     }
 
     override fun listenBrainz(token: String): ListenBrainzReader = ListenBrainzApi(token)
@@ -120,8 +134,7 @@ class Scrobbling(
             }
         }
         storeLock.withLock {
-            val all = readAccounts() + (service to account)
-            settings.putString(ACCOUNTS, encodeAccounts(settings::seal, all))
+            storeAccounts(readAccounts() + (service to account))
         }
         expiredState.update { it - service }
         scope.launch { flush(account) }
@@ -129,8 +142,7 @@ class Scrobbling(
 
     override suspend fun adopt(account: ScrobbleAccount) {
         storeLock.withLock {
-            val all = readAccounts() + (account.service to account)
-            settings.putString(ACCOUNTS, encodeAccounts(settings::seal, all))
+            storeAccounts(readAccounts() + (account.service to account))
         }
         expiredState.update { it - account.service }
         scope.launch { flush(account) }
@@ -138,7 +150,7 @@ class Scrobbling(
 
     suspend fun disconnect(service: ScrobbleService) {
         storeLock.withLock {
-            settings.putString(ACCOUNTS, encodeAccounts(settings::seal, readAccounts() - service))
+            storeAccounts(readAccounts() - service, disconnected = service)
             settings.putString(PENDING + service.id, "")
         }
         expiredState.update { it - service }

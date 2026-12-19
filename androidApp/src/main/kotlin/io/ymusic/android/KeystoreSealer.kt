@@ -4,10 +4,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import io.ymusic.settings.SecretSealer
-import java.io.IOException
-import java.security.GeneralSecurityException
 import java.security.KeyStore
-import java.security.ProviderException
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -21,6 +18,7 @@ import javax.crypto.spec.GCMParameterSpec
 internal class KeystoreSealer(private val onFailure: (String, Throwable) -> Unit) : SecretSealer {
     // A key store round trip per read would stall the readers; the secrets are in memory once used anyway.
     private val opened = ConcurrentHashMap<String, String>()
+    private val unopened = ConcurrentHashMap.newKeySet<String>()
 
     override fun sealed(stored: String): Boolean = stored.startsWith(PREFIX)
 
@@ -32,7 +30,6 @@ internal class KeystoreSealer(private val onFailure: (String, Throwable) -> Unit
             opened[sealed] = plain
             sealed
         } catch (e: Exception) {
-            if (!e.isKeystoreFailure()) throw e
             // Losing the account is worse than keeping it as it always was kept: the caller hears of it.
             onFailure("sealing a secret failed, kept as plain text", e)
             plain
@@ -48,13 +45,11 @@ internal class KeystoreSealer(private val onFailure: (String, Throwable) -> Unit
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES))
             cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES).decodeToString().also { opened[sealed] = it }
         } catch (e: Exception) {
-            if (!e.isKeystoreFailure() && e !is IllegalArgumentException) throw e
-            onFailure("a sealed secret does not open on this device", e)
+            // Read often; one report per value is enough.
+            if (unopened.add(sealed)) onFailure("a sealed secret does not open on this device", e)
             null
         }
     }
-
-    private fun Exception.isKeystoreFailure(): Boolean = this is GeneralSecurityException || this is ProviderException || this is IOException
 
     @Synchronized
     private fun key(): SecretKey {

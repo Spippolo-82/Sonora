@@ -114,6 +114,7 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
     }
 
     private suspend fun store(list: List<ServerAccount>) {
+        val unopened = unopenedPasswords()
         settings.putString(
             ACCOUNTS,
             JsonArray(
@@ -123,7 +124,7 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                         put("kind", a.kind.key)
                         put("url", a.baseUrl)
                         put("user", a.username)
-                        put("password", settings.seal(a.password))
+                        put("password", if (a.password.isEmpty()) unopened[a.id].orEmpty() else settings.seal(a.password))
                         if (a.name.isNotEmpty()) put("name", a.name)
                         if (a.localUrl.isNotEmpty()) put("localUrl", a.localUrl)
                         if (a.homeWifi.isNotEmpty()) put("homeWifi", JsonArray(a.homeWifi.map(::JsonPrimitive)))
@@ -152,6 +153,17 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                 shareUrl = o.stringOrNull("shareUrl").orEmpty(),
             )
         }
+
+    /** The sealed passwords that do not open right now, by account: a write keeps them, so a failed read erases nothing. */
+    private fun unopenedPasswords(): Map<String, String> {
+        val stored = settings.string(ACCOUNTS, "").value.ifEmpty { return emptyMap() }
+        return (serverJson.parseToJsonElement(stored) as? JsonArray).orEmpty().mapNotNull { element ->
+            val o = element as? JsonObject ?: return@mapNotNull null
+            val id = o.stringOrNull("id") ?: return@mapNotNull null
+            val password = o.stringOrNull("password")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            if (settings.unseal(password) == null) id to password else null
+        }.toMap()
+    }
 
     private fun plainPasswords(stored: String): Boolean =
         (serverJson.parseToJsonElement(stored) as? JsonArray).orEmpty().any { element ->

@@ -48,7 +48,17 @@ internal class PairedBook(private val settings: SettingsStore) {
         }.associateBy { it.id }
     }
 
+    /** The stored pairings whose sealed key does not open right now: a write keeps them, so a failed read erases nothing. */
+    private fun unopened(): List<JsonObject> {
+        val raw = settings.string(PEERS, "").value.ifEmpty { return emptyList() }
+        return (Json.parseToJsonElement(raw) as? JsonArray).orEmpty().filterIsInstance<JsonObject>().filter { o ->
+            val key = o.stringOrNull("key")
+            o.stringOrNull("id") != null && !key.isNullOrEmpty() && settings.unseal(key) == null
+        }
+    }
+
     private suspend fun save() {
+        val kept = unopened().filter { it.stringOrNull("id") !in state.value }
         val json = buildJsonArray {
             state.value.values.forEach { p ->
                 addJsonObject {
@@ -57,6 +67,7 @@ internal class PairedBook(private val settings: SettingsStore) {
                     put("key", settings.seal(b64(p.key)))
                 }
             }
+            kept.forEach(::add)
         }
         settings.putString(PEERS, json.toString())
     }
