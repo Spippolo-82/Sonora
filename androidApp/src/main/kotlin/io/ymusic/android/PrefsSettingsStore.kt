@@ -2,12 +2,19 @@ package io.ymusic.android
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.ymusic.settings.SecretSealer
 import io.ymusic.settings.StringBackedSettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** [io.ymusic.settings.SettingsStore] persisted in a SharedPreferences file. One per process: see [open]. */
 class PrefsSettingsStore private constructor(private val prefs: SharedPreferences) : StringBackedSettingsStore() {
+    /** Hears of a secret that could not be sealed or opened; set once the app's logger exists. */
+    @Volatile
+    var onSealFailure: ((String, Throwable) -> Unit)? = null
+
+    override val sealer: SecretSealer = KeystoreSealer { message, error -> onSealFailure?.invoke(message, error) }
+
     init {
         seed(prefs.all.mapValues { (_, v) -> v.toString() })
     }

@@ -31,12 +31,19 @@ internal class PairedBook(private val settings: SettingsStore) {
         save()
     }
 
+    /** Seals pairing keys saved as plain text. */
+    suspend fun sealStoredKeys() {
+        val raw = settings.string(PEERS, "").value.ifEmpty { return }
+        val list = Json.parseToJsonElement(raw) as? JsonArray ?: return
+        if (list.any { settings.needsSealing((it as? JsonObject)?.stringOrNull("key").orEmpty()) }) save()
+    }
+
     private fun load(): Map<String, PairedDevice> {
         val raw = settings.string(PEERS, "").value.ifEmpty { return emptyMap() }
         val list = Json.parseToJsonElement(raw) as? JsonArray ?: return emptyMap()
         return list.filterIsInstance<JsonObject>().mapNotNull { o ->
             val id = o.stringOrNull("id") ?: return@mapNotNull null
-            val key = o.stringOrNull("key")?.let(::unb64)?.takeIf { it.size == KEY_BYTES } ?: return@mapNotNull null
+            val key = o.stringOrNull("key")?.let(settings::unseal)?.let(::unb64)?.takeIf { it.size == KEY_BYTES } ?: return@mapNotNull null
             PairedDevice(id, o.stringOrNull("name") ?: id, key)
         }.associateBy { it.id }
     }
@@ -47,7 +54,7 @@ internal class PairedBook(private val settings: SettingsStore) {
                 addJsonObject {
                     put("id", p.id)
                     put("name", p.name)
-                    put("key", b64(p.key))
+                    put("key", settings.seal(b64(p.key)))
                 }
             }
         }

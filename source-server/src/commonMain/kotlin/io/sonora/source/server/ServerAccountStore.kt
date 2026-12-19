@@ -101,9 +101,13 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
         if (settings.string(ACTIVE, "").value == id) settings.putString(ACTIVE, list.firstOrNull()?.id.orEmpty())
     }
 
-    /** Moves a sign-in saved under the single-server keys into the list. */
+    /** Moves a sign-in saved under the single-server keys into the list, and seals passwords saved as plain text. */
     suspend fun migrate() {
-        if (settings.string(ACCOUNTS, "").value.isNotEmpty()) return
+        val stored = settings.string(ACCOUNTS, "").value
+        if (stored.isNotEmpty()) {
+            if (plainPasswords(stored)) store(parse(stored))
+            return
+        }
         val single = singleAccount() ?: return
         store(listOf(single))
         settings.putString(ACTIVE, single.id)
@@ -119,7 +123,7 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                         put("kind", a.kind.key)
                         put("url", a.baseUrl)
                         put("user", a.username)
-                        put("password", a.password)
+                        put("password", settings.seal(a.password))
                         if (a.name.isNotEmpty()) put("name", a.name)
                         if (a.localUrl.isNotEmpty()) put("localUrl", a.localUrl)
                         if (a.homeWifi.isNotEmpty()) put("homeWifi", JsonArray(a.homeWifi.map(::JsonPrimitive)))
@@ -139,7 +143,7 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                 kind = ServerKind.of(o.stringOrNull("kind").orEmpty()) ?: return@mapNotNull null,
                 baseUrl = o.stringOrNull("url") ?: return@mapNotNull null,
                 username = o.stringOrNull("user") ?: return@mapNotNull null,
-                password = o.stringOrNull("password").orEmpty(),
+                password = o.stringOrNull("password")?.let(settings::unseal).orEmpty(),
                 id = o.stringOrNull("id") ?: return@mapNotNull null,
                 name = o.stringOrNull("name").orEmpty(),
                 localUrl = o.stringOrNull("localUrl").orEmpty(),
@@ -147,6 +151,11 @@ internal class ServerAccountStore(private val settings: SettingsStore) {
                 autoLocal = (o["autoLocal"] as? JsonPrimitive)?.booleanOrNull == true,
                 shareUrl = o.stringOrNull("shareUrl").orEmpty(),
             )
+        }
+
+    private fun plainPasswords(stored: String): Boolean =
+        (serverJson.parseToJsonElement(stored) as? JsonArray).orEmpty().any { element ->
+            settings.needsSealing((element as? JsonObject)?.stringOrNull("password").orEmpty())
         }
 
     /** The one account saved before servers became a list (under the Navidrome-only keys before that). */

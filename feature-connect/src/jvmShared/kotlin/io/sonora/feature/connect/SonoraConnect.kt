@@ -110,6 +110,7 @@ class SonoraConnect(
     override val pairing: StateFlow<ConnectPairing?> = pairings.pairing
 
     init {
+        scope.launch { book.sealStoredKeys() }
         scope.launch {
             enabled.collectLatest { on ->
                 if (on) {

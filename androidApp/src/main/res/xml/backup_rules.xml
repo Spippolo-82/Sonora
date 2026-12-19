@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. What a backup must not carry: the downloaded update, the app log, the artwork key. -->
+<full-backup-content>
+    <exclude domain="file" path="update/" />
+    <exclude domain="database" path="logs.db" />
+    <exclude domain="database" path="logs.db-wal" />
+    <exclude domain="database" path="logs.db-shm" />
+    <exclude domain="database" path="logs.db-journal" />
+    <exclude domain="sharedpref" path="artwork_provider.xml" />
+</full-backup-content>

@@ -392,6 +392,7 @@ class YMusicApplication : Application() {
         // One client stack, one disk cache, shared by the engine and the player's embed fetch.
         val http = AppHttpClients(cacheDir.resolve("http-cache").toOkioPath(), logger = rootLogger)
         val settings = PrefsSettingsStore.open(this)
+        settings.onSealFailure = { message, error -> rootLogger.fork("secrets").log(Logger.Level.WARN, message, error) }
         val engineSettings = settings.limitedTo(EngineSettingKeys) { key ->
             rootLogger.fork("engine-settings").log(Logger.Level.WARN, "the engine asked for the setting $key, which it may not see")
         }
