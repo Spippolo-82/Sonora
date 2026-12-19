@@ -842,8 +842,8 @@
     <string name="connect_send">Play there</string>
     <string name="devices_cast">Chromecast and TVs</string>
     <string name="side_panel_queue">Queue</string>
-    <string name="connect_sync_history">Share listening with your devices</string>
-    <string name="connect_sync_history_hint">Your linked devices swap their listens and Play again, so the listening overview and Play again show all of them.</string>
+    <string name="connect_sync_history">Share your listening</string>
+    <string name="connect_sync_history_hint">The same listens and Play again on all your linked devices</string>
     <string name="nd_download">Download</string>
     <string name="nd_download_queued">%1$d songs added to Downloads</string>
     <string name="nd_download_none">Everything here is already downloaded</string>
@@ -896,9 +896,11 @@
     <string name="connect_server_queue_save">Save the queue on %1$s</string>
     <string name="connect_server_queue_hint">Pick up where you left off on any device, even without Sonora open on the other one.</string>
     <string name="connect_server_queue_by">saved by %1$s</string>
-    <string name="connect_rooms">Listening rooms</string>
+    <string name="connect_rooms">Listen together</string>
     <string name="connect_rooms_hint">Listen together wherever you are: everyone hears what the host plays, in sync. Songs from a music server play for guests signed in to the same server; the others get them from YouTube.</string>
     <string name="connect_room_start">Start a room</string>
+    <string name="connect_room_start_hint">Whoever joins hears what you play</string>
+    <string name="connect_room_join_short_hint">With the host’s code</string>
     <string name="connect_room_join">Join a room</string>
     <string name="connect_room_join_hint">Enter the code the host shares.</string>
     <string name="connect_room_join_button">Join</string>

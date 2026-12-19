@@ -2,12 +2,10 @@ package io.ymusic.ui.rooms
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,10 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectFeature
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileChevron
+import io.sonora.ui.widgets.SheetSectionLabel
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.DialogSecondaryButton
 import io.ymusic.ui.LocalSnackbar
+import io.ymusic.ui.SegmentedList
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.connect_room_close
 import io.ymusic.ui.resources.connect_room_closed
@@ -34,11 +37,13 @@ import io.ymusic.ui.resources.connect_room_hosting_hint
 import io.ymusic.ui.resources.connect_room_join
 import io.ymusic.ui.resources.connect_room_join_button
 import io.ymusic.ui.resources.connect_room_join_hint
+import io.ymusic.ui.resources.connect_room_join_short_hint
 import io.ymusic.ui.resources.connect_room_leave
 import io.ymusic.ui.resources.connect_room_listening_with
 import io.ymusic.ui.resources.connect_room_members
 import io.ymusic.ui.resources.connect_room_nobody
 import io.ymusic.ui.resources.connect_room_start
+import io.ymusic.ui.resources.connect_room_start_hint
 import io.ymusic.ui.resources.connect_room_unavailable
 import io.ymusic.ui.resources.connect_room_waiting_host
 import io.ymusic.ui.resources.connect_rooms
@@ -82,37 +87,52 @@ internal fun RoomsSection(graph: AppGraph) {
         }
     }
 
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.connect_rooms), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        val current = room
+    SheetSectionLabel(stringResource(Res.string.connect_rooms))
+    val current = room
+    SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (current == null) {
-            Text(stringResource(Res.string.connect_rooms_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { start { rooms.host() } }) { Text(stringResource(Res.string.connect_room_start)) }
-                OutlinedButton(onClick = { joining = true }) { Text(stringResource(Res.string.connect_room_join)) }
-            }
-        } else {
-            if (current.hosting) {
-                Text(stringResource(Res.string.connect_room_code, current.code), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(Res.string.connect_room_hosting_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Text(
-                    current.hostName?.let { stringResource(Res.string.connect_room_listening_with, it) } ?: stringResource(Res.string.connect_room_waiting_host),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            Text(
-                if (current.members.isEmpty()) stringResource(Res.string.connect_room_nobody) else stringResource(Res.string.connect_room_members, current.members.joinToString(", ")),
-                style = MaterialTheme.typography.bodyMedium,
+            ListTile(
+                stringResource(Res.string.connect_room_start),
+                supporting = stringResource(Res.string.connect_room_start_hint),
+                icon = Symbols.Outlined.Groups,
+                trailing = { ListTileChevron() },
+                onClick = { start { rooms.host() } },
             )
-            current.unavailable?.let { title ->
-                Text(stringResource(Res.string.connect_room_unavailable, title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            }
-            OutlinedButton(onClick = { rooms.leave() }) {
-                Text(stringResource(if (current.hosting) Res.string.connect_room_close else Res.string.connect_room_leave))
-            }
+            ListTile(
+                stringResource(Res.string.connect_room_join),
+                supporting = stringResource(Res.string.connect_room_join_short_hint),
+                icon = Symbols.AutoMirrored.Outlined.Login,
+                trailing = { ListTileChevron() },
+                onClick = { joining = true },
+            )
+        } else {
+            ListTile(
+                when {
+                    current.hosting -> stringResource(Res.string.connect_room_code, current.code)
+                    else -> current.hostName?.let { stringResource(Res.string.connect_room_listening_with, it) } ?: stringResource(Res.string.connect_room_waiting_host)
+                },
+                supporting = if (current.hosting) stringResource(Res.string.connect_room_hosting_hint) else null,
+                icon = Symbols.Outlined.Groups,
+            )
+            ListTile(
+                if (current.members.isEmpty()) stringResource(Res.string.connect_room_nobody) else stringResource(Res.string.connect_room_members, current.members.joinToString(", ")),
+                supporting = current.unavailable?.let { stringResource(Res.string.connect_room_unavailable, it) },
+                icon = Symbols.Outlined.Headphones,
+            )
+            ListTile(
+                stringResource(if (current.hosting) Res.string.connect_room_close else Res.string.connect_room_leave),
+                icon = Symbols.AutoMirrored.Outlined.Logout,
+                onClick = { rooms.leave() },
+            )
         }
-        HorizontalDivider(Modifier.padding(top = 4.dp))
+    }
+    if (current == null) {
+        Text(
+            stringResource(Res.string.connect_rooms_hint),
+            Modifier.padding(start = 28.dp, end = 28.dp, top = 8.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     if (joining) {
         JoinRoomDialog(onDismiss = { joining = false }) { code ->

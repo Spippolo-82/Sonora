@@ -1,22 +1,14 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import io.sonora.core.design.ConnectPlacement
 import io.sonora.core.design.ConnectSectionSlot
 import io.sonora.core.design.UiExtensionRegistry
+import io.sonora.ui.widgets.ToggleTile
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.connect_sync_history
 import io.ymusic.ui.resources.connect_sync_history_hint
@@ -51,16 +43,11 @@ private fun HistorySyncRow(graph: AppGraph) {
     val sync = graph.historySync ?: return
     val syncing by sync.enabled.collectAsState()
     val scope = rememberCoroutineScope()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.connect_sync_history), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(Res.string.connect_sync_history_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = syncing, onCheckedChange = { on -> scope.launch { sync.setEnabled(on) } })
-    }
+    ToggleTile(
+        stringResource(Res.string.connect_sync_history),
+        syncing,
+        { on -> scope.launch { sync.setEnabled(on) } },
+        supporting = stringResource(Res.string.connect_sync_history_hint),
+        icon = Symbols.Outlined.History,
+    )
 }
