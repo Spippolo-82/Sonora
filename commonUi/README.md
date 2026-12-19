@@ -134,6 +134,16 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   page settles focus moves to the first new item, else to the control that is back, else to the last item. A collapsed
   section's Show more (N) focuses the first revealed item; Show less keeps focus on the (keyed) toggle.
 
+- **App log page** (`io.sonora.ui.log`) — Settings, About, "App log" and the report dialog's "Read the log" open
+  `AppLogPage` over the shell (`LocalAppLogOpener`): `LogStore.page` newest first, chips for warnings, errors and
+  this launch, a search, a line opening to its trail and full message, and Share for the same gzip the report
+  attaches. Hidden when `AppGraph.logStore` is null.
+
+- **Downloads on Wi-Fi only** (`io.sonora.ui.downloads.WifiOnlyDownloads`) — with `AppSettings.downloadsWifiOnly`
+  on, `DownloadService.held` keeps queued tasks from starting while `NetworkMetering` says the network is metered;
+  a download already running goes on. The Downloads page shows how many wait and "Download now", which lifts the
+  hold until the queue is empty.
+
 - **Thumbnails** — render through `:image-loader` (`LocalImageLoader` provided from `AppGraph.imageLoader`; null
   keeps placeholder boxes).
 
