@@ -1559,4 +1559,19 @@
         <item quantity="many">%1$s righe degli ultimi %2$d giorni</item>
         <item quantity="other">%1$s righe degli ultimi %2$d giorni</item>
     </plurals>
+    <string name="downloads_completed_date">%2$d %1$s %3$d</string>
+    <string-array name="month_abbr">
+        <item>gen</item>
+        <item>feb</item>
+        <item>mar</item>
+        <item>apr</item>
+        <item>mag</item>
+        <item>giu</item>
+        <item>lug</item>
+        <item>ago</item>
+        <item>set</item>
+        <item>ott</item>
+        <item>nov</item>
+        <item>dic</item>
+    </string-array>
 </resources>
