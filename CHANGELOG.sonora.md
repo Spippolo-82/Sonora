@@ -22,6 +22,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - With several servers, a song counts as downloaded only on the server it came from ([21bfb1a](https://github.com/Spippolo-82/Sonora/commit/21bfb1a5bcf338a0e92a6f5d746598a1809564a7))
 - Screens of the same server share one connection, and changing one server no longer reloads the others ([227bf3a](https://github.com/Spippolo-82/Sonora/commit/227bf3a31d599157717a3e670565b011e2ab6562))
 - Moving or hiding a block of Home no longer reloads the blocks after it ([7b8332e](https://github.com/Spippolo-82/Sonora/commit/7b8332e77ed4373844144c259e68c505b84d41df))
+- Connect: the emoji shown when pairing can no longer be steered by a device in between. Pairing a new device needs this version on both; devices already paired keep working ([ca79226](https://github.com/Spippolo-82/Sonora/commit/ca7922644a6a5b96f3ea8eaa0c5bd4d8c082ea70))
+- Connect: a QR code for pairing works for five minutes, then the screen shows a new one ([ca79226](https://github.com/Spippolo-82/Sonora/commit/ca7922644a6a5b96f3ea8eaa0c5bd4d8c082ea70))
+- Connect: a paired device is found on the network only through its own, proven announcements ([0c33bf5](https://github.com/Spippolo-82/Sonora/commit/0c33bf527c4be741269a29471c2377bfdd4d6752))
 
 ## 4.2.0
 
