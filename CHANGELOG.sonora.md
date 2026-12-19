@@ -2,6 +2,35 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.0
+
+### NEW
+- On Android, server passwords, scrobbling sessions and Connect pairing keys are kept encrypted with a key that never leaves the device; after a backup is restored on another device they are asked for again ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+
+### FIXED
+- Cast, the podcast resume and SponsorBlock steer the player safely from the background ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Two podcast changes saved at the same moment are both kept, and so are a heart and a rating set together ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- A tag edit that fails while writing puts the song back as it was ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Cancelling a download while it converts stops the conversion ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- A pairing whose connection drops reports it ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- A malformed answer on the network no longer ends the search for Cast devices ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Search and Home no longer wait without end for a source that does not answer ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- "Stay reachable" stops quietly when Android refuses to start it in the background ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+
+### IMPROVED
+- What other apps can read of the song playing no longer carries a server's address or credentials, and only trusted controllers can change favorites or Auto DJ ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- A Subsonic server that needs the password itself gets it only over https or on the local network ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Updates are downloaded only from Sonora's own release files ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Connect takes at most eight links from the network at once, drops a slow or oversized first message, and answers a recorded request only once ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Cast reads a renderer's description only from the local network, and its file server serves a bounded number of clients ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- The YouTube scripts read only the settings they use ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Android backups leave out the app log, a downloaded update and the artwork key ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- The app log is written in batches, lighter on storage and battery ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Wi-Fi stays at full power while a server's stream plays with the screen off ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- The Library builds its rows off the main thread, long queues cost less while playing, and the theme's color blend is lighter ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- Lyrics are searched once per song ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+- A server song's download reports its progress a few times a second ([579b21e](https://github.com/Spippolo-82/Sonora/commit/579b21e321bf50f54f68f58d7df5a17bf4d3838c))
+
 ## 4.1.9
 
 ### NEW
