@@ -554,7 +554,7 @@ class YMusicApplication : Application() {
             logger = rootLogger,
             ioDispatcher = Dispatchers.IO,
         )
-        val updateFeed = GitHubUpdateFeed(http.engine, scope, rootLogger)
+        val updateFeed = GitHubUpdateFeed(http.engine, scope, rootLogger, BuildConfig.UPDATE_PUBLIC_KEY)
         val updates = AndroidAppUpdates(
             context = this,
             client = http.engine,

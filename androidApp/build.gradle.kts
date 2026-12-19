@@ -39,6 +39,9 @@ android {
         manifestPlaceholders["usesCleartextTraffic"] = "true"
         // The key remote engine/player bundles must be signed with. Empty = shipped bundles only.
         buildConfigField("String", "BUNDLE_PUBLIC_KEY", "\"${bundleSigningPublicKey()}\"")
+        // Sonora: the key the update feed's APK entries must be signed with (sonora.updatePublicKey). Empty = not checked.
+        val updatePublicKey = providers.gradleProperty("sonora.updatePublicKey").orNull.orEmpty().trim()
+        buildConfigField("String", "UPDATE_PUBLIC_KEY", "\"$updatePublicKey\"")
         // The shipped engine_ymusic.js asset's revision (Versions.engineJsVersion).
         buildConfigField("long", "ENGINE_JS_VERSION", "${Versions.engineJsVersion}L")
     }
