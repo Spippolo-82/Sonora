@@ -33,14 +33,17 @@ fun installServerSources(
     uiExtensions.register(ServerCertificateSlotImpl())
     ServerEndpoints.start(directory.store, scope)
     scope.launch {
+        var registered = emptyMap<String, Pair<ServerAccount, Boolean>>()
         combine(directory.accountsFlow(), directory.providedKinds, settings.flow(AppSettings.activeSources)) { accounts, _, active ->
             accounts.filter { directory.serves(it.kind) }.map { it to isSwitchedOn(it, active) }
         }.distinctUntilChanged().collect { wanted ->
-            val keep = wanted.map { (account, _) -> ServerSource.instanceId(account) }.toSet()
+            val now = wanted.associateBy { (account, _) -> ServerSource.instanceId(account) }
             sources.activeSources.value
-                .filter { it.sourceType == ServerSource.SOURCE_TYPE && it.id !in keep }
+                .filter { it.sourceType == ServerSource.SOURCE_TYPE && it.id !in now }
                 .forEach { sources.unregister(it.sourceType, it.id) }
-            wanted.forEach { (account, on) -> sources.register(ServerSourceExtension(directory.create(account), on)) }
+            now.filter { (id, server) -> registered[id] != server }
+                .forEach { (_, server) -> sources.register(ServerSourceExtension(directory.create(server.first), server.second)) }
+            registered = now
         }
     }
     return directory
