@@ -40,6 +40,9 @@ data class LogRecord(
     val message: String,
 )
 
+/** What the log holds: its lines, how many of them are warnings and errors, and when the oldest was written. */
+data class LogCounts(val lines: Long, val warnings: Long, val errors: Long, val oldestMs: Long?)
+
 /**
  * The app's log: every line from every layer in one SQLite table, the source of the feedback report
  * ([exportGzip]) and of the lines an error event takes to Sentry ([claimUnsent]). [enqueue] never
@@ -113,6 +116,34 @@ class LogStore(
     /** These lines reached Sentry; they are never returned again. */
     suspend fun markSent(seqs: List<Long>): Unit = onDb {
         if (seqs.isNotEmpty()) queries.markSent(seqs)
+    }
+
+    suspend fun counts(): LogCounts = onDb {
+        val rows = queries.countByLevel().executeAsList()
+        LogCounts(
+            lines = rows.sumOf { it.lines },
+            warnings = rows.filter { levelOf(it.level) == Logger.Level.WARN }.sumOf { it.lines },
+            errors = rows.filter { levelOf(it.level) == Logger.Level.ERROR }.sumOf { it.lines },
+            oldestMs = rows.mapNotNull { it.oldest }.minOrNull(),
+        )
+    }
+
+    /**
+     * Up to [limit] lines older than [beforeSeq], newest first, for the page that reads the log: only those
+     * of [level], of [launch] and with [text] in the message or the trail, for each one given.
+     */
+    suspend fun page(
+        beforeSeq: Long,
+        limit: Int,
+        level: Logger.Level? = null,
+        launch: String? = null,
+        text: String? = null,
+    ): List<LogRecord> = onDb {
+        val like = text?.takeIf { it.isNotBlank() }?.let { "%" + it.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" }
+        queries.linesBefore(beforeSeq, level?.ordinal?.toLong(), launch, like, limit.toLong()).executeAsList().map {
+            // Redacted again: lines stored by a version that did not redact them yet.
+            LogRecord(it.seq, it.ts, levelOf(it.level), it.launch, Redaction.redact(it.trail), Redaction.redact(it.message))
+        }
     }
 
     /** Returns once every line queued before the call is written. */
