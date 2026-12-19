@@ -85,6 +85,7 @@ import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sun.jna.Native
 import io.sonora.core.SonoraCoreContainer
+import io.sonora.core.spi.DeviceKind
 import io.sonora.feature.connect.SonoraConnect
 import io.sonora.feature.connect.installConnect
 import io.sonora.feature.lyrics.installLyrics
@@ -1237,7 +1238,7 @@ private suspend fun buildGraph(
     installConnect(
         core.features,
         core.uiExtensions,
-        SonoraConnect(settings, rootLogger, desktopDeviceName()),
+        SonoraConnect(settings, rootLogger, desktopDeviceName(), DeviceKind.Computer),
         settings,
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
     )

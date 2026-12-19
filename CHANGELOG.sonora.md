@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- A download waiting for another try says when ("Retrying in 5 min"), and the Downloads page has a notice with "Retry" for all of them ([7ba44d7](https://github.com/Spippolo-82/Sonora/commit/7ba44d7eb8def1b67b47b4cc5ca4a006c8998483))
+- Connect: a device nearby whose Sonora is too old to pair shows "Update needed", and one that tries to pair is named in a message ([127591a](https://github.com/Spippolo-82/Sonora/commit/127591a9aa96d1149707bfdf6ee375e84fddf3af), [d8cb8ff](https://github.com/Spippolo-82/Sonora/commit/d8cb8ffcb8685075c35d6caa77082dd9a1112b24))
+
+### IMPROVED
+- The Devices page is redrawn: linked devices with what they play and the "Listen there" and "Listen here" buttons, the devices on this Wi-Fi with a Link button each, and the settings in one group ([d8cb8ff](https://github.com/Spippolo-82/Sonora/commit/d8cb8ffcb8685075c35d6caa77082dd9a1112b24), [ed2ba28](https://github.com/Spippolo-82/Sonora/commit/ed2ba288c9cabd9ec2b381edd6e6cdf54917f193))
+- Connect: devices show the icon of what they are (phone, tablet, computer, TV), once they run this version ([127591a](https://github.com/Spippolo-82/Sonora/commit/127591a9aa96d1149707bfdf6ee375e84fddf3af))
+- A download that stopped for lack of network says "No connection" ([7ba44d7](https://github.com/Spippolo-82/Sonora/commit/7ba44d7eb8def1b67b47b4cc5ca4a006c8998483))
+
 ## 4.2.1
 
 ### NEW

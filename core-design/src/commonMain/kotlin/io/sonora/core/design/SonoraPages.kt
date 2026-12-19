@@ -119,6 +119,11 @@ interface SonoraPages {
     @Composable
     fun PageNotice(icon: ImageVector, title: String, detail: String?, action: ShowcaseButton?, modifier: Modifier)
 
+    /** A [PageNotice] that offers the page's main action, [primary], filled, and [tertiary], a way elsewhere, as a text button under it. */
+    @Composable
+    fun PageNotice(icon: ImageVector, title: String, detail: String?, primary: ShowcaseButton?, tertiary: ShowcaseButton?, modifier: Modifier) =
+        PageNotice(icon, title, detail, primary, modifier)
+
     @Composable
     fun SearchField(value: String, onValueChange: (String) -> Unit, label: String, autoFocus: Boolean, onSearch: () -> Unit, modifier: Modifier)
 }

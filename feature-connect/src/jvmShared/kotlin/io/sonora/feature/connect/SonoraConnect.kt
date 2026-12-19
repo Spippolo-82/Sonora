@@ -3,6 +3,7 @@ package io.sonora.feature.connect
 import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectException.Reason
 import io.sonora.core.spi.ConnectPeer
+import io.sonora.core.spi.DeviceKind
 import io.sonora.core.spi.RoomLink
 import io.sonora.feature.connect.ConnectCrypto.open
 import io.sonora.feature.connect.ConnectCrypto.readFrame
@@ -16,6 +17,7 @@ import io.sonora.feature.connect.ConnectWire.MAX_CLOCK_SKEW_MS
 import io.sonora.feature.connect.ConnectWire.NAME
 import io.sonora.feature.connect.ConnectWire.NAME_MAX
 import io.sonora.feature.connect.ConnectWire.PEER_TICK_MS
+import io.sonora.feature.connect.ConnectWire.PROTOCOL
 import io.sonora.feature.connect.ConnectWire.READ_TIMEOUT_MS
 import io.sonora.feature.connect.ConnectWire.RELAY
 import io.sonora.feature.connect.ConnectWire.RELAY_ONLINE_MS
@@ -29,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +68,7 @@ class SonoraConnect(
     private val settings: SettingsStore,
     logger: Logger?,
     private val defaultName: String,
+    override val deviceKind: DeviceKind = DeviceKind.Unknown,
     onLocalNetwork: (Boolean) -> Unit = {},
 ) : ConnectTransport {
     private val log = logger?.fork("connect")
@@ -92,7 +96,7 @@ class SonoraConnect(
 
     private val book = PairedBook(settings)
     private val answered = AnsweredRequests()
-    private val lan = LanNetwork(scope, log, deviceName, active, book, onLocalNetwork, ::answer)
+    private val lan = LanNetwork(scope, log, deviceName, deviceKind, active, book, onLocalNetwork, ::answer)
     private val pairings = Pairing(scope, log, ::myId, deviceName, book::add)
     private val relay = RelayChannel(scope, log, ::myId, ::serveBody, ::outcome)
     private val links = LinkPairing(log, lan, pairings, relay, book.paired, ::myId)
@@ -113,12 +117,17 @@ class SonoraConnect(
         paired.values.map { p ->
             val near = p.id in online
             val remote = !near && heard[p.id]?.let { now - it < RELAY_ONLINE_MS } == true
-            ConnectPeer(p.id, p.name, paired = true, online = near || remote, remote = remote)
+            val kind = online[p.id]?.kind?.takeUnless { it == DeviceKind.Unknown } ?: p.kind
+            ConnectPeer(p.id, p.name, paired = true, online = near || remote, remote = remote, kind = kind)
         }.sortedBy { it.name.lowercase() } +
-            online.filterKeys { it !in paired }.map { (id, s) -> ConnectPeer(id, s.name, paired = false, online = true) }.sortedBy { it.name.lowercase() }
+            online.filterKeys { it !in paired }
+                .map { (id, s) -> ConnectPeer(id, s.name, paired = false, online = true, kind = s.kind, outdated = s.version < PROTOCOL) }
+                .sortedBy { it.name.lowercase() }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     override val pairing: StateFlow<ConnectPairing?> = pairings.pairing
+
+    override val outdatedAsks: Flow<String> = pairings.outdatedAsks
 
     init {
         scope.launch { book.sealStoredKeys() }

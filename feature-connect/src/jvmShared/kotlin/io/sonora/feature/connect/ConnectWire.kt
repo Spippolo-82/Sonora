@@ -3,6 +3,7 @@ package io.sonora.feature.connect
 import io.sonora.core.spi.ConnectException
 import io.sonora.core.spi.ConnectException.Reason
 import io.sonora.core.spi.ConnectFeature
+import io.sonora.core.spi.DeviceKind
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -10,7 +11,17 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  * A paired device and the key both devices agreed when pairing. [signsBeacons] once it has proven a beacon with that
  * key: from then on an unproven beacon in its name is not believed.
  */
-internal data class PairedDevice(val id: String, val name: String, val key: ByteArray, val signsBeacons: Boolean = false)
+internal data class PairedDevice(
+    val id: String,
+    val name: String,
+    val key: ByteArray,
+    val signsBeacons: Boolean = false,
+    val kind: DeviceKind = DeviceKind.Unknown,
+)
+
+internal fun DeviceKind.wire(): String = name.lowercase()
+
+internal fun deviceKind(wire: String?): DeviceKind = DeviceKind.entries.firstOrNull { it.wire() == wire } ?: DeviceKind.Unknown
 
 /** The constants of Connect's wire protocol and of the settings it keeps. */
 @OptIn(ExperimentalEncodingApi::class)
@@ -35,6 +46,7 @@ internal object ConnectWire {
     const val READ_TIMEOUT_MS = 20_000
     const val PAIRING_TIMEOUT_MS = 120_000
     const val MAX_CLOCK_SKEW_MS = 300_000L
+    const val MAX_OUTDATED_ASKS = 32
     const val FRAME_MAX = 4 * 1024 * 1024
     const val NAME_MAX = 40
     const val ID_BYTES = 12

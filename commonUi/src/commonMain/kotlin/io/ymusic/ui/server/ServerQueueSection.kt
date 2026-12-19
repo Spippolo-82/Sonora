@@ -1,14 +1,10 @@
 package io.ymusic.ui.server
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,8 +21,11 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.HandoffIcons
 import io.sonora.core.design.HandoffTiles
 import io.sonora.core.spi.server.ServerPlayQueue
+import io.sonora.ui.widgets.SheetSectionLabel
+import io.sonora.ui.widgets.ToggleTile
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.LocalSnackbar
+import io.ymusic.ui.SegmentedList
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.connect_send
@@ -65,23 +64,18 @@ internal fun ServerQueueSection(graph: AppGraph) {
             null
         }
     }
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.connect_server_queue), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.connect_server_queue_save, current.account.kind.label), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(Res.string.connect_server_queue_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Switch(checked = enabled, onCheckedChange = { on -> scope.launch { sync.setEnabled(on) } })
-        }
+    SheetSectionLabel(stringResource(Res.string.connect_server_queue))
+    SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        ToggleTile(
+            stringResource(Res.string.connect_server_queue_save, current.account.kind.label),
+            enabled,
+            { on -> scope.launch { sync.setEnabled(on) } },
+            supporting = stringResource(Res.string.connect_server_queue_hint),
+            icon = Symbols.AutoMirrored.Outlined.QueueMusic,
+        )
         saved?.let { queue ->
             val song = queue.songs.firstOrNull { it.id == queue.currentId } ?: queue.songs.first()
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
                     Text(
@@ -114,6 +108,5 @@ internal fun ServerQueueSection(graph: AppGraph) {
                 )
             }
         }
-        HorizontalDivider(Modifier.padding(top = 4.dp))
     }
 }

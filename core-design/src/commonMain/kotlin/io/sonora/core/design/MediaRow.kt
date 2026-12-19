@@ -26,7 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -77,6 +79,7 @@ fun MediaRow(
     columns: List<String?> = emptyList(),
     contentPadding: PaddingValues = MediaRowPadding,
     contentModifier: Modifier = Modifier,
+    sourceIconTint: Color = Color.Unspecified,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -111,7 +114,7 @@ fun MediaRow(
             )
             if (columns.isEmpty() && (!subtitle.isNullOrEmpty() || sourceIcon != null || badge != null)) {
                 Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    sourceIcon?.let { Icon(it, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant) }
+                    sourceIcon?.let { Icon(it, null, Modifier.size(14.dp), tint = sourceIconTint.takeOrElse { scheme.onSurfaceVariant }) }
                     if (!subtitle.isNullOrEmpty()) {
                         Text(
                             subtitle,
@@ -141,7 +144,7 @@ fun MediaRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (index == 0) sourceIcon?.let { Icon(it, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant) }
+                if (index == 0) sourceIcon?.let { Icon(it, null, Modifier.size(14.dp), tint = sourceIconTint.takeOrElse { scheme.onSurfaceVariant }) }
                 Text(text.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

@@ -135,6 +135,18 @@ internal object AppPages : SonoraPages {
     }
 
     @Composable
+    override fun PageNotice(icon: ImageVector, title: String, detail: String?, primary: ShowcaseButton?, tertiary: ShowcaseButton?, modifier: Modifier) {
+        io.sonora.ui.widgets.PageNotice(
+            icon,
+            title,
+            detail,
+            modifier,
+            primary = primary?.let { PageNoticeAction(it.label, it.icon, it.onClick) },
+            tertiary = tertiary?.let { PageNoticeAction(it.label, it.icon, it.onClick) },
+        )
+    }
+
+    @Composable
     override fun SearchField(value: String, onValueChange: (String) -> Unit, label: String, autoFocus: Boolean, onSearch: () -> Unit, modifier: Modifier) {
         AppTextField(
             value = value,

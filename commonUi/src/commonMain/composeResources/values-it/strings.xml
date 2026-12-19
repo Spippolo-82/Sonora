@@ -702,8 +702,8 @@
     <string name="connect_send">Ascolta lì</string>
     <string name="devices_cast">Chromecast e TV</string>
     <string name="side_panel_queue">Coda</string>
-    <string name="connect_sync_history">Condividi gli ascolti con i tuoi dispositivi</string>
-    <string name="connect_sync_history_hint">I dispositivi collegati si scambiano ascolti e Riascolta, così la panoramica d'ascolto e Riascolta li mostrano tutti.</string>
+    <string name="connect_sync_history">Condividi gli ascolti</string>
+    <string name="connect_sync_history_hint">Ascolti e Riascolta uguali su tutti i tuoi dispositivi collegati</string>
     <string name="nd_download">Scarica</string>
     <string name="nd_download_queued">%1$d brani aggiunti ai download</string>
     <string name="nd_download_none">Qui è già tutto scaricato</string>
@@ -756,9 +756,11 @@
     <string name="connect_server_queue_save">Salva la coda su %1$s</string>
     <string name="connect_server_queue_hint">Riprendi da dove eri rimasto su qualsiasi dispositivo, anche senza Sonora aperta sull’altro.</string>
     <string name="connect_server_queue_by">salvata da %1$s</string>
-    <string name="connect_rooms">Stanze d’ascolto</string>
+    <string name="connect_rooms">Ascolta insieme</string>
     <string name="connect_rooms_hint">Ascoltate insieme ovunque siate: tutti sentono ciò che suona chi ospita, sincronizzati. I brani di un server musicale suonano per gli ospiti collegati allo stesso server; gli altri li ricevono da YouTube.</string>
     <string name="connect_room_start">Apri una stanza</string>
+    <string name="connect_room_start_hint">Chi entra sente quello che suoni tu</string>
+    <string name="connect_room_join_short_hint">Con il codice di chi ospita</string>
     <string name="connect_room_join">Entra in una stanza</string>
     <string name="connect_room_join_hint">Inserisci il codice condiviso da chi ospita.</string>
     <string name="connect_room_join_button">Entra</string>
@@ -1541,6 +1543,25 @@
         <item quantity="one">%1$d download aspetta il Wi-Fi</item>
         <item quantity="many">%1$d download aspettano il Wi-Fi</item>
         <item quantity="other">%1$d download aspettano il Wi-Fi</item>
+    </plurals>
+    <string name="downloads_error_offline">Senza connessione</string>
+    <string name="downloads_state_retry">Riprovo %1$s</string>
+    <string name="downloads_retry_next">Il prossimo %1$s</string>
+    <string name="downloads_in_soon">tra pochi secondi</string>
+    <plurals name="downloads_in_minutes">
+        <item quantity="one">tra %1$d min</item>
+        <item quantity="many">tra %1$d min</item>
+        <item quantity="other">tra %1$d min</item>
+    </plurals>
+    <plurals name="downloads_in_hours">
+        <item quantity="one">tra %1$d ora</item>
+        <item quantity="many">tra %1$d ore</item>
+        <item quantity="other">tra %1$d ore</item>
+    </plurals>
+    <plurals name="downloads_retrying">
+        <item quantity="one">%1$d download riprova da solo</item>
+        <item quantity="many">%1$d download riprovano da soli</item>
+        <item quantity="other">%1$d download riprovano da soli</item>
     </plurals>
     <string name="app_log_title">Log dell'app</string>
     <string name="app_log_search">Cerca nel log</string>
