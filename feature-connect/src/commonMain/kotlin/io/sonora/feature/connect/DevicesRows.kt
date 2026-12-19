@@ -105,7 +105,7 @@ private fun LinkedDevices(connect: DeviceConnect, linked: List<ConnectPeer>, onD
                 widgets.ListTile(
                     peer.name,
                     note,
-                    DevicesIcon,
+                    peer.kind.icon(),
                     if (busy == peer.id) {
                         { LoadingIndicator(Modifier.size(20.dp)) }
                     } else {

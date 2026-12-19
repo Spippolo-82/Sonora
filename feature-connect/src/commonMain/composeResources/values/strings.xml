@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="section_connect">Devices</string>
-    <string name="connect_intro">Link Sonora on your other phones and tablets on the same Wi-Fi, then move the music between them or control it from here.</string>
-    <string name="connect_enable">Find devices on this Wi-Fi</string>
+    <string name="connect_intro">Move the music between your phones, tablets and computers with Sonora, or control it from here.</string>
+    <string name="connect_enable">On this Wi-Fi</string>
     <string name="connect_this_device">This device</string>
     <string name="connect_rename">Rename</string>
     <string name="connect_name_label">Device name</string>
     <string name="connect_paired">Linked devices</string>
     <string name="connect_nearby">On this Wi-Fi</string>
-    <string name="connect_none_nearby">No other device with Sonora open on this Wi-Fi.</string>
+    <string name="connect_none_nearby">No other device</string>
     <string name="connect_pair">Link</string>
     <string name="connect_forget">Unlink</string>
     <string name="connect_offline">Not reachable</string>
-    <string name="connect_idle">Nothing playing</string>
     <string name="connect_take">Play here</string>
     <string name="connect_send">Play there</string>
     <string name="devices_link">Link a device</string>
@@ -46,8 +45,19 @@
     <string name="cd_pause">Pause</string>
     <string name="cd_play">Play</string>
     <string name="cd_previous">Previous</string>
-    <string name="connect_edit">Edit</string>
     <string name="error_generic">Something went wrong (%1$s)</string>
     <string name="connect_extension">Connect</string>
     <string name="connect_extension_hint">Play on your other Sonora devices and control them from here. Turning it off disconnects this device.</string>
+    <string name="connect_intro_title">Link your devices</string>
+    <string name="connect_search_wifi">Search this Wi-Fi</string>
+    <string name="connect_enable_hint">Find the other devices with Sonora open</string>
+    <string name="connect_none_nearby_hint">Open Sonora on the other device, on the same Wi-Fi</string>
+    <string name="connect_on_this_network">On this network</string>
+    <string name="connect_status_playing">%1$s · playing</string>
+    <string name="connect_outdated_badge">Needs update</string>
+    <string name="connect_outdated_asked">%1$s tried to link, but Sonora there needs an update.</string>
+    <string name="connect_link_code_hint">For a device on another network</string>
+    <string name="connect_link_code_turns_on">Turns on “Over the internet”</string>
+    <string name="connect_add_device">Link another device</string>
+    <string name="connect_settings">How they find you</string>
 </resources>

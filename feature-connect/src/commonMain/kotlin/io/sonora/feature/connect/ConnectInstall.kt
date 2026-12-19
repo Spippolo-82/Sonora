@@ -1,11 +1,13 @@
 package io.sonora.feature.connect
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.sonora.core.design.DevicesSheetSlot
 import io.sonora.core.design.FeatureExtension
+import io.sonora.core.design.LocalSonoraWidgets
 import io.sonora.core.design.OverlaySlot
 import io.sonora.core.design.SettingsSectionSlot
 import io.sonora.core.design.UiExtensionRegistry
@@ -14,6 +16,7 @@ import io.sonora.core.spi.FeatureRegistry
 import io.sonora.feature.connect.resources.Res
 import io.sonora.feature.connect.resources.connect_extension
 import io.sonora.feature.connect.resources.connect_extension_hint
+import io.sonora.feature.connect.resources.connect_outdated_asked
 import io.sonora.feature.connect.resources.section_connect
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
@@ -21,6 +24,7 @@ import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 
 private const val OWNER = "feature.connect"
 
@@ -82,6 +86,10 @@ private class PairingOverlay(private val transport: ConnectTransport) : OverlayS
     override fun Content() {
         val pairing by transport.pairing.collectAsState()
         pairing?.let { PairingDialog(it, transport) }
+        val snackbar = LocalSonoraWidgets.current.rememberSnackbar()
+        LaunchedEffect(transport) {
+            transport.outdatedAsks.collect { name -> snackbar(getString(Res.string.connect_outdated_asked, name)) }
+        }
     }
 }
 

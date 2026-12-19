@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="section_connect">Dispositivi</string>
-    <string name="connect_intro">Collega Sonora sugli altri telefoni e tablet della stessa rete Wi-Fi, poi sposta la musica tra loro o controllala da qui.</string>
-    <string name="connect_enable">Cerca dispositivi su questa rete Wi-Fi</string>
+    <string name="connect_intro">Sposta la musica tra telefoni, tablet e computer con Sonora, o controllala da qui.</string>
+    <string name="connect_enable">Su questa rete Wi-Fi</string>
     <string name="connect_this_device">Questo dispositivo</string>
     <string name="connect_rename">Rinomina</string>
     <string name="connect_name_label">Nome del dispositivo</string>
     <string name="connect_paired">Dispositivi collegati</string>
     <string name="connect_nearby">Su questa rete Wi-Fi</string>
-    <string name="connect_none_nearby">Nessun altro dispositivo con Sonora aperta su questa rete Wi-Fi.</string>
+    <string name="connect_none_nearby">Nessun altro dispositivo</string>
     <string name="connect_pair">Collega</string>
     <string name="connect_forget">Scollega</string>
     <string name="connect_offline">Non raggiungibile</string>
-    <string name="connect_idle">Niente in riproduzione</string>
     <string name="connect_take">Ascolta qui</string>
     <string name="connect_send">Ascolta lì</string>
     <string name="devices_link">Collega un dispositivo</string>
@@ -46,8 +45,19 @@
     <string name="cd_pause">Pausa</string>
     <string name="cd_play">Riproduci</string>
     <string name="cd_previous">Precedente</string>
-    <string name="connect_edit">Modifica</string>
     <string name="error_generic">Si è verificato un problema (%1$s)</string>
     <string name="connect_extension">Connect</string>
     <string name="connect_extension_hint">Riproduci sugli altri dispositivi Sonora e controllali da qui. Spegnendolo questo dispositivo si scollega.</string>
+    <string name="connect_intro_title">Collega i tuoi dispositivi</string>
+    <string name="connect_search_wifi">Cerca su questa rete Wi-Fi</string>
+    <string name="connect_enable_hint">Cerca gli altri dispositivi con Sonora aperta</string>
+    <string name="connect_none_nearby_hint">Apri Sonora sull’altro dispositivo, sulla stessa rete Wi-Fi</string>
+    <string name="connect_on_this_network">Su questa rete</string>
+    <string name="connect_status_playing">%1$s · in riproduzione</string>
+    <string name="connect_outdated_badge">Da aggiornare</string>
+    <string name="connect_outdated_asked">%1$s ha provato a collegarsi, ma lì Sonora è da aggiornare.</string>
+    <string name="connect_link_code_hint">Per un dispositivo su un’altra rete</string>
+    <string name="connect_link_code_turns_on">Accende «Tramite internet»</string>
+    <string name="connect_add_device">Collega un altro dispositivo</string>
+    <string name="connect_settings">Come ti trovano</string>
 </resources>
