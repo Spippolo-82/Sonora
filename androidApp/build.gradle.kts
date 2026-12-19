@@ -14,6 +14,8 @@ base { archivesName.set("Sonora-$appVersionName") }
 // ABI could install an APK carrying only some of them and crash at the first engine call.
 val appAbis = FfmpegBuild.ANDROID_ABIS
 
+val sonoraTestBuild = providers.gradleProperty("sonora.testBuild").orNull == "true"
+
 android {
     namespace = "io.ymusic.android"
     compileSdk { version = release(Versions.compileSdk) { minorApiLevel = Versions.compileSdkMinor } }
@@ -42,6 +44,9 @@ android {
         // Sonora: the key the update feed's APK entries must be signed with (sonora.updatePublicKey). Empty = not checked.
         val updatePublicKey = providers.gradleProperty("sonora.updatePublicKey").orNull.orEmpty().trim()
         buildConfigField("String", "UPDATE_PUBLIC_KEY", "\"$updatePublicKey\"")
+        // Sonora: a CI test build signed with the test key installs beside the released app and takes no updates.
+        buildConfigField("boolean", "TEST_BUILD", "$sonoraTestBuild")
+        manifestPlaceholders["appLabel"] = if (sonoraTestBuild) "Sonora test" else "@string/app_name"
         // The shipped engine_ymusic.js asset's revision (Versions.engineJsVersion).
         buildConfigField("long", "ENGINE_JS_VERSION", "${Versions.engineJsVersion}L")
     }
@@ -73,6 +78,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            if (sonoraTestBuild) applicationIdSuffix = ".test"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

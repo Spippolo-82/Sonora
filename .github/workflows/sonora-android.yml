@@ -13,6 +13,11 @@ name: sonora-android
 # carrying update-v3-beta.json instead, which the stable app never reads (it follows releases/latest).
 # Signed with the SONORA_KEYSTORE_* secrets when set (so each build installs over the last one),
 # otherwise with a throwaway debug key (uninstall the previous build first).
+# A release run takes its secrets from the `sonora-release` environment, which the repository can limit to main:
+# kept there, the release keystore and SONORA_UPDATE_KEY are out of reach of a push to any other branch. With
+# SONORA_TEST_KEYSTORE_* set, a test build is signed with that key instead and installs beside the released app as
+# io.sonora.android.test. With SONORA_UPDATE_KEY (an EC P-256 private key, PEM) a release's update.json carries a
+# signature per APK, which the app checks once gradle.properties has sonora.updatePublicKey.
 on:
   push:
     branches: [main, 'feature/**']

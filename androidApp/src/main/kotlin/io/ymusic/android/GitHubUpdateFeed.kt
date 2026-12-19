@@ -28,7 +28,7 @@ import projectcommon.json.stringOrNull
 
 /**
  * The newest release on GitHub, from the update.json the release workflow attaches to it: the APK
- * for this device's ABI. Checked at start and every [CHECK_EVERY_MS] while the app runs.
+ * for this device's ABI. Checked at start and every [CHECK_EVERY_MS] while the app runs, unless not [enabled].
  * With a [publicKey] (base64 X.509 SubjectPublicKeyInfo) an APK is offered only when the feed carries the
  * update key's signature over its ABI, version code and hash.
  */
@@ -37,13 +37,14 @@ class GitHubUpdateFeed(
     scope: CoroutineScope,
     private val logger: Logger?,
     private val publicKey: String = "",
+    private val enabled: Boolean = true,
 ) {
     private val _latest = MutableStateFlow<AppUpdate?>(null)
     val latest: StateFlow<AppUpdate?> = _latest
 
     init {
         scope.launch {
-            while (true) {
+            while (enabled) {
                 try {
                     refresh()
                 } catch (cancel: CancellationException) {
@@ -58,6 +59,7 @@ class GitHubUpdateFeed(
 
     /** Fetches the feed now; null when the latest release carries no build for this device. */
     suspend fun refresh(): AppUpdate? {
+        if (!enabled) return null
         val update = withContext(Dispatchers.IO) {
             client.execute(RequestBuilder().url(FEED_URL).get().build()).use { response ->
                 // A release published before the feed existed has no update.json.
