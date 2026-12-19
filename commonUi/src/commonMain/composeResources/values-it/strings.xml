@@ -1542,6 +1542,25 @@
         <item quantity="many">%1$d download aspettano il Wi-Fi</item>
         <item quantity="other">%1$d download aspettano il Wi-Fi</item>
     </plurals>
+    <string name="downloads_error_offline">Senza connessione</string>
+    <string name="downloads_state_retry">Riprovo %1$s</string>
+    <string name="downloads_retry_next">Il prossimo %1$s</string>
+    <string name="downloads_in_soon">tra pochi secondi</string>
+    <plurals name="downloads_in_minutes">
+        <item quantity="one">tra %1$d min</item>
+        <item quantity="many">tra %1$d min</item>
+        <item quantity="other">tra %1$d min</item>
+    </plurals>
+    <plurals name="downloads_in_hours">
+        <item quantity="one">tra %1$d ora</item>
+        <item quantity="many">tra %1$d ore</item>
+        <item quantity="other">tra %1$d ore</item>
+    </plurals>
+    <plurals name="downloads_retrying">
+        <item quantity="one">%1$d download riprova da solo</item>
+        <item quantity="many">%1$d download riprovano da soli</item>
+        <item quantity="other">%1$d download riprovano da soli</item>
+    </plurals>
     <string name="app_log_title">Log dell'app</string>
     <string name="app_log_search">Cerca nel log</string>
     <string name="app_log_empty">Nessuna riga</string>

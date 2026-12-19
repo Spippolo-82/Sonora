@@ -41,6 +41,8 @@ import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.TabPill
+import io.sonora.ui.downloads.inText
+import io.sonora.ui.downloads.rememberNowMs
 import io.sonora.ui.widgets.ShelfNotice
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.download.DownloadFormat
@@ -76,6 +78,7 @@ import io.ymusic.ui.resources.downloads_empty_paused
 import io.ymusic.ui.resources.downloads_empty_running
 import io.ymusic.ui.resources.downloads_empty_waiting
 import io.ymusic.ui.resources.downloads_error_folder_access
+import io.ymusic.ui.resources.downloads_error_offline
 import io.ymusic.ui.resources.downloads_failed
 import io.ymusic.ui.resources.downloads_filter_all
 import io.ymusic.ui.resources.downloads_filter_completed
@@ -91,11 +94,14 @@ import io.ymusic.ui.resources.downloads_pause_all
 import io.ymusic.ui.resources.downloads_remove_selected_message
 import io.ymusic.ui.resources.downloads_remove_selected_title
 import io.ymusic.ui.resources.downloads_resume_all
+import io.ymusic.ui.resources.downloads_retry_next
+import io.ymusic.ui.resources.downloads_retrying
 import io.ymusic.ui.resources.downloads_state_canceled
 import io.ymusic.ui.resources.downloads_state_downloading
 import io.ymusic.ui.resources.downloads_state_preparing
 import io.ymusic.ui.resources.downloads_state_processing
 import io.ymusic.ui.resources.downloads_state_queued
+import io.ymusic.ui.resources.downloads_state_retry
 import io.ymusic.ui.resources.downloads_state_waiting_wifi
 import io.ymusic.ui.resources.downloads_unavailable
 import io.ymusic.ui.resources.downloads_waiting_wifi
@@ -131,6 +137,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
+import projectcommon.error.NETWORK_CODE
 import projectcommon.error.Playability
 import projectcommon.error.errorCode
 import projectcommon.error.playabilityOf
@@ -187,6 +194,9 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val paused = visible.any { it.state == DownloadState.PAUSED }
     val wifiOnly = graph.wifiOnlyDownloads
     val waitingForWifi by remember(wifiOnly) { wifiOnly?.waiting ?: MutableStateFlow(0) }.collectAsStateWithLifecycle()
+    val recovery = graph.downloadRecovery
+    val retries by remember(recovery) { recovery?.retries ?: MutableStateFlow(emptyMap()) }.collectAsStateWithLifecycle()
+    val nowMs = rememberNowMs(ticking = retries.isNotEmpty())
 
     // Report scroll into the shell's ScrollHost so the shared app bar lifts on scroll, like Library/Discover.
     val listState = rememberLazyListState()
@@ -349,10 +359,27 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
                     }
                 }
             }
+            if (retries.isNotEmpty() && recovery != null) {
+                item(key = "retries") {
+                    Box(
+                        Modifier.padding(horizontal = DesignSpacing.MarginCompact).padding(bottom = DesignSpacing.Space8)
+                            .clip(RoundedCornerShape(DesignSpacing.SettingsCardCorner)).background(DesignColors.SettingsCard),
+                    ) {
+                        ShelfNotice(
+                            icon = Symbols.Outlined.CloudOff,
+                            title = pluralStringResource(Res.plurals.downloads_retrying, retries.size, retries.size),
+                            detail = stringResource(Res.string.downloads_retry_next, inText(retries.values.min(), nowMs)),
+                            action = stringResource(Res.string.retry),
+                            onClick = recovery::retryNow,
+                        )
+                    }
+                }
+            }
             items(shown, key = { task -> task.id }) { task ->
                 DownloadRow(
                     task, service,
                     waitingForWifi = waitingForWifi > 0,
+                    retryIn = retries[task.id]?.let { inText(it, nowMs) },
                     modifier = Modifier.animateItem(),
                     selecting = selecting,
                     selected = task.id in selection,
@@ -559,6 +586,7 @@ private fun DownloadRow(
     task: DownloadTask,
     service: DownloadService,
     waitingForWifi: Boolean,
+    retryIn: String?,
     modifier: Modifier,
     selecting: Boolean,
     selected: Boolean,
@@ -575,7 +603,8 @@ private fun DownloadRow(
 ) {
     val failed = task.state == DownloadState.FAILED
     val shape = RoundedCornerShape(RowCorner)
-    val subtitle = downloadSubtitle(task, waitingForWifi)
+    val retrying = failed && retryIn != null
+    val subtitle = if (retrying) "${task.format.badge()} · ${stringResource(Res.string.downloads_state_retry, retryIn.orEmpty())}" else downloadSubtitle(task, waitingForWifi)
     val gesture = Modifier
         .padding(horizontal = DesignSpacing.Space8, vertical = DesignSpacing.Space2)
         .clip(shape)
@@ -597,7 +626,12 @@ private fun DownloadRow(
         lead = MediaRowLead.Art(wide = task.format.isVideo) { s ->
             ArtImage(task.thumbnailUrl, s) { ThumbPlaceholder(Symbols.Outlined.FileDownload, 22.dp) }
         },
-        sourceIcon = if (failed) Symbols.Outlined.ErrorOutline else null,
+        sourceIcon = when {
+            retrying -> Symbols.Outlined.Schedule
+            failed -> Symbols.Outlined.ErrorOutline
+            else -> null
+        },
+        sourceIconTint = if (retrying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
         progress = task.barProgress(),
         titleLines = 2,
         contentPadding = PaddingValues(start = DesignSpacing.Space8, top = RowVertical, bottom = RowVertical),
@@ -660,6 +694,7 @@ private fun downloadErrorUiText(task: DownloadTask): UiText {
     val code = task.errorCode ?: return task.errorMessage?.let(UiText::Plain) ?: UiText.Resource(Res.string.downloads_failed)
     return when {
         code == DownloadFolderAccessException.CODE -> UiText.Resource(Res.string.downloads_error_folder_access)
+        code == NETWORK_CODE -> UiText.Resource(Res.string.downloads_error_offline)
         playabilityOf(code) == Playability.SignInRequired -> UiText.Resource(Res.string.playback_sign_in_required)
         playabilityOf(code) == Playability.Unavailable -> UiText.Resource(Res.string.playback_unavailable)
         playabilityOf(code) == Playability.RetryLater -> UiText.Resource(Res.string.playback_retry_later)

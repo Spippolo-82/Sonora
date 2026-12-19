@@ -1603,6 +1603,22 @@
         <item quantity="one">%1$d download waits for Wi-Fi</item>
         <item quantity="other">%1$d downloads wait for Wi-Fi</item>
     </plurals>
+    <string name="downloads_error_offline">No connection</string>
+    <string name="downloads_state_retry">Retrying %1$s</string>
+    <string name="downloads_retry_next">The next one %1$s</string>
+    <string name="downloads_in_soon">in a few seconds</string>
+    <plurals name="downloads_in_minutes">
+        <item quantity="one">in %1$d min</item>
+        <item quantity="other">in %1$d min</item>
+    </plurals>
+    <plurals name="downloads_in_hours">
+        <item quantity="one">in %1$d hour</item>
+        <item quantity="other">in %1$d hours</item>
+    </plurals>
+    <plurals name="downloads_retrying">
+        <item quantity="one">%1$d download retries by itself</item>
+        <item quantity="other">%1$d downloads retry by themselves</item>
+    </plurals>
     <string name="app_log_title">App log</string>
     <string name="app_log_search">Search the log</string>
     <string name="app_log_empty">No lines</string>
