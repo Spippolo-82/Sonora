@@ -251,50 +251,40 @@ class CastController(
     /**
      * Stream [index] of [item] for [device], or null past the last. A server stream is offered as is, then transcoded
      * to MP3 (for a codec the device lacks), then relayed through this device (for an address the device can't reach).
-     * An address that carries the server's credentials is only ever relayed: the device is not one the app can trust.
      */
     private suspend fun media(item: PlayableItem, device: CastDevice, index: Int): CastMedia? {
         val local = item as? PlayableItem.LocalMedia ?: return null
         val remote = local.uri.startsWith("http://") || local.uri.startsWith("https://")
-        val mp3 = if (remote) transcoded(local.uri) else null
-        val offers = when {
-            !remote -> listOf(Offer(local.uri, relayed = true))
-            carriesCredentials(local.uri) -> listOfNotNull(Offer(local.uri, relayed = true), mp3?.let { Offer(it, relayed = true, mp3 = true) })
-            else -> listOfNotNull(Offer(local.uri, relayed = false), mp3?.let { Offer(it, relayed = false, mp3 = true) }, Offer(local.uri, relayed = true))
+        val kinds = if (remote) listOfNotNull(StreamKind.Direct, StreamKind.Transcoded.takeIf { transcoded(local.uri) != null }, StreamKind.Relayed) else listOf(StreamKind.Relayed)
+        val (url, mime) = when (kinds.getOrNull(index) ?: return null) {
+            StreamKind.Direct -> local.uri to probeMime(local.uri)
+            StreamKind.Transcoded -> transcoded(local.uri)!! to "audio/mpeg"
+            StreamKind.Relayed -> {
+                val mime = if (remote) probeMime(local.uri) else mimeOf(local.uri)
+                val relayed = try {
+                    platform.publish(local.uri, mime, device)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (!remote) throw e
+                    log?.log(Logger.Level.INFO, "relaying a server stream to the cast device failed", e)
+                    null
+                }
+                (relayed ?: return null) to mime
+            }
         }
-        val offer = offers.getOrNull(index) ?: return null
-        val mime = when {
-            offer.mp3 -> "audio/mpeg"
-            remote -> probeMime(offer.url)
-            else -> mimeOf(offer.url)
-        }
-        val url = if (offer.relayed) relayed(offer.url, mime, device, required = !remote) ?: return null else offer.url
-        val art = local.thumbnailUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
         return CastMedia(
             url = url,
             mimeType = mime,
             title = local.displayTitle,
             artist = local.artist.orEmpty(),
             album = local.album.orEmpty(),
-            artUrl = art?.let { if (carriesCredentials(it)) relayed(it, "image/jpeg", device, required = false) else it },
+            artUrl = local.thumbnailUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") },
             durationMs = local.durationMs,
         )
     }
 
-    /** [uri] served by this device for [device]; null when a server's stream can't be relayed, unless [required]. */
-    private suspend fun relayed(uri: String, mime: String, device: CastDevice, required: Boolean): String? = try {
-        platform.publish(uri, mime, device)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        if (required) throw e
-        log?.log(Logger.Level.INFO, "relaying a server address to the cast device failed", e)
-        null
-    }
-
-    private class Offer(val url: String, val relayed: Boolean, val mp3: Boolean = false)
-
-    private fun carriesCredentials(url: String): Boolean = credentialParam.containsMatchIn(url)
+    private enum class StreamKind { Direct, Transcoded, Relayed }
 
     /** A Subsonic stream asking the server for MP3, or null when [url] is no untranscoded Subsonic stream. */
     private fun transcoded(url: String): String? {
@@ -320,9 +310,6 @@ class CastController(
         const val POLL_MS = 1_000L
         const val LOAD_REFUSED = "E96003"
         const val MAX_MISSES = 3
-
-        /** The query names the music servers sign their addresses with (Subsonic, Jellyfin, Plex) and the common token ones. */
-        val credentialParam = Regex("""[?&](t|s|p|token|access_token|api_key|apikey|x-plex-token|x-emby-token)=""", RegexOption.IGNORE_CASE)
     }
 }
 
