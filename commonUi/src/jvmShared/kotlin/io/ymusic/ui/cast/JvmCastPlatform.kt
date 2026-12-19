@@ -13,14 +13,16 @@ import kotlinx.coroutines.withContext
 
 /**
  * Casting over plain JVM sockets, shared by Android and desktop: Chromecast through the shell's [chromecast], DLNA by
- * SSDP + UPnP AVTransport, and local files served by [MediaServer]. [onScanning] lets Android hold a
- * multicast lock while devices are searched for.
+ * SSDP + UPnP AVTransport, and local files and relayed streams served by [MediaServer]. [onScanning] lets Android
+ * hold a multicast lock while devices are searched for; [onCasting] lets it stay awake while a session is open,
+ * since the device fetches the music from here.
  */
 class JvmCastPlatform(
     opener: (uri: String) -> LocalMediaSource?,
     log: Logger?,
     private val chromecast: ChromecastProtocol,
     private val onScanning: (Boolean) -> Unit = {},
+    private val onCasting: (Boolean) -> Unit = {},
 ) : CastPlatform {
     private val log = log?.fork("cast")
     private val server = MediaServer(opener, this.log)
@@ -54,12 +56,22 @@ class JvmCastPlatform(
         }
     }.flowOn(Dispatchers.IO)
 
-    override suspend fun connect(device: CastDevice): CastSession = when (device.kind) {
-        CastKind.Chromecast -> chromecast.connect(device)
-        CastKind.Dlna -> DlnaSession(
-            synchronized(renderers) { renderers[device.id] } ?: error("unknown renderer ${device.id}"),
-            log,
-        )
+    override suspend fun connect(device: CastDevice): CastSession {
+        val session = when (device.kind) {
+            CastKind.Chromecast -> chromecast.connect(device)
+            CastKind.Dlna -> DlnaSession(
+                synchronized(renderers) { renderers[device.id] } ?: error("unknown renderer ${device.id}"),
+                log,
+            )
+        }
+        onCasting(true)
+        return object : CastSession by session {
+            override suspend fun close() = try {
+                session.close()
+            } finally {
+                onCasting(false)
+            }
+        }
     }
 
     override suspend fun publish(uri: String, mimeType: String, device: CastDevice): String? =
