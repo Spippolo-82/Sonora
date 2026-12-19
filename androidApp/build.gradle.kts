@@ -143,6 +143,7 @@ dependencies {
     implementation(project(":yt-media")) // the player-cache router (LocalMediaProxy) for the WebView
     implementation(Libs.Media3.session)
     implementation(project(":log-store")) // the app log (logs.db)
+    implementation(Libs.SqlDelight.androidDriver) // WalDriver: the shell opens its databases itself
     // androidx.media.app.NotificationCompat.MediaStyle for the playback notification.
     implementation("androidx.media:media:1.8.0")
     implementation(Libs.Material3.material3)
