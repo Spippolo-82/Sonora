@@ -18,8 +18,11 @@ import kmpffmpeg.metadata.StreamMetadata
 import kmpffmpeg.metadata.isAttachedThumbnail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
@@ -60,6 +63,9 @@ class TagEditor(
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) : TagEditorFeature {
     private var staged = 0
+
+    /** One rewrite at a time: they share the work files. */
+    private val writing = Mutex()
 
     /** The song the editor is open on, or null. */
     val editing = MutableStateFlow<TagTarget?>(null)
@@ -115,19 +121,37 @@ class TagEditor(
     }
 
     suspend fun write(item: MediaStoreItem, tags: TrackTags, cover: CoverChange) {
-        val input = workDir / "tag-in"
-        val output = workDir / "tag-out"
-        withContext(Dispatchers.IO) {
-            fileSystem.createDirectories(workDir)
-            files.copyOut(item.uri.toString(), input)
-        }
-        try {
-            rewrite(input, output, tags, cover)
-            withContext(Dispatchers.IO) { files.replace(item.uri.toString(), output) }
-        } finally {
+        writing.withLock {
+            val input = workDir / "tag-in"
+            val output = workDir / "tag-out"
             withContext(Dispatchers.IO) {
-                fileSystem.delete(input, mustExist = false)
-                fileSystem.delete(output, mustExist = false)
+                fileSystem.createDirectories(workDir)
+                files.copyOut(item.uri.toString(), input)
+            }
+            var keepInput = false
+            try {
+                rewrite(input, output, tags, cover)
+                withContext(Dispatchers.IO) {
+                    if ((fileSystem.metadata(output).size ?: 0L) == 0L) throw TechnicalException("E94007", "the tag rewrite of ${item.uri} is empty")
+                    try {
+                        files.replace(item.uri.toString(), output)
+                    } catch (e: Exception) {
+                        // A content uri is written in place, so a failed write may have cut the song short.
+                        try {
+                            files.replace(item.uri.toString(), input)
+                        } catch (restoring: Exception) {
+                            keepInput = true
+                            e.addSuppressed(restoring)
+                            throw TechnicalException("E94008", "the song could not be put back; its copy is at $input", cause = e)
+                        }
+                        throw e
+                    }
+                }
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) {
+                    if (!keepInput) fileSystem.delete(input, mustExist = false)
+                    fileSystem.delete(output, mustExist = false)
+                }
             }
         }
         scanner.scan(item.uri, intoBucket = item.bucketId).collect()

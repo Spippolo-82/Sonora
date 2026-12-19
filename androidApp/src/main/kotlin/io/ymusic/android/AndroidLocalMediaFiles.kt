@@ -7,6 +7,7 @@ import io.sonora.feature.tags.LocalMediaFiles
 import okio.Path
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 
 /** Library files by their `file://` or SAF `content://` uri. A content uri is overwritten in place ("wt"). */
 class AndroidLocalMediaFiles(private val resolver: ContentResolver) : LocalMediaFiles {
@@ -20,8 +21,16 @@ class AndroidLocalMediaFiles(private val resolver: ContentResolver) : LocalMedia
         if (content == null) {
             val file = File(filePath(uri))
             val temp = File(file.parentFile, ".${file.name}.sonora-tags")
-            source.toFile().inputStream().use { from -> temp.outputStream().use { from.copyTo(it) } }
-            check(temp.renameTo(file)) { "could not replace ${file.name}" }
+            source.toFile().inputStream().use { from ->
+                temp.outputStream().use { to ->
+                    from.copyTo(to)
+                    to.fd.sync()
+                }
+            }
+            if (!temp.renameTo(file)) {
+                temp.delete()
+                throw IOException("could not replace ${file.name}")
+            }
             return
         }
         val output = resolver.openOutputStream(content, "wt") ?: throw FileNotFoundException("no output stream for $uri")
