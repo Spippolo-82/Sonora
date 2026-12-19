@@ -19,6 +19,9 @@ import projectcommon.json.stringOrNull
 /** A Subsonic `failed` response: [code] is the API's error number (40 wrong credentials, 41 no token auth, 70 not found). */
 internal class SubsonicException(val code: Int?, message: String?) : Exception("subsonic error $code: $message")
 
+/** The server takes only the password itself, and the address is plain http outside the user's network. */
+internal class PlainPasswordRefusedException(cause: Throwable) : Exception("subsonic: the password itself is not sent over http to a public host", cause)
+
 /** What the Subsonic API and Navidrome's Subsonic endpoints share: the client's version, the responses' shapes. */
 internal object SubsonicProtocol {
     const val API_VERSION = "1.16.1"

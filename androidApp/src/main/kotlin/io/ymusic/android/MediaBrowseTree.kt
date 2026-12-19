@@ -400,7 +400,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                     videoId = videoId,
                     title = mediaItem.mediaMetadata.title?.toString(),
                     artist = mediaItem.mediaMetadata.artist?.toString(),
-                    thumbnailUrl = mediaItem.mediaMetadata.artworkUri?.getQueryParameter(ARTWORK_URI_PARAM),
+                    thumbnailUrl = mediaItem.mediaMetadata.artworkUri?.let { artworkTarget(context, it) },
                 )
             }
             id.startsWith(LOCAL_SONG_PREFIX) -> {

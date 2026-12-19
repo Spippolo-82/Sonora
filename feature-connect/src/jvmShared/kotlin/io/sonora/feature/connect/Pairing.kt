@@ -125,7 +125,11 @@ internal class Pairing(
         } catch (e: java.security.GeneralSecurityException) {
             throw ConnectException(Reason.Failed, "bad pairing key", e)
         }
-        val secret = KeyAgreement.getInstance("ECDH").apply { init(keys.private); doPhase(theirKey, true) }.generateSecret()
+        val secret = try {
+            KeyAgreement.getInstance("ECDH").apply { init(keys.private); doPhase(theirKey, true) }.generateSecret()
+        } catch (e: java.security.GeneralSecurityException) {
+            throw ConnectException(Reason.Failed, "bad pairing key", e)
+        }
         val key = MessageDigest.getInstance("SHA-256").run {
             update(KDF_LABEL.toByteArray())
             update(secret)

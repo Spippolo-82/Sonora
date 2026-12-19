@@ -51,7 +51,7 @@ class Scrobbling(
 ) : ScrobbleFeature {
     private val log = log?.fork("scrobbling")
 
-    override val accounts: Flow<Map<ScrobbleService, ScrobbleAccount>> = settings.string(ACCOUNTS, "").map(::parseAccounts)
+    override val accounts: Flow<Map<ScrobbleService, ScrobbleAccount>> = settings.string(ACCOUNTS, "").map { parseAccounts(it, settings::unseal) }
     val youtube: StateFlow<Boolean> = settings.boolean(YOUTUBE, true)
 
     /** Services whose sign-in the service turned down since it was made. */
@@ -80,14 +80,41 @@ class Scrobbling(
             }
         }
         scope.launch {
+            sealStoredSecrets()
             while (true) {
-                parseAccounts(settings.string(ACCOUNTS, "").value).values.forEach { flush(it) }
+                readAccounts().values.forEach { flush(it) }
                 delay(RETRY_EVERY_MS)
             }
         }
     }
 
-    override fun storedAccounts(): Map<ScrobbleService, ScrobbleAccount> = parseAccounts(settings.string(ACCOUNTS, "").value)
+    override fun storedAccounts(): Map<ScrobbleService, ScrobbleAccount> = readAccounts()
+
+    private fun readAccounts(): Map<ScrobbleService, ScrobbleAccount> = parseAccounts(settings.string(ACCOUNTS, "").value, settings::unseal)
+
+    private suspend fun sealStoredSecrets() = storeLock.withLock {
+        val stored = settings.string(ACCOUNTS, "").value
+        if (stored.isEmpty()) return@withLock
+        val root = json.parseToJsonElement(stored) as? JsonObject ?: return@withLock
+        val plain = root.values.any { o ->
+            listOf("secret", "apiSecret").any { settings.needsSealing((o as? JsonObject)?.stringOrNull(it).orEmpty()) }
+        }
+        if (plain) storeAccounts(readAccounts())
+    }
+
+    /**
+     * Stores [all], keeping the accounts whose sealed secret does not open right now (but [disconnected]), so a
+     * failed read erases nothing. Called under [storeLock].
+     */
+    private suspend fun storeAccounts(all: Map<ScrobbleService, ScrobbleAccount>, disconnected: ScrobbleService? = null) {
+        val written = json.parseToJsonElement(encodeAccounts(settings::seal, all)) as JsonObject
+        val stored = settings.string(ACCOUNTS, "").value
+        val unopened = (if (stored.isEmpty()) null else json.parseToJsonElement(stored) as? JsonObject).orEmpty().filter { (id, account) ->
+            val secret = (account as? JsonObject)?.stringOrNull("secret")
+            id !in written && id != disconnected?.id && !secret.isNullOrEmpty() && settings.unseal(secret) == null
+        }
+        settings.putString(ACCOUNTS, JsonObject(written + unopened).toString())
+    }
 
     override fun listenBrainz(token: String): ListenBrainzReader = ListenBrainzApi(token)
 
@@ -107,8 +134,7 @@ class Scrobbling(
             }
         }
         storeLock.withLock {
-            val all = parseAccounts(settings.string(ACCOUNTS, "").value) + (service to account)
-            settings.putString(ACCOUNTS, encodeAccounts(all))
+            storeAccounts(readAccounts() + (service to account))
         }
         expiredState.update { it - service }
         scope.launch { flush(account) }
@@ -116,8 +142,7 @@ class Scrobbling(
 
     override suspend fun adopt(account: ScrobbleAccount) {
         storeLock.withLock {
-            val all = parseAccounts(settings.string(ACCOUNTS, "").value) + (account.service to account)
-            settings.putString(ACCOUNTS, encodeAccounts(all))
+            storeAccounts(readAccounts() + (account.service to account))
         }
         expiredState.update { it - account.service }
         scope.launch { flush(account) }
@@ -125,7 +150,7 @@ class Scrobbling(
 
     suspend fun disconnect(service: ScrobbleService) {
         storeLock.withLock {
-            settings.putString(ACCOUNTS, encodeAccounts(parseAccounts(settings.string(ACCOUNTS, "").value) - service))
+            storeAccounts(readAccounts() - service, disconnected = service)
             settings.putString(PENDING + service.id, "")
         }
         expiredState.update { it - service }
@@ -215,7 +240,7 @@ class Scrobbling(
     }
 
     override suspend fun similarArtists(artist: String, limit: Int): List<String> {
-        val accounts = parseAccounts(settings.string(ACCOUNTS, "").value)
+        val accounts = readAccounts()
         accounts[ScrobbleService.LastFm]?.takeIf { it.apiKey != null }?.let { return audioscrobbler(it).similarArtists(artist, limit) }
         val listenBrainz = accounts[ScrobbleService.ListenBrainz] ?: return emptyList()
         val mbid = artistMbid(artist) ?: return emptyList()
@@ -240,25 +265,25 @@ class Scrobbling(
         const val MIN_DURATION_MS = 30_000L
         const val MAX_THRESHOLD_MS = 240_000L
 
-        fun parseAccounts(stored: String): Map<ScrobbleService, ScrobbleAccount> {
+        fun parseAccounts(stored: String, unseal: (String) -> String? = { it }): Map<ScrobbleService, ScrobbleAccount> {
             if (stored.isEmpty()) return emptyMap()
             val root = json.parseToJsonElement(stored) as? JsonObject ?: return emptyMap()
             return ScrobbleService.entries.mapNotNull { service ->
                 val o = root[service.id] as? JsonObject ?: return@mapNotNull null
-                val secret = o.stringOrNull("secret") ?: return@mapNotNull null
-                service to ScrobbleAccount(service, o.stringOrNull("user").orEmpty(), secret, o.stringOrNull("apiKey"), o.stringOrNull("apiSecret"))
+                val secret = o.stringOrNull("secret")?.let(unseal) ?: return@mapNotNull null
+                service to ScrobbleAccount(service, o.stringOrNull("user").orEmpty(), secret, o.stringOrNull("apiKey"), o.stringOrNull("apiSecret")?.let(unseal))
             }.toMap()
         }
 
-        fun encodeAccounts(all: Map<ScrobbleService, ScrobbleAccount>): String = buildJsonObject {
+        fun encodeAccounts(seal: (String) -> String, all: Map<ScrobbleService, ScrobbleAccount>): String = buildJsonObject {
             all.values.forEach { a ->
                 put(
                     a.service.id,
                     buildJsonObject {
                         put("user", a.user)
-                        put("secret", a.secret)
+                        put("secret", seal(a.secret))
                         a.apiKey?.let { put("apiKey", it) }
-                        a.apiSecret?.let { put("apiSecret", it) }
+                        a.apiSecret?.let { put("apiSecret", seal(it)) }
                     },
                 )
             }

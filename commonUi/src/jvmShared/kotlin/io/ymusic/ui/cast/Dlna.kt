@@ -47,6 +47,7 @@ internal class DlnaDiscovery(private val log: Logger?) {
                     ?.substringAfter(':')?.trim()?.let(locations::add)
             }
         }
+        if (known.size > MAX_KNOWN) known.clear()
         return locations.mapNotNull { location ->
             if (location in known) return@mapNotNull known[location]
             try {
@@ -60,12 +61,13 @@ internal class DlnaDiscovery(private val log: Logger?) {
 
     /** Null when [location] is not a renderer with AVTransport. Throws when it cannot be read. */
     private fun describe(location: String): DlnaRenderer? {
+        if (!onLocalNetwork(location)) throw IOException("a UPnP description outside the local network: $location")
         val root = parseXml(httpGet(location)).child("root") ?: return null
         val base = root.childText("URLBase") ?: location
         val device = findRenderer(root.child("device") ?: return null) ?: return null
         val services = device.child("serviceList")?.all("service").orEmpty()
         fun control(type: String) = services.firstOrNull { it.childText("serviceType")?.contains(type) == true }
-            ?.childText("controlURL")?.let { URI(base).resolve(it).toString() }
+            ?.childText("controlURL")?.let { URI(base).resolve(it).toString() }?.takeIf(::onLocalNetwork)
         val av = control(":AVTransport:") ?: return null
         val udn = device.childText("UDN") ?: location
         val name = device.childText("friendlyName") ?: URL(location).host
@@ -76,6 +78,28 @@ internal class DlnaDiscovery(private val log: Logger?) {
         val services = device.child("serviceList")?.all("service").orEmpty()
         if (services.any { it.childText("serviceType")?.contains(":AVTransport:") == true }) return device
         return device.child("deviceList")?.all("device").orEmpty().firstNotNullOfOrNull(::findRenderer)
+    }
+
+    /** A renderer names itself by an address of the local network; anything else is not asked. */
+    private fun onLocalNetwork(url: String): Boolean {
+        val address = try {
+            val uri = URI(url)
+            if (!uri.scheme.equals("http", ignoreCase = true)) return false
+            InetAddress.getByName(uri.host ?: return false)
+        } catch (e: java.net.URISyntaxException) {
+            log?.log(Logger.Level.INFO, "a UPnP device gave an unreadable address", e)
+            return false
+        } catch (e: IOException) {
+            log?.log(Logger.Level.INFO, "a UPnP device gave an address that does not resolve", e)
+            return false
+        }
+        val bytes = address.address
+        val carrierNat = bytes.size == 4 && bytes[0].toInt() == 100 && bytes[1].toInt() and 0xc0 == 0x40
+        return address.isSiteLocalAddress || address.isLinkLocalAddress || carrierNat || (bytes.size == 16 && bytes[0].toInt() and 0xfe == 0xfc)
+    }
+
+    private companion object {
+        const val MAX_KNOWN = 256
     }
 }
 
@@ -220,12 +244,25 @@ private fun parseClock(text: String): Long? {
 }
 
 internal fun httpGet(url: String): String {
-    val connection = URL(url).openConnection() as HttpURLConnection
+    val connection = URL(url).openConnection() as? HttpURLConnection ?: throw IOException("not an http address: $url")
     try {
         connection.connectTimeout = 5_000
         connection.readTimeout = 5_000
-        return connection.inputStream.use { String(it.readBytes()) }
+        connection.instanceFollowRedirects = false
+        return connection.inputStream.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                out.write(buffer, 0, n)
+                if (out.size() > DESCRIPTION_MAX) throw IOException("a device description over $DESCRIPTION_MAX bytes")
+            }
+            String(out.toByteArray())
+        }
     } finally {
         connection.disconnect()
     }
 }
+
+private const val DESCRIPTION_MAX = 1024 * 1024

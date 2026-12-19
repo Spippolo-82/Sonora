@@ -1,6 +1,7 @@
 package io.ymusic.download
 
 import kmpffmpeg.KmpProcessBuilder
+import kmpffmpeg.autoClose
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -105,33 +106,34 @@ class Ffmpeg(
         builder.appendArgs(args).setEnv(env)
         if (onProgressUs == null) builder.discardStdout()
         val process = builder.start()
-        val stderr = process.scope.async { process.stderr.buffer().readUtf8() }
-        val progress = onProgressUs?.let { cb ->
-            process.scope.async {
-                val source = process.stdout.buffer()
-                while (true) {
-                    val line = source.readUtf8Line() ?: break
-                    parseFfmpegProgressUs(line)?.let(cb)
+        process.autoClose {
+            val stderr = process.scope.async { process.stderr.buffer().readUtf8() }
+            val progress = onProgressUs?.let { cb ->
+                process.scope.async {
+                    val source = process.stdout.buffer()
+                    while (true) {
+                        val line = source.readUtf8Line() ?: break
+                        parseFfmpegProgressUs(line)?.let(cb)
+                    }
                 }
             }
-        }
-        val code = process.exitCode.await()
-        val progressError = collectorFailure { progress?.await() }
-        // The E70021 diagnostic below IS this text — a failed collector must say so, not report "".
-        var stderrText = ""
-        val stderrError = collectorFailure { stderrText = stderr.await() }
-        val log = if (stderrError != null) "stderr collector failed: $stderrError" else stderrText
-        process.close()
-        if (code != 0) {
-            val detail = "ffmpeg exited $code:\n$log"
-            val failure = if ("No space left on device" in log) {
-                DiskFullException(IOException(detail))
-            } else {
-                TechnicalException("E70021", detail)
+            val code = process.exitCode.await()
+            val progressError = collectorFailure { progress?.await() }
+            // The E70021 diagnostic below IS this text — a failed collector must say so, not report "".
+            var stderrText = ""
+            val stderrError = collectorFailure { stderrText = stderr.await() }
+            val log = if (stderrError != null) "stderr collector failed: $stderrError" else stderrText
+            if (code != 0) {
+                val detail = "ffmpeg exited $code:\n$log"
+                val failure = if ("No space left on device" in log) {
+                    DiskFullException(IOException(detail))
+                } else {
+                    TechnicalException("E70021", detail)
+                }
+                progressError?.let(failure::addSuppressed)
+                stderrError?.let(failure::addSuppressed)
+                throw failure
             }
-            progressError?.let(failure::addSuppressed)
-            stderrError?.let(failure::addSuppressed)
-            throw failure
         }
     }
 

@@ -150,8 +150,10 @@ import io.ymusic.remoteconfig.RemoteConfig
 import io.ymusic.remoteconfig.RunningBundles
 import io.ymusic.remoteconfig.StatUsage
 import io.ymusic.settings.AppSettings
+import io.ymusic.settings.EngineSettingKeys
 import io.ymusic.settings.anonymousDeviceId
 import io.ymusic.settings.flow
+import io.ymusic.settings.limitedTo
 import io.ymusic.settings.put
 import io.ymusic.ui.APP_HTTP_TIMEOUT
 import io.ymusic.ui.ActionIcon
@@ -920,6 +922,9 @@ private suspend fun buildGraph(
     beforeRelaunch: () -> Unit,
 ): AppGraph {
     val dataDir = ymusicDataDir().apply { mkdirs() }
+    val engineSettings = settings.limitedTo(EngineSettingKeys) { key ->
+        rootLogger.fork("engine-settings").log(Logger.Level.WARN, "the engine asked for the setting $key, which it may not see")
+    }
     // File-backed jar for YouTube (engine cookie/get|set + player + proxy) and the YMusic API.
     // Desktop has no WebView cookie store: sign-in imports cookies from a phone QR or a browser paste.
     val cookies = session.jar
@@ -1004,7 +1009,7 @@ private suspend fun buildGraph(
             logger = rootLogger,
             cacheStore = engineCache,
             cookieJar = cookies,
-            settings = settings,
+            settings = engineSettings,
             remoteFeature = { remoteConfig.awaitLoaded().features.getByKey(it) },
             strictStints = DEBUG_BUILD,
             onBackendVersion = { version ->
@@ -1101,7 +1106,7 @@ private suspend fun buildGraph(
                         logger = rootLogger,
                         cacheStore = engineCache,
                         cookieJar = cookies,
-                        settings = settings,
+                        settings = engineSettings,
                         remoteFeature = { remoteConfig.awaitLoaded().features.getByKey(it) },
                         videoSurface = mseSurface,
                         main = engines,

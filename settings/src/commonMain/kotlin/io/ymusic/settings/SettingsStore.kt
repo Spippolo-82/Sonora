@@ -24,4 +24,13 @@ interface SettingsStore {
 
     /** The store held nothing when it was opened: nothing was ever saved here (a fresh install). */
     val startedEmpty: Boolean
+
+    /** [plain] as a secret is kept inside a stored value: encrypted where the platform has a key store, unchanged elsewhere. */
+    fun seal(plain: String): String = plain
+
+    /** What [seal] hid. A value saved before sealing comes back as is; one this device cannot open is null. */
+    fun unseal(stored: String): String? = stored
+
+    /** Whether [stored] is a secret still kept as plain text on a platform that can seal it. */
+    fun needsSealing(stored: String): Boolean = false
 }

@@ -40,12 +40,13 @@ import io.ymusic.ui.toLocalMedia
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
 
 /** A kind read from this device, quick enough to need nothing saved. */
-internal fun liveLibrary(fresh: Flow<List<SearchHit>>) = LibraryLoad({ null }, fresh)
+internal fun liveLibrary(fresh: Flow<List<SearchHit>>) = LibraryLoad({ null }, fresh.flowOn(Dispatchers.Default))
 
 /** This device's playlists, albums, artists and songs; albums and artists open in the device's Library. */
 internal fun localLibrarySource(

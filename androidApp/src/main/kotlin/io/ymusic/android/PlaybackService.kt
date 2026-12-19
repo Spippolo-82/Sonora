@@ -205,6 +205,7 @@ class PlaybackService : MediaLibraryService() {
         )
         bitmapLoader.delegate = graph.imageLoader?.let {
             ImageLoaderBitmapLoader(
+                applicationContext,
                 it,
                 serviceScope,
                 artworkAuthority(this@PlaybackService),
@@ -589,26 +590,35 @@ class PlaybackService : MediaLibraryService() {
         private suspend fun browseTree(): MediaBrowseTree? =
             withTimeoutOrNull(INIT_TIMEOUT_MS) { ready.await() }?.let { this@PlaybackService.tree }
 
-        // Media3 gives untrusted controllers (any third-party app, e.g. a screen reader dispatching
-        // media keys) read-only player commands and drops the rest silently; any app may drive playback.
+        // Any app may bind this exported service to browse and play, as a navigation app's media panel does: what
+        // it gets carries no server address. The commands that write to the user's servers go only to the
+        // system's own surfaces.
         @OptIn(UnstableApi::class)
         override fun onConnectAsync(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
-        ): ListenableFuture<MediaSession.ConnectionResult> = Futures.immediateFuture(
-            MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
-                .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
-                .setAvailableSessionCommands(
-                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
-                        .add(COMMAND_SHUFFLE)
-                        .add(COMMAND_REPEAT)
-                        .add(COMMAND_CLOSE)
-                        .add(COMMAND_FAVORITE)
-                        .add(COMMAND_AUTO_DJ)
-                        .build(),
-                )
-                .build(),
-        )
+        ): ListenableFuture<MediaSession.ConnectionResult> {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                .add(COMMAND_SHUFFLE)
+                .add(COMMAND_REPEAT)
+                .add(COMMAND_CLOSE)
+            if (trusts(session, controller)) commands.add(COMMAND_FAVORITE).add(COMMAND_AUTO_DJ)
+            return Futures.immediateFuture(
+                MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                    .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+                    .setAvailableSessionCommands(commands.build())
+                    .build(),
+            )
+        }
+
+        /** The app itself, the notification, Android Auto and Automotive, and whatever the system vouches for. */
+        @OptIn(UnstableApi::class)
+        private fun trusts(session: MediaSession, controller: MediaSession.ControllerInfo): Boolean =
+            controller.isTrusted ||
+                controller.packageName == packageName ||
+                session.isMediaNotificationController(controller) ||
+                session.isAutomotiveController(controller) ||
+                session.isAutoCompanionController(controller)
 
         override fun onCustomCommand(
             session: MediaSession,
@@ -1107,7 +1117,7 @@ class PlaybackService : MediaLibraryService() {
                 // pure-local playback keeps just the partial wake lock (legacy useWifi gating).
                 // The play intent outlives a failed load and the queue's end, where nothing plays.
                 val active = isPlaying(status, queue) && status.state !is PlaybackState.Error && !status.state.isEnded()
-                active to queue.items.any { it is PlayableItem.YtMedia }
+                active to queue.items.any { it is PlayableItem.YtMedia || (it is PlayableItem.LocalMedia && it.uri.startsWith("http")) }
             }.distinctUntilChanged().collectLatest { (playing, online) ->
                 if (playing) {
                     @Suppress("WakelockTimeout")

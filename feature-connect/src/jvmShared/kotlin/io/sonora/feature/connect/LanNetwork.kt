@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -39,7 +40,6 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
-import java.net.SocketException
 
 /** [onlineMs]: how long the peer counts as online after this beacon, from the interval it announced. */
 internal data class Seen(val name: String, val address: InetAddress, val port: Int, val atMs: Long, val onlineMs: Long = PEER_ONLINE_MS) {
@@ -67,10 +67,16 @@ internal class LanNetwork(
     /** Runs the network side until cancelled. */
     suspend fun run(myId: String) {
         var opened: ServerSocket? = null
-        val udp = DatagramSocket(null)
+        var beacons: DatagramSocket? = null
         val loops = scope.launch {
             val server = try {
                 linkSocket().also { opened = it }
+            } catch (e: IOException) {
+                log?.log(Logger.Level.WARN, "connect: could not open its sockets", e)
+                return@launch
+            }
+            val udp = try {
+                DatagramSocket(null).also { beacons = it }
             } catch (e: IOException) {
                 log?.log(Logger.Level.WARN, "connect: could not open its sockets", e)
                 return@launch
@@ -96,7 +102,7 @@ internal class LanNetwork(
             loops.cancel()
             tcpPort = 0
             opened?.close()
-            udp.close()
+            beacons?.close()
             onLocalNetwork(false)
             seen.value = emptyMap()
         }
@@ -124,26 +130,50 @@ internal class LanNetwork(
     }
 
     private suspend fun acceptLoop(server: ServerSocket) {
+        val links = Semaphore(MAX_LINKS)
         while (scope.isActive) {
             val socket = try {
                 server.accept()
-            } catch (e: SocketException) {
+            } catch (e: IOException) {
                 if (server.isClosed) return
-                throw e
+                log?.log(Logger.Level.WARN, "connect: taking a link failed", e)
+                delay(ACCEPT_RETRY_MS)
+                continue
             }
-            scope.launch { onSocket(socket) }
+            if (!links.tryAcquire()) {
+                log?.log(Logger.Level.INFO, "connect: too many links at once, one refused")
+                socket.closeQuietly()
+                continue
+            }
+            scope.launch {
+                try {
+                    onSocket(socket)
+                } finally {
+                    links.release()
+                }
+            }
         }
     }
 
-    private fun listenLoop(udp: DatagramSocket, myId: String) {
+    private fun Socket.closeQuietly() {
+        try {
+            close()
+        } catch (e: IOException) {
+            log?.log(Logger.Level.DEBUG, "connect: closing a refused link failed", e)
+        }
+    }
+
+    private suspend fun listenLoop(udp: DatagramSocket, myId: String) {
         val buffer = ByteArray(BEACON_MAX)
         while (!udp.isClosed) {
             val packet = DatagramPacket(buffer, buffer.size)
             try {
                 udp.receive(packet)
-            } catch (e: SocketException) {
+            } catch (e: IOException) {
                 if (udp.isClosed) return
-                throw e
+                log?.log(Logger.Level.WARN, "connect: hearing beacons failed", e)
+                delay(ACCEPT_RETRY_MS)
+                continue
             }
             val beacon = try {
                 Json.parseToJsonElement(String(packet.data, packet.offset, packet.length, Charsets.UTF_8)) as? JsonObject
@@ -157,7 +187,11 @@ internal class LanNetwork(
             val name = beacon.stringOrNull("name")?.take(NAME_MAX) ?: continue
             val every = beacon.longOrNull("every")?.coerceIn(BEACON_INTERVAL_MS, IDLE_BEACON_INTERVAL_MS) ?: BEACON_INTERVAL_MS
             val onlineMs = PEER_ONLINE_MS + 3 * (every - BEACON_INTERVAL_MS)
-            val before = seen.getAndUpdate { it + (id to Seen(name, packet.address, port, System.currentTimeMillis(), onlineMs)) }
+            val now = System.currentTimeMillis()
+            val before = seen.getAndUpdate { known ->
+                val kept = if (known.size < MAX_SEEN || id in known) known else known - known.minBy { it.value.atMs }.key
+                kept + (id to Seen(name, packet.address, port, now, onlineMs))
+            }
             if (id !in before) log?.log(Logger.Level.INFO, "connect: a device is beaconing on the local network")
         }
     }
@@ -197,5 +231,11 @@ internal class LanNetwork(
             .flatMap { it.interfaceAddresses }
             .mapNotNull { it.broadcast }
         return (subnets + InetAddress.getByName("255.255.255.255")).toSet()
+    }
+
+    private companion object {
+        const val MAX_LINKS = 8
+        const val MAX_SEEN = 128
+        const val ACCEPT_RETRY_MS = 1_000L
     }
 }

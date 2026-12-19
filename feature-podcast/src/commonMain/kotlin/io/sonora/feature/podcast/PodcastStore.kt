@@ -11,13 +11,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -33,34 +37,37 @@ internal class PodcastStore(private val settings: SettingsStore) {
     val subscriptions: Flow<List<Podcast>> = settings.string(SUBSCRIPTIONS, "").map(::parseSubscriptions)
     val progress: Flow<Map<String, EpisodeState>> = settings.string(PROGRESS, "").map(::parseProgress)
 
+    /** One read-change-write of a list at a time: two overlapping ones would drop the first's change. */
+    private val writes = Mutex()
+
     fun subscriptionsNow(): List<Podcast> = parseSubscriptions(settings.string(SUBSCRIPTIONS, "").value)
 
     fun stateOf(audioUrl: String): EpisodeState? = parseProgress(settings.string(PROGRESS, "").value)[audioUrl]
 
-    suspend fun subscribe(podcast: Podcast) {
-        val list = subscriptionsNow().filter { it.feedUrl != podcast.feedUrl } + podcast
-        settings.putString(SUBSCRIPTIONS, JsonArray(list.sortedBy { it.title.lowercase() }.map(::encode)).toString())
-    }
+    suspend fun subscribe(podcast: Podcast) = writes.withLock { put(subscriptionsNow().filter { it.feedUrl != podcast.feedUrl } + podcast) }
 
     /** Adds [podcasts], keeping existing subscriptions; returns how many were new. */
-    suspend fun subscribeAll(podcasts: List<Podcast>): Int {
+    suspend fun subscribeAll(podcasts: List<Podcast>): Int = writes.withLock {
         val current = subscriptionsNow()
         val known = current.mapTo(mutableSetOf()) { it.feedUrl }
         val added = podcasts.filter { known.add(it.feedUrl) }
-        settings.putString(SUBSCRIPTIONS, JsonArray((current + added).sortedBy { it.title.lowercase() }.map(::encode)).toString())
-        return added.size
+        put(current + added)
+        added.size
     }
 
     /** Replaces a subscription's details with what its feed says, if it is still subscribed. */
-    suspend fun refresh(podcast: Podcast) {
-        if (subscriptionsNow().any { it.feedUrl == podcast.feedUrl }) subscribe(podcast)
+    suspend fun refresh(podcast: Podcast) = writes.withLock {
+        val current = subscriptionsNow()
+        if (current.any { it.feedUrl == podcast.feedUrl }) put(current.filter { it.feedUrl != podcast.feedUrl } + podcast)
     }
 
-    suspend fun unsubscribe(feedUrl: String) {
-        settings.putString(SUBSCRIPTIONS, JsonArray(subscriptionsNow().filter { it.feedUrl != feedUrl }.map(::encode)).toString())
+    suspend fun unsubscribe(feedUrl: String) = writes.withLock { put(subscriptionsNow().filter { it.feedUrl != feedUrl }) }
+
+    private suspend fun put(list: List<Podcast>) {
+        settings.putString(SUBSCRIPTIONS, JsonArray(list.sortedBy { it.title.lowercase() }.map(::encode)).toString())
     }
 
-    suspend fun setState(audioUrl: String, state: EpisodeState?) {
+    suspend fun setState(audioUrl: String, state: EpisodeState?) = writes.withLock {
         val map = LinkedHashMap(parseProgress(settings.string(PROGRESS, "").value))
         map.remove(audioUrl)
         if (state != null) map[audioUrl] = state
@@ -114,13 +121,13 @@ internal class PodcastProgress(
     private val log: Logger?,
 ) {
     /** Streams queued as episodes, so their first play is tracked before any state exists. */
-    private val queued = mutableSetOf<String>()
+    private val queued = MutableStateFlow(emptySet<String>())
 
     fun track(urls: Collection<String>) {
-        queued += urls
+        queued.update { it + urls }
     }
 
-    fun isEpisode(uri: String): Boolean = uri in queued || store.stateOf(uri) != null
+    fun isEpisode(uri: String): Boolean = uri in queued.value || store.stateOf(uri) != null
 
     init {
         scope.launch {

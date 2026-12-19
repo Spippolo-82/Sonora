@@ -52,13 +52,17 @@ internal object CastMdns {
         val questions = u16(4)
         val records = u16(6) + u16(8) + u16(10)
         var at = 12
-        repeat(questions) { at = readName(data, at).second + 4 }
+        repeat(questions) {
+            if (at >= data.size) return null
+            at = readName(data, at).second + 4
+        }
         var txt: Map<String, String>? = null
         var port = 8009
         var instance: String? = null
         repeat(records) {
             if (at + 10 > data.size) return@repeat
             val (owner, next) = readName(data, at)
+            if (next + 10 > data.size) return null
             val type = u16(next)
             val length = u16(next + 8)
             val rdata = next + 10
@@ -68,7 +72,7 @@ internal object CastMdns {
                     instance = owner
                     txt = readTxt(data, rdata, length)
                 }
-                33 -> if (owner.endsWith(SERVICE, ignoreCase = true)) port = u16(rdata + 4)
+                33 -> if (length >= 6 && owner.endsWith(SERVICE, ignoreCase = true)) port = u16(rdata + 4)
             }
             at = rdata + length
         }

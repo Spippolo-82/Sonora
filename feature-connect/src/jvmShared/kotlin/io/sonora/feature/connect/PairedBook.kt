@@ -31,25 +31,43 @@ internal class PairedBook(private val settings: SettingsStore) {
         save()
     }
 
+    /** Seals pairing keys saved as plain text. */
+    suspend fun sealStoredKeys() {
+        val raw = settings.string(PEERS, "").value.ifEmpty { return }
+        val list = Json.parseToJsonElement(raw) as? JsonArray ?: return
+        if (list.any { settings.needsSealing((it as? JsonObject)?.stringOrNull("key").orEmpty()) }) save()
+    }
+
     private fun load(): Map<String, PairedDevice> {
         val raw = settings.string(PEERS, "").value.ifEmpty { return emptyMap() }
         val list = Json.parseToJsonElement(raw) as? JsonArray ?: return emptyMap()
         return list.filterIsInstance<JsonObject>().mapNotNull { o ->
             val id = o.stringOrNull("id") ?: return@mapNotNull null
-            val key = o.stringOrNull("key")?.let(::unb64)?.takeIf { it.size == KEY_BYTES } ?: return@mapNotNull null
+            val key = o.stringOrNull("key")?.let(settings::unseal)?.let(::unb64)?.takeIf { it.size == KEY_BYTES } ?: return@mapNotNull null
             PairedDevice(id, o.stringOrNull("name") ?: id, key)
         }.associateBy { it.id }
     }
 
+    /** The stored pairings whose sealed key does not open right now: a write keeps them, so a failed read erases nothing. */
+    private fun unopened(): List<JsonObject> {
+        val raw = settings.string(PEERS, "").value.ifEmpty { return emptyList() }
+        return (Json.parseToJsonElement(raw) as? JsonArray).orEmpty().filterIsInstance<JsonObject>().filter { o ->
+            val key = o.stringOrNull("key")
+            o.stringOrNull("id") != null && !key.isNullOrEmpty() && settings.unseal(key) == null
+        }
+    }
+
     private suspend fun save() {
+        val kept = unopened().filter { it.stringOrNull("id") !in state.value }
         val json = buildJsonArray {
             state.value.values.forEach { p ->
                 addJsonObject {
                     put("id", p.id)
                     put("name", p.name)
-                    put("key", b64(p.key))
+                    put("key", settings.seal(b64(p.key)))
                 }
             }
+            kept.forEach(::add)
         }
         settings.putString(PEERS, json.toString())
     }

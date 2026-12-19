@@ -6,6 +6,7 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.util.Base64
 import io.ymusic.ui.NOW_PLAYING_ART_PX
 import io.ymusic.ui.artImageRequest
 import kotlinx.coroutines.runBlocking
@@ -15,20 +16,24 @@ import okio.ByteString.Companion.encodeUtf8
 import okio.ByteString.Companion.toByteString
 import okio.Path
 import java.io.FileNotFoundException
-import java.security.MessageDigest
+import java.security.GeneralSecurityException
 import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
- * `content://<pkg>.artwork/art?uri=<encoded target>&sig=<hmac>` — read-only artwork for
+ * `content://<pkg>.artwork/art?e=<sealed target>` — read-only artwork for
  * cross-process consumers that cannot fetch our urls themselves. Android Auto / AAOS resolve queue
  * and browse icons ONLY from local content uris (they never download https, and `art://` is
  * app-internal), so [PlaybackService] publishes every artworkUri in this wrapped form.
  *
  * The provider is exported (Auto holds no permission of ours), so [openFile] serves ONLY uris this
- * install minted: [artworkContentUri] signs the target with a per-install secret
- * (HMAC-SHA256, [artworkSignature]); a request whose signature doesn't verify 404s before anything
- * is fetched. Another app can relay a uri it saw (that's the point — the car host does exactly
- * that) but can never compose its own. The target must additionally pass [isAllowedArtworkTarget]
+ * install minted: [artworkContentUri] encrypts the target with a per-install secret (AES-GCM), so a
+ * uri that does not authenticate 404s before anything is fetched, and a target that carries a music
+ * server's credentials stays unreadable to whoever holds the uri. Another app can relay a uri it saw
+ * (that's the point — the car host does exactly that) but can never compose its own, nor read where
+ * it points. The target must additionally pass [isAllowedArtworkTarget]
  * — our own `art://pic/<id>`, an https image on a YouTube cdn host, or an http(s) image on a host this
  * process minted a uri for (the music server, podcast feeds' image hosts) — defense in depth should the
  * salt ever leak with a backup.
@@ -45,8 +50,7 @@ class ArtworkProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") throw SecurityException("artwork is read-only")
         val context = requireNotNull(context)
-        val target = uri.getQueryParameter(ARTWORK_URI_PARAM)
-            ?.takeIf { verifySignature(context, it, uri.getQueryParameter(ARTWORK_SIG_PARAM)) }
+        val target = artworkTarget(context, uri)
             ?.takeIf { isAllowedArtworkTarget(it) }
             ?: throw FileNotFoundException("refused artwork target: $uri")
         var firstMiss: FileNotFoundException? = null
@@ -105,8 +109,8 @@ class ArtworkProvider : ContentProvider() {
 /** Authority of [ArtworkProvider] for this install (manifest: `${applicationId}.artwork`). */
 fun artworkAuthority(context: Context): String = "${context.packageName}.artwork"
 
-/** [url] (an https thumb or `art://` uri) wrapped as a signed content uri Android Auto can
- *  resolve — [ArtworkProvider] serves only uris carrying this install's [artworkSignature]. */
+/** [url] (an https thumb or `art://` uri) wrapped as a content uri Android Auto can resolve: [ArtworkProvider]
+ *  serves only uris sealed by this install, and the uri does not show [url]. */
 fun artworkContentUri(context: Context, url: String): Uri {
     val parsed = Uri.parse(url)
     if (parsed.scheme == "http" || parsed.scheme == "https") parsed.host?.let { mintedHosts += it.lowercase() }
@@ -114,27 +118,42 @@ fun artworkContentUri(context: Context, url: String): Uri {
         .scheme("content")
         .authority(artworkAuthority(context))
         .path("art")
-        .appendQueryParameter(ARTWORK_URI_PARAM, url)
-        .appendQueryParameter(ARTWORK_SIG_PARAM, artworkSignature(context, url))
+        .appendQueryParameter(ARTWORK_PARAM, sealTarget(context, url))
         .build()
+}
+
+/** The target [uri] was minted for by [artworkContentUri]; null for a uri this install did not mint. */
+internal fun artworkTarget(context: Context, uri: Uri): String? {
+    val sealed = uri.getQueryParameter(ARTWORK_PARAM) ?: return null
+    return try {
+        val bytes = Base64.decode(sealed, BASE64_FLAGS)
+        if (bytes.size <= IV_BYTES) return null
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, artworkKey(context), GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES))
+        cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES).decodeToString()
+    } catch (e: GeneralSecurityException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
 }
 
 /** Hosts of the http(s) artwork this process has published; a fresh process re-mints as Auto browses again. */
 private val mintedHosts: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-/** HMAC-SHA256 of [target] under this install's secret salt — the mint mark on every exposed uri. */
-internal fun artworkSignature(context: Context, target: String): String =
-    target.encodeUtf8().hmacSha256(artworkSalt(context)).hex()
-
-/** Constant-time signature check; a missing or malformed [sig] never matches. */
-internal fun verifySignature(context: Context, target: String, sig: String?): Boolean {
-    if (sig == null) return false
-    val expected = artworkSignature(context, target)
-    return MessageDigest.isEqual(sig.lowercase().encodeToByteArray(), expected.encodeToByteArray())
+// The IV is derived from the target, so one target always seals to one uri: controllers tell artwork apart by uri.
+private fun sealTarget(context: Context, target: String): String {
+    val iv = target.encodeUtf8().hmacSha256(artworkSalt(context)).substring(0, IV_BYTES).toByteArray()
+    val cipher = Cipher.getInstance(TRANSFORMATION)
+    cipher.init(Cipher.ENCRYPT_MODE, artworkKey(context), GCMParameterSpec(TAG_BITS, iv))
+    return Base64.encodeToString(iv + cipher.doFinal(target.encodeToByteArray()), BASE64_FLAGS)
 }
 
+private fun artworkKey(context: Context): SecretKeySpec =
+    SecretKeySpec("artwork-uri".encodeUtf8().hmacSha256(artworkSalt(context)).toByteArray(), "AES")
+
 /** The per-install artwork secret: generated once on first use, kept in its own prefs file. Only
- *  uris minted by this install verify — a reinstall invalidates old uris, which are ephemeral
+ *  uris minted by this install open — a reinstall invalidates old uris, which are ephemeral
  *  session metadata anyway. */
 private fun artworkSalt(context: Context): ByteString {
     cachedSalt?.let { return it }
@@ -169,8 +188,11 @@ internal fun isAllowedArtworkTarget(target: String): Boolean {
     }
 }
 
-internal const val ARTWORK_URI_PARAM = "uri"
-internal const val ARTWORK_SIG_PARAM = "sig"
+private const val ARTWORK_PARAM = "e"
+private const val TRANSFORMATION = "AES/GCM/NoPadding"
+private const val IV_BYTES = 12
+private const val TAG_BITS = 128
+private const val BASE64_FLAGS = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
 
 /** Session/notification/Auto artwork target size, shared with Now Playing; the loader never upscales. */
 internal const val ARTWORK_MAX_PX = NOW_PLAYING_ART_PX

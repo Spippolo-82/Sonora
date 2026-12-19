@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import okio.ByteString.Companion.encodeUtf8
 import kotlin.math.abs
 import androidx.media3.common.Player as Media3Player
 
@@ -410,9 +411,12 @@ class Media3PlayerAdapter(
     }
 }
 
-/** The queue key for a [PlayableItem] — stable identity for media3 timeline items. */
+/**
+ * The queue key for a [PlayableItem] — stable identity for media3 timeline items. Every controller reads it, so a
+ * stream's address, which can carry a server's credentials, goes out as its digest.
+ */
 val PlayableItem.mediaKey: String
     get() = when (this) {
         is PlayableItem.YtMedia -> videoId
-        is PlayableItem.LocalMedia -> uri
+        is PlayableItem.LocalMedia -> if (uri.startsWith("http://") || uri.startsWith("https://")) "stream:" + uri.encodeUtf8().sha256().hex() else uri
     }

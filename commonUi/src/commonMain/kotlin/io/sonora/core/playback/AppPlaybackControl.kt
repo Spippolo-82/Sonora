@@ -12,18 +12,20 @@ import io.ymusic.player.Player
 import io.ymusic.player.SkipSegment
 import io.ymusic.ui.artistText
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
 /** The player as the features read and steer it. */
 internal class AppPlaybackControl(
     private val player: Player,
     server: StateFlow<MusicServer?>,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val isEpisode: (String) -> Boolean,
     private val play: (List<PlayableItem.LocalMedia>, Int) -> Unit,
 ) : PlaybackControl {
@@ -38,24 +40,29 @@ internal class AppPlaybackControl(
             PlaybackHead(progress.positionMs, status.playWhenReady && !ended, config.speed, progress.durationMs.coerceAtLeast(0L))
         }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, PlaybackHead(0L, playing = false, speed = 1f))
 
-    override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+    override fun seekTo(positionMs: Long) = onMain { player.seekTo(positionMs) }
 
-    override fun playStreams(items: List<StreamItem>, startIndex: Int) = play(items.map { it.toLocalMedia() }, startIndex)
+    override fun playStreams(items: List<StreamItem>, startIndex: Int) = onMain { play(items.map { it.toLocalMedia() }, startIndex) }
 
     override fun setSkipRanges(entry: Any, ranges: List<SkipRange>) {
         val item = entry as? PlayableItem ?: return
-        player.setSkipSegments(item, ranges.map { SkipSegment(it.startMs, it.lengthMs) })
+        onMain { player.setSkipSegments(item, ranges.map { SkipSegment(it.startMs, it.lengthMs) }) }
     }
 
-    override fun clearSkipRanges() = player.clearSkipSegments()
+    override fun clearSkipRanges() = onMain { player.clearSkipSegments() }
 
-    override fun pause() = player.pause()
+    override fun pause() = onMain { player.pause() }
 
-    override fun togglePlay() = player.togglePlay()
+    override fun togglePlay() = onMain { player.togglePlay() }
 
-    override fun skipNext() = player.skipNext()
+    override fun skipNext() = onMain { player.skipNext() }
 
-    override fun skipPrevious() = player.skipPrev()
+    override fun skipPrevious() = onMain { player.skipPrev() }
+
+    /** The player is main-thread only, and features steer it from their own scopes. Inline when already there. */
+    private fun onMain(command: () -> Unit) {
+        scope.launch(Dispatchers.Main.immediate) { command() }
+    }
 
     override fun handoffQueue(): JsonObject? = HandoffWire.queue(player)
 

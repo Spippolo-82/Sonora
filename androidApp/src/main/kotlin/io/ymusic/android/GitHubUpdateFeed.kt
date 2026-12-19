@@ -69,11 +69,13 @@ class GitHubUpdateFeed(
     private fun parse(json: JsonObject): AppUpdate? {
         val builds = json.objectOrNull("android") ?: return null
         val apk = Build.SUPPORTED_ABIS.firstNotNullOfOrNull { builds.objectOrNull(it) } ?: return null
+        val url = apk.string("url")
+        check(url.startsWith(RELEASE_FILES)) { "update feed: the APK is not one of this repository's release files" }
         return AppUpdate(
             versionCode = json.int("versionCode"),
             versionName = json.string("versionName"),
             notes = json.stringOrNull("notes").orEmpty(),
-            url = apk.string("url"),
+            url = url,
             size = apk.long("size"),
             sha256 = apk.string("sha256").lowercase(),
             signature = "",
@@ -85,6 +87,7 @@ class GitHubUpdateFeed(
     companion object {
         const val DOWNLOAD_PAGE = "https://github.com/Spippolo-82/Sonora/releases/latest"
         private const val FEED_URL = "$DOWNLOAD_PAGE/download/update.json"
+        private const val RELEASE_FILES = "https://github.com/Spippolo-82/Sonora/releases/download/"
         private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
     }
 }

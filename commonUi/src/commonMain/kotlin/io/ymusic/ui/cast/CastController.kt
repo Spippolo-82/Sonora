@@ -95,8 +95,10 @@ class CastController(
                         }
                         // The music comes back to this device where the cast device left it.
                         if (last != null && last.state != CastState.Ended) {
-                            player.seekTo(last.positionMs)
-                            if (last.state == CastState.Playing || last.state == CastState.Buffering) player.play()
+                            withContext(Dispatchers.Main) {
+                                player.seekTo(last.positionMs)
+                                if (last.state == CastState.Playing || last.state == CastState.Buffering) player.play()
+                            }
                         }
                     }
                 }
@@ -141,7 +143,7 @@ class CastController(
     private suspend fun run(session: CastSession) = coroutineScope {
         val startMs = player.progress.value.positionMs
         val startPlaying = player.status.value.playWhenReady
-        player.pause()
+        withContext(Dispatchers.Main) { player.pause() }
         /** Bumped per load; an item ends once, and only after it was seen playing. */
         var loaded = 0
         var seenPlaying = -1
@@ -178,7 +180,7 @@ class CastController(
         launch {
             player.status.map { it.playWhenReady }.distinctUntilChanged().drop(1).collect { playing ->
                 if (playing) {
-                    player.pause()
+                    withContext(Dispatchers.Main) { player.pause() }
                     session.play()
                 }
             }
@@ -215,7 +217,7 @@ class CastController(
             if (st.state == CastState.Playing) seenPlaying = loaded
             if (st.state == CastState.Ended && seenPlaying == loaded && ended != loaded) {
                 ended = loaded
-                player.skipNext()
+                withContext(Dispatchers.Main) { player.skipNext() }
             }
             delay(POLL_MS)
         }

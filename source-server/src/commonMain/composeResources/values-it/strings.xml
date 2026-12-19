@@ -11,6 +11,7 @@
     <string name="server_edit_save">Salva</string>
     <string name="server_edit_title">Modifica server musicale</string>
     <string name="server_error_code">Si è verificato un problema (%1$s)</string>
+    <string name="server_plain_password_refused">Questo server chiede la password in chiaro. Sonora la invia solo su https o sulla tua rete locale.</string>
     <string name="server_home_auto">Cambio automatico dell'indirizzo</string>
     <string name="server_home_auto_hint">A casa usa l'indirizzo locale, fuori casa quello principale</string>
     <string name="server_home_probe_hint">Fuori dalle reti elencate (o senza reti) l'app prova l'indirizzo di casa e lo usa se risponde, tranne che con i dati mobili.</string>

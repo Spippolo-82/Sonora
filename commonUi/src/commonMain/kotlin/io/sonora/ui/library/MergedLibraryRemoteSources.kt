@@ -37,9 +37,12 @@ import io.ymusic.ui.server.ServerOffline
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
 
 /** A kind listed over the network: [models] saved under [key] once complete, shown as [hits] at once next time. */
@@ -52,14 +55,16 @@ internal fun <M> savedLibrary(
     hits: suspend (List<M>) -> List<SearchHit>,
 ) = LibraryLoad(
     saved = {
-        try {
-            cache?.read(key)?.let { codec.decode(it) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log?.log(Logger.Level.WARN, "saved library $key could not be read", e)
-            null
-        }?.let { hits(it) }
+        withContext(Dispatchers.Default) {
+            try {
+                cache?.read(key)?.let { codec.decode(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log?.log(Logger.Level.WARN, "saved library $key could not be read", e)
+                null
+            }?.let { hits(it) }
+        }
     },
     fresh = flow {
         var last = emptyList<M>()
@@ -76,7 +81,7 @@ internal fun <M> savedLibrary(
         } catch (e: Exception) {
             log?.log(Logger.Level.WARN, "library $key could not be saved", e)
         }
-    },
+    }.flowOn(Dispatchers.Default),
 )
 
 /** The active server's playlists, albums, artists and songs; albums and songs arrive a page at a time. */

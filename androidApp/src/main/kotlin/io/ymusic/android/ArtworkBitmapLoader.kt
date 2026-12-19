@@ -30,6 +30,7 @@ import kotlin.math.roundToInt
  * [ImageLoader] cache key as the raw url, no binder round-trip through the provider.
  */
 class ImageLoaderBitmapLoader(
+    private val context: android.content.Context,
     private val imageLoader: ImageLoader,
     private val scope: CoroutineScope,
     private val ownAuthority: String,
@@ -50,8 +51,8 @@ class ImageLoaderBitmapLoader(
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> = future {
         val target = if (uri.scheme == "content" && uri.authority == ownAuthority) {
-            uri.getQueryParameter(ARTWORK_URI_PARAM)
-                ?: throw IllegalArgumentException("artwork content uri without a target: $uri")
+            artworkTarget(context, uri)
+                ?: throw IllegalArgumentException("artwork content uri this install did not mint: $uri")
         } else {
             uri.toString()
         }

@@ -45,7 +45,11 @@ internal class LinkPairing(
         } catch (e: IOException) {
             throw ConnectException(Reason.Offline, "pairing with $peerId: no connection", e)
         }
-        socket.use { pairings.run(SocketLink(it), theirHello = null) }
+        try {
+            socket.use { pairings.run(SocketLink(it), theirHello = null) }
+        } catch (e: IOException) {
+            throw ConnectException(Reason.Refused, "pairing with $peerId: the other device closed it", e)
+        }
         Unit
     }
 

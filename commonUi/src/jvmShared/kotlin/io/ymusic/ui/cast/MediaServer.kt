@@ -14,8 +14,12 @@ import java.net.Socket
 import java.net.SocketException
 import java.net.URI
 import java.security.SecureRandom
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** A local file a cast device can fetch: its [length] and a stream from a byte offset. */
 class LocalMediaSource(val length: Long, val mimeType: String?, val open: (offset: Long) -> InputStream)
@@ -26,8 +30,13 @@ class LocalMediaSource(val length: Long, val mimeType: String?, val open: (offse
  */
 class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: Logger?) {
     private val log = log?.fork("cast-http")
-    private val published = ConcurrentHashMap<String, Published>()
-    private val pool = Executors.newCachedThreadPool { r -> Thread(r, "cast-http").apply { isDaemon = true } }
+    private val published = Collections.synchronizedMap(
+        object : LinkedHashMap<String, Published>() {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Published>?) = size > MAX_PUBLISHED
+        },
+    )
+    private val acceptor = Executors.newSingleThreadExecutor { r -> Thread(r, "cast-http-accept").apply { isDaemon = true } }
+    private val pool = ThreadPoolExecutor(0, MAX_CLIENTS, 60, TimeUnit.SECONDS, SynchronousQueue()) { r -> Thread(r, "cast-http").apply { isDaemon = true } }
     private val random = SecureRandom()
     private var server: ServerSocket? = null
 
@@ -41,7 +50,6 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
         val address = localAddressToward(deviceHost)
         val port = ensureStarted()
         val token = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
-        if (published.size > MAX_PUBLISHED) published.clear()
         published[token] = Published(source, mimeType)
         val ext = uri.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").takeIf { it.length in 2..4 } ?: "bin"
         return "http://${address.hostAddress}:$port/m/$token/media.$ext"
@@ -52,7 +60,7 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
         val socket = ServerSocket()
         socket.bind(InetSocketAddress(0))
         server = socket
-        pool.execute {
+        acceptor.execute {
             while (!socket.isClosed) {
                 val client = try {
                     socket.accept()
@@ -60,7 +68,16 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
                     if (!socket.isClosed) log?.log(Logger.Level.WARN, "the cast media server stopped accepting", e)
                     break
                 }
-                pool.execute { serve(client) }
+                try {
+                    pool.execute { serve(client) }
+                } catch (e: RejectedExecutionException) {
+                    log?.log(Logger.Level.INFO, "the cast media server is busy, a client was refused", e)
+                    try {
+                        client.close()
+                    } catch (closing: IOException) {
+                        log?.log(Logger.Level.DEBUG, "closing a refused cast client failed", closing)
+                    }
+                }
             }
         }
         return socket.localPort
@@ -75,6 +92,7 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
             while (true) {
                 val line = readLine(input) ?: return@use
                 if (line.isEmpty()) break
+                if (headers.size >= MAX_HEADERS) throw IOException("too many request headers")
                 val colon = line.indexOf(':')
                 if (colon > 0) headers[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
             }
@@ -191,6 +209,8 @@ class MediaServer(private val opener: (uri: String) -> LocalMediaSource?, log: L
 
     private companion object {
         const val MAX_PUBLISHED = 500
+        const val MAX_CLIENTS = 16
+        const val MAX_HEADERS = 64
     }
 }
 

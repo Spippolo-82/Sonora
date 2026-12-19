@@ -289,8 +289,10 @@ fun App(
     val fromWallpaper by remember(graph) { graph.settings.flow(AppSettings.themeFromWallpaper) }.collectAsStateWithLifecycle()
     val artworkSeed by rememberArtworkSeed(graph.player, graph.imageLoader, themePref == MaterialYouTheme && fromArtwork)
     val wallpaperSeed = remember(graph, fromWallpaper) { if (fromWallpaper) graph.systemAccent?.invoke() else null }
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val seed = artworkSeed ?: wallpaperSeed
     val palette = animatedPalette(
-        designPaletteFor(themePref, androidx.compose.foundation.isSystemInDarkTheme(), accentPref, presetAccentPref, artworkSeed ?: wallpaperSeed),
+        remember(themePref, systemDark, accentPref, presetAccentPref, seed) { designPaletteFor(themePref, systemDark, accentPref, presetAccentPref, seed) },
     )
     var section by sectionState
     key(tag) {

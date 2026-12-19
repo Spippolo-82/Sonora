@@ -14,6 +14,9 @@ import kotlinx.coroutines.sync.withLock
 /** All values live in one string map; typed views decode per key, unparsable = default. */
 abstract class StringBackedSettingsStore : SettingsStore {
     private val data = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** Encrypts the secrets kept inside stored values; null keeps them as written. */
+    protected open val sealer: SecretSealer? = null
     private val writeMutex = Mutex()
 
     final override var startedEmpty = true
@@ -44,6 +47,15 @@ abstract class StringBackedSettingsStore : SettingsStore {
     }
 
     override fun snapshot(): Map<String, String> = data.value
+
+    override fun seal(plain: String): String = sealer?.seal(plain) ?: plain
+
+    override fun needsSealing(stored: String): Boolean = sealer?.let { stored.isNotEmpty() && !it.sealed(stored) } ?: false
+
+    override fun unseal(stored: String): String? {
+        val sealer = sealer ?: return stored
+        return if (sealer.sealed(stored)) sealer.open(stored) else stored
+    }
 
     override suspend fun remove(key: String) {
         val before = data.getAndUpdate { it - key }

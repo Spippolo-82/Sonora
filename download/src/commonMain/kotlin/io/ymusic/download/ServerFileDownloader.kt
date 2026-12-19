@@ -7,6 +7,8 @@ import kmphttp.asyncSource
 import okio.Buffer
 import okio.use
 import projectcommon.error.TechnicalException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /** Where a server song's file is fetched: the url (credentials included) and the file's own extension when known. */
 class ServerFile(val url: String, val extension: String? = null)
@@ -37,16 +39,22 @@ internal class ServerFileDownloader(
             val body = response.body.asyncSource()
             val buffer = Buffer()
             var done = 0L
+            var reported = TimeSource.Monotonic.markNow()
             scratch.appendSink().use { sink ->
                 while (true) {
                     val read = body.read(buffer, CHUNK)
                     if (read == -1L) break
                     sink.write(buffer, read)
                     done += read
-                    onProgress(done, if (total > 0) total else done)
+                    // Each report is a database write: a few a second, not one per chunk.
+                    if (reported.elapsedNow() >= PROGRESS_EVERY) {
+                        reported = TimeSource.Monotonic.markNow()
+                        onProgress(done, if (total > 0) total else done)
+                    }
                 }
                 sink.flush()
             }
+            onProgress(done, if (total > 0) total else done)
             val extension = file.extension
                 ?: extensionOf(response.header("content-disposition"))
                 ?: extensionOfType(response.header("content-type"))
@@ -60,6 +68,7 @@ internal class ServerFileDownloader(
 
     private companion object {
         const val CHUNK = 64L * 1024
+        val PROGRESS_EVERY = 300.milliseconds
         const val DEFAULT_EXTENSION = "mp3"
         val SAFE_EXTENSION = Regex("[A-Za-z0-9]{1,5}")
 
