@@ -369,6 +369,13 @@ class AppGraph(
         downloads?.let { io.sonora.ui.downloads.WifiOnlyDownloads(settings, it, processScope, logger) }
     }
 
+    /** Unfinished and network-failed downloads coming back by themselves; null without downloads. */
+    val downloadRecovery by lazy {
+        val service = downloads ?: return@lazy null
+        wifiOnlyDownloads // its hold is in place before anything is resumed
+        io.sonora.ui.downloads.DownloadRecovery(service, processScope, logger)
+    }
+
     /** Work that must outlive any screen or activity: the process also runs without the UI. */
     internal val processScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
@@ -466,6 +473,7 @@ class AppGraph(
         bindings.launch { accountLink }
         bindings.launch { smartDownloads }
         bindings.launch { wifiOnlyDownloads }
+        bindings.launch { downloadRecovery }
         bindings.launch {
             val savedLoop = settings.string(PlaybackLoopModeKey, "").value
             player.setLoopMode(LoopMode.entries.firstOrNull { it.name == savedLoop } ?: LoopMode.None)

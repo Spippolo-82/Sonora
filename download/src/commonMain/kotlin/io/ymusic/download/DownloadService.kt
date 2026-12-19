@@ -111,6 +111,15 @@ class DownloadService(
     private val initMutex = Mutex()
     private var initialized = false
 
+    @Volatile
+    private var interrupted: List<String> = emptyList()
+
+    /** The tasks the app's last run left running or queued, which start-up put on pause. */
+    suspend fun interruptedAtStart(): List<String> {
+        initIfNotYet()
+        return interrupted
+    }
+
     /**
      * One-time startup recovery, run lazily on first use (no explicit start-up call): anything left
      * running or queued — in-flight when the app was killed/crashed, or still waiting — is reset to
@@ -122,6 +131,7 @@ class DownloadService(
         if (initialized) return
         initMutex.withLock {
             if (initialized) return
+            interrupted = store.all().filter { it.state.isActive }.map { it.id }
             store.pauseActiveAndQueued(now())
             pruneOrphanScratch()
             initialized = true

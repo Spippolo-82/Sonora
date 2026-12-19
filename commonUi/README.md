@@ -144,6 +144,13 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   a download already running goes on. The Downloads page shows how many wait and "Download now", which lifts the
   hold until the queue is empty.
 
+- **Downloads that come back** (`io.sonora.ui.downloads.DownloadRecovery`) — at start it resumes what the last run left
+  running or queued (`DownloadService.interruptedAtStart`, which upstream only pauses) and what had failed on the
+  network; later, a download a network failure ends is retried after 15 s, 1, 5, 15, 30 and 60 minutes, the count
+  starting over once it gets further than before. A download the user paused, or one that failed for another
+  reason, is left alone. A server song's file goes on from the bytes already there (`Range` with `If-Range`)
+  when the server gave a validator for it.
+
 - **Thumbnails** — render through `:image-loader` (`LocalImageLoader` provided from `AppGraph.imageLoader`; null
   keeps placeholder boxes).
 
