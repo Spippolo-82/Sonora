@@ -68,6 +68,9 @@ internal class SubsonicServer(
     private val base: String = account.baseUrl.trimEnd('/')
     private val mutex = Mutex()
     private var useToken = true
+
+    // Anyone on the path can answer "tokens unsupported" over plain http and read the password that follows.
+    private val plainPasswordAllowed = base.startsWith("https://", ignoreCase = true) || base.toHttpUrlOrNull()?.host?.let(::isLocalNetworkHost) == true
     private var signedIn = false
 
     override val albumSorts: List<AlbumSort> = AlbumSort.entries
@@ -106,6 +109,7 @@ internal class SubsonicServer(
             return request(endpoint, query, repeated)
         } catch (e: SubsonicException) {
             if (e.code != TOKEN_AUTH_UNSUPPORTED || !useToken) throw e
+            if (!plainPasswordAllowed) throw PlainPasswordRefusedException(e)
             useToken = false
             return request(endpoint, query, repeated)
         }
