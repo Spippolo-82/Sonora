@@ -99,10 +99,10 @@ class SonoraConnect(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val ticks = combine(enabled, internet) { lan, relayed -> lan || relayed }.distinctUntilChanged().flatMapLatest { running ->
         flow {
-            emit(System.currentTimeMillis())
-            while (running) {
-                delay(PEER_TICK_MS)
+            while (true) {
                 emit(System.currentTimeMillis())
+                // With both off nothing new is heard: a slow tick only lets the last heard devices go offline.
+                delay(if (running) PEER_TICK_MS else RELAY_ONLINE_MS)
             }
         }
     }
