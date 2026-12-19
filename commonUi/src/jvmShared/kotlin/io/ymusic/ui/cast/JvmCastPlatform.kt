@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 /**
  * Casting over plain JVM sockets, shared by Android and desktop: Chromecast through the shell's [chromecast], DLNA by
@@ -70,7 +69,7 @@ class JvmCastPlatform(
         scan()
     } catch (e: CancellationException) {
         throw e
-    } catch (e: IOException) {
+    } catch (e: Exception) {
         log?.log(Logger.Level.INFO, "a $what scan failed", e)
         emptyList()
     }
