@@ -13,7 +13,7 @@ import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URL
 
-/** A UPnP media renderer: its AVTransport control URL, and RenderingControl's when it has one. */
+/** A UPnP media renderer: its AVTransport control URL, and RenderingControl's when it has one. A Sonos player's [device] is of kind Sonos. */
 internal class DlnaRenderer(val device: CastDevice, val avTransport: String, val renderingControl: String?)
 
 /** SSDP search for UPnP renderers; descriptions are fetched once per location. */
@@ -58,17 +58,25 @@ internal class DlnaDiscovery(private val log: Logger?) {
 
     /** Null when [location] is not a renderer with AVTransport. Throws when it cannot be read. */
     private fun describe(location: String): DlnaRenderer? {
-        if (!onLocalNetwork(location)) throw IOException("a UPnP description outside the local network: $location")
+        if (!onLocalNetwork(location, log)) throw IOException("a UPnP description outside the local network: $location")
         val root = parseXml(httpGet(location)).child("root") ?: return null
         val base = root.childText("URLBase") ?: location
-        val device = findRenderer(root.child("device") ?: return null) ?: return null
+        val rootDevice = root.child("device") ?: return null
+        val device = findRenderer(rootDevice) ?: return null
         val services = device.child("serviceList")?.all("service").orEmpty()
         fun control(type: String) = services.firstOrNull { it.childText("serviceType")?.contains(type) == true }
-            ?.childText("controlURL")?.let { URI(base).resolve(it).toString() }?.takeIf(::onLocalNetwork)
+            ?.childText("controlURL")?.let { URI(base).resolve(it).toString() }?.takeIf { onLocalNetwork(it, log) }
         val av = control(":AVTransport:") ?: return null
         val udn = device.childText("UDN") ?: location
         val name = device.childText("friendlyName") ?: URL(location).host
-        return DlnaRenderer(CastDevice("dlna:$udn", name, CastKind.Dlna, URL(location).host), av, control(":RenderingControl:"))
+        val sonos = rootDevice.childText("manufacturer")?.contains("Sonos", ignoreCase = true) == true
+        val address = URL(location)
+        val cast = if (sonos) {
+            CastDevice("sonos:$udn", name, CastKind.Sonos, address.host, address.port)
+        } else {
+            CastDevice("dlna:$udn", name, CastKind.Dlna, address.host)
+        }
+        return DlnaRenderer(cast, av, control(":RenderingControl:"))
     }
 
     private fun findRenderer(device: XmlElement): XmlElement? {
@@ -77,27 +85,27 @@ internal class DlnaDiscovery(private val log: Logger?) {
         return device.child("deviceList")?.all("device").orEmpty().firstNotNullOfOrNull(::findRenderer)
     }
 
-    /** A renderer names itself by an address of the local network; anything else is not asked. */
-    private fun onLocalNetwork(url: String): Boolean {
-        val address = try {
-            val uri = URI(url)
-            if (!uri.scheme.equals("http", ignoreCase = true)) return false
-            InetAddress.getByName(uri.host ?: return false)
-        } catch (e: java.net.URISyntaxException) {
-            log?.log(Logger.Level.INFO, "a UPnP device gave an unreadable address", e)
-            return false
-        } catch (e: IOException) {
-            log?.log(Logger.Level.INFO, "a UPnP device gave an address that does not resolve", e)
-            return false
-        }
-        val bytes = address.address
-        val carrierNat = bytes.size == 4 && bytes[0].toInt() == 100 && bytes[1].toInt() and 0xc0 == 0x40
-        return address.isSiteLocalAddress || address.isLinkLocalAddress || carrierNat || (bytes.size == 16 && bytes[0].toInt() and 0xfe == 0xfc)
-    }
-
     private companion object {
         const val MAX_KNOWN = 256
     }
+}
+
+/** A device names itself by an address of the local network; anything else is not asked. */
+internal fun onLocalNetwork(url: String, log: Logger?): Boolean {
+    val address = try {
+        val uri = URI(url)
+        if (!uri.scheme.equals("http", ignoreCase = true)) return false
+        InetAddress.getByName(uri.host ?: return false)
+    } catch (e: java.net.URISyntaxException) {
+        log?.log(Logger.Level.INFO, "a UPnP device gave an unreadable address", e)
+        return false
+    } catch (e: IOException) {
+        log?.log(Logger.Level.INFO, "a UPnP device gave an address that does not resolve", e)
+        return false
+    }
+    val bytes = address.address
+    val carrierNat = bytes.size == 4 && bytes[0].toInt() == 100 && bytes[1].toInt() and 0xc0 == 0x40
+    return address.isSiteLocalAddress || address.isLinkLocalAddress || carrierNat || (bytes.size == 16 && bytes[0].toInt() and 0xfe == 0xfc)
 }
 
 internal class DlnaSession(private val renderer: DlnaRenderer, private val log: Logger?) : CastSession {
