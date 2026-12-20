@@ -42,6 +42,7 @@ import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.sonora.feature.tags.reader.installTagReader
+import io.sonora.feature.waveform.installWaveforms
 import io.sonora.source.local.CachedMediaStore
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
@@ -1019,6 +1020,17 @@ class YMusicApplication : Application() {
         }
         tagEditor?.let { editor ->
             installTags(graph.core.features, graph.core.uiExtensions, editor, shared.mediaStore, graph.openDocument, appScope, rootLogger)
+        }
+        File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.let { bin ->
+            installWaveforms(
+                graph.core.features,
+                graph.settings,
+                bin.absolutePath,
+                AndroidFfInputResolver(contentResolver),
+                FileSystem.SYSTEM,
+                File(filesDir, "waveforms").toOkioPath(),
+                rootLogger,
+            )
         }
         return graph
     }

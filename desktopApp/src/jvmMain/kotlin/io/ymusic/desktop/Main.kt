@@ -99,6 +99,7 @@ import io.sonora.feature.sponsorblock.installSponsorBlock
 import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.sonora.feature.tags.reader.installTagReader
+import io.sonora.feature.waveform.installWaveforms
 import io.sonora.source.local.CachedMediaStore
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
@@ -1376,6 +1377,17 @@ private suspend fun buildGraph(
             SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("tags").captureError(e) },
         )
         installTags(core.features, core.uiExtensions, editor, mediaStore, graph.openDocument, scope, rootLogger)
+    }
+    resolveFfmpeg()?.let { bin ->
+        installWaveforms(
+            core.features,
+            graph.settings,
+            bin,
+            kmpffmpeg.FfInputResolver.Passthrough,
+            FileSystem.SYSTEM,
+            File(dataDir, "waveforms").absolutePath.toPath(),
+            rootLogger,
+        )
     }
     installPodcasts(
         core.features,
