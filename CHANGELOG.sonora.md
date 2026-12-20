@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.3
 
 ### NEW
 - Settings can be searched: the search in Settings finds the rows of every page, of the sources and of each server's form, flips a switch in place and opens anything else with the row pointed out ([e18ff10](https://github.com/Spippolo-82/Sonora/commit/e18ff10da09ee8594ff9984d5e7f41c60a6498fe))
