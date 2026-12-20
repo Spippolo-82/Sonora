@@ -719,13 +719,14 @@ class YMusicApplication : Application() {
         )
 
         val silenceEdges = SilenceEdges(active = shared.settings.flow(AppSettings.playbackEngine).value == "sonora")
+        val parametricEq = io.sonora.player.ParametricEqControl()
         var ytEngine: io.ymusic.player.YtEngine? = null
         var msePlayer: MsePlayer? = null
         val player = createPlayer(
             PlayerEngines(
                 local = {
                     val context = LocalPlayerContext(this, videoContainer)
-                    if (silenceEdges.active) createSonoraLocalPlayer(context, silenceEdges) else createLocalPlayer(context)
+                    if (silenceEdges.active) createSonoraLocalPlayer(context, silenceEdges, parametricEq) else createLocalPlayer(context)
                 },
                 youtube = {
                     MsePlayer.create(
@@ -1028,6 +1029,18 @@ class YMusicApplication : Application() {
             installTags(graph.core.features, graph.core.uiExtensions, editor, shared.mediaStore, graph.openDocument, appScope, rootLogger)
         }
         graph.core.features.install<io.sonora.core.spi.SonoraEngineFeature>(silenceEdges)
+        if (silenceEdges.active) {
+            io.sonora.feature.eq.installParametricEq(
+                graph.core.features,
+                graph.settings,
+                appScope,
+                io.sonora.player.audioOutputs(this),
+                parametricEq::set,
+                FileSystem.SYSTEM,
+                File(cacheDir, "autoeq").toOkioPath(),
+                rootLogger,
+            )
+        }
         File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.let { bin ->
             installWaveforms(
                 graph.core.features,

@@ -140,6 +140,7 @@ dependencies {
     implementation(project(":feature-tags"))
     implementation(project(":feature-waveform"))
     implementation(project(":player-sonora"))
+    implementation(project(":feature-eq"))
     implementation(project(":source-local"))
     implementation(project(":source-server"))
     implementation(project(":source-youtube"))

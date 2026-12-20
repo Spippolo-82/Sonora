@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MenuEntry
+import io.sonora.ui.eq.eqModeLabel
 import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ActionTile
 import io.sonora.ui.widgets.ActionTiles
@@ -49,7 +50,6 @@ import io.ymusic.ui.PlaybackFxSheet
 import io.ymusic.ui.PlayerOverflow
 import io.ymusic.ui.SegmentedList
 import io.ymusic.ui.displayName
-import io.ymusic.ui.eqPresetLabel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.rememberTrackActions
@@ -166,7 +166,7 @@ private fun PlaybackOptions(coordinator: PlaybackCoordinator, onPage: (MorePage)
     SheetSectionLabel(stringResource(Res.string.settings_section_playback))
     SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         OptionRow(Symbols.Outlined.Speed, stringResource(Res.string.menu_speed_pitch), "${trimFloat(config.speed)}×", onSpeed)
-        val preset = if (config.inAppAudioFx) stringResource(eqPresetLabel(config.eqBands)) else null
+        val preset = if (config.inAppAudioFx) eqModeLabel(coordinator.graph, config.eqBands) else null
         OptionRow(Symbols.Outlined.Equalizer, stringResource(Res.string.sound_eq), preset, onEqualizer)
         quality?.let { choices ->
             OptionRow(Symbols.Outlined.HighQuality, stringResource(Res.string.download_quality), choices.label) { onPage(MorePage.Quality) }

@@ -60,6 +60,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.eq.EqOutputHeader
+import io.sonora.ui.eq.EqPage
+import io.sonora.ui.eq.ParametricEqSheet
+import io.sonora.ui.eq.rememberParametricEq
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
 import io.sonora.ui.widgets.SheetHeader
@@ -154,6 +158,12 @@ internal fun EqualizerFxSheet(graph: AppGraph, onDismiss: () -> Unit) {
     val bands = List(EQ_HZ.size) { config.eqBands.getOrElse(it) { 0f } }
     val controls = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)
     val match = EQ_PRESETS.firstOrNull { bandsMatch(bands, it.bands) }
+    val parametric = rememberParametricEq(graph).takeIf { enabled }
+    var eqPage by remember { mutableStateOf(EqPage.Main) }
+    if (parametric != null && (parametric.state.profile.parametric || eqPage != EqPage.Main)) {
+        ParametricEqSheet(parametric, eqPage, { eqPage = it }, onDismiss)
+        return
+    }
     SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             SheetHeader(
@@ -166,6 +176,7 @@ internal fun EqualizerFxSheet(graph: AppGraph, onDismiss: () -> Unit) {
                     ToggleRow(graph, AppSettings.systemAudioEffects, Res.string.settings_system_audio_fx, Res.string.settings_system_audio_fx_hint)
                 }
             }
+            if (parametric != null) EqOutputHeader(parametric, onProfiles = { eqPage = EqPage.Profiles })
             if (enabled) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 24.dp),
@@ -223,7 +234,7 @@ internal fun EqualizerFxSheet(graph: AppGraph, onDismiss: () -> Unit) {
 
 /** A tile with its title and value over a slider. */
 @Composable
-private fun SliderTile(
+internal fun SliderTile(
     title: String,
     label: String,
     value: Float,
