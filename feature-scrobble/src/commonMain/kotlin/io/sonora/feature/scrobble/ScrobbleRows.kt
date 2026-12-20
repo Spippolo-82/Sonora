@@ -34,7 +34,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.LinkedServiceSlot
+import io.sonora.core.design.SettingsSearchItem
 import io.sonora.core.design.SonoraTheme
+import io.sonora.core.design.settingsHighlight
 import io.sonora.core.spi.ScrobbleAccount
 import io.sonora.core.spi.ScrobbleService
 import io.sonora.feature.scrobble.resources.Res
@@ -45,6 +47,7 @@ import io.sonora.feature.scrobble.resources.scrobble_connect
 import io.sonora.feature.scrobble.resources.scrobble_connected
 import io.sonora.feature.scrobble.resources.scrobble_disconnect
 import io.sonora.feature.scrobble.resources.scrobble_expired
+import io.sonora.feature.scrobble.resources.scrobble_extension
 import io.sonora.feature.scrobble.resources.scrobble_lastfm_key_hint
 import io.sonora.feature.scrobble.resources.scrobble_lastfm_key_link
 import io.sonora.feature.scrobble.resources.scrobble_network
@@ -73,6 +76,13 @@ internal class ScrobbleRowsSlot(private val scrobbling: Scrobbling, private val 
 
     @Composable
     override fun Content() = ScrobbleRows(scrobbling, log)
+
+    @Composable
+    override fun searchItems(): List<SettingsSearchItem> {
+        val scrobble = stringResource(Res.string.scrobble_extension)
+        return ScrobbleService.entries.map { SettingsSearchItem(it.label, keywords = listOf(scrobble)) } +
+            SettingsSearchItem(stringResource(Res.string.scrobble_youtube), stringResource(Res.string.scrobble_youtube_hint), listOf(scrobble))
+    }
 }
 
 /** One row per service, and whether YouTube videos count. */
@@ -93,7 +103,7 @@ private fun ScrobbleRows(scrobbling: Scrobbling, log: Logger?) {
             else -> stringResource(Res.string.scrobble_connected, account.user)
         }
         Row(
-            Modifier.fillMaxWidth().padding(start = spacing.settingsRowHorizontal, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().settingsHighlight(service.label).padding(start = spacing.settingsRowHorizontal, end = 8.dp, top = 6.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -118,7 +128,7 @@ private fun ScrobbleRows(scrobbling: Scrobbling, log: Logger?) {
     }
     val youtube by scrobbling.youtube.collectAsState()
     Row(
-        Modifier.fillMaxWidth().clickable { scope.launch { scrobbling.setYoutube(!youtube) } }
+        Modifier.fillMaxWidth().settingsHighlight(stringResource(Res.string.scrobble_youtube)).clickable { scope.launch { scrobbling.setYoutube(!youtube) } }
             .padding(horizontal = spacing.settingsRowHorizontal, vertical = spacing.settingsRowVertical),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
