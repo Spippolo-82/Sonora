@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Sonora engine: skip the silence between songs when no crossfade is on, with a switch in Settings, Playback ([b959603](https://github.com/Spippolo-82/Sonora/commit/b9596032a335a6124cb79ceae7643b62e3ec1b57))
+
+### IMPROVED
+- Sonora engine: smart fades know the next song when shuffling too ([b959603](https://github.com/Spippolo-82/Sonora/commit/b9596032a335a6124cb79ceae7643b62e3ec1b57))
+
 ## 4.2.6
 
 ### NEW

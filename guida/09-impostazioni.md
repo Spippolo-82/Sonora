@@ -51,7 +51,10 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
   vale dal prossimo avvio dell'app; se qualcosa non va, torna a YMusic.
 - **Dissolvenze intelligenti** (solo con il motore Sonora): la dissolvenza parte dove il suono del brano finisce davvero
   e salta il silenzio all'inizio del brano dopo. Serve la dissolvenza incrociata accesa; per i brani in streaming serve
-  anche la misura dei livelli veri (vedi la barra «A barre»). Con la riproduzione casuale vale solo per la fine del brano.
+  anche la misura dei livelli veri (vedi la barra «A barre»).
+- **Salta il silenzio tra i brani** (solo con il motore Sonora): senza dissolvenza, un brano finisce dove finisce il
+  suono e il successivo parte dal primo suono. Vale anche dentro un album, quindi lascialo spento se ascolti dischi
+  con pause volute tra le tracce.
 - **Interrompi la trasmissione se un'altra app prende il controllo**: se un'altra app o un telecomando cambia la
   musica su un dispositivo DLNA, Sonora smette di trasmettere e lo lascia suonare. Spento, Sonora continua con la
   sua coda.
