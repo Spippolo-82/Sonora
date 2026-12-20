@@ -1595,4 +1595,33 @@
         <item>nov</item>
         <item>dic</item>
     </string-array>
+    <string name="intro_skip">Salta</string>
+    <string name="intro_next">Avanti</string>
+    <string name="intro_start">Inizia</string>
+    <string name="intro_sources_title">Tutta la tua musica in un posto</string>
+    <string name="intro_sources_body">Il tuo server, la musica di questo dispositivo, i podcast e YouTube, insieme. Aggiungi le fonti quando vuoi da Impostazioni, Fonti e account.</string>
+    <string name="intro_home_title">Una Home fatta per te</string>
+    <string name="intro_home_body">Mix, novità e ripiani da tutte le tue fonti. Con Personalizza Home scegli cosa vedere e in che ordine.</string>
+    <string name="intro_library_title">Una Libreria, una ricerca</string>
+    <string name="intro_library_body">Tutte le fonti in una sola Libreria, con un filtro in alto per vederne una. Cerca trova tra server, questo dispositivo e YouTube insieme.</string>
+    <string name="intro_player_title">Il lettore a modo tuo</string>
+    <string name="intro_player_body">Scegli i pulsanti della fila sotto il brano; gli altri sono nel menu ⋯. Dalla coda riordini i brani o la salvi come playlist.</string>
+    <string name="intro_devices_title">Ascolta dove vuoi</string>
+    <string name="intro_devices_body">Manda la musica a un Chromecast o a un altro dispositivo con Sonora, o comandalo da qui. Trovi tutto nel pulsante Dispositivi del lettore.</string>
+    <string name="intro_pill_device">Questo dispositivo</string>
+    <string name="intro_pill_podcasts">Podcast</string>
+    <string name="intro_pill_mixes">Mix per te</string>
+    <string name="intro_pill_recent">Di recente</string>
+    <string name="intro_pill_new">Novità</string>
+    <string name="intro_pill_customize">Personalizza</string>
+    <string name="intro_pill_albums">Album</string>
+    <string name="intro_pill_artists">Artisti</string>
+    <string name="intro_pill_playlists">Playlist</string>
+    <string name="intro_pill_genres">Generi</string>
+    <string name="intro_pill_songs">Brani</string>
+    <string name="intro_pill_other_sonora">Un altro Sonora</string>
+    <string name="intro_pill_together">Ascolta insieme</string>
+    <string name="intro_pill_remote">Telecomando</string>
+    <string name="intro_settings_title">Guida rapida</string>
+    <string name="intro_settings_hint">Rivedi la presentazione di Sonora</string>
 </resources>

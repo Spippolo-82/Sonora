@@ -267,6 +267,8 @@ class AppGraph(
     val audioFocusSetting: Boolean = false,
     /** The shell draws its own window frame and honors the window button side and rounded corners settings (desktop). */
     val windowStyleSettings: Boolean = false,
+    /** The shell opens the quick tour on the first launch of a new install (rigs and tests leave it off). */
+    val firstRunIntro: Boolean = false,
     /** The shell serves Android Auto's browser, laid out by [io.ymusic.ui.auto.AutoConfig]; false hides its settings. */
     val carBrowser: Boolean = false,
     /** The player cache, for its size limit and Settings' usage line; null hides the setting. */

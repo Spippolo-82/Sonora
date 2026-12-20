@@ -1352,6 +1352,7 @@ private suspend fun buildGraph(
         remoteConfig = remoteConfig.config,
         platformInfo = "${System.getProperty("os.name")} ${System.getProperty("os.version")} · ${desktopArch()}",
         windowStyleSettings = true,
+        firstRunIntro = true,
         logStore = logStore,
         saveLog = {
             val file = pickSaveFile("sonora-log.txt.gz", getString(Res.string.report_problem_save_log))

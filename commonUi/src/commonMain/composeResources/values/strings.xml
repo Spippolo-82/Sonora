@@ -1637,4 +1637,33 @@
         <item quantity="one">%1$s lines from the last day</item>
         <item quantity="other">%1$s lines from the last %2$d days</item>
     </plurals>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_start">Get started</string>
+    <string name="intro_sources_title">All your music in one place</string>
+    <string name="intro_sources_body">Your server, the music on this device, podcasts and YouTube, together. Add sources whenever you like from Settings, Sources and accounts.</string>
+    <string name="intro_home_title">A Home made for you</string>
+    <string name="intro_home_body">Mixes, new releases and shelves from all your sources. With Customize Home you pick what to see and in which order.</string>
+    <string name="intro_library_title">One Library, one search</string>
+    <string name="intro_library_body">Every source in a single Library, with a filter at the top to see just one. Search looks through your server, this device and YouTube at once.</string>
+    <string name="intro_player_title">The player your way</string>
+    <string name="intro_player_body">Pick the buttons in the row under the song; the others are in the ⋯ menu. From the queue you reorder songs or save it as a playlist.</string>
+    <string name="intro_devices_title">Listen wherever you want</string>
+    <string name="intro_devices_body">Send the music to a Chromecast or to another device with Sonora, or control it from here. It is all behind the player's Devices button.</string>
+    <string name="intro_pill_device">This device</string>
+    <string name="intro_pill_podcasts">Podcasts</string>
+    <string name="intro_pill_mixes">Mixes for you</string>
+    <string name="intro_pill_recent">Recent</string>
+    <string name="intro_pill_new">New releases</string>
+    <string name="intro_pill_customize">Customize</string>
+    <string name="intro_pill_albums">Albums</string>
+    <string name="intro_pill_artists">Artists</string>
+    <string name="intro_pill_playlists">Playlists</string>
+    <string name="intro_pill_genres">Genres</string>
+    <string name="intro_pill_songs">Songs</string>
+    <string name="intro_pill_other_sonora">Another Sonora</string>
+    <string name="intro_pill_together">Listen together</string>
+    <string name="intro_pill_remote">Remote</string>
+    <string name="intro_settings_title">Quick tour</string>
+    <string name="intro_settings_hint">See Sonora's introduction again</string>
 </resources>

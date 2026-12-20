@@ -414,6 +414,13 @@ private fun AppRoot(
         var reportingProblem by rememberSaveable { mutableStateOf(false) }
         var readingLog by rememberSaveable { mutableStateOf(false) }
         val openAppLog: (() -> Unit)? = if (graph.logStore != null) ({ readingLog = true }) else null
+        var touring by rememberSaveable { mutableStateOf(graph.firstRunIntro && io.sonora.ui.intro.introPending(graph.settings)) }
+        LaunchedEffect(graph) { if (graph.firstRunIntro) io.sonora.ui.intro.recordIntroDecision(graph.settings) }
+        val openIntro: () -> Unit = { touring = true }
+        val closeIntro: () -> Unit = {
+            touring = false
+            scope.launch { io.sonora.ui.intro.finishIntro(graph.settings) }
+        }
         LaunchedEffect(graph) { graph.servers.migrate() }
         val sourceKey by remember(graph) { graph.settings.flow(AppSettings.source) }.collectAsStateWithLifecycle()
         val podcasts by remember(graph) { graph.core.features.observe<PodcastFeature>() }.collectAsStateWithLifecycle(graph.core.features.get<PodcastFeature>())
@@ -1380,6 +1387,7 @@ private fun AppRoot(
                             LocalSourcesOpener provides openSources,
                             LocalTrackActionSlots provides labelledTrackActions(graph),
                             LocalAppLogOpener provides openAppLog,
+                            io.sonora.ui.intro.LocalIntroOpener provides openIntro,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
                             LocalYtPlaylistActions provides ytPlaylistActions,
@@ -1672,6 +1680,10 @@ private fun AppRoot(
                 if (readingLog && logStore != null) {
                     PlatformBackHandler(enabled = true) { readingLog = false }
                     AppLogPage(graph, logStore) { readingLog = false }
+                }
+                if (touring) {
+                    PlatformBackHandler(enabled = true, onBack = closeIntro)
+                    io.sonora.ui.intro.AppIntro(onDone = closeIntro)
                 }
                 if (pickingSource) {
                     SourcePickerSheet(
