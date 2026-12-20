@@ -139,6 +139,7 @@ dependencies {
     implementation(project(":feature-sponsorblock"))
     implementation(project(":feature-tags"))
     implementation(project(":feature-waveform"))
+    implementation(project(":player-sonora"))
     implementation(project(":source-local"))
     implementation(project(":source-server"))
     implementation(project(":source-youtube"))

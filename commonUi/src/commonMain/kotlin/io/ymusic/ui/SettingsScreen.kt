@@ -264,6 +264,7 @@ internal fun SettingsScreen(
             }
             SettingsPage.Personalization -> PersonalizationSections(graph)
             SettingsPage.Playback -> {
+                EngineSettings(graph)
                 SettingsSection(Res.string.settings_section_audio_video) {
                     SoundRow(graph, speed = true)
                     SoundRow(graph, speed = false)

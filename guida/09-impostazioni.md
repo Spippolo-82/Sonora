@@ -46,6 +46,12 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
 - **ReplayGain**: porta i brani a un volume simile, per brano o per album.
 - **Dissolvenza incrociata**: i brani sfumano l'uno nell'altro. **Dissolvenza dentro un album** decide se vale anche
   tra brani dello stesso album, che di solito si susseguono senza pause.
+- **Motore di riproduzione** (solo Android): sceglie chi suona i brani del dispositivo e dei server. **YMusic (stabile)**
+  è il motore di sempre; **Sonora (beta)** è il nostro, dove arrivano le funzioni nuove. YouTube non cambia. La scelta
+  vale dal prossimo avvio dell'app; se qualcosa non va, torna a YMusic.
+- **Dissolvenze intelligenti** (solo con il motore Sonora): la dissolvenza parte dove il suono del brano finisce davvero
+  e salta il silenzio all'inizio del brano dopo. Serve la dissolvenza incrociata accesa; per i brani in streaming serve
+  anche la misura dei livelli veri (vedi la barra «A barre»). Con la riproduzione casuale vale solo per la fine del brano.
 - **Interrompi la trasmissione se un'altra app prende il controllo**: se un'altra app o un telecomando cambia la
   musica su un dispositivo DLNA, Sonora smette di trasmettere e lo lascia suonare. Spento, Sonora continua con la
   sua coda.
