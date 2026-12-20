@@ -752,6 +752,9 @@
     <string name="cast_stop">Interrompi trasmissione</string>
     <string name="cast_unsupported">Questo elemento non si può trasmettere qui. I video YouTube richiedono un Chromecast; i brani del tuo server, i podcast e i file locali vanno su qualsiasi dispositivo.</string>
     <string name="cast_lost">Connessione al dispositivo persa.</string>
+    <string name="cast_taken_over">%1$s sta riproducendo altro: trasmissione interrotta.</string>
+    <string name="settings_cast_yields">Interrompi la trasmissione se un'altra app prende il controllo</string>
+    <string name="settings_cast_yields_hint">Se un'altra app o un telecomando cambia la musica su un dispositivo DLNA, Sonora smette di trasmettere e lo lascia suonare.</string>
     <string name="connect_server_queue">Coda sul server musicale</string>
     <string name="connect_server_queue_save">Salva la coda su %1$s</string>
     <string name="connect_server_queue_hint">Riprendi da dove eri rimasto su qualsiasi dispositivo, anche senza Sonora aperta sull’altro.</string>

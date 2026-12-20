@@ -19,6 +19,8 @@ import io.ymusic.player.QueueOrigin
 import io.ymusic.player.QueueSource
 import io.ymusic.player.QueueState
 import io.ymusic.player.isEnded
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.playhistory.PlayAgainSession
 import io.ymusic.ui.server.AutoDj
@@ -131,7 +133,7 @@ class PlaybackCoordinator(
         graph.engines.musicSearch(query = query, logger = log?.fork("room-match")).sections
             .flatMap { it.items }.firstOrNull { it.kind == YtFeedItem.KIND_VIDEO }?.toYtMedia()
 
-    val cast = graph.castPlatform?.let { io.ymusic.ui.cast.CastController(it, player, scope, log) }
+    val cast = graph.castPlatform?.let { io.ymusic.ui.cast.CastController(it, player, scope, log) { graph.settings.flow(AppSettings.castYields).value } }
 
     init {
         // The player surfaces failure as state, not a throw — this transition IS the job-death

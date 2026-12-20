@@ -107,6 +107,7 @@ internal class DlnaSession(private val renderer: DlnaRenderer, private val log: 
     override val device: CastDevice get() = renderer.device
 
     private var everPlayed = false
+    private var linesUp = true
 
     override suspend fun load(media: CastMedia, startMs: Long, play: Boolean) {
         try {
@@ -122,6 +123,17 @@ internal class DlnaSession(private val renderer: DlnaRenderer, private val log: 
             seek(startMs)
         }
         if (!play && startMs > 0) av("Pause")
+    }
+
+    override suspend fun preload(media: CastMedia?): Boolean {
+        if (!linesUp) return false
+        try {
+            av("SetNextAVTransportURI", "NextURI" to media?.url.orEmpty(), "NextURIMetaData" to media?.let(::didl).orEmpty())
+        } catch (e: TechnicalException) {
+            log?.log(Logger.Level.INFO, "the renderer takes no next item; its items will follow one by one", e)
+            linesUp = false
+        }
+        return linesUp
     }
 
     override suspend fun play() {
@@ -160,12 +172,15 @@ internal class DlnaSession(private val renderer: DlnaRenderer, private val log: 
             position.childText("RelTime")?.let(::parseClock) ?: 0L,
             position.childText("TrackDuration")?.let(::parseClock) ?: 0L,
             volume,
+            position.childText("TrackURI")?.takeIf { it.isNotBlank() },
         )
     }
 
     override suspend fun close() {
         av("Stop")
     }
+
+    override suspend fun leave() = Unit
 
     private suspend fun waitForTransport() {
         repeat(20) {

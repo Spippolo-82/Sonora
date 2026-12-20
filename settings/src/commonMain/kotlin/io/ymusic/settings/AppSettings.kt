@@ -381,6 +381,9 @@ object AppSettings {
     /** A song that cannot play is skipped instead of stopping the queue. */
     val skipUnplayable = BoolSetting("playback.skipUnplayable", true)
 
+    /** Casting to a device stops once something else changes what it plays. */
+    val castYields = BoolSetting("cast.yields", true)
+
     /** Server streams' bitrate in kbps on Wi-Fi and on mobile data; 0 = the original file. */
     val streamKbps = IntSetting("server.streamKbps", 0)
     val streamKbpsMobile = IntSetting("server.streamKbpsMobile", 0)

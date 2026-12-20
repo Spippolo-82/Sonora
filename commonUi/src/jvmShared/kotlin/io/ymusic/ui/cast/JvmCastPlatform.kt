@@ -71,6 +71,12 @@ class JvmCastPlatform(
             } finally {
                 onCasting(null)
             }
+
+            override suspend fun leave() = try {
+                session.leave()
+            } finally {
+                onCasting(null)
+            }
         }
     }
 

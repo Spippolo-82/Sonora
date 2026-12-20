@@ -20,8 +20,14 @@ data class CastMedia(
 /** [Failed]: the device stopped the item because it could not fetch or decode it. */
 enum class CastState { Idle, Buffering, Playing, Paused, Ended, Failed }
 
-/** [volume] is 0..1, null when the device does not report it. */
-data class CastStatus(val state: CastState, val positionMs: Long, val durationMs: Long, val volume: Float?)
+/** [volume] is 0..1 and [mediaUrl] the address of what plays; each is null when the device does not report it. */
+data class CastStatus(
+    val state: CastState,
+    val positionMs: Long,
+    val durationMs: Long,
+    val volume: Float?,
+    val mediaUrl: String? = null,
+)
 
 /** A connection to one device. Its calls do network I/O and throw on failure. */
 interface CastSession {
@@ -31,6 +37,9 @@ interface CastSession {
 
     /** Plays YouTube video [videoId] in the device's own YouTube app; false when the device has none. */
     suspend fun loadYoutube(videoId: String, startMs: Long, play: Boolean, durationMs: Long?): Boolean = false
+
+    /** Lines [media] up to follow the loaded item without a gap, null for nothing; false when the device can't. */
+    suspend fun preload(media: CastMedia?): Boolean = false
 
     suspend fun play()
 
@@ -44,6 +53,9 @@ interface CastSession {
 
     /** Stops playback on the device and disconnects. */
     suspend fun close()
+
+    /** Disconnects and leaves the device playing what it plays. */
+    suspend fun leave() = close()
 }
 
 /** The platform's network side of casting: discovery, the device protocols and serving local files. */

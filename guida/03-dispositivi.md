@@ -12,6 +12,10 @@ telefono dallo stesso punto.
 - Si possono trasmettere anche i brani di un server musicale e quelli di una cartella WebDAV. Passano dal telefono
   al Chromecast, così la password o il token del tuo account non lasciano mai il telefono. Per questo il telefono
   deve restare acceso e sulla stessa rete mentre trasmetti.
+- Sui dispositivi DLNA che lo permettono i brani si susseguono senza pause: Sonora consegna in anticipo il brano
+  successivo. Con la riproduzione casuale accesa e sugli altri dispositivi i brani arrivano uno alla volta.
+- Se un'altra app o un telecomando cambia la musica su un dispositivo DLNA, Sonora smette di trasmettere e lo lascia
+  suonare. Si spegne da **Impostazioni**, **Riproduzione**.
 - Su Android la trasmissione continua anche a schermo spento o con l'app in secondo piano. Una notifica silenziosa
   dice su quale dispositivo stai trasmettendo e ha **Interrompi trasmissione**.
 

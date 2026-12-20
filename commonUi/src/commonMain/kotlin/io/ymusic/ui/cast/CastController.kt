@@ -1,14 +1,13 @@
 package io.ymusic.ui.cast
 
+import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
-import io.ymusic.ui.mediaHttp
+import io.ymusic.player.QueueState
 import kmpcommon.log.Logger
-import kmphttp.RequestBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -25,10 +24,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okio.use
 import projectcommon.error.TechnicalException
 import projectcommon.error.errorCode
-import projectcommon.net.HostCredentials
 
 /**
  * Plays the player's queue on a cast device. While casting, the local player stays paused and keeps the
@@ -40,8 +37,10 @@ class CastController(
     private val player: Player,
     private val scope: CoroutineScope,
     log: Logger?,
+    private val yieldsToOthers: () -> Boolean = { true },
 ) {
     private val log = log?.fork("cast")
+    private val offers = CastStreams(platform, this.log)
 
     val devices: Flow<List<CastDevice>> = platform.discover()
 
@@ -71,6 +70,7 @@ class CastController(
             previous?.join()
             _connecting.value = device
             var session: CastSession? = null
+            var takenOver = false
             try {
                 session = platform.connect(device)
                 _session.value = session
@@ -78,6 +78,10 @@ class CastController(
                 run(session)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: CastTakenOver) {
+                takenOver = true
+                log?.log(Logger.Level.INFO, "something else plays on the ${device.kind} device; leaving it", e)
+                _failures.tryEmit(e)
             } catch (e: Exception) {
                 log?.log(Logger.Level.WARN, "casting to ${device.kind} failed", e)
                 _failures.tryEmit(e)
@@ -90,12 +94,12 @@ class CastController(
                 if (session != null) {
                     withContext(NonCancellable) {
                         try {
-                            session.close()
+                            if (takenOver) session.leave() else session.close()
                         } catch (e: Exception) {
                             log?.log(Logger.Level.WARN, "closing the cast session failed", e)
                         }
                         // The music comes back to this device where the cast device left it.
-                        if (last != null && last.state != CastState.Ended) {
+                        if (!takenOver && last != null && last.state != CastState.Ended) {
                             withContext(Dispatchers.Main) {
                                 player.seekTo(last.positionMs)
                                 if (last.state == CastState.Playing || last.state == CastState.Buffering) player.play()
@@ -152,21 +156,36 @@ class CastController(
         var failed = -1
         /** The current item's streams not tried yet, for when the device cannot play the one it got. */
         var fallback: Fallback? = null
+        /** Whether the device named [Fallback.url] as what it plays: only then is another address someone else's. */
+        var echoed = false
+        /** What the device was given to play next, and the load it was given during; [adopted] once it moved on to it. */
+        var lined: Lined? = null
+        var linedAt = -1
+        var linedItem: PlayableItem? = null
+        var linesUp = true
+        var adopted: PlayableItem? = null
+        /** A lined-up address the queue has since replaced: the device moving on to it is not someone else's doing. */
+        var stale: String? = null
         launch {
             var first = true
             player.queue.map { it.currentItem }.distinctUntilChanged().collectLatest { item ->
                 val from = if (first) startMs else 0L
                 val play = if (first) startPlaying else true
                 first = false
+                val follows = adopted == item
+                adopted = null
+                if (follows) return@collectLatest
                 fallback = null
+                echoed = false
+                lined = null
+                stale = null
                 if (item == null) return@collectLatest
                 try {
                     val started = if (item is PlayableItem.YtMedia) {
                         session.loadYoutube(item.videoId, from, play, item.durationMs)
                     } else {
                         val streams = Fallback(item, from, play)
-                        fallback = streams
-                        loadNext(session, streams)
+                        loadNext(session, streams).also { if (it) fallback = streams }
                     }
                     _unsupported.value = !started
                     if (started) loaded++
@@ -199,6 +218,32 @@ class CastController(
                 continue
             }
             _status.value = st
+            val next = lined
+            val active = st.state == CastState.Playing || st.state == CastState.Buffering
+            if (next != null && active && st.mediaUrl == next.streams.url) {
+                lined = null
+                fallback = next.streams
+                echoed = true
+                loaded++
+                adopted = next.streams.item
+                val before = player.queue.value.currentItem
+                withContext(Dispatchers.Main) { player.skipNext() }
+                if (player.queue.value.currentItem == before) {
+                    adopted = null
+                    session.pause()
+                }
+            }
+            val loadedUrl = fallback?.url
+            if (st.mediaUrl != null && loadedUrl != null) {
+                if (st.mediaUrl == loadedUrl) {
+                    echoed = true
+                } else if (active && st.mediaUrl == stale) {
+                    stale = null
+                    withContext(Dispatchers.Main) { player.skipNext() }
+                } else if (echoed && active && st.mediaUrl != lined?.streams?.url && yieldsToOthers()) {
+                    throw CastTakenOver(session.device.name)
+                }
+            }
             if (st.state == CastState.Failed && seenPlaying != loaded && failed != loaded) {
                 failed = loaded
                 val streams = fallback
@@ -216,6 +261,29 @@ class CastController(
                 }
             }
             if (st.state == CastState.Playing) seenPlaying = loaded
+            val playing = fallback
+            if (linesUp && playing != null && st.state == CastState.Playing) {
+                val upcoming = upcoming(player.queue.value)
+                if (linedAt != loaded || linedItem != upcoming) {
+                    linedAt = loaded
+                    linedItem = upcoming
+                    try {
+                        val streams = upcoming?.let { Fallback(it, 0L, true).apply { offered = playing.offered - 1 } }
+                        val media = streams?.let { offers.media(it.item, session.device, it.offered++) }
+                        streams?.url = media?.url
+                        if (media != null || lined != null) {
+                            stale = lined?.streams?.url
+                            linesUp = session.preload(media)
+                            lined = streams?.takeIf { linesUp && media != null }?.let(::Lined)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log?.log(Logger.Level.INFO, "lining the next item up on the cast device failed; it will load at its turn", e)
+                        lined = null
+                    }
+                }
+            }
             if (st.state == CastState.Ended && seenPlaying == loaded && ended != loaded) {
                 ended = loaded
                 withContext(Dispatchers.Main) { player.skipNext() }
@@ -224,18 +292,35 @@ class CastController(
         }
     }
 
-    /** The streams of [item] to offer the device in order, and how many were offered. */
+    /** The item that follows the current one in queue order; null at the end, while shuffling, or when it is the same again. */
+    private fun upcoming(queue: QueueState): PlayableItem? {
+        if (queue.shuffle) return null
+        val next = queue.currentIndex + 1
+        val item = when {
+            next <= queue.items.lastIndex -> queue.items[next]
+            queue.loopMode == LoopMode.All -> queue.items.firstOrNull()
+            else -> null
+        }
+        return (item as? PlayableItem.LocalMedia)?.takeIf { it != queue.currentItem }
+    }
+
+    /** The streams of [item] to offer the device in order, how many were offered, and the address of the one it took. */
     private class Fallback(val item: PlayableItem, val startMs: Long, val play: Boolean) {
         var offered = 0
+        var url: String? = null
     }
+
+    private class Lined(val streams: Fallback)
 
     /** Loads the next stream of [streams] the device accepts; false when there is none to offer. */
     private suspend fun loadNext(session: CastSession, streams: Fallback): Boolean {
         var refused: Exception? = null
         while (true) {
-            val media = media(streams.item, session.device, streams.offered++) ?: break
+            val media = offers.media(streams.item, session.device, streams.offered++) ?: break
             try {
+                streams.url = null
                 session.load(media, streams.startMs, streams.play)
+                streams.url = media.url
                 return true
             } catch (e: CancellationException) {
                 throw e
@@ -249,98 +334,12 @@ class CastController(
         return false
     }
 
-    /**
-     * Stream [index] of [item] for [device], or null past the last. A server stream is offered as is, then transcoded
-     * to MP3 (for a codec the device lacks), then relayed through this device (for an address the device can't reach).
-     * An address that carries its server's credentials is only ever relayed, and so is such a cover: the device is
-     * not one the app can trust with them.
-     */
-    private suspend fun media(item: PlayableItem, device: CastDevice, index: Int): CastMedia? {
-        val local = item as? PlayableItem.LocalMedia ?: return null
-        val remote = local.uri.startsWith("http://") || local.uri.startsWith("https://")
-        val mp3 = if (remote) transcoded(local.uri) else null
-        val offers = when {
-            !remote -> listOf(Offer(local.uri, relayed = true))
-            carriesCredentials(local.uri) -> listOfNotNull(Offer(local.uri, relayed = true), mp3?.let { Offer(it, relayed = true, mp3 = true) })
-            else -> listOfNotNull(Offer(local.uri, relayed = false), mp3?.let { Offer(it, relayed = false, mp3 = true) }, Offer(local.uri, relayed = true))
-        }
-        val offer = offers.getOrNull(index) ?: return null
-        val mime = when {
-            offer.mp3 -> "audio/mpeg"
-            remote -> probeMime(offer.url)
-            else -> mimeOf(offer.url)
-        }
-        val url = if (offer.relayed) relayed(offer.url, mime, device, required = !remote) ?: return null else offer.url
-        val art = local.thumbnailUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-        return CastMedia(
-            url = url,
-            mimeType = mime,
-            title = local.displayTitle,
-            artist = local.artist.orEmpty(),
-            album = local.album.orEmpty(),
-            artUrl = art?.let { if (carriesCredentials(it)) relayed(it, "image/jpeg", device, required = false) else it },
-            durationMs = local.durationMs,
-        )
-    }
-
-    /** [uri] served by this device for [device]; null when a server's address can't be relayed, unless [required]. */
-    private suspend fun relayed(uri: String, mime: String, device: CastDevice, required: Boolean): String? = try {
-        platform.publish(uri, mime, device)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        if (required) throw e
-        log?.log(Logger.Level.INFO, "relaying a server address to the cast device failed", e)
-        null
-    }
-
-    private class Offer(val url: String, val relayed: Boolean, val mp3: Boolean = false)
-
-    /** In its user part, in a token the servers sign addresses with, or in the header the app adds for its host. */
-    private fun carriesCredentials(url: String): Boolean =
-        userPart.containsMatchIn(url) ||
-            tokenParam.containsMatchIn(url) ||
-            (subsonicUser.containsMatchIn(url) && subsonicSecret.containsMatchIn(url)) ||
-            HostCredentials.authorizationFor(url) != null
-
-    /** A Subsonic stream asking the server for MP3, or null when [url] is no untranscoded Subsonic stream. */
-    private fun transcoded(url: String): String? {
-        if (!url.contains("/rest/stream") || url.contains("format=")) return null
-        return url + (if ('?' in url) "&" else "?") + "format=mp3&maxBitRate=320"
-    }
-
-    /** A server stream's type as it answers, falling back to its address's extension. */
-    private suspend fun probeMime(url: String): String {
-        val request = RequestBuilder().url(url).header("Range", "bytes=0-0").get().build()
-        val type = try {
-            withContext(Dispatchers.IO) { mediaHttp.execute(request).use { it.headers["Content-Type"] } }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log?.log(Logger.Level.INFO, "probing a stream's type failed; guessing from its address", e)
-            null
-        }
-        return type?.substringBefore(';')?.trim()?.takeIf { it.startsWith("audio/") || it.startsWith("video/") } ?: mimeOf(url)
-    }
-
     private companion object {
         const val POLL_MS = 1_000L
         const val LOAD_REFUSED = "E96003"
         const val MAX_MISSES = 3
-        val userPart = Regex("""^https?://[^/?#]*@""", RegexOption.IGNORE_CASE)
-        val tokenParam = Regex("""[?&](token|access_token|api_key|apikey|x-plex-token|x-emby-token)=""", RegexOption.IGNORE_CASE)
-        val subsonicUser = Regex("""[?&]u=""")
-        val subsonicSecret = Regex("""[?&][tp]=""")
     }
 }
 
-internal fun mimeOf(uri: String): String = when (uri.substringBefore('?').substringAfterLast('.').lowercase()) {
-    "flac" -> "audio/flac"
-    "m4a", "aac", "alac" -> "audio/mp4"
-    "ogg", "oga", "opus" -> "audio/ogg"
-    "wav" -> "audio/wav"
-    "webm" -> "audio/webm"
-    "mp4", "m4v" -> "video/mp4"
-    "mkv" -> "video/x-matroska"
-    else -> "audio/mpeg"
-}
+/** Something other than this app changed what [device] plays. */
+class CastTakenOver(val device: String) : Exception("$device plays something this app did not send")

@@ -41,6 +41,7 @@ import io.ymusic.ui.resources.cast_hint
 import io.ymusic.ui.resources.cast_lost
 import io.ymusic.ui.resources.cast_searching
 import io.ymusic.ui.resources.cast_stop
+import io.ymusic.ui.resources.cast_taken_over
 import io.ymusic.ui.resources.cast_unsupported
 import io.ymusic.ui.resources.cd_pause
 import io.ymusic.ui.resources.cd_play
@@ -57,6 +58,7 @@ internal fun CastFailureReporter(coordinator: PlaybackCoordinator, showSnackbar:
         cast.failures.collect { e ->
             showSnackbar(
                 when {
+                    e is CastTakenOver -> getString(Res.string.cast_taken_over, e.device)
                     e is IOException -> getString(Res.string.cast_lost)
                     else -> errorText(e.errorCode() ?: "E96006").load()
                 },
