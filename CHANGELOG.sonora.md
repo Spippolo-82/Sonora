@@ -5,6 +5,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### NEW
+- Sonos speakers show up as rooms and groups: cast to a group, add or remove a room and set each room's volume ([4e169d9](https://github.com/Spippolo-82/Sonora/commit/4e169d925702610a4841086be92b05ee420790aa))
 - Songs follow each other without a pause on DLNA devices that allow it ([37c2ed6](https://github.com/Spippolo-82/Sonora/commit/37c2ed6ce2977e1b82d7a7f1b458d401beb12e08))
 - Casting to a DLNA device stops when another app or a remote changes its music, with a switch in Settings, Playback ([f423b74](https://github.com/Spippolo-82/Sonora/commit/f423b74d93056761f18e1c18f2a9348b1fd0e9e2))
 

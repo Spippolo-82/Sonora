@@ -49,6 +49,8 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
 - **Interrompi la trasmissione se un'altra app prende il controllo**: se un'altra app o un telecomando cambia la
   musica su un dispositivo DLNA, Sonora smette di trasmettere e lo lascia suonare. Spento, Sonora continua con la
   sua coda.
+- **Allinea il volume quando una stanza entra in un gruppo**: una stanza Sonos aggiunta al gruppo su cui trasmetti
+  prende il volume del gruppo.
 
 ## Scrobbling
 

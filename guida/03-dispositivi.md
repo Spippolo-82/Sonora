@@ -6,7 +6,7 @@ menu apre la pagina dei tuoi dispositivi Sonora.
 ## Chromecast e TV
 
 Dal pulsante **Dispositivi**, sotto **Chromecast e TV** trovi i Chromecast, le Google TV e i dispositivi DLNA/UPnP
-della tua rete. Toccane uno per trasmettere; tocca **Questo dispositivo** per smettere: la musica riprende sul
+della tua rete; gli speaker Sonos hanno la loro sezione, descritta più sotto. Toccane uno per trasmettere; tocca **Questo dispositivo** per smettere: la musica riprende sul
 telefono dallo stesso punto.
 
 - Si possono trasmettere anche i brani di un server musicale e quelli di una cartella WebDAV. Passano dal telefono
@@ -18,6 +18,23 @@ telefono dallo stesso punto.
   suonare. Si spegne da **Impostazioni**, **Riproduzione**.
 - Su Android la trasmissione continua anche a schermo spento o con l'app in secondo piano. Una notifica silenziosa
   dice su quale dispositivo stai trasmettendo e ha **Interrompi trasmissione**.
+
+## Sonos
+
+<img src="img/dispositivi-sonos.png" alt="Le stanze Sonos mentre trasmetti" width="270">
+
+Gli speaker Sonos della tua rete compaiono sotto **Sonos**, sopra **Chromecast e TV**, con le stanze e i gruppi che
+vedi nell'app Sonos: un gruppo è una voce sola, con le sue stanze nel nome. Toccane uno per trasmettere.
+
+Mentre trasmetti:
+
+- il cursore del volume in alto muove tutto il gruppo;
+- sotto **Stanze**, l'interruttore di una stanza la fa entrare nel gruppo o uscire, e il suo cursore regola solo
+  quella stanza. L'ultima stanza rimasta non si può togliere: usa **Interrompi trasmissione**.
+
+I brani senza pause e lo stop quando cambi musica dall'app Sonos funzionano come per i DLNA. I video YouTube non
+vanno su Sonos. In **Impostazioni**, **Riproduzione**, **Allinea il volume quando una stanza entra in un gruppo** dà
+alla stanza che aggiungi il volume del gruppo.
 
 ## I tuoi dispositivi Sonora
 

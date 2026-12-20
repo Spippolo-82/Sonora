@@ -50,6 +50,9 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   the current one plays, and the controller follows the device when it moves on; not while shuffling. When a
   device that named our address reports another one, the session ends with `CastTakenOver` and `leave()`s the
   device playing (setting `cast.yields`).
+  Sonos players are not listed as DLNA renderers: `Sonos.kt` reads the household's groups and a `SonosSession` plays
+  through the coordinator, with `CastSession.rooms`/`setRoomJoined`/`setRoomVolume` behind the sheet's Rooms list
+  (`CastRooms` polls them).
   `TagReader` delegates to the `FileTagReader` the shell installs (`:feature-tags`); a shell without one reads
   network-folder files as untagged.
 
