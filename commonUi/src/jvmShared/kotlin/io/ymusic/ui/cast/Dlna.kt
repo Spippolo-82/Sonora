@@ -1,16 +1,13 @@
 package io.ymusic.ui.cast
 
 import kmpcommon.log.Logger
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import projectcommon.error.TechnicalException
 import projectcommon.xml.XmlElement
 import projectcommon.xml.parseXml
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
-import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.net.URI
@@ -150,14 +147,14 @@ internal class DlnaSession(private val renderer: DlnaRenderer, private val log: 
 
     override suspend fun setVolume(level: Float) {
         val rc = renderer.renderingControl ?: return
-        soap(rc, RENDERING, "SetVolume", listOf("InstanceID" to "0", "Channel" to "Master", "DesiredVolume" to "${(level * 100).toInt()}"))
+        upnp(rc, RENDERING, "SetVolume", listOf("InstanceID" to "0", "Channel" to "Master", "DesiredVolume" to "${(level * 100).toInt()}"))
     }
 
     override suspend fun status(): CastStatus {
         val transport = av("GetTransportInfo").childText("CurrentTransportState").orEmpty()
         val position = av("GetPositionInfo")
         val volume = renderer.renderingControl?.let { rc ->
-            soap(rc, RENDERING, "GetVolume", listOf("InstanceID" to "0", "Channel" to "Master"))
+            upnp(rc, RENDERING, "GetVolume", listOf("InstanceID" to "0", "Channel" to "Master"))
                 .childText("CurrentVolume")?.toIntOrNull()?.let { it / 100f }
         }
         val state = when (transport) {
@@ -191,39 +188,7 @@ internal class DlnaSession(private val renderer: DlnaRenderer, private val log: 
     }
 
     private suspend fun av(action: String, vararg args: Pair<String, String>): XmlElement =
-        soap(renderer.avTransport, AV_TRANSPORT, action, listOf("InstanceID" to "0") + args)
-
-    private suspend fun soap(url: String, service: String, action: String, args: List<Pair<String, String>>): XmlElement =
-        withContext(Dispatchers.IO) {
-            val body = buildString {
-                append("""<?xml version="1.0" encoding="utf-8"?>""")
-                append("""<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">""")
-                append("""<s:Body><u:$action xmlns:u="$service">""")
-                args.forEach { (k, v) -> append("<$k>").append(escapeXml(v)).append("</$k>") }
-                append("</u:$action></s:Body></s:Envelope>")
-            }
-            val connection = URL(url).openConnection() as HttpURLConnection
-            try {
-                connection.connectTimeout = 5_000
-                connection.readTimeout = 10_000
-                connection.requestMethod = "POST"
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "text/xml; charset=\"utf-8\"")
-                connection.setRequestProperty("SOAPACTION", "\"$service#$action\"")
-                connection.outputStream.use { it.write(body.toByteArray()) }
-                val code = connection.responseCode
-                val text = (if (code in 200..299) connection.inputStream else connection.errorStream)?.use { String(it.readBytes()) }.orEmpty()
-                if (code !in 200..299) {
-                    throw TechnicalException("E96001", "DLNA $action answered $code: ${text.take(300)}")
-                }
-                parseXml(text).children.firstOrNull { it.name.endsWith("Envelope") }
-                    ?.children?.firstOrNull { it.name.endsWith("Body") }
-                    ?.children?.firstOrNull()
-                    ?: XmlElement("empty", emptyMap())
-            } finally {
-                connection.disconnect()
-            }
-        }
+        upnp(renderer.avTransport, AV_TRANSPORT, action, listOf("InstanceID" to "0") + args)
 
     private companion object {
         const val AV_TRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1"
@@ -244,9 +209,6 @@ private fun didl(media: CastMedia): String = buildString {
     append(">").append(escapeXml(media.url)).append("</res></item></DIDL-Lite>")
 }
 
-internal fun escapeXml(text: String): String =
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
-
 private fun clock(ms: Long): String {
     val s = ms / 1000
     return "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
@@ -257,27 +219,3 @@ private fun parseClock(text: String): Long? {
     val parts = text.substringBefore('.').split(':').map { it.toLongOrNull() ?: return null }
     return parts.fold(0L) { acc, p -> acc * 60 + p } * 1000
 }
-
-internal fun httpGet(url: String): String {
-    val connection = URL(url).openConnection() as? HttpURLConnection ?: throw IOException("not an http address: $url")
-    try {
-        connection.connectTimeout = 5_000
-        connection.readTimeout = 5_000
-        connection.instanceFollowRedirects = false
-        return connection.inputStream.use { input ->
-            val out = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                out.write(buffer, 0, n)
-                if (out.size() > DESCRIPTION_MAX) throw IOException("a device description over $DESCRIPTION_MAX bytes")
-            }
-            String(out.toByteArray())
-        }
-    } finally {
-        connection.disconnect()
-    }
-}
-
-private const val DESCRIPTION_MAX = 1024 * 1024
