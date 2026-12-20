@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.5
 
 ### NEW
 - Sonos speakers show up as rooms and groups: cast to a group, add or remove a room and set each room's volume ([4e169d9](https://github.com/Spippolo-82/Sonora/commit/4e169d925702610a4841086be92b05ee420790aa))
