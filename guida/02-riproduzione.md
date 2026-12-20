@@ -57,6 +57,28 @@ Il pulsante **⋯** apre un foglio con:
 - le impostazioni di riproduzione: velocità e intonazione, equalizzatore, qualità, traccia audio, Auto DJ e
   SponsorBlock per i video. Qualità e traccia audio si scelgono dentro il foglio stesso.
 
+## L'equalizzatore
+
+L'equalizzatore si apre dal pulsante **Equalizzatore** o dal menu **⋯**: preimpostazioni, dieci bande, bassi e
+virtualizzatore.
+
+Con il **motore Sonora** (Android, vedi [Impostazioni](09-impostazioni.md)) in cima compaiono due cose in più:
+
+- **A bande / Parametrico**. In **Parametrico** le bande le decidi tu: ognuna ha il suo tipo (**Campana**, **Bassi**,
+  **Alti**), la frequenza, il guadagno e la larghezza (Q). La curva mostra il risultato; ogni banda è un punto
+  numerato che puoi trascinare. Tocca una banda nell'elenco per aprirne i cursori o toglierla; **Aggiungi banda** ne
+  crea una nuova (fino a 12) e **Preamp** abbassa il volume del profilo perché le bande alzate non distorcano.
+- **Cerca le tue cuffie**. Scrivi il modello, scegli, e le bande si riempiono con la correzione misurata per quelle
+  cuffie. Le misure vengono da [AutoEq](https://github.com/jaakkopasanen/AutoEq), un progetto libero: Sonora scarica
+  da GitHub l'elenco dei modelli e poi il file della cuffia scelta, pochi kB. Dopo puoi ritoccare la curva a mano.
+
+La tessera in cima dice di chi è il profilo e apre **Profili per uscita**. Con **Un profilo per ogni uscita** acceso,
+cuffie Bluetooth, cuffie con filo, altoparlante del telefono e auto tengono ognuno il suo equalizzatore, e Sonora
+passa da sola a quello giusto quando colleghi l'uscita. La prima uscita prende l'equalizzatore che avevi, una nuova
+parte piatta; il cestino accanto a un'uscita la dimentica. Spento, un solo equalizzatore vale per tutto.
+
+Con il motore YMusic l'equalizzatore resta quello a dieci bande.
+
 ## La coda
 
 Il pulsante della coda, l'ultimo della fila, apre la coda in un foglio con **Cancella** (svuota la coda) e **Salva**. La coda può
