@@ -108,6 +108,8 @@ internal fun SeekSlider(
     val queue by player.queue.collectAsStateWithLifecycle()
     val streamed = queue.currentItem !is PlayableItem.LocalMedia
     val skipFractions = remember(skipSegments, durationMs) { skipSegmentFractions(skipSegments, durationMs) }
+    val style = if (expressive) LocalSeekStyle.current else SeekStyle.Wavy
+    val barLevels = if (style == SeekStyle.Bars) measuredLevels(queue.currentItem) else null
     MediaLtr {
         SlimSeekBar(
             fraction = if (durationMs > 0) progress.positionMs.toFloat() / durationMs else 0f,
@@ -123,8 +125,9 @@ internal fun SeekSlider(
             expressive = expressive,
             playing = playing,
             barHeight = if (expressive) 28.dp else 20.dp,
-            style = if (expressive) LocalSeekStyle.current else SeekStyle.Wavy,
+            style = style,
             barSeed = queue.currentItem?.displayTitle.hashCode(),
+            barLevels = barLevels,
         )
     }
 }

@@ -214,6 +214,12 @@ object AppSettings {
     /** Now Playing's seek bar: "wavy", "flat" or "bars". */
     val playerSeekStyle = StringSetting("player.seek_style", "wavy")
 
+    /** The "bars" seek bar shows the song's measured levels for streamed songs too, which downloads each one once more. */
+    val waveformStreamed = BoolSetting("player.waveform_streamed", false)
+
+    /** Streamed songs are measured on unmetered networks only. */
+    val waveformWifiOnly = BoolSetting("player.waveform_wifi_only", false)
+
     /** Android: a foreground service keeps Connect reachable in standby while Wi-Fi discovery or the internet link is on. */
     val connectStayReachable = BoolSetting("connect.stayReachable", false)
 

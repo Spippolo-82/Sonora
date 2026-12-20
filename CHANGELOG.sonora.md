@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- The Bars seek bar shows each song's real levels; streamed songs too with a switch in Settings, and on Wi-Fi only if you want ([abccc9d](https://github.com/Spippolo-82/Sonora/commit/abccc9d98283a955330303ec5bcf30df231787c5))
+
 ## 4.2.5
 
 ### NEW

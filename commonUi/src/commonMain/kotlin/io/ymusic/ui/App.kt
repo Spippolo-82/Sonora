@@ -322,6 +322,7 @@ fun App(
                     LocalSongMenu provides remember(songMenu) { arrangeToggled(songMenu, SongMenuActions) { it.key } },
                     LocalVideoMenu provides remember(videoMenu) { arrangeToggled(videoMenu, VideoMenuAction.entries) { it.key } },
                     LocalSeekStyle provides SeekStyle.of(seekStyle),
+                    io.sonora.ui.nowplaying.LocalWaveforms provides remember(graph) { io.sonora.ui.nowplaying.waveformsOf(graph) },
                     LocalSwipeSetting provides SwipeSetting(SwipeAction.of(swipeRight), SwipeAction.of(swipeLeft)),
                     LocalPlayingItem provides playingItem,
                     LocalQueueSwipeSetting provides SwipeSetting(SwipeAction.of(queueSwipeRight), SwipeAction.of(queueSwipeLeft)),

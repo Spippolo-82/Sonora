@@ -68,3 +68,9 @@ svuoti la coda o la sostituisci, puoi **annullare** dal messaggio che compare in
 In **Personalizzazione → In riproduzione** scegli anche lo sfondo (tema, colore della copertina o copertina sfocata,
 con l'intensità della sfocatura), lo stile della barra di avanzamento (ondulata, piatta o a barre), la riga del testo
 corrente sotto il titolo e le barre animate.
+
+Con lo stile **A barre** la barra mostra i livelli veri del brano: si vede dove la musica è piena e dove cala.
+I brani sul dispositivo si misurano da soli, alla prima riproduzione. Per quelli in streaming serve accendere
+**Livelli veri anche per i brani in streaming**, che compare sotto lo stile: il brano viene scaricato una volta in più
+per misurarlo, quindi consuma più dati. **Misura lo streaming solo con il Wi-Fi** lo evita sulla rete mobile.
+Finché un brano non è misurato, e per i video, le barre restano disegnate.

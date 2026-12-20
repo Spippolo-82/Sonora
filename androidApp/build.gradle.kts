@@ -138,6 +138,7 @@ dependencies {
     implementation(project(":feature-playlists"))
     implementation(project(":feature-sponsorblock"))
     implementation(project(":feature-tags"))
+    implementation(project(":feature-waveform"))
     implementation(project(":source-local"))
     implementation(project(":source-server"))
     implementation(project(":source-youtube"))
