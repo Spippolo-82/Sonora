@@ -38,6 +38,7 @@ class CastController(
     private val scope: CoroutineScope,
     log: Logger?,
     private val yieldsToOthers: () -> Boolean = { true },
+    private val matchesRoomVolume: () -> Boolean = { false },
 ) {
     private val log = log?.fork("cast")
     private val offers = CastStreams(platform, this.log)
@@ -59,6 +60,11 @@ class CastController(
 
     private val _failures = MutableSharedFlow<Throwable>(extraBufferCapacity = 4)
     val failures: SharedFlow<Throwable> = _failures
+
+    private val multiRoom = CastRooms(this.log)
+
+    /** The rooms of the device's multi-room system while casting to one; empty otherwise. */
+    val rooms: StateFlow<List<CastRoom>> = multiRoom.rooms
 
     private var job: Job? = null
 
@@ -129,6 +135,19 @@ class CastController(
         val clamped = level.coerceIn(0f, 1f)
         s.setVolume(clamped)
         _status.value = _status.value?.copy(volume = clamped)
+    }
+
+    fun setRoomJoined(id: String, joined: Boolean) = command { s ->
+        val level = _status.value?.volume?.takeIf { joined && matchesRoomVolume() }
+        s.setRoomJoined(id, joined)
+        if (level != null) s.setRoomVolume(id, level)
+        multiRoom.refresh(s)
+    }
+
+    fun setRoomVolume(id: String, level: Float) = command { s ->
+        val clamped = level.coerceIn(0f, 1f)
+        s.setRoomVolume(id, clamped)
+        multiRoom.showVolume(id, clamped)
     }
 
     private fun command(block: suspend (CastSession) -> Unit) {
@@ -205,6 +224,7 @@ class CastController(
                 }
             }
         }
+        launch { multiRoom.follow(session) }
         var misses = 0
         while (true) {
             val st = try {

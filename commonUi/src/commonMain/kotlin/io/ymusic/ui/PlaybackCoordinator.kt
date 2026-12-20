@@ -133,7 +133,16 @@ class PlaybackCoordinator(
         graph.engines.musicSearch(query = query, logger = log?.fork("room-match")).sections
             .flatMap { it.items }.firstOrNull { it.kind == YtFeedItem.KIND_VIDEO }?.toYtMedia()
 
-    val cast = graph.castPlatform?.let { io.ymusic.ui.cast.CastController(it, player, scope, log) { graph.settings.flow(AppSettings.castYields).value } }
+    val cast = graph.castPlatform?.let {
+        io.ymusic.ui.cast.CastController(
+            it,
+            player,
+            scope,
+            log,
+            yieldsToOthers = { graph.settings.flow(AppSettings.castYields).value },
+            matchesRoomVolume = { graph.settings.flow(AppSettings.sonosMatchVolume).value },
+        )
+    }
 
     init {
         // The player surfaces failure as state, not a throw — this transition IS the job-death
