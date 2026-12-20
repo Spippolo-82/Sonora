@@ -64,7 +64,7 @@ anche i video di YouTube; i podcast non vengono mai inviati.
 **Aspetto → Personalizzazione** raccoglie in schede tutto quello che cambia l'aspetto dell'app:
 
 - **Home**: le file della Home, come in [Personalizza Home](04-home-e-libreria.md#personalizzare-la-home);
-- **In riproduzione**: sfondo, barra di avanzamento, riga del testo, barre animate e **Pulsanti azione**, la fila di
+- **In riproduzione**: sfondo, barra di avanzamento (con lo stile A barre, i livelli veri del brano), riga del testo, barre animate e **Pulsanti azione**, la fila di
   pulsanti in fondo alla pagina di riproduzione;
 - **Menu**: il terzo pulsante della barra in basso, le azioni del menu ⋮ di un brano, l'azione dello swipe e
   l'ordine del menu laterale;
