@@ -381,6 +381,12 @@ object AppSettings {
     /** With the Sonora engine and no crossfade: the silence between two songs is jumped over. */
     val skipSilence = BoolSetting("playback.skipSilence", false)
 
+    /** The equalizer profiles of the Sonora engine, as JSON: the shared one and one per output seen. */
+    val eqProfiles = StringSetting("eq.profiles", "")
+
+    /** Each output (headphones, speaker, car) keeps its own equalizer profile. */
+    val eqPerOutput = BoolSetting("eq.perOutput", false)
+
     /** Pausing and resuming fade the sound instead of cutting it. */
     val fadeOnPause = BoolSetting("playback.fadeOnPause", true)
 

@@ -16,6 +16,7 @@ import io.sonora.core.spi.playlists.PlaylistsFeature
 import io.sonora.core.spi.playlists.SmartPlaylists
 import io.sonora.core.spi.server.MusicServers
 import io.sonora.core.spi.server.ServerKind
+import io.sonora.ui.eq.bindParametricEq
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.yt.handleWebViewPlayNext
 import io.ymusic.imageloader.ImageLoader
@@ -506,6 +507,7 @@ class AppGraph(
                     eq.getOrNull(12)?.let { player.setPreamp(it) }
                 }
             }
+            bindParametricEq(this)
             launch {
                 player.config.map { it.preferVideoQuality.first }.distinctUntilChanged()
                     .collect { settings.putString(PlaybackQualitySettingKey, it) }

@@ -33,6 +33,7 @@ import androidx.media3.ui.SubtitleView
 import io.sonora.player.media3.AudioFxProcessor
 import io.sonora.player.media3.AudioFxProcessorChain
 import io.sonora.player.media3.AudioFxTimingSink
+import io.sonora.player.media3.ParametricEqProcessor
 import io.sonora.player.media3.audioStreamOf
 import io.ymusic.mse.AudioFxNative
 import io.ymusic.player.AudioSessionSource
@@ -84,6 +85,7 @@ internal class SonoraLocalPlayer(
     context: Context,
     private val videoContainer: ViewGroup? = null,
     private val silences: SilenceEdges? = null,
+    private val parametricEq: ParametricEqControl? = null,
 ) : LocalPlayer,
     AudioSessionSource,
     AudioStreamSource {
@@ -128,7 +130,7 @@ internal class SonoraLocalPlayer(
                     DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                        .setAudioProcessorChain(AudioFxProcessorChain(fxProcessor))
+                        .setAudioProcessorChain(AudioFxProcessorChain(fxProcessor, parametricEq?.let(::ParametricEqProcessor)))
                         .build(),
                 ).also { fxTiming = it }
             }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
@@ -191,6 +193,7 @@ internal class SonoraLocalPlayer(
 
     init {
         _audioSessionId.value = player.audioSessionId
+        parametricEq?.onModeChange = { scope.launch { applyColor(appliedConfig) } }
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.containsAny(
@@ -568,6 +571,7 @@ internal class SonoraLocalPlayer(
     override fun release() {
         if (released) return
         released = true
+        parametricEq?.onModeChange = null
         scope.cancel()
         rootView?.let { root -> videoContainer?.removeView(root) }
         player.release()
@@ -746,8 +750,9 @@ internal class SonoraLocalPlayer(
 
     private fun applyColor(config: PlaybackConfig) {
         if (fxHandle == 0L) return
-        AudioFxNative.setEq(fxHandle, FloatArray(10) { i -> config.eqBands.getOrElse(i) { 0f } })
-        AudioFxNative.setBass(fxHandle, config.bassBoostDb)
+        val bands = parametricEq?.curve == null
+        AudioFxNative.setEq(fxHandle, FloatArray(10) { i -> if (bands) config.eqBands.getOrElse(i) { 0f } else 0f })
+        AudioFxNative.setBass(fxHandle, if (bands) config.bassBoostDb else 0f)
         AudioFxNative.setVirtualizer(fxHandle, config.virtualizer)
         AudioFxNative.setPreamp(fxHandle, config.preampDb)
     }

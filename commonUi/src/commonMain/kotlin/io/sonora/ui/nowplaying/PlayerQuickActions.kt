@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.eq.eqModeLabel
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
@@ -29,7 +30,6 @@ import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PlaybackFxSheet
 import io.ymusic.ui.VideoDetailsDialog
 import io.ymusic.ui.a11ySilent
-import io.ymusic.ui.eqPresetLabel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_download
@@ -110,7 +110,7 @@ internal fun EqualizerAction(coordinator: PlaybackCoordinator, tint: Color, icon
     var eqOpen by remember { mutableStateOf(false) }
     HoldVideoOverlay(eqOpen)
     val config by coordinator.player.config.collectAsStateWithLifecycle()
-    val preset = if (config.inAppAudioFx) stringResource(eqPresetLabel(config.eqBands)) else null
+    val preset = if (config.inAppAudioFx) eqModeLabel(coordinator.graph, config.eqBands) else null
     ActionIcon(
         Symbols.Outlined.Equalizer,
         listOfNotNull(stringResource(Res.string.sound_eq), preset).joinToString(", "),

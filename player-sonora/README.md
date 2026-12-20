@@ -7,6 +7,7 @@ Sonora's own playback engine for device and server songs on Android, beside upst
 - Everything above the engine is shared with upstream's: the `Player` facade (queue, volume, normalization, `PlaybackConfig`) stays in `:player`.
 - `SilenceEdges` is the module's `SonoraEngineFeature` (from `:core-spi`). The engine publishes the uri it preloaded (`upcoming`), so `:commonUi`'s `bindSmartFades` measures the playing song and the real next one, shuffled or not, through `:feature-waveform`, and hands back their end silences. With `smartFades`, `maybeCrossfade` ends the fade where the outgoing song's sound ends and starts the next song at its first sound. With `skipSilence` and no crossfade, `maybeSkipTail` moves on at the end of the sound and a song starts at its first sound. A silence over 20 s is left alone.
 - `media3/` holds copies of upstream's `AudioFxProcessor` and `AudioStreamDetails`, which are internal to `:player`. `PlaybackErrors.kt` holds the engine's top-level helpers.
+- `ParametricEqControl` holds the curve `:feature-eq` sends; `media3/ParametricEqProcessor` plays 16-bit PCM through it (a biquad cascade per channel, after upstream's effects) and passes the sound through while there is none. With a curve the ten bands and the bass boost are flattened; the preamp stays, since it carries the normalization boost. `audioOutputs` names the output in use for the profiles per output.
 - Error codes E61010–E61015 are this engine's twins of upstream's E60010–E60015, so a report tells which engine failed.
 
 ## Keeping up with upstream

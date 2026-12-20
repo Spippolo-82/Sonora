@@ -5,6 +5,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### NEW
+- Sonora engine: a parametric equalizer, with a curve you can drag, beside the ten bands (LINK)
+- Sonora engine: find your headphones and fill the equalizer with their measured correction, from AutoEq (LINK)
+- Sonora engine: each output (headphones, speaker, car) can keep its own equalizer (LINK)
 - Sonora engine: skip the silence between songs when no crossfade is on, with a switch in Settings, Playback ([b959603](https://github.com/Spippolo-82/Sonora/commit/b9596032a335a6124cb79ceae7643b62e3ec1b57))
 
 ### IMPROVED
