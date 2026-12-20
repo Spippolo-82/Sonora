@@ -54,6 +54,8 @@ import io.ymusic.ui.resources.settings_section_streaming
 import io.ymusic.ui.resources.settings_section_transitions
 import io.ymusic.ui.resources.settings_skip_unplayable
 import io.ymusic.ui.resources.settings_skip_unplayable_hint
+import io.ymusic.ui.resources.settings_sonos_match_volume
+import io.ymusic.ui.resources.settings_sonos_match_volume_hint
 import io.ymusic.ui.resources.settings_stream_kbps
 import io.ymusic.ui.resources.settings_stream_mobile
 import io.ymusic.ui.resources.settings_stream_original
@@ -159,6 +161,7 @@ internal fun QueueSettings(graph: AppGraph) {
         ToggleRow(graph, AppSettings.skipUnplayable, Res.string.settings_skip_unplayable, Res.string.settings_skip_unplayable_hint)
         if (graph.castPlatform != null) {
             ToggleRow(graph, AppSettings.castYields, Res.string.settings_cast_yields, Res.string.settings_cast_yields_hint)
+            ToggleRow(graph, AppSettings.sonosMatchVolume, Res.string.settings_sonos_match_volume, Res.string.settings_sonos_match_volume_hint)
         }
     }
 }

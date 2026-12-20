@@ -29,7 +29,6 @@ import io.ymusic.ui.cast.CastPanel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.connect_this_device
-import io.ymusic.ui.resources.devices_cast
 import io.ymusic.ui.resources.devices_other
 import io.ymusic.ui.resources.section_connect
 import org.jetbrains.compose.resources.stringResource
@@ -92,10 +91,7 @@ internal fun DevicesSheet(coordinator: PlaybackCoordinator, casting: Boolean, on
                 )
             }
             slots.forEach { it.Linked(onDone = onDismiss, openPage = openDevices) }
-            if (cast != null) {
-                SheetSectionLabel(stringResource(Res.string.devices_cast))
-                CastPanel(coordinator, cast)
-            }
+            if (cast != null) CastPanel(coordinator, cast)
             if (slots.isNotEmpty()) {
                 SheetSectionLabel(stringResource(Res.string.devices_other))
                 slots.forEach { it.Other(openPage = openDevices) }
