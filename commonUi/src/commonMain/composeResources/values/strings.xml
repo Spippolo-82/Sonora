@@ -892,6 +892,9 @@
     <string name="cast_stop">Stop casting</string>
     <string name="cast_unsupported">This item can’t be cast here. YouTube videos need a Chromecast; songs from your server, podcasts and local files play on any device.</string>
     <string name="cast_lost">Lost the connection to the cast device.</string>
+    <string name="cast_taken_over">%1$s is playing something else: casting stopped.</string>
+    <string name="settings_cast_yields">Stop casting when another app takes over</string>
+    <string name="settings_cast_yields_hint">When another app or a remote changes what a DLNA device plays, Sonora stops casting and leaves it playing.</string>
     <string name="connect_server_queue">Queue on the music server</string>
     <string name="connect_server_queue_save">Save the queue on %1$s</string>
     <string name="connect_server_queue_hint">Pick up where you left off on any device, even without Sonora open on the other one.</string>

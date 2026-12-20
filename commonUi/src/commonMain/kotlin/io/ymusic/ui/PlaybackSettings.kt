@@ -31,6 +31,8 @@ import io.ymusic.ui.resources.settings_autodj_count_value
 import io.ymusic.ui.resources.settings_autodj_hint
 import io.ymusic.ui.resources.settings_autodj_threshold
 import io.ymusic.ui.resources.settings_autodj_threshold_value
+import io.ymusic.ui.resources.settings_cast_yields
+import io.ymusic.ui.resources.settings_cast_yields_hint
 import io.ymusic.ui.resources.settings_crossfade
 import io.ymusic.ui.resources.settings_crossfade_off
 import io.ymusic.ui.resources.settings_crossfade_same_album
@@ -155,6 +157,9 @@ internal fun StreamingSettings(graph: AppGraph) {
 internal fun QueueSettings(graph: AppGraph) {
     SettingsSection(Res.string.settings_section_queue) {
         ToggleRow(graph, AppSettings.skipUnplayable, Res.string.settings_skip_unplayable, Res.string.settings_skip_unplayable_hint)
+        if (graph.castPlatform != null) {
+            ToggleRow(graph, AppSettings.castYields, Res.string.settings_cast_yields, Res.string.settings_cast_yields_hint)
+        }
     }
 }
 

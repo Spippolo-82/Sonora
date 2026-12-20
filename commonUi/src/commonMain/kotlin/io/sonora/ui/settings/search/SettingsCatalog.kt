@@ -38,6 +38,8 @@ import io.ymusic.ui.resources.settings_autodj_threshold
 import io.ymusic.ui.resources.settings_bottom_bar_page
 import io.ymusic.ui.resources.settings_caption_style
 import io.ymusic.ui.resources.settings_caption_style_hint
+import io.ymusic.ui.resources.settings_cast_yields
+import io.ymusic.ui.resources.settings_cast_yields_hint
 import io.ymusic.ui.resources.settings_content_locale_hint
 import io.ymusic.ui.resources.settings_content_region
 import io.ymusic.ui.resources.settings_cover_favorite
@@ -212,6 +214,7 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
     }
     section(playback, Res.string.settings_section_queue) {
         row(Res.string.settings_skip_unplayable, Res.string.settings_skip_unplayable_hint, AppSettings.skipUnplayable)
+        row(Res.string.settings_cast_yields, Res.string.settings_cast_yields_hint, AppSettings.castYields) { it.castPlatform != null }
     }
 
     val autoDj = SettingsPage.AutoDj
