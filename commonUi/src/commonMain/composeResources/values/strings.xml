@@ -912,6 +912,8 @@
     <string name="settings_engine_sonora">Sonora (beta)</string>
     <string name="settings_smart_fades">Smart fades</string>
     <string name="settings_smart_fades_hint">The crossfade starts where a song's sound really ends and skips the silence at the start of the next one. Streamed songs need their real levels measured (Settings, Now Playing, Bars seek bar).</string>
+    <string name="settings_skip_silence">Skip the silence between songs</string>
+    <string name="settings_skip_silence_hint">Without a crossfade, a song ends where its sound ends and the next one starts at its first sound. It applies inside an album too.</string>
     <string name="connect_server_queue">Queue on the music server</string>
     <string name="connect_server_queue_save">Save the queue on %1$s</string>
     <string name="connect_server_queue_hint">Pick up where you left off on any device, even without Sonora open on the other one.</string>

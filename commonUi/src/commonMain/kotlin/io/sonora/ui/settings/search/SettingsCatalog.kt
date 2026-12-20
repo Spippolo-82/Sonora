@@ -95,6 +95,8 @@ import io.ymusic.ui.resources.settings_section_swipe
 import io.ymusic.ui.resources.settings_section_transitions
 import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
+import io.ymusic.ui.resources.settings_skip_silence
+import io.ymusic.ui.resources.settings_skip_silence_hint
 import io.ymusic.ui.resources.settings_skip_unplayable
 import io.ymusic.ui.resources.settings_skip_unplayable_hint
 import io.ymusic.ui.resources.settings_smart_fades
@@ -227,6 +229,7 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
         row(Res.string.settings_crossfade)
         row(Res.string.settings_crossfade_same_album, Res.string.settings_crossfade_same_album_hint, AppSettings.crossfadeSameAlbum)
         row(Res.string.settings_smart_fades, Res.string.settings_smart_fades_hint, AppSettings.smartFades) { it.core.features.get<io.sonora.core.spi.SonoraEngineFeature>()?.active == true }
+        row(Res.string.settings_skip_silence, Res.string.settings_skip_silence_hint, AppSettings.skipSilence) { it.core.features.get<io.sonora.core.spi.SonoraEngineFeature>()?.active == true }
         row(Res.string.settings_fade_on_pause, Res.string.settings_fade_on_pause_hint, AppSettings.fadeOnPause)
     }
     section(playback, Res.string.settings_section_queue) {

@@ -207,7 +207,11 @@ internal class SonoraLocalPlayer(
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && player.currentMediaItemIndex == 1) reportEnded()
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && player.currentMediaItemIndex == 1) {
+                    val lead = skippedLead(mediaItem)
+                    if (lead > 0L) player.seekTo(lead)
+                    reportEnded()
+                }
             }
 
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -337,7 +341,7 @@ internal class SonoraLocalPlayer(
         if (!preloaded) {
             cancelFade()
             try {
-                player.setMediaItem(mediaItem, startPositionMs)
+                player.setMediaItem(mediaItem, if (startPositionMs > 0L) startPositionMs else skippedLead(mediaItem))
             } catch (refused: Exception) {
                 failLoad(refusedItemError(refused))
                 return
@@ -363,6 +367,7 @@ internal class SonoraLocalPlayer(
 
     override fun preload(source: PlayableItem.LocalMedia?) {
         if (released) return
+        silences?.upcoming?.value = source?.uri
         val mediaItem = source?.let { MediaItem.fromUri(it.uri.toPlayableUri()) }
         val count = player.mediaItemCount
         check(count <= 2) { "unexpected media item count $count" }
@@ -615,6 +620,7 @@ internal class SonoraLocalPlayer(
             if (ticking()) {
                 snapshotProgress()
                 maybeCrossfade()
+                maybeSkipTail()
                 delay(TICK_MS)
             } else {
                 snapshotProgress()
@@ -642,9 +648,9 @@ internal class SonoraLocalPlayer(
         val fileEnd = player.duration
         if (fileEnd == C.TIME_UNSET || fileEnd < fadeMs * 3) return
         // The fade ends where the outgoing song's sound does, and the next one starts at its first sound.
-        val outgoingEdges = silences?.of(player.getMediaItemAt(0))
-        val duration = (fileEnd - (outgoingEdges?.tailMs ?: 0L)).coerceAtLeast(fadeMs * 3)
-        val nextStart = silences?.of(player.getMediaItemAt(PRELOAD_INDEX))?.leadMs ?: 0L
+        val edges = silences?.takeIf { it.smartFades }
+        val duration = (fileEnd - (edges?.of(player.getMediaItemAt(0))?.tailMs ?: 0L)).coerceAtLeast(fadeMs * 3)
+        val nextStart = edges?.of(player.getMediaItemAt(PRELOAD_INDEX))?.leadMs ?: 0L
         val position = player.currentPosition
         if (duration - position > fadeMs + FADE_LEAD_MS) return
         // The tail starts ahead of the main player and waits there, so the hand-over has no decoder start-up gap.
@@ -696,6 +702,22 @@ internal class SonoraLocalPlayer(
         }
     }
 
+    private fun skippedLead(item: MediaItem?): Long =
+        if (silences?.skipSilence == true && item != null) silences.of(item)?.leadMs ?: 0L else 0L
+
+    /** With no crossfade to do it, moves on where the song's sound ends, to the next song's first sound. */
+    private fun maybeSkipTail() {
+        if (silences?.skipSilence != true || appliedConfig.crossfadeMs > 0L || fadeJob != null) return
+        if (appliedConfig.loop || _status.value.videoSize != null) return
+        if (player.mediaItemCount != 2 || player.currentMediaItemIndex != 0 || !player.isPlaying) return
+        val tail = silences.of(player.getMediaItemAt(0))?.tailMs ?: return
+        val fileEnd = player.duration
+        if (tail < MIN_SKIPPED_TAIL_MS || fileEnd == C.TIME_UNSET || player.currentPosition < fileEnd - tail) return
+        val next = player.getMediaItemAt(PRELOAD_INDEX)
+        player.seekTo(PRELOAD_INDEX, silences.of(next)?.leadMs ?: 0L)
+        reportEnded()
+    }
+
     /** What an automatic move to the preloaded item reports: the current item ended, the facade loads the next. */
     private fun reportEnded() {
         player.playWhenReady = false
@@ -736,6 +758,9 @@ internal class SonoraLocalPlayer(
     private companion object {
         const val TICK_MS = 200L
         const val FADE_LEAD_MS = 400L
+
+        /** A shorter tail is not worth a jump: the gapless hand-over is smoother. */
+        const val MIN_SKIPPED_TAIL_MS = 300L
         const val FADE_POLL_MS = 10L
         const val FADE_STEP_MS = 50L
     }
