@@ -111,9 +111,24 @@ internal fun SourcesScreen(
     onServerAdded: (ServerAccount) -> Unit,
     openAdd: Boolean = false,
     onAddOpened: () -> Unit = {},
+    request: androidx.compose.runtime.MutableState<io.sonora.ui.settings.search.SettingsTarget?>? = null,
 ) {
     val scope = rememberCoroutineScope()
     var form by remember { mutableStateOf<ServerForm?>(null) }
+    val asked = request?.value
+    LaunchedEffect(asked) {
+        when (asked) {
+            is io.sonora.ui.settings.search.SettingsTarget.Server -> {
+                form = servers.firstOrNull { it.id == asked.accountId }?.let { ServerForm.Edit(graph.servers.storedAccountById(it.id) ?: it) }
+                request.value = null
+            }
+            is io.sonora.ui.settings.search.SettingsTarget.Sources -> {
+                form = null
+                request.value = null
+            }
+            else -> Unit
+        }
+    }
     var acting by remember { mutableStateOf<DrawerSource?>(null) }
     var adding by remember { mutableStateOf(false) }
     LaunchedEffect(openAdd) {

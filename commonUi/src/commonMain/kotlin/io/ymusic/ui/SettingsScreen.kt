@@ -141,9 +141,10 @@ import projectcommon.error.runSuspendCatching
 import projectcommon.log.captureUnlessEnvironmental
 
 @Composable
-fun SettingsScreen(
+internal fun SettingsScreen(
     graph: AppGraph,
     onManageSources: () -> Unit = {},
+    request: androidx.compose.runtime.MutableState<io.sonora.ui.settings.search.SettingsTarget?>? = null,
 ) {
     val scope = rememberCoroutineScope()
     val servers by remember(graph) { graph.servers.accountsFlow() }
@@ -181,6 +182,13 @@ fun SettingsScreen(
 
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     NestedBackHandler(enabled = page != null) { page = null }
+    val asked = request?.value
+    LaunchedEffect(asked) {
+        if (asked is io.sonora.ui.settings.search.SettingsTarget.Page) {
+            page = asked.page
+            request.value = null
+        }
+    }
     val scrollState = rememberScrollState(0)
     LaunchedEffect(page) { scrollState.scrollTo(0) }
     // Report scroll to the shell so the app bar lifts once the content scrolls under it.
@@ -322,7 +330,7 @@ fun SettingsScreen(
     }
 }
 
-private enum class SettingsPage(val title: StringResource, val hint: StringResource, val icon: ImageVector) {
+internal enum class SettingsPage(val title: StringResource, val hint: StringResource, val icon: ImageVector) {
     Appearance(Res.string.settings_section_appearance, Res.string.settings_page_appearance_hint, Symbols.Outlined.Palette),
     Personalization(Res.string.personalization, Res.string.personalization_hint, Symbols.Outlined.ViewAgenda),
     Playback(Res.string.settings_section_playback, Res.string.settings_page_playback_hint, Symbols.Outlined.Headphones),

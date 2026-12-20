@@ -1666,4 +1666,12 @@
     <string name="intro_pill_remote">Remote</string>
     <string name="intro_settings_title">Quick tour</string>
     <string name="intro_settings_hint">See Sonora's introduction again</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_in_sources">In sources</string>
+    <string name="settings_search_none">No setting for “%1$s”</string>
+    <string name="settings_search_music">Search music for “%1$s”</string>
+    <plurals name="settings_search_count">
+        <item quantity="one">%1$d setting</item>
+        <item quantity="other">%1$d settings</item>
+    </plurals>
 </resources>
