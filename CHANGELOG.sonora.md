@@ -6,6 +6,8 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ### NEW
 - The Bars seek bar shows each song's real levels; streamed songs too with a switch in Settings, and on Wi-Fi only if you want ([abccc9d](https://github.com/Spippolo-82/Sonora/commit/abccc9d98283a955330303ec5bcf30df231787c5))
+- Android: a second playback engine, Sonora (beta), to choose in Settings, Playback; YMusic stays the default ([ef67c42](https://github.com/Spippolo-82/Sonora/commit/ef67c4207d744b0f8035d3a26ded625465eab4d6))
+- Smart fades with the Sonora engine: a crossfade follows the songs' sound and skips the silence at their ends ([0be3424](https://github.com/Spippolo-82/Sonora/commit/0be3424ec42f8582ece3c02d8b9ae8f865f813b7))
 
 ## 4.2.5
 
