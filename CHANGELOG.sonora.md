@@ -2,12 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.7
 
 ### NEW
-- Sonora engine: a parametric equalizer, with a curve you can drag, beside the ten bands (LINK)
-- Sonora engine: find your headphones and fill the equalizer with their measured correction, from AutoEq (LINK)
-- Sonora engine: each output (headphones, speaker, car) can keep its own equalizer (LINK)
+- Sonora engine: a parametric equalizer, with a curve you can drag, beside the ten bands ([1e82702](https://github.com/Spippolo-82/Sonora/commit/1e827029644d65de4b26d4e1ab4be3f955a96a87))
+- Sonora engine: find your headphones and fill the equalizer with their measured correction, from AutoEq ([1e82702](https://github.com/Spippolo-82/Sonora/commit/1e827029644d65de4b26d4e1ab4be3f955a96a87))
+- Sonora engine: each output (headphones, speaker, car) can keep its own equalizer ([1e82702](https://github.com/Spippolo-82/Sonora/commit/1e827029644d65de4b26d4e1ab4be3f955a96a87))
 - Sonora engine: skip the silence between songs when no crossfade is on, with a switch in Settings, Playback ([b959603](https://github.com/Spippolo-82/Sonora/commit/b9596032a335a6124cb79ceae7643b62e3ec1b57))
 
 ### IMPROVED
