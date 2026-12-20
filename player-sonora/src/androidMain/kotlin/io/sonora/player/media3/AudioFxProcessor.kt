@@ -77,12 +77,13 @@ internal class AudioFxProcessor(private val handle: Long) : BaseAudioProcessor()
     }
 }
 
-/** Silence skip, then C stretch/pitch + EQ. */
+/** Silence skip, then C stretch/pitch + EQ, then the parametric curve when the engine was given one to follow. */
 internal class AudioFxProcessorChain(
     private val fx: AudioFxProcessor,
+    parametric: ParametricEqProcessor? = null,
 ) : AudioProcessorChain {
     private val silence = SilenceSkippingAudioProcessor()
-    private val processors: Array<AudioProcessor> = arrayOf(silence, fx)
+    private val processors: Array<AudioProcessor> = listOfNotNull(silence, fx, parametric).toTypedArray()
     private var speed = 1f
 
     override fun getAudioProcessors(): Array<AudioProcessor> = processors
