@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.settingsHighlight
 import io.ymusic.ui.CompactSwitch
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.plainTextClipEntry
@@ -42,7 +43,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One row of a grouped list (a tile of `SegmentedList`): a [lead] (by default [icon] in a tonal circle), the title
- * over its [supporting] line, then [trailing]; the whole row opens [onClick]. [titleColor] marks a destructive row.
+ * over its [supporting] line (an [overline] above it says where the row lives), then [trailing]; the whole row opens
+ * [onClick]. [titleColor] marks a destructive row.
  */
 @Composable
 internal fun ListTile(
@@ -53,10 +55,12 @@ internal fun ListTile(
     lead: (@Composable () -> Unit)? = icon?.let { { ListTileIcon(it) } },
     trailing: (@Composable () -> Unit)? = null,
     titleColor: Color = Color.Unspecified,
+    overline: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth()
+            .settingsHighlight(title)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 64.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -65,6 +69,9 @@ internal fun ListTile(
     ) {
         lead?.invoke()
         Column(Modifier.weight(1f)) {
+            if (overline != null) {
+                Text(overline, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 2)
+            }
             Text(title, style = ListTileTitleStyle, color = titleColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (supporting != null) {
                 Text(supporting, style = ListTileSupportingStyle)

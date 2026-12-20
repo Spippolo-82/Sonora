@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.settingsHighlight
 import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.mediastore.model.MediaStoreBucket
 import io.ymusic.settings.AppSettings
@@ -200,6 +201,7 @@ internal fun SettingRow(title: String, value: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .settingsHighlight(title)
             .clickable(onClick = onClick)
             .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),

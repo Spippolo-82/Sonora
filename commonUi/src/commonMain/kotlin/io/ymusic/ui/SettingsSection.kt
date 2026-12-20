@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.settingsHighlight
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -29,7 +30,7 @@ internal fun SettingsSection(title: StringResource, content: @Composable () -> U
     Text(
         stringResource(title),
         style = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold),
-        modifier = Modifier.semantics { heading() }.padding(
+        modifier = Modifier.semantics { heading() }.settingsHighlight(stringResource(title)).padding(
             start = DesignSpacing.SettingsCardInset + DesignSpacing.SettingsRowHorizontal,
             end = DesignSpacing.SettingsCardInset + DesignSpacing.SettingsRowHorizontal,
             top = DesignSpacing.SettingsSectionGap,
