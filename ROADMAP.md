@@ -86,3 +86,17 @@ Ottimizzazione della UX e dell'usabilità.
 - [ ] Ogni fonte dichiara cosa sa fare; l'interfaccia mostra solo le azioni disponibili
 - [ ] Migrazione per passi, con l'app sempre funzionante tra un passo e l'altro
 
+## 4.x: un'interfaccia sola, più sicura
+
+- [x] Ogni pagina e ogni foglio fatti con i pezzi di Sonora: niente più parti della vecchia interfaccia (4.0)
+- [x] Una Libreria sola per tutte le sorgenti, con le sorgenti in alto, i menu di album, artisti e playlist e le
+  colonne su computer (4.1)
+- [x] Playlist Sonora (brani di ogni fonte) e una sola "Aggiungi a playlist" per tutti i brani (4.0.3)
+- [x] Sicurezza: password e chiavi cifrate sul telefono, certificati dei server verificati per server, avvisi per http
+  e password in chiaro, abbinamento Connect a prova di intrusi e annunci firmati, Cast senza dare il token al
+  Chromecast (4.2.0–4.2.1)
+- [x] Download che riprendono e riprovano da soli, anche solo con il Wi-Fi (4.2.1–4.2.2)
+- [x] Pagina Dispositivi rifatta, con il tipo di ogni dispositivo e l'avviso per chi ha una versione vecchia (4.2.2)
+- [x] Log dell'app consultabile nell'app (4.2.1)
+- [x] Guida aggiornata alla 4.2.2, con le immagini nuove
+- [ ] Aggiornamenti firmati con una chiave separata da quella dell'APK (pronto nel codice, manca la chiave)

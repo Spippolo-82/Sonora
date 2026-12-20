@@ -12,9 +12,10 @@ La Home mette insieme le sorgenti accese nel menu:
 
 Il mini player in basso mostra il brano in riproduzione: toccalo per aprire la pagina di riproduzione.
 
-### Personalizzare la Home
+All'inizio, quando non c'è ancora niente da mostrare, la Home dà il **Benvenuto in Sonora** con tre scorciatoie:
+**Aggiungi un server**, **Scegli una cartella** di brani sul dispositivo e **Tutte le fonti**.
 
-<img src="img/home-modifica.png" alt="Personalizza Home" width="270">
+### Personalizzare la Home
 
 In fondo alla Home tocca **Personalizza Home**:
 
@@ -23,16 +24,19 @@ In fondo alla Home tocca **Personalizza Home**:
   **Sposta su** / **Sposta giù** e scegli quanti elementi e quante righe mostra;
 - **Ripristina** torna alla Home iniziale.
 
+Spostare o nascondere una fila non ricarica le altre.
+
 ## Il menu
 
 <img src="img/menu.png" alt="Il menu" width="270">
 
 Il pulsante **☰** apre il menu:
 
-- **Fonti**: le sorgenti, con il segno di spunta per accenderle o spegnerle; **Aggiungi un server musicale** ne
-  aggiunge una;
+- **Fonti**: le sorgenti, con l'interruttore per accenderle o spegnerle; **Gestisci fonti e account** aggiunge un
+  server musicale o cambia quelli che hai;
 - **Playlist**: le tue playlist, per aprirle al volo;
-- **Riascolta**, **Panoramica ascolti**, **Gestione download**, **Impostazioni**, **Segnala un problema**.
+- **Dispositivi**, **Riascolta**, **Panoramica ascolti**, **Gestione download**, **Impostazioni**, **Segnala un
+  problema**.
 
 L'ordine delle voci si sceglie in **Impostazioni → Personalizzazione → Menu**. Lì scegli anche quale pagina del menu
 fa da terzo pulsante della barra in basso (all'inizio **Riascolta**).
@@ -41,23 +45,48 @@ fa da terzo pulsante della barra in basso (all'inizio **Riascolta**).
 
 <img src="img/libreria-playlist.png" alt="Libreria, playlist" width="270"> <img src="img/libreria-album.png" alt="Libreria, album" width="270">
 
-La Libreria riunisce la musica di tutte le sorgenti accese, divisa in schede: **Playlist**, **Album**, **Artisti**,
-**Brani** e, se li segui, **Podcast**. Ogni scheda ha i suoi filtri e il suo ordinamento. Un album presente su più
-sorgenti compare una volta sola.
+La Libreria è una sola pagina per tutte le sorgenti. In alto le schede: **Playlist**, **Album**, **Artisti**,
+**Brani**, **Generi** e, se li segui, **Podcast**. Sopra l'elenco ci sono quanti elementi mostra, l'ordinamento con il
+suo verso e il passaggio tra elenco e griglia. Un album presente su più sorgenti compare una volta sola.
 
-## Le playlist miste
+- **Una sorgente alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
+  sorgente sola compaiono anche i suoi elenchi: generi e cartelle sul dispositivo; generi, *Ascoltati di recente* e
+  il cuore **Solo preferiti** su un server; *Cronologia*, video che ti piacciono e iscrizioni su YouTube; ultimi
+  episodi e quelli da finire per i podcast.
+- **Su questo dispositivo** apre la gestione delle cartelle; **Scansiona** cerca i brani nuovi e l'elenco si
+  aggiorna a fine scansione.
+- **Un tocco** su un brano fa partire l'elenco così come lo vedi, da quel brano. **Brani** ha anche **Riproduci** e
+  **Riproduzione casuale**; il brano che suona è evidenziato.
+- **Il menu ⋮** di album, artisti e playlist (anche con il tasto destro su computer) ha **Riproduci**,
+  **Riproduzione casuale**, **Riproduci dopo**, **Aggiungi in fondo alla coda** e **Aggiungi a playlist**. Su un server ha
+  anche **Scarica**, **Condividi**, i preferiti per album e artisti, **Avvia radio** per un artista, **Rinomina** ed
+  **Elimina playlist** per una playlist. Una playlist o un album di YouTube si ascoltano interi e si scaricano da
+  qui.
+- **Su un computer** o in una finestra larga la Libreria mette i brani in colonne (Titolo, Artista, Album, Durata),
+  ha il campo **Filtra** e la barra di scorrimento.
 
-<img src="img/playlist-mista.png" alt="Una playlist mista" width="270">
+Tornando alla Libreria la ritrovi com'era: stessa scheda, stessi filtri, stesso punto.
 
-Una **playlist mista** può contenere brani di sorgenti diverse: del server, del telefono, di YouTube. Resta su questo
-dispositivo.
+## Le playlist
 
-- Dal menu ⋮ di un brano: **Aggiungi a playlist mista**.
-- Dalla pagina di riproduzione: ⋮ → **Salva la coda come playlist** salva tutta la coda in una nuova playlist mista.
+<img src="img/playlist-sonora.png" alt="Una playlist Sonora" width="270">
 
-Le playlist miste compaiono nella scheda **Playlist** con la scritta *Playlist mista*. Aprendone una, tocca un brano
-per ascoltare la playlist da quel punto, oppure **Riproduci tutto in ordine casuale**. Da **Altro** (⋮) la rinomini o
+**Nuova playlist** (nella scheda **Playlist** o da **Aggiungi a playlist**) chiede dove salvarla:
+
+- in **Sonora**: accoglie brani di tutte le fonti (server, dispositivo, YouTube) e resta su questo dispositivo;
+- su una sorgente (il dispositivo, un server, YouTube): accoglie solo i brani di quella sorgente.
+
+**Aggiungi a playlist**, dal menu ⋮ di un brano o dalla pagina di riproduzione, mostra le playlist **Recenti**,
+quelle di **Sonora** e quelle della sorgente del brano. Dopo averlo aggiunto puoi **annullare** dal messaggio in basso.
+Dalla pagina di riproduzione, **Salva la coda come playlist** salva tutta la coda in una nuova playlist Sonora.
+
+Le playlist Sonora compaiono nella scheda **Playlist** con la scritta *Playlist Sonora*. Aprendone una, tocca un brano
+per ascoltare la playlist da quel punto, oppure **Riproduci** o **Riproduzione casuale**. Dal menu ⋮ la rinomini o
 la elimini.
+
+**+ Playlist smart** crea una playlist che si riempie da sola secondo delle regole (per esempio *Genere è Jazz* e
+*Ultimo ascolto non negli ultimi 30 giorni*), con l'ordine e il limite che scegli. Su Navidrome la playlist smart può
+stare anche sul server, che la aggiorna da solo: la vedi in tutte le app collegate.
 
 ## Riascolta e Panoramica ascolti
 

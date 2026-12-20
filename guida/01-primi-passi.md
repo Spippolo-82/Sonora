@@ -5,9 +5,9 @@
 Scarica l'ultima versione dalla pagina [Releases](https://github.com/Spippolo-82/Sonora/releases/latest).
 
 - **Android** (7.0 o successivo): l'APK `arm64-v8a` va bene per quasi tutti i telefoni. Dopo la prima installazione
-  gli aggiornamenti arrivano dall'app.
+  gli aggiornamenti arrivano dall'app, che scarica solo i file pubblicati da Sonora e ne controlla l'integrità.
 - **Linux**: l'AppImage (rendila eseguibile con `chmod +x`) oppure il pacchetto `.deb`.
-- **Windows**: l'installer `Sonora-Setup-….exe` oppure lo zip portabile.
+- **Windows**: l'installer `Sonora-…-windows-x64.exe` oppure lo zip portabile.
 
 ## Le sorgenti
 
@@ -21,16 +21,42 @@ Sonora riunisce in una sola app la musica che hai in posti diversi. Ogni posto �
 <img src="img/menu.png" alt="Il menu con le fonti" width="270">
 
 Apri il menu (il pulsante ☰ in alto a sinistra sul telefono, la barra laterale su tablet e computer): sotto **Fonti**
-trovi tutte le sorgenti. Il segno di spunta accende o spegne una sorgente; toccando il nome la apri da sola.
+trovi tutte le sorgenti. L'interruttore accende o spegne una sorgente; toccando il nome la Libreria mostra solo quella.
 
 ### Aggiungere un server musicale
 
-1. Nel menu, sotto **Fonti**, tocca **Aggiungi un server musicale**.
+1. Nel menu tocca **Gestisci fonti e account** e aggiungi una fonte (oppure, la prima volta, **Aggiungi un server**
+   nella Home).
 2. Scegli il **tipo di server** e inserisci l'indirizzo, il nome utente e la password.
 3. Se vuoi, dagli un nome tuo: è quello che vedrai nel menu.
 
 Per Plex accedi con il tuo account Plex (email o nome utente). Se hai la verifica in due passaggi, scrivi il codice
 subito dopo la password. L'indirizzo è quello del tuo server, per esempio `http://192.168.1.10:32400`.
+
+Su Android le password dei server, le sessioni di scrobbling e le chiavi dei dispositivi collegati sono cifrate con
+una chiave che non lascia mai il telefono. Se ripristini un backup su un altro telefono, Sonora te le richiede.
+
+**Reti di casa.** Un server può avere due indirizzi: uno per quando sei a casa e uno per fuori. In **Reti di casa**
+scrivi i nomi del tuo Wi-Fi o le sottoreti (per esempio `192.168.1.0/24`): **Wi-Fi attuale** e **Sottorete attuale**
+le riempiono per te. La sottorete non richiede permessi e funziona anche via cavo; per leggere il nome del Wi-Fi,
+Android chiede il permesso di posizione.
+
+### La sicurezza del server
+
+Sonora ti avvisa prima di fare qualcosa di rischioso:
+
+- **Connessione non cifrata**: un server su un indirizzo pubblico con `http://` chiede conferma prima di collegarsi,
+  e propone **Prova con https**. Senza https la password e quello che ascolti viaggiano leggibili.
+- **Certificato non riconosciuto o autofirmato**: Sonora mostra l'**Impronta SHA-256** del certificato. Confrontala
+  con quella che mostra il server e tocca **Fidati**: la fiducia vale solo per quel server.
+- **Il certificato è cambiato**: la pagina del server lo dice e mostra l'impronta di prima e quella di adesso. Succede
+  quando lo rinnovi; se non l'hai fatto tu, non fidarti.
+- **Il server chiede la password**: un server che non accetta l'accesso con codice (per esempio con gli account
+  LDAP) chiede conferma prima che Sonora gli mandi la password a ogni richiesta. La password parte solo su https o
+  nella rete di casa.
+
+Modificando un server, il gruppo **Sicurezza** mostra il certificato e chi l'ha emesso, **Accetta solo questo
+certificato** e **Invia la password al server**.
 
 ### YouTube
 
@@ -44,12 +70,12 @@ La barra in basso (sul telefono) ha tre pulsanti: **Home**, **Libreria** e un te
 - **Home**: in alto una vetrina che pesca da tutte le sorgenti accese, poi i mix rapidi e i ripiani di ogni sorgente.
   I chip in alto mostrano una sorgente alla volta; **Tutte** le rimette insieme. All'apertura vedi subito quello che
   c'era l'ultima volta, poi la Home si aggiorna. Se non riesce, te lo dice e tiene i contenuti salvati.
-- **Libreria**: playlist (anche le [playlist miste](04-home-e-libreria.md#le-playlist-miste)), album, artisti, brani e
-  podcast di tutte le sorgenti, con filtri e ordinamento.
+- **Libreria**: playlist (anche le [playlist Sonora](04-home-e-libreria.md#le-playlist)), album, artisti, brani,
+  generi e podcast di tutte le sorgenti, con le sorgenti in alto per vederne una sola.
 - **Cerca ovunque**: una sola ricerca su tutte le sorgenti, con i risultati divisi per tipo e i filtri per tipo e
   sorgente.
 
-Tutto il resto (Riascolta, Panoramica ascolti, Dispositivi, Gestione download, Impostazioni, Segnala un problema) è
+Tutto il resto (Dispositivi, Riascolta, Panoramica ascolti, Gestione download, Impostazioni, Segnala un problema) è
 nel menu; ognuna di queste pagine può diventare il terzo pulsante della barra in basso, da **Impostazioni →
 Personalizzazione → Menu → Terzo pulsante della barra in basso**. Ogni pagina ha il suo capitolo:
 [Home e Libreria](04-home-e-libreria.md), [Cerca](05-cerca.md).
@@ -57,7 +83,7 @@ Personalizzazione → Menu → Terzo pulsante della barra in basso**. Ogni pagin
 ## Su un brano
 
 - **Tocco**: lo ascolti.
-- **⋮**: il menu del brano, con riproduci dopo, aggiungi alla coda, aggiungi a playlist, download, radio, aggiungi
-  a playlist mista e condividi. In **Impostazioni → Personalizzazione → Menu** scegli quali azioni mostrare e in che
+- **⋮**: il menu del brano, con riproduci dopo, aggiungi in fondo alla coda, aggiungi a playlist, scarica, radio,
+  vai all'album o all'artista, modifica tag e condividi. Vale per i brani di ogni sorgente, server e podcast compresi. In **Impostazioni → Personalizzazione → Menu** scegli quali azioni mostrare e in che
   ordine; i video di YouTube hanno un menu a parte.
 - **Swipe** a destra o a sinistra: un'azione a tua scelta, da **Personalizzazione → Menu → Swipe su un brano**.

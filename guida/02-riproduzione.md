@@ -2,11 +2,14 @@
 
 <img src="img/player.png" alt="La pagina di riproduzione" width="270">
 
-Tocca il mini player in basso per aprire la pagina di riproduzione. Scorrendo verso l'alto trovi la coda.
+Tocca il mini player in basso per aprire la pagina di riproduzione.
 
 ## Titolo, artista e album
 
-- Il **cuore** accanto al titolo aggiunge il brano ai preferiti; per un video di YouTube mette "Mi piace".
+- Il **cuore** accanto al titolo aggiunge il brano ai preferiti; per un video di YouTube mette "Mi piace". La
+  **stella** accanto dà un voto al brano.
+- Sotto l'artista una pillola dice da dove arriva il brano e com'è fatto lo stream: formato, frequenza, bit, 5.1/7.1
+  e Audio spaziale quando ci sono.
 - Toccando l'**artista** o l'**album** si apre un foglio con i suoi brani e album, senza lasciare la riproduzione.
   Per un video di YouTube, **Vai a** porta alla pagina del canale.
 
@@ -16,49 +19,48 @@ Sotto la barra di avanzamento ci sono indietro veloce, brano precedente, play/pa
 
 ## La fila di pulsanti in fondo
 
-In fondo alla pagina c'è una fila di pulsanti che scegli tu. Quelli disponibili sono:
+In fondo alla pagina c'è una fila di pulsanti. A sinistra c'è sempre **Dispositivi**, che sceglie dove suona la musica
+e si colora mentre trasmetti; poi i pulsanti che scegli tu, quindi **⋯** (Altro) e la **coda**. Quelli disponibili
+sono:
 
 | Pulsante | Cosa fa |
 |---|---|
-| Dispositivi | Sceglie dove suona la musica: questo dispositivo, un Chromecast o una TV, un altro dispositivo Sonora. È arancione mentre trasmetti. |
-| Timer | Ferma la musica dopo un certo tempo o alla fine del brano; mentre è attivo mostra il tempo che resta. |
-| Condividi | Condivide il link del video o del brano di YouTube. |
+| Timer di spegnimento | Ferma la musica dopo un certo tempo o alla fine del brano; mentre è attivo mostra il tempo che resta. |
+| Condividi | Condivide il brano o il video. |
 | Testo | Apre il testo del brano. |
-| Coda | Scorre alla coda. |
 | Qualità | La qualità del video, o solo audio. |
-| Aggiungi a playlist | Aggiunge il brano a una playlist del server o di YouTube. |
-| Download | Scarica il brano per l'ascolto offline. |
-| Radio | Avvia una radio di brani simili, dal server musicale. |
+| Aggiungi a playlist | Aggiunge il brano a una playlist; con una pressione lunga lo aggiunge all'ultima usata. |
+| Scarica | Scarica il brano per l'ascolto offline, anche dal server. |
+| Avvia radio | Avvia una radio di brani simili. |
 | Vai all'artista | Apre l'artista, o il canale per un video. |
-| Dettagli | Dettagli e commenti di un video. |
-| Velocità | Velocità e intonazione. |
+| Dettagli e commenti | Dettagli e commenti di un video. |
+| Velocità e intonazione | Velocità e intonazione. |
 | Equalizzatore | L'equalizzatore. |
 
-La fila mostra **i primi quattro pulsanti** attivi, su uno sfondo tonale; quello del timer mostra il tempo che resta,
-quello dei dispositivi si colora mentre trasmetti. Un pulsante che non vale per quello che suona lascia il posto al
-successivo: con un brano musicale, per esempio, Qualità e Condividi non ci sono ed entrano quelli dopo. Il pulsante
-**⋮** è sempre l'ultimo e raccoglie, come tessere in cima al suo foglio, gli altri pulsanti attivi.
+La fila mostra i primi pulsanti che ci stanno e che valgono per quello che suona: con un brano musicale, per esempio,
+Qualità non c'è ed entra quello dopo. Gli altri finiscono nel menu **⋯**.
 
-Per scegliere i pulsanti e il loro ordine: **Impostazioni → Personalizzazione → In riproduzione → Pulsanti azione**
-(vedi [Impostazioni e personalizzazione](09-impostazioni.md#personalizzazione)).
-Accendi o spegni ogni pulsante e trascinalo per spostarlo; **Ripristina** torna all'ordine iniziale.
+Per scegliere i pulsanti: **Impostazioni → Personalizzazione → In riproduzione → Pulsanti azione** (vedi
+[Impostazioni e personalizzazione](09-impostazioni.md#personalizzazione)). Accendi o spegni ogni pulsante, trascinalo
+per spostarlo e scegli se sta **Nella fila** o **Nel menu ⋯**; **Ripristina** torna all'ordine iniziale.
 
-## Il foglio ⋮
+## Il menu ⋯
 
-<img src="img/player-altro.png" alt="Il foglio ⋮" width="270"> <img src="img/salva-coda.png" alt="Salva la coda come playlist" width="270">
+<img src="img/player-altro.png" alt="Il menu ⋯" width="270"> <img src="img/salva-coda.png" alt="Salva la coda come playlist" width="270">
 
-Il pulsante ⋮ apre un foglio con:
+Il pulsante **⋯** apre un foglio con:
 
-- in cima, come tessere, i pulsanti attivi che non stanno nella fila e le azioni sul brano e sulla coda:
-  **Aggiungi a playlist mista**, **Salva la coda come playlist** (una nuova
-  [playlist mista](04-home-e-libreria.md#le-playlist-miste) con tutta la coda), **Salva la coda come playlist
-  YouTube** e **Ricarica il player**; ognuna compare solo quando vale per quello che suona;
+- in cima il brano, il suo voto e il cuore;
+- poi, come tessere, le azioni rapide: i pulsanti che non stanno nella fila e le azioni sulla coda, come **Salva la
+  coda come playlist** (una nuova [playlist Sonora](04-home-e-libreria.md#le-playlist) con tutta la coda), **Salva
+  la coda come playlist di YouTube** e **Ricarica il player**; ognuna compare solo quando vale per quello che suona;
 - le impostazioni di riproduzione: velocità e intonazione, equalizzatore, qualità, traccia audio, Auto DJ e
-  SponsorBlock per i video.
+  SponsorBlock per i video. Qualità e traccia audio si scelgono dentro il foglio stesso.
 
 ## La coda
 
-La coda può mescolare brani di sorgenti diverse. Trascina un brano dalla maniglia per spostarlo. Se togli un brano,
+Il pulsante della coda, l'ultimo della fila, apre la coda in un foglio con **Cancella** (svuota la coda) e **Salva**. La coda può
+mescolare brani di sorgenti diverse. Trascina un brano dalla maniglia per spostarlo. Se togli un brano,
 svuoti la coda o la sostituisci, puoi **annullare** dal messaggio che compare in basso.
 
 ## Aspetto

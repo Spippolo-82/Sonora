@@ -1,19 +1,24 @@
 # Podcast
 
-Accendi la sorgente **Podcast** nel menu, sotto **Fonti**, e toccala per aprirla.
+Con l'estensione **Podcast** accesa (in **Impostazioni → Estensioni**), accendi la sorgente **Podcast** nel menu, sotto
+**Fonti**, e toccala per aprirla.
 
 ## Iscriversi
 
-Nel campo in alto scrivi il nome di un podcast, oppure incolla l'indirizzo del suo feed e tocca **Aggiungi feed**.
-Apri un risultato e tocca **Iscriviti**. La pagina dei podcast mostra **Ultimi episodi** e **Le tue iscrizioni**; i podcast seguiti
+Il pulsante **+** apre **Aggiungi podcast**: **Cerca nella directory** trova un podcast per nome o autore, **Aggiungi
+con l'indirizzo del feed** accetta un link RSS. Apri un risultato e tocca **Iscriviti**. La pagina dei podcast mostra **Ultimi episodi** e **Le tue iscrizioni**; i podcast seguiti
 compaiono anche nella scheda **Podcast** della Libreria.
 
 ## Ascoltare
 
-Tocca un episodio per ascoltarlo. Sonora ricorda il punto in cui eri: sotto l'episodio leggi quanto **manca** alla
+La pagina di un podcast ha in cima **Riproduci**, **Riproduzione casuale** e **Iscriviti**, come quella di un
+album. Tocca un episodio per ascoltarlo. Sonora ricorda il punto in cui eri: sotto l'episodio leggi quanto **manca** alla
 fine. Il cerchio accanto a ogni episodio lo segna come ascoltato; toccalo di nuovo per segnarlo come da ascoltare.
+
+Il menu ⋮ di un episodio ha **Aggiungi in fondo alla coda**, **Aggiungi a playlist**, **Scarica**, **Condividi** e
+**Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la sorgente Podcast scelta.
 
 ## Importare ed esportare
 
-**Importa ed esporta** porta le iscrizioni da un'altra app (**Importa da OPML**) o le salva in un file
-(**Esporta in OPML**).
+Dallo stesso foglio **Aggiungi podcast**, **Importa da OPML** porta le iscrizioni da un'altra app e **Esporta in
+OPML** le salva in un file.
