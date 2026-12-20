@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.ExtensionOption
 import io.sonora.core.design.ExtensionSlot
 import io.sonora.core.design.collectSlots
+import io.sonora.core.design.settingsHighlight
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
 import io.ymusic.ui.AppGraph
@@ -76,6 +77,7 @@ private fun SwitchRow(icon: ImageVector?, title: StringResource, summary: String
     Row(
         Modifier
             .fillMaxWidth()
+            .settingsHighlight(stringResource(title))
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
         horizontalArrangement = Arrangement.spacedBy(16.dp),

@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.settingsHighlight
 import io.sonora.ui.nowplaying.selectedCheck
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
@@ -177,6 +178,7 @@ internal fun <T> ChoiceRow(
         Column(
             Modifier
                 .fillMaxWidth()
+                .settingsHighlight(stringResource(title))
                 .clickable { open = true }
                 .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
         ) {

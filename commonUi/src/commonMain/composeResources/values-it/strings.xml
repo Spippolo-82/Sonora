@@ -1624,4 +1624,13 @@
     <string name="intro_pill_remote">Telecomando</string>
     <string name="intro_settings_title">Guida rapida</string>
     <string name="intro_settings_hint">Rivedi la presentazione di Sonora</string>
+    <string name="settings_search_hint">Cerca nelle impostazioni</string>
+    <string name="settings_search_in_sources">Nelle fonti</string>
+    <string name="settings_search_none">Nessuna impostazione per «%1$s»</string>
+    <string name="settings_search_music">Cerca «%1$s» nella musica</string>
+    <plurals name="settings_search_count">
+        <item quantity="one">%1$d impostazione</item>
+        <item quantity="many">%1$d impostazioni</item>
+        <item quantity="other">%1$d impostazioni</item>
+    </plurals>
 </resources>

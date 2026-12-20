@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.LocalSonoraPages
 import io.sonora.core.design.LocalSonoraWidgets
 import io.sonora.core.design.ServerAccountFormSlot
+import io.sonora.core.design.SettingsSearchItem
+import io.sonora.core.design.settingsHighlight
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerKind
 import io.sonora.core.spi.server.ServerSource
@@ -75,6 +77,9 @@ internal class ServerAccountFormSlotImpl(private val directory: ServerDirectory)
         onCancel: (() -> Unit)?,
         onSignedIn: suspend (ServerAccount) -> Unit,
     ) = ServerAccountForm(directory, editing, newKind, kindIcon, onCancel, onSignedIn)
+
+    @Composable
+    override fun searchItems(account: ServerAccount): List<SettingsSearchItem> = serverSearchItems(account)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -236,7 +241,8 @@ internal fun ServerAccountForm(
         }
         Text(stringResource(Res.string.server_home_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         Row(
-            Modifier.fillMaxWidth().toggleable(value = autoLocal, role = Role.Switch) { autoLocal = it },
+            Modifier.fillMaxWidth().settingsHighlight(stringResource(Res.string.server_home_auto))
+                .toggleable(value = autoLocal, role = Role.Switch) { autoLocal = it },
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

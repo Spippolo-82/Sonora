@@ -175,6 +175,7 @@ import io.ymusic.ui.resources.section_server
 import io.ymusic.ui.resources.section_settings
 import io.ymusic.ui.resources.section_sources
 import io.ymusic.ui.resources.section_telegram
+import io.ymusic.ui.resources.settings_search_hint
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_library
@@ -414,6 +415,9 @@ private fun AppRoot(
         var reportingProblem by rememberSaveable { mutableStateOf(false) }
         var readingLog by rememberSaveable { mutableStateOf(false) }
         val openAppLog: (() -> Unit)? = if (graph.logStore != null) ({ readingLog = true }) else null
+        var searchingSettings by rememberSaveable { mutableStateOf(false) }
+        var settingsHighlight by remember { mutableStateOf<io.sonora.core.design.SettingsHighlight?>(null) }
+        val settingsRequest = remember { mutableStateOf<io.sonora.ui.settings.search.SettingsTarget?>(null) }
         var touring by rememberSaveable { mutableStateOf(graph.firstRunIntro && io.sonora.ui.intro.introPending(graph.settings)) }
         LaunchedEffect(graph) { if (graph.firstRunIntro) io.sonora.ui.intro.recordIntroDecision(graph.settings) }
         val openIntro: () -> Unit = { touring = true }
@@ -918,6 +922,7 @@ private fun AppRoot(
         val shownTab: ShellTab? = if (browsingSource && sourceReturn != AppSection.MergedLibrary) null else highlightedTab
         val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
         val drawerSources = drawerSources(active, servers, signedIn, account, currentSourceKey)
+        val inSettings = section == AppSection.Settings || section == AppSection.Sources
         fun pickDrawerSource(key: String) {
             if (!active.isOn(key)) {
                 scope.launch { graph.settings.put(AppSettings.activeSources, toggledSources(activeSourcesStored, allSourceKeys, key)) }
@@ -1387,6 +1392,7 @@ private fun AppRoot(
                             LocalSourcesOpener provides openSources,
                             LocalTrackActionSlots provides labelledTrackActions(graph),
                             LocalAppLogOpener provides openAppLog,
+                            io.sonora.core.design.LocalSettingsHighlight provides settingsHighlight,
                             io.sonora.ui.intro.LocalIntroOpener provides openIntro,
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
@@ -1440,8 +1446,16 @@ private fun AppRoot(
                                                         )
                                                     },
                                                     onMenu = if (phoneShell) ({ scope.launch { drawer.open() } }) else null,
-                                                    onSearch = if (phoneShell || highlightedTab != ShellTab.More) ({ openTab(ShellTab.Search, source) }) else null,
-                                                    searchHint = if (phoneShell || !platformUsesTouch) stringResource(Res.string.search_everywhere_hint) else null,
+                                                    onSearch = when {
+                                                        inSettings -> ({ searchingSettings = true })
+                                                        phoneShell || highlightedTab != ShellTab.More -> ({ openTab(ShellTab.Search, source) })
+                                                        else -> null
+                                                    },
+                                                    searchHint = when {
+                                                        !phoneShell && platformUsesTouch -> null
+                                                        inSettings -> stringResource(Res.string.settings_search_hint)
+                                                        else -> stringResource(Res.string.search_everywhere_hint)
+                                                    },
                                                     // With a rail the source picker sits in it; on a phone the menu and the source chips pick it.
                                                     titleContent = if (highlightedTab != ShellTab.More && section != AppSection.MergedHome && section != AppSection.MergedLibrary && !railWindow && !phoneShell) {
                                                         {
@@ -1584,7 +1598,7 @@ private fun AppRoot(
                                                         autoFocus = phoneShell,
                                                     )
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
-                                                    AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources)
+                                                    AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources, request = settingsRequest)
                                                     AppSection.Sources -> SourcesScreen(
                                                         graph,
                                                         sources = drawerSources,
@@ -1604,6 +1618,7 @@ private fun AppRoot(
                                                         onOpen = ::pickDrawerSource,
                                                         openAdd = sourcesOpenAdd,
                                                         onAddOpened = { sourcesOpenAdd = false },
+                                                        request = settingsRequest,
                                                         onServerAdded = { added ->
                                                             val key = serverSourceKey(added)
                                                             val stored = activeSourceKeys(activeSourcesStored)
@@ -1680,6 +1695,25 @@ private fun AppRoot(
                 if (readingLog && logStore != null) {
                     PlatformBackHandler(enabled = true) { readingLog = false }
                     AppLogPage(graph, logStore) { readingLog = false }
+                }
+                if (searchingSettings) {
+                    PlatformBackHandler(enabled = true) { searchingSettings = false }
+                    io.sonora.ui.settings.search.SettingsSearchPage(
+                        graph,
+                        sources = drawerSources,
+                        servers = servers,
+                        onOpen = { target ->
+                            searchingSettings = false
+                            settingsHighlight = target.highlight?.let { io.sonora.core.design.SettingsHighlight(it) }
+                            settingsRequest.value = target
+                            if (target is io.sonora.ui.settings.search.SettingsTarget.Page) onSection(AppSection.Settings) else openSources()
+                        },
+                        onSearchMusic = { words ->
+                            searchingSettings = false
+                            openUnifiedSearch(words, youtube = true)
+                        },
+                        onClose = { searchingSettings = false },
+                    )
                 }
                 if (touring) {
                     PlatformBackHandler(enabled = true, onBack = closeIntro)

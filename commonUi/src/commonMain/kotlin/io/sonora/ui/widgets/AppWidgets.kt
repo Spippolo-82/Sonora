@@ -21,6 +21,7 @@ import io.sonora.core.design.SonoraColors
 import io.sonora.core.design.SonoraWidgets
 import io.sonora.core.design.WIDE_DIALOG_FRACTION
 import io.sonora.core.design.WIDE_DIALOG_MAX
+import io.sonora.core.design.settingsHighlight
 import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.ui.AppAlertDialog
 import io.ymusic.ui.AppChip
@@ -49,7 +50,7 @@ internal object AppWidgets : SonoraWidgets {
         modifier: Modifier,
         keyboardOptions: KeyboardOptions,
         visualTransformation: VisualTransformation,
-    ) = AppTextField(value, onValueChange, label, modifier, keyboardOptions = keyboardOptions, visualTransformation = visualTransformation)
+    ) = AppTextField(value, onValueChange, label, modifier.settingsHighlight(label), keyboardOptions = keyboardOptions, visualTransformation = visualTransformation)
 
     @Composable
     override fun TextField(
@@ -66,7 +67,7 @@ internal object AppWidgets : SonoraWidgets {
         value,
         onValueChange,
         label,
-        modifier,
+        modifier.settingsHighlight(label),
         enabled = enabled,
         placeholder = placeholder,
         supportingText = supporting,

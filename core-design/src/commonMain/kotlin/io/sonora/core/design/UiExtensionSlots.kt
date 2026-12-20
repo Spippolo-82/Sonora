@@ -97,10 +97,20 @@ interface SettingsSectionSlot : UiExtensionSlot {
     fun Content(onBack: () -> Unit)
 }
 
+/**
+ * A row a search of the settings finds in a source's or feature's own rows: [title] as the row shows it, so the
+ * row can be pointed out when it opens, its [summary], and other [keywords] it answers to.
+ */
+class SettingsSearchItem(val title: String, val summary: String? = null, val keywords: List<String> = emptyList())
+
 /** Rows of the Sources page's linked services, for an account a feature signs in to (scrobbling). */
 interface LinkedServiceSlot : UiExtensionSlot {
     @Composable
     fun Content()
+
+    /** The rows of [Content] a search of the settings finds. */
+    @Composable
+    fun searchItems(): List<SettingsSearchItem> = emptyList()
 }
 
 /** What a source or feature shows over the app while it needs to, such as a dialog its action opened. */
@@ -146,6 +156,10 @@ interface ServerAccountFormSlot : UiExtensionSlot {
         onCancel: (() -> Unit)?,
         onSignedIn: suspend (ServerAccount) -> Unit,
     )
+
+    /** The fields and rows the form shows when it edits [account], for a search of the settings. */
+    @Composable
+    fun searchItems(account: ServerAccount): List<SettingsSearchItem> = emptyList()
 }
 
 /**

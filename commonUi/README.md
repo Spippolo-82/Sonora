@@ -150,6 +150,13 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   done otherwise) and set done by Skip, back or Get started. Settings, About, "Quick tour" opens it again
   (`LocalIntroOpener`). Its pages are `IntroPager`'s.
 
+- **Settings search** (`io.sonora.ui.settings.search`) — on Settings and Sources the app bar's search opens
+  `SettingsSearchPage` over the shell: `rememberSettingsHits` gathers `SettingsCatalog` (every row of the Settings
+  pages, with when it shows), the Extensions, the sources and the `SettingsSearchItem`s of `LinkedServiceSlot` and
+  `ServerAccountFormSlot`; `matching` ignores case, accents and punctuation. A result is a `SettingsTarget`: `App`
+  sets `LocalSettingsHighlight` and hands it to `SettingsScreen` or `SourcesScreen`, which open the page or the
+  server's form. A row added to a Settings page goes in `SettingsCatalog` too.
+
 - **Downloads on Wi-Fi only** (`io.sonora.ui.downloads.WifiOnlyDownloads`) — with `AppSettings.downloadsWifiOnly`
   on, `DownloadService.held` keeps queued tasks from starting while `NetworkMetering` says the network is metered;
   a download already running goes on. The Downloads page shows how many wait and "Download now", which lifts the

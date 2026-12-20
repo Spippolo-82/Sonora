@@ -20,6 +20,19 @@ Le impostazioni si aprono dal menu e sono divise in pagine.
 Alcune pagine compaiono solo quando servono: **Streaming e download**, per esempio, con un server musicale o dove
 si può scaricare.
 
+## Cercare nelle impostazioni
+
+Nelle Impostazioni (e in **Fonti e account**) la lente in alto cerca tra le impostazioni invece che nella musica.
+Scrivi una parola, per esempio `wifi` o `dissolvenza`: compaiono le voci che la contengono, con il percorso sopra il
+titolo (**Riproduzione › Transizioni**). Le voci delle fonti, compresi i campi di ogni server (indirizzo, rete di
+casa, certificato), stanno sotto **Nelle fonti**.
+
+- Un interruttore si accende o si spegne direttamente dal risultato.
+- Toccando un'altra voce si apre la sua pagina, o il modulo del server, e la voce si illumina per un attimo.
+- Se non trova nulla, **Cerca … nella musica** fa la stessa ricerca tra i brani.
+
+<img src="img/impostazioni-cerca.png" alt="La ricerca nelle impostazioni" width="270">
+
 ## Estensioni
 
 **Estensioni** accende o spegne le funzioni che non tutti usano: **Connect** (i tuoi
