@@ -761,6 +761,10 @@
     <string name="cast_taken_over">%1$s sta riproducendo altro: trasmissione interrotta.</string>
     <string name="settings_cast_yields">Interrompi la trasmissione se un'altra app prende il controllo</string>
     <string name="settings_cast_yields_hint">Se un'altra app o un telecomando cambia la musica su un dispositivo DLNA, Sonora smette di trasmettere e lo lascia suonare.</string>
+    <string name="settings_waveform_streamed">Livelli veri anche per i brani in streaming</string>
+    <string name="settings_waveform_streamed_hint">La barra «A barre» mostra i livelli veri di ogni brano. Quelli sul dispositivo si misurano senza costi; un brano in streaming viene scaricato una volta in più per misurarlo, quindi consuma più dati.</string>
+    <string name="settings_waveform_wifi_only">Misura lo streaming solo con il Wi-Fi</string>
+    <string name="settings_waveform_wifi_only_hint">Con la rete mobile i brani in streaming tengono le barre disegnate.</string>
     <string name="connect_server_queue">Coda sul server musicale</string>
     <string name="connect_server_queue_save">Salva la coda su %1$s</string>
     <string name="connect_server_queue_hint">Riprendi da dove eri rimasto su qualsiasi dispositivo, anche senza Sonora aperta sull’altro.</string>

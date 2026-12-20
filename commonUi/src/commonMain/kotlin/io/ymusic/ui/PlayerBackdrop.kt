@@ -44,6 +44,10 @@ import io.ymusic.ui.resources.settings_player_blur
 import io.ymusic.ui.resources.settings_player_lyric_line
 import io.ymusic.ui.resources.settings_player_lyric_line_hint
 import io.ymusic.ui.resources.settings_player_seek
+import io.ymusic.ui.resources.settings_waveform_streamed
+import io.ymusic.ui.resources.settings_waveform_streamed_hint
+import io.ymusic.ui.resources.settings_waveform_wifi_only
+import io.ymusic.ui.resources.settings_waveform_wifi_only_hint
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -136,6 +140,13 @@ internal fun PlayerLookRows(graph: AppGraph) {
     }
     ChoiceRow(Res.string.settings_player_seek, SeekStyle.of(seek), SeekStyle.entries, { stringResource(it.label) }) {
         scope.launch { graph.settings.put(AppSettings.playerSeekStyle, it.key) }
+    }
+    if (SeekStyle.of(seek) == SeekStyle.Bars && graph.core.features.get<io.sonora.core.spi.WaveformFeature>() != null) {
+        ToggleRow(graph, AppSettings.waveformStreamed, Res.string.settings_waveform_streamed, Res.string.settings_waveform_streamed_hint)
+        val streamed by remember(graph) { graph.settings.flow(AppSettings.waveformStreamed) }.collectAsStateWithLifecycle()
+        if (streamed) {
+            ToggleRow(graph, AppSettings.waveformWifiOnly, Res.string.settings_waveform_wifi_only, Res.string.settings_waveform_wifi_only_hint)
+        }
     }
     ToggleRow(graph, AppSettings.playerLyricLine, Res.string.settings_player_lyric_line, Res.string.settings_player_lyric_line_hint)
     ToggleRow(graph, AppSettings.playerBars, Res.string.settings_player_bars, Res.string.settings_player_bars_hint)

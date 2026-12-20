@@ -108,6 +108,10 @@ import io.ymusic.ui.resources.settings_theme_artwork
 import io.ymusic.ui.resources.settings_theme_artwork_hint
 import io.ymusic.ui.resources.settings_theme_wallpaper
 import io.ymusic.ui.resources.settings_theme_wallpaper_hint
+import io.ymusic.ui.resources.settings_waveform_streamed
+import io.ymusic.ui.resources.settings_waveform_streamed_hint
+import io.ymusic.ui.resources.settings_waveform_wifi_only
+import io.ymusic.ui.resources.settings_waveform_wifi_only_hint
 import io.ymusic.ui.resources.settings_window_buttons
 import io.ymusic.ui.resources.settings_window_rounded
 import io.ymusic.ui.resources.settings_window_rounded_hint
@@ -172,6 +176,8 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
         row(Res.string.settings_player_background)
         row(Res.string.settings_player_blur)
         row(Res.string.settings_player_seek)
+        row(Res.string.settings_waveform_streamed, Res.string.settings_waveform_streamed_hint, AppSettings.waveformStreamed)
+        row(Res.string.settings_waveform_wifi_only, Res.string.settings_waveform_wifi_only_hint, AppSettings.waveformWifiOnly)
         row(Res.string.settings_player_lyric_line, Res.string.settings_player_lyric_line_hint, AppSettings.playerLyricLine)
         row(Res.string.settings_player_bars, Res.string.settings_player_bars_hint, AppSettings.playerBars)
         row(Res.string.settings_player_actions, Res.string.settings_player_actions_hint)

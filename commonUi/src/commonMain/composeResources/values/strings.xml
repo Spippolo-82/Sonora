@@ -901,6 +901,10 @@
     <string name="cast_taken_over">%1$s is playing something else: casting stopped.</string>
     <string name="settings_cast_yields">Stop casting when another app takes over</string>
     <string name="settings_cast_yields_hint">When another app or a remote changes what a DLNA device plays, Sonora stops casting and leaves it playing.</string>
+    <string name="settings_waveform_streamed">Real levels for streamed songs too</string>
+    <string name="settings_waveform_streamed_hint">The Bars seek bar shows each song's real levels. Songs on the device are measured at no cost; a streamed song is downloaded once more to be measured, so this uses more data.</string>
+    <string name="settings_waveform_wifi_only">Measure streams on Wi-Fi only</string>
+    <string name="settings_waveform_wifi_only_hint">On mobile data, streamed songs keep the drawn bars.</string>
     <string name="connect_server_queue">Queue on the music server</string>
     <string name="connect_server_queue_save">Save the queue on %1$s</string>
     <string name="connect_server_queue_hint">Pick up where you left off on any device, even without Sonora open on the other one.</string>

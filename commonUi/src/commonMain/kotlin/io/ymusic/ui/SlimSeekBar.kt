@@ -108,9 +108,11 @@ fun SlimSeekBar(
     playing: Boolean = false,
     /** The expressive track's thickness: thin for a seek bar, thick for a value slider (volume, timers). */
     expressiveTrack: Dp = TrackStroke,
-    /** How the expressive seek track draws; [barSeed] shapes the bars of [SeekStyle.Bars]. */
+    /** How the expressive seek track draws; the bars of [SeekStyle.Bars] take [barLevels], the song's measured
+     *  levels, or heights made up from [barSeed] without them. */
     style: SeekStyle = SeekStyle.Wavy,
     barSeed: Int = 0,
+    barLevels: FloatArray? = null,
 ) {
     var widthPx by remember { mutableStateOf(0) }
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -180,6 +182,7 @@ fun SlimSeekBar(
                 rtl,
                 expressiveTrack,
                 barSeed.takeIf { style == SeekStyle.Bars },
+                barLevels,
             )
             return@Box
         }
@@ -246,6 +249,7 @@ private fun ExpressiveTrack(
     rtl: Boolean,
     trackStroke: Dp,
     barSeed: Int?,
+    barLevels: FloatArray?,
 ) {
     val amplitudeState = animateFloatAsState(if (waving) 1f else 0f, tween(WAVE_SETTLE_MS), label = "waveAmplitude")
     val amplitude by amplitudeState
@@ -306,7 +310,8 @@ private fun ExpressiveTrack(
             for (i in 0 until count) {
                 val left = i * step
                 val center = left + barW / 2
-                val h = maxOf(barW, maxH * barLevel(barSeed, i))
+                val level = barLevels?.let { measuredLevel(it, i, count) } ?: barLevel(barSeed, i)
+                val h = maxOf(barW, maxH * level)
                 val fill = when {
                     center <= thumbStart -> color
                     center <= size.width * buffered -> color.copy(alpha = BUFFERED_ALPHA)
@@ -387,6 +392,18 @@ private fun barLevel(seed: Int, index: Int): Float {
     val swell = 0.5f + 0.5f * sin(index / 7f + seed % 13)
     return (0.2f + 0.8f * (0.6f * smooth + 0.4f * swell)).coerceIn(0.2f, 1f)
 }
+
+/** The loudest of [levels] under bar [index] of [count], kept off the floor so a quiet passage still reads as a bar. */
+private fun measuredLevel(levels: FloatArray, index: Int, count: Int): Float {
+    if (levels.isEmpty()) return MIN_BAR_LEVEL
+    val from = (index.toLong() * levels.size / count).toInt().coerceAtMost(levels.lastIndex)
+    val to = ((index + 1).toLong() * levels.size / count).toInt().coerceIn(from + 1, levels.size)
+    var top = 0f
+    for (i in from until to) top = maxOf(top, levels[i])
+    return MIN_BAR_LEVEL + (1f - MIN_BAR_LEVEL) * top.coerceIn(0f, 1f)
+}
+
+private const val MIN_BAR_LEVEL = 0.08f
 
 private val BarWidth = 3.dp
 private val BarGap = 2.dp
