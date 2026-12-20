@@ -2,17 +2,29 @@
 
 <img src="img/impostazioni.png" alt="Impostazioni" width="270">
 
-Le impostazioni si aprono dal menu e sono divise in sezioni.
+Le impostazioni si aprono dal menu e sono divise in pagine.
 
-| Sezione | Cosa contiene |
+| Pagina | Cosa contiene |
 |---|---|
-| Aspetto | Tema, colore principale, lingua e **Personalizzazione**. |
-| Contenuti | La regione dei contenuti di YouTube. |
-| Riproduzione | Velocità, equalizzatore, sottotitoli, picture in picture, SponsorBlock, Auto DJ, ReplayGain, dissolvenze, salto dei brani non riproducibili. |
-| Download | Dove salvare, download rapido, download intelligenti. |
-| Dispositivi | Collegamento con gli altri dispositivi Sonora (vedi [Dispositivi](03-dispositivi.md)). |
-| Scrobbling | Last.fm, Libre.fm e ListenBrainz. |
-| Informazioni | Versione, aggiornamenti, codice sorgente, licenze. |
+| Fonti e account | Le fonti da accendere o spegnere, i server musicali, l'accesso a YouTube (vedi [Primi passi](01-primi-passi.md#le-sorgenti)). |
+| Aspetto | Tema, colori e lingua. |
+| Personalizzazione | Home, copertine, In riproduzione, menu, swipe e Android Auto. |
+| Riproduzione | Audio, video, volume, transizioni e coda. |
+| Streaming e download | La qualità dello streaming dal server, la cache e i [download](06-download.md). |
+| Auto DJ | Continua la musica con brani simili. |
+| Contenuti YouTube | La regione da cui arrivano i suggerimenti di YouTube. |
+| Spazio occupato | Quanto occupa Sonora sul dispositivo, e svuotare le cache. |
+| Estensioni | Le funzioni aggiuntive da accendere o spegnere. |
+| Info e aggiornamenti | Versione, aggiornamenti, log dell'app, codice sorgente e licenze. |
+
+Alcune pagine compaiono solo quando servono: **Streaming e download**, per esempio, con un server musicale o dove
+si può scaricare.
+
+## Estensioni
+
+**Estensioni** accende o spegne le funzioni che non tutti usano: **Connect** (i tuoi
+[dispositivi](03-dispositivi.md)), **Scrobbling**, **Podcast**, **SponsorBlock** e altre. Una funzione spenta sparisce
+dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per quando la riaccendi.
 
 ## Riproduzione
 
@@ -24,12 +36,12 @@ Le impostazioni si aprono dal menu e sono divise in sezioni.
 
 ## Scrobbling
 
-Collega **Last.fm**, **Libre.fm** o **ListenBrainz** con **Collega** per registrare i brani che ascolti. Puoi inviare
+Con l'estensione **Scrobbling** accesa, collega **Last.fm**, **Libre.fm** o **ListenBrainz** con **Collega** per registrare i brani che ascolti. Puoi inviare
 anche i video di YouTube; i podcast non vengono mai inviati.
 
 ## Personalizzazione
 
-<img src="img/personalizzazione-riproduzione.png" alt="Personalizzazione, In riproduzione" width="270"> <img src="img/pulsanti-azione.png" alt="Pulsanti azione" width="270">
+<img src="img/personalizzazione.png" alt="Personalizzazione" width="270"> <img src="img/pulsanti-azione.png" alt="Pulsanti azione" width="270">
 
 **Aspetto → Personalizzazione** raccoglie in schede tutto quello che cambia l'aspetto dell'app:
 
@@ -39,3 +51,15 @@ anche i video di YouTube; i podcast non vengono mai inviati.
 - **Menu**: il terzo pulsante della barra in basso, le azioni del menu ⋮ di un brano, l'azione dello swipe e
   l'ordine del menu laterale;
 - **Android Auto**: vedi il [capitolo sull'auto](08-auto.md).
+
+## Aggiornamenti
+
+Su Android Sonora si aggiorna da sola: **Info e aggiornamenti → Controlla aggiornamenti** cerca subito una nuova
+versione, e **Scarica aggiornamenti automaticamente** la scarica appena esce. Android chiede il tuo permesso la prima
+volta che Sonora installa un aggiornamento.
+
+## Log dell'app
+
+**Info e aggiornamenti → Log dell'app** mostra cosa ha fatto l'app, con i filtri **Tutto**, **Errori**, **Avvisi** e
+**Questo avvio** e una ricerca. Lo trovi anche in **Segnala un problema**, che ti invita a condividerlo e ad
+allegarlo alla segnalazione: aiuta a capire cosa è successo subito prima del problema. Il log non contiene password.
