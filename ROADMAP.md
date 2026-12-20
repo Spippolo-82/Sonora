@@ -77,7 +77,7 @@ Ottimizzazione della UX e dell'usabilità.
 ### Documentazione
 - [x] Pagina del progetto su GitHub aggiornata con tutte le funzioni
 - [x] Guida d'uso in [`guida`](guida/README.md), con immagini, anche in PDF ([`Guida-Sonora.pdf`](guida/Guida-Sonora.pdf))
-- [ ] Micro guida al primo avvio: poche schermate che presentano le funzioni principali (sorgenti, Home, Libreria e Cerca, pulsanti della riproduzione, dispositivi), da saltare o rivedere dalle impostazioni
+- [x] Micro guida al primo avvio: poche schermate che presentano le funzioni principali (sorgenti, Home, Libreria e Cerca, pulsanti della riproduzione, dispositivi), da saltare o rivedere dalle impostazioni
 
 ## 3.0: struttura modulare
 

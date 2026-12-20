@@ -251,6 +251,9 @@ object AppSettings {
      */
     val autoDownloadUpdates = BoolSetting("update.autoDownload", true)
 
+    /** The quick tour at first launch: 0 not decided yet, 1 still to show, 2 seen or skipped. */
+    val introState = IntSetting("intro.state", 0)
+
     /** The versionCode of the last launch (0 = none recorded), for the "updated" notice. */
     val lastRunVersionCode = IntSetting("update.lastRunVersionCode", 0)
 

@@ -875,6 +875,7 @@ class YMusicApplication : Application() {
             core = sonoraCore,
             systemAudioEffects = true,
             audioFocusSetting = true,
+            firstRunIntro = true,
             carBrowser = true,
             stats = shared.stats,
             updates = shared.updates,
