@@ -51,6 +51,8 @@ import io.ymusic.ui.resources.settings_crossfade_same_album
 import io.ymusic.ui.resources.settings_crossfade_same_album_hint
 import io.ymusic.ui.resources.settings_enable_pip
 import io.ymusic.ui.resources.settings_enable_pip_hint
+import io.ymusic.ui.resources.settings_engine
+import io.ymusic.ui.resources.settings_engine_hint
 import io.ymusic.ui.resources.settings_eq_hint
 import io.ymusic.ui.resources.settings_fade_on_pause
 import io.ymusic.ui.resources.settings_fade_on_pause_hint
@@ -82,6 +84,7 @@ import io.ymusic.ui.resources.settings_section_auto
 import io.ymusic.ui.resources.settings_section_autodj
 import io.ymusic.ui.resources.settings_section_content
 import io.ymusic.ui.resources.settings_section_downloads
+import io.ymusic.ui.resources.settings_section_engine
 import io.ymusic.ui.resources.settings_section_menus
 import io.ymusic.ui.resources.settings_section_normalization
 import io.ymusic.ui.resources.settings_section_player_look
@@ -94,6 +97,8 @@ import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_skip_unplayable
 import io.ymusic.ui.resources.settings_skip_unplayable_hint
+import io.ymusic.ui.resources.settings_smart_fades
+import io.ymusic.ui.resources.settings_smart_fades_hint
 import io.ymusic.ui.resources.settings_sonos_match_volume
 import io.ymusic.ui.resources.settings_sonos_match_volume_hint
 import io.ymusic.ui.resources.settings_source_code
@@ -200,6 +205,9 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
     }
 
     val playback = SettingsPage.Playback
+    section(playback, Res.string.settings_section_engine, ::hasSonoraEngine) {
+        row(Res.string.settings_engine, Res.string.settings_engine_hint)
+    }
     section(playback, Res.string.settings_section_audio_video) {
         row(Res.string.sound_speed, Res.string.settings_speed_hint)
         row(Res.string.sound_eq, Res.string.settings_eq_hint)
@@ -218,6 +226,7 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
     section(playback, Res.string.settings_section_transitions) {
         row(Res.string.settings_crossfade)
         row(Res.string.settings_crossfade_same_album, Res.string.settings_crossfade_same_album_hint, AppSettings.crossfadeSameAlbum)
+        row(Res.string.settings_smart_fades, Res.string.settings_smart_fades_hint, AppSettings.smartFades) { it.core.features.get<io.sonora.core.spi.SonoraEngineFeature>()?.active == true }
         row(Res.string.settings_fade_on_pause, Res.string.settings_fade_on_pause_hint, AppSettings.fadeOnPause)
     }
     section(playback, Res.string.settings_section_queue) {
@@ -283,3 +292,5 @@ internal class SectionScope(
         rows += CatalogRow(page, title, hint, section, toggle) { sectionShown(it) && shown(it) }
     }
 }
+
+private fun hasSonoraEngine(graph: AppGraph): Boolean = graph.core.features.get<io.sonora.core.spi.SonoraEngineFeature>() != null

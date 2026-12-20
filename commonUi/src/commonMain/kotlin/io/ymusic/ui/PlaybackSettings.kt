@@ -38,6 +38,10 @@ import io.ymusic.ui.resources.settings_crossfade_off
 import io.ymusic.ui.resources.settings_crossfade_same_album
 import io.ymusic.ui.resources.settings_crossfade_same_album_hint
 import io.ymusic.ui.resources.settings_crossfade_seconds
+import io.ymusic.ui.resources.settings_engine
+import io.ymusic.ui.resources.settings_engine_hint
+import io.ymusic.ui.resources.settings_engine_sonora
+import io.ymusic.ui.resources.settings_engine_ymusic
 import io.ymusic.ui.resources.settings_fade_on_pause
 import io.ymusic.ui.resources.settings_fade_on_pause_hint
 import io.ymusic.ui.resources.settings_normalization
@@ -48,12 +52,15 @@ import io.ymusic.ui.resources.settings_normalization_track
 import io.ymusic.ui.resources.settings_prevent_clipping
 import io.ymusic.ui.resources.settings_prevent_clipping_hint
 import io.ymusic.ui.resources.settings_section_autodj
+import io.ymusic.ui.resources.settings_section_engine
 import io.ymusic.ui.resources.settings_section_normalization
 import io.ymusic.ui.resources.settings_section_queue
 import io.ymusic.ui.resources.settings_section_streaming
 import io.ymusic.ui.resources.settings_section_transitions
 import io.ymusic.ui.resources.settings_skip_unplayable
 import io.ymusic.ui.resources.settings_skip_unplayable_hint
+import io.ymusic.ui.resources.settings_smart_fades
+import io.ymusic.ui.resources.settings_smart_fades_hint
 import io.ymusic.ui.resources.settings_sonos_match_volume
 import io.ymusic.ui.resources.settings_sonos_match_volume_hint
 import io.ymusic.ui.resources.settings_stream_kbps
@@ -116,6 +123,26 @@ internal fun NormalizationSettings(graph: AppGraph) {
     }
 }
 
+/** Which engine plays device and server songs, where the platform ships Sonora's own beside upstream's. */
+@Composable
+internal fun EngineSettings(graph: AppGraph) {
+    if (graph.core.features.get<io.sonora.core.spi.SonoraEngineFeature>() == null) return
+    val scope = rememberCoroutineScope()
+    SettingsSection(Res.string.settings_section_engine) {
+        val engine by remember(graph) { graph.settings.flow(AppSettings.playbackEngine) }.collectAsStateWithLifecycle()
+        ChoiceRow(
+            Res.string.settings_engine,
+            current = if (engine == SONORA_ENGINE) SONORA_ENGINE else YMUSIC_ENGINE,
+            options = listOf(YMUSIC_ENGINE, SONORA_ENGINE),
+            label = { stringResource(if (it == SONORA_ENGINE) Res.string.settings_engine_sonora else Res.string.settings_engine_ymusic) },
+            hint = Res.string.settings_engine_hint,
+        ) { scope.launch { graph.settings.put(AppSettings.playbackEngine, it) } }
+    }
+}
+
+private const val YMUSIC_ENGINE = "ymusic"
+private const val SONORA_ENGINE = "sonora"
+
 @Composable
 internal fun TransitionSettings(graph: AppGraph) {
     val settings = graph.settings
@@ -131,6 +158,9 @@ internal fun TransitionSettings(graph: AppGraph) {
             },
         ) { scope.launch { settings.put(AppSettings.crossfadeSeconds, it) } }
         ToggleRow(graph, AppSettings.crossfadeSameAlbum, Res.string.settings_crossfade_same_album, Res.string.settings_crossfade_same_album_hint)
+        if (graph.core.features.get<io.sonora.core.spi.SonoraEngineFeature>()?.active == true) {
+            ToggleRow(graph, AppSettings.smartFades, Res.string.settings_smart_fades, Res.string.settings_smart_fades_hint)
+        }
         ToggleRow(graph, AppSettings.fadeOnPause, Res.string.settings_fade_on_pause, Res.string.settings_fade_on_pause_hint)
     }
 }
@@ -179,6 +209,7 @@ internal fun <T> ChoiceRow(
     current: T,
     options: List<T>,
     label: @Composable (T) -> String,
+    hint: StringResource? = null,
     onSelect: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -196,6 +227,9 @@ internal fun <T> ChoiceRow(
                 style = ListTileSupportingStyle,
                 modifier = Modifier.padding(top = DesignSpacing.Space2),
             )
+            if (hint != null) {
+                Text(stringResource(hint), style = ListTileSupportingStyle, modifier = Modifier.padding(top = DesignSpacing.Space2))
+            }
         }
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { value ->

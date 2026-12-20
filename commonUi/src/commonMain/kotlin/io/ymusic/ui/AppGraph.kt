@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import io.sonora.core.installPlatformFeatures
+import io.sonora.core.playback.bindSmartFades
 import io.sonora.core.spi.FileDeletionCapability
 import io.sonora.core.spi.LibraryScanCapability
 import io.sonora.core.spi.LibraryScanResult
@@ -440,6 +441,7 @@ class AppGraph(
         bindings.launch { settings.flow(AppSettings.crossfadeSeconds).collect { player.setCrossfade(it * 1000L) } }
         bindings.launch { settings.flow(AppSettings.crossfadeSameAlbum).collect { player.setCrossfadeSameAlbum(it) } }
         bindings.launch { settings.flow(AppSettings.fadeOnPause).collect { player.setFadeOnPause(it) } }
+        bindSmartFades(bindings)
         bindings.launch {
             combine(
                 settings.flow(AppSettings.normalization),

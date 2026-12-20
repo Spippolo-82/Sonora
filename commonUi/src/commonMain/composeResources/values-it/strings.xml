@@ -765,6 +765,13 @@
     <string name="settings_waveform_streamed_hint">La barra «A barre» mostra i livelli veri di ogni brano. Quelli sul dispositivo si misurano senza costi; un brano in streaming viene scaricato una volta in più per misurarlo, quindi consuma più dati.</string>
     <string name="settings_waveform_wifi_only">Misura lo streaming solo con il Wi-Fi</string>
     <string name="settings_waveform_wifi_only_hint">Con la rete mobile i brani in streaming tengono le barre disegnate.</string>
+    <string name="settings_section_engine">Motore</string>
+    <string name="settings_engine">Motore di riproduzione</string>
+    <string name="settings_engine_hint">Per i brani sul dispositivo e dei server; YouTube non cambia. YMusic è il motore di sempre; Sonora è il nostro, con le funzioni nuove. Vale dal prossimo avvio dell'app.</string>
+    <string name="settings_engine_ymusic">YMusic (stabile)</string>
+    <string name="settings_engine_sonora">Sonora (beta)</string>
+    <string name="settings_smart_fades">Dissolvenze intelligenti</string>
+    <string name="settings_smart_fades_hint">La dissolvenza parte dove il suono del brano finisce davvero e salta il silenzio all'inizio del brano dopo. Per i brani in streaming serve la misura dei livelli veri (Impostazioni, In riproduzione, barra «A barre»).</string>
     <string name="connect_server_queue">Coda sul server musicale</string>
     <string name="connect_server_queue_save">Salva la coda su %1$s</string>
     <string name="connect_server_queue_hint">Riprendi da dove eri rimasto su qualsiasi dispositivo, anche senza Sonora aperta sull’altro.</string>
