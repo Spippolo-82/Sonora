@@ -378,6 +378,9 @@ object AppSettings {
     /** With the Sonora engine: a crossfade follows the songs' sound, skipping the silence at their ends. */
     val smartFades = BoolSetting("playback.smartFades", true)
 
+    /** With the Sonora engine and no crossfade: the silence between two songs is jumped over. */
+    val skipSilence = BoolSetting("playback.skipSilence", false)
+
     /** Pausing and resuming fade the sound instead of cutting it. */
     val fadeOnPause = BoolSetting("playback.fadeOnPause", true)
 

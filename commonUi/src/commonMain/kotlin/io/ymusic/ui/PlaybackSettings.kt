@@ -57,6 +57,8 @@ import io.ymusic.ui.resources.settings_section_normalization
 import io.ymusic.ui.resources.settings_section_queue
 import io.ymusic.ui.resources.settings_section_streaming
 import io.ymusic.ui.resources.settings_section_transitions
+import io.ymusic.ui.resources.settings_skip_silence
+import io.ymusic.ui.resources.settings_skip_silence_hint
 import io.ymusic.ui.resources.settings_skip_unplayable
 import io.ymusic.ui.resources.settings_skip_unplayable_hint
 import io.ymusic.ui.resources.settings_smart_fades
@@ -160,6 +162,7 @@ internal fun TransitionSettings(graph: AppGraph) {
         ToggleRow(graph, AppSettings.crossfadeSameAlbum, Res.string.settings_crossfade_same_album, Res.string.settings_crossfade_same_album_hint)
         if (graph.core.features.get<io.sonora.core.spi.SonoraEngineFeature>()?.active == true) {
             ToggleRow(graph, AppSettings.smartFades, Res.string.settings_smart_fades, Res.string.settings_smart_fades_hint)
+            ToggleRow(graph, AppSettings.skipSilence, Res.string.settings_skip_silence, Res.string.settings_skip_silence_hint)
         }
         ToggleRow(graph, AppSettings.fadeOnPause, Res.string.settings_fade_on_pause, Res.string.settings_fade_on_pause_hint)
     }

@@ -2,6 +2,7 @@ package io.sonora.player
 
 import androidx.media3.common.MediaItem
 import io.sonora.core.spi.SonoraEngineFeature
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
 internal class Edges(val leadMs: Long, val tailMs: Long)
@@ -16,6 +17,14 @@ class SilenceEdges(override val active: Boolean) : SonoraEngineFeature {
     }
 
     override fun clearSilences() = byUri.clear()
+
+    override val upcoming = MutableStateFlow<String?>(null)
+
+    @Volatile
+    override var smartFades: Boolean = false
+
+    @Volatile
+    override var skipSilence: Boolean = false
 
     internal fun of(item: MediaItem): Edges? = item.localConfiguration?.uri?.toString()?.let(byUri::get)
 

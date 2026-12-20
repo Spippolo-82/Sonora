@@ -772,6 +772,8 @@
     <string name="settings_engine_sonora">Sonora (beta)</string>
     <string name="settings_smart_fades">Dissolvenze intelligenti</string>
     <string name="settings_smart_fades_hint">La dissolvenza parte dove il suono del brano finisce davvero e salta il silenzio all'inizio del brano dopo. Per i brani in streaming serve la misura dei livelli veri (Impostazioni, In riproduzione, barra «A barre»).</string>
+    <string name="settings_skip_silence">Salta il silenzio tra i brani</string>
+    <string name="settings_skip_silence_hint">Senza dissolvenza, un brano finisce dove finisce il suono e il successivo parte dal primo suono. Vale anche dentro un album.</string>
     <string name="connect_server_queue">Coda sul server musicale</string>
     <string name="connect_server_queue_save">Salva la coda su %1$s</string>
     <string name="connect_server_queue_hint">Riprendi da dove eri rimasto su qualsiasi dispositivo, anche senza Sonora aperta sull’altro.</string>
