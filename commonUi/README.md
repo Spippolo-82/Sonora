@@ -39,12 +39,17 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
 - **Casting and folder tags** — the cast contracts and the tag model live in `:core-spi` (`io.sonora.core.spi.cast`,
   `io.sonora.core.spi.tags`); `io.ymusic.ui.cast` and `io.ymusic.ui.files` keep their names as typealiases.
   `JvmCastPlatform` runs DLNA and the media server and takes the shell's `ChromecastProtocol` (`:feature-connect`).
-  `CastController` hands a device an address as it is only when the address carries no credentials: a stream or
+  `CastController` hands a device an address as it is only when the address carries no credentials (the offers
+  are `CastStreams`'): a stream or
   cover signed by its server (a token in the query, a user part, or a host in `HostCredentials`) is published on
   `MediaServer` and fetched through this device, original first, then the server's MP3. `MediaServer` relays with
   byte ranges when the server gives a length and whole (chunked) when it does not. The shell holds the device awake
   while a session is open (`onCasting`): on Android a wake lock, a Wi-Fi lock and `CastForegroundService`, whose
   notification names the device and has "Stop casting".
+  A session that can (`CastSession.preload`, DLNA's `SetNextAVTransportURI`) is given the queue's next song while
+  the current one plays, and the controller follows the device when it moves on; not while shuffling. When a
+  device that named our address reports another one, the session ends with `CastTakenOver` and `leave()`s the
+  device playing (setting `cast.yields`).
   `TagReader` delegates to the `FileTagReader` the shell installs (`:feature-tags`); a shell without one reads
   network-folder files as untagged.
 

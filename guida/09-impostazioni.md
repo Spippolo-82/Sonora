@@ -46,6 +46,9 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
 - **ReplayGain**: porta i brani a un volume simile, per brano o per album.
 - **Dissolvenza incrociata**: i brani sfumano l'uno nell'altro. **Dissolvenza dentro un album** decide se vale anche
   tra brani dello stesso album, che di solito si susseguono senza pause.
+- **Interrompi la trasmissione se un'altra app prende il controllo**: se un'altra app o un telecomando cambia la
+  musica su un dispositivo DLNA, Sonora smette di trasmettere e lo lascia suonare. Spento, Sonora continua con la
+  sua coda.
 
 ## Scrobbling
 
