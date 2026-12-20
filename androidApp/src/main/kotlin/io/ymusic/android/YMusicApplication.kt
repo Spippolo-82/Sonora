@@ -43,6 +43,8 @@ import io.sonora.feature.tags.TagEditor
 import io.sonora.feature.tags.installTags
 import io.sonora.feature.tags.reader.installTagReader
 import io.sonora.feature.waveform.installWaveforms
+import io.sonora.player.SilenceEdges
+import io.sonora.player.createSonoraLocalPlayer
 import io.sonora.source.local.CachedMediaStore
 import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
@@ -716,11 +718,15 @@ class YMusicApplication : Application() {
             cacheEnabled = { shared.remoteConfig.config.value.features.playerCacheEnabled },
         )
 
+        val silenceEdges = SilenceEdges(active = shared.settings.flow(AppSettings.playbackEngine).value == "sonora")
         var ytEngine: io.ymusic.player.YtEngine? = null
         var msePlayer: MsePlayer? = null
         val player = createPlayer(
             PlayerEngines(
-                local = { createLocalPlayer(LocalPlayerContext(this, videoContainer)) },
+                local = {
+                    val context = LocalPlayerContext(this, videoContainer)
+                    if (silenceEdges.active) createSonoraLocalPlayer(context, silenceEdges) else createLocalPlayer(context)
+                },
                 youtube = {
                     MsePlayer.create(
                         client = shared.http.engine,
@@ -1021,6 +1027,7 @@ class YMusicApplication : Application() {
         tagEditor?.let { editor ->
             installTags(graph.core.features, graph.core.uiExtensions, editor, shared.mediaStore, graph.openDocument, appScope, rootLogger)
         }
+        graph.core.features.install<io.sonora.core.spi.SonoraEngineFeature>(silenceEdges)
         File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.let { bin ->
             installWaveforms(
                 graph.core.features,

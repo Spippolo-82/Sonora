@@ -372,6 +372,12 @@ object AppSettings {
     /** Songs of one album follow each other with the crossfade too; false plays them gapless. */
     val crossfadeSameAlbum = BoolSetting("playback.crossfadeSameAlbum", true)
 
+    /** Android's engine for device and server songs: "ymusic" (upstream's) or "sonora" (Sonora's own, beta); read at start. */
+    val playbackEngine = StringSetting("playback.engine", "ymusic")
+
+    /** With the Sonora engine: a crossfade follows the songs' sound, skipping the silence at their ends. */
+    val smartFades = BoolSetting("playback.smartFades", true)
+
     /** Pausing and resuming fade the sound instead of cutting it. */
     val fadeOnPause = BoolSetting("playback.fadeOnPause", true)
 

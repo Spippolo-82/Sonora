@@ -1,0 +1,20 @@
+# :player-sonora
+
+Sonora's own playback engine for device and server songs on Android, beside upstream's.
+
+- `SonoraLocalPlayer` started as a copy of `:player`'s `AndroidLocalPlayer` (Media3 ExoPlayer) as upstream had it on 2026-12-13. Sonora's playback fixes and features go here; upstream's engine is left as upstream ships it.
+- The user picks the engine in Settings, Playback (`AppSettings.playbackEngine`: `ymusic`, the default, or `sonora`). `:androidApp` reads it once, when it builds the player: `createSonoraLocalPlayer` or upstream's `createLocalPlayer`. YouTube keeps upstream's MSE engine either way. Desktop has no second engine.
+- Everything above the engine is shared with upstream's: the `Player` facade (queue, volume, normalization, `PlaybackConfig`) stays in `:player`.
+- `SilenceEdges` is the module's `SonoraEngineFeature` (from `:core-spi`): `:commonUi` tells it the measured silence at the ends of the playing song and the next one (`bindSmartFades`, from `:feature-waveform`'s profiles) while `AppSettings.smartFades` is on. `maybeCrossfade` then ends the fade where the outgoing song's sound ends and starts the next song at its first sound. A silence over 20 s is left alone.
+- `media3/` holds copies of upstream's `AudioFxProcessor` and `AudioStreamDetails`, which are internal to `:player`. `PlaybackErrors.kt` holds the engine's top-level helpers.
+- Error codes E61010–E61015 are this engine's twins of upstream's E60010–E60015, so a report tells which engine failed.
+
+## Keeping up with upstream
+
+After an upstream merge, look at what changed in upstream's engine and carry over what applies:
+
+```
+git diff <previous merge>..upstream/master -- player/src/androidMain/kotlin/io/ymusic/player/AndroidLocalPlayer.kt player/src/androidMain/kotlin/io/ymusic/player/media3/AudioFxProcessor.kt player/src/androidMain/kotlin/io/ymusic/player/media3/AudioStreamDetails.kt
+```
+
+`SonoraLocalPlayer.kt` is kept as one file, over the usual size limit, so this diff stays easy to apply.
