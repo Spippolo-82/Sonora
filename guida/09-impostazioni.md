@@ -15,7 +15,7 @@ Le impostazioni si aprono dal menu e sono divise in pagine.
 | Contenuti YouTube | La regione da cui arrivano i suggerimenti di YouTube. |
 | Spazio occupato | Quanto occupa Sonora sul dispositivo, e svuotare le cache. |
 | Estensioni | Le funzioni aggiuntive da accendere o spegnere. |
-| Info e aggiornamenti | Versione, aggiornamenti, log dell'app, codice sorgente e licenze. |
+| Info e aggiornamenti | Versione, aggiornamenti, guida rapida, log dell'app, codice sorgente e licenze. |
 
 Alcune pagine compaiono solo quando servono: **Streaming e download**, per esempio, con un server musicale o dove
 si può scaricare.

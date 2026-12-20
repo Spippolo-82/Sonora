@@ -9,6 +9,14 @@ Scarica l'ultima versione dalla pagina [Releases](https://github.com/Spippolo-82
 - **Linux**: l'AppImage (rendila eseguibile con `chmod +x`) oppure il pacchetto `.deb`.
 - **Windows**: l'installer `Sonora-…-windows-x64.exe` oppure lo zip portabile.
 
+## La guida rapida
+
+Al primo avvio Sonora mostra cinque pagine che presentano le sorgenti, la Home, la Libreria e la ricerca, il lettore
+e i dispositivi. Scorrile col dito o con **Avanti**; **Salta** la chiude e **Inizia** porta alla Home. Puoi rivederla
+quando vuoi da **Impostazioni → Info e aggiornamenti → Guida rapida**.
+
+<img src="img/guida-rapida.png" alt="La prima pagina della guida rapida" width="270">
+
 ## Le sorgenti
 
 Sonora riunisce in una sola app la musica che hai in posti diversi. Ogni posto è una **sorgente**:

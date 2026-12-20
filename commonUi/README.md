@@ -145,6 +145,11 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   this launch, a search, a line opening to its trail and full message, and Share for the same gzip the report
   attaches. Hidden when `AppGraph.logStore` is null.
 
+- **Quick tour** (`io.sonora.ui.intro`) — `AppIntro` over the shell on the first launch of a new install, when the shell
+  sets `AppGraph.firstRunIntro`: `AppSettings.introState` is decided once (pending when the settings started empty,
+  done otherwise) and set done by Skip, back or Get started. Settings, About, "Quick tour" opens it again
+  (`LocalIntroOpener`). Its pages are `IntroPager`'s.
+
 - **Downloads on Wi-Fi only** (`io.sonora.ui.downloads.WifiOnlyDownloads`) — with `AppSettings.downloadsWifiOnly`
   on, `DownloadService.held` keeps queued tasks from starting while `NetworkMetering` says the network is metered;
   a download already running goes on. The Downloads page shows how many wait and "Download now", which lifts the
