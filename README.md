@@ -37,20 +37,26 @@ uguale su telefono, auto e computer.
   rete mobile. In fondo alla pagina di riproduzione una fila di pulsanti che scegli e ordini tu: se uno non vale per
   quello che suona (la qualità video con la musica), lascia il posto al successivo.
 - **Download**: per l'ascolto offline, anche in automatico: preferiti e playlist scelte vanno offline da sole, entro
-  un limite di spazio e, se vuoi, solo in Wi-Fi.
+  un limite di spazio e, se vuoi, solo in Wi-Fi. Un download fermato dalla rete riprova da solo e dice quando; uno
+  interrotto riparte alla riapertura dell'app, dai byte che aveva già.
 - **Testi**: sincronizzati dal server, da LRCLIB o dal file sul telefono (anche un `.lrc` accanto al brano), parola
   per parola, in modalità karaoke e con traduzione; la riga corrente può comparire anche sotto il titolo.
-- **Dispositivi**: Connect tra i tuoi dispositivi Sonora sulla stessa rete o tramite internet (cifrato, con un codice di
-  collegamento), per passare l'ascolto o fare da telecomando; "Ascolta insieme" sincronizzato tra più stanze;
-  Chromecast e DLNA/UPnP. Riascolta e la panoramica d'ascolto sono condivisi tra i dispositivi collegati.
+- **Dispositivi**: Connect tra i tuoi dispositivi Sonora sulla stessa rete o tramite internet (cifrato end-to-end,
+  con un codice di collegamento), per passare l'ascolto o fare da telecomando; "Ascolta insieme" sincronizzato tra più
+  stanze; Chromecast e DLNA/UPnP, con i brani del server che passano dal telefono e la trasmissione che continua a
+  schermo spento. Riascolta e la panoramica d'ascolto sono condivisi tra i dispositivi collegati.
 - **Auto, tablet e widget**: Android Auto con schede a scelta, Home personalizzabile, podcast, mix del server e ricerca
   vocale su tutte le sorgenti; Android Automotive per le auto con Android integrato; su tablet e pieghevoli il pannello
   laterale resta accanto ai contenuti; un widget grande con la coda, l'avanzamento e il cuore.
+- **Sicurezza**: password e chiavi cifrate sul telefono con una chiave che non lo lascia; certificati dei server
+  autofirmati accettati solo dopo aver confrontato l'impronta, e un avviso se cambiano; nessuna password su http
+  fuori casa; collegamento tra dispositivi a prova di intrusi e annunci firmati sulla rete.
 - **Personalizzazione**: in una sola pagina Home, pagina di riproduzione (sfondo, barra di avanzamento, pulsanti),
   menu del brano e del video, menu laterale, swipe sui brani e Android Auto.
 - **Il resto**: panoramica d'ascolto per mese e anno e "Il tuo anno in musica", scrobbling su Last.fm, Libre.fm e
   ListenBrainz, editor dei tag con MusicBrainz, temi con colori dalla copertina o dallo sfondo, aggiornamenti dall'app
-  su Android, "Segnala un problema" che apre una segnalazione su GitHub e, se vuoi, allega il log dell'app.
+  su Android, le funzioni aggiuntive da spegnere in Estensioni, il log dell'app consultabile nell'app e "Segnala un
+  problema" che apre una segnalazione su GitHub e, se vuoi, allega il log.
 
 Come si usa è nella [guida](guida/README.md); cosa viene dopo è nella [roadmap](ROADMAP.md); le novità di ogni
 versione sono nel [changelog](CHANGELOG.sonora.md).
@@ -88,7 +94,7 @@ esegue il workflow [`sonora-android`](.github/workflows/sonora-android.yml), con
 
 - **Android**: l'APK `arm64-v8a` va bene per quasi tutti i telefoni. Serve Android 7.0 o successivo.
 - **Linux** (x86_64): l'AppImage, da rendere eseguibile (`chmod +x`) e avviare, oppure il pacchetto `.deb`.
-- **Windows** (x64): l'installer `Sonora-Setup-….exe`, oppure lo zip portabile.
+- **Windows** (x64): l'installer `Sonora-…-windows-x64.exe`, oppure lo zip portabile.
 
 Su desktop gira l'app desktop JVM (`:desktopApp`), con la stessa interfaccia e le stesse funzioni di Android.
 
