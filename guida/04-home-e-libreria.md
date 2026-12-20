@@ -17,12 +17,17 @@ All'inizio, quando non c'è ancora niente da mostrare, la Home dà il **Benvenut
 
 ### Personalizzare la Home
 
+<img src="img/home-modifica.png" alt="Personalizza Home" width="270">
+
 In fondo alla Home tocca **Personalizza Home**:
 
-- **Dimensione** e **Spaziatura** cambiano copertine e distanze in tutta la Home;
-- l'elenco sotto sceglie quali file mostrare e in che ordine: accendi o spegni ogni fila, spostala con
-  **Sposta su** / **Sposta giù** e scegli quanti elementi e quante righe mostra;
-- **Ripristina** torna alla Home iniziale.
+- **Aspetto**: **Dimensione** (Compatta, Normale, Comoda, Grande) e **Spaziatura** (Stretta, Normale, Larga)
+  cambiano copertine e distanze in tutta la Home;
+- **Ripiani**: l'interruttore mostra o nasconde ogni ripiano, la maniglia ⠿ lo trascina in un altro punto; sotto i
+  ripiani che lo permettono scegli quanti elementi e quante righe mostrano;
+- **Ripristina** torna alla Home iniziale, **Fatto** chiude.
+
+I ripiani di ListenBrainz compaiono nell'elenco quando colleghi ListenBrainz nello scrobbling.
 
 Spostare o nascondere una fila non ricarica le altre.
 
