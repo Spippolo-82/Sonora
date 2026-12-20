@@ -2,10 +2,16 @@ package io.sonora.core.spi.cast
 
 import kotlinx.coroutines.flow.Flow
 
-enum class CastKind { Chromecast, Dlna }
+enum class CastKind { Chromecast, Dlna, Sonos }
 
-/** A renderer on the local network: [host] and [port] reach it, [id] stays the same across scans. */
-data class CastDevice(val id: String, val name: String, val kind: CastKind, val host: String, val port: Int = 0)
+/**
+ * A renderer on the local network: [host] and [port] reach it, [id] stays the same across scans. [rooms] counts the
+ * rooms of a multi-room group that play as one.
+ */
+data class CastDevice(val id: String, val name: String, val kind: CastKind, val host: String, val port: Int = 0, val rooms: Int = 1)
+
+/** A room of a multi-room system: [joined] while it plays with the session's group, [volume] 0..1 when it does. */
+data class CastRoom(val id: String, val name: String, val joined: Boolean, val volume: Float?)
 
 data class CastMedia(
     val url: String,
@@ -50,6 +56,14 @@ interface CastSession {
     suspend fun setVolume(level: Float)
 
     suspend fun status(): CastStatus
+
+    /** The rooms that can play with this session's device, its own included; empty when it is no multi-room system. */
+    suspend fun rooms(): List<CastRoom> = emptyList()
+
+    /** Adds room [id] to what this session plays, or takes it out; the last room stays. */
+    suspend fun setRoomJoined(id: String, joined: Boolean) {}
+
+    suspend fun setRoomVolume(id: String, level: Float) {}
 
     /** Stops playback on the device and disconnects. */
     suspend fun close()

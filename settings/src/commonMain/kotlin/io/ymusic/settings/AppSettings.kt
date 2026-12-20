@@ -384,6 +384,9 @@ object AppSettings {
     /** Casting to a device stops once something else changes what it plays. */
     val castYields = BoolSetting("cast.yields", true)
 
+    /** A Sonos room that joins the group being cast to takes the group's volume. */
+    val sonosMatchVolume = BoolSetting("cast.sonosMatchVolume", false)
+
     /** Server streams' bitrate in kbps on Wi-Fi and on mobile data; 0 = the original file. */
     val streamKbps = IntSetting("server.streamKbps", 0)
     val streamKbpsMobile = IntSetting("server.streamKbpsMobile", 0)

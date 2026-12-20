@@ -94,6 +94,8 @@ import io.ymusic.ui.resources.settings_server_scrobble
 import io.ymusic.ui.resources.settings_server_scrobble_hint
 import io.ymusic.ui.resources.settings_skip_unplayable
 import io.ymusic.ui.resources.settings_skip_unplayable_hint
+import io.ymusic.ui.resources.settings_sonos_match_volume
+import io.ymusic.ui.resources.settings_sonos_match_volume_hint
 import io.ymusic.ui.resources.settings_source_code
 import io.ymusic.ui.resources.settings_speed_hint
 import io.ymusic.ui.resources.settings_stream_mobile
@@ -215,6 +217,7 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
     section(playback, Res.string.settings_section_queue) {
         row(Res.string.settings_skip_unplayable, Res.string.settings_skip_unplayable_hint, AppSettings.skipUnplayable)
         row(Res.string.settings_cast_yields, Res.string.settings_cast_yields_hint, AppSettings.castYields) { it.castPlatform != null }
+        row(Res.string.settings_sonos_match_volume, Res.string.settings_sonos_match_volume_hint, AppSettings.sonosMatchVolume) { it.castPlatform != null }
     }
 
     val autoDj = SettingsPage.AutoDj
