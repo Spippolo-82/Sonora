@@ -7,22 +7,33 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import io.sonora.core.spi.eq.Crossfeed
 import io.sonora.core.spi.eq.EqCurve
 import io.sonora.player.ParametricEqControl
 import java.nio.ByteBuffer
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.pow
 
-/** The parametric curve of [control] on 16-bit PCM: a cascade of biquads per channel, then the curve's preamp. */
+/** The parametric curve of [control] on 16-bit PCM, a cascade of biquads per channel with the curve's preamp, then its crossfeed on stereo. */
 internal class ParametricEqProcessor(private val control: ParametricEqControl) : BaseAudioProcessor() {
     private var built: EqCurve? = null
     private var coefficients = DoubleArray(0)
     private var state = DoubleArray(0)
     private var gain = 1.0
+    private var frame = DoubleArray(0)
+    private var crossfeed: Crossfeed? = null
+    private var feedGain = 0.0
+    private var feedPole = 0.0
+    private var feedTrim = 1.0
+    private var lowLeft = 0.0
+    private var lowRight = 0.0
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioFormat.NOT_SET
         built = null
+        crossfeed = null
         return inputAudioFormat
     }
 
@@ -32,15 +43,18 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
         val out = replaceOutputBuffer(remaining)
         val curve = control.curve
         val channels = inputAudioFormat.channelCount
-        if (curve == null || channels <= 0 || remaining % (2 * channels) != 0) {
+        val feed = control.crossfeed.takeIf { channels == 2 && it != Crossfeed.Off }
+        if ((curve == null && feed == null) || channels <= 0 || remaining % (2 * channels) != 0) {
             out.put(inputBuffer)
             out.flip()
             return
         }
-        if (curve !== built) build(curve, channels)
+        if (curve !== built || frame.size != channels) build(curve, channels)
+        if (feed !== crossfeed) crossfeed(feed)
         val filters = coefficients.size / COEFFICIENTS
         val coef = coefficients
         val z = state
+        val frame = frame
         while (inputBuffer.remaining() >= 2 * channels) {
             for (channel in 0 until channels) {
                 var x = inputBuffer.short * gain
@@ -54,32 +68,57 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
                     s += 2
                     c += COEFFICIENTS
                 }
-                out.putShort(x.coerceIn(-32768.0, 32767.0).toInt().toShort())
+                frame[channel] = x
             }
+            if (feed != null) {
+                lowLeft += feedPole * (frame[0] - lowLeft)
+                lowRight += feedPole * (frame[1] - lowRight)
+                val left = (frame[0] + feedGain * lowRight) * feedTrim
+                frame[1] = (frame[1] + feedGain * lowLeft) * feedTrim
+                frame[0] = left
+            }
+            for (channel in 0 until channels) out.putShort(frame[channel].coerceIn(-32768.0, 32767.0).toInt().toShort())
         }
         // Denormals left by a song's silence would slow every later sample down.
         for (i in z.indices) if (abs(z[i]) < 1e-18) z[i] = 0.0
+        if (abs(lowLeft) < 1e-18) lowLeft = 0.0
+        if (abs(lowRight) < 1e-18) lowRight = 0.0
         out.flip()
     }
 
-    private fun build(curve: EqCurve, channels: Int) {
+    /** Each ear also gets the other channel, low-passed and quieter; the trim keeps a centred bass at its level. */
+    private fun crossfeed(level: Crossfeed?) {
+        crossfeed = level
+        lowLeft = 0.0
+        lowRight = 0.0
+        if (level == null) return
+        feedGain = 10.0.pow(level.feedDb / 20.0)
+        feedPole = 1.0 - exp(-2.0 * PI * level.cutoffHz / inputAudioFormat.sampleRate)
+        feedTrim = 1.0 / (1.0 + feedGain)
+    }
+
+    private fun build(curve: EqCurve?, channels: Int) {
         val rate = inputAudioFormat.sampleRate
-        val filters = curve.filters.take(EqCurve.MAX_FILTERS)
+        val filters = curve?.filters.orEmpty().take(EqCurve.MAX_FILTERS)
         coefficients = DoubleArray(filters.size * COEFFICIENTS).also { all ->
             filters.forEachIndexed { i, filter -> filter.coefficients(rate).copyInto(all, i * COEFFICIENTS) }
         }
         if (state.size != channels * filters.size * 2) state = DoubleArray(channels * filters.size * 2)
-        gain = 10.0.pow(curve.preampDb.coerceIn(-24f, 12f) / 20.0)
+        gain = if (curve == null) 1.0 else 10.0.pow(curve.preampDb.coerceIn(-24f, 12f) / 20.0)
+        if (frame.size != channels) frame = DoubleArray(channels)
         built = curve
     }
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         state.fill(0.0)
+        lowLeft = 0.0
+        lowRight = 0.0
     }
 
     override fun onReset() {
         state.fill(0.0)
         built = null
+        crossfeed = null
     }
 
     private companion object {

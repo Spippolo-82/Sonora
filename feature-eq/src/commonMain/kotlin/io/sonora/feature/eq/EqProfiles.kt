@@ -2,6 +2,7 @@ package io.sonora.feature.eq
 
 import io.sonora.core.spi.eq.AudioOutput
 import io.sonora.core.spi.eq.AudioOutputKind
+import io.sonora.core.spi.eq.Crossfeed
 import io.sonora.core.spi.eq.EqCurve
 import io.sonora.core.spi.eq.EqFilter
 import io.sonora.core.spi.eq.EqFilterType
@@ -45,6 +46,7 @@ internal fun encodeProfiles(profiles: Collection<EqOutputProfile>): String = bui
                 )
                 profile.headphone?.let { put("headphone", it) }
                 put("edited", profile.edited)
+                if (profile.crossfeed != Crossfeed.Off) put("crossfeed", profile.crossfeed.name)
                 profile.bands?.let { bands -> put("bands", buildJsonArray { bands.forEach { add(JsonPrimitive(it)) } }) }
             },
         )
@@ -72,6 +74,7 @@ internal fun decodeProfiles(text: String): Map<String, EqOutputProfile> {
                 headphone = obj.text("headphone"),
                 edited = (obj["edited"] as? JsonPrimitive)?.booleanOrNull ?: false,
                 bands = (obj["bands"] as? JsonArray)?.map { (it as? JsonPrimitive)?.floatOrNull ?: 0f },
+                crossfeed = Crossfeed.entries.firstOrNull { it.name == obj.text("crossfeed") } ?: Crossfeed.Off,
             ),
         )
     }.associateBy { it.output.id }

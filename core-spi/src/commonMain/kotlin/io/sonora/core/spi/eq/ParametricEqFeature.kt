@@ -9,6 +9,17 @@ enum class AudioOutputKind { Phone, Wired, Bluetooth, Usb, Other }
 data class AudioOutput(val id: String, val name: String, val kind: AudioOutputKind)
 
 /**
+ * How much of each channel headphones also play in the other ear, low-passed, as speakers in a room do:
+ * [feedDb] is the level of what crosses over, [cutoffHz] where it starts to fade.
+ */
+enum class Crossfeed(val feedDb: Float, val cutoffHz: Float) {
+    Off(0f, 0f),
+    Light(-9.5f, 650f),
+    Medium(-6f, 700f),
+    Strong(-4.5f, 700f),
+}
+
+/**
  * An output's equalizer. [bands] are the ten fixed bands' gains, null until the equalizer has been seen with this
  * profile; [headphone] names the measured correction the [curve] came from, [edited] once the user changed it.
  */
@@ -18,6 +29,7 @@ data class EqProfile(
     val headphone: String? = null,
     val edited: Boolean = false,
     val bands: List<Float>? = null,
+    val crossfeed: Crossfeed = Crossfeed.Off,
 )
 
 data class EqOutputProfile(val output: AudioOutput, val profile: EqProfile)
@@ -53,6 +65,8 @@ interface ParametricEqFeature : AppFeatureComponent {
 
     /** Keeps the ten bands' gains with the profile in use. */
     fun setBands(bands: List<Float>)
+
+    fun setCrossfeed(level: Crossfeed)
 
     fun setPerOutput(on: Boolean)
 
