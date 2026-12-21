@@ -1696,6 +1696,11 @@
         <item quantity="one">%1$d setting</item>
         <item quantity="other">%1$d settings</item>
     </plurals>
+    <string name="eq_crossfeed">Crossfeed</string>
+    <string name="eq_crossfeed_hint">For headphones: each ear also hears a little of the other channel, as with speakers</string>
+    <string name="eq_crossfeed_light">Light</string>
+    <string name="eq_crossfeed_medium">Medium</string>
+    <string name="eq_crossfeed_strong">Strong</string>
     <string name="eq_mode_bands">Bands</string>
     <string name="eq_mode_parametric">Parametric</string>
     <string name="eq_output_phone">Phone speaker</string>

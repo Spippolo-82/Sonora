@@ -77,7 +77,11 @@ cuffie Bluetooth, cuffie con filo, altoparlante del telefono e auto tengono ognu
 passa da sola a quello giusto quando colleghi l'uscita. La prima uscita prende l'equalizzatore che avevi, una nuova
 parte piatta; il cestino accanto a un'uscita la dimentica. Spento, un solo equalizzatore vale per tutto.
 
-Con il motore YMusic l'equalizzatore resta quello a dieci bande.
+**Crossfeed**, sotto la scelta tra bande e parametrico, è pensato per le cuffie: ogni orecchio sente anche un po'
+dell'altro canale, come succede con le casse, e l'ascolto lungo stanca meno. Scegli tra Leggero, Medio e Forte; con
+un equalizzatore per ogni uscita resta acceso solo sull'uscita dove l'hai messo.
+
+Con il motore YMusic l'equalizzatore resta quello a dieci bande, senza crossfeed.
 
 ## La coda
 

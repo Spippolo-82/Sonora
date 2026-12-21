@@ -3,6 +3,7 @@ package io.sonora.feature.eq
 import io.sonora.core.spi.FeatureRegistry
 import io.sonora.core.spi.eq.AudioOutput
 import io.sonora.core.spi.eq.AudioOutputKind
+import io.sonora.core.spi.eq.Crossfeed
 import io.sonora.core.spi.eq.EqCurve
 import io.sonora.core.spi.eq.EqOutputProfile
 import io.sonora.core.spi.eq.EqProfile
@@ -31,8 +32,8 @@ import okio.Path
 import projectcommon.net.SharedHttp
 
 /**
- * Installs the parametric equalizer for a shell whose engine takes a curve through [apply] (null: no curve) and
- * names the output in use through [outputs]. [dir] keeps the list of headphone corrections.
+ * Installs the parametric equalizer for a shell whose engine takes a curve through [apply] (null: no curve), a
+ * crossfeed level through [applyCrossfeed], and names the output in use through [outputs]. [dir] keeps the list of headphone corrections.
  */
 fun installParametricEq(
     features: FeatureRegistry,
@@ -40,6 +41,7 @@ fun installParametricEq(
     scope: CoroutineScope,
     outputs: Flow<AudioOutput>,
     apply: (EqCurve?) -> Unit,
+    applyCrossfeed: (Crossfeed) -> Unit,
     fileSystem: FileSystem,
     dir: Path,
     log: Logger?,
@@ -51,7 +53,7 @@ fun installParametricEq(
         emptyMap()
     }
     features.install<ParametricEqFeature>(
-        ParametricEq(settings, scope, outputs, apply, AutoEq(SharedHttp.client {}, fileSystem, dir), stored),
+        ParametricEq(settings, scope, outputs, apply, applyCrossfeed, AutoEq(SharedHttp.client {}, fileSystem, dir), stored),
     )
 }
 
@@ -60,6 +62,7 @@ internal class ParametricEq(
     private val scope: CoroutineScope,
     outputs: Flow<AudioOutput>,
     apply: (EqCurve?) -> Unit,
+    applyCrossfeed: (Crossfeed) -> Unit,
     private val autoEq: AutoEq,
     stored: Map<String, EqOutputProfile>,
 ) : ParametricEqFeature {
@@ -102,6 +105,9 @@ internal class ParametricEq(
         scope.launch {
             model.map { m -> m.state().profile.takeIf { it.parametric && !m.bypass }?.curve }.distinctUntilChanged().collect { apply(it) }
         }
+        scope.launch {
+            model.map { m -> if (m.bypass) Crossfeed.Off else m.state().profile.crossfeed }.distinctUntilChanged().collect { applyCrossfeed(it) }
+        }
     }
 
     override fun setParametric(on: Boolean) = edit { it.copy(parametric = on) }
@@ -109,6 +115,8 @@ internal class ParametricEq(
     override fun setCurve(curve: EqCurve) = edit { it.copy(curve = curve, edited = it.headphone != null) }
 
     override fun setBands(bands: List<Float>) = edit { if (it.parametric) it else it.copy(bands = bands) }
+
+    override fun setCrossfeed(level: Crossfeed) = edit { it.copy(crossfeed = level) }
 
     override fun setPerOutput(on: Boolean) {
         scope.launch { settings.put(AppSettings.eqPerOutput, on) }

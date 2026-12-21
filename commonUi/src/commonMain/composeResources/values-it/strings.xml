@@ -1655,6 +1655,11 @@
         <item quantity="many">%1$d impostazioni</item>
         <item quantity="other">%1$d impostazioni</item>
     </plurals>
+    <string name="eq_crossfeed">Crossfeed</string>
+    <string name="eq_crossfeed_hint">Per le cuffie: ogni orecchio sente anche un po' dell'altro canale, come con le casse</string>
+    <string name="eq_crossfeed_light">Leggero</string>
+    <string name="eq_crossfeed_medium">Medio</string>
+    <string name="eq_crossfeed_strong">Forte</string>
     <string name="eq_mode_bands">A bande</string>
     <string name="eq_mode_parametric">Parametrico</string>
     <string name="eq_output_phone">Altoparlante del telefono</string>

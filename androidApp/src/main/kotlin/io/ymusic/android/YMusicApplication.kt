@@ -1036,6 +1036,7 @@ class YMusicApplication : Application() {
                 appScope,
                 io.sonora.player.audioOutputs(this),
                 parametricEq::set,
+                { parametricEq.crossfeed = it },
                 FileSystem.SYSTEM,
                 File(cacheDir, "autoeq").toOkioPath(),
                 rootLogger,

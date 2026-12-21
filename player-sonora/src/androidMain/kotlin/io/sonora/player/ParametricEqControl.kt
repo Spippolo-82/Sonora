@@ -1,12 +1,16 @@
 package io.sonora.player
 
+import io.sonora.core.spi.eq.Crossfeed
 import io.sonora.core.spi.eq.EqCurve
 
-/** The parametric curve Sonora's engine plays through; null leaves the ten bands in charge. */
+/** The parametric curve Sonora's engine plays through (null leaves the ten bands in charge) and its crossfeed. */
 class ParametricEqControl {
     @Volatile
     var curve: EqCurve? = null
         private set
+
+    @Volatile
+    var crossfeed: Crossfeed = Crossfeed.Off
 
     @Volatile
     internal var onModeChange: (() -> Unit)? = null

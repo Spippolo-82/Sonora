@@ -11,15 +11,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.eq.AudioOutput
 import io.sonora.core.spi.eq.AudioOutputKind
+import io.sonora.core.spi.eq.Crossfeed
 import io.sonora.core.spi.eq.EqProfile
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
+import io.sonora.ui.widgets.ToggleTile
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ConnectedChoice
 import io.ymusic.ui.SegmentedList
 import io.ymusic.ui.eqPresetLabel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.eq_crossfeed
+import io.ymusic.ui.resources.eq_crossfeed_hint
+import io.ymusic.ui.resources.eq_crossfeed_light
+import io.ymusic.ui.resources.eq_crossfeed_medium
+import io.ymusic.ui.resources.eq_crossfeed_strong
 import io.ymusic.ui.resources.eq_mode_bands
 import io.ymusic.ui.resources.eq_mode_parametric
 import io.ymusic.ui.resources.eq_output_all
@@ -34,7 +41,7 @@ import io.ymusic.ui.resources.eq_summary_edited
 import io.ymusic.ui.resources.eq_summary_parametric
 import org.jetbrains.compose.resources.stringResource
 
-/** The head of the equalizer on Sonora's engine: whose profile this is (it opens the profiles), then the mode. */
+/** The head of the equalizer on Sonora's engine: whose profile this is (it opens the profiles), the mode, the crossfeed. */
 @Composable
 internal fun EqOutputHeader(eq: ParametricEqUi, onProfiles: () -> Unit) {
     val state = eq.state
@@ -65,6 +72,33 @@ internal fun EqOutputHeader(eq: ParametricEqUi, onProfiles: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 8.dp),
             onSelect = eq.feature::setParametric,
         )
+        val crossfeed = state.profile.crossfeed
+        SegmentedList {
+            ToggleTile(
+                stringResource(Res.string.eq_crossfeed),
+                crossfeed != Crossfeed.Off,
+                { on -> eq.feature.setCrossfeed(if (on) Crossfeed.Medium else Crossfeed.Off) },
+                supporting = stringResource(Res.string.eq_crossfeed_hint),
+                icon = Symbols.Outlined.Headphones,
+            )
+        }
+        if (crossfeed != Crossfeed.Off) {
+            ConnectedChoice(
+                options = listOf(Crossfeed.Light, Crossfeed.Medium, Crossfeed.Strong),
+                selected = crossfeed,
+                label = {
+                    stringResource(
+                        when (it) {
+                            Crossfeed.Light -> Res.string.eq_crossfeed_light
+                            Crossfeed.Strong -> Res.string.eq_crossfeed_strong
+                            else -> Res.string.eq_crossfeed_medium
+                        },
+                    )
+                },
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                onSelect = eq.feature::setCrossfeed,
+            )
+        }
     }
 }
 
