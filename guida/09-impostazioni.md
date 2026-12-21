@@ -42,7 +42,8 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
 ## Riproduzione
 
 - **Auto DJ**: quando la coda sta per finire aggiunge brani simili all'ultimo. Scegli quando (quanti brani devono
-  restare) e quanti aggiungerne ogni volta.
+  restare) e quanti aggiungerne ogni volta. Vale anche per i video YouTube rimasti senza seguito: prende la loro
+  radio.
 - **ReplayGain**: porta i brani a un volume simile, per brano o per album.
 - **Dissolvenza incrociata**: i brani sfumano l'uno nell'altro. **Dissolvenza dentro un album** decide se vale anche
   tra brani dello stesso album, che di solito si susseguono senza pause.
