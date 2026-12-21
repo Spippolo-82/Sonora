@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Lyrics: the karaoke color no longer steps back now and then ([88b9175](https://github.com/Spippolo-82/Sonora/commit/88b9175aad9b2bd4805526b1535e21bdc8de4a8d))
+
 ## 4.2.8
 
 ### NEW
