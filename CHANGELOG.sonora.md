@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Auto DJ also continues a queue of YouTube videos, with the playing video's radio ([313186a](https://github.com/Spippolo-82/Sonora/commit/313186abf8e912a00772e7a9d2b733bc9f84ccc8))
+
+### FIXED
+- A YouTube video no longer stays alone in its queue when its radio fails to load: Sonora asks for it again ([313186a](https://github.com/Spippolo-82/Sonora/commit/313186abf8e912a00772e7a9d2b733bc9f84ccc8))
+
 ## 4.2.7
 
 ### NEW
