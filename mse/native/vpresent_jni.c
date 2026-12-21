@@ -1,5 +1,6 @@
 #include "vpresent.h"
 #include "mse_ffmpeg.h"
+#include "mse_jni_env.h"
 
 #include <jni.h>
 #include <limits.h>
@@ -31,12 +32,7 @@ typedef struct {
 
 static JNIEnv *sink_env(JniSink *s)
 {
-    JNIEnv *env = NULL;
-    if ((*s->jvm)->GetEnv(s->jvm, (void **)&env, JNI_VERSION_1_6) == JNI_OK && env)
-        return env;
-    if ((*s->jvm)->AttachCurrentThread(s->jvm, (void **)&env, NULL) != JNI_OK)
-        return NULL;
-    return env;
+    return mse_jni_env(s->jvm);
 }
 
 static void sink_threw(JNIEnv *env, const char *what)
