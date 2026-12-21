@@ -64,6 +64,8 @@ class PlaybackCoordinator(
     /** Extends a queue that would end with songs like its last one. */
     val autoDj = AutoDj(player, graph.settings, graph.servers, graph.downloads, graph.mediaStore, scope, log)
 
+    private val queueKeeper = io.sonora.core.playback.QueueKeeper(player, graph.settings, graph.engines, scope, log)
+
     private val streamRecovery = io.ymusic.ui.server.StreamRecovery(player, autoDj.server, scope, log)
 
     private val unplayableSkip = UnplayableSkip(player, graph.settings, autoDj.server, scope, log)

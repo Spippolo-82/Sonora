@@ -1071,7 +1071,7 @@
     <string name="smart_server_foreign">This playlist's rules were made in another app: edit them there.</string>
     <string name="settings_section_autodj">Auto DJ</string>
     <string name="settings_autodj">Auto DJ</string>
-    <string name="settings_autodj_hint">When the queue is about to end, adds songs like the last one: your music server's mix, or the same artist and genre from the phone's library.</string>
+    <string name="settings_autodj_hint">When the queue is about to end, adds songs like the last one: your music server's mix, the same artist and genre from the phone's library, or a YouTube video's radio.</string>
     <string name="settings_autodj_threshold">Add songs when</string>
     <string name="settings_autodj_threshold_value">Fewer than %1$d songs are left</string>
     <string name="settings_autodj_count">Songs added each time</string>
