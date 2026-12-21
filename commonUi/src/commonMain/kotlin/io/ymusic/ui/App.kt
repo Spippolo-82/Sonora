@@ -1023,6 +1023,23 @@ private fun AppRoot(
         val searchSources = shellSearchSources(graph, active, servers, podcasts, sourceRoutes)
         val searchFanOut = remember(canonicalOpener) { SearchFanOut(graph.core.queries, servers, canonicalOpener, graph.logger) }
         val librarySources = shellLibrarySources(graph, coordinator, scope, active, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
+        val shortcut by io.sonora.ui.shortcuts.AppShortcuts.pending.collectAsStateWithLifecycle()
+        LaunchedEffect(shortcut, librarySources.map { it.key }) {
+            when (val asked = shortcut) {
+                null -> Unit
+                io.sonora.ui.shortcuts.AppShortcut.Search -> {
+                    io.sonora.ui.shortcuts.AppShortcuts.done(asked)
+                    GlobalShortcutActions.openSearch()
+                }
+                else -> {
+                    val favorites = asked == io.sonora.ui.shortcuts.AppShortcut.Favorites
+                    libraryOnly = if (favorites) librarySources.firstOrNull { it.favorites(SearchKind.Songs) != null }?.key else null
+                    graph.pip.nowPlayingOpen.value = false
+                    nowPlayingPeeking = false
+                    onSection(AppSection.MergedLibrary)
+                }
+            }
+        }
         val premium by graph.premium.collectAsStateWithLifecycle()
         // The start section stands for Home until the sources are known; a section a shell opened directly stays.
         var startedHome by rememberSaveable { mutableStateOf(false) }

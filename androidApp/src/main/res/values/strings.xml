@@ -43,4 +43,8 @@
     <string name="cast_notification_stop">Stop casting</string>
     <string name="widget_up_next">Next: %1$s</string>
     <string name="widget_favorite">Favorite</string>
+    <string name="shortcut_resume">Resume</string>
+    <string name="shortcut_shuffle">Shuffle library</string>
+    <string name="shortcut_favorites">Favorites</string>
+    <string name="shortcut_search">Search</string>
 </resources>

@@ -18,6 +18,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.library.LibraryKindPills
 import io.sonora.ui.library.LibraryPlaylistEditDialogs
 import io.sonora.ui.library.LibraryPlaylistEdits
@@ -28,6 +29,8 @@ import io.sonora.ui.library.MergedLibraryResults
 import io.sonora.ui.library.MergedPlaylistActions
 import io.sonora.ui.library.PlayShuffleButtons
 import io.sonora.ui.library.rememberLibraryPlayer
+import io.sonora.ui.shortcuts.AppShortcut
+import io.sonora.ui.shortcuts.AppShortcuts
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_items
 import io.ymusic.ui.resources.n_albums
@@ -135,6 +138,14 @@ internal fun MergedLibraryScreen(
     var picked by rememberSaveable { mutableStateOf(MergedLibraryKinds.first()) }
     var pickedExtra by rememberSaveable { mutableStateOf<String?>(null) }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    val shortcut by AppShortcuts.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(shortcut) {
+        if (shortcut != AppShortcut.ShuffleLibrary && shortcut != AppShortcut.Favorites) return@LaunchedEffect
+        picked = SearchKind.Songs
+        pickedExtra = null
+        favoritesOnly = shortcut == AppShortcut.Favorites
+        if (shortcut == AppShortcut.Favorites) AppShortcuts.done(AppShortcut.Favorites)
+    }
     val extra = one?.extras?.firstOrNull { it.id == pickedExtra }
     val kind = extra?.shape ?: picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: one?.extras?.firstOrNull()?.shape ?: return
     val narrows = extra == null && one?.favorites?.invoke(kind) != null
@@ -235,6 +246,14 @@ internal fun MergedLibraryScreen(
     }
     val play = rememberLibraryPlayer(graph, coordinator, hits)
     val playable = kind == SearchKind.Songs && hits.any { it.track != null }
+    val everySong = kind == SearchKind.Songs && extra == null && (one == null || sources.size == 1) && !narrowed && filter.isEmpty()
+    LaunchedEffect(shortcut, everySong, holders.map { it.key }, shownAnswers.all { it?.done == true }) {
+        if (shortcut != AppShortcut.ShuffleLibrary || !everySong || shownAnswers.any { it?.done != true }) return@LaunchedEffect
+        // At a cold start a server joins the sources a moment after the device.
+        delay(SHORTCUT_SETTLE_MS)
+        AppShortcuts.done(AppShortcut.ShuffleLibrary)
+        if (playable) play(hits.indices.random(), true)
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= LibraryWideWidth
         Column(Modifier.fillMaxSize()) {
@@ -297,6 +316,8 @@ private val SearchKind.counted: PluralStringResource
 
 /** From this width the Library is laid out for a window: a wider grid and the filter field. */
 private val LibraryWideWidth = 720.dp
+
+private const val SHORTCUT_SETTLE_MS = 1_500L
 
 internal const val SERVER_PAGE = 500
 

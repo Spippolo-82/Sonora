@@ -595,6 +595,8 @@ class MainActivity : FragmentActivity() {
         sectionFor(intent)?.let { pendingSection.value = it }
         // A recreation re-delivers the launching intent; its link was already opened.
         if (savedInstanceState == null) openLink(intent)
+        if (savedInstanceState == null) LauncherShortcuts.handle(this, intent)
+        LauncherShortcuts.publish(this)
         setContent {
             if (BuildConfig.DEBUG) CompositionClockProbe()
             var graph by remember { mutableStateOf<AppGraph?>(null) }
@@ -811,6 +813,7 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         sectionFor(intent)?.let { pendingSection.value = it }
         openLink(intent)
+        LauncherShortcuts.handle(this, intent)
     }
 
     private fun openLink(intent: Intent?) {
