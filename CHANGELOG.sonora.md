@@ -2,9 +2,10 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.8
 
 ### NEW
+- Sonora engine: crossfeed for headphones, in the equalizer, light, medium or strong ([fd23cd0](https://github.com/Spippolo-82/Sonora/commit/fd23cd002d11b448162c24ee005f06ca5d452d13))
 - Android: hold the app's icon for four shortcuts: Resume, Shuffle library, Favorites, Search ([d241a5d](https://github.com/Spippolo-82/Sonora/commit/d241a5d9aa91cb8140e0d075b6f0ea96b3b9bb95))
 - Auto DJ also continues a queue of YouTube videos, with the playing video's radio ([313186a](https://github.com/Spippolo-82/Sonora/commit/313186abf8e912a00772e7a9d2b733bc9f84ccc8))
 
