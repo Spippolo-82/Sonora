@@ -136,23 +136,31 @@ private fun karaokeText(line: LyricLine, lineEnd: Long?, position: Long, sungCol
     }
 }
 
-/** The playhead, advanced every frame between the player's progress updates while [smooth]. */
+/**
+ * The playhead, advanced every frame between the player's progress updates while [smooth]. An update a little
+ * behind what is shown holds the playhead until the player catches up, so the sung color never steps back.
+ */
 @Composable
 private fun rememberSmoothPosition(control: PlaybackControl, smooth: Boolean): State<Long> {
     val head by control.head.collectAsStateWithLifecycle()
     val position = remember { mutableLongStateOf(head.positionMs) }
     LaunchedEffect(head.positionMs, head.playing, smooth, head.speed) {
         val base = head.positionMs
-        position.longValue = base
-        if (!smooth || !head.playing) return@LaunchedEffect
+        if (!smooth || !head.playing) {
+            position.longValue = base
+            return@LaunchedEffect
+        }
+        val held = position.longValue.takeIf { it - base in 1..MAX_HOLD_MS } ?: base
+        position.longValue = held
         val mark = TimeSource.Monotonic.markNow()
         while (true) {
             withFrameMillis { }
-            position.longValue = base + (mark.elapsedNow().inWholeMilliseconds * head.speed).toLong()
+            position.longValue = maxOf(held, base + (mark.elapsedNow().inWholeMilliseconds * head.speed).toLong())
         }
     }
     return position
 }
 
 private const val ESTIMATED_CHAR_MS = 80L
+private const val MAX_HOLD_MS = 400L
 private const val RESUME_FOLLOW_MS = 4_000L
