@@ -95,3 +95,14 @@ Personalizzazione → Menu → Terzo pulsante della barra in basso**. Ogni pagin
   vai all'album o all'artista, modifica tag e condividi. Vale per i brani di ogni sorgente, server e podcast compresi. In **Impostazioni → Personalizzazione → Menu** scegli quali azioni mostrare e in che
   ordine; i video di YouTube hanno un menu a parte.
 - **Swipe** a destra o a sinistra: un'azione a tua scelta, da **Personalizzazione → Menu → Swipe su un brano**.
+
+## Scorciatoie dall'icona
+
+Tieni premuta l'icona di Sonora nella schermata Home del telefono: compaiono quattro scorciatoie.
+
+- **Riprendi**: riparte da dove eri rimasto, musica o podcast.
+- **Mescola libreria**: fa partire tutte le tue canzoni, del server e del telefono insieme, in ordine casuale.
+- **Preferiti**: apre i brani preferiti del tuo server musicale.
+- **Cerca**: apre subito la ricerca.
+
+Puoi anche trascinare una scorciatoia sulla schermata Home per averla come icona a sé.

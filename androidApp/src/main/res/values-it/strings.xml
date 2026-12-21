@@ -42,4 +42,8 @@
     <string name="cast_notification_stop">Interrompi trasmissione</string>
     <string name="widget_up_next">Prossimo: %1$s</string>
     <string name="widget_favorite">Preferito</string>
+    <string name="shortcut_resume">Riprendi</string>
+    <string name="shortcut_shuffle">Mescola libreria</string>
+    <string name="shortcut_favorites">Preferiti</string>
+    <string name="shortcut_search">Cerca</string>
 </resources>
