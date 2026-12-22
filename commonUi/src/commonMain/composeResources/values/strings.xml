@@ -1751,4 +1751,7 @@
     <string name="content_music">Music</string>
     <string name="content_video">Video</string>
     <string name="library_extra_all_artists">All artists</string>
+    <string name="source_local_computer">This PC</string>
+    <string name="sources_local_hint_computer">Music saved on this computer</string>
+    <string name="showcase_others">Also featured</string>
 </resources>
