@@ -1750,4 +1750,5 @@
     <string name="settings_layout_hint">Home and Library by kind of content: music, video, podcasts. Being tried out.</string>
     <string name="content_music">Music</string>
     <string name="content_video">Video</string>
+    <string name="library_extra_all_artists">All artists</string>
 </resources>

@@ -36,6 +36,7 @@ import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.favorite_add
 import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.lib_recently_played
+import io.ymusic.ui.resources.library_extra_all_artists
 import io.ymusic.ui.resources.library_extra_history
 import io.ymusic.ui.resources.library_favorite_added
 import io.ymusic.ui.resources.library_favorite_removed
@@ -189,8 +190,11 @@ internal fun serverFavorites(hits: ServerHits, kind: SearchKind): LibraryLoad? {
     }
 }
 
-/** The server's genres, one opening its albums and songs on the server's page, and the songs played last. */
+/** Every artist of the server (its Artists tab lists the album artists), the server's genres, one opening its albums and songs on the server's page, and the songs played last. */
 internal fun serverLibraryExtras(hits: ServerHits) = listOfNotNull(
+    LibraryExtra("server.artists", Res.string.library_extra_all_artists, SearchKind.Artists) {
+        liveLibrary(flow { emit(hits.artists(hits.server.artists())) })
+    },
     LibraryExtra("server.recent", Res.string.lib_recently_played, SearchKind.Songs, ordered = true) {
         liveLibrary(flow { emit(hits.songs(hits.server.songs(SongSort.RecentlyPlayed, LibraryFilter(), start = 0, count = SERVER_PAGE))) })
     }.takeIf { SongSort.RecentlyPlayed in hits.server.songSorts },

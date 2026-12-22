@@ -1709,4 +1709,5 @@
     <string name="settings_layout_hint">Home e Libreria per tipo di contenuto: musica, video, podcast. In prova.</string>
     <string name="content_music">Musica</string>
     <string name="content_video">Video</string>
+    <string name="library_extra_all_artists">Tutti gli artisti</string>
 </resources>
