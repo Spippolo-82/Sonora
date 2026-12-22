@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Library: hold a song to pick several, then add them to a playlist, download or queue them ([ced677c](https://github.com/Spippolo-82/Sonora/commit/ced677c2883ba6d4db3ee03624262c730d9ef115))
+- Library: Watch later and your playlists among YouTube's lists ([ced677c](https://github.com/Spippolo-82/Sonora/commit/ced677c2883ba6d4db3ee03624262c730d9ef115))
+
+### IMPROVED
+- Library: a server's song has its full menu (queue, radio, playlist, album, artist, download) ([ced677c](https://github.com/Spippolo-82/Sonora/commit/ced677c2883ba6d4db3ee03624262c730d9ef115))
+
 ## 4.2.9
 
 ### NEW
