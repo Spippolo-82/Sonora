@@ -8,6 +8,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Library: sort albums and songs by recently added, year or most played ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
 - Library: filter the list by name on a phone ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
 - Home: a Favorites shelf and the device's most played ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
+- Settings, Appearance: a new layout to try, Home and Library by kind of content (music, video, podcasts) ([9890228](https://github.com/Spippolo-82/Sonora/commit/9890228b667d0798e5bd84ed5140c03556093ba5))
 
 ### FIXED
 - Back from an album opened on the Home or the Library returns there in one step ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
