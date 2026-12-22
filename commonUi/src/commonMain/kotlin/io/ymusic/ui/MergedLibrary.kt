@@ -105,7 +105,8 @@ internal fun MergedLibraryScreen(
     ask: LibraryAsk? = null,
     onAsked: () -> Unit = {},
 ) {
-    val one = sources.firstOrNull { it.key == only } ?: sources.singleOrNull()
+    // Sources that hold only lists of their own have nothing to merge: the first stands picked.
+    val one = sources.firstOrNull { it.key == only } ?: sources.singleOrNull() ?: sources.firstOrNull().takeIf { sources.none { it.kinds.isNotEmpty() } }
     val scoped = one?.let(::listOf) ?: sources
     val kinds = MergedLibraryKinds.filter { k -> scoped.any { k in it.kinds } }
     var picked by rememberSaveable {

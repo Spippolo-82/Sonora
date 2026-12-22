@@ -34,6 +34,7 @@ import io.ymusic.ui.resources.library_tab_folders
 import io.ymusic.ui.resources.library_tab_genres
 import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.n_songs
+import io.ymusic.ui.resources.search_kind_videos
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.ServerRefs
 import io.ymusic.ui.toLocalMedia
@@ -67,12 +68,14 @@ internal fun localLibrarySource(
     serverRefs: ServerRefs,
     /** How long each song was listened to, by [MediaStoreItem.playlistCode]. */
     listened: suspend () -> Map<String, Long> = { emptyMap() },
+    /** Whether the library holds a video, which gives the device its Videos list. */
+    videos: Boolean = false,
 ): LibrarySource = LibrarySource(
     AppSource.Local.key,
     AppSource.Local.icon,
     label,
     setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs),
-    extras = localLibraryExtras(store, onGroup, onFolder),
+    extras = localLibraryExtras(store, onGroup, onFolder) + listOfNotNull(localVideos(store, coordinator).takeIf { videos }),
     edits = edits,
 ) { kind ->
     liveLibrary(flow {
@@ -164,6 +167,30 @@ internal fun localLibrarySource(
         )
     })
 }
+
+/** The device's files that hold a video track, by name. */
+private fun localVideos(store: BetterMediaStore, coordinator: PlaybackCoordinator) = LibraryExtra(LOCAL_VIDEOS, Res.string.search_kind_videos, SearchKind.Videos) {
+    liveLibrary(flow {
+        val videos = withContext(Dispatchers.IO) { store.allItems() }.filter { it.videoCodec != null }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        emit(
+            videos.mapIndexed { index, video ->
+                SearchHit(
+                    "l:v:${video.id}",
+                    SearchKind.Videos,
+                    AppSource.Local.key,
+                    video.title,
+                    listOfNotNull(video.artist, video.album).joinToString(" · "),
+                    localArtUrl(video),
+                    track = LibraryTrack.Local(video),
+                    durationMs = video.durationMs,
+                    addedAt = video.createdAt,
+                ) { coordinator.playLocal(videos, index) }
+            },
+        )
+    })
+}
+
+internal const val LOCAL_VIDEOS = "local.videos"
 
 /** The device's genres and its scanned folders; each opens in the device's Library. */
 private fun localLibraryExtras(store: BetterMediaStore, onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit, onFolder: (Long) -> Unit) = listOf(
