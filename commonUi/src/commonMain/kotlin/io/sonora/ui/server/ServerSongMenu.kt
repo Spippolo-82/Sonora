@@ -58,7 +58,8 @@ private class ServerSongLabels(
 internal fun serverSongMenu(
     graph: AppGraph,
     holder: ServerStateHolder,
-    navigation: ServerNavigation,
+    open: (ServerRoute) -> Unit,
+    playedFrom: () -> String?,
     download: ((List<ServerSong>) -> Unit)?,
     sharer: ServerSharer?,
 ): (ServerSong) -> ItemActions {
@@ -88,15 +89,15 @@ internal fun serverSongMenu(
         val editTags = (server as? FolderLibraryServer)?.takeIf { songActions != null && tagEditor != null }?.tagTarget(song.id, tagEditor!!)
         val share = sharer?.let { { it.song(song) } }
         val entries = buildList {
-            add(MenuEntry(labels.play, MenuIcons.Play) { holder.play(listOf(song), 0, null, navigation.playedFrom()) })
+            add(MenuEntry(labels.play, MenuIcons.Play) { holder.play(listOf(song), 0, null, playedFrom()) })
             add(MenuEntry(labels.next, MenuIcons.PlayNext) { holder.queue(song, true) })
             add(MenuEntry(labels.last, MenuIcons.AddToQueue) { holder.queue(song, false) })
             add(MenuEntry(labels.radio, MenuIcons.Radio) { holder.radio(song) })
             addToPlaylist?.let { add(MenuEntry(labels.addToPlaylist, MenuIcons.AddToPlaylist, it)) }
             if (playlistAdder != null && labels.quickAdd != null) add(MenuEntry(labels.quickAdd, MenuIcons.QuickAddToPlaylist) { playlistAdder.quickAdd(load) })
-            song.albumId?.let { id -> add(MenuEntry(labels.goToAlbum, MenuIcons.GoToAlbum) { navigation.push(ServerRoute.Album(song.albumOf(id))) }) }
+            song.albumId?.let { id -> add(MenuEntry(labels.goToAlbum, MenuIcons.GoToAlbum) { open(ServerRoute.Album(song.albumOf(id))) }) }
             song.artistId?.let { id ->
-                add(MenuEntry(labels.goToArtist, MenuIcons.GoToArtist) { navigation.push(ServerRoute.Artist(ServerArtist(id, song.artist.orEmpty(), null))) })
+                add(MenuEntry(labels.goToArtist, MenuIcons.GoToArtist) { open(ServerRoute.Artist(ServerArtist(id, song.artist.orEmpty(), null))) })
             }
             download?.let { add(MenuEntry(labels.download, MenuIcons.Download) { it(listOf(song)) }) }
             share?.let { add(MenuEntry(labels.share, MenuIcons.Share, it)) }

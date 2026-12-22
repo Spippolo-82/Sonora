@@ -8,10 +8,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchHit
+import io.ymusic.ui.ServerReveal
 import io.ymusic.ui.errorText
 import io.ymusic.ui.load
 import io.ymusic.ui.server.ServerOffline
@@ -26,7 +28,7 @@ import projectcommon.error.errorCode
 internal sealed interface LibraryTrack {
     class Local(val song: MediaStoreItem) : LibraryTrack
 
-    class Server(val server: MusicServer, val song: ServerSong) : LibraryTrack
+    class Server(val server: MusicServer, val song: ServerSong, val reveal: ((ServerReveal) -> Unit)? = null) : LibraryTrack
 }
 
 /**
@@ -59,6 +61,26 @@ internal suspend fun playLibrarySongs(hits: List<SearchHit>, index: Int, shuffle
     val stream = streams.iterator()
     val items = tracks.map { if (it is LibraryTrack.Local) it.song.toLocalMedia() else stream.next() }
     coordinator.playServer(items, start, shuffle)
+}
+
+/**
+ * The songs among [hits] as queue items, in the order listed. Offline a server gives only its downloaded songs,
+ * which no longer line up with the list: the device's songs then come first.
+ */
+internal suspend fun libraryItems(hits: List<SearchHit>, graph: AppGraph): List<PlayableItem.LocalMedia> {
+    val tracks = hits.mapNotNull { it.track }
+    val remote = tracks.filterIsInstance<LibraryTrack.Server>().groupBy { it.server.account.id }
+    val streams = remote.mapValues { (_, own) -> ServerOffline.queue(own.first().server, own.map { it.song }, 0, graph.downloads).first }
+    if (streams.any { (id, items) -> items.size != remote.getValue(id).size }) {
+        return tracks.filterIsInstance<LibraryTrack.Local>().map { it.song.toLocalMedia() } + streams.values.flatten()
+    }
+    val next = streams.mapValues { it.value.iterator() }
+    return tracks.map {
+        when (it) {
+            is LibraryTrack.Local -> it.song.toLocalMedia()
+            is LibraryTrack.Server -> next.getValue(it.server.account.id).next()
+        }
+    }
 }
 
 /** Plays the listed songs from an index ([playLibrarySongs]); a failure is logged and told in the snackbar. */

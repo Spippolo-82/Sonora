@@ -98,7 +98,7 @@ internal fun ServerBrowser(
         }
     }
     val sharer = rememberServerSharer(graph, server)
-    val songMenu = serverSongMenu(graph, holder, navigation, download, sharer)
+    val songMenu = serverSongMenu(graph, holder, navigation::push, navigation::playedFrom, download, sharer)
     val context = ServerBrowserContext(graph, holder, navigation, play, download, songMenu, sharer)
     val playError by holder.playError.collectAsState()
     var editingAccount by remember(server) { mutableStateOf(false) }

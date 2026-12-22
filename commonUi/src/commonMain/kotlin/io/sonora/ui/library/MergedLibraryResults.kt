@@ -1,5 +1,6 @@
 package io.sonora.ui.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,20 +64,24 @@ import io.ymusic.ui.LibrarySource
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MoreMenuHitSize
+import io.ymusic.ui.MultiSelection
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
+import io.ymusic.ui.SelectionCheck
 import io.ymusic.ui.ShelfRefresh
 import io.ymusic.ui.StaleShelvesNotice
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icon
 import io.ymusic.ui.itemList
+import io.ymusic.ui.multiSelectGesture
 import io.ymusic.ui.refreshMotion
 import io.ymusic.ui.rememberTrackActions
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_empty_kind
 import io.ymusic.ui.resources.library_source_failed
+import io.ymusic.ui.selectedItemFill
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -98,9 +106,12 @@ internal fun MergedLibraryResults(
     onOpen: (index: Int, hit: SearchHit) -> Unit,
     /** The sort in use, for what a row shows at its end; null for a list in its own order. */
     sortIndex: Int? = null,
+    /** Picks songs together with a long press; null where the list offers none. */
+    selection: MultiSelection<String>? = null,
     header: @Composable () -> Unit,
 ) {
     val state = rememberLazyGridState()
+    val tools = rememberLibraryServerTools(graph, coordinator, hits)
     val side = if (!grid) 0.dp else if (wide) 24.dp else 12.dp
     val gap = if (!grid) 0.dp else if (wide) 16.dp else 12.dp
     val columns = if (grid || !wide || hits.isEmpty()) null else rememberLibraryColumns(kind, hits, labels)
@@ -130,9 +141,9 @@ internal fun MergedLibraryResults(
             itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
                 Box(refreshMotion()) {
                     if (grid) {
-                        HitTile(hitActions(graph, coordinator, hit), hit, icons[hit.source]) { onOpen(index, hit) }
+                        HitTile(hitActions(graph, coordinator, hit, tools, null), hit, icons[hit.source]) { onOpen(index, hit) }
                     } else {
-                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], columns, sortIndex) { onOpen(index, hit) }
+                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], columns, sortIndex, tools, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
                     }
                 }
             }
@@ -158,10 +169,15 @@ private fun LibraryHitRow(
     sourceIcon: ImageVector?,
     columns: LibraryColumns?,
     sortIndex: Int?,
+    tools: Map<String, LibraryServerTools>,
+    selection: MultiSelection<String>?,
     onClick: () -> Unit,
 ) {
     val track = hit.track
-    val actions = hitActions(graph, coordinator, hit)
+    val keyboardMode = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val actions = hitActions(graph, coordinator, hit, tools, selection?.let { { it.startKeepingFocus(hit.key, keyboardMode) } })
+    val selecting = selection?.active == true
+    val selected = selection != null && hit.key in selection.selected
     val playing = when (track) {
         is LibraryTrack.Local -> (LocalPlayingItem.current as? PlayableItem.LocalMedia)?.mediaId == track.song.id
         is LibraryTrack.Server -> playingSongId(track.server) == track.song.id
@@ -169,7 +185,21 @@ private fun LibraryHitRow(
     }
     MediaRow(
         title = hit.title,
-        modifier = Modifier.playingBand(playing).itemContextClick().clickable(onClick = onClick),
+        modifier = if (selection == null) {
+            Modifier.playingBand(playing).itemContextClick().clickable(onClick = onClick)
+        } else {
+            Modifier.playingBand(playing && !selected).then(if (selected) Modifier.background(selectedItemFill()) else Modifier.itemContextClick())
+                .multiSelectGesture(
+                    selecting = selecting,
+                    selected = selected,
+                    shape = RectangleShape,
+                    requestFocus = selection.focusTarget == hit.key,
+                    onFocusRequested = selection::focusHandled,
+                    onToggle = { selection.toggle(hit.key) },
+                    onStartSelection = { selection.start(hit.key) },
+                    onClick = onClick,
+                )
+        },
         subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
         lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
         sourceIcon = sourceIcon.takeIf { columns?.sources != true },
@@ -178,17 +208,29 @@ private fun LibraryHitRow(
         columns = columns?.cells(hit).orEmpty(),
         contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
     ) {
-        if (columns != null) Box(Modifier.size(MoreMenuHitSize)) { if (actions != null) MoreMenu(actions) } else if (actions != null) MoreMenu(actions)
+        when {
+            selecting -> SelectionCheck(selected)
+            columns != null -> Box(Modifier.size(MoreMenuHitSize)) { if (actions != null) MoreMenu(actions) }
+            actions != null -> MoreMenu(actions)
+        }
     }
 }
 
 /** The item's menu: an album's, artist's or playlist's own, a device song's, any other track's from the features. */
 @Composable
-private fun hitActions(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit): ItemActions? {
+private fun hitActions(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    hit: SearchHit,
+    tools: Map<String, LibraryServerTools>,
+    onSelect: (() -> Unit)?,
+): ItemActions? {
     hit.menu?.let { return collectionActions(graph, coordinator, hit, it) }
     val track = hit.track
     return if (track is LibraryTrack.Local) {
-        songActions(track.song, coordinator, onSelect = null)
+        songActions(track.song, coordinator, onSelect = onSelect)
+    } else if (track is LibraryTrack.Server && tools[track.server.account.id] != null) {
+        tools.getValue(track.server.account.id).menu(track)
     } else {
         rememberTrackActions(graph, hit.entity as? CanonicalTrack).takeIf { it.isNotEmpty() }
             ?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, art = { hit.art }) }

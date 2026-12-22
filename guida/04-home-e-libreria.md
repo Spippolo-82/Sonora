@@ -61,9 +61,14 @@ la vista scelte restano anche dopo aver chiuso l'app.
   fondo. Sul dispositivo i più ascoltati si contano dal tempo d'ascolto.
 - **Filtro**: sul telefono la lente a sinistra della barra apre un campo che filtra l'elenco per titolo e artista.
 - **Solo preferiti**: il cuore tiene solo i preferiti del server, anche con tutte le sorgenti.
+- **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di sorgenti diverse;
+  la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
+  mette in coda.
+- **Menu di un brano del server**: lo stesso delle pagine del server, con coda, radio, playlist, album, artista,
+  scarica e condividi.
 
 - **Una sorgente alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
-  sorgente sola compaiono anche i suoi elenchi: cartelle sul dispositivo; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono e iscrizioni su YouTube; ultimi
+  sorgente sola compaiono anche i suoi elenchi: cartelle sul dispositivo; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube; ultimi
   episodi e quelli da finire per i podcast.
 - **Su questo dispositivo** apre la gestione delle cartelle; **Scansiona** cerca i brani nuovi e l'elenco si
   aggiorna a fine scansione.
