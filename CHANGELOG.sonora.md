@@ -2,6 +2,16 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- New layout: the Video Home no longer shows YouTube's music pages nor breaks the page's color ([9584636](https://github.com/Spippolo-82/Sonora/commit/958463631e911ba38cba7293fb97cc400dd13f8c))
+- YouTube: a showcase video no longer names its author twice ([9584636](https://github.com/Spippolo-82/Sonora/commit/958463631e911ba38cba7293fb97cc400dd13f8c))
+
+### IMPROVED
+- New layout: YouTube Music is a source of the Music Home ([9584636](https://github.com/Spippolo-82/Sonora/commit/958463631e911ba38cba7293fb97cc400dd13f8c))
+- The search field and the Music, Video, Podcasts buttons take the page's color ([9584636](https://github.com/Spippolo-82/Sonora/commit/958463631e911ba38cba7293fb97cc400dd13f8c))
+
 ## 4.2.12
 
 ### NEW
