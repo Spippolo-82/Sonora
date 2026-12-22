@@ -63,6 +63,8 @@ data class ServerAlbum(
     val playedAt: Long? = null,
     /** The album's running time; null where the server does not say. */
     val durationMs: Long? = null,
+    /** When the server added the album, in epoch ms; null where it does not say. */
+    val addedAt: Long? = null,
 )
 
 data class ServerSong(

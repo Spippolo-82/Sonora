@@ -91,7 +91,7 @@ internal fun FoldersTab(
     var path by rememberSaveable(stateSaver = CrumbPathSaver) { mutableStateOf(listOf<Pair<Long, String>>()) }
     // Until seeded from the setting or a reveal, nothing loads or writes back: root would overwrite the saved folder.
     var pathRestored by rememberSaveable { mutableStateOf(false) }
-    NestedBackHandler(enabled = path.isNotEmpty()) { path = path.dropLast(1) }
+    NestedBackHandler(enabled = path.isNotEmpty(), last = path.size == 1) { path = path.dropLast(1) }
     val songSelection = remember(path.lastOrNull()?.first) { MultiSelection<Long>() }
     var folders by remember { mutableStateOf<List<MediaStoreBucket>?>(null) }
     var items by remember { mutableStateOf<List<MediaStoreItem>>(emptyList()) }

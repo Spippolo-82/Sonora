@@ -777,6 +777,9 @@ private fun AppRoot(
         // The merged Home or Library a source was opened from in the drawer: back from the source returns there,
         // however many sources the drawer went through in between.
         var sourceReturn by remember { mutableStateOf<AppSection?>(null) }
+        // The merged page a source's album, artist or playlist was opened from: back from it returns there in one step.
+        var revealedFrom by remember { mutableStateOf<AppSection?>(null) }
+        var libraryAsk by remember { mutableStateOf<LibraryAsk?>(null) }
         // The one source the Library lists, by its menu key; null lists them all.
         var libraryOnly by rememberSaveable { mutableStateOf<String?>(null) }
         var sourcesOpenAdd by remember { mutableStateOf(false) }
@@ -785,6 +788,7 @@ private fun AppRoot(
             onSection(AppSection.Sources)
         }
         fun openTab(tab: ShellTab, from: AppSource, merged: Boolean = mergedHome) {
+            revealedFrom = null
             when (tab) {
                 ShellTab.Home, ShellTab.Library -> {
                     val target = when {
@@ -810,6 +814,14 @@ private fun AppRoot(
                 }
                 ShellTab.More -> onSection(AppSection.More)
             }
+        }
+        fun openLibraryList(ask: LibraryAsk, only: String?) {
+            navigator.popToRoot(AppSection.MergedLibrary)
+            libraryOnly = only
+            libraryAsk = ask
+            sourceReturn = null
+            revealedFrom = null
+            onSection(AppSection.MergedLibrary)
         }
         // From the Library of several sources, a source is its filter: the Library stays, listing that source alone.
         fun pickSourceAs(picked: AppSource, key: String?) {
@@ -969,8 +981,12 @@ private fun AppRoot(
             },
         )
         val searchServer = remember(serverAccount) { serverAccount?.let { graph.servers.create(it) } }
-        fun revealServer(reveal: ServerReveal) {
+        fun markRevealed() {
+            revealedFrom = section.takeIf { it == AppSection.MergedHome || it == AppSection.MergedLibrary }
             if (section == AppSection.MergedLibrary) sourceReturn = section
+        }
+        fun revealServer(reveal: ServerReveal) {
+            markRevealed()
             coordinator.serverReveal.value = reveal
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Server.key) }
             navigator.popToRoot(AppSection.Server)
@@ -986,19 +1002,19 @@ private fun AppRoot(
         val openedPodcast by remember(podcasts) { podcasts?.opened ?: MutableStateFlow<Podcast?>(null) }.collectAsStateWithLifecycle()
         LaunchedEffect(openedPodcast) { if (openedPodcast != null) showPodcasts(LibraryPage.Home) }
         fun goToLocalGroup(kind: LibraryGroupKind, song: io.ymusic.mediastore.model.MediaStoreItem) {
-            if (section == AppSection.MergedLibrary) sourceReturn = section
+            markRevealed()
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
             goToLibraryGroup(kind, song)
         }
         fun openDevicePlaylist(id: Long, name: String) {
-            if (section == AppSection.MergedLibrary) sourceReturn = section
+            markRevealed()
             libraryPlaylistReveal.value = id to name
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
             navigator.popToRoot(AppSection.Library)
             onSection(AppSection.Library)
         }
         fun openDeviceFolder(bucketId: Long) {
-            if (section == AppSection.MergedLibrary) sourceReturn = section
+            markRevealed()
             libraryReveal.value = bucketId
             scope.launch { graph.settings.put(AppSettings.source, AppSource.Local.key) }
             navigator.popToRoot(AppSection.Library)
@@ -1074,7 +1090,15 @@ private fun AppRoot(
                 top is AppLayer.Login && top.state.canGoBack -> top.state.goBack()
                 top is AppLayer.Verify && top.state.canGoBack -> top.state.goBack()
                 top != null -> popLayer()
-                nestedBack.active -> nestedBack.back()
+                nestedBack.active -> {
+                    val origin = revealedFrom?.takeIf { mergedHome && it != section && nestedBack.atLastStep }
+                    nestedBack.back()
+                    if (origin != null) {
+                        onSection(origin)
+                        revealedFrom = null
+                        sourceReturn = null
+                    }
+                }
                 returnTo != null -> {
                     onSection(returnTo)
                     sourceReturn = null
@@ -1584,7 +1608,8 @@ private fun AppRoot(
                                                         onSmartPlaylist = routes::openSmartPlaylist,
                                                         onMixedPlaylist = routes::openMixedPlaylist,
                                                         onDevicePlaylist = ::openDevicePlaylist,
-                                                        onPlaylists = { openTab(ShellTab.Library, AppSource.Local, merged = true) },
+                                                        onPlaylists = { openLibraryList(LibraryAsk(SearchKind.Playlists), null) },
+                                                        onSeeAll = { key, ask -> openLibraryList(ask, key) },
                                                         onOpenSources = openSources,
                                                         onAddServer = {
                                                             sourcesOpenAdd = true
@@ -1600,6 +1625,8 @@ private fun AppRoot(
                                                         librarySources,
                                                         only = libraryOnly,
                                                         onOnly = { libraryOnly = it },
+                                                        ask = libraryAsk,
+                                                        onAsked = { libraryAsk = null },
                                                         onSourcePage = ::openSourceLibrary,
                                                         onMixedPlaylist = routes::openMixedPlaylist,
                                                     )

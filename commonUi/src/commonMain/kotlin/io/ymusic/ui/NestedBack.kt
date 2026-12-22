@@ -15,35 +15,40 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 @Stable
 internal class NestedBackStack {
-    private val entries = mutableStateListOf<() -> Unit>()
+    private val entries = mutableStateListOf<NestedBackStep>()
 
     val active: Boolean get() = entries.isNotEmpty()
+
+    /** Whether the next step brings its screen back to its own first page. */
+    val atLastStep: Boolean get() = entries.lastOrNull()?.last == true
 
     /** Runs the most recently registered step; false when none is registered. */
     fun back(): Boolean {
         val step = entries.lastOrNull() ?: return false
-        step()
+        step.run()
         return true
     }
 
-    fun add(step: () -> Unit) {
+    fun add(step: NestedBackStep) {
         entries.add(step)
     }
 
-    fun remove(step: () -> Unit) {
+    fun remove(step: NestedBackStep) {
         entries.remove(step)
     }
 }
 
+internal class NestedBackStep(val last: Boolean, val run: () -> Unit)
+
 internal val LocalNestedBack = staticCompositionLocalOf<NestedBackStack?> { null }
 
 @Composable
-internal fun NestedBackHandler(enabled: Boolean, onBack: () -> Unit) {
+internal fun NestedBackHandler(enabled: Boolean, last: Boolean = false, onBack: () -> Unit) {
     val stack = LocalNestedBack.current ?: return
     val latest by rememberUpdatedState(onBack)
-    DisposableEffect(stack, enabled) {
+    DisposableEffect(stack, enabled, last) {
         if (!enabled) return@DisposableEffect onDispose {}
-        val step: () -> Unit = { latest() }
+        val step = NestedBackStep(last) { latest() }
         stack.add(step)
         onDispose { stack.remove(step) }
     }

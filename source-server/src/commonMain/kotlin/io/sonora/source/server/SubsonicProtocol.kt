@@ -107,6 +107,7 @@ internal object SubsonicProtocol {
         playCount = o.intOrNull("playCount"),
         playedAt = o.stringOrNull("played")?.let(::isoMillis),
         durationMs = o.doubleOrNull("duration")?.let { (it * 1000).toLong() },
+        addedAt = o.stringOrNull("created")?.let(::isoMillis),
     )
 
     /** The songs under [key] of an API response, as `getSimilarSongs2` or `getRandomSongs` lists them. */

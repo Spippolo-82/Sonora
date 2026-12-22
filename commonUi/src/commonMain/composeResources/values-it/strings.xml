@@ -1334,6 +1334,8 @@
     <string name="library_sort_name">Nome (A–Z)</string>
     <string name="library_sort_artist">Artista</string>
     <string name="library_sort_source">Fonte</string>
+    <string name="library_sort_recent_short">Più recenti</string>
+    <string name="library_filter_among">Filtra %1$s</string>
     <string name="library_view_grid">Griglia</string>
     <string name="library_view_list">Elenco</string>
     <plurals name="n_artists">

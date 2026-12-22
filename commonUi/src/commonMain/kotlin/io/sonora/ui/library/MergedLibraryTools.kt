@@ -13,8 +13,12 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -50,7 +54,9 @@ internal fun LibraryScanButton(scans: ScanController, rescan: RescanAction) {
 
 /** The pill narrowing the list shown by name, with a ✕ once it holds text. */
 @Composable
-internal fun LibraryFilterField(value: String, onValue: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun LibraryFilterField(value: String, onValue: (String) -> Unit, modifier: Modifier = Modifier, focus: Boolean = false, hint: String? = null) {
+    val focusRequester = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { focusRequester.requestFocus() }
     Row(
         modifier.height(36.dp).border(1.dp, DesignColors.OutlineSoft, CircleShape).padding(start = 12.dp, end = if (value.isEmpty()) 12.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -62,10 +68,10 @@ internal fun LibraryFilterField(value: String, onValue: (String) -> Unit, modifi
             singleLine = true,
             textStyle = TextStyle(fontSize = 14.sp, color = DesignColors.Ink),
             cursorBrush = SolidColor(DesignColors.Accent),
-            modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp),
+            modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp).focusRequester(focusRequester),
             decorationBox = { inner ->
                 Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(stringResource(Res.string.library_filter), style = TextStyle(fontSize = 14.sp, color = DesignColors.InkFaint), maxLines = 1)
+                    if (value.isEmpty()) Text(hint ?: stringResource(Res.string.library_filter), style = TextStyle(fontSize = 14.sp, color = DesignColors.InkFaint), maxLines = 1)
                     inner()
                 }
             },

@@ -65,6 +65,8 @@ internal fun localLibrarySource(
     onFolder: (Long) -> Unit,
     edits: LibraryPlaylistEdits,
     serverRefs: ServerRefs,
+    /** How long each song was listened to, by [MediaStoreItem.playlistCode]. */
+    listened: suspend () -> Map<String, Long> = { emptyMap() },
 ): LibrarySource = LibrarySource(
     AppSource.Local.key,
     AppSource.Local.icon,
@@ -100,9 +102,13 @@ internal fun localLibrarySource(
             return@flow
         }
         val all = withContext(Dispatchers.IO) { store.allItems() }
+        val times = if (kind == SearchKind.Albums || kind == SearchKind.Songs) listened() else emptyMap()
+        // A song's plays are its listening time over its length, as the history keeps no count.
+        fun plays(song: MediaStoreItem): Int = ((times[song.playlistCode] ?: 0L) / (song.durationMs?.takeIf { it > 0 } ?: return 0)).toInt()
         emit(
             when (kind) {
-                SearchKind.Albums -> all.filter { !it.album.isNullOrBlank() }.distinctBy { it.album!!.lowercase() }.map { song ->
+                SearchKind.Albums -> all.filter { !it.album.isNullOrBlank() }.groupBy { it.album!!.lowercase() }.values.map { songs ->
+                    val song = songs.first()
                     val menu = HitMenu(
                         items = { all.filter { it.album.equals(song.album, ignoreCase = true) }.sortedBy { it.trackNumber ?: Int.MAX_VALUE }.map { it.toLocalMedia() } },
                         entries = listOfNotNull(
@@ -112,7 +118,18 @@ internal fun localLibrarySource(
                             }.takeIf { !song.artist.isNullOrBlank() },
                         ),
                     )
-                    SearchHit("l:a:${song.album}", SearchKind.Albums, AppSource.Local.key, song.album!!, song.artist, localArtUrl(song), menu = menu) { onGroup(LibraryGroupKind.Album, song) }
+                    SearchHit(
+                        "l:a:${song.album}",
+                        SearchKind.Albums,
+                        AppSource.Local.key,
+                        song.album!!,
+                        song.artist,
+                        localArtUrl(song),
+                        menu = menu,
+                        addedAt = songs.maxOf { it.createdAt },
+                        year = songs.firstNotNullOfOrNull { it.year },
+                        plays = songs.sumOf { plays(it) },
+                    ) { onGroup(LibraryGroupKind.Album, song) }
                 }
                 SearchKind.Artists -> all.filter { !it.artist.isNullOrBlank() }.distinctBy { it.artist!!.lowercase() }.map { song ->
                     val menu = HitMenu(items = { all.filter { it.artist.equals(song.artist, ignoreCase = true) }.map { it.toLocalMedia() } })
@@ -134,6 +151,9 @@ internal fun localLibrarySource(
                             artist = song.artist,
                             album = song.album,
                             durationMs = song.durationMs,
+                            addedAt = song.createdAt,
+                            year = song.year,
+                            plays = plays(song),
                         ) {
                             coordinator.playLocal(songs, index)
                         }

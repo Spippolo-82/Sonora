@@ -12,6 +12,7 @@ import io.ymusic.ui.resources.home_playlists
 import io.ymusic.ui.resources.lb_artists
 import io.ymusic.ui.resources.lb_playlists
 import io.ymusic.ui.resources.lib_recently_played
+import io.ymusic.ui.resources.local_home_most_played
 import io.ymusic.ui.resources.local_home_recent
 import io.ymusic.ui.resources.podcast_latest
 import io.ymusic.ui.resources.quick_mixes
@@ -41,6 +42,7 @@ internal enum class HomeBlock(
     Showcase("showcase", HomeBlockSource.Mixed, Res.string.home_block_showcase, true, shelf = false),
     QuickMixes("quick_mixes", HomeBlockSource.Mixed, Res.string.quick_mixes, true, shelf = false),
     Playlists("playlists", HomeBlockSource.Mixed, Res.string.home_playlists, true),
+    Favorites("favorites", HomeBlockSource.Mixed, Res.string.server_home_starred, true),
     ListenBrainzArtists("listenbrainz.artists", HomeBlockSource.Mixed, Res.string.lb_artists, true),
     ListenBrainz("listenbrainz.playlists", HomeBlockSource.Mixed, Res.string.lb_playlists, true),
     ServerRecent("server.recent", HomeBlockSource.Server, Res.string.server_home_recent, true),
@@ -49,6 +51,7 @@ internal enum class HomeBlock(
     ServerStarred("server.starred", HomeBlockSource.Server, Res.string.server_home_starred, false),
     ServerRandom("server.random", HomeBlockSource.Server, Res.string.server_home_random, false),
     LocalRecent("local.recent", HomeBlockSource.Local, Res.string.local_home_recent, true),
+    LocalMostPlayed("local.most_played", HomeBlockSource.Local, Res.string.local_home_most_played, true),
     PodcastLatest("podcasts.latest", HomeBlockSource.Podcasts, Res.string.podcast_latest, true),
     YouTubeForYou("yt.home", HomeBlockSource.YouTube, Res.string.discover_for_you, true, DiscoverTab.Home),
     YouTubeMusic("yt.music", HomeBlockSource.YouTube, Res.string.tab_music, true, DiscoverTab.Music),

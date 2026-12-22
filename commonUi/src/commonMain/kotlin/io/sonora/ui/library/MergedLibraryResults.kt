@@ -96,6 +96,8 @@ internal fun MergedLibraryResults(
     labels: Map<String, String>,
     onReload: () -> Unit,
     onOpen: (index: Int, hit: SearchHit) -> Unit,
+    /** The sort in use, for what a row shows at its end; null for a list in its own order. */
+    sortIndex: Int? = null,
     header: @Composable () -> Unit,
 ) {
     val state = rememberLazyGridState()
@@ -130,7 +132,7 @@ internal fun MergedLibraryResults(
                     if (grid) {
                         HitTile(hitActions(graph, coordinator, hit), hit, icons[hit.source]) { onOpen(index, hit) }
                     } else {
-                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], columns) { onOpen(index, hit) }
+                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], columns, sortIndex) { onOpen(index, hit) }
                     }
                 }
             }
@@ -155,6 +157,7 @@ private fun LibraryHitRow(
     hit: SearchHit,
     sourceIcon: ImageVector?,
     columns: LibraryColumns?,
+    sortIndex: Int?,
     onClick: () -> Unit,
 ) {
     val track = hit.track
@@ -171,7 +174,7 @@ private fun LibraryHitRow(
         lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
         sourceIcon = sourceIcon.takeIf { columns?.sources != true },
         playing = playing,
-        duration = columns?.duration?.let { formatDuration(hit.durationMs).orEmpty() },
+        duration = columns?.duration?.let { formatDuration(hit.durationMs).orEmpty() } ?: sortIndex?.let { sortNote(hit, it) },
         columns = columns?.cells(hit).orEmpty(),
         contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
     ) {

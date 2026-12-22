@@ -102,7 +102,7 @@ internal object AppPages : SonoraPages {
 
     @Composable
     override fun NestedBackHandler(enabled: Boolean, onBack: () -> Unit) {
-        io.ymusic.ui.NestedBackHandler(enabled, onBack)
+        io.ymusic.ui.NestedBackHandler(enabled, onBack = onBack)
     }
 
     @Composable

@@ -100,26 +100,34 @@ internal fun SortControl(
     state: SortState,
     manualIndex: Int = -1,
     onArrange: (() -> Unit)? = null,
+    /** The options offered, in the menu's order; null offers every label. */
+    offered: List<Int>? = null,
+    /** A shorter name for the chip, by option. */
+    chipLabels: Map<Int, StringResource> = emptyMap(),
+    /** The options picked descending first (newest, most). */
+    descendingFirst: Set<Int> = emptySet(),
 ) {
     val manual = onArrange != null && state.index == manualIndex
+    val shown = state.index.takeIf { offered == null || it in offered } ?: offered?.firstOrNull() ?: 0
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             AppChip(
-                stringResource(labels.getOrElse(state.index) { labels.first() }),
+                stringResource(chipLabels[shown] ?: labels.getOrElse(shown) { labels.first() }),
                 selected = true,
                 icon = Symbols.AutoMirrored.Filled.Sort,
                 trailingIcon = Symbols.Default.KeyboardArrowDown,
             ) { open = true }
             AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                labels.forEachIndexed { i, label ->
+                (offered ?: labels.indices.toList()).forEach { i ->
+                    val label = labels[i]
                     DropdownMenuItem(
                         text = { Text(stringResource(label)) },
                         leadingIcon = if (onArrange != null) {
                             null
                         } else {
                             {
-                                if (i == state.index) Icon(Symbols.Default.Check, null, Modifier.size(18.dp), tint = DesignColors.Accent)
+                                if (i == shown) Icon(Symbols.Default.Check, null, Modifier.size(18.dp), tint = DesignColors.Accent)
                             }
                         },
                         onClick = {
@@ -132,7 +140,7 @@ internal fun SortControl(
                                 i == state.index -> state.descending = !state.descending
                                 else -> {
                                     state.index = i
-                                    state.descending = false
+                                    state.descending = i in descendingFirst
                                 }
                             }
                             open = false
