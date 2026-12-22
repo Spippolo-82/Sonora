@@ -1,29 +1,30 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.nowplaying.QueuePane
 import io.ymusic.settings.SettingsStore
@@ -65,67 +66,78 @@ internal val TouchSidePanelFrom = 900.dp
 /** The queue or the synced lyrics, beside the content as in a desktop music player. */
 @Composable
 internal fun DesktopSidePanel(coordinator: PlaybackCoordinator, panel: SidePanel, onSelect: (SidePanel) -> Unit, modifier: Modifier = Modifier) {
-    val lyrics = rememberNowPlayingPanel(coordinator.graph, LYRICS_PANEL)
     Column(modifier.width(340.dp).fillMaxHeight().background(DesignColors.Surface)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            PanelTab(Res.string.side_panel_queue, panel == SidePanel.Queue) { onSelect(SidePanel.Queue) }
-            if (lyrics != null) PanelTab(Res.string.lyrics_title, panel == SidePanel.Lyrics) { onSelect(SidePanel.Lyrics) }
-            Spacer(Modifier.weight(1f))
+            SidePanelTabs(coordinator.graph, panel, Modifier.weight(1f), onSelect)
             ActionIcon(Symbols.Outlined.Close, stringResource(Res.string.cd_close), iconSize = 20.dp, hitSize = 36.dp) { onSelect(SidePanel.Off) }
         }
-        if (panel == SidePanel.Lyrics && lyrics != null) {
-            lyrics.Content(showTitle = false, Modifier.weight(1f).fillMaxWidth())
-        } else {
-            QueuePane(coordinator, largeRows = false, focusCurrent = false, modes = false)
+        SidePanelContent(coordinator, panel)
+    }
+}
+
+/** Queue and Lyrics as one connected choice; nothing to choose where no lyrics are installed. */
+@Composable
+internal fun SidePanelTabs(graph: AppGraph, panel: SidePanel, modifier: Modifier = Modifier, onSelect: (SidePanel) -> Unit) {
+    if (rememberNowPlayingPanel(graph, LYRICS_PANEL) == null) return Spacer(modifier)
+    ConnectedChoice(
+        listOf(SidePanel.Queue, SidePanel.Lyrics),
+        panel,
+        { stringResource(it.label) },
+        modifier,
+        PaddingValues(horizontal = 12.dp),
+        icon = { it.icon },
+        onSelect = onSelect,
+    )
+}
+
+/** What [panel] shows, filling the rest of the column. */
+@Composable
+internal fun ColumnScope.SidePanelContent(coordinator: PlaybackCoordinator, panel: SidePanel) {
+    val lyrics = rememberNowPlayingPanel(coordinator.graph, LYRICS_PANEL)
+    if (panel == SidePanel.Lyrics && lyrics != null) {
+        lyrics.Content(showTitle = false, Modifier.weight(1f).fillMaxWidth())
+    } else {
+        QueuePane(coordinator, largeRows = false, focusCurrent = false, modes = false)
+    }
+}
+
+/** The player bar's switches for the side panel, connected: queue and lyrics, each closing it again. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SidePanelToggles(graph: AppGraph) {
+    val settings = graph.settings
+    val panel = sidePanelOf(settings)
+    val scope = rememberCoroutineScope()
+    val lyrics = rememberNowPlayingPanel(graph, LYRICS_PANEL) != null
+    val leading = ButtonGroupDefaults.connectedLeadingButtonShapes().shape
+    val trailing = ButtonGroupDefaults.connectedTrailingButtonShapes().shape
+    Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        listOfNotNull(SidePanel.Queue, SidePanel.Lyrics.takeIf { lyrics }).forEachIndexed { index, target ->
+            val on = panel == target
+            val label = stringResource(target.label)
+            PointerTooltip(label) {
+                FilledTonalIconToggleButton(
+                    checked = on,
+                    onCheckedChange = { scope.launch { settings.setSidePanel(if (on) SidePanel.Off else target) } },
+                    modifier = Modifier.size(44.dp, 40.dp),
+                    shape = if (on || !lyrics) CircleShape else if (index == 0) leading else trailing,
+                    colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                        checkedContainerColor = MaterialTheme.colorScheme.primary,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                ) {
+                    Icon(target.icon, label, Modifier.size(20.dp))
+                }
+            }
         }
     }
 }
 
-@Composable
-private fun PanelTab(label: StringResource, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else DesignColors.Surface)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    ) {
-        Text(
-            stringResource(label),
-            style = TextStyle(
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else DesignColors.InkSecondary,
-            ),
-        )
-    }
-}
+private val SidePanel.label: StringResource
+    get() = if (this == SidePanel.Lyrics) Res.string.lyrics_title else Res.string.side_panel_queue
 
-/** The player bar's switches for the side panel: queue and lyrics, each closing it again. */
-@Composable
-internal fun SidePanelToggles(graph: AppGraph, iconSize: Dp) {
-    val settings = graph.settings
-    val panel = sidePanelOf(settings)
-    val lyrics = rememberNowPlayingPanel(graph, LYRICS_PANEL)
-    val scope = rememberCoroutineScope()
-    fun toggle(target: SidePanel) {
-        scope.launch { settings.setSidePanel(if (panel == target) SidePanel.Off else target) }
-    }
-    if (lyrics != null) {
-        ActionIcon(
-            Symbols.Outlined.Lyrics,
-            stringResource(Res.string.lyrics_title),
-            iconSize = iconSize,
-            tint = if (panel == SidePanel.Lyrics) DesignColors.Accent else DesignColors.InkMuted,
-        ) { toggle(SidePanel.Lyrics) }
-    }
-    ActionIcon(
-        Symbols.AutoMirrored.Outlined.QueueMusic,
-        stringResource(Res.string.side_panel_queue),
-        iconSize = iconSize,
-        tint = if (panel == SidePanel.Queue) DesignColors.Accent else DesignColors.InkMuted,
-    ) { toggle(SidePanel.Queue) }
-}
+private val SidePanel.icon: ImageVector
+    get() = if (this == SidePanel.Lyrics) Symbols.Outlined.Lyrics else Symbols.AutoMirrored.Outlined.QueueMusic

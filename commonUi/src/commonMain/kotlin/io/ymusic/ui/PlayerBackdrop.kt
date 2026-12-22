@@ -78,12 +78,20 @@ internal enum class PlayerBlur(val key: String, val label: StringResource, val r
     }
 }
 
+/** The background the user picked; until they do, a desktop window takes the cover's color. */
+@Composable
+internal fun rememberPlayerBackground(graph: AppGraph): PlayerBackground {
+    val unset = (if (desktopLayoutHole) PlayerBackground.Color else PlayerBackground.Theme).key
+    val key by remember(graph) { graph.settings.string(AppSettings.playerBackground.key, unset) }.collectAsStateWithLifecycle()
+    return PlayerBackground.of(key)
+}
+
 /** [content] over the background the user picked for Now Playing: the theme's surface, the cover's color, or the cover blurred. */
 @Composable
 internal fun PlayerBackdrop(graph: AppGraph, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val pref by remember(graph) { graph.settings.flow(AppSettings.playerBackground) }.collectAsStateWithLifecycle()
+    val background = rememberPlayerBackground(graph)
     Box(modifier.clipToBounds().background(DesignColors.Surface)) {
-        when (PlayerBackground.of(pref)) {
+        when (background) {
             PlayerBackground.Theme -> Unit
             PlayerBackground.Color -> {
                 val seed by rememberArtworkSeed(graph.player, graph.imageLoader, enabled = true)
@@ -127,12 +135,12 @@ private fun rememberTinyCover(graph: AppGraph) = produceState<ImageBitmap?>(null
 @Composable
 internal fun PlayerLookRows(graph: AppGraph) {
     val scope = rememberCoroutineScope()
-    val background by remember(graph) { graph.settings.flow(AppSettings.playerBackground) }.collectAsStateWithLifecycle()
+    val background = rememberPlayerBackground(graph)
     val seek by remember(graph) { graph.settings.flow(AppSettings.playerSeekStyle) }.collectAsStateWithLifecycle()
-    ChoiceRow(Res.string.settings_player_background, PlayerBackground.of(background), PlayerBackground.entries, { stringResource(it.label) }) {
+    ChoiceRow(Res.string.settings_player_background, background, PlayerBackground.entries, { stringResource(it.label) }) {
         scope.launch { graph.settings.put(AppSettings.playerBackground, it.key) }
     }
-    if (PlayerBackground.of(background) == PlayerBackground.Blur) {
+    if (background == PlayerBackground.Blur) {
         val blur by remember(graph) { graph.settings.flow(AppSettings.playerBlur) }.collectAsStateWithLifecycle()
         ChoiceRow(Res.string.settings_player_blur, PlayerBlur.of(blur), PlayerBlur.entries, { stringResource(it.label) }) {
             scope.launch { graph.settings.put(AppSettings.playerBlur, it.key) }

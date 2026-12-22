@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
@@ -203,7 +204,13 @@ internal fun MiniArtTile(
     // Black only behind a video, which letterboxes; a cover fills the tile itself.
     val video = surface != null && !audioOnly
     Box(
-        modifier.then(if (desktopLayoutHole || !video) Modifier else Modifier.background(Color.Black)),
+        modifier.then(
+            when {
+                !video -> Modifier
+                desktopLayoutHole -> Modifier.videoWindow(RectangleShape)
+                else -> Modifier.background(Color.Black)
+            },
+        ),
         contentAlignment = Alignment.Center,
     ) {
         if (surface != null) {

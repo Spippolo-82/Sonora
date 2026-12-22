@@ -64,8 +64,8 @@ enum class AppSource(val key: String, val label: StringResource, val icon: Image
     YouTube("youtube", Res.string.source_youtube, BrandIcons.YouTube.mono),
     Local(
         "local",
-        if (platformUsesTouch) Res.string.source_local else Res.string.source_local_computer,
-        if (platformUsesTouch) Symbols.Outlined.PhoneAndroid else Symbols.Outlined.Computer,
+        if (!desktopLayoutHole) Res.string.source_local else Res.string.source_local_computer,
+        if (!desktopLayoutHole) Symbols.Outlined.PhoneAndroid else Symbols.Outlined.Computer,
     ),
     Server("server", Res.string.source_server, Symbols.Outlined.CloudQueue),
     Podcasts("podcasts", Res.string.source_podcasts, Symbols.Outlined.Podcasts),

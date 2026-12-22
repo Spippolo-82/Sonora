@@ -137,3 +137,16 @@ private fun ActionIconContent(modifier: Modifier, interaction: Modifier, hitSize
         content()
     }
 }
+
+/** [content] with [label] as a tooltip on hover, where there is a pointer and no touch. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PointerTooltip(label: String, content: @Composable () -> Unit) {
+    if (platformUsesTouch) return content()
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState(),
+        content = content,
+    )
+}
