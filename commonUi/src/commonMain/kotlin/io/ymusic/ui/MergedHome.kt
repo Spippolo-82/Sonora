@@ -43,9 +43,11 @@ import io.sonora.ui.home.HomeWelcome
 import io.sonora.ui.home.MergedPick
 import io.sonora.ui.home.MergedShowcase
 import io.sonora.ui.home.ShelfLoading
+import io.sonora.ui.home.ShelfPair
 import io.sonora.ui.home.SourceFeedShelves
 import io.sonora.ui.home.SourceHeader
 import io.sonora.ui.home.YouTubeFeedShelf
+import io.sonora.ui.home.homeRows
 import io.sonora.ui.home.rememberSteady
 import io.sonora.ui.library.MergedSort
 import io.sonora.ui.server.AlbumShelf
@@ -239,21 +241,18 @@ internal fun MergedHomeScreen(
             val spacing by remember(graph) { graph.settings.flow(AppSettings.homeSpacing) }.collectAsStateWithLifecycle()
             var previous: HomeBlockSource? = null
             var first = true
-            shown.forEach { entry ->
-                val block = entry.block
-                val source = sourceOf(block.source)
-                val visible = when (block) {
+            val visible = shown.filter { entry ->
+                when (entry.block) {
                     HomeBlock.Showcase -> !picks.isNullOrEmpty()
                     HomeBlock.LocalRecent -> loadedLocal?.isEmpty() != true
                     HomeBlock.LocalMostPlayed -> localTop.isNotEmpty()
                     HomeBlock.PodcastLatest -> subscriptions.isNotEmpty()
                     else -> true
                 }
-                if (!visible) return@forEach
-                if (source != null && block.source != previous) SourceHeader(source) { onOpenSource(source.key) }
-                previous = block.source
-                val atTop = first
-                first = false
+            }
+            val drawBlock: @Composable (HomeLayoutEntry, Boolean) -> Unit = { entry, atTop ->
+                val block = entry.block
+                val source = sourceOf(block.source)
                 val seeAll: (LibraryAsk) -> () -> Unit = { ask -> { source?.let { onSeeAll(it.key, ask) } ?: Unit } }
                 val openSource = seeAll(LibraryAsk(SearchKind.Albums))
                 val openRecent = seeAll(LibraryAsk(SearchKind.Albums, sort = MergedSort.ADDED))
@@ -309,6 +308,20 @@ internal fun MergedHomeScreen(
                             }
                         }
                     }
+                }
+            }
+            homeRows(visible).forEach { row ->
+                val block = row.first().block
+                val source = sourceOf(block.source)
+                if (source != null && block.source != previous) SourceHeader(source) { onOpenSource(source.key) }
+                previous = block.source
+                val atTop = first
+                first = false
+                if (row.size == 1) {
+                    drawBlock(row.single(), atTop)
+                } else {
+                    // The playlists always have something to show, the favorites may turn out empty.
+                    ShelfPair(row.indexOfFirst { it.block == HomeBlock.Playlists }, { drawBlock(row[0], false) }, { drawBlock(row[1], false) })
                 }
             }
             if (opener != null) {
