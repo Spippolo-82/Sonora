@@ -1,5 +1,6 @@
 package io.sonora.ui.content
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -34,7 +36,9 @@ import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibrarySource
+import io.ymusic.ui.LocalScrollHost
 import io.ymusic.ui.SearchKind
+import io.ymusic.ui.chromeTone
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.content_music
@@ -106,8 +110,11 @@ internal fun ContentTypePages(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ContentTypeBar(types: List<ContentType>, picked: ContentType, onPick: (ContentType) -> Unit) {
+    val host = LocalScrollHost.current
+    // One layer with the app bar above it: the page's tint at its top, the lifted tone once scrolled.
+    val tone = if (host == null) Color.Unspecified else chromeTone(host.scrolled, host.tint)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().background(tone).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         types.forEachIndexed { index, type ->
