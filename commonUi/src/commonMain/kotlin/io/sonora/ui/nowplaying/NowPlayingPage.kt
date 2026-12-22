@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,11 +94,7 @@ internal fun NowPlayingPage(
                 }
             }
             TitleRow(coordinator, current, status)
-            val lyricLine by holder.lyricLine.collectAsStateWithLifecycle()
-            if (lyricLine) {
-                val lines by holder.lineSlots.collectAsStateWithLifecycle()
-                lines.forEach { it.Content(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) }
-            }
+            LyricLines(holder)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { NowPlayingFacts(coordinator, current) }
             Box(Modifier.padding(top = 12.dp)) { SeekBar(player) { progress.value } }
             TransportRow(
@@ -122,8 +120,17 @@ internal fun NowPlayingPage(
     if (queueOpen) QueueSheet(coordinator) { queueOpen = false }
 }
 
+/** The lyric being sung, where the user asked for it. */
 @Composable
-private fun TitleRow(coordinator: PlaybackCoordinator, current: PlayableItem?, status: io.ymusic.player.PlaybackStatus) {
+internal fun LyricLines(holder: NowPlayingStateHolder) {
+    val lyricLine by holder.lyricLine.collectAsStateWithLifecycle()
+    if (!lyricLine) return
+    val lines by holder.lineSlots.collectAsStateWithLifecycle()
+    lines.forEach { it.Content(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) }
+}
+
+@Composable
+internal fun TitleRow(coordinator: PlaybackCoordinator, current: PlayableItem?, status: io.ymusic.player.PlaybackStatus) {
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             GoToTitle(
@@ -149,11 +156,18 @@ private fun TitleRow(coordinator: PlaybackCoordinator, current: PlayableItem?, s
 
 /** The video in the cover's place, with its captions and full screen in a corner. */
 @Composable
-private fun VideoBox(graph: AppGraph, coordinator: PlaybackCoordinator, current: PlayableItem?, onFullscreen: () -> Unit) {
+internal fun VideoBox(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    current: PlayableItem?,
+    onFullscreen: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    shape: Shape = RectangleShape,
+) {
     val player = coordinator.player
     val status by player.status.collectAsStateWithLifecycle()
     Box(
-        Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+        modifier.aspectRatio(16f / 9f).videoWindow(shape)
             .then(if (desktopLayoutHole) Modifier else Modifier.background(Color.Black)),
     ) {
         PlayerSurfaceHole(player, graph.playerSurface, current?.displayThumbnailUrl, Modifier.fillMaxSize(), settings = graph.settings)
@@ -169,5 +183,5 @@ private fun VideoBox(graph: AppGraph, coordinator: PlaybackCoordinator, current:
     }
 }
 
-private val CoverShape = RoundedCornerShape(28.dp)
+internal val CoverShape = RoundedCornerShape(28.dp)
 private val VideoCornerTint = Color(0xFFDCDCDC)

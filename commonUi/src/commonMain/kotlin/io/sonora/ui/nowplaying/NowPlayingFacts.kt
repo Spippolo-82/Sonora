@@ -14,7 +14,6 @@ import io.ymusic.ui.label
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.audio_bit_depth
 import io.ymusic.ui.resources.audio_spatial
-import io.ymusic.ui.resources.connect_this_device
 import org.jetbrains.compose.resources.stringResource
 
 /** Year-free facts the player knows: the stream's codec, rate, depth and channels, and where the song plays from. */
@@ -26,7 +25,7 @@ internal fun NowPlayingFacts(coordinator: PlaybackCoordinator, current: Playable
         null -> emptyList()
         is PlayableItem.YtMedia -> listOf(ShowcaseFact("YouTube"))
         is PlayableItem.LocalMedia -> streamFacts(stream, current.uri) +
-            ShowcaseFact(sourceName(server, current) ?: stringResource(Res.string.connect_this_device))
+            ShowcaseFact(sourceName(server, current) ?: thisDeviceLabel())
         else -> emptyList()
     }
     ShowcaseFactsPill(facts, MaterialTheme.colorScheme.onSurface)

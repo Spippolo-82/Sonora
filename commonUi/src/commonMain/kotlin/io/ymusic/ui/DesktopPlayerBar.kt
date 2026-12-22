@@ -1,5 +1,6 @@
 package io.ymusic.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -15,10 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,54 +33,53 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.nowplaying.CoverTheme
 import io.sonora.ui.nowplaying.DurationLabel
 import io.sonora.ui.nowplaying.MediaLtr
 import io.sonora.ui.nowplaying.MiniArtTile
+import io.sonora.ui.nowplaying.PlayerActionSheets
+import io.sonora.ui.nowplaying.PlayerMoreMenu
 import io.sonora.ui.nowplaying.PlayerSleepTimerButton
 import io.sonora.ui.nowplaying.SeekSlider
+import io.sonora.ui.nowplaying.VolumeControl
+import io.sonora.ui.nowplaying.coverBrush
+import io.sonora.ui.nowplaying.overflow
+import io.sonora.ui.nowplaying.rememberPlayerActionModel
 import io.sonora.ui.nowplaying.showsVideoIn
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
-import io.ymusic.player.PlaybackStatus
+import io.ymusic.player.Player
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.cd_more
 import io.ymusic.ui.resources.cd_next
 import io.ymusic.ui.resources.cd_pause
 import io.ymusic.ui.resources.cd_play
 import io.ymusic.ui.resources.cd_previous
 import io.ymusic.ui.resources.cd_shuffle
-import io.ymusic.ui.resources.menu_speed_pitch
-import io.ymusic.ui.resources.sound_eq
-import io.ymusic.ui.resources.sound_volume
 import org.jetbrains.compose.resources.stringResource
 
 private val BarInfoMinWidth = 300.dp
 
 /** Share of the bar the track info takes once that beats [BarInfoMinWidth]. */
 private const val BAR_INFO_SHARE = 0.3f
-private val BarVolumeWidth = 120.dp
 private val BarSeekMaxWidth = 560.dp
 
 /** Below this the side controls drop out; Now Playing still has them. */
 private val BarSideMinWidth = 900.dp
-
-/** The sleep timer joins the side controls from this width. */
-private val BarSleepMinWidth = 1100.dp
 private val BarSmallIcon = 20.dp
 private val BarSmallHit = 36.dp
-private val BarPlaySize = 36.dp
-private val BarArtShape = RoundedCornerShape(DesignSpacing.Space4)
-private const val VOLUME_KEY_STEP = 0.05f
+private val BarArtShape = RoundedCornerShape(14.dp)
+private val BarShape = RoundedCornerShape(28.dp)
 
 /**
- * The desktop mini player: a full-width bar under the rail and the content, in the rail's tone. What is playing on the
- * left (opens Now Playing), transport and seek in the middle, equalizer · sleep timer · volume on the right.
+ * The desktop mini player: a rounded card in the cover's colors, under the rail and the content. What is playing on
+ * the left (opens Now Playing), transport and seek in the middle, the side panel's switches · volume · ⋮ on the right.
  *
  * [surface] is the shared video container: the art tile keeps it mounted so playback goes on, under the cover.
  */
@@ -93,31 +94,26 @@ internal fun DesktopPlayerBar(
     val queue by coordinator.player.queue.collectAsStateWithLifecycle()
     val item = queue.currentItem ?: return
     val expand by rememberUpdatedState(onExpand)
-    Column(
-        modifier.fillMaxWidth().background(background)
-            // A tap the controls leave unconsumed; not clickable(), which would merge the controls into one a11y node.
-            .pointerInput(Unit) { detectTapGestures { expand() } },
-    ) {
-        HorizontalDivider(color = DesignColors.Divider)
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val side = maxWidth >= BarSideMinWidth
-            val sleep = maxWidth >= BarSleepMinWidth
-            val panel = maxWidth >= SidePanelFrom
-            val infoWidth = maxOf(BarInfoMinWidth, maxWidth * BAR_INFO_SHARE)
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space8),
-                horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
-                verticalAlignment = Alignment.CenterVertically,
+    Box(modifier.fillMaxWidth().background(background).padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
+        CoverTheme(coordinator.graph) {
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().clip(BarShape).background(coverBrush())
+                    // A tap the controls leave unconsumed; not clickable(), which would merge the controls into one a11y node.
+                    .pointerInput(Unit) { detectTapGestures { expand() } },
             ) {
-                BarNowPlaying(
-                    coordinator,
-                    item,
-                    surface,
-                    onExpand,
-                    modifier = Modifier.width(infoWidth),
-                )
-                BarTransport(coordinator, Modifier.weight(1f))
-                if (side) BarSideControls(coordinator, sleep, panel)
+                val side = maxWidth >= BarSideMinWidth
+                val infoWidth = maxOf(BarInfoMinWidth, maxWidth * BAR_INFO_SHARE)
+                // The window is this card and its margins.
+                val panel = maxWidth + 24.dp >= SidePanelFrom
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 10.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space16),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BarNowPlaying(coordinator, item, surface, onExpand, Modifier.width(infoWidth))
+                    BarTransport(coordinator, Modifier.weight(1f))
+                    BarSideControls(coordinator, side, panel)
+                }
             }
         }
     }
@@ -134,7 +130,7 @@ private fun BarNowPlaying(
     val status by coordinator.player.status.collectAsStateWithLifecycle()
     Row(
         modifier.clip(BarArtShape).clickable(onClick = onExpand),
-        horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MiniArtTile(
@@ -142,7 +138,7 @@ private fun BarNowPlaying(
             item,
             surface,
             onExpand,
-            Modifier.height(DesignSpacing.Space48)
+            Modifier.height(64.dp)
                 .aspectRatio(if (showsVideoIn(coordinator, surface)) 16f / 9f else 1f)
                 .clip(BarArtShape),
         )
@@ -151,9 +147,9 @@ private fun BarNowPlaying(
                 coordinator,
                 item,
                 status,
-                TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
             )
-            GoToArtistLine(coordinator, item, status, TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary))
+            GoToArtistLine(coordinator, item, status, TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))
         }
         io.ymusic.ui.server.FavoriteButton(coordinator, iconSize = BarSmallIcon, hitSize = BarSmallHit)
     }
@@ -163,10 +159,7 @@ private fun BarNowPlaying(
 @Composable
 internal fun BarTransport(coordinator: PlaybackCoordinator, modifier: Modifier) {
     val player = coordinator.player
-    val status by player.status.collectAsStateWithLifecycle()
-    val progress by player.progress.collectAsStateWithLifecycle()
     val queue by player.queue.collectAsStateWithLifecycle()
-    var scrubMs by remember { mutableStateOf<Long?>(null) }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         MediaLtr {
             Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8), verticalAlignment = Alignment.CenterVertically) {
@@ -185,7 +178,7 @@ internal fun BarTransport(coordinator: PlaybackCoordinator, modifier: Modifier) 
                     tint = DesignColors.InkMuted,
                     onClick = { player.skipPrev() },
                 )
-                BarPlayPause(coordinator, status)
+                PlayPausePill(player, Modifier.size(60.dp, 44.dp))
                 ActionIcon(
                     Symbols.Default.SkipNext,
                     stringResource(Res.string.cd_next),
@@ -203,81 +196,61 @@ internal fun BarTransport(coordinator: PlaybackCoordinator, modifier: Modifier) 
                 )
             }
         }
-        MediaLtr {
-            Row(
-                Modifier.widthIn(max = BarSeekMaxWidth).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val timeStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary)
-                val shown = scrubMs?.let { progress.copy(positionMs = it) } ?: progress
-                Text(shown.progressLabel.orEmpty(), style = timeStyle, modifier = Modifier.a11ySilent())
-                Box(Modifier.weight(1f)) {
-                    SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it }, expressive = true)
-                }
-                DurationLabel(player, progress, timeStyle)
+        PlayerSeekRow(player, Modifier.widthIn(max = BarSeekMaxWidth))
+    }
+}
+
+/** The seek bar between its two times, on one line. */
+@Composable
+internal fun PlayerSeekRow(player: Player, modifier: Modifier = Modifier) {
+    val progress by player.progress.collectAsStateWithLifecycle()
+    var scrubMs by remember { mutableStateOf<Long?>(null) }
+    MediaLtr {
+        Row(
+            modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val timeStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.InkSecondary)
+            val shown = scrubMs?.let { progress.copy(positionMs = it) } ?: progress
+            Text(shown.progressLabel.orEmpty(), style = timeStyle, modifier = Modifier.a11ySilent())
+            Box(Modifier.weight(1f)) {
+                SeekSlider(player, progress, trackColor = DesignColors.OutlineSoft, onScrubMs = { scrubMs = it }, expressive = true)
             }
+            DurationLabel(player, progress, timeStyle)
         }
     }
 }
 
+/** Play and pause: round while paused, a rounded rectangle while playing. */
 @Composable
-private fun BarPlayPause(coordinator: PlaybackCoordinator, status: PlaybackStatus) {
+internal fun PlayPausePill(player: Player, modifier: Modifier = Modifier) {
+    val status by player.status.collectAsStateWithLifecycle()
     val pause = status.showsPause()
-    Box(
-        Modifier.size(BarPlaySize).clip(CircleShape).background(DesignColors.Accent)
-            .clickable(role = Role.Button) { coordinator.player.togglePlay() }
-            .a11yActionLabel(stringResource(if (pause) Res.string.cd_pause else Res.string.cd_play)),
-        contentAlignment = Alignment.Center,
+    val corner by animateFloatAsState(if (pause) 34f else 50f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "barPlayShape")
+    FilledIconButton(
+        onClick = { player.togglePlay() },
+        shape = RoundedCornerShape(CornerSize(corner)),
+        modifier = modifier.a11yActionLabel(stringResource(if (pause) Res.string.cd_pause else Res.string.cd_play)),
     ) {
-        Icon(if (pause) Symbols.Default.Pause else Symbols.Default.PlayArrow, null, Modifier.size(BarSmallIcon), tint = DesignColors.OnAccent)
+        Icon(if (pause) Symbols.Default.Pause else Symbols.Default.PlayArrow, null, Modifier.size(26.dp))
     }
 }
 
-/** equalizer · speed and pitch (not while a room plays) · [sleep timer] · cast · volume. */
+/** queue · lyrics, the volume, and ⋮ with every other action; what is timing or casting right now stays in sight. */
 @Composable
-private fun BarSideControls(coordinator: PlaybackCoordinator, sleep: Boolean, panel: Boolean) {
-    val player = coordinator.player
-    val config by player.config.collectAsStateWithLifecycle()
-    var eqOpen by remember { mutableStateOf(false) }
-    var speedOpen by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        ActionIcon(Symbols.Default.Tune, stringResource(Res.string.sound_eq), iconSize = BarSmallIcon, onClick = { eqOpen = true })
-        ActionIcon(
-            Symbols.Outlined.Speed,
-            stringResource(Res.string.menu_speed_pitch),
-            iconSize = BarSmallIcon,
-            tint = if (config.speed != 1f || config.pitchFactor != 1f) DesignColors.Accent else DesignColors.InkMuted,
-            onClick = { speedOpen = true },
-        )
-        if (sleep) PlayerSleepTimerButton(coordinator)
-        DevicesButton(coordinator, iconSize = BarSmallIcon)
-        if (panel) SidePanelToggles(coordinator.graph, BarSmallIcon)
-        val volume = config.volume
-        Icon(
-            when {
-                volume <= 0f -> Symbols.AutoMirrored.Filled.VolumeOff
-                volume < 0.5f -> Symbols.AutoMirrored.Filled.VolumeDown
-                else -> Symbols.AutoMirrored.Filled.VolumeUp
-            },
-            null,
-            Modifier.padding(horizontal = DesignSpacing.Space4).size(BarSmallIcon),
-            tint = DesignColors.InkMuted,
-        )
-        val volumeLabel = stringResource(Res.string.sound_volume, (volume * 100).toInt())
-        SlimSeekBar(
-            fraction = volume,
-            enabled = true,
-            onSeek = { player.volume = it },
-            onScrub = { fraction -> if (fraction != null) player.volume = fraction },
-            trackColor = DesignColors.OutlineSoft,
-            modifier = Modifier.width(BarVolumeWidth),
-            barHeight = 24.dp,
-            a11y = SliderA11y(null, volumeLabel, VOLUME_KEY_STEP),
-            expressive = true,
-            expressiveTrack = 8.dp,
-        )
+private fun BarSideControls(coordinator: PlaybackCoordinator, side: Boolean, panel: Boolean) {
+    val actions = rememberPlayerActionModel(coordinator, onQueue = null)
+    val moreOpen = remember { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8), verticalAlignment = Alignment.CenterVertically) {
+        if (side) {
+            if (actions.sleepArmed) PlayerSleepTimerButton(coordinator, iconSize = BarSmallIcon, hitSize = BarSmallHit)
+            if (actions.casting) DevicesButton(coordinator, iconSize = BarSmallIcon, hitSize = BarSmallHit)
+            if (panel) SidePanelToggles(coordinator.graph)
+            VolumeControl(coordinator.player)
+        }
+        ActionIcon(Symbols.Default.MoreVert, stringResource(Res.string.cd_more), hitSize = BarSmallHit) { moreOpen.value = true }
     }
-    if (eqOpen) EqualizerFxSheet(coordinator.graph, onDismiss = { eqOpen = false })
-    if (speedOpen) PlaybackFxSheet(player, onDismiss = { speedOpen = false })
+    PlayerMoreMenu(coordinator, actions.overflow(if (panel) setOf(PlayerAction.Lyrics) else emptySet()), moreOpen, trigger = false)
+    PlayerActionSheets(coordinator, actions)
 }

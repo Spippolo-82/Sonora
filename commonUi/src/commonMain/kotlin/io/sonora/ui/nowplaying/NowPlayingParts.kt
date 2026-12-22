@@ -5,11 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -17,6 +22,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +38,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +51,7 @@ import io.ymusic.ui.LocalUndoSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PlayerAction
 import io.ymusic.ui.SaveQueueDialog
+import io.ymusic.ui.desktopLayoutHole
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.label
 import io.ymusic.ui.resources.Res
@@ -55,6 +63,7 @@ import io.ymusic.ui.resources.connect_this_device
 import io.ymusic.ui.resources.dialog_save
 import io.ymusic.ui.resources.queue_closed
 import io.ymusic.ui.resources.side_panel_queue
+import io.ymusic.ui.resources.source_local_computer
 import org.jetbrains.compose.resources.stringResource
 
 /** The user's first [room] buttons placed in the row that apply to what is playing, then the queue. */
@@ -71,18 +80,35 @@ internal fun playerGroupRoom(width: Dp, devices: Boolean): Int {
     return ((width - fixed) / (PlayerActionHit + ButtonGroupDefaults.ConnectedSpaceBetween)).toInt().coerceIn(0, GROUP_OWN_MAX)
 }
 
-/** The output in use, as an icon opening the devices sheet; nothing where there is nothing to pick. */
+/** What this device is called as an output. */
 @Composable
-internal fun DeviceButton(coordinator: PlaybackCoordinator, actions: PlayerActionModel) {
+internal fun thisDeviceLabel(): String = stringResource(if (!desktopLayoutHole) Res.string.connect_this_device else Res.string.source_local_computer)
+
+/** The output in use, as an icon opening the devices sheet, with its name when [named]; nothing where there is nothing to pick. */
+@Composable
+internal fun DeviceButton(coordinator: PlaybackCoordinator, actions: PlayerActionModel, named: Boolean = false) {
     if (actions.available.none { it.first == PlayerAction.Devices }) return
     val session = coordinator.cast?.session?.collectAsStateWithLifecycle()?.value
-    val label = session?.device?.name ?: stringResource(Res.string.connect_this_device)
+    val label = session?.device?.name ?: thisDeviceLabel()
+    val icon = when {
+        session != null -> Symbols.Default.CastConnected
+        named && desktopLayoutHole -> Symbols.Outlined.Computer
+        else -> Symbols.Outlined.Devices
+    }
+    if (named) {
+        FilledTonalButton(onClick = { actions.open = PlayerAction.Devices }, modifier = Modifier.height(PlayerActionHit).widthIn(max = 220.dp)) {
+            Icon(icon, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
     FilledTonalIconButton(
         onClick = { actions.open = PlayerAction.Devices },
         modifier = Modifier.size(PlayerActionHit),
         colors = tonalColors(active = session != null),
     ) {
-        Icon(if (session != null) Symbols.Default.CastConnected else Symbols.Outlined.Devices, label, Modifier.size(22.dp))
+        Icon(icon, label, Modifier.size(22.dp))
     }
 }
 

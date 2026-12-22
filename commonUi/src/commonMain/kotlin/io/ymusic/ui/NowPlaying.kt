@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.nowplaying.FocusCatcher
 import io.sonora.ui.nowplaying.LandscapeNowPlaying
@@ -28,6 +29,7 @@ import io.sonora.ui.nowplaying.NowPlayingStateHolder
 import io.sonora.ui.nowplaying.OVERLAY_HIDE_DELAY_MS
 import io.sonora.ui.nowplaying.SideBySideMinWidth
 import io.sonora.ui.nowplaying.VideoOnlyNowPlaying
+import io.sonora.ui.nowplaying.WideNowPlayingPage
 import io.sonora.ui.nowplaying.playerErrorText
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
@@ -133,6 +135,8 @@ fun NowPlayingScreen(
             val toggleQueue = { queueShown = !queueShown }
             val belowStatusBar = if (fullscreen) Modifier else Modifier.statusBarsPadding()
             when {
+                desktopLayoutHole && landscape && !fullscreen && maxHeight >= WidePageMinHeight ->
+                    WideNowPlayingPage(graph, coordinator, holder, onClose, onFullscreen = { fullscreen = true })
                 landscape && queueShown && !fullscreen -> Box(belowStatusBar) {
                     LandscapeNowPlaying(
                         graph,
@@ -180,6 +184,9 @@ fun NowPlayingScreen(
         }
     }
 }
+
+/** Below this the wide page's controls would not fit under its cover. */
+private val WidePageMinHeight = 440.dp
 
 /** The item's artist, or for a YouTube video queued without one, the channel its player response names. */
 internal fun artistText(current: PlayableItem?, status: PlaybackStatus): String? =
