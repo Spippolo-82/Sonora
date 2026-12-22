@@ -229,10 +229,10 @@ internal fun MergedHomeScreen(
                     HomeBlock.ServerStarred -> false
                     HomeBlock.ServerRandom -> server != null && AlbumSort.Random in server.albumSorts
                     HomeBlock.ServerRecentlyPlayed -> server != null && SongSort.RecentlyPlayed in server.songSorts
-                    else -> true
+                    else -> block.youtubeTab?.let { it in youtubeTabs } ?: true
                 }
             }
-            val shown = remember(layout, available, server, listenBrainz) {
+            val shown = remember(layout, available, server, listenBrainz, youtubeTabs) {
                 parseHomeLayout(layout).filter { it.shown && it.block.source in available.keys && offered(it.block) }
             }
             val size by remember(graph) { graph.settings.flow(AppSettings.homeSize) }.collectAsStateWithLifecycle()
