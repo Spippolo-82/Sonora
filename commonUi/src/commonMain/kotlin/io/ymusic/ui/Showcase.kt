@@ -106,12 +106,18 @@ internal fun <T> Showcase(
             ),
         ),
     ) {
-        HorizontalPager(pager, Modifier.fillMaxWidth(), key = { it }) { page ->
-            RefreshCrossfade(items[page], key) { item ->
-                val s = slide(item)
-                val seed = rememberShowcaseSeed(s.art)
-                LaunchedEffect(seed) { if (seed != null) seeds[key(item)] = seed }
-                ShowcasePage(s, busy, colors)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val others = maxWidth >= ShowcaseOthersMinWidth && items.size > 1
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HorizontalPager(pager, Modifier.weight(1f), key = { it }) { page ->
+                    RefreshCrossfade(items[page], key) { item ->
+                        val s = slide(item)
+                        val seed = rememberShowcaseSeed(s.art)
+                        LaunchedEffect(seed) { if (seed != null) seeds[key(item)] = seed }
+                        ShowcasePage(s, busy, colors)
+                    }
+                }
+                if (others) ShowcaseOthers(items, pager, key, colors, slide)
             }
         }
         ShowcaseDots(items.size, pager.currentPage, colors)
@@ -149,7 +155,7 @@ private const val SHOWCASE_BLEND_MS = 500
 @Composable
 private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseColors) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val coverHeight = ((maxWidth - 32.dp) * 0.3f).coerceIn(112.dp, 196.dp)
+        val coverHeight = ((maxWidth - 32.dp) * 0.3f).coerceIn(112.dp, if (maxWidth >= ShowcaseBigCoverMinWidth) 228.dp else 196.dp)
         val coverShown: Dp = if (slide.wide) (coverHeight * 16f / 9f).coerceAtMost(maxWidth * 0.4f) else coverHeight
         val coverShownHeight = if (slide.wide) coverShown * 9f / 16f else coverHeight
         val textStart = 16.dp + coverShown + 16.dp
