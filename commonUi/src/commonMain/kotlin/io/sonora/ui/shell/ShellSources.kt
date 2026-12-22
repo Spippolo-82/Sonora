@@ -2,6 +2,7 @@ package io.sonora.ui.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +34,7 @@ import io.ymusic.ui.AppSource
 import io.ymusic.ui.DrawerSource
 import io.ymusic.ui.LibraryGroupKind
 import io.ymusic.ui.LibrarySource
+import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchSource
@@ -49,7 +51,9 @@ import io.ymusic.ui.sourceTitle
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
 
@@ -178,6 +182,11 @@ internal fun shellLibrarySources(
     val smartLabel = stringResource(Res.string.smart_desc)
     val podcastsLabel = stringResource(AppSource.Podcasts.label)
     val youtubeLabel = stringResource(AppSource.YouTube.label)
+    val scanning = LocalScanController.current?.running == true
+    val localVideos by produceState(false, graph.mediaStore, scanning) {
+        val store = graph.mediaStore ?: return@produceState
+        value = withContext(Dispatchers.IO) { store.allItems().any { it.videoCodec != null } }
+    }
     return active.build(
         server?.key to {
             server?.let { serverLibrarySource(it.key, it.label, it.server, graph, coordinator, scope, routes.revealServer, playlistEdits) }
@@ -201,6 +210,7 @@ internal fun shellLibrarySources(
                     edits = playlistEdits,
                     serverRefs = graph.serverRefs,
                     listened = { graph.playHistory?.localStats()?.mapValues { it.value.watchTimeMs }.orEmpty() },
+                    videos = localVideos,
                 )
             }
         },
