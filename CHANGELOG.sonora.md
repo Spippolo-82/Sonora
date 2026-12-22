@@ -5,6 +5,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### IMPROVED
+- Desktop: Now Playing laid out for a wide window, in the cover's colors, with the queue or the lyrics at the side ([5fd3229](https://github.com/Spippolo-82/Sonora/commit/5fd3229de976896ce469e0b86de2cbccb81f090c))
+- Desktop: the player bar is a card in the cover's colors, with a larger cover and play button ([5fd3229](https://github.com/Spippolo-82/Sonora/commit/5fd3229de976896ce469e0b86de2cbccb81f090c))
+- Desktop: the tray's player shows the heart and the next song ([5fd3229](https://github.com/Spippolo-82/Sonora/commit/5fd3229de976896ce469e0b86de2cbccb81f090c))
 - Desktop: the showcase lists its next items beside the one shown ([eb34dd3](https://github.com/Spippolo-82/Sonora/commit/eb34dd3466b4335e2f5f2b979a38d29c89667a72))
 - Desktop, new layout: Music, Video, Podcasts sit in the top bar, the search field at its end ([eb34dd3](https://github.com/Spippolo-82/Sonora/commit/eb34dd3466b4335e2f5f2b979a38d29c89667a72))
 - Desktop, new layout: playlists and favorites sit side by side on Home ([f081e0b](https://github.com/Spippolo-82/Sonora/commit/f081e0b47d2e3f6224c54fa0590df9f47edd1efb))
