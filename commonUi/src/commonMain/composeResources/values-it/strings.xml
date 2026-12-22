@@ -1703,4 +1703,10 @@
     <string name="eq_summary_autoeq">%1$s (AutoEq)</string>
     <string name="eq_summary_edited">%1$s (AutoEq), ritoccato</string>
     <string name="eq_forget">Dimentica %1$s</string>
+    <string name="settings_layout">Visualizzazione</string>
+    <string name="settings_layout_classic">Classica</string>
+    <string name="settings_layout_beta">Nuova (beta)</string>
+    <string name="settings_layout_hint">Home e Libreria per tipo di contenuto: musica, video, podcast. In prova.</string>
+    <string name="content_music">Musica</string>
+    <string name="content_video">Video</string>
 </resources>

@@ -251,6 +251,10 @@ object AppSettings {
     fun librarySort(id: String) = StringSetting("library.sort.$id", "")
 
     /** The merged Library's tab as it was left, a kind's name; blank = the first. */
+    /** "classic", or "beta" for the Home and Library split by kind of content. */
+    val uiLayout = StringSetting("ui.layout", "classic")
+    val homeContentType = StringSetting("home.content_type", "")
+    val libraryContentType = StringSetting("library.content_type", "")
     val libraryMergedKind = StringSetting("library.merged.kind", "")
 
     /** Whether the merged Library lists as a grid. */

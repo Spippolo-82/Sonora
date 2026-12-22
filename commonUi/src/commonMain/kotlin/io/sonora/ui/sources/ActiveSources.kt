@@ -25,6 +25,8 @@ internal class ActiveSources(val offered: List<String>, val on: Set<String>) {
     /** Home and Library merge every source's pages while more than one is on. */
     val merged: Boolean get() = on.size > 1
 
+    fun without(vararg keys: String): ActiveSources = ActiveSources(offered, on - keys.toSet())
+
     /** The [AppSource]s offered besides the servers, in order. */
     val appSources: List<AppSource> get() = offered.mapNotNull(AppSource::of)
 

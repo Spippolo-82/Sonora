@@ -222,6 +222,7 @@ internal fun SettingsScreen(
                             }
                         },
                     )
+                    io.sonora.ui.settings.LayoutRow(graph)
                     val preset = themePresetOf(theme)
                     val fromWallpaper by remember(graph) { graph.settings.flow(AppSettings.themeFromWallpaper) }.collectAsStateWithLifecycle()
                     val wallpaperBase = theme == MaterialYouTheme && fromWallpaper && graph.systemAccent != null
