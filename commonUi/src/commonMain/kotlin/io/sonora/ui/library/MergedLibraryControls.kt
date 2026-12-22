@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,12 +37,15 @@ import io.sonora.ui.playlists.NewPlaylistSheet
 import io.sonora.ui.playlists.PlaylistTarget
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
+import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibrarySource
 import io.ymusic.ui.LocalScanController
+import io.ymusic.ui.MoreMenu
+import io.ymusic.ui.PlaylistTransferDialogs
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SegmentedList
 import io.ymusic.ui.SmartPlaylistSheet
@@ -49,6 +53,8 @@ import io.ymusic.ui.SortControl
 import io.ymusic.ui.SortRoundButton
 import io.ymusic.ui.SortState
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.playlistTransferMenu
+import io.ymusic.ui.rememberPlaylistTransferState
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_favorites_only
 import io.ymusic.ui.resources.library_filter
@@ -62,6 +68,8 @@ import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.playlist_new
 import io.ymusic.ui.resources.search_all_sources
 import io.ymusic.ui.resources.smart_new
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 /** The sources on a row of their own, All first; the picked one scrolls into view. */
@@ -222,6 +230,20 @@ internal fun MergedPlaylistActions(graph: AppGraph, showChips: Boolean, onMixedP
         ) {
             if (adder != null || store != null) LibraryChip(stringResource(Res.string.playlist_new), selected = false) { creatingPlain = true }
             LibraryChip(stringResource(Res.string.smart_new), selected = false) { creatingSmart = true }
+            if (store != null) PlaylistTransferMenu(graph, store, onPlainCreated)
         }
     }
+}
+
+/** The device playlists' ⋮: import the phone's, back them up, restore a backup, with the dialogs they open. */
+@Composable
+private fun PlaylistTransferMenu(graph: AppGraph, store: BetterMediaStore, onChanged: () -> Unit) {
+    var changes by remember { mutableStateOf(0) }
+    val transfer = rememberPlaylistTransferState(store, graph) {
+        changes++
+        onChanged()
+    }
+    val count by produceState(0, store, changes) { value = withContext(Dispatchers.IO) { store.playlists().size } }
+    PlaylistTransferDialogs(transfer, userPlaylistCount = count)
+    playlistTransferMenu(transfer, hasUserPlaylists = count > 0)?.let { MoreMenu(it) }
 }

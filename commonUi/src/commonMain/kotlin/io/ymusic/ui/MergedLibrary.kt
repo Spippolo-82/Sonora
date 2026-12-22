@@ -20,6 +20,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.library.EmptyLibrary
 import io.sonora.ui.library.LibraryFilterField
 import io.sonora.ui.library.LibraryKindPills
 import io.sonora.ui.library.LibraryPlaylistEditDialogs
@@ -31,6 +32,7 @@ import io.sonora.ui.library.MergedLibraryResults
 import io.sonora.ui.library.MergedPlaylistActions
 import io.sonora.ui.library.MergedSortDescendingFirst
 import io.sonora.ui.library.PlayShuffleButtons
+import io.sonora.ui.library.libraryDownloadAll
 import io.sonora.ui.library.mergedIndex
 import io.sonora.ui.library.rememberLibraryPlayer
 import io.sonora.ui.library.sortHits
@@ -241,7 +243,7 @@ internal fun MergedLibraryScreen(
         if (text.isEmpty()) sorted else sorted.filter { it.title.contains(text, ignoreCase = true) || it.subtitle?.contains(text, ignoreCase = true) == true }
     }
     val selection = rememberMultiSelection<String>()
-    val selectable = kind == SearchKind.Songs && !grid
+    val selectable = kind == SearchKind.Songs
     LaunchedEffect(kind, extra?.id, one?.key, selectable) { selection.abandon() }
     MultiSelectionEffects(selection, remember(hits) { hits.map { it.key } }) {}
     val play = rememberLibraryPlayer(graph, coordinator, hits)
@@ -299,6 +301,8 @@ internal fun MergedLibraryScreen(
                 labels = labels,
                 sortIndex = sortIndex.takeUnless { extra?.ordered == true },
                 selection = selection.takeIf { selectable },
+                empty = graph.scanLibraryFolder?.takeIf { holders.singleOrNull()?.key == AppSource.Local.key && extra == null && filter.isEmpty() }
+                    ?.let { scan -> { EmptyLibrary(scan, scans) } },
                 onReload = { reloads++ },
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {
@@ -308,7 +312,7 @@ internal fun MergedLibraryScreen(
                         answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
                         reloads++
                     }
-                    if (playable) PlayShuffleButtons(onPlay = { play(0, null) }, onShuffle = { play(hits.indices.random(), true) })
+                    if (playable) PlayShuffleButtons({ play(0, null) }, { play(hits.indices.random(), true) }, libraryDownloadAll(graph, coordinator, hits))
                 }
             }
         }

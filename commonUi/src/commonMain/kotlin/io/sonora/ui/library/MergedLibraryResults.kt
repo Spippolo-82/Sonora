@@ -108,6 +108,8 @@ internal fun MergedLibraryResults(
     sortIndex: Int? = null,
     /** Picks songs together with a long press; null where the list offers none. */
     selection: MultiSelection<String>? = null,
+    /** Stands in for the plain empty state, such as the call to pick a folder. */
+    empty: (@Composable () -> Unit)? = null,
     header: @Composable () -> Unit,
 ) {
     val state = rememberLazyGridState()
@@ -141,7 +143,7 @@ internal fun MergedLibraryResults(
             itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
                 Box(refreshMotion()) {
                     if (grid) {
-                        HitTile(hitActions(graph, coordinator, hit, tools, null), hit, icons[hit.source]) { onOpen(index, hit) }
+                        HitTile(hitActions(graph, coordinator, hit, tools, null), hit, icons[hit.source], selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
                     } else {
                         LibraryHitRow(graph, coordinator, hit, icons[hit.source], columns, sortIndex, tools, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
                     }
@@ -152,7 +154,7 @@ internal fun MergedLibraryResults(
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PageLoadingIndicator() }
                 }
                 hits.isEmpty() && failed.isEmpty() -> item(key = "empty", span = full, contentType = "empty") {
-                    Box(Modifier.fillMaxWidth().height(320.dp)) { EmptyState(stringResource(Res.string.library_empty_kind), icon = kind.icon, onReload = null) }
+                    Box(Modifier.fillMaxWidth().height(320.dp)) { empty?.invoke() ?: EmptyState(stringResource(Res.string.library_empty_kind), icon = kind.icon, onReload = null) }
                 }
             }
         }
@@ -239,9 +241,25 @@ private fun hitActions(
 
 /** A library item as a grid tile: its art square (round for an artist), its name with its menu, its subtitle under it. */
 @Composable
-private fun HitTile(actions: ItemActions?, hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+private fun HitTile(actions: ItemActions?, hit: SearchHit, sourceIcon: ImageVector?, selection: MultiSelection<String>?, onClick: () -> Unit) {
     val shape = if (hit.round) CircleShape else RoundedCornerShape(14.dp)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).itemContextClick().clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
+    val selecting = selection?.active == true
+    val selected = selection != null && hit.key in selection.selected
+    val gesture = if (selection == null) {
+        Modifier.itemContextClick().clickable(onClick = onClick)
+    } else {
+        Modifier.then(if (selected) Modifier.background(selectedItemFill()) else Modifier).multiSelectGesture(
+            selecting = selecting,
+            selected = selected,
+            shape = RoundedCornerShape(14.dp),
+            requestFocus = selection.focusTarget == hit.key,
+            onFocusRequested = selection::focusHandled,
+            onToggle = { selection.toggle(hit.key) },
+            onStartSelection = { selection.start(hit.key) },
+            onClick = onClick,
+        )
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).then(gesture).padding(bottom = CardTextBottom)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape), contentAlignment = Alignment.Center) {
             ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 40.dp) }
         }
@@ -265,7 +283,7 @@ private fun HitTile(actions: ItemActions?, hit: SearchHit, sourceIcon: ImageVect
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (actions != null) MoreMenu(actions, hitSize = 28.dp)
+            if (selecting) SelectionCheck(selected) else if (actions != null) MoreMenu(actions, hitSize = 28.dp)
         }
     }
 }
