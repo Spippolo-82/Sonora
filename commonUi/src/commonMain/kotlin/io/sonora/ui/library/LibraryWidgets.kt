@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +42,7 @@ import io.ymusic.ui.ChipTapArea
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.LocalScrollHost
+import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.albumFacts
 import io.ymusic.ui.chipContentColor
@@ -50,6 +52,7 @@ import io.ymusic.ui.chromeTinted
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_back
+import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_shuffle
 import org.jetbrains.compose.resources.stringResource
@@ -164,7 +167,7 @@ internal fun formatDuration(ms: Long?): String? {
 
 /** Play and Shuffle over a list of songs: filled and tonal, sharing the row. */
 @Composable
-internal fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit) {
+internal fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit, onDownload: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
             Icon(Symbols.Default.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
@@ -176,5 +179,6 @@ internal fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit) {
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(stringResource(Res.string.nd_shuffle), maxLines = 1)
         }
+        onDownload?.let { FilledTonalIconButton(onClick = it) { Icon(MenuIcons.Download, stringResource(Res.string.cd_download)) } }
     }
 }

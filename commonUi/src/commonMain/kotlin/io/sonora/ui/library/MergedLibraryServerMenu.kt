@@ -65,3 +65,14 @@ private fun libraryServerTools(graph: AppGraph, coordinator: PlaybackCoordinator
     )
     return LibraryServerTools({ menu(it.song) }, download)
 }
+
+/** Downloads every server song among [hits]; null where none is listed or the shell has no downloads. */
+@Composable
+internal fun libraryDownloadAll(graph: AppGraph, coordinator: PlaybackCoordinator, hits: List<SearchHit>): (() -> Unit)? {
+    val tools = rememberLibraryServerTools(graph, coordinator, hits)
+    if (tools.values.none { it.download != null }) return null
+    return {
+        hits.mapNotNull { it.track as? LibraryTrack.Server }.groupBy { it.server.account.id }
+            .forEach { (id, own) -> tools[id]?.download?.invoke(own.map { it.song }) }
+    }
+}
