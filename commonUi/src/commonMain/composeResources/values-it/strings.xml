@@ -1711,6 +1711,7 @@
     <string name="content_video">Video</string>
     <string name="library_extra_all_artists">Tutti gli artisti</string>
     <string name="source_local_computer">Questo PC</string>
+    <string name="tray_next">Poi · %1$s</string>
     <string name="sources_local_hint_computer">La musica salvata su questo computer</string>
     <string name="showcase_others">In evidenza</string>
 </resources>

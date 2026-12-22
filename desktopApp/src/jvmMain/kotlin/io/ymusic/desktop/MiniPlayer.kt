@@ -1,63 +1,18 @@
 package io.ymusic.desktop
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.ui.nowplaying.seekBarA11y
+import io.sonora.ui.nowplaying.TrayPlayerCard
 import io.ymusic.desktop.media.LinuxStatusNotifierItem
-import io.ymusic.imageloader.AsyncImage
-import io.ymusic.player.Player
-import io.ymusic.player.isPlaying
 import io.ymusic.ui.AppGraph
-import io.ymusic.ui.SlimSeekBar
-import io.ymusic.ui.a11yActionLabel
-import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.badge_live
-import io.ymusic.ui.resources.cd_close
-import io.ymusic.ui.resources.cd_next
-import io.ymusic.ui.resources.cd_open_app
-import io.ymusic.ui.resources.cd_pause
-import io.ymusic.ui.resources.cd_play
-import io.ymusic.ui.resources.cd_previous
-import io.ymusic.ui.resources.mini_player_nothing_playing
-import io.ymusic.ui.skipSegmentFractions
 import kmpcommon.log.Logger
-import org.jetbrains.compose.resources.stringResource
 import java.awt.GraphicsEnvironment
 import java.awt.Point
 import java.awt.PopupMenu
@@ -115,15 +70,7 @@ fun ApplicationScope.MiniPlayerWindow(
             window.addWindowFocusListener(listener)
             onDispose { window.removeWindowFocusListener(listener) }
         }
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
-        ) {
-            MiniPlayerContent(graph, onOpenApp, onClose)
-        }
+        TrayPlayerCard(graph, onOpenApp, onClose)
     }
 }
 
@@ -163,142 +110,6 @@ private fun miniPlayerPosition(anchor: Point?): Point {
 }
 
 private enum class TrayEdge { Top, Bottom, Left, Right }
-
-@Composable
-private fun MiniPlayerContent(graph: AppGraph, onOpenApp: () -> Unit, onClose: () -> Unit) {
-    val player = graph.player
-    val status by player.status.collectAsStateWithLifecycle()
-    val queue by player.queue.collectAsStateWithLifecycle()
-    val item = queue.currentItem
-    val playing = status.state.isPlaying()
-
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Symbols.Default.MusicNote, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                val loader = graph.imageLoader
-                val art = item?.displayThumbnailUrl
-                if (loader != null && art != null) {
-                    AsyncImage(
-                        loader,
-                        art,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(
-                    item?.displayTitle ?: stringResource(Res.string.mini_player_nothing_playing),
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                item?.displaySubtitle?.let {
-                    Text(
-                        it,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            IconButton(onClick = onOpenApp, modifier = Modifier.size(30.dp).a11yActionLabel(stringResource(Res.string.cd_open_app))) {
-                Icon(Symbols.AutoMirrored.Filled.OpenInNew, null, Modifier.size(16.dp))
-            }
-            IconButton(onClick = onClose, modifier = Modifier.size(30.dp).a11yActionLabel(stringResource(Res.string.cd_close))) {
-                Icon(Symbols.Default.Close, null, Modifier.size(16.dp))
-            }
-        }
-
-        Spacer(Modifier.height(6.dp))
-
-        TrayProgressRow(player)
-
-        Spacer(Modifier.height(2.dp))
-
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = { player.skipPrev() },
-                modifier = Modifier.size(32.dp).a11yActionLabel(stringResource(Res.string.cd_previous)),
-            ) {
-                Icon(Symbols.Default.SkipPrevious, null, Modifier.size(20.dp))
-            }
-            IconButton(
-                onClick = { player.togglePlay() },
-                modifier = Modifier.size(36.dp).a11yActionLabel(stringResource(if (playing) Res.string.cd_pause else Res.string.cd_play)),
-            ) {
-                Icon(if (playing) Symbols.Default.Pause else Symbols.Default.PlayArrow, null, Modifier.size(26.dp))
-            }
-            IconButton(
-                onClick = { player.skipNext() },
-                modifier = Modifier.size(32.dp).a11yActionLabel(stringResource(Res.string.cd_next)),
-            ) {
-                Icon(Symbols.Default.SkipNext, null, Modifier.size(20.dp))
-            }
-        }
-    }
-}
-
-/** The position row, its own scope: the playhead ticks several times a second while playing. */
-@Composable
-private fun TrayProgressRow(player: Player) {
-    val progress by player.progress.collectAsStateWithLifecycle()
-    val skipSegments by player.skipSegments.collectAsStateWithLifecycle()
-    val durationMs = progress.durationMs
-    val skipFractions = remember(skipSegments, durationMs) { skipSegmentFractions(skipSegments, durationMs) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            progress.progressLabel.orEmpty(),
-            fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
-        SlimSeekBar(
-            fraction = if (durationMs > 0) (progress.positionMs.toFloat() / durationMs) else 0f,
-            enabled = progress.seekable && durationMs > 0,
-            onSeek = { f -> player.seekTo((f * durationMs).toLong()) },
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            skipFractions = skipFractions,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-            fillColor = MaterialTheme.colorScheme.primary,
-            thumbColor = MaterialTheme.colorScheme.primary,
-            thumbSize = 10.dp,
-            barHeight = 22.dp,
-            thumbShadow = 0.dp,
-            a11y = seekBarA11y(progress),
-        )
-        Text(
-            if (progress.durationIsLive) {
-                stringResource(Res.string.badge_live)
-            } else {
-                progress.durationLabel ?: "--:--"
-            },
-            fontSize = 10.sp,
-            color = if (progress.highlightDuration) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = if (progress.durationIsLive && progress.seekable) {
-                Modifier.clickable(role = Role.Button) { player.seekTo(durationMs.coerceAtLeast(0L)) }
-            } else {
-                Modifier.clearAndSetSemantics {}
-            },
-        )
-    }
-}
 
 /**
  * The tray icon, managed straight through AWT — NOT the compose `Tray`, which always attaches a
@@ -389,6 +200,6 @@ private val TRAY_SCALES = listOf(1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
 private val SNI_SIZES = listOf(16, 22, 24, 32, 48, 64)
 
-private const val WIDTH_DP = 340
-private const val HEIGHT_DP = 132
+private const val WIDTH_DP = 380
+private const val HEIGHT_DP = 228
 private const val MARGIN_DP = 8
