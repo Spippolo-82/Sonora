@@ -1379,7 +1379,7 @@
     <string name="library_extra_episodes">Episodes</string>
     <string name="library_extra_in_progress">In progress</string>
     <string name="library_source_page_local">Scan and manage your folders</string>
-    <string name="library_source_page_youtube">Your channel, Watch later, switch account</string>
+    <string name="library_source_page_youtube">Your channel, switch account</string>
     <string name="library_source_page_podcasts">Search, add a feed, import or export OPML</string>
     <string name="library_all_sources">all sources</string>
     <string name="library_filters_clear">Clear filters</string>

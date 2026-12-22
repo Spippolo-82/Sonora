@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.library.LibraryFilterField
 import io.sonora.ui.library.LibraryKindPills
 import io.sonora.ui.library.LibraryPlaylistEditDialogs
+import io.sonora.ui.library.LibrarySelectionBar
 import io.sonora.ui.library.LibrarySourceChips
 import io.sonora.ui.library.LibrarySourceTile
 import io.sonora.ui.library.LibraryToolbar
@@ -238,6 +239,10 @@ internal fun MergedLibraryScreen(
         val text = filter.trim()
         if (text.isEmpty()) sorted else sorted.filter { it.title.contains(text, ignoreCase = true) || it.subtitle?.contains(text, ignoreCase = true) == true }
     }
+    val selection = rememberMultiSelection<String>()
+    val selectable = kind == SearchKind.Songs && !grid
+    LaunchedEffect(kind, extra?.id, one?.key, selectable) { selection.abandon() }
+    MultiSelectionEffects(selection, remember(hits) { hits.map { it.key } }) {}
     val play = rememberLibraryPlayer(graph, coordinator, hits)
     val playable = kind == SearchKind.Songs && hits.any { it.track != null }
     val everySong = kind == SearchKind.Songs && extra == null && (one == null || sources.size == 1) && !narrowed && filter.isEmpty()
@@ -251,7 +256,9 @@ internal fun MergedLibraryScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= LibraryWideWidth
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (selection.active) {
+                LibrarySelectionBar(graph, coordinator, selection, hits)
+            } else Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibrarySourceChips(sources, one?.key, onOnly)
                 LibraryKindPills(kinds, extras, kind.takeIf { extra == null }, extra?.id, onExtra = { pickedExtra = it }) {
                     pick(it)
@@ -290,11 +297,12 @@ internal fun MergedLibraryScreen(
                 icons = icons,
                 labels = labels,
                 sortIndex = sortIndex.takeUnless { extra?.ordered == true },
+                selection = selection.takeIf { selectable },
                 onReload = { reloads++ },
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    one?.takeIf { extra == null }?.let { source -> LibrarySourceTile(graph, source) { onSourcePage(source.key) } }
+                    one?.takeIf { extra == null || kinds.isEmpty() }?.let { source -> LibrarySourceTile(graph, source) { onSourcePage(source.key) } }
                     MergedPlaylistActions(graph, showChips = extra == null && kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
                         answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
                         reloads++

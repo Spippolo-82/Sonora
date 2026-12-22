@@ -11,6 +11,7 @@ import io.sonora.ui.search.playServerSongs
 import io.sonora.ui.server.canonicalTrack
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
+import io.ymusic.dynamicengine.yt.extractAccountLibrary
 import io.ymusic.dynamicengine.yt.extractChannelDetail
 import io.ymusic.dynamicengine.yt.extractPlaylistDetail
 import io.ymusic.player.PlayableItem
@@ -30,6 +31,7 @@ import io.ymusic.ui.largestThumbUrl
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.account_liked_videos
 import io.ymusic.ui.resources.account_subscriptions
+import io.ymusic.ui.resources.account_watch_later
 import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.favorite_add
 import io.ymusic.ui.resources.favorite_remove
@@ -38,6 +40,7 @@ import io.ymusic.ui.resources.library_extra_history
 import io.ymusic.ui.resources.library_favorite_added
 import io.ymusic.ui.resources.library_favorite_removed
 import io.ymusic.ui.resources.library_tab_genres
+import io.ymusic.ui.resources.library_tab_playlists
 import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.mix_empty
@@ -159,7 +162,7 @@ internal class ServerHits(
             listOfNotNull(song.artist, song.album).joinToString(" · "),
             cover(song.coverId),
             entity = song.canonicalTrack(server.account),
-            track = LibraryTrack.Server(server, song),
+            track = LibraryTrack.Server(server, song, onReveal),
             artist = song.artist,
             album = song.album,
             durationMs = song.durationMs,
@@ -224,7 +227,7 @@ internal fun youtubePaged(fetch: suspend (continuation: String?) -> YtFeedPage):
 
 private const val YOUTUBE_LIST_PAGES = 20
 
-/** The account's watch history, liked videos and subscribed channels, in YouTube's order. */
+/** The account's watch history, liked videos, Watch later, playlists and subscribed channels, in YouTube's order. */
 internal fun youtubeLibraryExtras(
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
@@ -232,7 +235,11 @@ internal fun youtubeLibraryExtras(
     onDownload: ((YtFeedItem) -> Unit)?,
 ): List<LibraryExtra> {
     fun extra(id: String, label: org.jetbrains.compose.resources.StringResource, wanted: String, page: suspend (Logger?, String?) -> YtFeedPage): LibraryExtra {
-        val shape = if (wanted == YtFeedItem.KIND_CHANNEL) SearchKind.Artists else SearchKind.Videos
+        val shape = when (wanted) {
+            YtFeedItem.KIND_CHANNEL -> SearchKind.Artists
+            YtFeedItem.KIND_PLAYLIST -> SearchKind.Playlists
+            else -> SearchKind.Videos
+        }
         return LibraryExtra("youtube.$id", label, shape, ordered = true) {
             val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key, "list" to id))
             val items = youtubePaged { page(log, it) }.map { all -> all.filter { it.kind == wanted } }
@@ -255,6 +262,10 @@ internal fun youtubeLibraryExtras(
     return listOf(
         extra("history", Res.string.library_extra_history, YtFeedItem.KIND_VIDEO) { log, next -> graph.engines.extractChannelDetail("/feed/history", next, log) },
         extra("liked", Res.string.account_liked_videos, YtFeedItem.KIND_VIDEO) { log, next -> graph.engines.extractPlaylistDetail("/playlist?list=LL", next, log) },
+        extra("later", Res.string.account_watch_later, YtFeedItem.KIND_VIDEO) { log, next -> graph.engines.extractPlaylistDetail("/playlist?list=WL", next, log) },
+        extra("playlists", Res.string.library_tab_playlists, YtFeedItem.KIND_PLAYLIST) { log, next ->
+            graph.engines.extractAccountLibrary(continuation = next, logger = log)
+        },
         extra("subscriptions", Res.string.account_subscriptions, YtFeedItem.KIND_CHANNEL) { log, next ->
             graph.engines.extractChannelDetail("/feed/subscriptions", next, log)
         },
