@@ -4,8 +4,18 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ## Unreleased
 
+### NEW
+- Library: sort albums and songs by recently added, year or most played ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
+- Library: filter the list by name on a phone ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
+- Home: a Favorites shelf and the device's most played ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
+
 ### FIXED
+- Back from an album opened on the Home or the Library returns there in one step ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
+- Home: See all opens the Library on that shelf's list ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
 - Lyrics: the karaoke color no longer steps back now and then ([88b9175](https://github.com/Spippolo-82/Sonora/commit/88b9175aad9b2bd4805526b1535e21bdc8de4a8d))
+
+### IMPROVED
+- Library: the favorites heart and Genres work with every source shown; the tab and the grid or list are remembered ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
 
 ## 4.2.8
 
