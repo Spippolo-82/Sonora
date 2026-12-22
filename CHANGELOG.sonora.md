@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.13
 
 ### FIXED
 - New layout: the Video Home no longer shows YouTube's music pages nor breaks the page's color ([9584636](https://github.com/Spippolo-82/Sonora/commit/958463631e911ba38cba7293fb97cc400dd13f8c))
