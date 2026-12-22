@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 
 /** A kind read from this device, quick enough to need nothing saved. */
 internal fun liveLibrary(fresh: Flow<List<SearchHit>>) = LibraryLoad({ null }, fresh.flowOn(Dispatchers.Default))
@@ -101,7 +102,11 @@ internal fun localLibrarySource(
                 )
                 SearchHit("l:sm:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, smartLabel, null, menu = menu) { onSmart(playlist.id) }
             }
-            emit(smartHits + mixedHits + device)
+            val system = smartPlaylists.map { entry ->
+                val name = getString(entry.labelRes)
+                SearchHit("l:sys:${entry.id}", SearchKind.Playlists, AppSource.Local.key, name, getString(entry.descRes), null, icon = entry.icon) { onPlaylist(entry.id, name) }
+            }
+            emit(system + smartHits + mixedHits + device)
             return@flow
         }
         val all = withContext(Dispatchers.IO) { store.allItems() }
