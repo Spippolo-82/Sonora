@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -178,14 +179,14 @@ internal fun LibraryToolbar(
 
 /** The picked source's own page, for what the lists leave out: scanning, the account, adding a podcast. A server has none. */
 @Composable
-internal fun LibrarySourceTile(graph: AppGraph, source: LibrarySource, onOpen: () -> Unit) {
+internal fun LibrarySourceTile(graph: AppGraph, source: LibrarySource, wide: Boolean = false, onOpen: () -> Unit) {
     val hint = when (source.key) {
         AppSource.Local.key -> Res.string.library_source_page_local
         AppSource.YouTube.key -> Res.string.library_source_page_youtube
         AppSource.Podcasts.key -> Res.string.library_source_page_podcasts
         else -> return
     }
-    SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    SegmentedList(Modifier.padding(horizontal = 16.dp).then(if (wide) Modifier.widthIn(max = 440.dp) else Modifier).fillMaxWidth()) {
         val scans = LocalScanController.current
         val rescan = graph.rescanLibrary
         val trailing: @Composable () -> Unit = if (source.key == AppSource.Local.key && scans != null && rescan != null) {

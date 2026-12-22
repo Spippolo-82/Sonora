@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -120,7 +121,8 @@ internal fun MergedLibraryResults(
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = if (grid) GridCells.Adaptive(if (wide) 144.dp else 112.dp) else GridCells.Fixed(1),
-            modifier = Modifier.fillMaxSize().itemList(),
+            // Rows as wide as a big window leave their cells too far apart to read across.
+            modifier = Modifier.fillMaxHeight().then(if (grid) Modifier.fillMaxWidth() else Modifier.widthIn(max = LibraryListMaxWidth).fillMaxWidth()).itemList(),
             state = state,
             contentPadding = PaddingValues(start = side, end = side, bottom = LocalMiniPlayerInset.current),
             horizontalArrangement = Arrangement.spacedBy(gap),
@@ -161,6 +163,8 @@ internal fun MergedLibraryResults(
         ListScrollbar(state, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(bottom = LocalMiniPlayerInset.current))
     }
 }
+
+internal val LibraryListMaxWidth = 1120.dp
 
 /** A library item as a row with its menu: a device song's own, any other track's from the features. */
 @Composable
