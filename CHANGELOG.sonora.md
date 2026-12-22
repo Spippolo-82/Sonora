@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Library: the videos on the device have a list of their own ([708e474](https://github.com/Spippolo-82/Sonora/commit/708e474d80596043a3ad40f332df6bdf0c794fca))
+
+### FIXED
+- New layout: the icon's Shuffle library and Favorites open the Library on Music ([708e474](https://github.com/Spippolo-82/Sonora/commit/708e474d80596043a3ad40f332df6bdf0c794fca))
+
 ## 4.2.11
 
 ### FIXED
