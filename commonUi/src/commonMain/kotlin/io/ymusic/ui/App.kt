@@ -95,6 +95,10 @@ import io.sonora.core.design.SonoraTheme
 import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
+import io.sonora.ui.content.ContentType
+import io.sonora.ui.content.ContentTypePages
+import io.sonora.ui.content.LAYOUT_BY_CONTENT
+import io.sonora.ui.content.forType
 import io.sonora.ui.log.AppLogPage
 import io.sonora.ui.log.LocalAppLogOpener
 import io.sonora.ui.navigation.AppLayer
@@ -670,7 +674,9 @@ private fun AppRoot(
         val activeSourcesStored by remember(graph) { graph.settings.flow(AppSettings.activeSources) }.collectAsStateWithLifecycle()
         val allSourceKeys = ActiveSources.offered(graph.core.queries, podcasts = podcastsTab != null, servers)
         val active = ActiveSources.of(activeSourcesStored, allSourceKeys)
-        val mergedHome = active.merged
+        val uiLayout by remember(graph) { graph.settings.flow(AppSettings.uiLayout) }.collectAsStateWithLifecycle()
+        val byContent = uiLayout == LAYOUT_BY_CONTENT
+        val mergedHome = active.merged || byContent
         val sourceHome = if (mergedHome) AppSection.MergedHome else homeSection(source, graph.guest)
         val highlightedTab: ShellTab = when {
             section == AppSection.Search -> ShellTab.Search
@@ -819,6 +825,7 @@ private fun AppRoot(
             navigator.popToRoot(AppSection.MergedLibrary)
             libraryOnly = only
             libraryAsk = ask
+            if (byContent) scope.launch { graph.settings.put(AppSettings.libraryContentType, ContentType.Music.key) }
             sourceReturn = null
             revealedFrom = null
             onSection(AppSection.MergedLibrary)
@@ -1038,7 +1045,23 @@ private fun AppRoot(
         val canonicalOpener = rememberCanonicalOpener(graph, coordinator, scope, servers, sourceRoutes)
         val searchSources = shellSearchSources(graph, active, servers, podcasts, sourceRoutes)
         val searchFanOut = remember(canonicalOpener) { SearchFanOut(graph.core.queries, servers, canonicalOpener, graph.logger) }
+        val homeTypes = if (!byContent) {
+            emptyList()
+        } else {
+            ContentType.entries.filter {
+                when (it) {
+                    ContentType.Music -> active.on.any { key -> key != AppSource.YouTube.key && key != AppSource.Podcasts.key }
+                    ContentType.Video -> active.youtube
+                    ContentType.Podcasts -> active.podcasts && podcastsTab != null
+                }
+            }
+        }
         val librarySources = shellLibrarySources(graph, coordinator, scope, active, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
+        val libraryTypes = if (!byContent) {
+            emptyList()
+        } else {
+            ContentType.entries.filter { type -> (type == ContentType.Video && active.youtube) || librarySources.any { it.forType(type) != null } }
+        }
         val shortcut by io.sonora.ui.shortcuts.AppShortcuts.pending.collectAsStateWithLifecycle()
         LaunchedEffect(shortcut, librarySources.map { it.key }) {
             when (val asked = shortcut) {
@@ -1521,6 +1544,46 @@ private fun AppRoot(
                                     }
                                 },
                             ) { padding ->
+                                val discoverFeed = @Composable {
+                                    SwipeTabSwitcher(
+                                        discoverTab,
+                                        discoverTabs,
+                                        onSelect = { discoverTab = it },
+                                        leadingEdgeReserve = NavDrawerEdgeReserve,
+                                        onLeadingEdgeSwipe = null,
+                                    ) { current ->
+                                        DiscoverFeed(
+                                            graph,
+                                            coordinator,
+                                            current,
+                                            localeEpoch,
+                                            loginEpoch,
+                                            discoverSessions,
+                                            scope,
+                                            onOpen = openItem,
+                                            onDeeplink = openDeeplink,
+                                            onSearch = openSearch,
+                                        )
+                                    }
+                                }
+                                val youtubeLibrary = @Composable {
+                                    YtLibraryScreen(
+                                        graph,
+                                        coordinator,
+                                        discoverSessions,
+                                        localeEpoch,
+                                        loginEpoch,
+                                        scope,
+                                        signedIn = signedIn,
+                                        profileReady = profileReady,
+                                        account = account,
+                                        onLogin = openLogin,
+                                        onSignOut = { accountController.signOut() },
+                                        onSwitchAccount = openSwitchAccount,
+                                        onOpen = openItem,
+                                        onDeeplink = openDeeplink,
+                                    )
+                                }
                                 val screens = @Composable {
                                     PageSlide(layers.lastOrNull(), layers.size) {
                                         when (val top = layers.lastOrNull() as? AppLayer) {
@@ -1530,42 +1593,8 @@ private fun AppRoot(
                                             // Library must come back on the tab and folder it was left on.
                                             null -> sectionStateHolder.SaveableStateProvider(section.name) {
                                                 when (section) {
-                                                    AppSection.Discover -> SwipeTabSwitcher(
-                                                        discoverTab,
-                                                        discoverTabs,
-                                                        onSelect = { discoverTab = it },
-                                                        leadingEdgeReserve = NavDrawerEdgeReserve,
-                                                        onLeadingEdgeSwipe = null,
-                                                    ) { current ->
-                                                        DiscoverFeed(
-                                                            graph,
-                                                            coordinator,
-                                                            current,
-                                                            localeEpoch,
-                                                            loginEpoch,
-                                                            discoverSessions,
-                                                            scope,
-                                                            onOpen = openItem,
-                                                            onDeeplink = openDeeplink,
-                                                            onSearch = openSearch,
-                                                        )
-                                                    }
-                                                    AppSection.YtLibrary -> YtLibraryScreen(
-                                                        graph,
-                                                        coordinator,
-                                                        discoverSessions,
-                                                        localeEpoch,
-                                                        loginEpoch,
-                                                        scope,
-                                                        signedIn = signedIn,
-                                                        profileReady = profileReady,
-                                                        account = account,
-                                                        onLogin = openLogin,
-                                                        onSignOut = { accountController.signOut() },
-                                                        onSwitchAccount = openSwitchAccount,
-                                                        onOpen = openItem,
-                                                        onDeeplink = openDeeplink,
-                                                    )
+                                                    AppSection.Discover -> discoverFeed()
+                                                    AppSection.YtLibrary -> youtubeLibrary()
                                                     AppSection.Library -> LibraryScreen(graph, coordinator)
                                                     AppSection.Server -> io.ymusic.ui.server.ServerScreen(
                                                         graph,
@@ -1584,52 +1613,71 @@ private fun AppRoot(
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                     AppSection.ListeningOverview -> ListeningOverviewScreen(graph, coordinator)
                                                     AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
-                                                    AppSection.MergedHome -> MergedHomeScreen(
-                                                        graph,
-                                                        coordinator,
-                                                        sources = drawerSources.filter { it.active }.map { MergedHomeSource(it.key, it.icon, it.title) },
-                                                        active = active,
-                                                        server = searchServer,
-                                                        youtubeTabs = discoverTabs,
-                                                        onOpenSource = ::pickDrawerSource,
-                                                        onServerAlbum = { album -> revealServer(ServerReveal.Album(album)) },
-                                                        onLocalAlbum = { album -> goToLocalGroup(LibraryGroupKind.Album, album.songs.first()) },
-                                                        onPodcast = revealPodcast,
-                                                        onYouTubeTab = { tab ->
-                                                            discoverTab = tab
-                                                            scope.launch { graph.settings.put(AppSettings.source, AppSource.YouTube.key) }
-                                                            navigator.popToRoot(AppSection.Discover)
-                                                            onSection(AppSection.Discover)
-                                                        },
-                                                        onYouTubeItem = openItem,
-                                                        onServerArtist = { artist -> revealServer(ServerReveal.Artist(artist)) },
-                                                        onLocalArtist = { song -> goToLocalGroup(LibraryGroupKind.Artist, song) },
-                                                        onSearchOnline = searchOnline,
-                                                        onSmartPlaylist = routes::openSmartPlaylist,
-                                                        onMixedPlaylist = routes::openMixedPlaylist,
-                                                        onDevicePlaylist = ::openDevicePlaylist,
-                                                        onPlaylists = { openLibraryList(LibraryAsk(SearchKind.Playlists), null) },
-                                                        onSeeAll = { key, ask -> openLibraryList(ask, key) },
-                                                        onOpenSources = openSources,
-                                                        onAddServer = {
-                                                            sourcesOpenAdd = true
-                                                            openSources()
-                                                        },
-                                                        onPickFolder = { if (!active.local) toggleDrawerSource(AppSource.Local.key) },
-                                                        servers = servers,
-                                                        opener = canonicalOpener,
-                                                    )
-                                                    AppSection.MergedLibrary -> MergedLibraryScreen(
-                                                        graph,
-                                                        coordinator,
-                                                        librarySources,
-                                                        only = libraryOnly,
-                                                        onOnly = { libraryOnly = it },
-                                                        ask = libraryAsk,
-                                                        onAsked = { libraryAsk = null },
-                                                        onSourcePage = ::openSourceLibrary,
-                                                        onMixedPlaylist = routes::openMixedPlaylist,
-                                                    )
+                                                    AppSection.MergedHome -> ContentTypePages(graph.settings, AppSettings.homeContentType, homeTypes) { type ->
+                                                        when (type) {
+                                                            ContentType.Video -> Column(Modifier.fillMaxSize()) {
+                                                                DiscoverTabRow(discoverTab, tabs = discoverTabs) { discoverTab = it }
+                                                                discoverFeed()
+                                                            }
+                                                            ContentType.Podcasts -> podcastsTab?.Content(LibraryPage.Home)
+                                                            else -> {
+                                                                val shown = if (type == null) active else active.without(AppSource.YouTube.key, AppSource.Podcasts.key)
+                                                                MergedHomeScreen(
+                                                                    graph,
+                                                                    coordinator,
+                                                                    sources = drawerSources.filter { it.active && shown.isOn(it.key) }.map { MergedHomeSource(it.key, it.icon, it.title) },
+                                                                    active = shown,
+                                                                    server = searchServer,
+                                                                    youtubeTabs = discoverTabs,
+                                                                    onOpenSource = ::pickDrawerSource,
+                                                                    onServerAlbum = { album -> revealServer(ServerReveal.Album(album)) },
+                                                                    onLocalAlbum = { album -> goToLocalGroup(LibraryGroupKind.Album, album.songs.first()) },
+                                                                    onPodcast = revealPodcast,
+                                                                    onYouTubeTab = { tab ->
+                                                                        discoverTab = tab
+                                                                        scope.launch { graph.settings.put(AppSettings.source, AppSource.YouTube.key) }
+                                                                        navigator.popToRoot(AppSection.Discover)
+                                                                        onSection(AppSection.Discover)
+                                                                    },
+                                                                    onYouTubeItem = openItem,
+                                                                    onServerArtist = { artist -> revealServer(ServerReveal.Artist(artist)) },
+                                                                    onLocalArtist = { song -> goToLocalGroup(LibraryGroupKind.Artist, song) },
+                                                                    onSearchOnline = searchOnline,
+                                                                    onSmartPlaylist = routes::openSmartPlaylist,
+                                                                    onMixedPlaylist = routes::openMixedPlaylist,
+                                                                    onDevicePlaylist = ::openDevicePlaylist,
+                                                                    onPlaylists = { openLibraryList(LibraryAsk(SearchKind.Playlists), null) },
+                                                                    onSeeAll = { key, ask -> openLibraryList(ask, key) },
+                                                                    onOpenSources = openSources,
+                                                                    onAddServer = {
+                                                                        sourcesOpenAdd = true
+                                                                        openSources()
+                                                                    },
+                                                                    onPickFolder = { if (!active.local) toggleDrawerSource(AppSource.Local.key) },
+                                                                    servers = servers,
+                                                                    opener = canonicalOpener,
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                    AppSection.MergedLibrary -> ContentTypePages(graph.settings, AppSettings.libraryContentType, libraryTypes) { type ->
+                                                        val listed = if (type == null) librarySources else librarySources.mapNotNull { it.forType(type) }
+                                                        if (type == ContentType.Video && listed.isEmpty()) {
+                                                            youtubeLibrary()
+                                                        } else {
+                                                            MergedLibraryScreen(
+                                                                graph,
+                                                                coordinator,
+                                                                listed,
+                                                                only = libraryOnly?.takeIf { key -> listed.any { it.key == key } },
+                                                                onOnly = { libraryOnly = it },
+                                                                ask = libraryAsk,
+                                                                onAsked = { libraryAsk = null },
+                                                                onSourcePage = ::openSourceLibrary,
+                                                                onMixedPlaylist = routes::openMixedPlaylist,
+                                                            )
+                                                        }
+                                                    }
                                                     AppSection.Search -> UnifiedSearchScreen(
                                                         graph,
                                                         search,

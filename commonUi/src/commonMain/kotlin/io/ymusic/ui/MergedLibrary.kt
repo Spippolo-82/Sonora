@@ -139,7 +139,7 @@ internal fun MergedLibraryScreen(
         onAsked()
     }
     val extras = one?.extras ?: listOfNotNull(scoped.firstNotNullOfOrNull { it.genres() }?.let { LibraryExtra(SHARED_GENRES, it.label, it.shape, load = it.load) })
-    val extra = extras.firstOrNull { it.id == pickedExtra }
+    val extra = extras.firstOrNull { it.id == pickedExtra } ?: extras.firstOrNull().takeIf { kinds.isEmpty() }
     val kind = extra?.shape ?: picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: one?.extras?.firstOrNull()?.shape ?: return
     val favorites = if (extra == null) scoped.filter { kind in it.kinds && it.favorites(kind) != null } else emptyList()
     val narrows = favorites.isNotEmpty()

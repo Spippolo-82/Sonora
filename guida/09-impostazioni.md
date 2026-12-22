@@ -71,6 +71,14 @@ anche i video di YouTube; i podcast non vengono mai inviati.
 
 <img src="img/personalizzazione.png" alt="Personalizzazione" width="270"> <img src="img/pulsanti-azione.png" alt="Pulsanti azione" width="270">
 
+**Aspetto → Visualizzazione** sceglie come sono fatte Home e Libreria:
+
+- **Classica**: quelle di sempre.
+- **Nuova (beta)**: in cima a Home e Libreria compare la riga **Musica · Video · Podcast** e la pagina mostra un
+  tipo di contenuto alla volta. *Video* è YouTube: il suo flusso nella Home, cronologia, video che ti piacciono e
+  iscrizioni nella Libreria. La riga compare solo se hai più di un tipo di contenuto, e con questa vista Home e
+  Libreria sono le stesse anche con una sorgente sola. È in prova: puoi tornare a *Classica* quando vuoi.
+
 **Aspetto → Personalizzazione** raccoglie in schede tutto quello che cambia l'aspetto dell'app:
 
 - **Home**: le file della Home, come in [Personalizza Home](04-home-e-libreria.md#personalizzare-la-home);

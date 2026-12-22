@@ -57,6 +57,8 @@ import io.ymusic.ui.resources.settings_eq_hint
 import io.ymusic.ui.resources.settings_fade_on_pause
 import io.ymusic.ui.resources.settings_fade_on_pause_hint
 import io.ymusic.ui.resources.settings_language
+import io.ymusic.ui.resources.settings_layout
+import io.ymusic.ui.resources.settings_layout_hint
 import io.ymusic.ui.resources.settings_licenses
 import io.ymusic.ui.resources.settings_menu_drawer
 import io.ymusic.ui.resources.settings_menu_drawer_hint
@@ -162,6 +164,7 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
     section(appearance, Res.string.settings_section_appearance) {
         row(Res.string.settings_theme)
         row(Res.string.settings_accent_color)
+        row(Res.string.settings_layout, Res.string.settings_layout_hint)
         row(Res.string.settings_theme_wallpaper, Res.string.settings_theme_wallpaper_hint, AppSettings.themeFromWallpaper) { it.systemAccent != null }
         row(Res.string.settings_theme_artwork, Res.string.settings_theme_artwork_hint, AppSettings.themeFromArtwork)
         row(Res.string.settings_window_buttons) { it.windowStyleSettings }
