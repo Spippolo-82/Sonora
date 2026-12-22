@@ -2,10 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.12
 
 ### NEW
 - Library: the videos on the device have a list of their own ([708e474](https://github.com/Spippolo-82/Sonora/commit/708e474d80596043a3ad40f332df6bdf0c794fca))
+- Library: the device's Recently played, Top tracks, Rediscover and Random mix among the playlists ([56e8861](https://github.com/Spippolo-82/Sonora/commit/56e8861e69050557003677c8be846f390cb1ddfb))
+- Library: import, back up and restore playlists from the Playlists list ([56e8861](https://github.com/Spippolo-82/Sonora/commit/56e8861e69050557003677c8be846f390cb1ddfb))
+- Library: All artists of a server, beside its album artists ([56e8861](https://github.com/Spippolo-82/Sonora/commit/56e8861e69050557003677c8be846f390cb1ddfb))
+- Library: download every server song of a list in one tap ([56e8861](https://github.com/Spippolo-82/Sonora/commit/56e8861e69050557003677c8be846f390cb1ddfb))
+- Library: select several songs in the grid too ([56e8861](https://github.com/Spippolo-82/Sonora/commit/56e8861e69050557003677c8be846f390cb1ddfb))
 
 ### FIXED
 - New layout: the icon's Shuffle library and Favorites open the Library on Music ([708e474](https://github.com/Spippolo-82/Sonora/commit/708e474d80596043a3ad40f332df6bdf0c794fca))
