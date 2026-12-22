@@ -1616,20 +1616,32 @@ private fun AppRoot(
                                                     AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
                                                     AppSection.MergedHome -> ContentTypePages(graph.settings, AppSettings.homeContentType, homeTypes) { type ->
                                                         when (type) {
-                                                            ContentType.Video -> Column(Modifier.fillMaxSize()) {
-                                                                DiscoverTabRow(discoverTab, tabs = discoverTabs) { discoverTab = it }
-                                                                discoverFeed()
-                                                            }
+                                                            ContentType.Video -> DiscoverFeed(
+                                                                graph,
+                                                                coordinator,
+                                                                DiscoverTab.Home,
+                                                                localeEpoch,
+                                                                loginEpoch,
+                                                                discoverSessions,
+                                                                scope,
+                                                                onOpen = openItem,
+                                                                onDeeplink = openDeeplink,
+                                                                onSearch = openSearch,
+                                                            )
                                                             ContentType.Podcasts -> podcastsTab?.Content(LibraryPage.Home)
                                                             else -> {
-                                                                val shown = if (type == null) active else active.without(AppSource.YouTube.key, AppSource.Podcasts.key)
+                                                                val shown = if (type == null) active else active.without(AppSource.Podcasts.key)
+                                                                val youtubeMusic = stringResource(Res.string.discover_yt_music)
                                                                 MergedHomeScreen(
                                                                     graph,
                                                                     coordinator,
-                                                                    sources = drawerSources.filter { it.active && shown.isOn(it.key) }.map { MergedHomeSource(it.key, it.icon, it.title) },
+                                                                    sources = drawerSources.filter { it.active && shown.isOn(it.key) }.map {
+                                                                        MergedHomeSource(it.key, it.icon, if (type != null && it.key == AppSource.YouTube.key) youtubeMusic else it.title)
+                                                                    },
                                                                     active = shown,
                                                                     server = searchServer,
-                                                                    youtubeTabs = discoverTabs,
+                                                                    // Typed, YouTube's videos have a Home of their own.
+                                                                    youtubeTabs = if (type == null) discoverTabs else discoverTabs - DiscoverTab.Home,
                                                                     onOpenSource = ::pickDrawerSource,
                                                                     onServerAlbum = { album -> revealServer(ServerReveal.Album(album)) },
                                                                     onLocalAlbum = { album -> goToLocalGroup(LibraryGroupKind.Album, album.songs.first()) },
@@ -1944,7 +1956,7 @@ internal fun DiscoverTabRow(
         if (i >= 0) listState.animateScrollToItem((i - 1).coerceAtLeast(0))
     }
     androidx.compose.foundation.lazy.LazyRow(
-        Modifier.fillMaxWidth().listKeyboardNavigation(ListOrientation.Horizontal),
+        Modifier.fillMaxWidth().chromeTinted(LocalScrollHost.current).listKeyboardNavigation(ListOrientation.Horizontal),
         state = listState,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2086,6 +2098,10 @@ internal suspend fun musicFeed(graph: AppGraph, tab: DiscoverTab, continuation: 
     else -> graph.engines.extractMusicHome(continuation, log)
 }
 
+/** A fact line without the [byline] it opens with, which the slide already shows; null when nothing else is left. */
+private fun String.withoutByline(byline: String?): String? =
+    (if (byline != null && startsWith(byline)) removePrefix(byline).trimStart(' ', '·', '•') else this).takeIf { it.isNotBlank() }
+
 /** The feed's [Showcase]: its first videos, Play keeping them as the queue, Share and the heart. */
 @Composable
 private fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, onOpen: ((YtFeedItem) -> Unit)?) {
@@ -2103,7 +2119,7 @@ private fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, onOpen: (
             subtitle = byline,
             facts = listOfNotNull(
                 video.subtitleLine1.takeIf { it != byline }?.let { ShowcaseFact(it) },
-                video.subtitleLine2?.let { ShowcaseFact(it) },
+                video.subtitleLine2?.withoutByline(byline)?.let { ShowcaseFact(it) },
                 video.duration?.let { ShowcaseFact(it, ShowcaseFactKind.Duration) },
             ),
             onOpen = { onOpen?.invoke(video) ?: coordinator.playNow(video) },

@@ -248,6 +248,13 @@ internal fun ReplaceAppBar(enabled: Boolean, slot: AppBarSlot? = LocalAppBarSlot
     }
 }
 
+/** The fill of a control on the app chrome: a veil of ink over the page's tint, the plain field tone without one. */
+@Composable
+internal fun chromeControlFill(): Color {
+    val host = LocalScrollHost.current
+    return if (host?.tint != null && !host.scrolled) DesignColors.Ink.copy(alpha = 0.07f) else DesignColors.FieldPill
+}
+
 /** The app chrome's tone, shared by the app bars and the rail so they read as one layer. */
 @Composable
 internal fun chromeTone(elevated: Boolean, tint: Color? = null): Color {
@@ -390,7 +397,7 @@ private fun SearchPill(hint: String, onClick: () -> Unit, modifier: Modifier) {
     Row(
         modifier.height(36.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(DesignColors.FieldPill)
+            .background(chromeControlFill())
             .clickable(role = Role.Button, onClick = onClick)
             .a11yActionLabel(stringResource(Res.string.cd_search))
             .padding(horizontal = 14.dp),

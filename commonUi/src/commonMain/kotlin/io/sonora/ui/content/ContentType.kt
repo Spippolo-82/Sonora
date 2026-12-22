@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,6 +39,7 @@ import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibrarySource
 import io.ymusic.ui.LocalScrollHost
 import io.ymusic.ui.SearchKind
+import io.ymusic.ui.chromeControlFill
 import io.ymusic.ui.chromeTone
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -113,6 +115,7 @@ internal fun ContentTypeBar(types: List<ContentType>, picked: ContentType, onPic
     val host = LocalScrollHost.current
     // One layer with the app bar above it: the page's tint at its top, the lifted tone once scrolled.
     val tone = if (host == null) Color.Unspecified else chromeTone(host.scrolled, host.tint)
+    val fill = chromeControlFill()
     Row(
         Modifier.fillMaxWidth().background(tone).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -127,6 +130,7 @@ internal fun ContentTypeBar(types: List<ContentType>, picked: ContentType, onPic
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
                 modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                colors = ToggleButtonDefaults.colors(containerColor = fill),
             ) {
                 Icon(type.icon, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
