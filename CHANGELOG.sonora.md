@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.9
 
 ### NEW
 - Library: sort albums and songs by recently added, year or most played ([44c9723](https://github.com/Spippolo-82/Sonora/commit/44c97237ea0e7cc45d20c321e9840ec0642100f9))
