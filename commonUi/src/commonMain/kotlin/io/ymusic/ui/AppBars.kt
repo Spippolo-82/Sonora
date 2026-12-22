@@ -368,7 +368,7 @@ internal fun DesignAppBar(
         val pill = onSearch != null && searchHint != null
         if (inlineContent != null) {
             Box(Modifier.weight(1f).padding(start = 16.dp)) { inlineContent() }
-            if (pill) SearchPill(searchHint, onSearch, Modifier.padding(end = 8.dp).width(260.dp))
+            if (pill) SearchPill(searchHint, onSearch, Modifier.padding(end = 8.dp).width(320.dp))
         } else if (pill) {
             BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                 if (maxWidth >= SearchPillMinWidth) {
