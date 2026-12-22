@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.14
 
 ### IMPROVED
 - Desktop: Now Playing laid out for a wide window, in the cover's colors, with the queue or the lyrics at the side ([5fd3229](https://github.com/Spippolo-82/Sonora/commit/5fd3229de976896ce469e0b86de2cbccb81f090c))
