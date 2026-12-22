@@ -71,6 +71,10 @@ internal class SearchHit(
     val artist: String? = null,
     val album: String? = null,
     val durationMs: Long? = null,
+    /** What the Library sorts by besides the names; null where the source does not say. */
+    val addedAt: Long? = null,
+    val year: Int? = null,
+    val plays: Int? = null,
     val open: () -> Unit,
 )
 

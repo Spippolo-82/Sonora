@@ -47,6 +47,7 @@ import io.sonora.ui.home.SourceFeedShelves
 import io.sonora.ui.home.SourceHeader
 import io.sonora.ui.home.YouTubeFeedShelf
 import io.sonora.ui.home.rememberSteady
+import io.sonora.ui.library.MergedSort
 import io.sonora.ui.server.AlbumShelf
 import io.sonora.ui.server.recentlyPlayedAlbums
 import io.sonora.ui.sources.ActiveSources
@@ -56,9 +57,11 @@ import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.playhistory.mediaItemsByPlayHistoryCodes
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.home_customize
 import io.ymusic.ui.resources.lib_recently_played
+import io.ymusic.ui.resources.local_home_most_played
 import io.ymusic.ui.resources.local_home_recent
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
@@ -104,7 +107,7 @@ internal fun MergedHomeScreen(
     onMixedPlaylist: (Long) -> Unit = {},
     onDevicePlaylist: (Long, String) -> Unit = { _, _ -> },
     onPlaylists: () -> Unit = {},
-    onSeeAll: (String, SearchKind) -> Unit = { key, _ -> onOpenSource(key) },
+    onSeeAll: (String, LibraryAsk) -> Unit = { key, _ -> onOpenSource(key) },
     onOpenSources: () -> Unit = {},
     onAddServer: () -> Unit = onOpenSources,
     onPickFolder: () -> Unit = {},
@@ -134,11 +137,19 @@ internal fun MergedHomeScreen(
             emptyList()
         }
         var localAlbums by remember(showLocal) { mutableStateOf(if (showLocal) null else emptyList<LocalAlbum>()) }
+        var localTop by remember(showLocal) { mutableStateOf(emptyList<LocalAlbum>()) }
         val scanning = LocalScanController.current?.running == true
         LaunchedEffect(showLocal, scanning) {
             val store = graph.mediaStore?.takeIf { showLocal && !scanning } ?: return@LaunchedEffect
             localAlbums = try {
-                withContext(Dispatchers.IO) { localAlbums(store.allItems()) }
+                withContext(Dispatchers.IO) {
+                    val songs = store.allItems()
+                    val albums = localAlbums(songs)
+                    val byName = albums.associateBy { it.name }
+                    val top = graph.playHistory?.localTopChart()?.let { mediaItemsByPlayHistoryCodes(songs, it) }.orEmpty()
+                    localTop = top.mapNotNull { it.album?.let(byName::get) }.distinct().take(HomeItemChoices.last())
+                    albums
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -213,7 +224,9 @@ internal fun MergedHomeScreen(
                     HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> listenBrainz
                     HomeBlock.ServerRecent -> server != null && AlbumSort.Recent in server.albumSorts
                     HomeBlock.ServerMostPlayed -> server != null && AlbumSort.MostPlayed in server.albumSorts
-                    HomeBlock.ServerStarred -> server != null && AlbumSort.Starred in server.albumSorts
+                    HomeBlock.Favorites -> showServer && server != null && AlbumSort.Starred in server.albumSorts
+                    // The Favorites shelf shows the same albums.
+                    HomeBlock.ServerStarred -> false
                     HomeBlock.ServerRandom -> server != null && AlbumSort.Random in server.albumSorts
                     HomeBlock.ServerRecentlyPlayed -> server != null && SongSort.RecentlyPlayed in server.songSorts
                     else -> true
@@ -232,6 +245,7 @@ internal fun MergedHomeScreen(
                 val visible = when (block) {
                     HomeBlock.Showcase -> !picks.isNullOrEmpty()
                     HomeBlock.LocalRecent -> loadedLocal?.isEmpty() != true
+                    HomeBlock.LocalMostPlayed -> localTop.isNotEmpty()
                     HomeBlock.PodcastLatest -> subscriptions.isNotEmpty()
                     else -> true
                 }
@@ -240,7 +254,10 @@ internal fun MergedHomeScreen(
                 previous = block.source
                 val atTop = first
                 first = false
-                val openSource = { source?.let { onSeeAll(it.key, SearchKind.Albums) } ?: Unit }
+                val seeAll: (LibraryAsk) -> () -> Unit = { ask -> { source?.let { onSeeAll(it.key, ask) } ?: Unit } }
+                val openSource = seeAll(LibraryAsk(SearchKind.Albums))
+                val openRecent = seeAll(LibraryAsk(SearchKind.Albums, sort = MergedSort.ADDED))
+                val openMostPlayed = seeAll(LibraryAsk(SearchKind.Albums, sort = MergedSort.PLAYS))
                 val count = entry.items
                 val shelf = ShelfLayout(count, entry.rows, HomeSize.of(size).scale, HomeSpacing.of(spacing).gap)
                 key(block) {
@@ -256,9 +273,14 @@ internal fun MergedHomeScreen(
                                 onOpenSources,
                             )
                             HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, showYouTube), onOpenSources)
-                            HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openSource) }
-                            HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openSource) }
-                            HomeBlock.ServerStarred -> server?.let { AlbumShelf(it, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count, openSource) }
+                            HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openRecent) }
+                            HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openMostPlayed) }
+                            HomeBlock.Favorites -> server?.let { s ->
+                                AlbumShelf(s, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count) {
+                                    onSeeAll(serverSourceKey(s.account), LibraryAsk(SearchKind.Albums, favorites = true))
+                                }
+                            }
+                            HomeBlock.ServerStarred -> Unit
                             HomeBlock.ServerRandom -> server?.let { AlbumShelf(it, AlbumSort.Random, Res.string.server_home_random, onServerAlbum, count, openSource) }
                             HomeBlock.ServerRecentlyPlayed -> server?.let { s ->
                                 AlbumShelf(s, block to count, Res.string.lib_recently_played, { recentlyPlayedAlbums(s, count) }, onServerAlbum, openSource)
@@ -268,9 +290,10 @@ internal fun MergedHomeScreen(
                                 if (recent == null) {
                                     ShelfLoading()
                                 } else {
-                                    LocalAlbumShelf(stringResource(Res.string.local_home_recent), recent, onLocalAlbum, openSource)
+                                    LocalAlbumShelf(stringResource(Res.string.local_home_recent), recent, onLocalAlbum, openRecent)
                                 }
                             }
+                            HomeBlock.LocalMostPlayed -> LocalAlbumShelf(stringResource(Res.string.local_home_most_played), localTop.take(count), onLocalAlbum, openMostPlayed)
                             HomeBlock.PodcastLatest -> FeatureHomeSection(graph, PODCAST_LATEST_SECTION)
                             HomeBlock.YouTubeShortcuts -> LazyRow(
                                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),

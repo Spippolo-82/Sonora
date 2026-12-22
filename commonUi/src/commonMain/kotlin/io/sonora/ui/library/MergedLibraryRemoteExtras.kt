@@ -101,7 +101,9 @@ internal class ServerHits(
             server = server,
             share = { it.album(album) },
         )
-        SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId), menu = menu) { onReveal(ServerReveal.Album(album)) }
+        SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId), menu = menu, addedAt = album.addedAt, year = album.year, plays = album.playCount) {
+            onReveal(ServerReveal.Album(album))
+        }
     }
 
     /** [listed] is what the list said; the server is asked again on the tap, so a stale list cannot undo the wish. */
@@ -161,6 +163,9 @@ internal class ServerHits(
             artist = song.artist,
             album = song.album,
             durationMs = song.durationMs,
+            addedAt = song.addedAt,
+            year = song.year,
+            plays = song.playCount,
         ) {
             scope.launch { playServerSongs(server, songs, index, graph, coordinator) }
         }

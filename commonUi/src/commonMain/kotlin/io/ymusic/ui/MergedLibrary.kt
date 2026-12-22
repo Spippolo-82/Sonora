@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -17,25 +18,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.library.LibraryFilterField
 import io.sonora.ui.library.LibraryKindPills
 import io.sonora.ui.library.LibraryPlaylistEditDialogs
-import io.sonora.ui.library.LibraryPlaylistEdits
 import io.sonora.ui.library.LibrarySourceChips
 import io.sonora.ui.library.LibrarySourceTile
 import io.sonora.ui.library.LibraryToolbar
 import io.sonora.ui.library.MergedLibraryResults
 import io.sonora.ui.library.MergedPlaylistActions
+import io.sonora.ui.library.MergedSortDescendingFirst
 import io.sonora.ui.library.PlayShuffleButtons
+import io.sonora.ui.library.mergedIndex
 import io.sonora.ui.library.rememberLibraryPlayer
+import io.sonora.ui.library.sortHits
 import io.sonora.ui.shortcuts.AppShortcut
 import io.sonora.ui.shortcuts.AppShortcuts
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.library_filter_among
 import io.ymusic.ui.resources.library_items
 import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.n_artists
@@ -47,54 +51,16 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.PluralStringResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.TimeSource
-
-/**
- * One source's share of the Library: for each of its [kinds], [load] tells what it listed last and lists it again.
- */
-internal class LibrarySource(
-    val key: String,
-    val icon: ImageVector,
-    val label: String,
-    val kinds: Set<SearchKind>,
-    /** Extra buttons beside Sort while [SearchKind] is shown, such as adding a podcast. */
-    val actions: (@Composable (SearchKind) -> Unit)? = null,
-    /** Lists of its own, shown as further tabs while it is the one source picked. */
-    val extras: List<LibraryExtra> = emptyList(),
-    /** A kind narrowed to the user's favorites, null for a kind it cannot narrow. */
-    val favorites: (SearchKind) -> LibraryLoad? = { null },
-    /** The rename and delete dialogs its playlists' menus open. */
-    val edits: LibraryPlaylistEdits? = null,
-    val load: (SearchKind) -> LibraryLoad,
-)
-
-/**
- * A list only one source has, such as genres or a watch history. [shape] is the kind its rows look like; [ordered]
- * keeps the source's own order, with no sorting offered.
- */
-internal class LibraryExtra(
-    val id: String,
-    val label: StringResource,
-    val shape: SearchKind,
-    val ordered: Boolean = false,
-    val load: () -> LibraryLoad,
-)
-
-/**
- * One kind of a source: [saved] what it listed last, null when nothing is saved; [fresh] emits what it holds so far,
- * growing as pages arrive, and completes once it has everything.
- */
-internal class LibraryLoad(val saved: suspend () -> List<SearchHit>?, val fresh: Flow<List<SearchHit>>)
 
 /** [saved]: the hits shown come from what was saved last, until the source lists them again. */
 private class LibraryAnswer(val hits: List<SearchHit>, val done: Boolean, val failed: Boolean, val saved: Boolean = false)
@@ -135,8 +101,7 @@ internal fun MergedLibraryScreen(
     onOnly: (String?) -> Unit,
     onSourcePage: (String) -> Unit,
     onMixedPlaylist: (Long) -> Unit = {},
-    /** A kind another screen asks to be shown, as the Home's "See all". */
-    ask: SearchKind? = null,
+    ask: LibraryAsk? = null,
     onAsked: () -> Unit = {},
 ) {
     val one = sources.firstOrNull { it.key == only } ?: sources.singleOrNull()
@@ -161,25 +126,35 @@ internal fun MergedLibraryScreen(
         favoritesOnly = shortcut == AppShortcut.Favorites
         if (shortcut == AppShortcut.Favorites) AppShortcuts.done(AppShortcut.Favorites)
     }
+    val sort = rememberSortState("merged-library", graph.settings)
     LaunchedEffect(ask) {
         if (ask == null) return@LaunchedEffect
-        pick(ask)
+        pick(ask.kind)
         pickedExtra = null
-        favoritesOnly = false
+        favoritesOnly = ask.favorites
+        ask.sort?.let {
+            sort.index = it
+            sort.descending = it in MergedSortDescendingFirst
+        }
         onAsked()
     }
-    val extra = one?.extras?.firstOrNull { it.id == pickedExtra }
+    val extras = one?.extras ?: listOfNotNull(scoped.firstNotNullOfOrNull { it.genres() }?.let { LibraryExtra(SHARED_GENRES, it.label, it.shape, load = it.load) })
+    val extra = extras.firstOrNull { it.id == pickedExtra }
     val kind = extra?.shape ?: picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: one?.extras?.firstOrNull()?.shape ?: return
-    val narrows = extra == null && one?.favorites?.invoke(kind) != null
+    val favorites = if (extra == null) scoped.filter { kind in it.kinds && it.favorites(kind) != null } else emptyList()
+    val narrows = favorites.isNotEmpty()
     val narrowed = narrows && favoritesOnly
-    val sort = rememberSortState("merged-library", graph.settings)
     val grid by remember(graph) { graph.settings.flow(AppSettings.libraryMergedGrid) }.collectAsStateWithLifecycle()
     var reloads by remember { mutableStateOf(0) }
     val memory = remember(graph) { libraryMemories.getOrPut(graph) { LibraryMemory() } }
     val refresh = memory.refresh
     val answers = memory.answers
     fun slot(source: LibrarySource) = source.key + "|" + (extra?.let { "extra:" + it.id } ?: kind.name) + if (narrowed) FAVORITES_SLOT else ""
-    val holders = if (extra != null) listOfNotNull(one) else scoped.filter { kind in it.kinds }
+    val holders = when {
+        extra != null -> one?.let(::listOf) ?: scoped.filter { it.genres() != null }
+        narrowed -> favorites
+        else -> scoped.filter { kind in it.kinds }
+    }
     LaunchedEffect(graph) {
         val mixedChanges = graph.mixedPlaylists?.changes ?: emptyFlow()
         merge(mixedChanges.map { }, graph.smartPlaylists.playlists.drop(1).map { }).collect {
@@ -208,7 +183,8 @@ internal fun MergedLibraryScreen(
                     refresh.refreshed(slot)
                     return@forEach
                 }
-                val load = extra?.load?.invoke() ?: source.favorites(kind)?.takeIf { narrowed } ?: source.load(kind)
+                val load = extra?.let { if (one != null) it.load() else source.genres()?.load?.invoke() }
+                    ?: source.favorites(kind)?.takeIf { narrowed } ?: source.load(kind)
                 refresh.loading(slot)
                 launch {
                     val opened = TimeSource.Monotonic.markNow()
@@ -246,15 +222,10 @@ internal fun MergedLibraryScreen(
     val shownSources = holders
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val order = holders.map { it.key }
-    val sorted = remember(shownAnswers, sort.index, sort.descending, extra?.ordered) {
-        if (extra?.ordered == true) return@remember shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }
-        val byTitle = compareBy(String.CASE_INSENSITIVE_ORDER) { hit: SearchHit -> hit.title }
-        val comparator = when (sort.index) {
-            1 -> compareBy(String.CASE_INSENSITIVE_ORDER) { hit: SearchHit -> hit.subtitle.orEmpty() }.then(byTitle)
-            2 -> compareBy { hit: SearchHit -> order.indexOf(hit.source) }.then(byTitle)
-            else -> byTitle
-        }
-        shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }.sortedWith(if (sort.descending) comparator.reversed() else comparator)
+    val sortIndex = sort.mergedIndex(kind)
+    val sorted = remember(shownAnswers, sortIndex, sort.descending, extra?.ordered) {
+        val all = shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }
+        if (extra?.ordered == true) all else sortHits(all, sortIndex, sort.descending, order)
     }
     val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
@@ -262,6 +233,7 @@ internal fun MergedLibraryScreen(
     val labels = remember(sources) { sources.associate { it.key to it.label } }
 
     var filter by rememberSaveable(kind, extra?.id, one?.key) { mutableStateOf("") }
+    var filtering by rememberSaveable { mutableStateOf(false) }
     val hits = remember(sorted, filter) {
         val text = filter.trim()
         if (text.isEmpty()) sorted else sorted.filter { it.title.contains(text, ignoreCase = true) || it.subtitle?.contains(text, ignoreCase = true) == true }
@@ -281,12 +253,13 @@ internal fun MergedLibraryScreen(
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibrarySourceChips(sources, one?.key, onOnly)
-                LibraryKindPills(kinds, one?.extras.orEmpty(), kind.takeIf { extra == null }, extra?.id, onExtra = { pickedExtra = it }) {
+                LibraryKindPills(kinds, extras, kind.takeIf { extra == null }, extra?.id, onExtra = { pickedExtra = it }) {
                     pick(it)
                     pickedExtra = null
                 }
+                val count = pluralStringResource(if (extra != null) Res.plurals.library_items else kind.counted, hits.size, hits.size)
                 LibraryToolbar(
-                    pluralStringResource(if (extra != null) Res.plurals.library_items else kind.counted, hits.size, hits.size),
+                    count,
                     holders.takeIf { extra == null }.orEmpty(),
                     kind,
                     sort.takeUnless { extra?.ordered == true },
@@ -295,7 +268,13 @@ internal fun MergedLibraryScreen(
                     onFilter = { filter = it },
                     favorites = favoritesOnly.takeIf { narrows },
                     onFavorites = { favoritesOnly = it },
+                    filtering = filtering.takeUnless { wide },
+                    onFiltering = {
+                        filtering = it
+                        if (!it) filter = ""
+                    },
                 ) { scope.launch { graph.settings.put(AppSettings.libraryMergedGrid, it) } }
+                if (filtering && !wide) LibraryFilterField(filter, { filter = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), focus = true, hint = stringResource(Res.string.library_filter_among, count))
             }
             MergedLibraryResults(
                 graph,
@@ -310,6 +289,7 @@ internal fun MergedLibraryScreen(
                 refresh = refresh,
                 icons = icons,
                 labels = labels,
+                sortIndex = sortIndex.takeUnless { extra?.ordered == true },
                 onReload = { reloads++ },
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {

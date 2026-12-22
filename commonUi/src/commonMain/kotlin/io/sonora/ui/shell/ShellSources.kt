@@ -200,6 +200,7 @@ internal fun shellLibrarySources(
                     onFolder = routes.openDeviceFolder,
                     edits = playlistEdits,
                     serverRefs = graph.serverRefs,
+                    listened = { graph.playHistory?.localStats()?.mapValues { it.value.watchTimeMs }.orEmpty() },
                 )
             }
         },

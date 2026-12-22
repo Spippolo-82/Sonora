@@ -8,7 +8,8 @@ La Home mette insieme le sorgenti accese nel menu:
 
 - in alto la **vetrina**, che fa scorrere alcuni album con **Riproduci** e **Riproduzione casuale**;
 - i **mix rapidi** (per esempio *Mix dal dispositivo*, *Top sul dispositivo*), che partono con un tocco;
-- i **ripiani** di ogni sorgente, come *Aggiunti di recente*; **Mostra tutto** apre l'elenco completo.
+- i **ripiani** di ogni sorgente, come *Aggiunti di recente* e *I più ascoltati*, e i **Preferiti** del server;
+  **Mostra tutto** apre la Libreria sugli album di quella sorgente, già ordinati come il ripiano.
 
 Il mini player in basso mostra il brano in riproduzione: toccalo per aprire la pagina di riproduzione.
 
@@ -52,11 +53,17 @@ fa da terzo pulsante della barra in basso (all'inizio **Riascolta**).
 
 La Libreria è una sola pagina per tutte le sorgenti. In alto le schede: **Playlist**, **Album**, **Artisti**,
 **Brani**, **Generi** e, se li segui, **Podcast**. Sopra l'elenco ci sono quanti elementi mostra, l'ordinamento con il
-suo verso e il passaggio tra elenco e griglia. Un album presente su più sorgenti compare una volta sola.
+suo verso e il passaggio tra elenco e griglia. Un album presente su più sorgenti compare una volta sola. La scheda e
+la vista scelte restano anche dopo aver chiuso l'app.
+
+- **Ordinamento**: per nome, artista o fonte; album e brani anche per **Aggiunti di recente**, **Anno** e **Più
+  ascoltati**. A destra di ogni riga compare la data o l'anno; ciò che una sorgente non sa datare (YouTube) va in
+  fondo. Sul dispositivo i più ascoltati si contano dal tempo d'ascolto.
+- **Filtro**: sul telefono la lente a sinistra della barra apre un campo che filtra l'elenco per titolo e artista.
+- **Solo preferiti**: il cuore tiene solo i preferiti del server, anche con tutte le sorgenti.
 
 - **Una sorgente alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
-  sorgente sola compaiono anche i suoi elenchi: generi e cartelle sul dispositivo; generi, *Ascoltati di recente* e
-  il cuore **Solo preferiti** su un server; *Cronologia*, video che ti piacciono e iscrizioni su YouTube; ultimi
+  sorgente sola compaiono anche i suoi elenchi: cartelle sul dispositivo; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono e iscrizioni su YouTube; ultimi
   episodi e quelli da finire per i podcast.
 - **Su questo dispositivo** apre la gestione delle cartelle; **Scansiona** cerca i brani nuovi e l'elenco si
   aggiorna a fine scansione.

@@ -779,7 +779,7 @@ private fun AppRoot(
         var sourceReturn by remember { mutableStateOf<AppSection?>(null) }
         // The merged page a source's album, artist or playlist was opened from: back from it returns there in one step.
         var revealedFrom by remember { mutableStateOf<AppSection?>(null) }
-        var libraryAsk by remember { mutableStateOf<SearchKind?>(null) }
+        var libraryAsk by remember { mutableStateOf<LibraryAsk?>(null) }
         // The one source the Library lists, by its menu key; null lists them all.
         var libraryOnly by rememberSaveable { mutableStateOf<String?>(null) }
         var sourcesOpenAdd by remember { mutableStateOf(false) }
@@ -815,10 +815,10 @@ private fun AppRoot(
                 ShellTab.More -> onSection(AppSection.More)
             }
         }
-        fun openLibraryList(kind: SearchKind, only: String?) {
+        fun openLibraryList(ask: LibraryAsk, only: String?) {
             navigator.popToRoot(AppSection.MergedLibrary)
             libraryOnly = only
-            libraryAsk = kind
+            libraryAsk = ask
             sourceReturn = null
             revealedFrom = null
             onSection(AppSection.MergedLibrary)
@@ -1608,8 +1608,8 @@ private fun AppRoot(
                                                         onSmartPlaylist = routes::openSmartPlaylist,
                                                         onMixedPlaylist = routes::openMixedPlaylist,
                                                         onDevicePlaylist = ::openDevicePlaylist,
-                                                        onPlaylists = { openLibraryList(SearchKind.Playlists, null) },
-                                                        onSeeAll = { key, kind -> openLibraryList(kind, key) },
+                                                        onPlaylists = { openLibraryList(LibraryAsk(SearchKind.Playlists), null) },
+                                                        onSeeAll = { key, ask -> openLibraryList(ask, key) },
                                                         onOpenSources = openSources,
                                                         onAddServer = {
                                                             sourcesOpenAdd = true

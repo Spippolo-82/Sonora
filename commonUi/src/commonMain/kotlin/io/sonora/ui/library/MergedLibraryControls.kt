@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,9 +51,7 @@ import io.ymusic.ui.SortState
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_favorites_only
-import io.ymusic.ui.resources.library_sort_artist
-import io.ymusic.ui.resources.library_sort_name
-import io.ymusic.ui.resources.library_sort_source
+import io.ymusic.ui.resources.library_filter
 import io.ymusic.ui.resources.library_source_page_local
 import io.ymusic.ui.resources.library_source_page_podcasts
 import io.ymusic.ui.resources.library_source_page_youtube
@@ -64,9 +63,6 @@ import io.ymusic.ui.resources.playlist_new
 import io.ymusic.ui.resources.search_all_sources
 import io.ymusic.ui.resources.smart_new
 import org.jetbrains.compose.resources.stringResource
-
-/** The merged library's sort keys, in [SortState.index] order; the direction applies to each. */
-internal val MergedSortLabels = listOf(Res.string.library_sort_name, Res.string.library_sort_artist, Res.string.library_sort_source)
 
 /** The sources on a row of their own, All first; the picked one scrolls into view. */
 @Composable
@@ -126,6 +122,9 @@ internal fun LibraryToolbar(
     onFilter: (String) -> Unit,
     favorites: Boolean?,
     onFavorites: (Boolean) -> Unit,
+    /** Whether the narrow window's filter field is open; null where the field sits in this row. */
+    filtering: Boolean? = null,
+    onFiltering: (Boolean) -> Unit = {},
     onGrid: (Boolean) -> Unit,
 ) {
     Row(
@@ -133,14 +132,23 @@ internal fun LibraryToolbar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            count,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        if (filtering != null) {
+            FilledTonalIconToggleButton(filtering, onFiltering, Modifier.size(36.dp)) {
+                Icon(Symbols.Default.Search, stringResource(Res.string.library_filter), Modifier.size(20.dp))
+            }
+        }
+        if (filtering != null) {
+            Spacer(Modifier.weight(1f))
+        } else {
+            Text(
+                count,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
         if (filter != null) LibraryFilterField(filter, onFilter, Modifier.width(220.dp))
         shown.forEach { source -> source.actions?.invoke(kind) }
         if (favorites != null) {
@@ -152,7 +160,7 @@ internal fun LibraryToolbar(
                 )
             }
         }
-        sort?.let { SortControl(MergedSortLabels, it) }
+        sort?.let { SortControl(MergedSortLabels, it, offered = mergedSortsFor(kind), chipLabels = MergedSortChipLabels, descendingFirst = MergedSortDescendingFirst) }
         SortRoundButton(
             if (grid) Symbols.AutoMirrored.Outlined.List else Symbols.Outlined.GridView,
             stringResource(if (grid) Res.string.library_view_list else Res.string.library_view_grid),
