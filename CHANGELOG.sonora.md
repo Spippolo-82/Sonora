@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.11
 
 ### FIXED
 - New layout: the Home's color reaches the top, with no pale band under the bar ([a18d98e](https://github.com/Spippolo-82/Sonora/commit/a18d98eb8211e85685f5ece6d768f9dea686feca))
