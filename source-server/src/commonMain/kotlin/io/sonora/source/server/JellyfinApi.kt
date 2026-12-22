@@ -164,7 +164,9 @@ internal abstract class JellyfinApi(val account: ServerAccount, protected val ht
                 songCount = o.intOrNull("ChildCount") ?: o.intOrNull("SongCount") ?: 0,
                 coverId = id.takeIf { o.hasPrimaryImage() },
                 starred = o.objectOrNull("UserData")?.boolOrNull("IsFavorite") == true,
+                playCount = o.objectOrNull("UserData")?.intOrNull("PlayCount"),
                 durationMs = o.longOrNull("RunTimeTicks")?.let { it / TICKS_PER_MS },
+                addedAt = o.stringOrNull("DateCreated")?.let(::isoMillis),
             )
         }
 
