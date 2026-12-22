@@ -68,7 +68,7 @@ la vista scelte restano anche dopo aver chiuso l'app.
   scarica e condividi.
 
 - **Una sorgente alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
-  sorgente sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube; ultimi
+  sorgente sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo, **Tutti gli artisti** su un server; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube; ultimi
   episodi e quelli da finire per i podcast.
 - **Su questo dispositivo** apre la gestione delle cartelle; **Scansiona** cerca i brani nuovi e l'elenco si
   aggiorna a fine scansione.
@@ -113,3 +113,5 @@ di lato per toglierla.
 
 **Panoramica ascolti** mostra, per mese o per anno, i brani, gli artisti e gli album che hai ascoltato di più e dove
 li hai ascoltati.
+
+Tra le playlist trovi anche quelle che il telefono compila da solo (Ascoltati di recente, Top brani, Riscopri, Mix casuale) e, accanto a «Nuova playlist», il menu ⋮ per importare quelle del telefono, salvarle e ripristinarle. Nei brani, una pressione lunga avvia la selezione anche in griglia, e con un server il pulsante accanto a «Casuale» scarica tutto l'elenco.
