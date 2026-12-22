@@ -7,6 +7,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ### IMPROVED
 - Desktop: the showcase lists its next items beside the one shown ([eb34dd3](https://github.com/Spippolo-82/Sonora/commit/eb34dd3466b4335e2f5f2b979a38d29c89667a72))
 - Desktop, new layout: Music, Video, Podcasts sit in the top bar, the search field at its end ([eb34dd3](https://github.com/Spippolo-82/Sonora/commit/eb34dd3466b4335e2f5f2b979a38d29c89667a72))
+- Desktop, new layout: playlists and favorites sit side by side on Home ([f081e0b](https://github.com/Spippolo-82/Sonora/commit/f081e0b47d2e3f6224c54fa0590df9f47edd1efb))
 - Desktop: Library lists keep a readable width and show each item's source ([eb34dd3](https://github.com/Spippolo-82/Sonora/commit/eb34dd3466b4335e2f5f2b979a38d29c89667a72))
 - Desktop: the device source is called This PC ([eb34dd3](https://github.com/Spippolo-82/Sonora/commit/eb34dd3466b4335e2f5f2b979a38d29c89667a72))
 
