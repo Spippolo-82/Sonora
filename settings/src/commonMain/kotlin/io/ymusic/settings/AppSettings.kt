@@ -250,6 +250,12 @@ object AppSettings {
     /** A Library list's sort choice, `"<option index>,<1 = descending>"`; blank = the list's default. */
     fun librarySort(id: String) = StringSetting("library.sort.$id", "")
 
+    /** The merged Library's tab as it was left, a kind's name; blank = the first. */
+    val libraryMergedKind = StringSetting("library.merged.kind", "")
+
+    /** Whether the merged Library lists as a grid. */
+    val libraryMergedGrid = BoolSetting("library.merged.grid", false)
+
     /**
      * Fetch updates in the background as soon as they are found, so the update prompt opens ready
      * to install. On by default; the install itself always waits for the user's tap. Android and

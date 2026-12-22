@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -31,6 +32,9 @@ import io.sonora.ui.library.PlayShuffleButtons
 import io.sonora.ui.library.rememberLibraryPlayer
 import io.sonora.ui.shortcuts.AppShortcut
 import io.sonora.ui.shortcuts.AppShortcuts
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
+import io.ymusic.settings.put
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_items
 import io.ymusic.ui.resources.n_albums
@@ -131,11 +135,22 @@ internal fun MergedLibraryScreen(
     onOnly: (String?) -> Unit,
     onSourcePage: (String) -> Unit,
     onMixedPlaylist: (Long) -> Unit = {},
+    /** A kind another screen asks to be shown, as the Home's "See all". */
+    ask: SearchKind? = null,
+    onAsked: () -> Unit = {},
 ) {
     val one = sources.firstOrNull { it.key == only } ?: sources.singleOrNull()
     val scoped = one?.let(::listOf) ?: sources
     val kinds = MergedLibraryKinds.filter { k -> scoped.any { k in it.kinds } }
-    var picked by rememberSaveable { mutableStateOf(MergedLibraryKinds.first()) }
+    var picked by rememberSaveable {
+        val left = graph.settings.flow(AppSettings.libraryMergedKind).value
+        mutableStateOf(MergedLibraryKinds.firstOrNull { it.name == left } ?: MergedLibraryKinds.first())
+    }
+    val scope = rememberCoroutineScope()
+    fun pick(kind: SearchKind) {
+        picked = kind
+        scope.launch { graph.settings.put(AppSettings.libraryMergedKind, kind.name) }
+    }
     var pickedExtra by rememberSaveable { mutableStateOf<String?>(null) }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     val shortcut by AppShortcuts.pending.collectAsStateWithLifecycle()
@@ -146,12 +161,19 @@ internal fun MergedLibraryScreen(
         favoritesOnly = shortcut == AppShortcut.Favorites
         if (shortcut == AppShortcut.Favorites) AppShortcuts.done(AppShortcut.Favorites)
     }
+    LaunchedEffect(ask) {
+        if (ask == null) return@LaunchedEffect
+        pick(ask)
+        pickedExtra = null
+        favoritesOnly = false
+        onAsked()
+    }
     val extra = one?.extras?.firstOrNull { it.id == pickedExtra }
     val kind = extra?.shape ?: picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: one?.extras?.firstOrNull()?.shape ?: return
     val narrows = extra == null && one?.favorites?.invoke(kind) != null
     val narrowed = narrows && favoritesOnly
     val sort = rememberSortState("merged-library", graph.settings)
-    var grid by rememberSaveable { mutableStateOf(false) }
+    val grid by remember(graph) { graph.settings.flow(AppSettings.libraryMergedGrid) }.collectAsStateWithLifecycle()
     var reloads by remember { mutableStateOf(0) }
     val memory = remember(graph) { libraryMemories.getOrPut(graph) { LibraryMemory() } }
     val refresh = memory.refresh
@@ -260,7 +282,7 @@ internal fun MergedLibraryScreen(
             Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibrarySourceChips(sources, one?.key, onOnly)
                 LibraryKindPills(kinds, one?.extras.orEmpty(), kind.takeIf { extra == null }, extra?.id, onExtra = { pickedExtra = it }) {
-                    picked = it
+                    pick(it)
                     pickedExtra = null
                 }
                 LibraryToolbar(
@@ -273,7 +295,7 @@ internal fun MergedLibraryScreen(
                     onFilter = { filter = it },
                     favorites = favoritesOnly.takeIf { narrows },
                     onFavorites = { favoritesOnly = it },
-                ) { grid = it }
+                ) { scope.launch { graph.settings.put(AppSettings.libraryMergedGrid, it) } }
             }
             MergedLibraryResults(
                 graph,

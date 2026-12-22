@@ -104,6 +104,7 @@ internal fun MergedHomeScreen(
     onMixedPlaylist: (Long) -> Unit = {},
     onDevicePlaylist: (Long, String) -> Unit = { _, _ -> },
     onPlaylists: () -> Unit = {},
+    onSeeAll: (String, SearchKind) -> Unit = { key, _ -> onOpenSource(key) },
     onOpenSources: () -> Unit = {},
     onAddServer: () -> Unit = onOpenSources,
     onPickFolder: () -> Unit = {},
@@ -239,7 +240,7 @@ internal fun MergedHomeScreen(
                 previous = block.source
                 val atTop = first
                 first = false
-                val openSource = { source?.let { onOpenSource(it.key) } ?: Unit }
+                val openSource = { source?.let { onSeeAll(it.key, SearchKind.Albums) } ?: Unit }
                 val count = entry.items
                 val shelf = ShelfLayout(count, entry.rows, HomeSize.of(size).scale, HomeSpacing.of(spacing).gap)
                 key(block) {

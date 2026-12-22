@@ -71,7 +71,7 @@ internal fun ServerBrowser(
     }
     val navigation = remember(server, page) { ServerNavigation() }
     val stack by navigation.stack.collectAsState()
-    NestedBackHandler(enabled = stack.isNotEmpty()) { navigation.pop() }
+    NestedBackHandler(enabled = stack.isNotEmpty(), last = stack.size == 1) { navigation.pop() }
     ServerPlaylistDialogs(graph, holder, navigation)
     val reveal by coordinator.serverReveal.collectAsState()
     LaunchedEffect(reveal, navigation) {

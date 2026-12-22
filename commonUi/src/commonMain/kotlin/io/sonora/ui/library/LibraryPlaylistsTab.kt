@@ -71,7 +71,7 @@ internal fun PlaylistsTab(
             onRevealHandled()
         }
     }
-    NestedBackHandler(enabled = selected != null) { selected = null }
+    NestedBackHandler(enabled = selected != null, last = true) { selected = null }
     val playlistSelection = remember(selected?.first) { MultiSelection<Long>() }
     val playlistSongSort = rememberSortState("playlist.songs", graph.settings, defaultIndex = PLAYLIST_MANUAL_SORT)
     val scope = rememberCoroutineScope()

@@ -102,7 +102,7 @@ internal fun GroupedList(
     var albumGrid by rememberSaveable { mutableStateOf(true) }
     // Saveable: the opened artist/album/genre survives the tab leaving composition.
     var group by rememberSaveable { mutableStateOf<String?>(null) }
-    NestedBackHandler(enabled = group != null) { group = null }
+    NestedBackHandler(enabled = group != null, last = true) { group = null }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     LaunchedEffect(reveal) {
