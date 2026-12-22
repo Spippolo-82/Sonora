@@ -1060,7 +1060,7 @@ private fun AppRoot(
         val libraryTypes = if (!byContent) {
             emptyList()
         } else {
-            ContentType.entries.filter { type -> (type == ContentType.Video && active.youtube) || librarySources.any { it.forType(type) != null } }
+            ContentType.entries.filter { type -> (type == ContentType.Video && active.youtube && !graph.guest) || librarySources.any { it.forType(type) != null } }
         }
         val shortcut by io.sonora.ui.shortcuts.AppShortcuts.pending.collectAsStateWithLifecycle()
         LaunchedEffect(shortcut, librarySources.map { it.key }) {
@@ -1073,6 +1073,7 @@ private fun AppRoot(
                 else -> {
                     val favorites = asked == io.sonora.ui.shortcuts.AppShortcut.Favorites
                     libraryOnly = if (favorites) librarySources.firstOrNull { it.favorites(SearchKind.Songs) != null }?.key else null
+                    if (byContent) graph.settings.put(AppSettings.libraryContentType, ContentType.Music.key)
                     graph.pip.nowPlayingOpen.value = false
                     nowPlayingPeeking = false
                     onSection(AppSection.MergedLibrary)
