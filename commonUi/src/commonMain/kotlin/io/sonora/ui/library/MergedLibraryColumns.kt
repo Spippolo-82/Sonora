@@ -14,7 +14,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The cells a Library list shows in a wide window: a song's artist, album and [duration]; anything else's subtitle,
- * then its source's name while the list mixes [sources].
+ * then its source's name ([sources]).
  */
 internal class LibraryColumns(val title: String, val names: List<String>, val duration: String?, val sources: Boolean, private val labels: Map<String, String>) {
     fun cells(hit: SearchHit): List<String?> = when {
@@ -35,9 +35,8 @@ internal fun rememberLibraryColumns(kind: SearchKind, hits: List<SearchHit>, lab
         if (kind == SearchKind.Songs) {
             LibraryColumns(title, listOf(artist, album), duration, sources = false, labels)
         } else {
-            val mixed = hits.distinctBy { it.source }.size > 1
             val second = if (kind == SearchKind.Albums) artist else ""
-            LibraryColumns(title, if (mixed) listOf(second, source) else listOf(second), null, mixed, labels)
+            LibraryColumns(title, listOf(second, source), null, sources = true, labels)
         }
     }
 }

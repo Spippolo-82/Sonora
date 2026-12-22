@@ -49,6 +49,7 @@ import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_library
 import io.ymusic.ui.resources.shell_tab_search
 import io.ymusic.ui.resources.source_local
+import io.ymusic.ui.resources.source_local_computer
 import io.ymusic.ui.resources.source_pick
 import io.ymusic.ui.resources.source_podcasts
 import io.ymusic.ui.resources.source_server
@@ -61,7 +62,11 @@ import org.jetbrains.compose.resources.stringResource
 /** Where Home, Library and Search draw from, picked in the app bar's title. [key] is persisted. */
 enum class AppSource(val key: String, val label: StringResource, val icon: ImageVector) {
     YouTube("youtube", Res.string.source_youtube, BrandIcons.YouTube.mono),
-    Local("local", Res.string.source_local, Symbols.Outlined.PhoneAndroid),
+    Local(
+        "local",
+        if (platformUsesTouch) Res.string.source_local else Res.string.source_local_computer,
+        if (platformUsesTouch) Symbols.Outlined.PhoneAndroid else Symbols.Outlined.Computer,
+    ),
     Server("server", Res.string.source_server, Symbols.Outlined.CloudQueue),
     Podcasts("podcasts", Res.string.source_podcasts, Symbols.Outlined.Podcasts),
     ;

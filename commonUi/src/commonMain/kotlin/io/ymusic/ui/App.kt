@@ -96,6 +96,7 @@ import io.sonora.core.design.collectSlots
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
 import io.sonora.ui.content.ContentType
+import io.sonora.ui.content.ContentTypeBarInline
 import io.sonora.ui.content.ContentTypePages
 import io.sonora.ui.content.LAYOUT_BY_CONTENT
 import io.sonora.ui.content.forType
@@ -1532,9 +1533,14 @@ private fun AppRoot(
                                                     } else {
                                                         null
                                                     },
-                                                    // Inline tabs sit right after the title, so the slot
-                                                    // reserves the widest tab label — the tabs must not
-                                                    // shift when switching tabs re-titles the bar.
+                                                    inlineContent = when {
+                                                        !railWindow -> null
+                                                        section == AppSection.MergedHome && homeTypes.size > 1 ->
+                                                            ({ ContentTypeBarInline(graph.settings, AppSettings.homeContentType, homeTypes) })
+                                                        section == AppSection.MergedLibrary && libraryTypes.size > 1 ->
+                                                            ({ ContentTypeBarInline(graph.settings, AppSettings.libraryContentType, libraryTypes) })
+                                                        else -> null
+                                                    },
                                                 )
                                             }
                                             if (section == AppSection.Discover) {
@@ -1614,7 +1620,7 @@ private fun AppRoot(
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                     AppSection.ListeningOverview -> ListeningOverviewScreen(graph, coordinator)
                                                     AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
-                                                    AppSection.MergedHome -> ContentTypePages(graph.settings, AppSettings.homeContentType, homeTypes) { type ->
+                                                    AppSection.MergedHome -> ContentTypePages(graph.settings, AppSettings.homeContentType, homeTypes, inBar = railWindow) { type ->
                                                         when (type) {
                                                             ContentType.Video -> DiscoverFeed(
                                                                 graph,
@@ -1673,7 +1679,7 @@ private fun AppRoot(
                                                             }
                                                         }
                                                     }
-                                                    AppSection.MergedLibrary -> ContentTypePages(graph.settings, AppSettings.libraryContentType, libraryTypes) { type ->
+                                                    AppSection.MergedLibrary -> ContentTypePages(graph.settings, AppSettings.libraryContentType, libraryTypes, inBar = railWindow) { type ->
                                                         val listed = if (type == null) librarySources else librarySources.mapNotNull { it.forType(type) }
                                                         if (type == ContentType.Video && listed.isEmpty()) {
                                                             youtubeLibrary()

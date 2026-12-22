@@ -307,7 +307,7 @@ internal fun MergedLibraryScreen(
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    one?.takeIf { extra == null || kinds.isEmpty() }?.let { source -> LibrarySourceTile(graph, source) { onSourcePage(source.key) } }
+                    one?.takeIf { extra == null || kinds.isEmpty() }?.let { source -> LibrarySourceTile(graph, source, wide) { onSourcePage(source.key) } }
                     MergedPlaylistActions(graph, showChips = extra == null && kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
                         answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
                         reloads++

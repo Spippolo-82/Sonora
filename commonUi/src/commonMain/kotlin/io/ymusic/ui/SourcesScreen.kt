@@ -73,6 +73,7 @@ import io.ymusic.ui.resources.source_remove_server
 import io.ymusic.ui.resources.sources_edit
 import io.ymusic.ui.resources.sources_linked
 import io.ymusic.ui.resources.sources_local_hint
+import io.ymusic.ui.resources.sources_local_hint_computer
 import io.ymusic.ui.resources.sources_music
 import io.ymusic.ui.resources.sources_open
 import io.ymusic.ui.resources.sources_podcasts_hint
@@ -265,7 +266,7 @@ private fun sourceStatus(source: DrawerSource, server: ServerAccount?, youtube: 
             else -> null
         }
     }
-    source.key == AppSource.Local.key -> stringResource(Res.string.sources_local_hint)
+    source.key == AppSource.Local.key -> stringResource(if (platformUsesTouch) Res.string.sources_local_hint else Res.string.sources_local_hint_computer)
     source.key == AppSource.Podcasts.key -> stringResource(Res.string.sources_podcasts_hint)
     else -> source.subtitle
 }

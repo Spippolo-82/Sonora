@@ -2,6 +2,7 @@ package io.sonora.ui.content
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -87,13 +88,15 @@ internal fun LibrarySource.forType(type: ContentType): LibrarySource? {
 
 /**
  * [content] for the type picked among [types], under the bar that picks it; the pick is kept in [setting]. With one
- * type there is no bar, with none [content] gets null.
+ * type there is no bar, with none [content] gets null. [inBar] when the app bar shows the picker itself, as a wide
+ * window does with [ContentTypeBarInline].
  */
 @Composable
 internal fun ContentTypePages(
     settings: SettingsStore,
     setting: StringSetting,
     types: List<ContentType>,
+    inBar: Boolean = false,
     content: @Composable (ContentType?) -> Unit,
 ) {
     if (types.size < 2) {
@@ -104,20 +107,36 @@ internal fun ContentTypePages(
     val picked = types.firstOrNull { it.key == stored } ?: types.first()
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize()) {
-        ContentTypeBar(types, picked) { scope.launch { settings.put(setting, it.key) } }
+        if (!inBar) ContentTypeBar(types, picked) { scope.launch { settings.put(setting, it.key) } }
         key(picked) { content(picked) }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** The picker of [ContentTypePages] at its buttons' own width, for the app bar of a wide window. */
+@Composable
+internal fun ContentTypeBarInline(settings: SettingsStore, setting: StringSetting, types: List<ContentType>) {
+    val stored by remember(settings, setting) { settings.flow(setting) }.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    ContentTypeButtons(types, types.firstOrNull { it.key == stored } ?: types.first(), Modifier.width(132.dp)) { scope.launch { settings.put(setting, it.key) } }
+}
+
 @Composable
 internal fun ContentTypeBar(types: List<ContentType>, picked: ContentType, onPick: (ContentType) -> Unit) {
     val host = LocalScrollHost.current
     // One layer with the app bar above it: the page's tint at its top, the lifted tone once scrolled.
     val tone = if (host == null) Color.Unspecified else chromeTone(host.scrolled, host.tint)
+    Box(Modifier.fillMaxWidth().background(tone).padding(horizontal = 16.dp, vertical = 4.dp)) {
+        ContentTypeButtons(types, picked, null, onPick)
+    }
+}
+
+/** The connected buttons: each [button] wide, or sharing the row's width without one. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ContentTypeButtons(types: List<ContentType>, picked: ContentType, button: Modifier?, onPick: (ContentType) -> Unit) {
     val fill = chromeControlFill()
     Row(
-        Modifier.fillMaxWidth().background(tone).padding(horizontal = 16.dp, vertical = 4.dp),
+        if (button == null) Modifier.fillMaxWidth() else Modifier,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         types.forEachIndexed { index, type ->
@@ -129,7 +148,7 @@ internal fun ContentTypeBar(types: List<ContentType>, picked: ContentType, onPic
                     types.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                modifier = (button ?: Modifier.weight(1f)).semantics { role = Role.RadioButton },
                 colors = ToggleButtonDefaults.colors(containerColor = fill),
             ) {
                 Icon(type.icon, null, Modifier.size(18.dp))
