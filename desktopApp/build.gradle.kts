@@ -47,10 +47,8 @@ val fullJdkHome: String? = run {
     candidates.firstOrNull { it.isNotBlank() && File(it, "bin/jpackage").exists() }
 }
 
-// The key app updates must be signed with, from the environment/local.properties so a fork builds
-// without ours. No key means no update is ever offered.
-val updatePublicKeyValue: String = providers.gradleProperty("ymusic.updatePublicKey").orNull
-    ?: updatePublicKey()
+// The key the update feed's entries must be signed with, the Android app's too. Empty = not checked.
+val updatePublicKeyValue: String = providers.gradleProperty("sonora.updatePublicKey").orNull.orEmpty().trim()
 
 // The key remote JS bundles must be signed with. Empty: only the shipped bundles ever run.
 val bundlePublicKeyValue: String = providers.gradleProperty("ymusic.bundlePublicKey").orNull
@@ -233,12 +231,11 @@ val generateBuildConfig by tasks.registering {
             // The jar's engine_ymusic.js resource revision (Versions.engineJsVersion).
             internal const val ENGINE_JS_VERSION: Long = ${Versions.engineJsVersion}L
 
-            // What the update check compares against the config's appUpdate.versionCode.
+            // What the update check compares against the update feed's versionCode.
             internal const val APP_VERSION_CODE: Int = $desktopVersionCode
             internal const val APP_VERSION_NAME = "$desktopVersion"
 
-            // The P-256 key app updates must be signed with. Empty disables updates entirely —
-            // with nothing to verify against, trusting the network is worse than not updating.
+            // The P-256 key the update feed's entries must be signed with. Empty = not checked.
             internal const val UPDATE_PUBLIC_KEY = "$updatePublicKeyValue"
 
             // Base url of the remote config service. Empty = no request, compiled-in defaults.

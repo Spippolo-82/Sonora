@@ -380,7 +380,7 @@
 
     <!-- Updates -->
     <string name="settings_auto_update">Scarica aggiornamenti automaticamente</string>
-    <string name="settings_auto_update_hint">Scarica le nuove versioni in background e le installa al prossimo avvio.</string>
+    <string name="settings_auto_update_hint">Scarica le nuove versioni in background, così sono pronte da installare.</string>
     <string name="settings_enable_pip">Picture in picture</string>
     <string name="settings_enable_pip_hint">Quando guardi un video in riproduzione o a schermo intero, continua in una piccola finestra se esci dall'app. Altrimenti il video passa a solo audio finché non torni.</string>
     <string name="settings_audio_focus">Focus audio</string>
@@ -1111,6 +1111,7 @@
     <string name="update_blocked_mac_swap">questa versione di macOS non può sostituire l’app</string>
     <string name="update_blocked_folder_read_only">la cartella di Sonora non è scrivibile</string>
     <string name="update_blocked_not_deb">questa copia non è stata installata dal pacchetto .deb</string>
+    <string name="update_blocked_portable">è la copia portatile</string>
     <string name="update_blocked_no_pkexec">mancano pkexec o apt-get</string>
     <string name="update_check">Controlla aggiornamenti</string>
     <string name="update_checking">Controllo aggiornamenti…</string>

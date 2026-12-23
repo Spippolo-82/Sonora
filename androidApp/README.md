@@ -20,13 +20,14 @@ Module detail for the one-line summary in the root [`AGENTS.md`](../AGENTS.md) �
 
 - **Databases** — the shell opens the download queue, the play history, SponsorBlock and the two segment indexes itself through `walDriver` (`WalDriver.kt`): WAL with `synchronous=NORMAL`, as upstream's library driver and the log's already are. The schemas, their versions and migrations stay upstream's: Sonora adds no `.sqm` to them, since a version number taken here would collide with the next upstream migration.
 
-- **Updates and their keys** — `GitHubUpdateFeed` reads `update.json` from the latest GitHub release. With
+- **Updates and their keys** — `:commonUi`'s `GitHubUpdateFeed` reads `update.json` from the latest GitHub release. With
   `sonora.updatePublicKey` set in `gradle.properties` (base64 X.509 SubjectPublicKeyInfo, ECDSA P-256) it offers an APK
   only when its entry carries the update key's signature over `app-android-<abi>:<versionCode>:<sha256>`
-  (`verifyBundleSignature`); while the property is empty nothing is checked. The release workflow signs each entry with
+  (`verifyBundleSignature`; the desktop app checks the same key over `app-<platform>:…`); while the property is empty nothing is checked. The release workflow signs each entry with
   the `SONORA_UPDATE_KEY` secret (the private key, PEM), checks the signature against the pinned public key, and fails
   a release of an app that pins a key when the secret is missing or is another key. Android's own check of the APK's
-  signing certificate stays the last barrier either way.
+  signing certificate stays the last barrier either way; the desktop packages have none, so there the update key is the
+  only one beyond GitHub itself.
   - Making the key, once, on the owner's machine: `openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8
     -topk8 -nocrypt -out sonora-update-key.pem`, then `openssl ec -in sonora-update-key.pem -pubout -outform DER |
     base64 -w0` prints the value of `sonora.updatePublicKey`. The PEM file's text is the `SONORA_UPDATE_KEY` secret.

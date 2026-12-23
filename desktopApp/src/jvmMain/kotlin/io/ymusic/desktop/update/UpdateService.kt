@@ -56,11 +56,12 @@ sealed interface UpdateState {
 }
 
 /**
- * Turns the config service's `appUpdate` into an installed new version: verify the entry's
- * signature, download the installer, check its hash, hand it to the platform [Installer].
+ * Turns the update feed's entry into an installed new version: verify the entry's signature,
+ * download the installer, check its hash, hand it to the platform [Installer].
  *
- * The config document is unsigned and cached on disk, so the entry is only trusted through
- * [publicKey]: an installer runs only if its sha256 is the one signed for this platform and version.
+ * With a [publicKey] an installer runs only if its sha256 is the one signed for this platform and
+ * version. Without one the entry is trusted as [configUpdates] hands it over: it must come over TLS
+ * from this repository's release, never from a cache on disk.
  *
  * [configUpdates] is the one source of truth: [state] is derived from the release it offers now, and
  * every download belongs to one release (versionCode + sha256) — a config that moves on cancels it,
@@ -70,7 +71,7 @@ class UpdateService internal constructor(
     private val client: KmpHttpClient,
     private val publicKey: String,
     private val currentVersionCode: Int,
-    /** `macos-arm64`, …: part of the signed message, so one platform's build cannot pass as another's. */
+    /** `linux-x64`, `linux-x64-appimage`, …: part of the signed message, so one platform's build cannot pass as another's. */
     private val platform: String,
     /** Where installers are downloaded; nothing else lives here. */
     private val downloadDir: File,
@@ -125,21 +126,16 @@ class UpdateService internal constructor(
 
     val selfUpdateBlockedReason: StringResource? get() = installer.blockedReason
 
-    /** Without a pinned key nothing can be verified, so no update is ever offered. */
-    val isEnabled: Boolean get() = publicKey.isNotBlank()
-
     /** Whether the config offers a newer release right now, trusted or not. */
     val hasOffer: Boolean get() = offer.value != null
 
     private val log get() = logger?.fork("update")
 
     init {
-        if (isEnabled) {
-            scope.launch { configUpdates.collect(::accept) }
-            scope.launch {
-                offer.map { it?.takeIf { offer -> offer.trusted }?.update?.release }.distinctUntilChanged().collectLatest { release ->
-                    if (release != null) follow(release)
-                }
+        scope.launch { configUpdates.collect(::accept) }
+        scope.launch {
+            offer.map { it?.takeIf { offer -> offer.trusted }?.update?.release }.distinctUntilChanged().collectLatest { release ->
+                if (release != null) follow(release)
             }
         }
     }
@@ -159,7 +155,6 @@ class UpdateService internal constructor(
 
     /** Take the config's latest answer; only a newer, correctly signed entry is ever downloaded. */
     fun accept(update: AppUpdate?) {
-        if (!isEnabled) return
         synchronized(lock) {
             if (update == null || update.versionCode <= currentVersionCode) {
                 offer.value = null
@@ -167,7 +162,7 @@ class UpdateService internal constructor(
             }
             if (offer.value?.update == update) return
             val signed = "app-$platform"
-            val trusted = update != rejected &&
+            val trusted = publicKey.isBlank() || update != rejected &&
                 verifyBundleSignature(publicKey, signed, update.versionCode.toLong(), update.sha256, update.signature)
             if (!trusted && update != rejected) {
                 log?.captureError(

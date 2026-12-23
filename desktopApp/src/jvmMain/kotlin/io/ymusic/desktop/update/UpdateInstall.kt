@@ -8,6 +8,7 @@ import io.ymusic.ui.resources.update_blocked_mac_swap
 import io.ymusic.ui.resources.update_blocked_no_pkexec
 import io.ymusic.ui.resources.update_blocked_not_deb
 import io.ymusic.ui.resources.update_blocked_not_installed
+import io.ymusic.ui.resources.update_blocked_portable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
@@ -23,6 +24,9 @@ internal interface Installer {
     /** The installer file this platform publishes. */
     val extension: String
 
+    /** Tells this package from the platform's main one in the feed: `linux-x64-appimage`. */
+    val variant: String get() = ""
+
     /** Null when an in-place update is possible here; otherwise why not, shown to the user. */
     val blockedReason: StringResource?
 
@@ -34,7 +38,7 @@ internal interface Installer {
     suspend fun install(file: File, update: AppUpdate, beforeRelaunch: () -> Unit): Boolean
 }
 
-/** `macos-arm64`, `windows-x64`, `linux-x64`: the key the config service publishes releases by. */
+/** `macos-arm64`, `windows-x64`, `linux-x64`: the key the update feed lists builds by. */
 internal fun desktopPlatformKey(os: String): String = "$os-${desktopArch()}"
 
 internal fun desktopArch(): String = when (System.getProperty("os.arch").lowercase()) {
@@ -48,7 +52,7 @@ internal fun installerFor(os: String): Installer {
     return when (os) {
         "macos" -> MacDmgInstaller(launcher?.let { generateSequence(it) { f -> f.parentFile }.firstOrNull { f -> f.name.endsWith(".app") } })
         "windows" -> WindowsSetupInstaller(launcher)
-        else -> LinuxDebInstaller(launcher)
+        else -> runningAppImage(launcher)?.let(::LinuxAppImageInstaller) ?: LinuxDebInstaller(launcher)
     }
 }
 
@@ -112,12 +116,18 @@ internal class MacDmgInstaller(private val bundle: File?) : Installer {
 /**
  * Runs the Inno Setup installer once this process has exited — a running app's files are locked.
  * A detached PowerShell step waits for our exit, runs the setup elevated (the UAC prompt) showing
- * progress only, then starts YMusic again unelevated, whether or not the user accepted.
+ * progress only, then starts Sonora again unelevated, whether or not the user accepted.
  */
 internal class WindowsSetupInstaller(private val launcher: File?) : Installer {
     override val extension = "exe"
 
-    override val blockedReason: StringResource? get() = if (launcher == null) Res.string.update_blocked_not_installed else null
+    override val blockedReason: StringResource?
+        get() = when {
+            launcher == null -> Res.string.update_blocked_not_installed
+            // The setup would install a second copy and leave the portable one as it is.
+            launcher.parentFile?.listFiles().orEmpty().none { UNINSTALLER.matches(it.name) } -> Res.string.update_blocked_portable
+            else -> null
+        }
 
     override suspend fun install(file: File, update: AppUpdate, beforeRelaunch: () -> Unit): Boolean = withContext(Dispatchers.IO) {
         val launcher = checkNotNull(launcher) { NOT_INSTALLED }
@@ -143,6 +153,11 @@ internal class WindowsSetupInstaller(private val launcher: File?) : Installer {
         // The step waits for this process to exit, so nothing starts before the hook has run.
         beforeRelaunch()
         true
+    }
+
+    private companion object {
+        /** Written by Inno Setup beside the installed app. */
+        val UNINSTALLER = Regex("unins\\d+\\.exe", RegexOption.IGNORE_CASE)
     }
 }
 
@@ -192,7 +207,7 @@ internal class LinuxDebInstaller(private val launcher: File?) : Installer {
         const val DPKG_QUERY = "/usr/bin/dpkg-query"
 
         // jpackage names the .deb package after the lowercased packageName.
-        const val DEB_PACKAGE = "ymusic"
+        const val DEB_PACKAGE = "sonora"
     }
 }
 
@@ -202,8 +217,9 @@ internal class PackageManagerBusyException(message: String) : Exception(message)
 private class ExecResult(val exitCode: Int, val output: String)
 
 /** Starts [command] on none of this process's pipes: it outlives this process, whose pipes close as it exits. */
-private fun startDetached(vararg command: String) {
+internal fun startDetached(vararg command: String, withoutEnvironment: Set<String> = emptySet()) {
     ProcessBuilder(*command)
+        .apply { environment().keys.removeAll(withoutEnvironment) }
         .redirectInput(ProcessBuilder.Redirect.from(File(if (isWindows) "NUL" else "/dev/null")))
         .redirectOutput(ProcessBuilder.Redirect.DISCARD)
         .redirectError(ProcessBuilder.Redirect.DISCARD)
