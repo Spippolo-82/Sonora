@@ -105,6 +105,7 @@ import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
 import io.sonora.source.youtube.installYouTubeSource
+import io.sonora.update.GitHubUpdateFeed
 import io.ymusic.desktop.media.MacDock
 import io.ymusic.desktop.media.connectMediaSession
 import io.ymusic.desktop.resources.ymusic_logo_dock
@@ -1203,35 +1204,41 @@ private suspend fun buildGraph(
         )
     }
 
-    // Self-update: the config service's appUpdate, verified against the pinned update key.
-    // Disabled outright without a key — an unverifiable update is worse than none.
     val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val installer = installerFor(desktopOsKey())
+    val updatePlatform = desktopPlatformKey(desktopOsKey()) + installer.variant
+    val updateFeed = GitHubUpdateFeed(
+        client = http.engine,
+        section = "desktop",
+        builds = listOf(updatePlatform),
+        signedPrefix = "app-",
+        scope = updateScope,
+        logger = rootLogger,
+        publicKey = UPDATE_PUBLIC_KEY,
+    )
     val updateService = UpdateService(
         client = http.engine,
         publicKey = UPDATE_PUBLIC_KEY,
         currentVersionCode = APP_VERSION_CODE,
-        platform = desktopPlatformKey(desktopOsKey()),
+        platform = updatePlatform,
         downloadDir = File(dataDir, "update"),
-        installer = installerFor(desktopOsKey()),
+        installer = installer,
         scope = updateScope,
-        configUpdates = remoteConfig.appUpdate,
+        configUpdates = updateFeed.latest,
         logger = rootLogger,
         autoDownload = { settings.flow(AppSettings.autoDownloadUpdates).value },
         autoDownloadFailed = { settings.flow(AppSettings.updateAutoDownloadFailed).value },
         rememberAutoDownloadFailed = { settings.put(AppSettings.updateAutoDownloadFailed, it) },
     )
-    val desktopUpdates = if (updateService.isEnabled) {
-        updateService.pruneDownloads()
-        DesktopAppUpdates(
-            updateService,
-            updateScope,
-            freshConfig = { remoteConfig.awaitFresh(timeoutMs = 3_000L) },
-            downloadSite = { remoteConfig.config.value.features.downloadPageUrl },
-            beforeRelaunch = beforeRelaunch,
-        )
-    } else {
-        null
-    }
+    updateService.pruneDownloads()
+    val desktopUpdates = DesktopAppUpdates(
+        updateService,
+        updateScope,
+        fetchUpdate = updateFeed::refresh,
+        downloadSite = GitHubUpdateFeed.DOWNLOAD_PAGE,
+        logger = rootLogger,
+        beforeRelaunch = beforeRelaunch,
+    )
 
     val core = SonoraCoreContainer()
     installLyrics(core.features, core.sources, core.uiExtensions, settings, rootLogger)

@@ -9,6 +9,9 @@ Scarica l'ultima versione dalla pagina [Releases](https://github.com/Spippolo-82
 - **Linux**: l'AppImage (rendila eseguibile con `chmod +x`) oppure il pacchetto `.deb`.
 - **Windows**: l'installer `Sonora-…-windows-x64.exe` oppure lo zip portabile.
 
+Anche sul computer gli aggiornamenti successivi arrivano dall'app. Fa eccezione lo zip portabile: Sonora ti avvisa e
+apre la pagina da cui scaricare il nuovo.
+
 ## La guida rapida
 
 Al primo avvio Sonora mostra cinque pagine che presentano le sorgenti, la Home, la Libreria e la ricerca, il lettore

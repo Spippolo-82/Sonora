@@ -496,6 +496,7 @@
     <string name="update_blocked_mac_swap">this macOS cannot swap the app in place</string>
     <string name="update_blocked_folder_read_only">the folder holding Sonora is not writable</string>
     <string name="update_blocked_not_deb">this copy was not installed from the .deb package</string>
+    <string name="update_blocked_portable">this is the portable copy</string>
     <string name="update_blocked_no_pkexec">pkexec or apt-get is missing</string>
     <string name="update_failed">Update failed: %1$s</string>
     <string name="update_official_site">Get it from the official website</string>

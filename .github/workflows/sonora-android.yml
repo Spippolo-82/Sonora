@@ -471,8 +471,9 @@ jobs:
         run: |
           shopt -s nullglob
           # update.json: what the app's updater reads from releases/latest/download/update.json.
-          # $3 is the manifest's file name and $4 its download page. Each APK entry is signed with UPDATE_KEY over
-          # "app-android-<abi>:<versionCode>:<sha256>", as the app's GitHubUpdateFeed checks it; a release of an app
+          # $3 is the manifest's file name and $4 its download page. Each entry is signed with UPDATE_KEY over
+          # "app-android-<abi>:<versionCode>:<sha256>", or "app-<platform>:..." for the desktop's, as the app's
+          # GitHubUpdateFeed checks it; a release of an app
           # that pins a public key (sonora.updatePublicKey) fails without that key or with one that does not match.
           update_json() {
             props=$(gh api "repos/$GITHUB_REPOSITORY/contents/gradle.properties?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw')
@@ -492,8 +493,8 @@ jobs:
               with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
                   f.write(text)
               return path
-          def signature(abi, sha256):
-              message = path_of("message", f"app-android-{abi}:{version_code}:{sha256}")
+          def signature(name, sha256):
+              message = path_of("message", f"app-{name}:{version_code}:{sha256}")
               der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", path_of("key.pem", key + "\n"), message], check=True, capture_output=True).stdout
               if pinned:
                   public = path_of("public.pem", "-----BEGIN PUBLIC KEY-----\n" + pinned + "\n-----END PUBLIC KEY-----\n")
@@ -502,15 +503,26 @@ jobs:
                   if subprocess.run(["openssl", "dgst", "-sha256", "-verify", public, "-signature", f.name, message], capture_output=True).returncode != 0:
                       sys.exit("::error::SONORA_UPDATE_KEY is not the key of gradle.properties' sonora.updatePublicKey")
               return base64.b64encode(der).decode()
+          def entry(path, name):
+              data = open(path, "rb").read()
+              built = {"url": base + os.path.basename(path), "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+              if key:
+                  built["signature"] = signature(name, built["sha256"])
+              return built
           android = {}
           for path in sorted(glob.glob("apks/*.apk")):
               m = re.search(r"-(arm64-v8a|armeabi-v7a|x86_64|x86)-release\.apk$", os.path.basename(path))
-              if not m:
-                  continue
-              data = open(path, "rb").read()
-              android[m.group(1)] = {"url": base + os.path.basename(path), "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-              if key:
-                  android[m.group(1)]["signature"] = signature(m.group(1), android[m.group(1)]["sha256"])
+              if m:
+                  android[m.group(1)] = entry(path, f"android-{m.group(1)}")
+          # The names desktopApp's updater looks for: its platform key, and "-appimage" for the AppImage.
+          desktop = {}
+          for name, pattern in {
+              "linux-x64": "desktop/Sonora-*-linux-x64.deb",
+              "linux-x64-appimage": "desktop/Sonora-*-x86_64.AppImage",
+              "windows-x64": "desktop/Sonora-*-windows-x64.exe",
+          }.items():
+              for path in glob.glob(pattern):
+                  desktop[name] = entry(path, name)
           notes = []
           for line in open(os.environ["NOTES_FILE"]).read().splitlines():
               line = re.sub(r"\s*\(\[[0-9a-f]{7}\]\([^)]*\)\)", "", line).strip()
@@ -523,6 +535,7 @@ jobs:
               "changelogUrl": f"https://github.com/{repo}/releases/tag/{tag}",
               "downloadPage": os.environ["DOWNLOAD_PAGE"],
               "android": android,
+              "desktop": desktop,
           }, open(os.environ["MANIFEST"], "w"), indent=1)
           PY
           }

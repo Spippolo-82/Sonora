@@ -1,11 +1,12 @@
 package io.ymusic.desktop.update
 
 import io.ymusic.remoteconfig.AppUpdate
-import io.ymusic.remoteconfig.RemoteConfigData
 import io.ymusic.ui.AppUpdateStatus
 import io.ymusic.ui.AppUpdates
 import io.ymusic.ui.UpdateCheck
 import io.ymusic.ui.UpdateDownload
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,10 +23,10 @@ import kotlin.system.exitProcess
 class DesktopAppUpdates(
     private val service: UpdateService,
     private val scope: CoroutineScope,
-    /** A freshly fetched config; null when none arrives in time. */
-    private val freshConfig: suspend () -> RemoteConfigData?,
-    /** The config's official download site, if it names one. */
-    private val downloadSite: () -> String?,
+    /** The newest release, fetched now; null when it carries no build for this platform. */
+    private val fetchUpdate: suspend () -> AppUpdate?,
+    private val downloadSite: String,
+    private val logger: Logger?,
     /** Stops single-instance hand-offs: the new version must wait for this process to exit, not hand its launch to it. */
     private val beforeRelaunch: () -> Unit,
 ) : AppUpdates {
@@ -57,12 +58,20 @@ class DesktopAppUpdates(
         notes = update.notes,
         changelogUrl = update.changelogUrl.takeIf { trusted },
         installInApp = trusted && update.installInApp,
-        downloadPage = if (trusted) update.downloadPage ?: downloadSite() ?: update.url else downloadSite(),
+        downloadPage = if (trusted) update.downloadPage ?: downloadSite else downloadSite,
         download = download,
     )
 
     override suspend fun checkNow(): UpdateCheck {
-        service.accept((freshConfig() ?: return UpdateCheck.Failed).appUpdate)
+        val fetched = try {
+            fetchUpdate()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            logger?.fork("update")?.log(Logger.Level.WARN, "update check failed", error)
+            return UpdateCheck.Failed
+        }
+        service.accept(fetched)
         return if (service.hasOffer) UpdateCheck.Found else UpdateCheck.UpToDate
     }
 

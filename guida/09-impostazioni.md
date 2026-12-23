@@ -90,9 +90,13 @@ anche i video di YouTube; i podcast non vengono mai inviati.
 
 ## Aggiornamenti
 
-Su Android Sonora si aggiorna da sola: **Info e aggiornamenti → Controlla aggiornamenti** cerca subito una nuova
+Sonora si aggiorna da sola: **Info e aggiornamenti → Controlla aggiornamenti** cerca subito una nuova
 versione, e **Scarica aggiornamenti automaticamente** la scarica appena esce. Android chiede il tuo permesso la prima
 volta che Sonora installa un aggiornamento.
+
+Sul computer, quando la nuova versione è pronta, **Installa ora** la installa e riavvia Sonora. Windows chiede la
+conferma dell'amministratore, il pacchetto `.deb` la password; l'AppImage si sostituisce senza chiedere nulla. Lo zip
+portabile non può aggiornarsi: Sonora apre la pagina da cui scaricare il nuovo.
 
 ## Log dell'app
 

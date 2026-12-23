@@ -50,6 +50,7 @@ import io.sonora.source.local.LocalLibrary
 import io.sonora.source.local.installLocalSource
 import io.sonora.source.server.installServerSources
 import io.sonora.source.youtube.installYouTubeSource
+import io.sonora.update.GitHubUpdateFeed
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.download.db.DownloadDatabase
@@ -557,7 +558,16 @@ class YMusicApplication : Application() {
             logger = rootLogger,
             ioDispatcher = Dispatchers.IO,
         )
-        val updateFeed = GitHubUpdateFeed(http.engine, scope, rootLogger, BuildConfig.UPDATE_PUBLIC_KEY, enabled = !BuildConfig.TEST_BUILD)
+        val updateFeed = GitHubUpdateFeed(
+            client = http.engine,
+            section = "android",
+            builds = Build.SUPPORTED_ABIS.toList(),
+            signedPrefix = "app-android-",
+            scope = scope,
+            logger = rootLogger,
+            publicKey = BuildConfig.UPDATE_PUBLIC_KEY,
+            enabled = !BuildConfig.TEST_BUILD,
+        )
         val updates = AndroidAppUpdates(
             context = this,
             client = http.engine,
