@@ -27,7 +27,8 @@ Sonora riunisce in una sola app la musica che hai in posti diversi. Ogni posto �
 - un **server musicale** tuo: Navidrome, Subsonic/OpenSubsonic, Jellyfin/Emby o Plex, anche più di uno;
 - la musica **su questo dispositivo**;
 - i **podcast** che segui;
-- **YouTube** e YouTube Music.
+- **YouTube**, per i video;
+- **YouTube Music**, per la musica.
 
 <img src="img/menu.png" alt="Il menu con le fonti" width="270">
 
@@ -72,6 +73,11 @@ certificato** e **Invia la password al server**.
 ### YouTube
 
 YouTube funziona anche senza accedere. Con l'accesso trovi la tua libreria, le tue playlist e i consigli per te.
+
+**YouTube** e **YouTube Music** sono due fonti, ognuna con il suo interruttore e la sua pagina: la prima ha i video, la
+seconda solo musica, con le schede *Per te*, *Esplora*, *Nuove uscite*, *Classifiche*, *Musica di tendenza*,
+*Consigliati* e *I più ascoltati*. L'accesso è uno solo e vale per entrambe. Se ti interessa solo la musica, spegni
+YouTube e lascia accesa YouTube Music.
 
 ## Home, Libreria e la ricerca
 
