@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.16
+
+### IMPROVED
+- Internal cleanup: unused code, strings and dependencies removed, with nothing changed in how the app works ([3f8f7ac](https://github.com/Spippolo-82/Sonora/commit/3f8f7ac3f1aa55e2889cde23a1fe0699b2088e4b))
+
 ## 4.2.15
 
 ### NEW
