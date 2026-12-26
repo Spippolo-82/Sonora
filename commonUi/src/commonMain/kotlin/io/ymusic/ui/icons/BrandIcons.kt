@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-// Logos: Simple Icons (CC0-1.0) for Jellyfin, Emby and YouTube; navidrome/website (Apache-2.0) for Navidrome;
+// Logos: Simple Icons (CC0-1.0) for Jellyfin, Emby, YouTube and YouTube Music; navidrome/website (Apache-2.0) for Navidrome;
 // Plex's chevron drawn after its brand mark. The marks belong to their owners.
 
 /** A service's logo: [mono] to tint like any icon, [color] in the service's own colors. */
@@ -26,6 +26,12 @@ object BrandIcons {
         BrandIcon(
             brand("YouTube", 24f, listOf(P_YOUTUBE to Color.Black)),
             brand("YouTubeColor", 24f, listOf(P_YOUTUBE_BOX to Color(0xFFFF0000), P_YOUTUBE_PLAY to Color.White)),
+        )
+    }
+    val YouTubeMusic: BrandIcon by lazy {
+        BrandIcon(
+            brand("YouTubeMusic", 24f, listOf(P_YOUTUBE_MUSIC to Color.Black)),
+            brand("YouTubeMusicColor", 24f, listOf(P_DISC to Color.White, P_YOUTUBE_MUSIC to Color(0xFFFF0000))),
         )
     }
 
@@ -55,4 +61,6 @@ private const val P_EMBY = "M11.041 0c-.007 0-1.456 1.43-3.219 3.176L4.615 6.352
 private const val P_PLEX = "M5 1.5h6.2L17.8 12l-6.6 10.5H5L11.6 12z"
 private const val P_YOUTUBE = "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
 private const val P_YOUTUBE_BOX = "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+private const val P_YOUTUBE_MUSIC = "M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z"
+private const val P_DISC = "M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22z"
 private const val P_YOUTUBE_PLAY = "M9.545 15.568V8.432L15.818 12z"

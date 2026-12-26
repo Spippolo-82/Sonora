@@ -18,6 +18,8 @@ import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
+import io.ymusic.dynamicengine.yt.YtFeedItem
+import io.ymusic.dynamicengine.yt.search
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.DesignColors
@@ -27,6 +29,7 @@ import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SearchSource
 import io.ymusic.ui.errorMessage
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.largestThumbUrl
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.search_source_failed
 import io.ymusic.ui.server.ServerOffline
@@ -45,6 +48,24 @@ internal fun podcastSearchSource(label: String, podcasts: PodcastFeature, onOpen
             SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
         }
     }
+
+/** YouTube's first videos; its own chip shows the whole search. */
+internal fun youtubeSearchSource(label: String, graph: AppGraph, coordinator: PlaybackCoordinator): SearchSource =
+    SearchSource(AppSource.YouTube.key, AppSource.YouTube.icon, label) { query ->
+        val page = graph.engines.search(query = query, logger = graph.logger?.fork("youtube-search"))
+        page.sections.flatMap { it.items }
+            .filter { it.kind == YtFeedItem.KIND_VIDEO }
+            .distinctBy { it.id }
+            .take(VIDEOS)
+            .map { video ->
+                val line = listOfNotNull(video.subtitleLine1, video.subtitleLine2).joinToString(" · ")
+                SearchHit("y:video:${video.id}", SearchKind.Videos, AppSource.YouTube.key, video.title, line, video.thumbs.largestThumbUrl()) {
+                    coordinator.playNow(video)
+                }
+            }
+    }
+
+private const val VIDEOS = 6
 
 internal suspend fun playServerSongs(server: MusicServer, songs: List<ServerSong>, index: Int, graph: AppGraph, coordinator: PlaybackCoordinator) {
     try {

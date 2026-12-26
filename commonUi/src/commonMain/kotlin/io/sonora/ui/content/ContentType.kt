@@ -68,7 +68,7 @@ internal enum class ContentType(val key: String, val label: StringResource, val 
 
 private val MusicKinds = setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs)
 
-/** What this source holds of [type], null when nothing: YouTube's lists and any source's list of videos are Video, YouTube's music library Music. */
+/** What this source holds of [type], null when nothing: YouTube's lists and any source's list of videos are Video. */
 internal fun LibrarySource.forType(type: ContentType): LibrarySource? {
     val youtube = key == AppSource.YouTube.key
     val podcasts = key == AppSource.Podcasts.key

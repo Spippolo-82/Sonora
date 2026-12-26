@@ -78,14 +78,14 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import kotlin.random.Random
 
-/** One active source on the merged Home; [key] is its menu key (youtube, local, podcasts, server:<id>). */
+/** One active source on the merged Home; [key] is its menu key (youtube, youtube_music, local, podcasts, server:<id>). */
 internal class MergedHomeSource(val key: String, val icon: ImageVector, val title: String)
 
 private const val PICKS_PER_SOURCE = 4
 
 /**
  * The Home of every active source at once: a showcase drawing from all of them, then each source's own shelves
- * under its name: servers, the device, podcasts, then YouTube, then every other switched-on source's own Home feed.
+ * under its name: servers, the device, podcasts, then YouTube and YouTube Music, then every other switched-on source's own Home feed.
  * A source's name opens its own Home.
  */
 @Composable
@@ -122,6 +122,8 @@ internal fun MergedHomeScreen(
     val podcasts = coordinator.podcasts
     val showPodcasts = active.podcasts && podcasts != null
     val showYouTube = active.youtube
+    val showYouTubeMusic = active.youtubeMusic
+    val playsYouTube = showYouTube || showYouTubeMusic
     val refresh = remember { ShelfRefresh() }
     LaunchedEffect(refresh) { graph.refreshRequests.collect { asked -> refresh.follow(asked) } }
     val openYouTubeItem: (YtFeedItem) -> Unit = { item ->
@@ -192,7 +194,7 @@ internal fun MergedHomeScreen(
         val picksSettled = loadedServer != null && loadedLocal != null && latest != null
         val picks = rememberSteady(newestPicks, picksSettled, listOf(refresh.asked, showServer, showLocal, showPodcasts)) { it.key }
 
-        val welcome = !showYouTube && sources.all { it.key == AppSource.Local.key || it.key == AppSource.Podcasts.key } &&
+        val welcome = !playsYouTube && sources.all { it.key == AppSource.Local.key || it.key == AppSource.Podcasts.key } &&
             (!showLocal || loadedLocal?.isEmpty() == true) && (!showPodcasts || subscriptions.isEmpty())
         if (welcome) {
             HomeWelcome(graph.scanLibraryFolder, onAddServer, onPickFolder, onOpenSources, Modifier.padding(bottom = LocalMiniPlayerInset.current))
@@ -210,6 +212,7 @@ internal fun MergedHomeScreen(
                     HomeBlockSource.Local -> sources.firstOrNull { it.key == AppSource.Local.key }
                     HomeBlockSource.Podcasts -> sources.firstOrNull { it.key == AppSource.Podcasts.key }
                     HomeBlockSource.YouTube -> sources.firstOrNull { it.key == AppSource.YouTube.key }
+                    HomeBlockSource.YouTubeMusic -> sources.firstOrNull { it.key == AppSource.YouTubeMusic.key }
                 }
             }
             val available = buildMap {
@@ -218,6 +221,7 @@ internal fun MergedHomeScreen(
                 if (showLocal) put(HomeBlockSource.Local, sourceOf(HomeBlockSource.Local)?.title)
                 if (showPodcasts) put(HomeBlockSource.Podcasts, sourceOf(HomeBlockSource.Podcasts)?.title)
                 if (showYouTube) put(HomeBlockSource.YouTube, sourceOf(HomeBlockSource.YouTube)?.title)
+                if (showYouTubeMusic) put(HomeBlockSource.YouTubeMusic, sourceOf(HomeBlockSource.YouTubeMusic)?.title)
             }
             val scrobbleAccounts by rememberScrobbleAccounts(graph)
             val listenBrainz = io.sonora.core.spi.ScrobbleService.ListenBrainz in scrobbleAccounts
@@ -268,10 +272,10 @@ internal fun MergedHomeScreen(
                             HomeBlock.ListenBrainzArtists -> ListenBrainzArtistsShelf(
                                 graph,
                                 coordinator,
-                                LbArtistActions(server.takeIf { showServer }, showLocal, onServerArtist, onLocalArtist, onSearchOnline.takeIf { showYouTube }),
+                                LbArtistActions(server.takeIf { showServer }, showLocal, onServerArtist, onLocalArtist, onSearchOnline.takeIf { playsYouTube }),
                                 onOpenSources,
                             )
-                            HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, showYouTube), onOpenSources)
+                            HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, playsYouTube), onOpenSources)
                             HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openRecent) }
                             HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openMostPlayed) }
                             HomeBlock.Favorites -> server?.let { s ->
@@ -298,8 +302,9 @@ internal fun MergedHomeScreen(
                                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                items(youtubeTabs.size, key = { youtubeTabs[it].key }) { index ->
-                                    val tab = youtubeTabs[index]
+                                val tabs = youtubeTabs.filter { it.music }
+                                items(tabs.size, key = { tabs[it].key }) { index ->
+                                    val tab = tabs[index]
                                     AppChip(stringResource(tab.label), selected = false) { onYouTubeTab(tab) }
                                 }
                             }
@@ -325,7 +330,7 @@ internal fun MergedHomeScreen(
                 }
             }
             if (opener != null) {
-                val shownElsewhere = setOfNotNull(AppSource.YouTube.key, server?.takeIf { showServer }?.let { serverSourceKey(it.account) })
+                val shownElsewhere = setOfNotNull(AppSource.YouTubeMusic.key, server?.takeIf { showServer }?.let { serverSourceKey(it.account) })
                 SourceFeedShelves(graph, sources, shownElsewhere, servers, opener, onOpenSource)
             }
             var customizing by remember { mutableStateOf(false) }

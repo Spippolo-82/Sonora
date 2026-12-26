@@ -8,7 +8,6 @@ import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.embeddedEngineJsSource
 import io.ymusic.dynamicengine.yt.applyYtLocale
-import io.ymusic.settings.InMemorySettingsStore
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
@@ -70,7 +69,7 @@ class ContentLocaleTest {
         runBlocking { engines.start() }
         try {
             runComposeUiTest {
-                val settings = InMemorySettingsStore()
+                val settings = youTubeMusicOnly()
                 val graph = AppGraph(engines = engines, player = StubPlayer(), settings = settings, playerSurface = {})
                 setContent { App(graph) }
 
@@ -98,7 +97,7 @@ class ContentLocaleTest {
         runBlocking { engines.start() }
         try {
             runComposeUiTest {
-                val settings = InMemorySettingsStore()
+                val settings = youTubeMusicOnly()
                 val graph = AppGraph(engines = engines, player = StubPlayer(), settings = settings, playerSurface = {})
                 setContent { App(graph) }
 

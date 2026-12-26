@@ -19,8 +19,10 @@ import io.sonora.ui.library.LibraryPlaylistEdits
 import io.sonora.ui.library.localLibrarySource
 import io.sonora.ui.library.podcastLibrarySource
 import io.sonora.ui.library.serverLibrarySource
-import io.sonora.ui.library.youtubeLibrarySource
+import io.sonora.ui.library.youtubeMusicLibrarySource
+import io.sonora.ui.library.youtubeVideoLibrarySource
 import io.sonora.ui.search.podcastSearchSource
+import io.sonora.ui.search.youtubeSearchSource
 import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.sources.CanonicalOpener
 import io.sonora.ui.sources.asks
@@ -90,7 +92,7 @@ internal fun drawerSources(
     currentKey: String?,
 ): List<DrawerSource> = buildList {
     active.appSources.forEach { entry ->
-        val subtitle = if (entry == AppSource.YouTube && signedIn) account?.let { it.name ?: it.handle ?: it.email } else null
+        val subtitle = if (AppSource.onYouTubeAccount(entry.key) && signedIn) account?.let { it.name ?: it.handle ?: it.email } else null
         add(DrawerSource(entry.key, entry.icon, stringResource(entry.label), subtitle, active.isOn(entry.key), entry.key == currentKey))
     }
     servers.forEach { account ->
@@ -126,6 +128,7 @@ internal fun rememberCanonicalOpener(
 @Composable
 internal fun shellSearchSources(
     graph: AppGraph,
+    coordinator: PlaybackCoordinator,
     active: ActiveSources,
     servers: List<ServerAccount>,
     podcasts: PodcastFeature?,
@@ -138,6 +141,7 @@ internal fun shellSearchSources(
     val localLabel = stringResource(AppSource.Local.label)
     val podcastsLabel = stringResource(AppSource.Podcasts.label)
     val youtubeLabel = stringResource(AppSource.YouTube.label)
+    val youtubeMusicLabel = stringResource(AppSource.YouTubeMusic.label)
     return buildList {
         servers.forEach { account ->
             val key = serverSourceKey(account)
@@ -145,7 +149,8 @@ internal fun shellSearchSources(
         }
         if (AppSource.Local.key in keys) add(SearchSource(AppSource.Local.key, AppSource.Local.icon, localLabel))
         if (active.podcasts && podcasts != null) add(podcastSearchSource(podcastsLabel, podcasts, routes.revealPodcast))
-        if (active.youtube) add(SearchSource(AppSource.YouTube.key, AppSource.YouTube.icon, youtubeLabel))
+        if (AppSource.YouTubeMusic.key in keys) add(SearchSource(AppSource.YouTubeMusic.key, AppSource.YouTubeMusic.icon, youtubeMusicLabel))
+        if (active.youtube) add(youtubeSearchSource(youtubeLabel, graph, coordinator))
     }
 }
 
@@ -182,6 +187,7 @@ internal fun shellLibrarySources(
     val smartLabel = stringResource(Res.string.smart_desc)
     val podcastsLabel = stringResource(AppSource.Podcasts.label)
     val youtubeLabel = stringResource(AppSource.YouTube.label)
+    val youtubeMusicLabel = stringResource(AppSource.YouTubeMusic.label)
     val scanning = LocalScanController.current?.running == true
     val localVideos by produceState(false, graph.mediaStore, scanning) {
         val store = graph.mediaStore ?: return@produceState
@@ -214,7 +220,8 @@ internal fun shellLibrarySources(
                 )
             }
         },
-        AppSource.YouTube.key to { if (signedIn) youtubeLibrarySource(youtubeLabel, graph, coordinator, routes.openItem, routes.downloadPlaylist) else null },
+        AppSource.YouTubeMusic.key to { if (signedIn) youtubeMusicLibrarySource(youtubeMusicLabel, graph, routes.openItem, routes.downloadPlaylist) else null },
+        AppSource.YouTube.key to { if (signedIn) youtubeVideoLibrarySource(youtubeLabel, graph, coordinator, routes.openItem, routes.downloadPlaylist) else null },
         AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast, graph.downloads, playDownloads) } },
     )
 }

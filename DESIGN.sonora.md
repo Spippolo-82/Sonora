@@ -56,6 +56,7 @@ Sonora is being unified: every screen is built from the same pieces, so a new ki
 | A question the user has to answer before something goes on (trust a certificate, send over http) | `widgets.Sheet`: `SonoraSheet` with its `SheetHeader`, the body, then the actions as `DialogSecondaryButton`s and one `DialogPrimaryButton` last; the safe choice is the filled one |
 | A page's tabs (a source home's For you, Music, Charts…) | `TabPill` (`:core-design`): filled pills, the picked one in the accent |
 | A source's home feed | as the YouTube one (`ExploreFeed`): showcase, tabs, then each section as a shelf: songs four to a `MediaRow` column, `MediaCard`s, round channels, mood tiles; a section without a title as `MediaRow`s |
+| YouTube and YouTube Music | Two sources over one account (`AppSource.YouTube`, `AppSource.YouTubeMusic`): videos, their Library lists and the full video search belong to the first, every music feed, the saved music and the music search to the second. `DiscoverTab.music` says whose page a tab is on |
 | The Home of the Video type | `VideoHome` (`io.sonora.ui.youtube`): `ExploreFeed` with `largeCards` (one column of 16:9 cards on a phone, more in a wide window), the followed channels and their latest videos in `beforeFeed`, YouTube's own order; what the showcase shows is left out of the cards |
 
 Actions in a showcase: albums get Play, Shuffle and the heart; items that are not albums (videos, episodes) get Play and Share instead of Shuffle, and the heart only where the source keeps one.

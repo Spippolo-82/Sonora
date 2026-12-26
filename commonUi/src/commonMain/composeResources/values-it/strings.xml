@@ -833,7 +833,6 @@
     <string name="video_home_subscriptions">Novità dai canali che segui</string>
     <string name="video_home_subscriptions_failed">I tuoi canali non si sono caricati</string>
     <string name="discover_yt_music">YouTube Music</string>
-    <string name="yt_library_youtube">YouTube</string>
     <string name="yt_library_guest">La tua libreria YouTube richiede un account YouTube</string>
     <string name="home_playlists">Le tue playlist</string>
     <string name="server_playlist_added">Aggiunto a %1$s</string>
@@ -1204,7 +1203,7 @@
         <item quantity="other">%1$d righe</item>
     </plurals>
     <string name="home_block_showcase">In evidenza</string>
-    <string name="home_block_yt_shortcuts">Scorciatoie YouTube</string>
+    <string name="home_block_yt_shortcuts">Scorciatoie YouTube Music</string>
     <string name="playlist_no_songs">Questa playlist è vuota</string>
     <string name="auto_view_automatic">Automatica</string>
     <string name="home_block_items">Elementi</string>

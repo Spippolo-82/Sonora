@@ -47,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The one Search: a field that asks every active source at once, the recent searches while it is empty, chips to
  * keep one source and pills to keep one kind. The YouTube chip shows YouTube's own full search, with its kinds and
- * filters; its suggestions show under the field while YouTube is on.
+ * filters; its suggestions show under the field while YouTube or YouTube Music is on.
  */
 @Composable
 internal fun UnifiedSearchScreen(
@@ -64,7 +64,7 @@ internal fun UnifiedSearchScreen(
 ) {
     val log = remember { graph.logger?.fork("unified-search") }
     val query = state.query
-    val youtube = sources.any { it.key == AppSource.YouTube.key }
+    val youtube = sources.any { AppSource.onYouTubeAccount(it.key) }
     val only = state.only?.takeIf { key -> sources.any { it.key == key } }
     val onYouTube = only == SearchState.YOUTUBE_KEY
     val recentStored by remember(graph) { graph.settings.flow(AppSettings.recentSearches) }.collectAsStateWithLifecycle()

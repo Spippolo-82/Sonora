@@ -144,8 +144,8 @@ internal fun serverLibrarySource(
     }
 }
 
-/** The signed-in YouTube Music library's playlists, albums and artists; a tap opens the item's page. */
-internal fun youtubeLibrarySource(
+/** The signed-in account's own lists on YouTube: history, likes, playlists, subscriptions. */
+internal fun youtubeVideoLibrarySource(
     label: String,
     graph: AppGraph,
     coordinator: PlaybackCoordinator,
@@ -156,10 +156,24 @@ internal fun youtubeLibrarySource(
         AppSource.YouTube.key,
         AppSource.YouTube.icon,
         label,
-        setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists),
+        emptySet(),
         extras = youtubeLibraryExtras(graph, coordinator, onOpen, onDownload),
+    ) { liveLibrary(flow { emit(emptyList()) }) }
+
+/** The signed-in YouTube Music library's playlists, albums and artists; a tap opens the item's page. */
+internal fun youtubeMusicLibrarySource(
+    label: String,
+    graph: AppGraph,
+    onOpen: (YtFeedItem) -> Unit,
+    onDownload: ((YtFeedItem) -> Unit)?,
+): LibrarySource =
+    LibrarySource(
+        AppSource.YouTubeMusic.key,
+        AppSource.YouTubeMusic.icon,
+        label,
+        setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists),
     ) { kind ->
-        val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key))
+        val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTubeMusic.key))
         val items = youtubePaged { graph.engines.extractMusicLibrary(it, log) }
         savedLibrary(graph.playHistory?.screenCache, "library:youtube", YtFeedItemsCodec, log, items) { all ->
             all.filter { item ->
@@ -173,7 +187,7 @@ internal fun youtubeLibrarySource(
                 SearchHit(
                     "y:${item.kind}:${item.id}",
                     kind,
-                    AppSource.YouTube.key,
+                    AppSource.YouTubeMusic.key,
                     item.title,
                     listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
                     item.thumbs.largestThumbUrl(),

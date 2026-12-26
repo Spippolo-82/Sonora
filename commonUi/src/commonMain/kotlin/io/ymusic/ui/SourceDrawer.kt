@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.spi.YouTubeSource
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_collapsed
@@ -58,7 +59,7 @@ import io.ymusic.ui.resources.sources_manage
 import io.ymusic.ui.resources.update_check
 import org.jetbrains.compose.resources.stringResource
 
-/** One source in the menu: [key] is what [AppSettings.activeSources] stores (youtube, local, podcasts, server:<id>). */
+/** One source in the menu: [key] is what [AppSettings.activeSources] stores (youtube, youtube_music, local, podcasts, server:<id>). */
 internal data class DrawerSource(
     val key: String,
     val icon: ImageVector,
@@ -72,7 +73,7 @@ internal data class DrawerSource(
 internal class DrawerPlaylist(val key: String, val name: String, val icon: ImageVector, val sourceIcon: ImageVector, val onOpen: () -> Unit)
 
 /** The parsed [AppSettings.activeSources]; empty means every source is on. */
-internal fun activeSourceKeys(stored: String): Set<String> = stored.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+internal fun activeSourceKeys(stored: String): Set<String> = YouTubeSource.activeKeys(stored)
 
 /** [all] with [key] switched; never switches the last source off. */
 internal fun toggledSources(stored: String, all: List<String>, key: String): String {
@@ -83,7 +84,9 @@ internal fun toggledSources(stored: String, all: List<String>, key: String): Str
     } else {
         on.add(key)
     }
-    return if (on.containsAll(all)) "" else all.filter { it in on }.joinToString(",")
+    if (on.containsAll(all)) return ""
+    val musicOff = AppSource.YouTube.key in on && AppSource.YouTubeMusic.key in all && AppSource.YouTubeMusic.key !in on
+    return (all.filter { it in on } + listOfNotNull(YouTubeSource.MUSIC_OFF.takeIf { musicOff })).joinToString(",")
 }
 
 /**

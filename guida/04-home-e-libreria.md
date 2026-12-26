@@ -68,7 +68,7 @@ la vista scelte restano anche dopo aver chiuso l'app.
   scarica e condividi.
 
 - **Una sorgente alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
-  sorgente sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo, **Tutti gli artisti** su un server; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube; ultimi
+  sorgente sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo, **Tutti gli artisti** su un server; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube (playlist, album e artisti salvati su YouTube Music stanno insieme agli altri); ultimi
   episodi e quelli da finire per i podcast.
 - **Su questo dispositivo** apre la gestione delle cartelle; **Scansiona** cerca i brani nuovi e l'elenco si
   aggiorna a fine scansione.
