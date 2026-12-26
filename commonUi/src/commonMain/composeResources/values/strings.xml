@@ -974,7 +974,6 @@
     <string name="video_home_subscriptions">New from your channels</string>
     <string name="video_home_subscriptions_failed">Your channels did not load</string>
     <string name="discover_yt_music">YouTube Music</string>
-    <string name="yt_library_youtube">YouTube</string>
     <string name="yt_library_guest">Your YouTube library needs a YouTube account</string>
     <string name="home_playlists">Your playlists</string>
     <string name="server_playlist_added">Added to %1$s</string>
@@ -1221,7 +1220,7 @@
         <item quantity="other">%1$d rows</item>
     </plurals>
     <string name="home_block_showcase">Highlights</string>
-    <string name="home_block_yt_shortcuts">YouTube shortcuts</string>
+    <string name="home_block_yt_shortcuts">YouTube Music shortcuts</string>
     <string name="playlist_no_songs">This playlist is empty</string>
     <string name="auto_view_automatic">Automatic</string>
     <string name="home_block_items">Items</string>

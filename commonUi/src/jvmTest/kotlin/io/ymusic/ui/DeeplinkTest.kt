@@ -2,7 +2,6 @@ package io.ymusic.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
@@ -72,8 +71,6 @@ class DeeplinkTest {
             runComposeUiTest {
                 val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {})
                 setContent { App(graph, androidx.compose.runtime.mutableStateOf(AppSection.Discover)) }
-                waitUntilAtLeastOneExists(hasText("For you"), 20_000)
-                onNodeWithText("For you").performClick()
                 waitUntilAtLeastOneExists(hasText("Sky Decade"), 20_000)
                 onNodeWithActionLabel("View all").performClick()
 

@@ -5,7 +5,6 @@ import androidx.compose.runtime.setValue
 import io.ymusic.settings.AppSettings
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.discover_for_you
-import io.ymusic.ui.resources.discover_yt_music
 import io.ymusic.ui.resources.home_block_showcase
 import io.ymusic.ui.resources.home_block_yt_shortcuts
 import io.ymusic.ui.resources.home_playlists
@@ -27,7 +26,7 @@ import io.ymusic.ui.resources.ytmusic_tab_new_releases
 import org.jetbrains.compose.resources.StringResource
 
 /** Where a [HomeBlock]'s content comes from; [Mixed] draws from every source. */
-internal enum class HomeBlockSource { Mixed, Server, Local, Podcasts, YouTube }
+internal enum class HomeBlockSource { Mixed, Server, Local, Podcasts, YouTube, YouTubeMusic }
 
 /** One shelf of the merged Home; [id] is its stable name in [AppSettings.homeLayout]. */
 internal enum class HomeBlock(
@@ -54,12 +53,12 @@ internal enum class HomeBlock(
     LocalMostPlayed("local.most_played", HomeBlockSource.Local, Res.string.local_home_most_played, true),
     PodcastLatest("podcasts.latest", HomeBlockSource.Podcasts, Res.string.podcast_latest, true),
     YouTubeForYou("yt.home", HomeBlockSource.YouTube, Res.string.discover_for_you, true, DiscoverTab.Home),
-    YouTubeMusic("yt.music", HomeBlockSource.YouTube, Res.string.tab_music, true, DiscoverTab.Music),
-    YouTubeMusicHome("yt.music_home", HomeBlockSource.YouTube, Res.string.discover_yt_music, false, DiscoverTab.MusicHome),
-    YouTubeExplore("yt.explore", HomeBlockSource.YouTube, Res.string.ytmusic_tab_explore, false, DiscoverTab.Explore),
-    YouTubeNewReleases("yt.new_releases", HomeBlockSource.YouTube, Res.string.ytmusic_tab_new_releases, false, DiscoverTab.NewReleases),
-    YouTubeCharts("yt.charts", HomeBlockSource.YouTube, Res.string.ytmusic_tab_charts, false, DiscoverTab.Charts),
-    YouTubeShortcuts("yt.shortcuts", HomeBlockSource.YouTube, Res.string.home_block_yt_shortcuts, true, shelf = false),
+    YouTubeMusicHome("yt.music_home", HomeBlockSource.YouTubeMusic, Res.string.discover_for_you, true, DiscoverTab.MusicHome),
+    YouTubeMusic("yt.music", HomeBlockSource.YouTubeMusic, Res.string.tab_music, true, DiscoverTab.Music),
+    YouTubeExplore("yt.explore", HomeBlockSource.YouTubeMusic, Res.string.ytmusic_tab_explore, false, DiscoverTab.Explore),
+    YouTubeNewReleases("yt.new_releases", HomeBlockSource.YouTubeMusic, Res.string.ytmusic_tab_new_releases, false, DiscoverTab.NewReleases),
+    YouTubeCharts("yt.charts", HomeBlockSource.YouTubeMusic, Res.string.ytmusic_tab_charts, false, DiscoverTab.Charts),
+    YouTubeShortcuts("yt.shortcuts", HomeBlockSource.YouTubeMusic, Res.string.home_block_yt_shortcuts, true, shelf = false),
 }
 
 internal val HomeItemChoices = listOf(6, 12, 18, 24)

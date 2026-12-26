@@ -3,7 +3,6 @@ package io.ymusic.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
@@ -47,9 +46,6 @@ class FeedCachingTest {
                 val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {})
                 val section = androidx.compose.runtime.mutableStateOf(AppSection.Discover)
                 setContent { App(graph, section) }
-                waitUntilAtLeastOneExists(hasText("For you"), 20_000)
-                onNodeWithText("For you").performClick()
-
                 waitUntilAtLeastOneExists(hasText("Mock Text 010", substring = true), 20_000)
                 // The startup Trending tab is a /browse too.
                 val loadedCalls = browseCalls.get()

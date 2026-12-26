@@ -201,7 +201,7 @@ class AppNavigationTest {
         runBlocking { engines.start() }
         try {
             runComposeUiTest {
-                val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {})
+                val graph = AppGraph(settings = youTubeVideosOnly(), engines = engines, player = StubPlayer(), playerSurface = {})
                 setContent { App(graph) }
 
                 // Home loads once, then the desktop F5 path (AppGraph.requestRefresh) refetches it.
@@ -318,7 +318,7 @@ class AppNavigationTest {
         }
         try {
             runComposeUiTest {
-                val graph = AppGraph(settings = InMemorySettingsStore(), engines = engines, player = StubPlayer(), playerSurface = {}, core = localCore(store))
+                val graph = AppGraph(settings = youTubeMusicPicked(), engines = engines, player = StubPlayer(), playerSurface = {}, core = localCore(store))
                 val section = androidx.compose.runtime.mutableStateOf(AppSection.Library)
                 setContent { App(graph, section) }
 

@@ -161,7 +161,7 @@ internal fun SourcesScreen(
     if (adding) {
         AddSourceSheet(
             builtIns = sources.filter { source ->
-                (source.key == AppSource.YouTube.key && youtube?.signedIn == false) ||
+                (AppSource.onYouTubeAccount(source.key) && youtube?.signedIn == false) ||
                     (!source.active && servers.none { serverSourceKey(it) == source.key })
             },
             youtube = youtube,
@@ -172,7 +172,7 @@ internal fun SourcesScreen(
             onPickBuiltIn = { source ->
                 adding = false
                 if (!source.active) onToggle(source.key)
-                if (source.key == AppSource.YouTube.key && youtube?.signedIn == false) youtube.onSignIn() else onOpen(source.key)
+                if (AppSource.onYouTubeAccount(source.key) && youtube?.signedIn == false) youtube.onSignIn() else onOpen(source.key)
             },
             onDismiss = { adding = false },
         )
@@ -183,7 +183,7 @@ internal fun SourcesScreen(
             graph = graph,
             source = source,
             server = servers.firstOrNull { serverSourceKey(it) == source.key },
-            youtube = youtube.takeIf { source.key == AppSource.YouTube.key },
+            youtube = youtube.takeIf { AppSource.onYouTubeAccount(source.key) },
             onOpen = {
                 acting = null
                 onOpen(source.key)
@@ -258,7 +258,7 @@ private fun sourceStatus(source: DrawerSource, server: ServerAccount?, youtube: 
         stringResource(Res.string.sources_server_home).takeIf { server.mainUrl.isNotBlank() },
         if (server.kind == ServerKind.WebDav) folderScanStatus(server.id) else null,
     ).joinToString(" · ")
-    source.key == AppSource.YouTube.key -> youtube?.let { yt ->
+    AppSource.onYouTubeAccount(source.key) -> youtube?.let { yt ->
         val name = yt.account?.let { it.name ?: it.handle ?: it.email }
         when {
             !yt.signedIn -> stringResource(Res.string.sources_youtube_signed_out)
@@ -463,7 +463,7 @@ private fun AddSourceSheet(
                 AddSourceHeading(Res.string.source_add_builtin)
                 SegmentedList(Modifier.fillMaxWidth().padding(horizontal = DesignSpacing.SettingsCardInset)) {
                     builtIns.forEach { source ->
-                        val signIn = source.key == AppSource.YouTube.key && youtube?.signedIn == false
+                        val signIn = AppSource.onYouTubeAccount(source.key) && youtube?.signedIn == false
                         val hint = stringResource(if (signIn) Res.string.settings_youtube_sign_in else Res.string.source_add_turn_on)
                         AddSourceRow({ DrawerSourceBadge(source, null) }, source.title, hint) { onPickBuiltIn(source) }
                     }

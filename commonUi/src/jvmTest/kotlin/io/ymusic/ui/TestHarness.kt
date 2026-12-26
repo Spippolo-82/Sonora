@@ -35,6 +35,10 @@ import io.ymusic.player.Progress
 import io.ymusic.player.QueueState
 import io.ymusic.player.ScaleMode
 import io.ymusic.player.VideoQualityState
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.InMemorySettingsStore
+import io.ymusic.settings.SettingsStore
+import io.ymusic.settings.put
 import kmphttp.AsyncInterceptor
 import kmphttp.Cache
 import kmphttp.CookieJar
@@ -52,6 +56,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody.Companion.asResponseBody
 import okio.Buffer
@@ -65,6 +70,23 @@ internal fun hasActionLabel(label: String): SemanticsMatcher =
 internal fun SemanticsNodeInteractionsProvider.onNodeWithActionLabel(label: String) = onNode(hasActionLabel(label))
 
 internal fun SemanticsNodeInteractionsProvider.onAllNodesWithActionLabel(label: String) = onAllNodes(hasActionLabel(label))
+
+/** YouTube Music as the one source on, opening on its Trending music tab. */
+internal fun youTubeMusicOnly(): SettingsStore = youTubeMusicPicked().also {
+    runBlocking { it.put(AppSettings.activeSources, AppSource.YouTubeMusic.key) }
+}
+
+/** Every source on, YouTube Music's page the one picked, on its Trending music tab. */
+internal fun youTubeMusicPicked(): SettingsStore = InMemorySettingsStore().also {
+    runBlocking {
+        it.put(AppSettings.source, AppSource.YouTubeMusic.key)
+        it.put(AppSettings.lastDiscoverTab, DiscoverTab.Music.key)
+    }
+}
+
+internal fun youTubeVideosOnly(): SettingsStore = InMemorySettingsStore().also {
+    runBlocking { it.put(AppSettings.activeSources, toggledSources("", listOf("youtube", "youtube_music"), "youtube_music")) }
+}
 
 /** A canned [KmpHttpClient]: [handler] gets each request plus its decoded body text. */
 internal class CannedHttp(

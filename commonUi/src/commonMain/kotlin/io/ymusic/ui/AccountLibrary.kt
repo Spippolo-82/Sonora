@@ -50,7 +50,6 @@ internal fun AccountLibraryScreen(
     onSwitchAccount: () -> Unit,
     onOpen: ((YtFeedItem) -> Unit)?,
     onDeeplink: ((link: String, title: String?) -> Unit)?,
-    topContent: @Composable () -> Unit,
 ) {
     ExploreFeed(
         session.pager,
@@ -60,10 +59,7 @@ internal fun AccountLibraryScreen(
         listState = session.listState,
         onDeeplink = onDeeplink,
         topContent = {
-            Column {
-                topContent()
-                account?.let { AccountLibraryHeader(it, onSignOut, onSwitchAccount, onDeeplink) }
-            }
+            account?.let { AccountLibraryHeader(it, onSignOut, onSwitchAccount, onDeeplink) }
         },
     )
 }

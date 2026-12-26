@@ -157,7 +157,6 @@ import io.ymusic.ui.resources.discover_no_anonymous_home
 import io.ymusic.ui.resources.discover_no_recommendations
 import io.ymusic.ui.resources.discover_no_top_tracks
 import io.ymusic.ui.resources.discover_no_trending
-import io.ymusic.ui.resources.discover_yt_music
 import io.ymusic.ui.resources.downloads_now
 import io.ymusic.ui.resources.downloads_starts_on_wifi
 import io.ymusic.ui.resources.link_open_failed
@@ -579,15 +578,20 @@ private fun AppRoot(
         DisposableEffect(search) { onDispose { search.close() } }
         LaunchedEffect(graph) { mergeLegacyHistory(graph.settings) }
         var searchReturn by remember { mutableStateOf<AppSection?>(null) }
-        fun openUnifiedSearch(query: String?, youtube: Boolean, voice: Boolean = false) {
+        val activeSourcesStored by remember(graph) { graph.settings.flow(AppSettings.activeSources) }.collectAsStateWithLifecycle()
+        val allSourceKeys = ActiveSources.offered(graph.core.queries, podcasts = podcastsTab != null, servers)
+        val active = ActiveSources.of(activeSourcesStored, allSourceKeys)
+        // Where a search meant for the web goes: YouTube, or YouTube Music while the videos are off.
+        val onlineSource = if (active.youtube || !active.youtubeMusic) AppSource.YouTube else AppSource.YouTubeMusic
+        fun openUnifiedSearch(query: String?, only: AppSource?, voice: Boolean = false) {
             graph.pip.nowPlayingOpen.value = false
             nowPlayingPeeking = false
             if (section != AppSection.Search) searchReturn = section
             navigator.popToRoot(AppSection.Search)
             onSection(AppSection.Search)
-            search.open(query, youtube, voice)
+            search.open(query, only?.key, voice)
         }
-        val openSearch: () -> Unit = { openUnifiedSearch(null, youtube = true) }
+        val openSearch: () -> Unit = { openUnifiedSearch(null, onlineSource) }
         DisposableEffect(drawer, scope) {
             GlobalShortcutActions.toggleNavDrawer = {
                 scope.launch { if (drawer.isOpen) drawer.close() else drawer.open() }
@@ -600,11 +604,20 @@ private fun AppRoot(
                 GlobalShortcutActions.closeNavDrawerIfOpen = { false }
             }
         }
+        // One section shows both pages: picking the other source leaves the first one's tab and what was open over it.
+        LaunchedEffect(source) {
+            val music = source == AppSource.YouTubeMusic
+            if ((music || source == AppSource.YouTube) && discoverTab.music != music) {
+                discoverTab = if (music) DiscoverTab.MusicHome else DiscoverTab.Home
+                navigator.popToRoot(AppSection.Discover)
+            }
+        }
+        val pageTabs = discoverTabs.filter { it.music == discoverTab.music }
         // Only while the tab row shows: a pushed page or Now Playing covers it.
         if (section == AppSection.Discover && layers.isEmpty() && !nowPlayingOpen) {
-            DisposableEffect(discoverTabs) {
+            DisposableEffect(pageTabs) {
                 val remove = GlobalShortcutActions.pushTabHandler { i ->
-                    discoverTabs.getOrNull(i - 1)?.let { discoverTab = it; true } ?: false
+                    pageTabs.getOrNull(i - 1)?.let { discoverTab = it; true } ?: false
                 }
                 onDispose { remove() }
             }
@@ -651,6 +664,7 @@ private fun AppRoot(
         val phoneShell = !usesRail
         val sourceSearch: (() -> Unit)? = when (source) {
             AppSource.YouTube -> openSearch
+            AppSource.YouTubeMusic -> ({ openUnifiedSearch(null, AppSource.YouTubeMusic) })
             AppSource.Local -> if (graph.mediaStore != null) openLibrarySearch else null
             AppSource.Server, AppSource.Podcasts -> null
         }
@@ -661,9 +675,6 @@ private fun AppRoot(
                 latestSourceSearch?.invoke()
             }
         }
-        val activeSourcesStored by remember(graph) { graph.settings.flow(AppSettings.activeSources) }.collectAsStateWithLifecycle()
-        val allSourceKeys = ActiveSources.offered(graph.core.queries, podcasts = podcastsTab != null, servers)
-        val active = ActiveSources.of(activeSourcesStored, allSourceKeys)
         val uiLayout by remember(graph) { graph.settings.flow(AppSettings.uiLayout) }.collectAsStateWithLifecycle()
         val byContent = uiLayout == LAYOUT_BY_CONTENT
         val mergedHome = active.merged || byContent
@@ -689,7 +700,7 @@ private fun AppRoot(
         }
         // The "Search "q" online" hand-off: jump to Discover and run q as a YouTube search there,
         // reusing Discover's single search layer (its stack, not Library's).
-        val searchOnline: (String) -> Unit = { q -> openUnifiedSearch(q, youtube = true) }
+        val searchOnline: (String) -> Unit = { q -> openUnifiedSearch(q, onlineSource) }
         // Outside links (youtube.com / youtu.be / the app's own scheme): the engine says what each
         // opens; pages land on Discover's stack, a video starts playing in Now Playing.
         val linkUnsupported = stringResource(Res.string.link_unsupported)
@@ -823,7 +834,7 @@ private fun AppRoot(
         // From the Library of several sources, a source is its filter: the Library stays, listing that source alone.
         fun pickSourceAs(picked: AppSource, key: String?) {
             pickingSource = false
-            val filtersLibrary = mergedHome && highlightedTab == ShellTab.Library && key != null && (picked != AppSource.YouTube || signedIn)
+            val filtersLibrary = mergedHome && highlightedTab == ShellTab.Library && key != null && (!AppSource.onYouTubeAccount(picked.key) || signedIn)
             if (!filtersLibrary && (section == AppSection.MergedHome || section == AppSection.MergedLibrary)) sourceReturn = section
             scope.launch {
                 graph.settings.put(AppSettings.source, picked.key)
@@ -839,11 +850,11 @@ private fun AppRoot(
             pickSourceAs(picked, if (picked == AppSource.Server) serverAccount?.let(::serverSourceKey) else picked.key)
         }
         // The hotkey lands in the input even over submitted results (the results bar takes no typing).
-        val hotkeySearch: () -> Unit = { openUnifiedSearch(null, youtube = false) }
+        val hotkeySearch: () -> Unit = { openUnifiedSearch(null, null) }
         val voiceSearch: () -> Unit = {
             graph.pip.nowPlayingOpen.value = false
             nowPlayingPeeking = false
-            openUnifiedSearch(null, youtube = true, voice = true)
+            openUnifiedSearch(null, onlineSource, voice = true)
         }
         val latestHotkeySearch by rememberUpdatedState(hotkeySearch)
         val latestVoiceSearch by rememberUpdatedState(voiceSearch)
@@ -1033,14 +1044,14 @@ private fun AppRoot(
         )
         val shellServer = shellServer(searchServer, servers)
         val canonicalOpener = rememberCanonicalOpener(graph, coordinator, scope, servers, sourceRoutes)
-        val searchSources = shellSearchSources(graph, active, servers, podcasts, sourceRoutes)
+        val searchSources = shellSearchSources(graph, coordinator, active, servers, podcasts, sourceRoutes)
         val searchFanOut = remember(canonicalOpener) { SearchFanOut(graph.core.queries, servers, canonicalOpener, graph.logger) }
         val homeTypes = if (!byContent) {
             emptyList()
         } else {
             ContentType.entries.filter {
                 when (it) {
-                    ContentType.Music -> active.on.any { key -> key != AppSource.YouTube.key && key != AppSource.Podcasts.key }
+                    ContentType.Music -> active.without(AppSource.YouTube.key, AppSource.Podcasts.key).on.isNotEmpty()
                     ContentType.Video -> active.youtube
                     ContentType.Podcasts -> active.podcasts && podcastsTab != null
                 }
@@ -1533,7 +1544,7 @@ private fun AppRoot(
                                                 )
                                             }
                                             if (section == AppSection.Discover) {
-                                                DiscoverTabRow(discoverTab, tabs = discoverTabs) { discoverTab = it }
+                                                if (pageTabs.size > 1) DiscoverTabRow(discoverTab, tabs = pageTabs) { discoverTab = it }
                                                 if (scrollHost.tint == null || scrollHost.scrolled) HorizontalDivider(color = DesignColors.Divider)
                                             }
                                         }
@@ -1543,7 +1554,7 @@ private fun AppRoot(
                                 val discoverFeed = @Composable {
                                     SwipeTabSwitcher(
                                         discoverTab,
-                                        discoverTabs,
+                                        pageTabs,
                                         onSelect = { discoverTab = it },
                                         leadingEdgeReserve = NavDrawerEdgeReserve,
                                         onLeadingEdgeSwipe = null,
@@ -1562,8 +1573,9 @@ private fun AppRoot(
                                         )
                                     }
                                 }
-                                val youtubeLibrary = @Composable {
+                                val youtubeLibrary = @Composable { music: Boolean ->
                                     YtLibraryScreen(
+                                        music,
                                         graph,
                                         coordinator,
                                         discoverSessions,
@@ -1590,7 +1602,7 @@ private fun AppRoot(
                                             null -> sectionStateHolder.SaveableStateProvider(section.name) {
                                                 when (section) {
                                                     AppSection.Discover -> discoverFeed()
-                                                    AppSection.YtLibrary -> youtubeLibrary()
+                                                    AppSection.YtLibrary -> youtubeLibrary(source == AppSource.YouTubeMusic)
                                                     AppSection.Library -> LibraryScreen(graph, coordinator)
                                                     AppSection.Server -> io.ymusic.ui.server.ServerScreen(
                                                         graph,
@@ -1625,25 +1637,24 @@ private fun AppRoot(
                                                             )
                                                             ContentType.Podcasts -> podcastsTab?.Content(LibraryPage.Home)
                                                             else -> {
-                                                                val shown = if (type == null) active else active.without(AppSource.Podcasts.key)
-                                                                val youtubeMusic = stringResource(Res.string.discover_yt_music)
+                                                                // Typed, the videos and the podcasts have a Home of their own.
+                                                                val shown = if (type == null) active else active.without(AppSource.Podcasts.key, AppSource.YouTube.key)
                                                                 MergedHomeScreen(
                                                                     graph,
                                                                     coordinator,
                                                                     sources = drawerSources.filter { it.active && shown.isOn(it.key) }.map {
-                                                                        MergedHomeSource(it.key, it.icon, if (type != null && it.key == AppSource.YouTube.key) youtubeMusic else it.title)
+                                                                        MergedHomeSource(it.key, it.icon, it.title)
                                                                     },
                                                                     active = shown,
                                                                     server = searchServer,
-                                                                    // Typed, YouTube's videos have a Home of their own.
-                                                                    youtubeTabs = if (type == null) discoverTabs else discoverTabs - DiscoverTab.Home,
+                                                                    youtubeTabs = discoverTabs,
                                                                     onOpenSource = ::pickDrawerSource,
                                                                     onServerAlbum = { album -> revealServer(ServerReveal.Album(album)) },
                                                                     onLocalAlbum = { album -> goToLocalGroup(LibraryGroupKind.Album, album.songs.first()) },
                                                                     onPodcast = revealPodcast,
                                                                     onYouTubeTab = { tab ->
                                                                         discoverTab = tab
-                                                                        scope.launch { graph.settings.put(AppSettings.source, AppSource.YouTube.key) }
+                                                                        scope.launch { graph.settings.put(AppSettings.source, (if (tab.music) AppSource.YouTubeMusic else AppSource.YouTube).key) }
                                                                         navigator.popToRoot(AppSection.Discover)
                                                                         onSection(AppSection.Discover)
                                                                     },
@@ -1671,7 +1682,7 @@ private fun AppRoot(
                                                     AppSection.MergedLibrary -> ContentTypePages(graph.settings, AppSettings.libraryContentType, libraryTypes, inBar = railWindow) { type ->
                                                         val listed = if (type == null) librarySources else librarySources.mapNotNull { it.forType(type) }
                                                         if (type == ContentType.Video && listed.isEmpty()) {
-                                                            youtubeLibrary()
+                                                            youtubeLibrary(false)
                                                         } else {
                                                             MergedLibraryScreen(
                                                                 graph,
@@ -1811,7 +1822,7 @@ private fun AppRoot(
                         },
                         onSearchMusic = { words ->
                             searchingSettings = false
-                            openUnifiedSearch(words, youtube = true)
+                            openUnifiedSearch(words, onlineSource)
                         },
                         onClose = { searchingSettings = false },
                     )
@@ -1921,15 +1932,15 @@ private fun SwipeableSnackbar(data: SnackbarData) {
     }
 }
 
-/** The YouTube source's Home chips: the YouTube and YouTube Music feeds, then Recommended and Top tracks, built
- *  from local play. [key] is what a restart resumes by: fixed, shared with the Rust app, never renamed. */
-enum class DiscoverTab(val key: String, val label: StringResource) {
-    Home("home", Res.string.discover_for_you),
-    Music("music", Res.string.tab_music),
-    MusicHome("music_home", Res.string.discover_yt_music),
+/** The pages' chips: YouTube's one feed of videos, then YouTube Music's ([music]), with Recommended and Top tracks
+ *  built from local play. [key] is what a restart resumes by: fixed, shared with the Rust app, never renamed. */
+enum class DiscoverTab(val key: String, val label: StringResource, val music: Boolean = true) {
+    Home("home", Res.string.discover_for_you, music = false),
+    MusicHome("music_home", Res.string.discover_for_you),
     Explore("explore", Res.string.ytmusic_tab_explore),
     NewReleases("new_releases", Res.string.ytmusic_tab_new_releases),
     Charts("charts", Res.string.ytmusic_tab_charts),
+    Music("music", Res.string.tab_music),
     Recommended("recommended", Res.string.tab_recommended),
     TopTracks("top_tracks", Res.string.tab_top_tracks),
 }
@@ -2073,7 +2084,7 @@ private fun DiscoverFeed(
                 } else {
                     null
                 },
-                topContent = if (tab == DiscoverTab.Home || tab == DiscoverTab.Music) {
+                topContent = if (tab == DiscoverTab.Home || tab == DiscoverTab.MusicHome || tab == DiscoverTab.Music) {
                     { YtShowcase(session.pager, coordinator, onOpen = onOpen) }
                 } else {
                     null

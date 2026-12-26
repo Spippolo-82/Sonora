@@ -18,6 +18,8 @@ internal class ActiveSources(val offered: List<String>, val on: Set<String>) {
 
     val youtube: Boolean get() = isOn(AppSource.YouTube.key)
 
+    val youtubeMusic: Boolean get() = isOn(AppSource.YouTubeMusic.key)
+
     val local: Boolean get() = isOn(AppSource.Local.key)
 
     val podcasts: Boolean get() = isOn(AppSource.Podcasts.key)
@@ -36,11 +38,12 @@ internal class ActiveSources(val offered: List<String>, val on: Set<String>) {
 
     companion object {
         /**
-         * YouTube is the shell's own engine and always offered; the device library only where the shell registered
+         * YouTube and YouTube Music are the shell's own engine and always offered; the device library only where the shell registered
          * its source; [podcasts] where the podcasts feature has a Library tab; then every added server.
          */
         fun offered(queries: SourceQueries, podcasts: Boolean, servers: List<ServerAccount>): List<String> = buildList {
             add(AppSource.YouTube.key)
+            add(AppSource.YouTubeMusic.key)
             if (queries.isRegistered(LocalSource.SOURCE_TYPE, LocalSource.INSTANCE_ID)) add(AppSource.Local.key)
             if (podcasts) add(AppSource.Podcasts.key)
             servers.forEach { add(serverSourceKey(it)) }

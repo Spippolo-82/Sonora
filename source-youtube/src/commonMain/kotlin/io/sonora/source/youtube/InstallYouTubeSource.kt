@@ -26,16 +26,22 @@ fun installYouTubeSource(
 ) {
     val parts = YouTubeParts(engines, logger?.fork("source-youtube"))
     val active = settings.flow(AppSettings.activeSources)
-    sources.register(parts.extension(isSwitchedOn(active.value)))
+    sources.register(parts.extension(switchesIn(active.value)))
     scope.launch {
-        active.map(::isSwitchedOn).distinctUntilChanged().drop(1).collect { on ->
-            sources.register(parts.extension(on))
+        active.map(::switchesIn).distinctUntilChanged().drop(1).collect { switches ->
+            sources.register(parts.extension(switches))
         }
     }
 }
 
 /** Blank [AppSettings.activeSources] means every source is on. */
-internal fun isSwitchedOn(stored: String): Boolean {
-    val keys = stored.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-    return keys.isEmpty() || YouTubeSource.SOURCE_TYPE in keys
+internal fun switchesIn(stored: String): YouTubeSwitches {
+    val keys = YouTubeSource.activeKeys(stored)
+    return YouTubeSwitches(
+        videos = keys.isEmpty() || YouTubeSource.VIDEO_KEY in keys,
+        music = keys.isEmpty() || YouTubeSource.MUSIC_KEY in keys,
+    )
 }
+
+/** What the user has on of this source: YouTube's videos, YouTube Music. */
+internal data class YouTubeSwitches(val videos: Boolean, val music: Boolean)

@@ -15,7 +15,8 @@ internal fun menuKeyOf(source: MusicSourceExtension, servers: List<ServerAccount
 internal fun menuKeyOf(uri: MediaUri, servers: List<ServerAccount>): String? = menuKeyOf(uri.sourceType, uri.instanceId, servers)
 
 private fun menuKeyOf(sourceType: String, instanceId: String, servers: List<ServerAccount>): String? = when (sourceType) {
-    YouTubeSource.SOURCE_TYPE -> AppSource.YouTube.key
+    // What this source answers itself, search, Home feed and library, is YouTube Music's.
+    YouTubeSource.SOURCE_TYPE -> AppSource.YouTubeMusic.key
     LocalSource.SOURCE_TYPE -> AppSource.Local.key
     ServerSource.SOURCE_TYPE -> serverAccountOf(instanceId, servers)?.let(::serverSourceKey)
     else -> null

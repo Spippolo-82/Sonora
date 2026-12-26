@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.spi.YouTubeSource
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
@@ -44,6 +45,7 @@ import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.ui.icons.BrandIcons
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.discover_yt_music
 import io.ymusic.ui.resources.shell_more
 import io.ymusic.ui.resources.shell_tab_home
 import io.ymusic.ui.resources.shell_tab_library
@@ -61,7 +63,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Where Home, Library and Search draw from, picked in the app bar's title. [key] is persisted. */
 enum class AppSource(val key: String, val label: StringResource, val icon: ImageVector) {
-    YouTube("youtube", Res.string.source_youtube, BrandIcons.YouTube.mono),
+    YouTube(YouTubeSource.VIDEO_KEY, Res.string.source_youtube, BrandIcons.YouTube.mono),
+    YouTubeMusic(YouTubeSource.MUSIC_KEY, Res.string.discover_yt_music, BrandIcons.YouTubeMusic.mono),
     Local(
         "local",
         if (!desktopLayoutHole) Res.string.source_local else Res.string.source_local_computer,
@@ -73,6 +76,9 @@ enum class AppSource(val key: String, val label: StringResource, val icon: Image
 
     companion object {
         fun of(key: String): AppSource? = entries.firstOrNull { it.key == key }
+
+        /** Whether [key] is YouTube's or YouTube Music's, which share one account. */
+        fun onYouTubeAccount(key: String): Boolean = key == YouTube.key || key == YouTubeMusic.key
     }
 }
 
@@ -89,14 +95,14 @@ enum class ServerPage { Home, Library }
 
 /** The sections a source's Home and Library open. */
 internal fun homeSection(source: AppSource, guest: Boolean): AppSection = when (source) {
-    AppSource.YouTube -> AppSection.Discover
+    AppSource.YouTube, AppSource.YouTubeMusic -> AppSection.Discover
     AppSource.Local -> if (guest) AppSection.Library else AppSection.LocalHome
     AppSource.Server -> AppSection.Server
     AppSource.Podcasts -> AppSection.Podcasts
 }
 
 internal fun librarySection(source: AppSource): AppSection = when (source) {
-    AppSource.YouTube -> AppSection.YtLibrary
+    AppSource.YouTube, AppSource.YouTubeMusic -> AppSection.YtLibrary
     AppSource.Local -> AppSection.Library
     AppSource.Server -> AppSection.Server
     AppSource.Podcasts -> AppSection.Podcasts
@@ -194,7 +200,9 @@ internal fun SourcePickerSheet(
 ) {
     SonoraSheet(onDismiss = onDismiss, title = stringResource(Res.string.source_pick)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
-            SheetRow(AppSource.YouTube.icon, stringResource(AppSource.YouTube.label), null, current == AppSource.YouTube, { onPick(AppSource.YouTube) })
+            listOf(AppSource.YouTube, AppSource.YouTubeMusic).forEach { source ->
+                SheetRow(source.icon, stringResource(source.label), null, current == source, { onPick(source) })
+            }
             if (showLocal) {
                 SheetRow(AppSource.Local.icon, stringResource(AppSource.Local.label), null, current == AppSource.Local, { onPick(AppSource.Local) })
             }

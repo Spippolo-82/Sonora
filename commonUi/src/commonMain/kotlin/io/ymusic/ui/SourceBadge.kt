@@ -61,6 +61,7 @@ internal fun SourceBadge(brand: BrandIcon?, fallback: ImageVector, family: Badge
 internal fun DrawerSourceBadge(source: DrawerSource, server: io.sonora.core.spi.server.ServerAccount?, size: Dp = 40.dp) = when {
     server != null -> SourceBadge(server.kind.brand, server.kind.icon, BadgeFamily.Server, size)
     source.key == AppSource.YouTube.key -> SourceBadge(BrandIcons.YouTube, source.icon, BadgeFamily.Server, size)
+    source.key == AppSource.YouTubeMusic.key -> SourceBadge(BrandIcons.YouTubeMusic, source.icon, BadgeFamily.Server, size)
     else -> SourceBadge(null, source.icon, BadgeFamily.Device, size)
 }
 

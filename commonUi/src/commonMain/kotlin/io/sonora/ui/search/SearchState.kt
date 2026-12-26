@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 /**
  * The one Search's state, held by the shell so a page opened from a result comes back to the same query,
  * results and scroll. [only] is the source the results are narrowed to; [YOUTUBE_KEY] there shows YouTube's own
- * full search ([youtube]) instead of its few music results.
+ * full search ([youtube]) instead of its first few videos.
  */
 internal class SearchState(private val graph: AppGraph, private val scope: CoroutineScope) {
     var field by mutableStateOf(TextFieldValue(""))
@@ -50,14 +50,14 @@ internal class SearchState(private val graph: AppGraph, private val scope: Corou
         field = TextFieldValue(text, TextRange(text.length))
     }
 
-    /** Opens on [query] (or keeps the current one), narrowed to YouTube when [youtube]. */
-    fun open(query: String?, youtube: Boolean, voice: Boolean = false) {
+    /** Opens on [query] (or keeps the current one), narrowed to the source keyed [source] when given. */
+    fun open(query: String?, source: String?, voice: Boolean = false) {
         if (query != null) {
             setQuery(query)
             remember(query)
         }
-        if (youtube) {
-            only = YOUTUBE_KEY
+        if (source != null) {
+            only = source
             kind = null
         }
         if (voice) voicePending = true
