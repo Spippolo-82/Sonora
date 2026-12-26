@@ -26,7 +26,6 @@ internal fun NowPlayingFacts(coordinator: PlaybackCoordinator, current: Playable
         is PlayableItem.YtMedia -> listOf(ShowcaseFact("YouTube"))
         is PlayableItem.LocalMedia -> streamFacts(stream, current.uri) +
             ShowcaseFact(sourceName(server, current) ?: thisDeviceLabel())
-        else -> emptyList()
     }
     ShowcaseFactsPill(facts, MaterialTheme.colorScheme.onSurface)
 }

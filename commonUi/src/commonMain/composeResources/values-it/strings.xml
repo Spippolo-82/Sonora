@@ -1366,8 +1366,6 @@
     <string name="library_source_page_local">Scansiona e gestisci le cartelle</string>
     <string name="library_source_page_youtube">Il tuo canale, cambia account</string>
     <string name="library_source_page_podcasts">Cerca, aggiungi un feed, importa o esporta OPML</string>
-    <string name="library_all_sources">tutte le fonti</string>
-    <string name="library_filters_clear">Togli i filtri</string>
     <plurals name="library_items">
         <item quantity="one">%1$d elemento</item>
         <item quantity="other">%1$d elementi</item>

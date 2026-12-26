@@ -135,6 +135,6 @@ internal fun ShelfNotice(
                 }
             }
         }
-        if (inline) TextButton(onClick = onClick!!) { Text(action!!) }
+        if (inline) TextButton(onClick = onClick) { Text(action) }
     }
 }

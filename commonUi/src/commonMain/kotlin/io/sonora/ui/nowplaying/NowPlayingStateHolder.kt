@@ -1,7 +1,6 @@
 package io.sonora.ui.nowplaying
 
 import androidx.compose.runtime.Immutable
-import io.sonora.core.design.NowPlayingActionSlot
 import io.sonora.core.design.NowPlayingLineSlot
 import io.sonora.core.design.UiExtensionRegistry
 import io.ymusic.player.LoopMode
@@ -37,7 +36,7 @@ internal data class NowPlayingUiState(val status: PlaybackStatus, val queue: Que
 /**
  * Now Playing's state and commands over [player], with no Compose in it: the screen's layouts read the flows and
  * call the commands, so what they draw does not depend on how the player is reached. [scope] lives as long as the
- * screen; the slot lists follow [uiExtensions] while it does.
+ * screen; the slot list follows [uiExtensions] while it does.
  */
 internal class NowPlayingStateHolder(
     private val player: Player,
@@ -51,9 +50,6 @@ internal class NowPlayingStateHolder(
     val progress: StateFlow<Progress> = player.progress
 
     val stopAfterCurrent: StateFlow<Boolean> = player.sleepAfterCurrent
-
-    val actionSlots: StateFlow<List<NowPlayingActionSlot>> =
-        uiExtensions.observe<NowPlayingActionSlot>().stateIn(scope, SharingStarted.Eagerly, uiExtensions.slots())
 
     val lineSlots: StateFlow<List<NowPlayingLineSlot>> =
         uiExtensions.observe<NowPlayingLineSlot>().stateIn(scope, SharingStarted.Eagerly, uiExtensions.slots())
@@ -79,8 +75,6 @@ internal class NowPlayingStateHolder(
     fun cycleLoopMode() = player.setLoopMode(player.queue.value.loopMode.cycled())
 
     fun playAt(index: Int) = player.playAt(index)
-
-    fun moveInQueue(from: Int, to: Int) = player.move(from, to)
 
     fun loadMore() = player.loadMore()
 

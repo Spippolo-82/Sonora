@@ -95,7 +95,7 @@ internal class ParametricEq(
                 model.update { model ->
                     val shared = model.stored[EqState.SHARED]?.profile
                     val first = on && model.output.id !in model.stored && model.output != UNKNOWN_OUTPUT && shared != null
-                    model.copy(perOutput = on, stored = if (first) model.stored + (model.output.id to EqOutputProfile(model.output, shared!!)) else model.stored).met()
+                    model.copy(perOutput = on, stored = if (first) model.stored + (model.output.id to EqOutputProfile(model.output, shared)) else model.stored).met()
                 }
             }
         }

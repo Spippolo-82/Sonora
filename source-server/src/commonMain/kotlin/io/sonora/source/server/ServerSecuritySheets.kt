@@ -114,7 +114,7 @@ internal fun CertificateSheet(
             )
         }
         widgets.SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            if (changed && known != null) {
+            if (changed) {
                 widgets.CodeTile(stringResource(Res.string.server_cert_fingerprint_before), fingerprintLines(known.sha256), null, false)
                 widgets.CodeTile(stringResource(Res.string.server_cert_fingerprint_now), fingerprintLines(presented.sha256), null, true)
                 widgets.ListTile(stringResource(Res.string.server_cert_expires), pages.shortDate(presented.notAfterMs), null, null, null)

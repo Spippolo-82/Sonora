@@ -26,7 +26,6 @@
     <string name="share_lyrics_pick">Tocca fino a sei righe da mettere nella scheda</string>
     <string name="share_lyrics_choose">Scegli le righe</string>
     <string name="share_lyrics_hide">Nascondi le righe</string>
-    <string name="share_lyrics_none">Nessun testo trovato per questo brano</string>
     <string name="share_kind_song">Brano</string>
     <string name="share_kind_album">Album</string>
     <string name="share_kind_artist">Artista</string>

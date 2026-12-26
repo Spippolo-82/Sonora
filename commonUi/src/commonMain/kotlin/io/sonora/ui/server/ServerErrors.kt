@@ -108,7 +108,7 @@ internal fun ServerErrorNotice(error: Throwable, onRetry: () -> Unit, modifier: 
     PageNotice(
         icon = failure.icon(),
         title = stringResource(if (changed) Res.string.server_cert_changed_notice else Res.string.page_load_failed),
-        detail = if (changed && review != null) {
+        detail = if (changed) {
             stringResource(Res.string.server_cert_changed_detail, review.account.name.ifBlank { review.account.kind.label })
         } else {
             failure.text().resolve()
