@@ -68,6 +68,7 @@ import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
 import io.ymusic.ui.resources.cd_shuffle
 import io.ymusic.ui.resources.nd_sort_starred
+import io.ymusic.ui.strings.getString
 import io.ymusic.ui.youtubeThumbUrl
 import kmpcommon.log.Logger
 import kmpcommon.log.debug
@@ -93,7 +94,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.jetbrains.compose.resources.getString
 import projectcommon.error.runSuspendCatching
 import projectcommon.log.captureUnlessEnvironmental
 import androidx.media3.session.R as Media3R
@@ -250,10 +250,10 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         serviceScope.launch {
-            combine(player.status, player.queue, favorite, graph.playback.autoDj.enabled, player.orderLocked) { status, queue, starred, autoDj, orderLocked ->
+            combine(player.status, player.queue, favorite, graph.playback.autoDj.enabled, player.orderLock) { status, queue, starred, autoDj, orderLock ->
                 val current = queue.currentItem
                 val djSeed = tree?.serverSongOf(current) != null || (current as? PlayableItem.LocalMedia)?.mediaId != null && graph.mediaStore != null
-                ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred, autoDj, djSeed, orderLocked)
+                ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred, autoDj, djSeed, orderLock != null)
             }.distinctUntilChanged().collect { state ->
                 session?.setMediaButtonPreferences(customButtons(state))
             }
@@ -339,7 +339,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** Auto shows custom actions only (a legacy controller sees no shuffle/repeat otherwise). Android 13+
      *  media controls show two custom actions, so a paused session trades repeat for close. No shuffle or
-     *  repeat while [Player.orderLocked]. */
+     *  repeat under a [Player.orderLock]. */
     private suspend fun customButtons(state: ButtonState): ImmutableList<CommandButton> {
         val (shuffle, loop, playing, starred, autoDj, djSeed, orderLocked) = state
         val closeButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
@@ -631,7 +631,7 @@ class PlaybackService : MediaLibraryService() {
             val queue = player.queue.value
             val orderCommand = customCommand.customAction == COMMAND_SHUFFLE.customAction ||
                 customCommand.customAction == COMMAND_REPEAT.customAction
-            if (orderCommand && player.orderLocked.value) {
+            if (orderCommand && player.orderLock.value != null) {
                 return Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
             }
             when (customCommand.customAction) {

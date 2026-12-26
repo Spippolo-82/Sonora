@@ -33,6 +33,7 @@ use crate::playlist_transfer::PlaylistTransfer;
 use crate::selection::{BAR_ACTIONS, DeleteSelectedFiles, DeleteSelectedSpec, FileTarget, Selection, own_press};
 use crate::spinner::LoadingLine;
 use crate::tab_row::tab_row;
+use crate::ymix_station_create::StationCreator;
 use crate::youtube_thumbnails::art_request_sources;
 
 /// Writes that land within this window of each other cost one reload (a scan writes row by row).
@@ -188,8 +189,9 @@ const GRID_CARD_ICON: f32 = 28.;
 pub const SONG_ROW_ESTIMATE: f32 = 72.;
 const CARD_ROW_ESTIMATE: f32 = 72.;
 /// The Playlists tab's first cards, ahead of the user's playlists.
-const SYSTEM_PLAYLISTS: [(OpenPlaylist, MaterialIcon, Str); 2] = [
+const SYSTEM_PLAYLISTS: [(OpenPlaylist, MaterialIcon, Str); 3] = [
     (OpenPlaylist::Recent, MaterialIcon::History, Str::PlaylistRecentPlayDesc),
+    (OpenPlaylist::RecentlyAdded, MaterialIcon::NewReleases, Str::PlaylistRecentlyAddedDesc),
     (OpenPlaylist::Top, MaterialIcon::Whatshot, Str::PlaylistTopTracksDesc),
 ];
 
@@ -323,10 +325,11 @@ impl Tab {
     }
 }
 
-/// The Playlists tab's opened list: a computed one from play history, or one of the user's.
+/// The Playlists tab's opened list: a computed one, or one of the user's.
 #[derive(Clone, PartialEq)]
 enum OpenPlaylist {
     Recent,
+    RecentlyAdded,
     Top,
     User(Playlist),
 }
@@ -335,6 +338,7 @@ impl OpenPlaylist {
     fn title(&self) -> String {
         match self {
             OpenPlaylist::Recent => t(Str::PlaylistRecentPlay).to_owned(),
+            OpenPlaylist::RecentlyAdded => t(Str::PlaylistRecentlyAdded).to_owned(),
             OpenPlaylist::Top => t(Str::PlaylistTopTracks).to_owned(),
             OpenPlaylist::User(playlist) => playlist.name.clone(),
         }
@@ -346,6 +350,7 @@ impl OpenPlaylist {
 struct Loaded {
     items: Vec<MediaItem>,
     recent: Vec<MediaItem>,
+    recently_added: Vec<MediaItem>,
     top: Vec<MediaItem>,
     playlists: Vec<(Playlist, Vec<PlaylistItemDetail>)>,
     folders_added: bool,
@@ -363,10 +368,19 @@ fn by_codes(items: &[MediaItem], codes: &[String]) -> Vec<MediaItem> {
     codes.iter().filter_map(|code| by_code.get(code).map(|item| (*item).clone())).collect()
 }
 
+const RECENTLY_ADDED_LIMIT: usize = 50;
+
+/// The Recently added playlist: the newest [`RECENTLY_ADDED_LIMIT`] songs by [`MediaItem::date_added`].
+fn recently_added(items: &[MediaItem]) -> Vec<MediaItem> {
+    let mut newest: Vec<&MediaItem> = items.iter().collect();
+    newest.sort_by_key(|item| std::cmp::Reverse(item.date_added()));
+    newest.into_iter().take(RECENTLY_ADDED_LIMIT).cloned().collect()
+}
+
 /// Sorts songs by [`SONG_SORT`]'s option `index`.
 fn sort_songs(items: &mut [MediaItem], state: SortState) {
     match state.index {
-        1 => items.sort_by_key(|item| item.created_at),
+        1 => items.sort_by_key(MediaItem::date_added),
         2 => items.sort_by_key(|item| (item.video_codec.is_some(), item.title.to_lowercase())),
         3 => items.sort_by_key(|item| (item.track_number.is_none(), item.track_number, item.title.to_lowercase())),
         _ => items.sort_by_key(|item| item.title.to_lowercase()),
@@ -619,6 +633,7 @@ impl LibraryView {
                 }
                 Ok::<_, String>(Loaded {
                     recent: by_codes(&items, &recent),
+                    recently_added: recently_added(&items),
                     top: by_codes(&items, &top),
                     items,
                     playlists,
@@ -850,6 +865,7 @@ impl LibraryView {
                 return match &self.open_playlist {
                     None => Vec::new(),
                     Some(OpenPlaylist::Recent) => self.loaded.recent.clone(),
+                    Some(OpenPlaylist::RecentlyAdded) => self.loaded.recently_added.clone(),
                     Some(OpenPlaylist::Top) => self.loaded.top.clone(),
                     Some(OpenPlaylist::User(_)) => self.playlist_songs(),
                 };
@@ -1479,25 +1495,25 @@ impl LibraryView {
             .into_any_element()
     }
 
-    /// The selection bar's ⋮: Play, Queue next, Queue last over the selection.
+    /// The selection bar's ⋮: Play, Queue next, Queue last over the selection (no queue rows while following).
     fn selection_more(&self, focus_index: usize, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let view = cx.entity().downgrade();
         action_icon("selection-more", MaterialIcon::MoreVert, t(Str::CdMore))
             .track_focus(&self.selection_focus.handle(focus_index, cx))
             .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, cx| {
                 let (play, next, last) = (view.clone(), view.clone(), view.clone());
-                let live_locked = crate::ymix_live::live_locked(cx);
+                let queue_locked = crate::ymix_live::live_following(cx);
                 menu.item(PopupMenuItem::new(t(Str::MenuPlay)).on_click(move |_, _, cx| {
                     play.update(cx, |view, cx| view.play_selected(cx)).ok();
                 }))
-                .item(PopupMenuItem::new(t(Str::QueueNext)).disabled(live_locked).on_click(move |_, _, cx| {
-                    next.update(cx, |view, cx| view.queue_selected(true, cx)).ok();
-                }))
-                .item(PopupMenuItem::new(t(Str::QueueLast)).disabled(live_locked).on_click(
-                    move |_, _, cx| {
+                .when(!queue_locked, |menu| {
+                    menu.item(PopupMenuItem::new(t(Str::QueueNext)).on_click(move |_, _, cx| {
+                        next.update(cx, |view, cx| view.queue_selected(true, cx)).ok();
+                    }))
+                    .item(PopupMenuItem::new(t(Str::QueueLast)).on_click(move |_, _, cx| {
                         last.update(cx, |view, cx| view.queue_selected(false, cx)).ok();
-                    },
-                ))
+                    }))
+                })
             })
     }
 
@@ -1598,12 +1614,11 @@ impl LibraryView {
             "tab" => self.select_tab_index(index, cx),
             "playlist" => {
                 self.tab = Tab::Playlists;
-                let open = match index {
-                    0 => Some(OpenPlaylist::Recent),
-                    1 => Some(OpenPlaylist::Top),
-                    _ => self
+                let open = match SYSTEM_PLAYLISTS.get(index) {
+                    Some((system, _, _)) => Some(system.clone()),
+                    None => self
                         .playlist_cards()
-                        .get(index - 2)
+                        .get(index - SYSTEM_PLAYLISTS.len())
                         .map(|(playlist, _, _)| OpenPlaylist::User(playlist.clone())),
                 };
                 self.set_open_playlist(open);
@@ -1849,7 +1864,7 @@ pub fn song_cell<V: SongMenuHost>(
     let song = item.clone();
     let more = action_icon(("song-more", index), MaterialIcon::MoreVert, t(Str::CdMore));
     let menu = ItemMenu::new(move |menu_list, _, cx| {
-        let live_locked = crate::ymix_live::live_locked(cx);
+        let queue_locked = crate::ymix_live::live_following(cx);
         let local = QueueItem::from_local(&song);
         let path = PathBuf::from(&song.uri);
         let act = {
@@ -1879,12 +1894,17 @@ pub fn song_cell<V: SongMenuHost>(
                 let item = single.clone();
                 play_view.update(cx, |_, cx| cx.emit(PlayLocal { items: vec![item], index: 0, shuffle: None })).ok();
             }))
-            .item(PopupMenuItem::new(t(Str::QueueNext)).disabled(live_locked).on_click(move |_, _, cx| {
-                next.update(cx, |_, cx| cx.emit(QueueLocal { items: vec![next_item.clone()], next: true })).ok();
-            }))
-            .item(PopupMenuItem::new(t(Str::QueueLast)).disabled(live_locked).on_click(move |_, _, cx| {
-                last.update(cx, |_, cx| cx.emit(QueueLocal { items: vec![last_item.clone()], next: false })).ok();
-            }))
+            .when(!queue_locked, |menu_list| {
+                menu_list
+                    .item(PopupMenuItem::new(t(Str::QueueNext)).on_click(move |_, _, cx| {
+                        next.update(cx, |_, cx| cx.emit(QueueLocal { items: vec![next_item.clone()], next: true }))
+                            .ok();
+                    }))
+                    .item(PopupMenuItem::new(t(Str::QueueLast)).on_click(move |_, _, cx| {
+                        last.update(cx, |_, cx| cx.emit(QueueLocal { items: vec![last_item.clone()], next: false }))
+                            .ok();
+                    }))
+            })
             .item(PopupMenuItem::new(t(Str::CdAddToPlaylist)).on_click(move |_, window, cx| {
                 AddToLocalPlaylist::open(vec![code.clone()], Some(playlist_changed.clone()), window, cx);
             }));
@@ -2450,7 +2470,7 @@ impl LibraryView {
         on_right_click(self.card_focus.item(index, card, cx), Some(&menu)).into_any_element()
     }
 
-    /// The Playlists tab's `index`th card: Recently played and Top tracks, then `playlists`.
+    /// The Playlists tab's `index`th card: [`SYSTEM_PLAYLISTS`], then `playlists`.
     fn playlist_entry_card(
         &self,
         playlists: &[(Playlist, usize, Option<MediaItem>)],
@@ -2485,9 +2505,15 @@ impl LibraryView {
         let view = cx.entity().downgrade();
         let menu_playlist = playlist.clone();
         let more = self.card_focus.menu_button(index, more_button(("playlist-more", position)), cx);
-        let menu = ItemMenu::new(move |menu, _, _| {
+        let menu = ItemMenu::new(move |mut menu, _, cx| {
             let (rename_view, delete_view) = (view.clone(), view.clone());
             let (renamed, deleted) = (menu_playlist.clone(), menu_playlist.clone());
+            if let Some(creator) = StationCreator::current(cx) {
+                let made = menu_playlist.clone();
+                menu = menu.item(PopupMenuItem::new(t(Str::YmixCreateStation)).on_click(move |_, window, cx| {
+                    creator.update(cx, |creator, cx| creator.from_library(made.clone(), window, cx));
+                }));
+            }
             menu.item(PopupMenuItem::new(t(Str::MenuRename)).on_click(move |_, window, cx| {
                 rename_view.update(cx, |view, cx| view.rename_playlist(renamed.clone(), window, cx)).ok();
             }))

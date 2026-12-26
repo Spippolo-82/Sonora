@@ -17,7 +17,9 @@ enum class LoopMode {
  * The play queue as observed on [Player.queue]. [currentIndex] is `-1` when nothing is queued.
  * [queueId] names the queue the last [Player.setQueue] made: it survives add/move/remove and
  * changes only on the next setQueue; null when nothing is queued. [more] is set when the queue
- * has a [QueueSource] to grow from.
+ * has a [QueueSource] to grow from. [entryIds] names each of [items], in the same order: an entry keeps its id
+ * across add/move/remove and the queue's growth, a [Player.setQueue] names every entry anew, and no id is
+ * used twice in a player's life. Empty for a [Player] that does not name its entries.
  */
 /** Where a queue came from, for the playback log. */
 enum class QueueOrigin { Unknown, Library, Downloads, Single, Radio, Playlist, Resume, Link, File }
@@ -34,6 +36,7 @@ data class QueueState(
     val more: QueueMore? = null,
     val origin: QueueOrigin = QueueOrigin.Unknown,
     val lastChange: QueueChange = QueueChange.Load,
+    val entryIds: List<Long> = emptyList(),
 ) {
     val currentItem: PlayableItem? get() = items.getOrNull(currentIndex)
 }
@@ -87,18 +90,27 @@ internal class QueueController(private val random: Random = Random.Default) {
 
     val hasUpNext: Boolean get() = upNext.isNotEmpty()
 
-    /** [Player.setOrderLocked]; [state] keeps the user's loop mode and shuffle. */
-    var orderLocked = false
+    private var lastEntryId = 0L
 
-    /** The loop mode next/previous follow: [QueueState.loopMode], [LoopMode.None] while [orderLocked]. */
-    val effectiveLoopMode: LoopMode get() = if (orderLocked) LoopMode.None else state.loopMode
+    private fun mintEntryIds(count: Int): List<Long> = List(count) { ++lastEntryId }
 
-    /** Whether next/previous shuffle: [QueueState.shuffle], off while [orderLocked]. */
-    val effectiveShuffle: Boolean get() = state.shuffle && !orderLocked
+    /** [Player.setOrderLock]; [state] keeps the user's loop mode and shuffle. */
+    var orderLock: LoopMode? = null
+
+    /** The loop mode next/previous follow: the [orderLock]'s, else [QueueState.loopMode]. */
+    val effectiveLoopMode: LoopMode get() = orderLock ?: state.loopMode
+
+    /** Whether next/previous shuffle: [QueueState.shuffle], off under an [orderLock]. */
+    val effectiveShuffle: Boolean get() = state.shuffle && orderLock == null
 
     fun setQueue(items: List<PlayableItem>, playIndex: Int, queueId: String? = null) {
         val index = if (items.isEmpty()) -1 else playIndex.coerceIn(0, items.lastIndex)
-        state = state.copy(items = items, currentIndex = index, queueId = queueId.takeIf { index >= 0 })
+        state = state.copy(
+            items = items,
+            currentIndex = index,
+            queueId = queueId.takeIf { index >= 0 },
+            entryIds = mintEntryIds(items.size),
+        )
         played.clear()
         upNext.clear()
         if (index >= 0) played += index
@@ -186,9 +198,27 @@ internal class QueueController(private val random: Random = Random.Default) {
         val items = state.items.toMutableList()
         val index = (at ?: items.size).coerceIn(0, items.size)
         items.addAll(index, newItems)
+        val entryIds = state.entryIds.toMutableList().also { it.addAll(index, mintEntryIds(newItems.size)) }
         val shift = { i: Int -> if (i >= index) i + newItems.size else i }
         remap(shift)
-        state = state.copy(items = items, currentIndex = shift(state.currentIndex).coerceAtLeast(-1))
+        state = state.copy(items = items, currentIndex = shift(state.currentIndex).coerceAtLeast(-1), entryIds = entryIds)
+    }
+
+    /** The queue becomes [items], named [queueId], the current item staying as it is at [index]; the played history
+     *  restarts from it. */
+    fun replaceAround(items: List<PlayableItem>, index: Int, queueId: String? = state.queueId) {
+        val current = state.currentItem ?: return
+        val currentId = state.entryIds.getOrNull(state.currentIndex)
+        val entryIds = mintEntryIds(items.size).toMutableList().also { if (currentId != null) it[index] = currentId }
+        state = state.copy(
+            items = items.toMutableList().also { it[index] = current },
+            currentIndex = index,
+            queueId = queueId,
+            entryIds = entryIds,
+        )
+        upNext.clear()
+        played.clear()
+        played += index
     }
 
     fun addNext(newItems: List<PlayableItem>) {
@@ -204,6 +234,7 @@ internal class QueueController(private val random: Random = Random.Default) {
         if (at !in state.items.indices) return false
         val wasCurrent = at == state.currentIndex
         val items = state.items.toMutableList().also { it.removeAt(at) }
+        val entryIds = state.entryIds.toMutableList().also { it.removeAt(at) }
         upNext.clear()
         played.removeAll { it == at }
         remap { i -> if (i > at) i - 1 else i }
@@ -213,7 +244,7 @@ internal class QueueController(private val random: Random = Random.Default) {
             state.currentIndex > at -> state.currentIndex - 1
             else -> state.currentIndex
         }
-        state = state.copy(items = items, currentIndex = newCurrent)
+        state = state.copy(items = items, currentIndex = newCurrent, entryIds = entryIds)
         if (wasCurrent && newCurrent >= 0 && (played.isEmpty() || played.last() != newCurrent)) {
             played += newCurrent
         }
@@ -242,6 +273,7 @@ internal class QueueController(private val random: Random = Random.Default) {
     private fun moveItem(from: Int, to: Int): (Int) -> Int {
         val items = state.items.toMutableList()
         items.add(to, items.removeAt(from))
+        val entryIds = state.entryIds.toMutableList().also { it.add(to, it.removeAt(from)) }
         val shift = { i: Int ->
             when {
                 i == from -> to
@@ -251,7 +283,7 @@ internal class QueueController(private val random: Random = Random.Default) {
             }
         }
         remap(shift)
-        state = state.copy(items = items, currentIndex = shift(state.currentIndex))
+        state = state.copy(items = items, currentIndex = shift(state.currentIndex), entryIds = entryIds)
         return shift
     }
 
@@ -289,7 +321,7 @@ internal class QueueController(private val random: Random = Random.Default) {
     }
 
     fun clear() {
-        state = state.copy(items = emptyList(), currentIndex = -1, queueId = null)
+        state = state.copy(items = emptyList(), currentIndex = -1, queueId = null, entryIds = emptyList())
         played.clear()
         upNext.clear()
     }

@@ -25,10 +25,16 @@ The cross-platform playback layer.
 
 - **Player facade** — keeps granular public setters (`volume`/`speed`/`setAudioOnly`/`selectVideoQuality`/…) that
   read-modify-write its held `config` and push it — the UI reads `Player.config` for the audio-only/quality state
-  (there is no `PlaybackStatus.audioOnly`). Volume and speed are getter/setters, not flows. SponsorBlock skip ranges ride `setSkipSegments` /
+  (there is no `PlaybackStatus.audioOnly`). Volume and speed are getter/setters, not flows. `setFadeGain` and
+  `setRateNudge` multiply what the engines get, for a fade or a small correction (ymix's live sync), and are not saved. SponsorBlock skip ranges ride `setSkipSegments` /
   `skipSegments`: on a play-head tick in the segment's start second the facade delays to the exact
   start then seeks to the end (ranges under 1 s are dropped). "Previous" restarts after a 0s intro
   skip when one is armed.
+
+- **Entry ids** — `QueueState.entryIds` names each queue item, in the same order: an entry keeps its id through
+  add / move / remove and the queue's growth, `setQueue` names every entry anew (`setQueueAround` every entry but the
+  current one, which plays on), and no id is used twice in a player's life. `:remote-play` names entries by them so
+  a command made against an older view of the queue still means the same entry.
 
 - **Queue growth** — `setQueue(…, source = QueueSource)` lets a queue grow past its first items (a playlist's next
   pages); `QueueState.more` carries total/loading/error/end for the UI, `Player.loadMore()` is its button/retry.
