@@ -1611,10 +1611,10 @@ private fun AppRoot(
                                                     AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
                                                     AppSection.MergedHome -> ContentTypePages(graph.settings, AppSettings.homeContentType, homeTypes, inBar = railWindow) { type ->
                                                         when (type) {
-                                                            ContentType.Video -> DiscoverFeed(
+                                                            ContentType.Video -> io.sonora.ui.youtube.VideoHome(
                                                                 graph,
                                                                 coordinator,
-                                                                DiscoverTab.Home,
+                                                                signedIn,
                                                                 localeEpoch,
                                                                 loginEpoch,
                                                                 discoverSessions,
@@ -2074,7 +2074,7 @@ private fun DiscoverFeed(
                     null
                 },
                 topContent = if (tab == DiscoverTab.Home || tab == DiscoverTab.Music) {
-                    { YtShowcase(session.pager, coordinator, onOpen) }
+                    { YtShowcase(session.pager, coordinator, onOpen = onOpen) }
                 } else {
                     null
                 },
@@ -2097,14 +2097,16 @@ internal suspend fun musicFeed(graph: AppGraph, tab: DiscoverTab, continuation: 
 private fun String.withoutByline(byline: String?): String? =
     (if (byline != null && startsWith(byline)) removePrefix(byline).trimStart(' ', '·', '•') else this).takeIf { it.isNotBlank() }
 
-/** The feed's [Showcase]: its first videos, Play keeping them as the queue, Share and the heart. */
+/** The videos a feed's showcase of [count] shows. */
+internal fun showcaseVideos(sections: List<YtSection>, count: Int): List<YtFeedItem> =
+    sections.flatMap { it.items }.filter { it.kind == YtFeedItem.KIND_VIDEO }.distinctBy { it.id }.take(count)
+
+/** The feed's [Showcase]: its first [count] videos, Play keeping them as the queue, Share and the heart. */
 @Composable
-private fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, onOpen: ((YtFeedItem) -> Unit)?) {
+internal fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, count: Int = 10, onOpen: ((YtFeedItem) -> Unit)?) {
     val state by pager.state.collectAsStateWithLifecycle()
     val ready = state as? Pager.State.Ready ?: return
-    val videos = remember(ready.sections) {
-        ready.sections.flatMap { it.items }.filter { it.kind == YtFeedItem.KIND_VIDEO }.distinctBy { it.id }.take(10)
-    }
+    val videos = remember(ready.sections, count) { showcaseVideos(ready.sections, count) }
     val share = LocalShareYoutube.current
     Showcase(videos, busy = false, atTop = true) { video ->
         val byline = video.channelTitle ?: video.subtitleLine1
