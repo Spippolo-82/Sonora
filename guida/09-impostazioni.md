@@ -75,9 +75,10 @@ anche i video di YouTube; i podcast non vengono mai inviati.
 
 - **Classica**: quelle di sempre.
 - **Nuova (beta)**: in cima a Home e Libreria compare la riga **Musica · Video · Podcast** e la pagina mostra un
-  tipo di contenuto alla volta. *Video* è YouTube: il suo flusso nella Home, cronologia, video che ti piacciono e
-  iscrizioni nella Libreria. La riga compare solo se hai più di un tipo di contenuto, e con questa vista Home e
-  Libreria sono le stesse anche con una sorgente sola. È in prova: puoi tornare a *Classica* quando vuoi.
+  tipo di contenuto alla volta. *Video* è YouTube: nella Home le novità dei canali che segui (se hai fatto l'accesso)
+  e i consigli con anteprime grandi; nella Libreria cronologia, video che ti piacciono e iscrizioni. La riga compare
+  solo se hai più di un tipo di contenuto, e con questa vista Home e Libreria sono le stesse anche con una sorgente
+  sola. È in prova: puoi tornare a *Classica* quando vuoi.
 
 **Aspetto → Personalizzazione** raccoglie in schede tutto quello che cambia l'aspetto dell'app:
 
