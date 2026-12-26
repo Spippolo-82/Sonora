@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -38,10 +39,12 @@ import io.sonora.core.design.MediaRowLead
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtSection
 import io.ymusic.ui.Badges
+import io.ymusic.ui.GRID_MENU_HIT
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ThumbImage
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.WatchedBar
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
 import io.ymusic.ui.feedItemLabel
@@ -98,6 +101,36 @@ internal fun FeedItemRow(
     }
 }
 
+/** One video or playlist of a headerless feed as a card filling its column, with its menu; a channel stays a row. */
+@Composable
+internal fun FeedItemCard(
+    item: YtFeedItem,
+    section: YtSection,
+    coordinator: PlaybackCoordinator,
+    onOpen: ((YtFeedItem) -> Unit)?,
+    onPlayItem: ((YtFeedItem) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    if (item.kind == YtFeedItem.KIND_CHANNEL) {
+        FeedItemRow(item, section, coordinator, onOpen, onPlayItem, modifier, padding = PaddingValues(vertical = 4.dp))
+        return
+    }
+    val actions = itemActions(item, coordinator)
+    MediaCard(
+        title = item.title,
+        width = Dp.Unspecified,
+        modifier = modifier.clip(FeedCardShape).itemPress(rememberItemClick(item, section, coordinator, onOpen, onPlayItem), actions).a11yRowLabel(feedItemLabel(item)),
+        subtitle = item.subtitle(),
+        aspectRatio = 16f / 9f,
+        overlay = {
+            WatchedBar(item, Modifier.align(Alignment.BottomCenter))
+            Badges(item, Modifier.align(Alignment.BottomEnd).padding(8.dp), textSize = 12, iconSize = 16.dp)
+        },
+        contentModifier = Modifier.a11ySilent(),
+        trailing = { if (actions.entries.isNotEmpty()) MoreMenu(actions, Modifier.offset(x = 12.dp), hitSize = GRID_MENU_HIT) },
+    ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.Outlined.OndemandVideo, 48.dp) } }
+}
+
 /** Songs four to a column, the columns scrolling sideways, the next one peeking in. */
 @Composable
 internal fun SongsShelf(section: YtSection, coordinator: PlaybackCoordinator, columnWidth: Dp, onOpen: ((YtFeedItem) -> Unit)?, onPlayItem: ((YtFeedItem) -> Unit)?) {
@@ -127,19 +160,22 @@ internal fun CardsShelf(section: YtSection, coordinator: PlaybackCoordinator, on
                 subtitle = item.subtitle(),
                 contentModifier = Modifier.a11ySilent(),
                 aspectRatio = if (square) 1f else 16f / 9f,
-                overlay = { Badges(item, Modifier.align(Alignment.BottomEnd).padding(6.dp), textSize = 11, iconSize = 14.dp) },
+                overlay = {
+                    WatchedBar(item, Modifier.align(Alignment.BottomCenter))
+                    Badges(item, Modifier.align(Alignment.BottomEnd).padding(6.dp), textSize = 11, iconSize = 14.dp)
+                },
             ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 32.dp) } }
         }
     }
 }
 
 @Composable
-internal fun ChannelsShelf(section: YtSection, coordinator: PlaybackCoordinator, onOpen: ((YtFeedItem) -> Unit)?) {
+internal fun ChannelsShelf(section: YtSection, coordinator: PlaybackCoordinator, onOpen: ((YtFeedItem) -> Unit)?, width: Dp = MediaCardRound) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         itemsIndexed(section.items, key = { i, item -> "$i:${item.id}" }) { _, item ->
             MediaCard(
                 title = item.title,
-                width = MediaCardRound,
+                width = width,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).itemPress(rememberItemClick(item, section, coordinator, onOpen, null), itemActions(item, coordinator))
                     .a11yRowLabel(feedItemLabel(item)),
                 subtitle = item.subtitleLine1,
@@ -184,6 +220,8 @@ internal fun MoodsShelf(section: YtSection, onOpen: ((YtFeedItem) -> Unit)?) {
 
 private fun YtFeedItem.accentColor(): Color? = accent?.toLongOrNull(16)?.let { Color(it.toInt()) }
 
+/** Barely rounded at the foot, where the subtitle starts at the very edge. */
+private val FeedCardShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 2.dp, bottomEnd = 2.dp)
 private const val SONGS_PER_COLUMN = 4
 private val MOOD_WIDTH = 150.dp
 private val MOOD_HEIGHT = 48.dp

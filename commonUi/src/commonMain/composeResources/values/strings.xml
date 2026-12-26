@@ -971,6 +971,8 @@
     <string name="local_home_most_played">Most played</string>
     <string name="local_home_browse">Browse the library</string>
     <string name="discover_for_you">For you</string>
+    <string name="video_home_subscriptions">New from your channels</string>
+    <string name="video_home_subscriptions_failed">Your channels did not load</string>
     <string name="discover_yt_music">YouTube Music</string>
     <string name="yt_library_youtube">YouTube</string>
     <string name="yt_library_guest">Your YouTube library needs a YouTube account</string>

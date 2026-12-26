@@ -3,6 +3,7 @@ package io.sonora.core.design
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,7 +31,8 @@ val MediaCardRound = 96.dp
  * The one card for an album, playlist, video or artist on a shelf, for every source and feature: the cover at
  * [aspectRatio] (16:9 for a video) or [round] for an artist, [overlay] on it (a duration, a count), then a
  * two-line title and a subtitle, centered under a round cover. The caller's [modifier] carries the gestures;
- * [contentModifier] goes on the cover and the texts, such as semantics a card reading itself out as one label clears.
+ * a [trailing] menu sits beside the texts. A [width] left unspecified leaves it to the [modifier] (a card as wide as
+ * the page). [contentModifier] goes on the cover and the texts, such as semantics a card reading itself out as one label clears.
  */
 @Composable
 fun MediaCard(
@@ -42,6 +44,7 @@ fun MediaCard(
     round: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit = {},
     contentModifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
     art: @Composable BoxScope.(Shape) -> Unit,
 ) {
     val shape = if (round) CircleShape else MediaCardShape
@@ -51,26 +54,38 @@ fun MediaCard(
             art(shape)
             overlay()
         }
+        if (trailing == null) {
+            CardTexts(title, subtitle, align, contentModifier)
+        } else {
+            Row {
+                Column(Modifier.weight(1f)) { CardTexts(title, subtitle, align, contentModifier) }
+                trailing()
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardTexts(title: String, subtitle: String?, align: TextAlign, modifier: Modifier) {
+    Text(
+        title,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = align,
+        modifier = modifier.fillMaxWidth().padding(top = 6.dp),
+    )
+    if (!subtitle.isNullOrBlank()) {
         Text(
-            title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = align,
-            modifier = contentModifier.fillMaxWidth().padding(top = 6.dp),
+            modifier = modifier.fillMaxWidth().padding(top = 2.dp),
         )
-        if (!subtitle.isNullOrBlank()) {
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = align,
-                modifier = contentModifier.fillMaxWidth().padding(top = 2.dp),
-            )
-        }
     }
 }

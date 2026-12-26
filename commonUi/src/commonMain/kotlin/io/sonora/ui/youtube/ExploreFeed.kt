@@ -1,9 +1,12 @@
 package io.sonora.ui.youtube
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +57,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The YouTube home, drawn with Sonora's pieces: the [topContent] showcase, YouTube's own filter chips, then every
  * section as a shelf ([shelfKindOf]): songs four to a column, cards, channels, mood tiles; a section without a title
- * (the endless feed) as rows. Loading, errors, empty pages and pull-to-refresh behave as on every feed.
+ * (the endless feed) as rows, or as [largeCards] in as many columns as fit, less the videos [shownAbove] names.
+ * [beforeFeed] goes between the showcase and the chips once there is a feed. Loading, errors, empty pages and pull-to-refresh behave as on every feed.
  */
 @Composable
 internal fun ExploreFeed(
@@ -67,11 +72,16 @@ internal fun ExploreFeed(
     topContent: (@Composable () -> Unit)? = null,
     listState: LazyListState? = null,
     onDeeplink: ((link: String, title: String?) -> Unit)? = null,
+    beforeFeed: (@Composable () -> Unit)? = null,
+    largeCards: Boolean = false,
+    shownAbove: (List<YtSection>) -> Set<String> = { emptySet() },
+    onReload: () -> Unit = { pager.reload() },
 ) {
     val state by pager.state.collectAsStateWithLifecycle()
+    val reload by rememberUpdatedState(onReload)
     val refreshRequests = LocalRefreshRequests.current
     if (refreshRequests != null) {
-        LaunchedEffect(refreshRequests, pager) { refreshRequests.collect { pager.reload() } }
+        LaunchedEffect(refreshRequests, pager) { refreshRequests.collect { reload() } }
     }
     val showSnackbar = LocalSnackbar.current
     var errorCode by remember { mutableStateOf<String?>(null) }
@@ -84,7 +94,7 @@ internal fun ExploreFeed(
         }
     }
     val refreshing = (state as? Pager.State.Ready)?.let { it.refreshing && it.reloadingChipToken == null } == true
-    PullToRefreshFeed(refreshing = refreshing, onRefresh = { pager.reload() }) {
+    PullToRefreshFeed(refreshing = refreshing, onRefresh = { reload() }) {
         when (val s = state) {
             is Pager.State.Loading -> Column(modifier) {
                 topContent?.invoke()
@@ -113,13 +123,16 @@ internal fun ExploreFeed(
             } else {
                 BoxWithConstraints(modifier.fillMaxSize()) {
                     val songsColumn = (maxWidth - 72.dp).coerceIn(260.dp, 420.dp)
+                    val columns = if (largeCards) ((maxWidth - 16.dp) / (LARGE_CARD_MIN + 16.dp)).toInt().coerceAtLeast(1) else 0
+                    val above = remember(s.sections) { shownAbove(s.sections) }
                     val list = listState ?: rememberLazyListState()
                     TrackScroll { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 }
                     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
                         if (topContent != null) item(key = "top") { topContent() }
+                        if (beforeFeed != null) item(key = "before") { beforeFeed() }
                         item(key = "chips") { FeedChips(s, pager) }
                         s.sections.forEachIndexed { index, section ->
-                            shelf(index, section, coordinator, songsColumn, onOpen, onPlayItem, onDeeplink)
+                            shelf(index, section, coordinator, songsColumn, columns, above, onOpen, onPlayItem, onDeeplink)
                         }
                         if (s.continuation != null) {
                             item(key = "more") {
@@ -142,6 +155,8 @@ private fun LazyListScope.shelf(
     section: YtSection,
     coordinator: PlaybackCoordinator,
     songsColumn: Dp,
+    cardColumns: Int,
+    above: Set<String>,
     onOpen: ((YtFeedItem) -> Unit)?,
     onPlayItem: ((YtFeedItem) -> Unit)?,
     onDeeplink: ((link: String, title: String?) -> Unit)?,
@@ -150,6 +165,18 @@ private fun LazyListScope.shelf(
     val kind = shelfKindOf(section)
     section.header?.title?.let { title ->
         item(key = "header:$index") { ShelfHeader(title, action = shelfAction(section, coordinator, onDeeplink)) }
+    }
+    if (kind == ShelfKind.Feed && cardColumns > 0) {
+        val items = section.items.filter { it.id !in above }.ifEmpty { section.items }
+        items.chunked(cardColumns).forEachIndexed { i, row ->
+            item(key = "cards:$index:$i:${row.first().id}") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    row.forEach { FeedItemCard(it, section, coordinator, onOpen, onPlayItem, Modifier.weight(1f)) }
+                    repeat(cardColumns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        return
     }
     if (kind == ShelfKind.Feed) {
         section.items.forEachIndexed { i, item ->
@@ -180,3 +207,5 @@ private fun shelfAction(section: YtSection, coordinator: PlaybackCoordinator, on
         else -> null
     }
 }
+
+private val LARGE_CARD_MIN = 300.dp
