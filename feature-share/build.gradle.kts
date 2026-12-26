@@ -31,7 +31,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core-design"))
-            implementation(project(":projectCommon"))
             implementation(project(":kmpCommon"))
             implementation(project(":settings"))
             implementation(compose.runtime)

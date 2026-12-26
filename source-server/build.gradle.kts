@@ -33,7 +33,6 @@ kotlin {
             api(project(":core-design"))
             implementation(project(":settings"))
             implementation(project(":projectCommon"))
-            implementation(project(":kmpCommon"))
             implementation(project(":kmpHttp:core"))
             implementation(compose.runtime)
             implementation(compose.foundation)
