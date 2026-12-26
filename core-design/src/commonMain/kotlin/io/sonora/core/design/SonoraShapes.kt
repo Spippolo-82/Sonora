@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -39,18 +38,8 @@ data class SonoraShapes(
     val large: Shape = RoundedCornerShape(24.dp),
     val extraLarge: Shape = RoundedCornerShape(32.dp),
     val full: Shape = CircleShape,
-    val pressMorph: SonoraPressMorph = SonoraPressMorph(rest = 18.dp, pressed = 12.dp),
     val organic: SonoraOrganicShapes = DefaultOrganicShapes,
-) {
-    /** For a Material theme; only its corner-based slots carry over. */
-    fun toMaterial(): Shapes = Shapes(
-        extraSmall = extraSmall as? RoundedCornerShape ?: RoundedCornerShape(8.dp),
-        small = small as? RoundedCornerShape ?: RoundedCornerShape(12.dp),
-        medium = medium as? RoundedCornerShape ?: RoundedCornerShape(16.dp),
-        large = large as? RoundedCornerShape ?: RoundedCornerShape(24.dp),
-        extraLarge = extraLarge as? RoundedCornerShape ?: RoundedCornerShape(32.dp),
-    )
-}
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val DefaultOrganicShapes = SonoraOrganicShapes(

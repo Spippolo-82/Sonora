@@ -31,8 +31,6 @@ class UiExtensionRegistry {
 
     fun unregister(slot: UiExtensionSlot) = slots.update { list -> list - slot }
 
-    fun unregisterOwner(ownerId: String) = slots.update { list -> list.filterNot { it.ownerId == ownerId } }
-
     /** Shows [ownerId]'s slots only while [enabled] is true, for as long as [scope] lives. */
     fun showWhile(ownerId: String, enabled: Flow<Boolean>, scope: CoroutineScope) {
         scope.launch {

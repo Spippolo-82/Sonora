@@ -75,9 +75,6 @@ class SourceQueries(private val sources: SourceRegistry, private val features: F
         include: (MusicSourceExtension) -> Boolean = { true },
     ): Flow<SourceAnswer<SearchResults>> = fanOutEach(SearchableCapability::class, include) { it.search(query, types, limit) }
 
-    suspend fun homeFeeds(include: (MusicSourceExtension) -> Boolean = { true }): List<SourceAnswer<List<HomeShelf>>> =
-        fanOut(HomeFeedCapability::class, include) { it.homeFeed() }
-
     fun homeFeedsEach(include: (MusicSourceExtension) -> Boolean = { true }): Flow<SourceAnswer<List<HomeShelf>>> =
         fanOutEach(HomeFeedCapability::class, include) { it.homeFeed() }
 
