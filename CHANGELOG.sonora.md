@@ -7,6 +7,9 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ### NEW
 - Desktop: updates itself from Sonora's releases on Windows (installed), and on Linux from the .deb or the AppImage ([9989cd8](https://github.com/Spippolo-82/Sonora/commit/9989cd8932a00b5fa0b9a4afec2150db530af592))
 
+### IMPROVED
+- New layout: the Video Home shows the channels you follow and their latest videos, then large previews in YouTube's own order ([3e7b15a](https://github.com/Spippolo-82/Sonora/commit/3e7b15a778363449e29be912e8c1f1b6ca674f91))
+
 ## 4.2.14
 
 ### IMPROVED
