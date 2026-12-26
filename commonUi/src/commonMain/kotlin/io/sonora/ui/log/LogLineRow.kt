@@ -27,10 +27,11 @@ import io.ymusic.ui.resources.app_log_level_error
 import io.ymusic.ui.resources.app_log_level_info
 import io.ymusic.ui.resources.app_log_level_warning
 import kmpcommon.log.Logger
-import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
 
 /** One log line: when, its level, where it came from, then the message, cut to a few lines until tapped. */
 @Composable
@@ -84,7 +85,7 @@ internal fun LogLineRow(line: LogRecord) {
 private fun logTime(epochMs: Long): String {
     val t = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(TimeZone.currentSystemDefault())
     fun pad(n: Int) = n.toString().padStart(2, '0')
-    return "${pad(t.monthNumber)}-${pad(t.dayOfMonth)} ${pad(t.hour)}:${pad(t.minute)}:${pad(t.second)}"
+    return "${pad(t.month.number)}-${pad(t.day)} ${pad(t.hour)}:${pad(t.minute)}:${pad(t.second)}"
 }
 
 private const val CLOSED_LINES = 3
