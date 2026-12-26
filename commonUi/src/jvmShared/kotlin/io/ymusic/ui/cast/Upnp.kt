@@ -7,6 +7,8 @@ import projectcommon.xml.XmlElement
 import projectcommon.xml.parseXml
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URISyntaxException
 import java.net.URL
 
 /** Calls [action] of the UPnP [service] at control address [url] and returns its response element. */
@@ -19,7 +21,7 @@ internal suspend fun upnp(url: String, service: String, action: String, args: Li
             args.forEach { (k, v) -> append("<$k>").append(escapeXml(v)).append("</$k>") }
             append("</u:$action></s:Body></s:Envelope>")
         }
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = httpUrl(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 5_000
             connection.readTimeout = 10_000
@@ -45,8 +47,17 @@ internal suspend fun upnp(url: String, service: String, action: String, args: Li
 internal fun escapeXml(text: String): String =
     text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
 
+/** Throws [IOException] when [url], which another device sent, is not an address. */
+internal fun httpUrl(url: String): URL = try {
+    URI(url).toURL()
+} catch (e: URISyntaxException) {
+    throw IOException("not an address: $url", e)
+} catch (e: IllegalArgumentException) {
+    throw IOException("not an address: $url", e)
+}
+
 internal fun httpGet(url: String): String {
-    val connection = URL(url).openConnection() as? HttpURLConnection ?: throw IOException("not an http address: $url")
+    val connection = httpUrl(url).openConnection() as? HttpURLConnection ?: throw IOException("not an http address: $url")
     try {
         connection.connectTimeout = 5_000
         connection.readTimeout = 5_000

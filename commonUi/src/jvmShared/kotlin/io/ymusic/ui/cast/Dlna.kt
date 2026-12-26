@@ -11,7 +11,6 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.net.URI
-import java.net.URL
 
 /** A UPnP media renderer: its AVTransport control URL, and RenderingControl's when it has one. A Sonos player's [device] is of kind Sonos. */
 internal class DlnaRenderer(val device: CastDevice, val avTransport: String, val renderingControl: String?)
@@ -68,9 +67,9 @@ internal class DlnaDiscovery(private val log: Logger?) {
             ?.childText("controlURL")?.let { URI(base).resolve(it).toString() }?.takeIf { onLocalNetwork(it, log) }
         val av = control(":AVTransport:") ?: return null
         val udn = device.childText("UDN") ?: location
-        val name = device.childText("friendlyName") ?: URL(location).host
+        val address = httpUrl(location)
+        val name = device.childText("friendlyName") ?: address.host
         val sonos = rootDevice.childText("manufacturer")?.contains("Sonos", ignoreCase = true) == true
-        val address = URL(location)
         val cast = if (sonos) {
             CastDevice("sonos:$udn", name, CastKind.Sonos, address.host, address.port)
         } else {
