@@ -26,7 +26,6 @@
     <string name="share_lyrics_pick">Tap up to six lines for the card</string>
     <string name="share_lyrics_choose">Choose lines</string>
     <string name="share_lyrics_hide">Hide lines</string>
-    <string name="share_lyrics_none">No lyrics found for this song</string>
     <string name="share_kind_song">Song</string>
     <string name="share_kind_album">Album</string>
     <string name="share_kind_artist">Artist</string>

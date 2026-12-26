@@ -51,7 +51,6 @@ private fun trackUriOf(graph: AppGraph, item: PlayableItem, serverRef: String?):
     return when (item) {
         is PlayableItem.YtMedia -> YouTubeSource.trackUri(item.videoId)
         is PlayableItem.LocalMedia -> item.mediaId?.let(LocalSource::trackUri) ?: item.videoId?.let(YouTubeSource::trackUri)
-        else -> null
     }
 }
 
@@ -62,11 +61,6 @@ internal fun recentTargets(graph: AppGraph): List<PlaylistTarget> =
 internal suspend fun rememberUsed(graph: AppGraph, target: PlaylistTarget) {
     val rest = recentTargets(graph).filter { it.key != target.key }
     val lines = (listOf(target) + rest).take(RECENT_MAX).map { "${it.key}\t${it.name.replace('\n', ' ').replace('\t', ' ')}" }
-    graph.settings.put(AppSettings.recentPlaylists, lines.joinToString("\n"))
-}
-
-internal suspend fun forgetTarget(graph: AppGraph, target: PlaylistTarget) {
-    val lines = recentTargets(graph).filter { it.key != target.key }.map { "${it.key}\t${it.name}" }
     graph.settings.put(AppSettings.recentPlaylists, lines.joinToString("\n"))
 }
 

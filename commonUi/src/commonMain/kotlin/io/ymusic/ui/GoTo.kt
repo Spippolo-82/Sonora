@@ -113,10 +113,8 @@ internal fun GoToArtistLine(
     status: PlaybackStatus,
     style: TextStyle,
     modifier: Modifier = Modifier,
-    /** Leaves a local file's album out, for a [GoToAlbumLine] beneath. */
-    artistOnly: Boolean = false,
 ) {
-    val text = (if (artistOnly) artistOnlyText(current, status) else artistText(current, status)) ?: return
+    val text = artistText(current, status) ?: return
     val targets = goToTargets(coordinator, current, status)
     var sheet by remember { mutableStateOf(false) }
     val opens = targets.artistSubject != null || targets.channel != null
@@ -143,29 +141,6 @@ internal fun GoToArtistSheet(coordinator: PlaybackCoordinator, current: Playable
 
 private fun artistOnlyText(current: PlayableItem?, status: PlaybackStatus): String? =
     if (current is PlayableItem.LocalMedia) current.artist?.takeIf { it.isNotBlank() } else artistText(current, status)
-
-/** The album line under the artist: a tap slides up the album's sheet; nothing for an item without one. */
-@Composable
-internal fun GoToAlbumLine(
-    coordinator: PlaybackCoordinator,
-    current: PlayableItem?,
-    status: PlaybackStatus,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-) {
-    val targets = goToTargets(coordinator, current, status)
-    val text = targets.albumName ?: (current as? PlayableItem.LocalMedia)?.album?.takeIf { it.isNotBlank() } ?: return
-    var sheet by remember { mutableStateOf(false) }
-    val subject = targets.albumSubject
-    Text(
-        text,
-        style = style,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.then(if (subject != null) Modifier.clickable { sheet = true } else Modifier),
-    )
-    if (sheet && subject != null) ContextSheet(coordinator, subject, onOpenPage = { targets.album?.invoke() }) { sheet = false }
-}
 
 /** Go to as Rufin lays it out: the item's cover, title and subtitle, then one row per page it leads to. */
 @OptIn(ExperimentalMaterial3Api::class)

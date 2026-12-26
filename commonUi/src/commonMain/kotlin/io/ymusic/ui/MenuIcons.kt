@@ -26,7 +26,6 @@ internal object MenuIcons {
     val QuickDownload: ImageVector get() = Symbols.Outlined.FileDownload
     val DownloadLocation: ImageVector get() = Symbols.Default.SdStorage
     val Share: ImageVector get() = Symbols.Outlined.Share
-    val CopyLink: ImageVector get() = Symbols.Outlined.Link
     val Select: ImageVector get() = Symbols.Outlined.CheckCircle
     val Subscribe: ImageVector get() = Symbols.Outlined.Subscriptions
     val Unsubscribe: ImageVector get() = Symbols.Outlined.RemoveCircleOutline

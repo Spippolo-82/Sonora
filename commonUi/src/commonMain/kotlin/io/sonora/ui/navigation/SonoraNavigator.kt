@@ -66,9 +66,6 @@ class SonoraNavigator(start: AppSection) : AppNavigator {
 
     fun popToRoot(of: AppSection = section) = mutate { it.withStack(of, emptyList()) }
 
-    /** Pushes [route] when [of]'s stack is empty. */
-    fun replaceTop(route: AppRoute, of: AppSection = section) = mutate { it.withStack(of, it.stack(of).dropLast(1) + route) }
-
     /** Takes the topmost route of [of]'s stack matching [predicate] out of it. */
     fun remove(of: AppSection = section, predicate: (AppRoute) -> Boolean): AppRoute? {
         var removed: AppRoute? = null
