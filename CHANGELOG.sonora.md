@@ -5,6 +5,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 ## Unreleased
 
 ### NEW
+- YouTube Music is a source of its own beside YouTube: its switch, page, Home shelves, Library and Search filter, one account for both ([528b12c](https://github.com/Spippolo-82/Sonora/commit/528b12c6b8b1bef639006bbd2f79fc05fac06e26))
 - Desktop: updates itself from Sonora's releases on Windows (installed), and on Linux from the .deb or the AppImage ([9989cd8](https://github.com/Spippolo-82/Sonora/commit/9989cd8932a00b5fa0b9a4afec2150db530af592))
 
 ### IMPROVED
