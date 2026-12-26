@@ -139,7 +139,7 @@ private fun CertificateTiles(url: String, onReview: () -> Unit) {
         supporting = stringResource(
             when {
                 !forced -> Res.string.server_cert_only_hint
-                known?.selfSigned == true -> Res.string.server_cert_only_self_signed
+                known.selfSigned -> Res.string.server_cert_only_self_signed
                 else -> Res.string.server_cert_only_unrecognized
             },
         ),

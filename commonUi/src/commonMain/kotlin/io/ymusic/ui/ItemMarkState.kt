@@ -147,7 +147,7 @@ internal fun rememberItemMark(coordinator: PlaybackCoordinator, target: MarkTarg
                 scope.launch {
                     try {
                         serverNow.setStarred(songId, !on)
-                        target?.let { coordinator.reportLiked(it, !on) }
+                        coordinator.reportLiked(target, !on)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

@@ -230,7 +230,7 @@ internal fun MergedHomeScreen(
                     HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> listenBrainz
                     HomeBlock.ServerRecent -> server != null && AlbumSort.Recent in server.albumSorts
                     HomeBlock.ServerMostPlayed -> server != null && AlbumSort.MostPlayed in server.albumSorts
-                    HomeBlock.Favorites -> showServer && server != null && AlbumSort.Starred in server.albumSorts
+                    HomeBlock.Favorites -> showServer && AlbumSort.Starred in server.albumSorts
                     // The Favorites shelf shows the same albums.
                     HomeBlock.ServerStarred -> false
                     HomeBlock.ServerRandom -> server != null && AlbumSort.Random in server.albumSorts

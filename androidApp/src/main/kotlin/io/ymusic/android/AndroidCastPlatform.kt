@@ -33,7 +33,7 @@ internal fun androidCastPlatform(context: Context, log: Logger?): JvmCastPlatfor
                         LocalMediaSource(size, resolver.getType(parsed)) { offset ->
                             val fd = resolver.openAssetFileDescriptor(parsed, "r") ?: error("$uri can no longer be opened")
                             fd.createInputStream().also { stream ->
-                                (stream as? FileInputStream)?.channel?.position(fd.startOffset + offset) ?: stream.skip(offset)
+                                stream.channel?.position(fd.startOffset + offset) ?: stream.skip(offset)
                             }
                         }
                     }
