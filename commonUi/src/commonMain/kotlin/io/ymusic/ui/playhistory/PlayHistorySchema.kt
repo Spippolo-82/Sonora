@@ -152,6 +152,12 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
 
     /** The marks already here were kept because their source took none, so they wait to be sent. */
     private fun addMarksWaiting(driver: SqlDriver) {
+        val added = driver.executeQuery(null, "PRAGMA table_info(item_marks)", { cursor ->
+            var found = false
+            while (cursor.next().value) found = found || cursor.getString(1) == "like_waiting"
+            QueryResult.Value(found)
+        }, 0).value
+        if (added) return
         driver.exec("ALTER TABLE item_marks ADD COLUMN like_waiting INTEGER NOT NULL DEFAULT 0")
         driver.exec("ALTER TABLE item_marks ADD COLUMN rating_waiting INTEGER NOT NULL DEFAULT 0")
         driver.exec("UPDATE item_marks SET like_waiting = liked, rating_waiting = CASE WHEN rating > 0 THEN 1 ELSE 0 END")
