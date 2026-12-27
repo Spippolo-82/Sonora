@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- YouTube history: remove a video from its ⋮ menu ([a8c6fda](https://github.com/Spippolo-82/Sonora/commit/a8c6fda8f32f0603879b05be9c4feabc71799e4d))
+
+### FIXED
+- YouTube: a video removed from a list no longer comes back while the next page loads ([a8c6fda](https://github.com/Spippolo-82/Sonora/commit/a8c6fda8f32f0603879b05be9c4feabc71799e4d))
+
 ## 4.2.18
 
 ### NEW
