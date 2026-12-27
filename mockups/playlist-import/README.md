@@ -1,6 +1,6 @@
 # Importare le playlist da altri servizi
 
-Stato: mockup piaciuto all'utente, codice non iniziato, in pausa. I PNG sono le schermate; gli HTML si modificano e si ridisegnano.
+Stato: schermate approvate e scritte (`io/sonora/ui/playlists/imports` in `:commonUi`, i lettori dei file in `:feature-playlists`), non ancora rilasciate. I PNG sono le schermate; gli HTML si modificano e si ridisegnano.
 
 ## Come funziona
 - Si parte da un file, senza password: i dati scaricati da Spotify (ZIP) o un CSV, il file di Apple Music, un CSV, M3U o JSON di altri servizi, le playlist delle altre app sul telefono (questa parte c'è già in `PlaylistTransfer.kt`).
@@ -10,13 +10,13 @@ Stato: mockup piaciuto all'utente, codice non iniziato, in pausa. I PNG sono le 
 - Si cerca su YouTube Music, se attivo: la playlist può mescolare le fonti. Niente viene scaricato da solo.
 - Una versione dubbia (dal vivo, durata diversa) va in "Da controllare".
 - Scelto dall'utente: un brano non trovato resta al suo posto in grigio nella playlist; la riproduzione lo salta; toccandolo si cerca a mano o si toglie.
-- "Riprova i brani mancanti" lo cerca di nuovo quando arriva musica nuova.
+- "Riprova i brani mancanti" lo cerca di nuovo quando si apre la playlist, al massimo una volta l'ora.
 - Se non si trova niente, lo si dice (`PageNotice`): cercare su YouTube Music se era spento, altrimenti un altro file; la playlist tutta in grigio si crea solo se l'utente lo chiede.
 - Se un brano preso da YouTube Music arriva poi sul server, Sonora propone la copia propria senza cambiarla da sola.
 
-## Da fare prima del codice
-- Far approvare le schermate `mancanti-*` (playlist con brani in grigio, pannello del brano, nessun brano trovato).
-- Verificare i formati su esportazioni vere di Spotify e Apple Music.
+## Da fare
+- Verificare i formati su esportazioni vere di Spotify e Apple Music: i lettori sono scritti sui formati noti.
+- Proporre la copia propria di un brano preso da YouTube Music quando arriva sul server (non disegnato).
 
 ## Servizi a pagamento (ricerca di dicembre 2026)
 - Apple Music: kit Android ufficiale, serve l'iscrizione sviluppatori Apple. La prova da fare per prima.

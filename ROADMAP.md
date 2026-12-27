@@ -67,7 +67,7 @@ Ottimizzazione della UX e dell'usabilità.
 - [x] Modifica dei tag anche per WebDAV: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
 - [ ] Modifica dei tag anche per gli archivi cloud · *rimandato*
 - [x] YouTube nelle playlist smart, accanto a dispositivo e server
-- [ ] Importare le playlist da Spotify, Apple Music e altri servizi, cercando ogni brano tra le fonti (mockup e decisioni in `mockups/playlist-import`)
+- [ ] Importare le playlist da Spotify, Apple Music e altri servizi, cercando ogni brano tra le fonti: scritto su `feature/playlist-import`, da provare con esportazioni vere (`mockups/playlist-import`)
 - [ ] Apple Music come fonte: una prova con il kit Android ufficiale
 
 ### Icone dei servizi
