@@ -2,13 +2,13 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.18
 
 ### NEW
-- Library: import playlists from Spotify, Apple Music and other services from a file (ZIP, CSV, M3U, JSON); each song is looked for in your sources, and the ones not found stay in the playlist grayed out
+- Library: import playlists from Spotify, Apple Music and other services from a file (ZIP, CSV, M3U, JSON); each song is looked for in your sources, and the ones not found stay in the playlist grayed out ([d5635ff](https://github.com/Spippolo-82/Sonora/commit/d5635ff9ce9f97af259175ac2af08d15e651b4f0))
 
 ### IMPROVED
-- Edit tags: details and cover are searched online separately, with a choice of which details to use and a grid of covers to pick from
+- Edit tags: details and cover are searched online separately, with a choice of which details to use and a grid of covers to pick from ([5101781](https://github.com/Spippolo-82/Sonora/commit/51017811c91d27c854b9d3e139c62f5eb0fb46da))
 
 ## 4.2.17
 
