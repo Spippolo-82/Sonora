@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.23
+
+### FIXED
+- Sonora engine: during a crossfade the song that ends keeps its equalizer, headphone correction and volume ([5c8b502](https://github.com/Spippolo-82/Sonora/commit/5c8b502bd3ccd25ec127e56c4ea594d6d029a84c))
+- Sonora engine: crossfades work for songs in WebDAV folders with a password, and for formats the phone can't decode by itself ([5c8b502](https://github.com/Spippolo-82/Sonora/commit/5c8b502bd3ccd25ec127e56c4ea594d6d029a84c))
+- Sonora engine: loud songs no longer distort when the parametric equalizer or the crossfeed raises them ([5c8b502](https://github.com/Spippolo-82/Sonora/commit/5c8b502bd3ccd25ec127e56c4ea594d6d029a84c))
+
+### IMPROVED
+- Sonora engine: streaming with the screen off keeps the phone and the Wi-Fi awake, so the music is less likely to stop ([5c8b502](https://github.com/Spippolo-82/Sonora/commit/5c8b502bd3ccd25ec127e56c4ea594d6d029a84c))
+- The app log says which formats your phone could play on its audio chip to save battery (search for "audio-offload") ([5c8b502](https://github.com/Spippolo-82/Sonora/commit/5c8b502bd3ccd25ec127e56c4ea594d6d029a84c))
+
 ## 4.2.22
 
 ### NEW
