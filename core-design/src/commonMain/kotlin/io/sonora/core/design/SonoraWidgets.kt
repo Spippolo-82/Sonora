@@ -183,6 +183,17 @@ interface SonoraWidgets {
     fun ToggleTile(title: String, supporting: String?, icon: ImageVector?, checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) =
         ListTile(title, supporting, icon, { Switch(checked, null) }, if (enabled) ({ onCheckedChange(!checked) }) else null)
 
+    /** A [ListTile] led by a checkbox, ticked by the whole row, with [overline] naming what [title] is. */
+    @Composable
+    fun CheckTile(title: String, overline: String?, supporting: String?, checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) =
+        ListTile(
+            title,
+            listOfNotNull(overline, supporting).joinToString(" · ").ifEmpty { null },
+            null,
+            { androidx.compose.material3.Checkbox(checked, null, enabled = enabled) },
+            if (enabled) ({ onCheckedChange(!checked) }) else null,
+        )
+
     /** The trailing mark of a [ListTile] that opens a page. */
     @Composable
     fun ListTileChevron() = Unit
