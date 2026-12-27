@@ -44,6 +44,7 @@ import io.sonora.feature.tags.installTags
 import io.sonora.feature.tags.reader.installTagReader
 import io.sonora.feature.waveform.installWaveforms
 import io.sonora.player.SilenceEdges
+import io.sonora.player.StreamCache
 import io.sonora.player.createSonoraLocalPlayer
 import io.sonora.source.local.CachedMediaStore
 import io.sonora.source.local.LocalLibrary
@@ -351,6 +352,8 @@ class YMusicApplication : Application() {
 
     /** Built off-main on FIRST await, not in onCreate — the first CookieManager.getInstance()
      *  alone initializes the whole WebView provider, which froze a slow device for seconds. */
+    private val streamCache by lazy { StreamCache(this, rootLogger.fork("stream-cache")) }
+
     val services: Deferred<SharedServices> by lazy { scope.async { buildServices() } }
 
     private var builtGraph: Deferred<AppGraph>? = null
@@ -737,7 +740,7 @@ class YMusicApplication : Application() {
             PlayerEngines(
                 local = {
                     val context = LocalPlayerContext(this, videoContainer)
-                    if (silenceEdges.active) createSonoraLocalPlayer(context, silenceEdges, parametricEq, rootLogger) else createLocalPlayer(context)
+                    if (silenceEdges.active) createSonoraLocalPlayer(context, silenceEdges, parametricEq, streamCache, rootLogger) else createLocalPlayer(context)
                 },
                 youtube = {
                     MsePlayer.create(
@@ -1041,6 +1044,7 @@ class YMusicApplication : Application() {
         }
         graph.core.features.install<io.sonora.core.spi.SonoraEngineFeature>(silenceEdges)
         if (silenceEdges.active) {
+            graph.core.features.install<io.sonora.core.spi.StreamCacheFeature>(streamCache)
             io.sonora.feature.eq.installParametricEq(
                 graph.core.features,
                 graph.settings,

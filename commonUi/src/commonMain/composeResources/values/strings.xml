@@ -1866,4 +1866,10 @@
         <item quantity="one">%1$d song found</item>
         <item quantity="other">%1$d songs found</item>
     </plurals>
+    <string name="song_cache_section">Song cache</string>
+    <string name="song_cache_server">From servers</string>
+    <string name="song_cache_youtube">From YouTube</string>
+    <string name="song_cache_summary">Used %1$s · Saved %2$s</string>
+    <string name="song_cache_hint">Songs you have played start from here, without being downloaded again. When the space runs out, the ones played longest ago go first.</string>
+    <string name="storage_stream_cache">Server song cache</string>
 </resources>

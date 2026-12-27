@@ -77,6 +77,13 @@ internal fun PlaybackException.isConnectionLost(): Boolean =
             it is java.net.SocketException || it is java.net.SocketTimeoutException || it is java.net.UnknownHostException
         }
 
+/** The data arrived and is not a song the phone can read, or ends before where the engine asked for more. */
+internal fun PlaybackException.isUnreadable(): Boolean =
+    errorCode in 3000..4999 || errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE
+
+internal fun isText(contentType: String?): Boolean =
+    contentType != null && (contentType.startsWith("text/", ignoreCase = true) || "json" in contentType.lowercase() || "xml" in contentType.lowercase())
+
 internal fun PlaybackException.isFileMissing(): Boolean =
     errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ||
         generateSequence<Throwable>(this) { it.cause }.any { it is FileNotFoundException || it.isProviderFileNotFound() }

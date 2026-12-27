@@ -201,7 +201,7 @@ internal fun SettingsScreen(
                     SettingsCategoryRow(Symbols.Default.Tune, Res.string.section_sources, Res.string.sources_manage_hint, onManageSources)
                     SettingsPage.entries
                         .filter { it != SettingsPage.Streaming || hasServer || graph.downloads != null }
-                        .filter { it != SettingsPage.Storage || graph.measureStorage != null }
+                        .filter { it != SettingsPage.Storage || graph.measureStorage != null || graph.playerCache != null }
                         .filter { it != SettingsPage.Extensions || hasExtensionSwitches(graph) }
                         .forEach { entry -> SettingsCategoryRow(entry.icon, entry.title, entry.hint) { page = entry } }
                 }
@@ -275,7 +275,6 @@ internal fun SettingsScreen(
                     if (hasServer) {
                         ToggleRow(graph, AppSettings.serverScrobble, Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint)
                     }
-                    PlayerCacheRow(graph)
                 }
                 NormalizationSettings(graph)
                 TransitionSettings(graph)
