@@ -19,9 +19,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.nowplaying.rememberTrackWithPages
 import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
@@ -43,6 +45,9 @@ internal sealed interface GoToRequest {
 
     /** The album or artist of a server song, looked up by the shell. */
     data class ServerSong(val songId: String, val artist: Boolean) : GoToRequest
+
+    /** The album or artist of any other source's [track], looked up by the shell. */
+    data class SourceTrack(val track: MediaUri, val artist: Boolean) : GoToRequest
 
     data class Channel(val url: String, val title: String) : GoToRequest
 
@@ -187,6 +192,7 @@ internal fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem
     val emit: (GoToRequest) -> Unit = { coordinator.goTo.tryEmit(it) }
     val serverSongId = io.ymusic.ui.server.rememberServerSongId(server, local, coordinator.graph.downloads).value
     val librarySong = song
+    val sourceTrack = rememberTrackWithPages(coordinator.graph, local).value
     val video = current as? PlayableItem.YtMedia
     val details = status.details?.takeIf { video != null && it.videoId == video.videoId }
     val channelUrl = video?.channelUrl ?: details?.channelUrl
@@ -213,6 +219,20 @@ internal fun goToTargets(coordinator: PlaybackCoordinator, current: PlayableItem
             artistSubject = librarySong.artist?.takeIf { it.isNotBlank() }?.let { ContextSubject.Library(librarySong, artist = true) },
             albumSubject = librarySong.album?.takeIf { it.isNotBlank() }?.let { ContextSubject.Library(librarySong, artist = false) },
         )
+        sourceTrack != null && local != null -> {
+            val artist = local.artist?.takeIf { it.isNotBlank() }
+            val album = local.album?.takeIf { it.isNotBlank() }
+            GoToTargets(
+                artist = artist?.let { { emit(GoToRequest.SourceTrack(sourceTrack, artist = true)) } },
+                artistName = artist,
+                album = album?.let { { emit(GoToRequest.SourceTrack(sourceTrack, artist = false)) } },
+                albumName = album,
+                channel = null,
+                channelName = null,
+                artistSubject = artist?.let { ContextSubject.Source(sourceTrack, artist = true) },
+                albumSubject = album?.let { ContextSubject.Source(sourceTrack, artist = false) },
+            )
+        }
         else -> GoToTargets(artist = null, artistName = null, album = null, albumName = null, channel = channel, channelName = channelName)
     }
 }

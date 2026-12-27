@@ -45,9 +45,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.model.MediaEntityType
+import io.sonora.core.model.MediaUri
+import io.sonora.core.playback.canStartRadio
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerSource
+import io.sonora.ui.nowplaying.sourceContextPage
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.sonora.ui.widgets.PageNotice
@@ -73,21 +76,23 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.stringResource
 
-/** What a Now Playing artist or album line opens: the playing song's album or artist, from its server or the Library. */
+/** What a Now Playing artist or album line opens: the playing song's album or artist, from its server, the Library or any other source. */
 internal sealed interface ContextSubject {
     val artist: Boolean
 
     data class Server(val songId: String, override val artist: Boolean) : ContextSubject
 
     data class Library(val song: MediaStoreItem, override val artist: Boolean) : ContextSubject
+
+    data class Source(val track: MediaUri, override val artist: Boolean) : ContextSubject
 }
 
-private class ContextTrack(val title: String, val subtitle: String?, val playing: Boolean)
+internal class ContextTrack(val title: String, val subtitle: String?, val playing: Boolean)
 
-private class ContextAlbum(val key: String, val name: String, val subtitle: String?, val art: String?)
+internal class ContextAlbum(val key: String, val name: String, val subtitle: String?, val art: String?)
 
 /** One level of the sheet: an album's tracks, or an artist's albums. */
-private class ContextPage(
+internal class ContextPage(
     val title: String,
     val subtitle: String?,
     val art: String?,
@@ -118,6 +123,7 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
                 when (subject) {
                     is ContextSubject.Server -> serverPage(coordinator, server ?: error("no server"), subject, albumKey, current)
                     is ContextSubject.Library -> libraryPage(coordinator, subject, albumKey, current)
+                    is ContextSubject.Source -> sourceContextPage(coordinator, subject, albumKey, current)
                 },
             )
         } catch (e: CancellationException) {
@@ -141,13 +147,17 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
                 }
                 else -> {
                     Header(loaded, showingArtist, onBack = if (albumKey != null) ({ albumKey = null }) else null)
-                    val onServer = server
-                    val radio: (() -> Unit)? = if (showingArtist && subject is ContextSubject.Server && onServer != null) {
+                    val seed = when (subject) {
+                        is ContextSubject.Server -> server?.let { ServerSource.uri(it.account, MediaEntityType.Track, subject.songId) }
+                        is ContextSubject.Source -> subject.track.takeIf { coordinator.graph.core.sources.canStartRadio(it) }
+                        is ContextSubject.Library -> null
+                    }
+                    val radio: (() -> Unit)? = if (showingArtist && seed != null) {
                         {
                             onDismiss()
                             scope.launch {
                                 try {
-                                    coordinator.startRadio(ServerSource.uri(onServer.account, MediaEntityType.Track, subject.songId))
+                                    coordinator.startRadio(seed)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
@@ -254,9 +264,9 @@ private fun TrackRow(index: Int, track: ContextTrack, onClick: () -> Unit) {
 
 private val SheetRowPadding = PaddingValues(horizontal = 24.dp, vertical = 6.dp)
 
-private suspend fun songCount(n: Int): String = getPluralString(Res.plurals.n_songs, n, n)
+internal suspend fun songCount(n: Int): String = getPluralString(Res.plurals.n_songs, n, n)
 
-private fun minutes(ms: Long?): String? = ms?.takeIf { it > 0 }?.let { "${it / 60_000}:${((it / 1000) % 60).toString().padStart(2, '0')}" }
+internal fun minutes(ms: Long?): String? = ms?.takeIf { it > 0 }?.let { "${it / 60_000}:${((it / 1000) % 60).toString().padStart(2, '0')}" }
 
 private suspend fun serverPage(
     coordinator: PlaybackCoordinator,

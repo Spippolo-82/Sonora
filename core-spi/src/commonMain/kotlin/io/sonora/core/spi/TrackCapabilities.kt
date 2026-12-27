@@ -1,5 +1,6 @@
 package io.sonora.core.spi
 
+import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 
@@ -40,6 +41,12 @@ interface DownloadableCapability : SourceCapability {
     val picksFormat: Boolean get() = false
 
     suspend fun downloadFile(track: MediaUri): DownloadFile
+}
+
+/** A source that looks one of its tracks up, as for the album and the artist of the one playing. */
+interface TrackDetailsCapability : SourceCapability {
+    /** [track] with the uris of its album and artists, null once the source no longer has it. */
+    suspend fun trackDetails(track: MediaUri): CanonicalTrack?
 }
 
 /** A source whose files can be retagged. */
