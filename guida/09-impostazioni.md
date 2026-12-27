@@ -48,7 +48,7 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
 - **Dissolvenza incrociata**: i brani sfumano l'uno nell'altro. **Dissolvenza dentro un album** decide se vale anche
   tra brani dello stesso album, che di solito si susseguono senza pause.
 - **Motore di riproduzione** (solo Android): sceglie chi suona i brani del dispositivo e dei server. **YMusic (stabile)**
-  è il motore di sempre; **Sonora (beta)** è il nostro, dove arrivano le funzioni nuove. YouTube non cambia. La scelta
+  è il motore di sempre; **Sonora (beta)** è il nostro, dove arrivano le funzioni nuove, ed è quello scelto all'inizio. YouTube non cambia. La scelta
   vale dal prossimo avvio dell'app; se qualcosa non va, torna a YMusic.
 - **Dissolvenze intelligenti** (solo con il motore Sonora): la dissolvenza parte dove il suono del brano finisce davvero
   e salta il silenzio all'inizio del brano dopo. Serve la dissolvenza incrociata accesa; per i brani in streaming serve
@@ -74,7 +74,7 @@ anche i video di YouTube; i podcast non vengono mai inviati.
 **Aspetto → Visualizzazione** sceglie come sono fatte Home e Libreria:
 
 - **Classica**: quelle di sempre.
-- **Nuova (beta)**: in cima a Home e Libreria compare la riga **Musica · Video · Podcast** e la pagina mostra un
+- **Nuova (beta)**, quella scelta all'inizio: in cima a Home e Libreria compare la riga **Musica · Video · Podcast** e la pagina mostra un
   tipo di contenuto alla volta. *Video* è YouTube: nella Home le novità dei canali che segui (se hai fatto l'accesso)
   e i consigli con anteprime grandi; nella Libreria cronologia, video che ti piacciono e iscrizioni. Con la fonte YouTube spenta *Video* non c'è; YouTube
   Music sta sotto *Musica*. La riga compare solo se hai più di un tipo di contenuto, e con questa vista Home e Libreria sono le stesse anche con una sorgente
