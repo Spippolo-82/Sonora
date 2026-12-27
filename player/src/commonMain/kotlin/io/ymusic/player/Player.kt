@@ -227,6 +227,12 @@ interface Player {
     /** Sets [PlaybackConfig.normalization]. */
     fun setNormalization(normalization: Normalization) {}
 
+    /**
+     * The gain found for the file at [uri], for the items that carry none ([PlayableItem.LocalMedia.takesMeasuredGain]).
+     * The playing song takes it only right after its start, so its volume never changes halfway.
+     */
+    fun setMeasuredGain(uri: String, gain: MeasuredGain) {}
+
     /** Sets [PlaybackConfig.crossfadeSameAlbum]. */
     fun setCrossfadeSameAlbum(enabled: Boolean) {}
 

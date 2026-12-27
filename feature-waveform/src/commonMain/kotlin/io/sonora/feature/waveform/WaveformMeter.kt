@@ -21,17 +21,27 @@ import kotlin.time.Duration.Companion.milliseconds
 
 internal const val LEVELS = 256
 
-/** Decodes a song to 8 kHz mono with ffmpeg and reduces it to a [Waveform]. */
+/** Decodes a song with ffmpeg and measures it. */
 internal class WaveformMeter(
     private val ffmpegBinary: String,
     private val inputResolver: FfInputResolver,
     private val environment: Map<String, String> = emptyMap(),
 ) {
-    suspend fun measure(uri: Uri): Waveform = withContext(Dispatchers.Default) {
+    /** The profile, from the song at 8 kHz mono. */
+    suspend fun measure(uri: Uri): Waveform {
+        val windows = decode(uri, listOf("-ac", "1", "-ar", SAMPLE_RATE.toString()), ::windows)
+        if (windows.isEmpty()) throw IOException("ffmpeg decoded no audio from $uri")
+        return withContext(Dispatchers.Default) { waveformOf(windows) }
+    }
+
+    suspend fun loudness(uri: Uri): Loudness = decode(uri, listOf("-ar", LOUDNESS_RATE.toString()), ::loudnessOf)
+
+    private suspend fun <T> decode(uri: Uri, format: List<String>, reduce: (BufferedSource) -> T): T = withContext(Dispatchers.Default) {
         inputResolver.resolve(uri).use { input ->
             KmpProcessBuilder(ffmpegBinary)
                 .appendArg("-hide_banner", "-loglevel", "error", "-i", input.spec)
-                .appendArg("-vn", "-sn", "-map_metadata", "-1", "-ac", "1", "-ar", SAMPLE_RATE.toString())
+                .appendArg("-vn", "-sn", "-map_metadata", "-1")
+                .appendArg(*format.toTypedArray())
                 .appendArg("-c:a", "pcm_s16le", "-f", "wav", "pipe:1")
                 .setEnv(environment)
                 .discardStderr()
@@ -39,15 +49,12 @@ internal class WaveformMeter(
                 .autoClose { process ->
                     input.onProcessStarted(process)
                     // The fd read is not cancellable: it runs on the process's scope, which close() ends by killing the child.
-                    val reading = process.scope.async(Dispatchers.IO) { process.stdout.buffer().use(::windows) }
-                    val windows = try {
+                    val reading = process.scope.async(Dispatchers.IO) { process.stdout.buffer().use(reduce) }
+                    try {
                         withTimeout(TIMEOUT_MS.milliseconds) { reading.await() }
                     } catch (e: TimeoutCancellationException) {
                         throw IOException("ffmpeg took over ${TIMEOUT_MS}ms to decode $uri", e)
-                    }
-                    val exit = process.exitCode.await()
-                    if (windows.isEmpty()) throw IOException("ffmpeg decoded no audio from $uri (exit $exit)")
-                    waveformOf(windows)
+                    }.also { process.exitCode.await() }
                 }
         }
     }

@@ -17,6 +17,20 @@ data class Normalization(
     val preventClipping: Boolean = true,
 )
 
+/** A file's ReplayGain found outside its queue item: gains in dB, peaks with 1.0 at full scale, null when unknown. */
+data class MeasuredGain(val trackDb: Double?, val albumDb: Double?, val trackPeak: Double?, val albumPeak: Double?)
+
+/**
+ * A file on the device whose item has no gain, or a YouTube download, whose own gain levels it to YouTube's
+ * loudness rather than ReplayGain's.
+ */
+val PlayableItem.LocalMedia.takesMeasuredGain: Boolean
+    get() = !uri.startsWith("http://", ignoreCase = true) && !uri.startsWith("https://", ignoreCase = true) &&
+        (videoId != null || loudnessGainDb == null && albumGainDb == null)
+
+internal fun PlayableItem.LocalMedia.withGain(gain: MeasuredGain): PlayableItem.LocalMedia =
+    copy(loudnessGainDb = gain.trackDb, albumGainDb = gain.albumDb, trackPeak = gain.trackPeak, albumPeak = gain.albumPeak)
+
 /** The gain in dB [normalization] gives this item: 0 when it is off or the item was never measured. */
 internal fun PlayableItem.normalizationGainDb(normalization: Normalization): Float {
     val local = this as? PlayableItem.LocalMedia ?: return 0f
