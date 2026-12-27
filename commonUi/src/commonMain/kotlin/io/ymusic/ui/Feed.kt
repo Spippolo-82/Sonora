@@ -239,9 +239,11 @@ class Pager(
         // applied chip server-marked selected instead. So trust a fresh row's own marks; only when
         // the row lacks them (carried-over channel sort chips) re-mark it by the clicked token.
         page.partialErrorCode?.let { _errors.tryEmit(it) }
-        val rawChips = page.chips.ifEmpty { previousChips }
+        // The create-a-feed chip opens a form Sonora has no screen for.
+        val pageChips = page.chips.filterNot { it.createsFeed }
+        val rawChips = pageChips.ifEmpty { previousChips }
         val chips = when {
-            page.chips.any { it.selected } -> page.chips
+            pageChips.any { it.selected } -> pageChips
             chipToken != null -> rawChips.map { it.copy(selected = it.token == chipToken) }
             else -> rawChips
         }

@@ -78,6 +78,10 @@ material_icons! {
     Add => "filled/add",
     /// `Icons.Default.MoreVert`.
     MoreVert => "filled/more_vert",
+    /// `Icons.Default.SubdirectoryArrowRight`.
+    SubdirectoryArrowRight => "filled/subdirectory_arrow_right",
+    /// `Icons.Default.SubdirectoryArrowLeft`.
+    SubdirectoryArrowLeft => "filled/subdirectory_arrow_left",
     /// `Icons.Default.KeyboardArrowDown`.
     KeyboardArrowDown => "filled/keyboard_arrow_down",
     /// `Icons.Default.KeyboardArrowUp`.
@@ -108,6 +112,8 @@ material_icons! {
     History => "filled/history",
     /// `Icons.Default.Whatshot`.
     Whatshot => "filled/whatshot",
+    /// `Icons.Default.NewReleases`.
+    NewReleases => "filled/new_releases",
     /// `Icons.Default.Download`.
     Download => "filled/download",
     /// `Icons.Default.Refresh`.
@@ -134,12 +140,22 @@ material_icons! {
     SelectAll => "filled/select_all",
     /// `Icons.Default.GpsFixed`.
     GpsFixed => "filled/gps_fixed",
+    /// `Icons.Default.Sync`.
+    Sync => "filled/sync",
     /// `Icons.Outlined.OndemandVideo`.
     OndemandVideoOutlined => "outlined/ondemand_video",
     /// `Icons.Outlined.LibraryMusic`.
     LibraryMusicOutlined => "outlined/library_music",
     /// `Icons.Outlined.History`.
     HistoryOutlined => "outlined/history",
+    /// `Icons.Outlined.Devices`.
+    DevicesOutlined => "outlined/devices",
+    /// `Icons.Outlined.Tv`.
+    TvOutlined => "outlined/tv",
+    /// `Icons.Outlined.Computer`.
+    ComputerOutlined => "outlined/computer",
+    /// `Icons.Outlined.Smartphone`.
+    SmartphoneOutlined => "outlined/smartphone",
     /// `Icons.Outlined.FileDownload`.
     FileDownloadOutlined => "outlined/file_download",
     /// `Icons.Outlined.Settings`.
@@ -274,6 +290,8 @@ material_icons! {
     ReceiptLongOutlined => "automirrored_outlined/receipt_long",
     /// `Icons.AutoMirrored.Outlined.Undo`.
     UndoOutlined => "automirrored_outlined/undo",
+    /// `Icons.AutoMirrored.Outlined.HelpOutline`.
+    HelpOutlineOutlined => "automirrored_outlined/help_outline",
     /// `Icons.Outlined.Lock`.
     LockOutlined => "outlined/lock",
     /// `Icons.Outlined.MailOutline`.
@@ -288,8 +306,30 @@ material_icons! {
     CardGiftcardOutlined => "outlined/card_giftcard",
     /// `Icons.Outlined.LocalCafe`.
     LocalCafeOutlined => "outlined/local_cafe",
+    /// `Icons.Outlined.FavoriteBorder`.
+    FavoriteBorderOutlined => "outlined/favorite_border",
+    /// `Icons.Outlined.People`.
+    PeopleOutlined => "outlined/people",
+    /// `Icons.Outlined.Block`.
+    BlockOutlined => "outlined/block",
+    /// `Icons.Outlined.SensorsOff`.
+    SensorsOffOutlined => "outlined/sensors_off",
+    /// `Icons.Default.SwapVert`.
+    SwapVert => "filled/swap_vert",
+    /// `Icons.Default.GraphicEq`.
+    GraphicEq => "filled/graphic_eq",
     /// The JVM app's `ic_sleep_timer`: Material Symbols "snooze", rounded.
     SleepTimer => "symbols_rounded/snooze",
+    /// `Icons.Outlined.ReportProblem`.
+    ReportProblemOutlined => "outlined/report_problem",
+    /// `Icons.Default.DragIndicator`.
+    DragIndicator => "filled/drag_indicator",
+    /// `Icons.Outlined.Link`.
+    LinkOutlined => "outlined/link",
+    /// `Icons.Default.Edit`.
+    Edit => "filled/edit",
+    /// `Icons.Outlined.MusicOff`.
+    MusicOffOutlined => "outlined/music_off",
 }
 
 impl IconNamed for MaterialIcon {

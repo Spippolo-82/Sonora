@@ -2,6 +2,13 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- YouTube: resuming a video with a skipped part at the start began from the beginning ([4aebc61](https://github.com/Spippolo-82/Sonora/commit/4aebc61dd988cf1068b63274b5737d92302a2445))
+- Start radio on the song playing now no longer restarts it ([4aebc61](https://github.com/Spippolo-82/Sonora/commit/4aebc61dd988cf1068b63274b5737d92302a2445))
+- YouTube Home: the "Custom feed" chip, which opened an empty page, is gone ([4aebc61](https://github.com/Spippolo-82/Sonora/commit/4aebc61dd988cf1068b63274b5737d92302a2445))
+
 ## 4.2.16
 
 ### IMPROVED

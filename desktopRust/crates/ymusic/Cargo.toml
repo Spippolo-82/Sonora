@@ -41,6 +41,7 @@ ym-history = { path = "../ym-history" }
 ym-update = { path = "../ym-update" }
 ym-ymusic-account = { path = "../ym-ymusic-account" }
 ym-ymix = { path = "../ym-ymix" }
+ym-remote-play = { path = "../ym-remote-play" }
 ym-image-loader = { path = "../ym-image-loader", features = ["gpui"] }
 qrcode = { version = "0.14", default-features = false }
 rand = "0.9"
@@ -65,6 +66,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_LibraryLoader",
+    "Win32_System_Power",
     "Win32_System_Threading",
     "Win32_System_Variant",
     "Win32_System_WinRT",

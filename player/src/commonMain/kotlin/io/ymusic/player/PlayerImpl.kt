@@ -110,14 +110,15 @@ internal class PlayerImpl(
 
     private var ducked = false
     private var fadeGain = 1f
+    private var rateNudge = 1f
     private var voiceDucked = false
     private var videoHidden = false
 
     private val _rateLocked = MutableStateFlow(false)
     override val rateLocked: StateFlow<Boolean> = _rateLocked.asStateFlow()
 
-    private val _orderLocked = MutableStateFlow(false)
-    override val orderLocked: StateFlow<Boolean> = _orderLocked.asStateFlow()
+    private val _orderLock = MutableStateFlow<LoopMode?>(null)
+    override val orderLock: StateFlow<LoopMode?> = _orderLock.asStateFlow()
 
     private val _queueLocked = MutableStateFlow(false)
     override val queueLocked: StateFlow<Boolean> = _queueLocked.asStateFlow()
@@ -130,7 +131,7 @@ internal class PlayerImpl(
     private var pauseFadeJob: Job? = null
 
     /** What the engines apply: [currentConfig] with the audio effects flattened while they are off, speed and
-     *  pitch 1 while [rateLocked], the volume lowered while [ducked] or [voiceDucked] or fading, times [fadeGain],
+     *  pitch 1 while [rateLocked], the speed times [rateNudge], the volume lowered while [ducked] or [voiceDucked] or fading, times [fadeGain],
      *  the [loadedItem]'s normalization gain (a cut lowers the volume, a boost goes into the in-app preamp, when it
      *  is on), no crossfade into the same album when [PlaybackConfig.crossfadeSameAlbum] is off, plus [videoHidden]. */
     private val engineConfig: PlaybackConfig
@@ -142,6 +143,8 @@ internal class PlayerImpl(
             }
         }.let {
             if (_rateLocked.value) it.copy(speed = 1f, pitchFactor = 1f) else it
+        }.let {
+            it.copy(speed = it.speed * rateNudge)
         }.let {
             val duck = minOf(if (ducked) DUCK_VOLUME else 1f, if (voiceDucked) VOICE_DUCK_VOLUME else 1f)
             val gainDb = loadedItem?.normalizationGainDb(it.normalization) ?: 0f
@@ -207,6 +210,25 @@ internal class PlayerImpl(
     override fun add(items: List<PlayableItem>, at: Int?, owner: Boolean) {
         if (released || (_queueLocked.value && !owner)) return
         controller.add(items, at)
+        publishQueue()
+    }
+
+    override fun replaceAround(items: List<PlayableItem>, currentIndex: Int) {
+        if (released) return
+        controller.replaceAround(items, currentIndex)
+        publishQueue()
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    override fun setQueueAround(items: List<PlayableItem>, currentIndex: Int, source: QueueSource?, origin: QueueOrigin) {
+        if (released) return
+        val state = _status.value.state
+        if (items.isEmpty() || controller.state.currentItem == null || state.isEnded() || state is PlaybackState.Error) {
+            return setQueue(items, currentIndex, source = source, origin = origin)
+        }
+        queueOrigin = origin
+        attachSource(source)
+        controller.replaceAround(items, currentIndex.coerceIn(0, items.lastIndex), Uuid.random().toString())
         publishQueue()
     }
 
@@ -448,10 +470,10 @@ internal class PlayerImpl(
         publishQueue()
     }
 
-    override fun setOrderLocked(locked: Boolean) {
-        if (_orderLocked.value == locked) return
-        _orderLocked.value = locked
-        controller.orderLocked = locked
+    override fun setOrderLock(loopMode: LoopMode?) {
+        if (_orderLock.value == loopMode) return
+        _orderLock.value = loopMode
+        controller.orderLock = loopMode
         syncEngineLoop()
         publishQueue()
     }
@@ -492,6 +514,13 @@ internal class PlayerImpl(
         val clamped = gain.coerceIn(0f, 1f)
         if (fadeGain == clamped) return
         fadeGain = clamped
+        _currentEngine.value?.setConfig(engineConfig)
+    }
+
+    override fun setRateNudge(rate: Float) {
+        val clamped = rate.coerceIn(0.9f, 1.1f)
+        if (rateNudge == clamped) return
+        rateNudge = clamped
         _currentEngine.value?.setConfig(engineConfig)
     }
 

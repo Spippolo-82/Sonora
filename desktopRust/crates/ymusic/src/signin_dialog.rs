@@ -289,8 +289,8 @@ impl SignInView {
             label("signin-qr-title", t(Str::SigninQrTitle)).text_center().font_semibold().into_any_element(),
             announced_as(
                 "signin-qr-hint",
-                t(Str::SigninQrHint),
-                format!("{}. {}", t(Str::SigninQrTitle), t(Str::SigninQrHint)),
+                t(Str::AccountLinkQrHint),
+                format!("{}. {}", t(Str::SigninQrTitle), t(Str::AccountLinkQrHint)),
             )
             .text_center()
             .text_sm()
@@ -353,9 +353,9 @@ impl SignInView {
                     div().id("signin-paste-link").role(Role::Link).aria_label(t(Str::SigninOrPaste)),
                     cx,
                 )
-                .py_2()
-                .px_1()
-                .rounded(px(4.))
+                .p_2()
+                .mx(px(-8.))
+                .rounded(px(6.))
                 .text_sm()
                 .text_color(theme.link)
                 .cursor_pointer()

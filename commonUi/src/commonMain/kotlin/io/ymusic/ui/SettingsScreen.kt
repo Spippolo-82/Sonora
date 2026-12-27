@@ -129,14 +129,14 @@ import io.ymusic.ui.resources.sound_speed
 import io.ymusic.ui.resources.sources_manage_hint
 import io.ymusic.ui.resources.storage_page_hint
 import io.ymusic.ui.resources.storage_title
+import io.ymusic.ui.strings.StringResource
+import io.ymusic.ui.strings.stringResource
 import kmpcommon.log.Logger
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.runSuspendCatching
 import projectcommon.log.captureUnlessEnvironmental
 
