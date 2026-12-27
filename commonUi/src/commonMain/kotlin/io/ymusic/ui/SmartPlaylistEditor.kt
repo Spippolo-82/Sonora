@@ -228,7 +228,7 @@ internal fun SmartPlaylistEditor(
                 val (accountId, smart) = nativeTarget
                 Text(stringResource(Res.string.smart_server_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 key(accountId) {
-                    ServerSmartRulesForm(SmartRules.NEW, { field -> smart.suggestions(field, log) }, nameOk = name.isNotBlank()) { edited ->
+                    ServerSmartRulesForm(SmartRules.NEW, { field -> suggestions(field, log, smart::values) }, nameOk = name.isNotBlank()) { edited ->
                         onSaveNative(accountId, name.trim(), edited)
                     }
                 }

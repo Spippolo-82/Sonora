@@ -43,21 +43,31 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import projectcommon.error.TechnicalException
 
-/** What the page of any source's album, artist or playlist works on; [open] shows another entity's page over it. */
+/** The user's playlists around a page: [version] moves on when one of the source's changed elsewhere, [changed] tells of one this page changed. */
+internal class PlaylistChanges(val version: Int = 0, val changed: () -> Unit = {})
+
+/**
+ * What the page of any source's album, artist or playlist works on; [open] shows another entity's page over it, and
+ * [onEdited] hears of the entity's new state once this page changed it.
+ */
 internal class SourcePage(
     val graph: AppGraph,
     val coordinator: PlaybackCoordinator,
     val entity: CanonicalEntity,
     val open: (CanonicalEntity) -> Unit,
+    val onEdited: (CanonicalEntity) -> Unit,
+    val playlists: PlaylistChanges,
     val onBack: () -> Unit,
 ) {
     private val log = graph.logger?.fork("source-page", mapOf("uri" to entity.uri.toString()))
 
     val sourceName: String? get() = graph.core.sources.sourceFor(entity.uri)?.displayName
 
-    /** What the entity's source offers as [T], which this page reads. */
+    inline fun <reified T : SourceCapability> offered(): T? = graph.core.sources.offer<T>(entity.uri)
+
+    /** What the entity's source offers as [T], which this page cannot do without. */
     inline fun <reified T : SourceCapability> offer(): T =
-        graph.core.sources.offer<T>(entity.uri) ?: throw TechnicalException("E60102", "the source of ${entity.uri} is gone or does not offer ${T::class.simpleName}")
+        offered<T>() ?: throw TechnicalException("E60102", "the source of ${entity.uri} is gone or does not offer ${T::class.simpleName}")
 
     @Composable
     fun <T> load(key: String, read: suspend () -> T): LoadState<T> = rememberLoad(key + entity.uri) {
@@ -72,10 +82,18 @@ internal class SourcePage(
     }
 }
 
-/** The page of an album, artist or playlist of a source with no pages of its own, read through what the source offers. */
+/** The page of an album, artist or playlist of any source, read through what the source offers. */
 @Composable
-internal fun SourceEntityPage(graph: AppGraph, coordinator: PlaybackCoordinator, entity: CanonicalEntity, open: (CanonicalEntity) -> Unit, onBack: () -> Unit) {
-    val page = SourcePage(graph, coordinator, entity, open, onBack)
+internal fun SourceEntityPage(
+    graph: AppGraph,
+    coordinator: PlaybackCoordinator,
+    entity: CanonicalEntity,
+    open: (CanonicalEntity) -> Unit,
+    onEdited: (CanonicalEntity) -> Unit,
+    onBack: () -> Unit,
+    playlists: PlaylistChanges = PlaylistChanges(),
+) {
+    val page = SourcePage(graph, coordinator, entity, open, onEdited, playlists, onBack)
     when (entity) {
         is CanonicalAlbum -> SourceAlbumPage(page, entity)
         is CanonicalArtist -> SourceArtistPage(page, entity)

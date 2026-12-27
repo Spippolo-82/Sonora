@@ -1,7 +1,12 @@
 package io.sonora.ui.server
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
+import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerPlaylist
@@ -37,9 +42,11 @@ internal sealed interface ServerRoute {
         val filter: LibraryFilter = LibraryFilter(),
     ) : ServerRoute
     data object Playlists : ServerRoute
-    data class Album(val album: ServerAlbum) : ServerRoute
-    data class Artist(val artist: ServerArtist) : ServerRoute
-    data class Playlist(val playlist: ServerPlaylist) : ServerRoute
+
+    /** An album, artist or playlist on the common pages; [coverId] is its picture where the entity has no address for one. */
+    class Entity(entity: CanonicalEntity, val coverId: String? = null) : ServerRoute {
+        var entity by mutableStateOf(entity)
+    }
 }
 
 internal val sortLabels = mapOf(
@@ -53,46 +60,35 @@ internal val sortLabels = mapOf(
 )
 
 /** The pages opened over a server page, last on top; empty shows the page itself. */
-internal class ServerNavigation {
+internal class ServerNavigation(private val account: ServerAccount) {
     private val routes = MutableStateFlow<List<ServerRoute>>(emptyList())
     val stack: StateFlow<List<ServerRoute>> = routes.asStateFlow()
 
     fun push(route: ServerRoute) = routes.update { it + route }
 
+    fun open(album: ServerAlbum) = push(ServerRoute.Entity(album.canonical(account), album.coverId))
+
+    fun open(artist: ServerArtist) = push(ServerRoute.Entity(artist.canonical(account), artist.coverId))
+
+    fun open(playlist: ServerPlaylist) = push(ServerRoute.Entity(playlist.canonical(account), playlist.coverId))
+
     fun pop() = routes.update { it.dropLast(1) }
 
     /** Opens [target] alone over the page; [ServerReveal.Root] goes back to the page. */
     fun reveal(target: ServerReveal) {
-        routes.value = listOfNotNull(
-            when (target) {
-                is ServerReveal.Album -> ServerRoute.Album(target.album)
-                is ServerReveal.Artist -> ServerRoute.Artist(target.artist)
-                is ServerReveal.Playlist -> ServerRoute.Playlist(target.playlist)
-                is ServerReveal.Genre -> ServerRoute.Browse(target.genre.name, BrowseKind.Albums, filter = LibraryFilter(genre = target.genre))
-                ServerReveal.Root -> null
-            },
-        )
-    }
-
-    /** Swaps the newest page of [playlist] for its new state, or opens it when it is not open. */
-    fun showPlaylist(playlist: ServerPlaylist, openIfMissing: Boolean) = routes.update { stack ->
-        val at = stack.indexOfLast { it is ServerRoute.Playlist && it.playlist.id == playlist.id }
-        when {
-            at >= 0 -> stack.toMutableList().apply { set(at, ServerRoute.Playlist(playlist)) }
-            openIfMissing -> stack + ServerRoute.Playlist(playlist)
-            else -> stack
+        routes.value = emptyList()
+        when (target) {
+            is ServerReveal.Album -> open(target.album)
+            is ServerReveal.Artist -> open(target.artist)
+            is ServerReveal.Playlist -> open(target.playlist)
+            is ServerReveal.Entity -> push(ServerRoute.Entity(target.entity))
+            is ServerReveal.Genre -> push(ServerRoute.Browse(target.genre.name, BrowseKind.Albums, filter = LibraryFilter(genre = target.genre)))
+            ServerReveal.Root -> Unit
         }
-    }
-
-    fun closePlaylist(playlistId: String) = routes.update { stack ->
-        stack.filterNot { it is ServerRoute.Playlist && it.playlist.id == playlistId }
     }
 
     /** The name a play from the top page is credited to in the queue. */
     fun playedFrom(): String? = when (val route = routes.value.lastOrNull()) {
-        is ServerRoute.Album -> route.album.name
-        is ServerRoute.Artist -> route.artist.name
-        is ServerRoute.Playlist -> route.playlist.name
         is ServerRoute.Browse -> route.title
         else -> null
     }

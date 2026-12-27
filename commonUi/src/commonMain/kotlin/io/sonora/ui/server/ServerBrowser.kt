@@ -24,7 +24,6 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
-import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.NestedBackHandler
@@ -34,9 +33,7 @@ import io.ymusic.ui.ServerAccountForm
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.resolve
 import io.ymusic.ui.server.LocalServerPlaylists
-import io.ymusic.ui.server.ServerDeletePlaylistSheet
 import io.ymusic.ui.server.ServerNewPlaylistDialog
-import io.ymusic.ui.server.ServerRenamePlaylistDialog
 import io.ymusic.ui.server.ServerSmartPlaylistEditor
 import io.ymusic.ui.server.rememberServerSongId
 import io.ymusic.ui.server.suggestions
@@ -46,12 +43,11 @@ import kotlinx.coroutines.flow.map
 @Immutable
 internal class ServerBrowserContext(
     val graph: AppGraph,
+    val coordinator: PlaybackCoordinator,
     val holder: ServerStateHolder,
     val navigation: ServerNavigation,
     val play: (List<ServerSong>, Int, Boolean?) -> Unit,
     val download: ((List<ServerSong>) -> Unit)?,
-    val songMenu: (ServerSong) -> ItemActions,
-    val sharer: ServerSharer?,
 ) {
     val server: MusicServer get() = holder.server
 }
@@ -69,7 +65,7 @@ internal fun ServerBrowser(
     val holder = remember(server, playlistEdits) {
         ServerStateHolder(server, coordinator, graph.downloads, graph.logger, playlistEdits, scope)
     }
-    val navigation = remember(server, page) { ServerNavigation() }
+    val navigation = remember(server, page) { ServerNavigation(server.account) }
     val stack by navigation.stack.collectAsState()
     NestedBackHandler(enabled = stack.isNotEmpty(), last = stack.size == 1) { navigation.pop() }
     ServerPlaylistDialogs(graph, holder, navigation)
@@ -98,8 +94,8 @@ internal fun ServerBrowser(
         }
     }
     val sharer = rememberServerSharer(graph, server)
-    val songMenu = serverSongMenu(graph, holder, navigation::push, navigation::playedFrom, download, sharer)
-    val context = ServerBrowserContext(graph, holder, navigation, play, download, songMenu, sharer)
+    val songMenu = serverSongMenu(graph, holder, navigation::open, navigation::open, navigation::playedFrom, download, sharer)
+    val context = ServerBrowserContext(graph, coordinator, holder, navigation, play, download)
     val playError by holder.playError.collectAsState()
     var editingAccount by remember(server) { mutableStateOf(false) }
     NestedBackHandler(enabled = editingAccount) { editingAccount = false }
@@ -135,31 +131,19 @@ internal fun ServerBrowser(
 @Composable
 private fun ServerPlaylistDialogs(graph: AppGraph, holder: ServerStateHolder, navigation: ServerNavigation) {
     val server = holder.server
-    val renaming by holder.renaming.collectAsState()
-    val deleting by holder.deleting.collectAsState()
     val creating by holder.creating.collectAsState()
     val editingSmart by holder.editingSmart.collectAsState()
-    renaming?.let { playlist ->
-        ServerRenamePlaylistDialog(server, playlist, onDismiss = { holder.rename(null) }) { name ->
-            navigation.showPlaylist(playlist.copy(name = name), openIfMissing = false)
-        }
-    }
-    deleting?.let { playlist ->
-        ServerDeletePlaylistSheet(server, playlist, onDismiss = { holder.delete(null) }) {
-            navigation.closePlaylist(playlist.id)
-        }
-    }
     if (creating) {
-        ServerNewPlaylistDialog(server, emptyList(), onDismiss = { holder.create(false) }) { navigation.push(ServerRoute.Playlist(it)) }
+        ServerNewPlaylistDialog(server, emptyList(), onDismiss = { holder.create(false) }) { navigation.open(it) }
     }
-    editingSmart?.let { (playlist, rules) ->
+    editingSmart?.let { rules ->
         ServerSmartPlaylistEditor(
-            initialName = playlist?.name,
+            initialName = null,
             initial = rules,
-            values = { key -> holder.smartPlaylists?.suggestions(key, graph.logger).orEmpty() },
+            values = { key -> holder.smartPlaylists?.let { smart -> suggestions(key, graph.logger, smart::values) }.orEmpty() },
             onDismiss = holder::closeSmartEditor,
         ) { name, edited ->
-            holder.saveSmart(playlist, name, edited) { navigation.showPlaylist(it, openIfMissing = true) }
+            holder.saveSmart(name, edited, navigation::open)
         }
     }
 }

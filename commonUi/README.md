@@ -58,10 +58,10 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
 
 - **Server code** — `io/ymusic/ui/server/ServerScreen.kt` is only the entry point (sign-in, then the browser, and
   `errorText`). The browser lives in package `io.sonora.ui.server`: `ServerStateHolder` (Compose-free over
-  `MusicServer`: the shown error, the mix being started, the songs kept offline, the playlist dialogs, play / queue /
-  star / mix / radio / download), `ServerNavigation` with `ServerRoute` (the pages opened over a server page),
-  `ServerBrowser` and `ServerRouteContent`, then `ServerHome`, `ServerSongsDetail` / `ServerTrackRows`,
-  `ServerArtistDetail`, `ServerTabs`, `ServerRows` and `ServerLoad`. `ServerErrors` names a failure as the network,
+  `MusicServer`: the shown error, the mix being started, the songs kept offline, the new playlist dialogs, play / queue /
+  star / mix / radio / download), `ServerNavigation` with `ServerRoute` (the pages opened over a server page; an
+  album, artist or playlist is a `ServerRoute.Entity`, shown by the common `SourceEntityPage`), `ServerBrowser` and
+  `ServerRouteContent`, then `ServerHome`, `ServerTabs`, `ServerRows` and `ServerLoad`. `ServerErrors` names a failure as the network,
   an invalid certificate or wrong credentials (whose `PageNotice` adds Edit account, through
   `LocalServerAccountEditor`), and otherwise as its code: E90001 for an HTTP error status, E90002 for anything else
   uncoded; `errorText` is its text. The rest of `io.ymusic.ui.server` (offline,

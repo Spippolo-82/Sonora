@@ -13,7 +13,6 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.nd_download_none
 import io.ymusic.ui.resources.nd_download_queued
-import io.ymusic.ui.resources.smart_server_foreign
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.ServerPlaylists
 import io.ymusic.ui.server.SmartMix
@@ -59,19 +58,13 @@ internal class ServerStateHolder(
     /** The ids of the server's songs kept on the device. */
     val offline: StateFlow<Set<String>> = offlineIds.asStateFlow()
 
-    private val renamingPlaylist = MutableStateFlow<ServerPlaylist?>(null)
-    val renaming: StateFlow<ServerPlaylist?> = renamingPlaylist.asStateFlow()
-
-    private val deletingPlaylist = MutableStateFlow<ServerPlaylist?>(null)
-    val deleting: StateFlow<ServerPlaylist?> = deletingPlaylist.asStateFlow()
-
     private val creatingPlaylist = MutableStateFlow(false)
     val creating: StateFlow<Boolean> = creatingPlaylist.asStateFlow()
 
-    private val editingSmartPlaylist = MutableStateFlow<Pair<ServerPlaylist?, SmartRules>?>(null)
+    private val newSmartPlaylist = MutableStateFlow<SmartRules?>(null)
 
-    /** The smart playlist being edited (null: a new one) with its rules. */
-    val editingSmart: StateFlow<Pair<ServerPlaylist?, SmartRules>?> = editingSmartPlaylist.asStateFlow()
+    /** The rules a new smart playlist starts from, while its editor is open. */
+    val editingSmart: StateFlow<SmartRules?> = newSmartPlaylist.asStateFlow()
 
     init {
         downloads?.let { service ->
@@ -82,24 +75,16 @@ internal class ServerStateHolder(
         }
     }
 
-    fun rename(playlist: ServerPlaylist?) {
-        renamingPlaylist.value = playlist
-    }
-
-    fun delete(playlist: ServerPlaylist?) {
-        deletingPlaylist.value = playlist
-    }
-
     fun create(open: Boolean) {
         creatingPlaylist.value = open
     }
 
     fun newSmart() {
-        editingSmartPlaylist.value = null to SmartRules.NEW
+        newSmartPlaylist.value = SmartRules.NEW
     }
 
     fun closeSmartEditor() {
-        editingSmartPlaylist.value = null
+        newSmartPlaylist.value = null
     }
 
     fun fail(error: Throwable) {
@@ -128,35 +113,15 @@ internal class ServerStateHolder(
         if (!coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, song.id))) error.value = UiText.Resource(Res.string.mix_empty)
     }
 
-    fun editSmart(playlist: ServerPlaylist) = attempt {
-        val rules = smartPlaylists?.rules(playlist.id)?.let(SmartRules::parse)
-        if (rules == null) error.value = UiText.Resource(Res.string.smart_server_foreign) else editingSmartPlaylist.value = playlist to rules
-    }
-
-    /** Saves the edited smart playlist, then hands the saved one to [onSaved]. */
-    fun saveSmart(playlist: ServerPlaylist?, name: String, rules: SmartRules, onSaved: (ServerPlaylist) -> Unit) {
-        editingSmartPlaylist.value = null
+    /** Saves the new smart playlist, then hands it to [onSaved]. */
+    fun saveSmart(name: String, rules: SmartRules, onSaved: (ServerPlaylist) -> Unit) {
+        newSmartPlaylist.value = null
         val smart = smartPlaylists ?: return
         scope.launch {
             var saved: ServerPlaylist? = null
-            playlistEdits?.run("smart", ::fail) { saved = smart.save(playlist?.id, name, rules.toJson()) }
+            playlistEdits?.run("smart", ::fail) { saved = smart.save(null, name, rules.toJson()) }
             saved?.let(onSaved)
         }
-    }
-
-    /** Takes the song at [index] out of the playlist, then hands [onRemoved] what puts it back in its place. */
-    fun removeFromPlaylist(playlistId: String, index: Int, songId: String, onRemoved: (undo: () -> Unit) -> Unit) {
-        val edits = playlistEdits ?: return
-        scope.launch {
-            val removed = edits.run("remove", ::fail) { server.removeFromPlaylist(playlistId, listOf(index)) }
-            if (removed) onRemoved { scope.launch { edits.run("undo-remove", ::fail) { reinsert(playlistId, index, songId) } } }
-        }
-    }
-
-    private suspend fun reinsert(playlistId: String, index: Int, songId: String) {
-        val tail = server.playlistSongs(playlistId).drop(index)
-        if (tail.isNotEmpty()) server.removeFromPlaylist(playlistId, tail.indices.map { index + it })
-        server.addToPlaylist(playlistId, listOf(songId) + tail.map { it.id })
     }
 
     /** Starts [mix]: the radio of [seed] when it is the radio and a song plays, else the mix's songs. */

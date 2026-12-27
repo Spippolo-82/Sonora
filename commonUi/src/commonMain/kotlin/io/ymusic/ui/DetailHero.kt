@@ -38,8 +38,6 @@ import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_shuffle
 import org.jetbrains.compose.resources.stringResource
 
-internal val DetailCoverSize = 220.dp
-
 private val HeroCover = 196.dp
 
 /** One of the actions beside a page's Play button, drawn as a round icon button: download, share. */

@@ -8,6 +8,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - Ready for new kinds of sources: each one appears by itself in the menu, the Library and Search, with its own album, artist and playlist pages
 - Playlist import and Now Playing's links to the album and the artist work with new sources too
 - Now Playing opens the album and the artist of a song from any of your servers, not only the one in use
+- Server playlists show each song's cover and album, and the album, artist and playlist pages of your servers have the coloured header on wide screens too
 
 ## 4.2.20
 

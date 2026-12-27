@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.server.MusicServer
@@ -44,16 +42,11 @@ import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.add_to_playlist_new
 import io.ymusic.ui.resources.menu_add_to_playlist
-import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.nd_retry
 import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
-import io.ymusic.ui.resources.playlist_delete_title
-import io.ymusic.ui.resources.playlist_rename_confirm
-import io.ymusic.ui.resources.playlist_rename_title
 import io.ymusic.ui.resources.server_playlist_added
-import io.ymusic.ui.resources.server_playlist_delete_message
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -192,44 +185,4 @@ internal fun ServerNewPlaylistDialog(server: MusicServer, existing: List<String>
             created?.let(onCreated)
         },
     )
-}
-
-/** Rename for a server playlist; [onRenamed] gets the new name. */
-@Composable
-internal fun ServerRenamePlaylistDialog(server: MusicServer, playlist: ServerPlaylist, onDismiss: () -> Unit, onRenamed: (String) -> Unit) {
-    val playlists = LocalServerPlaylists.current ?: return
-    val scope = rememberCoroutineScope()
-    val snackbar = LocalSnackbar.current
-    PlaylistNameDialog(
-        title = stringResource(Res.string.playlist_rename_title),
-        confirmLabel = stringResource(Res.string.playlist_rename_confirm),
-        initial = playlist.name,
-        existingNames = emptyList(),
-        onDismiss = onDismiss,
-        onConfirm = { name ->
-            if (playlists.run("rename", { e -> scope.launch { snackbar(errorText(e).load()) } }) { server.renamePlaylist(playlist.id, name) }) onRenamed(name)
-        },
-    )
-}
-
-/** The delete confirmation for a server playlist, as a sheet; [onDeleted] leaves its page. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ServerDeletePlaylistSheet(server: MusicServer, playlist: ServerPlaylist, onDismiss: () -> Unit, onDeleted: () -> Unit) {
-    val playlists = LocalServerPlaylists.current ?: return
-    val scope = rememberCoroutineScope()
-    val snackbar = LocalSnackbar.current
-    SonoraSheet(onDismiss = onDismiss) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(Res.string.playlist_delete_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(stringResource(Res.string.server_playlist_delete_message, playlist.name), color = DesignColors.InkSoft)
-            Button(onClick = {
-                scope.launch {
-                    val deleted = playlists.run("delete", { e -> scope.launch { snackbar(errorText(e).load()) } }) { server.deletePlaylist(playlist.id) }
-                    onDismiss()
-                    if (deleted) onDeleted()
-                }
-            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.menu_delete_playlist)) }
-        }
-    }
 }

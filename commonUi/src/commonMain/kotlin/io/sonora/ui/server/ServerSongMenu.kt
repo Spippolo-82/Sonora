@@ -49,7 +49,8 @@ private class ServerSongLabels(
 internal fun serverSongMenu(
     graph: AppGraph,
     holder: ServerStateHolder,
-    open: (ServerRoute) -> Unit,
+    openAlbum: (ServerAlbum) -> Unit,
+    openArtist: (ServerArtist) -> Unit,
     playedFrom: () -> String?,
     download: ((List<ServerSong>) -> Unit)?,
     sharer: ServerSharer?,
@@ -82,9 +83,9 @@ internal fun serverSongMenu(
             add(MenuEntry(labels.radio, MenuIcons.Radio) { holder.radio(song) })
             addToPlaylist?.let { add(MenuEntry(labels.addToPlaylist, MenuIcons.AddToPlaylist, it)) }
             if (playlistAdder != null && labels.quickAdd != null) add(MenuEntry(labels.quickAdd, MenuIcons.QuickAddToPlaylist) { playlistAdder.quickAdd(load) })
-            song.albumId?.let { id -> add(MenuEntry(labels.goToAlbum, MenuIcons.GoToAlbum) { open(ServerRoute.Album(song.albumOf(id))) }) }
+            song.albumId?.let { id -> add(MenuEntry(labels.goToAlbum, MenuIcons.GoToAlbum) { openAlbum(song.albumOf(id)) }) }
             song.artistId?.let { id ->
-                add(MenuEntry(labels.goToArtist, MenuIcons.GoToArtist) { open(ServerRoute.Artist(ServerArtist(id, song.artist.orEmpty(), null))) })
+                add(MenuEntry(labels.goToArtist, MenuIcons.GoToArtist) { openArtist(ServerArtist(id, song.artist.orEmpty(), null)) })
             }
             download?.let { add(MenuEntry(labels.download, MenuIcons.Download) { it(listOf(song)) }) }
             share?.let { add(MenuEntry(labels.share, MenuIcons.Share, it)) }

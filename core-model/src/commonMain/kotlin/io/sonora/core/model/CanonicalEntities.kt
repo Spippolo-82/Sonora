@@ -64,6 +64,9 @@ data class CanonicalAlbum(
     val durationMs: Long? = null,
     val genres: List<String> = emptyList(),
     val artworkUrl: String? = null,
+    /** The user's heart and 1 to 5 stars as the source listed them, for a badge; null where it did not say. */
+    val favorite: Boolean? = null,
+    val rating: Int? = null,
 ) : CanonicalEntity {
     init {
         require(uri.entityType == MediaEntityType.Album) { "not an album uri" }

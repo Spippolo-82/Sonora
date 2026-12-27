@@ -8,7 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
-import io.sonora.core.spi.LibraryBrowsableCapability
+import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.core.spi.TrackDetailsCapability
 import io.sonora.ui.sources.pages.albumPage
 import io.sonora.ui.sources.pages.artistNames
@@ -35,7 +35,7 @@ internal fun rememberTrackWithPages(graph: AppGraph, item: PlayableItem.LocalMed
     return produceState<MediaUri?>(null, item, sources) {
         value = null
         value = item?.let { graph.tracks.originOf(it) }?.takeIf {
-            graph.core.sources.offer<TrackDetailsCapability>(it) != null && graph.core.sources.offer<LibraryBrowsableCapability>(it) != null
+            graph.core.sources.offer<TrackDetailsCapability>(it) != null && graph.core.sources.offer<EntityPagesCapability>(it) != null
         }
     }
 }
@@ -55,7 +55,7 @@ internal suspend fun sourceContextPage(
 ): ContextPage {
     val graph = coordinator.graph
     val sources = graph.core.sources
-    val browse = sources.offer<LibraryBrowsableCapability>(subject.track) ?: missing("${subject.track}: its source is gone")
+    val browse = sources.offer<EntityPagesCapability>(subject.track) ?: missing("${subject.track}: its source is gone")
     val details = sources.offer<TrackDetailsCapability>(subject.track)?.trackDetails(subject.track) ?: missing("${subject.track} is gone from its source")
     val album = albumKey?.let(MediaUri::parse) ?: details.albumPage(sources)?.uri.takeIf { !subject.artist }
     if (album != null) {
