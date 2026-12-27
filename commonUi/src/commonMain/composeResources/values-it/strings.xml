@@ -119,6 +119,7 @@
     <string name="mixed_playlist_label">Playlist Sonora</string>
     <string name="mixed_empty_hint">Aggiungi brani da qualsiasi fonte con Aggiungi a playlist mista nel menu del brano.</string>
     <string name="yt_playlist_removed_video">%1$s rimosso dalla playlist</string>
+    <string name="yt_history_removed_video">%1$s rimosso dalla cronologia visualizzazioni</string>
     <string name="cd_add_to_playlist">Aggiungi a playlist</string>
     <string name="cd_share">Condividi</string>
     <!-- Screen-reader prefix naming what a feed card is: "Video, <title>, 5 minutes 3 seconds, <channel>" -->
@@ -192,6 +193,7 @@
     <string name="menu_rename">Rinomina</string>
     <string name="menu_delete_playlist">Elimina playlist</string>
     <string name="menu_remove_from_playlist">Rimuovi dalla playlist</string>
+    <string name="menu_remove_from_watch_history">Rimuovi dalla cronologia visualizzazioni</string>
     <string name="playlist_song_removed">Rimosso dalla playlist</string>
     <string name="playlist_delete_title">Eliminare la playlist?</string>
     <string name="playlist_delete_message">“%1$s” verrà rimossa. I brani restano nella tua libreria.</string>

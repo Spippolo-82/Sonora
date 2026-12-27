@@ -36,13 +36,14 @@ R20019 D player main-proxy: host/main/ opened without a command
 R20020 D player main-proxy: no main engine, or the main engine refused the command
 R20021 D player/mintPo answered without a content PO token
 R20022 D engine manager: no engine bundle candidate to boot
-R20023 D log/capture: the cache entry the bundle named (the bg-session dump) could not be read; the report goes without it (logged)
+R20023 D log/capture: the cache entry the bundle named (the bg-session dump) could not be read, so it is not uploaded (logged; the report went out before)
 R20024 D player/remintPo answered "reminted" without a content PO token
 R20025 D engine manager: a remote (untrusted) bundle did not boot and pass its health check within 10 s; the next candidate boots, or the swap is dropped (the JVM E20022)
 R30001 D remote config: the cached config was unreadable and was dropped (captured; defaults used)
 R30002 D remote config: the fetched config could not be written to the cache (logged)
 R30003 D remote config: fetching /v1/config failed (logged; the held config stays)
 R30004 D js bundle: the cached remote bundle failed its signature and was deleted (logged; embedded used)
+R30005 - js bundle: the staged remote bundle failed its signature and was dropped (logged; the cached or embedded one boots)
 R31801 D remote config: /v1/config refused this build (a 4xx other than 403 or 429; captured, the held config stays)
 R31802 D remote config: /v1/config answered a config this build cannot read (captured, the held config stays)
 R32001 D ymusic account service answered an error status whose body is not a JSON reason (HttpYmusicAccountApi answer; the JVM E93001)

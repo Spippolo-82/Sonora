@@ -67,6 +67,11 @@ Module detail for the one-line summary in the root [`AGENTS.md`](../AGENTS.md) �
   `orig/env.raw.js` is the Chrome 151 snapshot surface (filled PDF `navigator.plugins`, not empty
   `{length:5}`). Do **not** carry discover `CONFIG_BBD` traps.
 
+- **`log/capture`** — the bundle's crash record: one-shot `{code, message, scope?, key?}` becomes one
+  `Logger.captureError`, always, without a file. When `scope`/`key` name a cache entry (player.js: the BotGuard dump of
+  a rejected PO token), `DynamicEnginePlayer.create(onBotguardDump = …)` gets that entry afterwards. Upstream's
+  shells upload it; Sonora's pass no callback, so the dump never leaves the device.
+
 - **Planned** — file / fs / sqlite; `base.js` bootstrap inside `DynamicEnginePlayer`.
 
 - **Targets** — pure commonMain; targets = `:quickjs`'s (jvm/android/ios/macos/linux).

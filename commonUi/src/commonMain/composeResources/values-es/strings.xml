@@ -114,6 +114,7 @@
     <string name="yt_playlist_from_queue">Se añadirán %1$d vídeos de la cola</string>
     <string name="queue_save_as_yt_playlist">Guardar la cola como lista de YouTube</string>
     <string name="yt_playlist_removed_video">%1$s quitado de la lista</string>
+    <string name="yt_history_removed_video">%1$s quitado del historial de reproducciones</string>
     <string name="cd_add_to_playlist">Añadir a una lista</string>
     <string name="cd_share">Compartir</string>
     <!-- Screen-reader prefix naming what a feed card is: "Video, <title>, 5 minutes 3 seconds, <channel>" -->
@@ -187,6 +188,7 @@
     <string name="menu_rename">Cambiar nombre</string>
     <string name="menu_delete_playlist">Eliminar lista</string>
     <string name="menu_remove_from_playlist">Quitar de la lista</string>
+    <string name="menu_remove_from_watch_history">Quitar del historial de reproducciones</string>
     <string name="playlist_delete_title">¿Eliminar la lista?</string>
     <string name="playlist_delete_message">Se eliminará «%1$s». Las canciones se quedan en tu biblioteca.</string>
     <plurals name="playlist_remove_selected_title">

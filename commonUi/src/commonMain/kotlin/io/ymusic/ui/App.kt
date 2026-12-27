@@ -573,6 +573,9 @@ private fun AppRoot(
         val layers = navigation.stack(section)
         val sectionStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         val openItem: (io.ymusic.dynamicengine.yt.YtFeedItem) -> Unit = routes::openItem
+        val removeFromWatchHistory: (io.ymusic.dynamicengine.yt.YtFeedItem) -> Unit = remember(graph, routes) {
+            { video -> scope.launch { showSnackbar(graph.removeFromWatchHistory(video) { discoverSessions.values + routes.openFeeds() }) } }
+        }
         val openDeeplink: (String, String?) -> Unit = { link, title -> routes.openDeeplink(link, title) }
         val search = remember(graph, scope) { SearchState(graph, scope) }
         DisposableEffect(search) { onDispose { search.close() } }
@@ -1464,6 +1467,7 @@ private fun AppRoot(
                             LocalOpenNavDrawer provides null,
                             LocalDownloadLauncher provides downloadLauncher,
                             LocalYtPlaylistActions provides ytPlaylistActions,
+                            LocalRemoveFromWatchHistory provides removeFromWatchHistory,
                             LocalAvailableOffline provides availableOffline,
                             LocalNavigateToSection provides { onSection(it) },
                             LocalLibraryFolderReveal provides libraryReveal,

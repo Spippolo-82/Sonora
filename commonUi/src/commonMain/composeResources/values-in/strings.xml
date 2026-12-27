@@ -114,6 +114,7 @@
     <string name="yt_playlist_from_queue">%1$d video dari antrean akan ditambahkan</string>
     <string name="queue_save_as_yt_playlist">Simpan antrean sebagai daftar putar YouTube</string>
     <string name="yt_playlist_removed_video">%1$s dihapus dari daftar putar</string>
+    <string name="yt_history_removed_video">%1$s dihapus dari riwayat tontonan</string>
     <string name="cd_add_to_playlist">Tambahkan ke daftar putar</string>
     <string name="cd_share">Bagikan</string>
     <!-- Screen-reader prefix naming what a feed card is: "Video, <title>, 5 minutes 3 seconds, <channel>" -->
@@ -181,6 +182,7 @@
     <string name="menu_rename">Ganti nama</string>
     <string name="menu_delete_playlist">Hapus daftar putar</string>
     <string name="menu_remove_from_playlist">Hapus dari daftar putar</string>
+    <string name="menu_remove_from_watch_history">Hapus dari riwayat tontonan</string>
     <string name="playlist_delete_title">Hapus daftar putar?</string>
     <string name="playlist_delete_message">“%1$s” akan dihapus. Lagu-lagunya tetap ada di perpustakaan Anda.</string>
     <plurals name="playlist_remove_selected_title">

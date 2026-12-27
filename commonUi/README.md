@@ -143,6 +143,15 @@ The shared Compose Multiplatform app UI (jvm + android; iOS later).
   (`openDocument` → Merge by name or Replace all, via `BetterMediaStore.restorePlaylists`). Smart playlists are
   never included. Each action hides when its `AppGraph` seam is null.
 
+- **Watch history** (`WatchHistory.kt`) — a video carrying `historyRemoveToken` (the `/feed/history` page, YouTube's
+  history in the Library) has ⋮ → Remove from watch history. YouTube forgets every view of that video, so
+  `AppGraph.removeFromWatchHistory` drops all its history rows from every open feed and from the Library's list; a
+  failure keeps them. Either way the snackbar says so.
+
+- **Removing a feed item** (`Pager.removeItems`: from the watch history, from a playlist) — a section left empty goes
+  too, and focus on the removed row moves to the next item left, else to Show more, else to the last item
+  (`RemovedItemFocus.kt`).
+
 - **Loading more** — every Show more / Load more / more replies and its Retry goes through `LoadMoreFocus`
   (`LoadMoreFocus.kt`): activating it focuses the spinner (`LoadingMoreIndicator`, read as "Loading"), and when the
   page settles focus moves to the first new item, else to the control that is back, else to the last item. A collapsed
