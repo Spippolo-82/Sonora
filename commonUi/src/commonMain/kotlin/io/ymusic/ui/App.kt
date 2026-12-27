@@ -108,6 +108,7 @@ import io.sonora.ui.navigation.LayerActions
 import io.sonora.ui.navigation.LayerScreen
 import io.sonora.ui.navigation.LegacyRouteBridge
 import io.sonora.ui.navigation.SonoraNavigator
+import io.sonora.ui.nowplaying.pageOfTrack
 import io.sonora.ui.search.SearchFanOut
 import io.sonora.ui.search.SearchState
 import io.sonora.ui.search.UnifiedSearchScreen
@@ -907,51 +908,6 @@ private fun AppRoot(
             },
             goToGroup = ::goToLibraryGroup,
         )
-        GoToHandler(coordinator.goTo) { request ->
-            when (request) {
-                is GoToRequest.LibraryGroup -> goToLibraryGroup(request.kind, request.song)
-                GoToRequest.Devices -> {
-                    graph.pip.nowPlayingOpen.value = false
-                    nowPlayingPeeking = false
-                    onSection(AppSection.Connect)
-                }
-                is GoToRequest.Channel -> {
-                    graph.pip.nowPlayingOpen.value = false
-                    nowPlayingPeeking = false
-                    openItem(
-                        io.ymusic.dynamicengine.yt.YtFeedItem(
-                            kind = io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL,
-                            id = request.url,
-                            title = request.title,
-                            channelId = request.url,
-                            url = request.url,
-                        ),
-                    )
-                }
-                is GoToRequest.SmartPlaylist -> routes.openSmartPlaylist(request.id)
-                is GoToRequest.ServerSong -> scope.launch {
-                    val reveal = try {
-                        serverReveal(coordinator, request)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        graph.logger?.fork("go-to")?.log(Logger.Level.WARN, "server song lookup failed", e)
-                        showSnackbar(io.ymusic.ui.server.errorText(e).load())
-                        return@launch
-                    }
-                    if (reveal == null) {
-                        showSnackbar(getString(Res.string.nd_song_not_found))
-                        return@launch
-                    }
-                    coordinator.serverReveal.value = reveal
-                    graph.pip.nowPlayingOpen.value = false
-                    nowPlayingPeeking = false
-                    graph.settings.put(AppSettings.source, AppSource.Server.key)
-                    navigator.popToRoot(AppSection.Server)
-                    onSection(AppSection.Server)
-                }
-            }
-        }
         // With the merged Home, Home is everyone's: a source's own Home lights up the source, not the Home tab.
         val onSourcePages = section != AppSection.MergedHome && section != AppSection.MergedLibrary &&
             (highlightedTab == ShellTab.Home || highlightedTab == ShellTab.Library)
@@ -1064,6 +1020,69 @@ private fun AppRoot(
         )
         val shellServer = shellServer(searchServer, servers)
         val canonicalOpener = rememberCanonicalOpener(graph, coordinator, scope, servers, sourceRoutes)
+        GoToHandler(coordinator.goTo) { request ->
+            when (request) {
+                is GoToRequest.LibraryGroup -> goToLibraryGroup(request.kind, request.song)
+                GoToRequest.Devices -> {
+                    graph.pip.nowPlayingOpen.value = false
+                    nowPlayingPeeking = false
+                    onSection(AppSection.Connect)
+                }
+                is GoToRequest.Channel -> {
+                    graph.pip.nowPlayingOpen.value = false
+                    nowPlayingPeeking = false
+                    openItem(
+                        io.ymusic.dynamicengine.yt.YtFeedItem(
+                            kind = io.ymusic.dynamicengine.yt.YtFeedItem.KIND_CHANNEL,
+                            id = request.url,
+                            title = request.title,
+                            channelId = request.url,
+                            url = request.url,
+                        ),
+                    )
+                }
+                is GoToRequest.SmartPlaylist -> routes.openSmartPlaylist(request.id)
+                is GoToRequest.SourceTrack -> scope.launch {
+                    val page = try {
+                        pageOfTrack(graph, request.track, request.artist)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        graph.logger?.fork("go-to")?.log(Logger.Level.WARN, "source track lookup failed", e)
+                        showSnackbar(io.ymusic.ui.server.errorText(e).load())
+                        return@launch
+                    }
+                    if (page == null) {
+                        showSnackbar(getString(Res.string.nd_song_not_found))
+                        return@launch
+                    }
+                    graph.pip.nowPlayingOpen.value = false
+                    nowPlayingPeeking = false
+                    canonicalOpener.open(page)
+                }
+                is GoToRequest.ServerSong -> scope.launch {
+                    val reveal = try {
+                        serverReveal(coordinator, request)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        graph.logger?.fork("go-to")?.log(Logger.Level.WARN, "server song lookup failed", e)
+                        showSnackbar(io.ymusic.ui.server.errorText(e).load())
+                        return@launch
+                    }
+                    if (reveal == null) {
+                        showSnackbar(getString(Res.string.nd_song_not_found))
+                        return@launch
+                    }
+                    coordinator.serverReveal.value = reveal
+                    graph.pip.nowPlayingOpen.value = false
+                    nowPlayingPeeking = false
+                    graph.settings.put(AppSettings.source, AppSource.Server.key)
+                    navigator.popToRoot(AppSection.Server)
+                    onSection(AppSection.Server)
+                }
+            }
+        }
         val searchSources = shellSearchSources(graph, coordinator, active, servers, otherSources, podcasts, sourceRoutes)
         val searchFanOut = remember(canonicalOpener) { SearchFanOut(graph.core.queries, servers, canonicalOpener, graph.logger) }
         val homeTypes = if (!byContent) {

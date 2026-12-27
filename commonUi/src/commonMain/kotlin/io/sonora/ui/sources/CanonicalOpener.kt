@@ -63,7 +63,7 @@ internal class CanonicalOpener(
             LocalSource.SOURCE_TYPE -> attempt(uri) { playLocal(tracks, uri) }
             ServerSource.SOURCE_TYPE -> attempt(uri) { playServer(tracks, uri) }
             else -> attempt(uri) {
-                if (!coordinator.playTracks(tracks, index)) throw TechnicalException("E60101", "none of the ${tracks.size} songs found can play now")
+                if (!coordinator.playTracks(tracks, index)) throw TechnicalException("E60104", "none of the ${tracks.size} songs found can play now")
             }
         }
     }

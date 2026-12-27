@@ -14,6 +14,7 @@ import io.sonora.core.spi.TagEditableCapability
 import io.sonora.core.spi.TagEditorFeature
 import io.sonora.core.spi.TagTarget
 import io.sonora.core.spi.TrackAddressCapability
+import io.sonora.core.spi.TrackDetailsCapability
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.RatedKind
 
@@ -70,7 +71,8 @@ internal class ServerTracks(private val server: MusicServer, private val map: Se
     StreamableCapability,
     DownloadableCapability,
     SimilarTracksCapability,
-    TrackAddressCapability {
+    TrackAddressCapability,
+    TrackDetailsCapability {
     override suspend fun resolveStream(track: MediaUri): StreamSource {
         val song = checkNotNull(server.song(map.requireId(track, MediaEntityType.Track))) { "the server has no such song" }
         return StreamSource.Remote(server.streams(listOf(song)).single().uri)
@@ -84,6 +86,9 @@ internal class ServerTracks(private val server: MusicServer, private val map: Se
 
     override suspend fun similarTracks(track: MediaUri, count: Int): List<CanonicalTrack> =
         server.similarSongs(map.requireId(track, MediaEntityType.Track), count).map { map.track(it) }
+
+    override suspend fun trackDetails(track: MediaUri): CanonicalTrack? =
+        server.song(map.requireId(track, MediaEntityType.Track))?.let { map.track(it) }
 
     override fun trackAt(address: String): MediaUri? =
         server.songIdOf(address)?.takeIf { it.isNotEmpty() }?.let { map.uri(MediaEntityType.Track, it) }
