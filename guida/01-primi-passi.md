@@ -88,7 +88,7 @@ La barra in basso (sul telefono) ha tre pulsanti: **Home**, **Libreria** e un te
   I chip in alto mostrano una sorgente alla volta; **Tutte** le rimette insieme. All'apertura vedi subito quello che
   c'era l'ultima volta, poi la Home si aggiorna. Se non riesce, te lo dice e tiene i contenuti salvati.
 - **Libreria**: playlist (anche le [playlist Sonora](04-home-e-libreria.md#le-playlist)), album, artisti, brani,
-  generi e podcast di tutte le sorgenti, con le sorgenti in alto per vederne una sola.
+  generi e podcast di tutte le sorgenti, con il pulsante delle fonti per vederne una sola.
 - **Cerca ovunque**: una sola ricerca su tutte le sorgenti, con i risultati divisi per tipo e i filtri per tipo e
   sorgente.
 
