@@ -1694,6 +1694,7 @@ private fun AppRoot(
                                                                 onAsked = { libraryAsk = null },
                                                                 onSourcePage = ::openSourceLibrary,
                                                                 onMixedPlaylist = routes::openMixedPlaylist,
+                                                                onPlaylistImport = routes::openPlaylistImport,
                                                             )
                                                         }
                                                     }

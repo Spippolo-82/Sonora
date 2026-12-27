@@ -46,6 +46,12 @@ internal sealed interface AppLayer : AppRoute {
 
     class SmartPlaylist(val id: Long) : AppLayer
 
+    /** The playlist import under way; its search is the process's and goes on once this closes. */
+    data object PlaylistImport : AppLayer
+
+    /** What was found for the import's playlist at [index]. */
+    class ImportResult(val index: Int) : AppLayer
+
     /**
      * The YouTube sign-in browser; back walks the page's own history before popping it.
      * [switchAccount] opens YouTube's channel switcher instead, whose completion is its closing.
@@ -65,7 +71,7 @@ internal val AppLayer.log: Logger?
         is AppLayer.Feed -> session.log
         is AppLayer.MusicBrowse -> session.log
         is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload,
-        is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist,
+        is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist, is AppLayer.PlaylistImport, is AppLayer.ImportResult,
         -> null
     }
 
@@ -76,7 +82,7 @@ private fun AppLayer.close() = when (this) {
     is AppLayer.Feed -> session.close()
     is AppLayer.MusicBrowse -> session.close()
     is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload,
-    is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist,
+    is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist, is AppLayer.PlaylistImport, is AppLayer.ImportResult,
     -> Unit
 }
 
@@ -178,4 +184,8 @@ internal class LegacyRouteBridge(
     fun openMixedPlaylist(id: Long) = push(AppLayer.MixedPlaylist(id))
 
     fun openSmartPlaylist(id: Long) = push(AppLayer.SmartPlaylist(id))
+
+    fun openPlaylistImport() = push(AppLayer.PlaylistImport)
+
+    fun openImportResult(index: Int) = push(AppLayer.ImportResult(index))
 }

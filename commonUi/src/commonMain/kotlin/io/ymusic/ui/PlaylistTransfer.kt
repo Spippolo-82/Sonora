@@ -256,6 +256,10 @@ internal class PlaylistTransferState(
     var busy by mutableStateOf(false)
         private set
 
+    /** Counts the imports and restores done, for what the playlists' lists keep. */
+    var changes by mutableStateOf(0)
+        private set
+
     val canImport: Boolean get() = graph.devicePlaylists != null
     val canBackup: Boolean get() = graph.createDocument != null
     val canRestore: Boolean get() = graph.openDocument != null
@@ -274,6 +278,7 @@ internal class PlaylistTransferState(
         val source = graph.devicePlaylists ?: return@runJob
         val result = importDevicePlaylists(source, store, picked)
         devicePlaylists = null
+        changes++
         onChanged()
         snackbar(
             if (result.playlists == 0) {
@@ -302,6 +307,7 @@ internal class PlaylistTransferState(
     fun restore(backup: PlaylistBackup, replaceAll: Boolean) = runJob("E50005", "playlist restore failed") {
         store.restorePlaylists(backup.playlists, replaceAll)
         restorePreview = null
+        changes++
         onChanged()
         snackbar(getPluralString(Res.plurals.playlist_restore_result, backup.playlists.size, backup.playlists.size))
     }
@@ -560,9 +566,9 @@ private fun DialogText(text: String) {
 
 /** The Playlists toolbar's ⋮ entries; null when the shell offers none. Backup needs a playlist to write. */
 @Composable
-internal fun playlistTransferMenu(state: PlaylistTransferState, hasUserPlaylists: Boolean): ItemActions? {
+internal fun playlistTransferMenu(state: PlaylistTransferState, hasUserPlaylists: Boolean, importInMenu: Boolean = true): ItemActions? {
     val entries = buildList {
-        if (state.canImport) add(MenuEntry(stringResource(Res.string.playlist_menu_import_device), MenuIcons.Import, state::openImport))
+        if (state.canImport && importInMenu) add(MenuEntry(stringResource(Res.string.playlist_menu_import_device), MenuIcons.Import, state::openImport))
         if (state.canBackup && hasUserPlaylists) add(MenuEntry(stringResource(Res.string.playlist_menu_backup), MenuIcons.Backup, state::backup))
         if (state.canRestore) add(MenuEntry(stringResource(Res.string.playlist_menu_restore), MenuIcons.Restore) { state.openRestore() })
     }

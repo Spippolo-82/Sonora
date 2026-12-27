@@ -15,6 +15,7 @@ import io.ymusic.ui.resources.playlist_already_in
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.getString
 import projectcommon.error.TechnicalException
 import projectcommon.log.captureUnlessEnvironmental
@@ -102,12 +103,12 @@ internal class PlaylistAdder(
         val fresh = songs.items.indices.filter { held.add(keyOf(songs.items[it], songs.serverRefs[it])) }
         if (fresh.isEmpty()) return null
         store.append(target.id, fresh.map { songs.items[it] }, fresh.map { songs.serverRefs[it] })
-        return Added { scope.launch { restore(target, before.items, before.serverRefs) } }
+        return Added { scope.launch { restore(target, before.rows.map { it.entry }) } }
     }
 
-    private suspend fun restore(target: PlaylistTarget.Sonora, items: List<PlayableItem>, serverRefs: List<String?>) {
+    private suspend fun restore(target: PlaylistTarget.Sonora, entries: List<JsonObject>) {
         try {
-            graph.mixedPlaylists?.setSongs(target.id, items, serverRefs)
+            graph.mixedPlaylists?.setEntries(target.id, entries)
         } catch (c: CancellationException) {
             throw c
         } catch (e: Exception) {

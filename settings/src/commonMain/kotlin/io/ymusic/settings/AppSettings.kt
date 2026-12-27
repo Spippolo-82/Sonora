@@ -412,6 +412,12 @@ object AppSettings {
     /** A song that cannot play is skipped instead of stopping the queue. */
     val skipUnplayable = BoolSetting("playback.skipUnplayable", true)
 
+    /** Where an imported playlist's songs are looked for, in order: `key=1` or `key=0` by line; blank = the sources that are on. */
+    val importPlaces = StringSetting("playlists.importPlaces", "")
+
+    /** Opening a playlist looks again for its songs no source had. */
+    val retryMissingSongs = BoolSetting("playlists.retryMissing", true)
+
     /** Casting to a device stops once something else changes what it plays. */
     val castYields = BoolSetting("cast.yields", true)
 
