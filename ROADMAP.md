@@ -67,6 +67,8 @@ Ottimizzazione della UX e dell'usabilità.
 - [x] Modifica dei tag anche per WebDAV: permesso controllato all'apertura e al salvataggio, nessuna sovrascrittura se il file è cambiato nel frattempo, salvataggio sicuro con nome temporaneo
 - [ ] Modifica dei tag anche per gli archivi cloud · *rimandato*
 - [x] YouTube nelle playlist smart, accanto a dispositivo e server
+- [ ] Importare le playlist da Spotify, Apple Music e altri servizi, cercando ogni brano tra le fonti (mockup e decisioni in `mockups/playlist-import`)
+- [ ] Apple Music come fonte: una prova con il kit Android ufficiale
 
 ### Icone dei servizi
 - [x] Il logo di Navidrome, Jellyfin, Plex, YouTube e YouTube Music dove compare il loro nome: menu delle fonti, Fonti e account, chip di Cerca, Libreria e playlist smart, accanto ai brani
