@@ -64,6 +64,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
 - **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di sorgenti diverse;
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
   mette in coda.
+- **Cronologia di YouTube**: dal menu ⋮ di un video, **Rimuovi dalla cronologia visualizzazioni** lo toglie anche da
+  YouTube, con tutte le volte in cui l'hai visto (dalla versione successiva alla 4.2.18).
 - **Menu di un brano del server**: lo stesso delle pagine del server, con coda, radio, playlist, album, artista,
   scarica e condividi.
 
@@ -105,6 +107,53 @@ la elimini.
 *Ultimo ascolto non negli ultimi 30 giorni*), con l'ordine e il limite che scegli. Su Navidrome la playlist smart può
 stare anche sul server, che la aggiorna da solo: la vedi in tutte le app collegate.
 
+## Importare le playlist da Spotify, Apple Music e altri servizi
+
+<img src="img/importa-da.png" alt="Da dove importare" width="270"> <img src="img/importa-cosa.png" alt="Cosa importare e dove cercare" width="270">
+
+**Importa**, nella scheda **Playlist** della Libreria, ricrea in Sonora le playlist di un altro servizio. Sonora legge
+i titoli da un file e cerca ogni brano tra le tue fonti. Il file resta sul dispositivo e la password del servizio non
+serve mai.
+
+1. Scegli da dove:
+   - **Spotify**: nella pagina Privacy del tuo account chiedi una copia dei tuoi dati. Arriva per mail, di solito
+     entro qualche giorno. Scegli lo ZIP così com'è: Sonora legge solo le playlist e i brani salvati. Va bene anche un
+     CSV;
+   - **Apple Music**: su un computer, in Musica o iTunes, seleziona la playlist e scegli **File → Libreria → Esporta
+     playlist**, poi copia il file sul telefono;
+   - **Altro servizio**: un file CSV, M3U o JSON;
+   - **App su questo dispositivo** (dove c'è): le playlist di altri lettori musicali.
+2. In **Cosa importare** spunta le playlist che vuoi. Sotto, metti le fonti nell'ordine in cui cercare, trascinandole
+   per la maniglia, e spegni quelle che non vuoi usare. Poi tocca **Cerca**. Durante la ricerca puoi uscire dalla
+   pagina: continua da sola.
+3. Tocca una playlist per vedere cosa ha trovato, poi **Crea playlist**. Con **Crea tutte** le crei tutte insieme.
+
+<img src="img/importa-risultato.png" alt="Il risultato della ricerca" width="270"> <img src="img/importa-playlist.png" alt="Una playlist con un brano mancante" width="270">
+
+- **Da controllare**: il brano trovato somiglia ma non è identico, per esempio ha un'altra durata. **Cambia** ti fa
+  scegliere quello giusto.
+- **Mancanti**: il brano non è in nessuna delle tue fonti. **Cerca** ti fa provare con altre parole.
+
+I brani mancanti restano nella playlist **in grigio**, al loro posto, e durante l'ascolto vengono saltati. Sonora li
+cerca di nuovo quando apri la playlist, al massimo una volta all'ora, oppure subito con **Cerca ora**. Per non farlo,
+spegni **Riprova i brani mancanti** durante l'importazione. Tocca un brano grigio per cercarlo a mano, riprovare o
+toglierlo.
+
+## Modificare i tag e la copertina
+
+<img src="img/tag-dati.png" alt="Dati trovati" width="270"> <img src="img/tag-copertina.png" alt="Cerca copertina" width="270">
+
+**Modifica tag**, nel menu ⋮ di un brano sul dispositivo o in una cartella di rete, cambia titolo, artista, album,
+artista dell'album, anno, traccia, genere e copertina. I dati e la copertina si cercano separatamente su MusicBrainz:
+
+- **Cerca i dati online** elenca i brani trovati. Scegline uno e spunta i dati da usare. Con **Solo i campi vuoti**
+  quello che hai già scritto non cambia. La copertina resta com'è.
+- **Cerca copertina** mostra le copertine degli album trovati: toccane una, poi **Usa copertina**. Gli altri dati
+  restano com'erano. Con **Scegli file** usi un'immagine del dispositivo, con **Togli** la rimuovi.
+
+Il file cambia solo quando tocchi **Salva**. Se la cartella di rete non permette al tuo account di modificare i file,
+puoi vedere i tag ma non salvarli.
+
 ## Riascolta e Panoramica ascolti
 
 **Riascolta** (nel menu) conserva le code che hai ascoltato, raggruppate in *Oggi*, *Ieri*, *Questa settimana* e
@@ -114,4 +163,4 @@ di lato per toglierla.
 **Panoramica ascolti** mostra, per mese o per anno, i brani, gli artisti e gli album che hai ascoltato di più e dove
 li hai ascoltati.
 
-Tra le playlist trovi anche quelle che il telefono compila da solo (Ascoltati di recente, Top brani, Riscopri, Mix casuale) e, accanto a «Nuova playlist», il menu ⋮ per importare quelle del telefono, salvarle e ripristinarle. Nei brani, una pressione lunga avvia la selezione anche in griglia, e con un server il pulsante accanto a «Casuale» scarica tutto l'elenco.
+Tra le playlist trovi anche quelle che il telefono compila da solo (Ascoltati di recente, Top brani, Riscopri, Mix casuale) e, accanto a «Nuova playlist», il menu ⋮ per salvarle e ripristinarle. Nei brani, una pressione lunga avvia la selezione anche in griglia, e con un server il pulsante accanto a «Casuale» scarica tutto l'elenco.
