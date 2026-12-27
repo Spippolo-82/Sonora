@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -98,6 +99,26 @@ internal fun ToggleTile(
         supporting = supporting,
         icon = icon,
         trailing = { CompactSwitch(checked, enabled = enabled) },
+    )
+}
+
+/** A tile led by a checkbox, ticked by the whole row; while not [enabled] it shows its state and takes no tap. */
+@Composable
+internal fun CheckTile(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    overline: String? = null,
+    supporting: String? = null,
+    enabled: Boolean = true,
+) {
+    ListTile(
+        title,
+        modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+        supporting = supporting,
+        lead = { Checkbox(checked = checked, onCheckedChange = null, enabled = enabled) },
+        overline = overline,
     )
 }
 

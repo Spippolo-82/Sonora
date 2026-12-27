@@ -1,19 +1,24 @@
 package io.sonora.feature.tags
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,11 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.design.SonoraTheme
@@ -48,13 +52,12 @@ import io.sonora.feature.tags.resources.tag_artist
 import io.sonora.feature.tags.resources.tag_cover_none_online
 import io.sonora.feature.tags.resources.tag_cover_pick
 import io.sonora.feature.tags.resources.tag_cover_remove
+import io.sonora.feature.tags.resources.tag_cover_search
 import io.sonora.feature.tags.resources.tag_cover_unsupported
+import io.sonora.feature.tags.resources.tag_details_search
 import io.sonora.feature.tags.resources.tag_edit
 import io.sonora.feature.tags.resources.tag_genre
-import io.sonora.feature.tags.resources.tag_lookup
 import io.sonora.feature.tags.resources.tag_lookup_busy
-import io.sonora.feature.tags.resources.tag_lookup_hint
-import io.sonora.feature.tags.resources.tag_lookup_none
 import io.sonora.feature.tags.resources.tag_network
 import io.sonora.feature.tags.resources.tag_read_only
 import io.sonora.feature.tags.resources.tag_saved
@@ -94,14 +97,21 @@ internal fun TagEditorDialog(
     var cover by remember(target.key) { mutableStateOf<CoverChange>(CoverChange.Keep) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var matches by remember { mutableStateOf<List<LookupMatch>?>(null) }
-    var searching by remember { mutableStateOf(false) }
+    var details by remember(target.key) { mutableStateOf<OnlineSearch<List<LookupMatch>>?>(null) }
+    var match by remember(target.key) { mutableStateOf<LookupMatch?>(null) }
+    var covers by remember(target.key) { mutableStateOf<OnlineSearch<CoverResults>?>(null) }
 
     suspend fun failure(e: Throwable, fallbackCode: String, what: String): String {
         log?.log(Logger.Level.WARN, what, e)
         target.failureMessage(e)?.let { return it }
         if (e is IOException) return getString(Res.string.tag_network)
         return widgets.errorMessage(e.errorCode() ?: fallbackCode)
+    }
+
+    suspend fun lookupFailure(e: Exception, fallbackCode: String, what: String): String {
+        if (e !is HttpStatusException || e.code != 503) return failure(e, fallbackCode, what)
+        log?.log(Logger.Level.WARN, what, e)
+        return getString(Res.string.tag_lookup_busy)
     }
 
     DisposableEffect(target.key) {
@@ -121,6 +131,71 @@ internal fun TagEditorDialog(
         }
     }
     val read = snapshot
+    val pickFile: (() -> Unit)? = openDocument?.let { open ->
+        {
+            scope.launch {
+                try {
+                    val picked = open(listOf("image/jpeg", "image/png")) ?: return@launch
+                    cover = CoverChange.Replace(editor.stageCover(picked))
+                    covers?.close()
+                    covers = null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = failure(e, "E94004", "reading a picked cover failed")
+                }
+            }
+        }
+    }
+    match?.let { found ->
+        CompareDetailsDialog(
+            current = tags,
+            guessed = target.fallbackTitle.takeIf { read?.tags?.title.isNullOrEmpty() },
+            found = found.tags,
+            onUse = {
+                tags = it
+                match = null
+                details = null
+            },
+            onBack = { match = null },
+        )
+        return
+    }
+    details?.let { search ->
+        DetailsSearchDialog(search, onPick = { match = it }, onBack = {
+            search.close()
+            details = null
+        })
+        return
+    }
+    covers?.let { search ->
+        CoverSearchDialog(search, busy, error, onPickFile = pickFile, onBack = {
+            search.close()
+            covers = null
+            error = null
+        }, onUse = { chosen ->
+            busy = true
+            error = null
+            scope.launch {
+                try {
+                    val image = CoverSearch.download(chosen)
+                    if (image == null) {
+                        error = getString(Res.string.tag_cover_none_online)
+                    } else {
+                        cover = CoverChange.Replace(editor.stageCover(image))
+                        covers = null
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = lookupFailure(e, "E94006", "Cover Art Archive download failed")
+                } finally {
+                    busy = false
+                }
+            }
+        })
+        return
+    }
     val dismiss = { if (!busy) onDismiss() }
     val scroll = rememberScrollState()
     widgets.BarDialog(
@@ -168,25 +243,21 @@ internal fun TagEditorDialog(
                 }
                 Column(Modifier.weight(1f)) {
                     if (read.coverSupported) {
-                        val open = openDocument
-                        if (open != null) {
-                            TextButton(enabled = !busy, onClick = {
-                                scope.launch {
-                                    try {
-                                        val picked = open(listOf("image/jpeg", "image/png")) ?: return@launch
-                                        cover = CoverChange.Replace(editor.stageCover(picked))
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        error = failure(e, "E94004", "reading a picked cover failed")
-                                    }
-                                }
-                            }) { Text(stringResource(Res.string.tag_cover_pick), color = SonoraTheme.colors.accent) }
+                        FilledTonalButton(enabled = !busy, onClick = {
+                            error = null
+                            covers = OnlineSearch(
+                                initial = listOf(tags.albumArtist.ifBlank { tags.artist }, tags.album.ifBlank { tags.title }).filter { it.isNotBlank() }.joinToString(" "),
+                                scope = scope,
+                                bySong = { CoverSearch.search(tags.title, tags.artist, tags.album, tags.albumArtist).also { logUnanswered(log, it) } },
+                                byText = { text -> CoverSearch.search(text).also { logUnanswered(log, it) } },
+                                describe = { lookupFailure(it, "E94009", "cover search failed") },
+                            )
+                        }) { ButtonLabel(SearchIcon, stringResource(Res.string.tag_cover_search)) }
+                        if (pickFile != null) {
+                            OutlinedButton(enabled = !busy, onClick = pickFile) { ButtonLabel(FolderIcon, stringResource(Res.string.tag_cover_pick)) }
                         }
                         if (cover != CoverChange.Remove && (read.hasCover || cover is CoverChange.Replace)) {
-                            TextButton(enabled = !busy, onClick = { cover = CoverChange.Remove }) {
-                                Text(stringResource(Res.string.tag_cover_remove), color = SonoraTheme.colors.inkSecondary)
-                            }
+                            TextButton(enabled = !busy, onClick = { cover = CoverChange.Remove }) { Text(stringResource(Res.string.tag_cover_remove)) }
                         }
                     } else {
                         Text(stringResource(Res.string.tag_cover_unsupported), style = TextStyle(fontSize = 13.sp, color = SonoraTheme.colors.inkSecondary))
@@ -204,60 +275,28 @@ internal fun TagEditorDialog(
             Field(tags.genre, Res.string.tag_genre) { tags = tags.copy(genre = it) }
             error?.let { Text(it, style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.error)) }
 
-            TextButton(enabled = !busy && !searching, onClick = {
-                searching = true
+            FilledTonalButton(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = {
                 error = null
-                matches = null
-                scope.launch {
-                    try {
-                        matches = MetadataLookup.search(tags.title, tags.artist, tags.album)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        error = if (e is HttpStatusException && e.code == 503) {
-                            log?.log(Logger.Level.WARN, "MusicBrainz stayed busy", e)
-                            getString(Res.string.tag_lookup_busy)
-                        } else {
-                            failure(e, "E94005", "MusicBrainz lookup failed")
-                        }
-                    } finally {
-                        searching = false
-                    }
-                }
-            }) { Text(stringResource(Res.string.tag_lookup), color = SonoraTheme.colors.accent) }
-            if (searching) widgets.LoadingIndicator(Modifier.size(40.dp).align(Alignment.CenterHorizontally))
-            matches?.let { found ->
-                Text(
-                    stringResource(if (found.isEmpty()) Res.string.tag_lookup_none else Res.string.tag_lookup_hint),
-                    style = TextStyle(fontSize = 13.sp, color = SonoraTheme.colors.inkSecondary),
+                details = OnlineSearch(
+                    initial = listOf(tags.artist, tags.title).filter { it.isNotBlank() }.joinToString(" "),
+                    scope = scope,
+                    bySong = { MetadataLookup.search(tags.title, tags.artist, tags.album) },
+                    byText = { text -> MetadataLookup.search(text) },
+                    describe = { lookupFailure(it, "E94005", "MusicBrainz lookup failed") },
                 )
-                found.forEach { match ->
-                    MatchRow(match, enabled = !busy) {
-                        tags = match.tags
-                        matches = null
-                        if (!read.coverSupported) return@MatchRow
-                        scope.launch {
-                            busy = true
-                            try {
-                                val image = MetadataLookup.cover(match)
-                                if (image == null) {
-                                    snackbar(getString(Res.string.tag_cover_none_online))
-                                } else {
-                                    cover = CoverChange.Replace(editor.stageCover(image))
-                                }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                error = failure(e, "E94006", "Cover Art Archive download failed")
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    }
-                }
-            }
+            }) { ButtonLabel(SearchIcon, stringResource(Res.string.tag_details_search)) }
         }
     }
+}
+
+private fun logUnanswered(log: Logger?, results: CoverResults) =
+    results.failures.forEach { log?.log(Logger.Level.WARN, "the Cover Art Archive did not say whether it has a cover", it) }
+
+@Composable
+private fun ButtonLabel(icon: ImageVector, text: String) {
+    Icon(icon, null, Modifier.size(ButtonDefaults.IconSize))
+    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    Text(text)
 }
 
 @Composable
@@ -276,24 +315,4 @@ private fun Field(
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
         visualTransformation = VisualTransformation.None,
     )
-}
-
-@Composable
-private fun MatchRow(match: LookupMatch, enabled: Boolean, onClick: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-    ) {
-        val t = match.tags
-        Text(
-            "${t.title} — ${t.artist}",
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = SonoraTheme.colors.ink),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val detail = listOf(t.album, t.year, t.genre).filter { it.isNotBlank() }.joinToString(" · ")
-        if (detail.isNotEmpty()) {
-            Text(detail, style = TextStyle(fontSize = 12.sp, color = SonoraTheme.colors.inkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
 }

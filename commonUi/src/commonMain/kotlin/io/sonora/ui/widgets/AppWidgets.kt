@@ -120,6 +120,10 @@ internal object AppWidgets : SonoraWidgets {
         io.sonora.ui.widgets.ToggleTile(title, checked, onCheckedChange, supporting = supporting, icon = icon, enabled = enabled)
 
     @Composable
+    override fun CheckTile(title: String, overline: String?, supporting: String?, checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) =
+        io.sonora.ui.widgets.CheckTile(title, checked, onCheckedChange, overline = overline, supporting = supporting, enabled = enabled)
+
+    @Composable
     override fun ListTileChevron() = io.sonora.ui.widgets.ListTileChevron()
 
     @Composable
