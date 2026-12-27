@@ -4,7 +4,7 @@ import io.sonora.core.model.CanonicalAlbum
 import io.sonora.core.model.CanonicalArtist
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
-import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.core.spi.HomeFeedCapability
 import io.sonora.core.spi.HomeShelf
 import io.sonora.core.spi.LibraryBrowsableCapability
@@ -20,9 +20,10 @@ private val HOME_SORTS = listOf(AlbumSort.Recent, AlbumSort.MostPlayed, AlbumSor
 private const val SHELF_SIZE = 20
 
 /** Search, browsing and the Home shelves of one server, in the server's own default orders. */
-internal class ServerCatalog(private val server: MusicServer, private val map: ServerMappers) :
+internal class ServerCatalog(private val server: MusicServer, private val map: ServerMappers, pages: EntityPagesCapability) :
     SearchableCapability,
     LibraryBrowsableCapability,
+    EntityPagesCapability by pages,
     HomeFeedCapability {
     override suspend fun search(query: String, types: Set<MediaEntityType>, limit: Int): SearchResults {
         val found = server.search(query)
@@ -50,16 +51,6 @@ internal class ServerCatalog(private val server: MusicServer, private val map: S
         val end = (page.offset + page.limit).coerceAtMost(all.size)
         val items = if (page.offset < all.size) all.subList(page.offset, end) else emptyList()
         return Page(items.map { map.artist(it) }, end.takeIf { it < all.size })
-    }
-
-    override suspend fun albumTracks(album: MediaUri): List<CanonicalTrack> {
-        val id = map.idOf(album, MediaEntityType.Album) ?: return emptyList()
-        return server.albumSongs(id).map { map.track(it) }
-    }
-
-    override suspend fun artistAlbums(artist: MediaUri): List<CanonicalAlbum> {
-        val id = map.idOf(artist, MediaEntityType.Artist) ?: return emptyList()
-        return server.artistAlbums(id).map { map.album(it) }
     }
 }
 

@@ -62,31 +62,21 @@ data class PageRequest(val offset: Int, val limit: Int) {
 /** [nextOffset] is null on the last page. */
 data class Page<T>(val items: List<T>, val nextOffset: Int?)
 
-interface LibraryBrowsableCapability : SourceCapability {
+interface LibraryBrowsableCapability : EntityPagesCapability {
     suspend fun tracks(page: PageRequest): Page<CanonicalTrack>
 
     suspend fun albums(page: PageRequest): Page<CanonicalAlbum>
 
     suspend fun artists(page: PageRequest): Page<CanonicalArtist>
-
-    suspend fun albumTracks(album: MediaUri): List<CanonicalTrack>
-
-    suspend fun artistAlbums(artist: MediaUri): List<CanonicalAlbum>
 }
 
-interface PlaylistReadCapability : SourceCapability {
+interface PlaylistReadCapability : PlaylistPagesCapability {
     suspend fun playlists(): List<CanonicalPlaylist>
-
-    suspend fun playlistTracks(playlist: MediaUri): List<CanonicalTrack>
 }
 
 /** Each call is allowed only where the playlist's [io.sonora.core.model.PlaylistCapabilities] say so. */
-interface PlaylistWriteCapability : SourceCapability {
+interface PlaylistWriteCapability : PlaylistEditCapability {
     suspend fun createPlaylist(name: String, tracks: List<MediaUri>): CanonicalPlaylist
-
-    suspend fun renamePlaylist(playlist: MediaUri, name: String)
-
-    suspend fun deletePlaylist(playlist: MediaUri)
 
     suspend fun addTracks(playlist: MediaUri, tracks: List<MediaUri>)
 }

@@ -11,7 +11,12 @@ A source is a `MusicSourceExtension` registered in `SourceRegistry`: an instance
 | `StreamableCapability` | playing, queues, saved queues, mixed playlists |
 | `TrackAddressCapability` | telling whose song an address in the queue is; Play again and the queue after the address changes |
 | `SearchableCapability` | Search, Android Auto's search and voice, playlist import |
+| `EntityPagesCapability` | its album and artist pages; part of `LibraryBrowsableCapability`, offered alone where the pages open but the library is not listed |
+| `ArtistDetailsCapability` | the biography, picture and similar artists on the artist's page, in place of Wikipedia's and of the ones found by name |
 | `LibraryBrowsableCapability` | the source's Library tabs, its album and artist pages, Android Auto's pages and voice, Auto DJ's songs by an artist |
+| `PlaylistPagesCapability`, `PlaylistEditCapability` | a playlist's page, with rename and delete; parts of the two below, offered alone as above |
+| `PlaylistTrackRemovalCapability` | "Remove from playlist" with Undo, on playlists that take songs |
+| `PlaylistRulesCapability` | "Edit rules" on the source's smart playlists |
 | `PlaylistReadCapability`, `PlaylistWriteCapability` | the source's playlists and their pages, rename and delete where the playlist allows them, "Add to playlist" |
 | `HomeFeedCapability` | Home shelves |
 | `LibraryTracksCapability` | smart playlists; radio and Auto DJ where the source makes no mix itself (`wholeLibrary`) |
@@ -19,7 +24,7 @@ A source is a `MusicSourceExtension` registered in `SourceRegistry`: an instance
 | `TrackMixCapability` | Quick mixes |
 | `FavoriteCapability`, `RatingCapability` | sending the heart and the stars, and reading them back |
 | `DownloadableCapability` | Download |
-| `TrackDetailsCapability` | Now Playing's title and artist lines open the song's album and artist (with `LibraryBrowsableCapability`) |
+| `TrackDetailsCapability` | Now Playing's title and artist lines open the song's album and artist (with `EntityPagesCapability`) |
 | `TagEditableCapability` | "Edit tags" |
 | `LyricsProviderCapability`, `ShareableCapability`, `EntityLinkCapability` | lyrics, share links, opening a page |
 
