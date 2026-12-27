@@ -68,6 +68,9 @@ la vista scelte restano anche dopo aver chiuso l'app.
   YouTube, con tutte le volte in cui l'hai visto.
 - **Menu di un brano del server**: lo stesso delle pagine del server, con coda, radio, playlist, album, artista,
   scarica e condividi.
+- **Pagina di una playlist del server**: ogni brano ha la copertina e l'album. Dal suo menu ⋮, **Rimuovi dalla
+  playlist** lo toglie, con **Annulla** per rimetterlo al suo posto; dal menu ⋮ in alto la rinomini o la elimini e,
+  se è smart, ne cambi le regole con **Modifica regole**.
 
 - **Una sorgente alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
   sorgente sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo, **Tutti gli artisti** su un server; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube (playlist, album e artisti salvati su YouTube Music stanno insieme agli altri); ultimi
