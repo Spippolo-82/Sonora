@@ -389,6 +389,10 @@ class AppGraph(
     /** Server songs by server and song id, for queues saved across a server's address or sign-in changing. */
     val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(servers, processScope, logger?.fork("server-refs")) }
 
+    internal val playlistImport by lazy { io.sonora.ui.playlists.imports.PlaylistImport(this) }
+
+    internal val missingSongs by lazy { io.sonora.ui.playlists.imports.MissingSongs(this) }
+
     /** Premium, the drawer's badge. */
     val premium: StateFlow<Boolean> = legacyPremium
 

@@ -4,6 +4,7 @@ import io.sonora.core.model.CanonicalPlaylist
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.playlists.MixedPlaylists
+import io.sonora.core.spi.playlists.PlaylistFiles
 import io.sonora.core.spi.playlists.PlaylistsFeature
 import io.sonora.core.spi.playlists.SmartPlaylist
 import io.sonora.core.spi.playlists.SmartPlaylists
@@ -43,6 +44,8 @@ internal object NoPlaylists : PlaylistsFeature {
 
         override suspend fun delete(playlist: CanonicalPlaylist) = unsupported()
     }
+
+    override val files = PlaylistFiles { unsupported() }
 
     private fun unsupported(): Nothing = error("playlists: no playlists feature installed")
 }

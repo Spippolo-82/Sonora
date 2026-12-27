@@ -82,4 +82,7 @@ interface PlaylistsFeature : AppFeatureComponent {
     val smart: SmartPlaylists
 
     val sources: SourcePlaylists
+
+    /** Reads the playlists other services export. */
+    val files: PlaylistFiles
 }

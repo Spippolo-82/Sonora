@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Library: import playlists from Spotify, Apple Music and other services from a file (ZIP, CSV, M3U, JSON); each song is looked for in your sources, and the ones not found stay in the playlist grayed out
+
 ## 4.2.17
 
 ### NEW

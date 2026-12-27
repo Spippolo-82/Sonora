@@ -5,6 +5,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
+import io.sonora.ui.playlists.imports.ImportResultPage
+import io.sonora.ui.playlists.imports.PlaylistImportPage
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ChannelDetailScreen
 import io.ymusic.ui.FeedDetailScreen
@@ -98,6 +100,16 @@ internal fun LayerScreen(layer: AppLayer, actions: LayerActions) {
             )
             is AppLayer.MixedPlaylist -> MixedPlaylistScreen(graph, coordinator, layer.id, onBack = onBack)
             is AppLayer.SmartPlaylist -> SmartPlaylistScreen(graph, coordinator, layer.id, onBack = onBack)
+            is AppLayer.PlaylistImport -> PlaylistImportPage(graph, onOpen = routes::openImportResult, onPlaylist = routes::openMixedPlaylist, onBack = onBack)
+            is AppLayer.ImportResult -> ImportResultPage(
+                graph,
+                layer.index,
+                onCreated = { id ->
+                    onBack()
+                    routes.openMixedPlaylist(id)
+                },
+                onBack = onBack,
+            )
             is AppLayer.PlaylistDownload -> PlaylistDownloadScreen(graph, layer.session, onBack = onBack)
             is AppLayer.Channel -> ChannelDetailScreen(
                 coordinator,

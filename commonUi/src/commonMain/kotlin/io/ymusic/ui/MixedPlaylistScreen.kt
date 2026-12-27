@@ -28,10 +28,14 @@ import io.sonora.core.design.MenuEntry
 import io.sonora.ui.library.DeletePlaylistDialog
 import io.sonora.ui.library.DrillDownHeader
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.playlists.imports.LookForMissingOnOpen
+import io.sonora.ui.playlists.imports.MissingSongRow
+import io.sonora.ui.playlists.imports.MissingSongSheet
+import io.sonora.ui.playlists.imports.MissingSongsBanner
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
-import io.ymusic.ui.playhistory.MixedSongPlaylists
+import io.ymusic.ui.playhistory.MixedRow
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.menu_delete_playlist
 import io.ymusic.ui.resources.menu_remove_from_playlist
@@ -62,6 +66,7 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
     var reloads by remember { mutableStateOf(0) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var opened by remember { mutableStateOf<IndexedValue<MixedRow.Missing>?>(null) }
 
     LaunchedEffect(store, id, reloads) {
         store.changes.onStart { emit(Unit) }.collect {
@@ -113,11 +118,14 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
         DeletePlaylistDialog(loaded.name, onDismiss = { deleting = false }, delete = { store.delete(id) })
     }
 
+    opened?.let { (position, row) -> MissingSongSheet(graph, store, id, position, row, ::run) { opened = null } }
+    LookForMissingOnOpen(graph, id, loaded)
+
     val listState = rememberLazyListState()
     TrackScroll { listState.canScrollBackward }
     Column(Modifier.fillMaxSize()) {
         DrillDownHeader(
-            if (loaded?.items.isNullOrEmpty()) loaded?.name.orEmpty() else "",
+            if (loaded?.rows.isNullOrEmpty()) loaded?.name.orEmpty() else "",
             onBack = onBack,
             trailing = {
                 if (loaded != null) {
@@ -136,7 +144,7 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
         when {
             code != null -> ErrorState(code) { reloads++ }
             loaded == null -> CenteredBox { PageLoadingIndicator() }
-            loaded.items.isEmpty() -> EmptyState(
+            loaded.rows.isEmpty() -> EmptyState(
                 stringResource(Res.string.mixed_empty_hint),
                 Modifier.fillMaxWidth().height(320.dp),
                 title = stringResource(Res.string.playlist_no_songs),
@@ -148,36 +156,33 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                 state = listState,
                 contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current),
             ) {
+                val missing = loaded.missing
                 item {
                     DetailHero(
                         title = loaded.name,
                         cover = { shape -> ArtImage(loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl }, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
                         art = loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl },
-                        facts = albumFacts(null, loaded.items.size, loaded.items.sumOf { it.durationMs ?: 0L }.takeIf { it > 0 }),
-                        onPlay = { play(loaded, 0) },
-                        onShuffle = { play(loaded, loaded.items.indices.random(), shuffle = true) },
+                        facts = albumFacts(null, loaded.rows.size, (loaded.items.sumOf { it.durationMs ?: 0L } + missing.sumOf { it.durationMs ?: 0L }).takeIf { it > 0 }),
+                        onPlay = { play(loaded, 0) }.takeIf { loaded.items.isNotEmpty() },
+                        onShuffle = { play(loaded, loaded.items.indices.random(), shuffle = true) }.takeIf { loaded.items.isNotEmpty() },
                     )
                 }
-                itemsIndexed(loaded.items) { index, item ->
-                    MixedSongRow(
-                        item,
-                        server = serverIconOf(graph, loaded.serverRefs.getOrNull(index)),
-                        onPlay = { play(loaded, index) },
-                        onRemove = {
-                            run("E60078", "mixed playlist failed to drop a song") {
-                                removeAt(store, id, loaded, index)
-                            }
-                        },
-                    )
+                if (missing.isNotEmpty()) item { MissingSongsBanner(graph, id, missing, ::run) }
+                itemsIndexed(loaded.rows) { position, row ->
+                    val remove = { run("E60078", "mixed playlist failed to drop a song") { store.remove(id, position, row) } }
+                    when (row) {
+                        is MixedRow.Missing -> MissingSongRow(row.song, onClick = { opened = IndexedValue(position, row) }, onRemove = remove)
+                        is MixedRow.Song -> MixedSongRow(
+                            loaded.items[row.index],
+                            server = serverIconOf(graph, loaded.serverRefs.getOrNull(row.index)),
+                            onPlay = { play(loaded, row.index) },
+                            onRemove = remove,
+                        )
+                    }
                 }
             }
         }
     }
-}
-
-private suspend fun removeAt(store: MixedSongPlaylists, id: Long, songs: MixedPlaylistSongs, index: Int) {
-    val refs = songs.serverRefs.takeIf { it.size == songs.items.size } ?: List(songs.items.size) { null }
-    store.setSongs(id, songs.items.filterIndexed { i, _ -> i != index }, refs.filterIndexed { i, _ -> i != index })
 }
 
 @Composable
@@ -194,7 +199,7 @@ internal fun MixedSongRow(item: PlayableItem, server: ImageVector?, onPlay: () -
     }
 }
 
-private fun sourceIcon(item: PlayableItem, server: ImageVector?): ImageVector = when {
+internal fun sourceIcon(item: PlayableItem, server: ImageVector?): ImageVector = when {
     item is PlayableItem.YtMedia -> AppSource.YouTube.icon
     server != null -> server
     item is PlayableItem.LocalMedia && item.uri.startsWith("http") -> AppSource.Podcasts.icon

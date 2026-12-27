@@ -36,6 +36,7 @@ import io.sonora.ui.library.PlaylistNameDialog
 import io.sonora.ui.playlists.LocalPlaylistAdder
 import io.sonora.ui.playlists.NewPlaylistSheet
 import io.sonora.ui.playlists.PlaylistTarget
+import io.sonora.ui.playlists.imports.PlaylistImportSheets
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.mediastore.BetterMediaStore
@@ -47,6 +48,7 @@ import io.ymusic.ui.LibrarySource
 import io.ymusic.ui.LocalScanController
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PlaylistTransferDialogs
+import io.ymusic.ui.PlaylistTransferState
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SegmentedList
 import io.ymusic.ui.SmartPlaylistSheet
@@ -57,6 +59,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playlistTransferMenu
 import io.ymusic.ui.rememberPlaylistTransferState
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.import_chip
 import io.ymusic.ui.resources.library_favorites_only
 import io.ymusic.ui.resources.library_filter
 import io.ymusic.ui.resources.library_source_page_local
@@ -200,7 +203,7 @@ internal fun LibrarySourceTile(graph: AppGraph, source: LibrarySource, wide: Boo
 
 /** New playlist (wherever it is kept) and smart: their chips, while [showChips], and the sheets they open. */
 @Composable
-internal fun MergedPlaylistActions(graph: AppGraph, showChips: Boolean, onMixedPlaylist: (Long) -> Unit, onPlainCreated: () -> Unit) {
+internal fun MergedPlaylistActions(graph: AppGraph, showChips: Boolean, onMixedPlaylist: (Long) -> Unit, onPlaylistImport: () -> Unit, onPlainCreated: () -> Unit) {
     var creatingPlain by remember { mutableStateOf(false) }
     var creatingSmart by remember { mutableStateOf(false) }
     val store = graph.mediaStore
@@ -223,6 +226,25 @@ internal fun MergedPlaylistActions(graph: AppGraph, showChips: Boolean, onMixedP
         )
     }
     if (creatingSmart) SmartPlaylistSheet(graph, initial = null, onDismiss = { creatingSmart = false })
+    val import = graph.playlistImport
+    var importing by remember { mutableStateOf(false) }
+    val transfer = store?.let { rememberPlaylistTransferState(it, graph) { onPlainCreated() } }
+    if (importing) {
+        PlaylistImportSheets(
+            graph,
+            onDeviceApps = transfer?.takeIf { it.canImport }?.let { state ->
+                {
+                    importing = false
+                    state.openImport()
+                }
+            },
+            onStarted = {
+                importing = false
+                onPlaylistImport()
+            },
+            onDismiss = { importing = false },
+        )
+    }
     if (showChips) {
         FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -231,20 +253,20 @@ internal fun MergedPlaylistActions(graph: AppGraph, showChips: Boolean, onMixedP
         ) {
             if (adder != null || store != null) LibraryChip(stringResource(Res.string.playlist_new), selected = false) { creatingPlain = true }
             LibraryChip(stringResource(Res.string.smart_new), selected = false) { creatingSmart = true }
-            if (store != null) PlaylistTransferMenu(graph, store, onPlainCreated)
+            if (import.available) {
+                LibraryChip(stringResource(Res.string.import_chip), selected = false, icon = Symbols.Outlined.Download) {
+                    if (import.lists.any { it.createdId == null }) onPlaylistImport() else importing = true
+                }
+            }
+            if (store != null && transfer != null) PlaylistTransferMenu(store, transfer, importInMenu = !import.available)
         }
     }
 }
 
-/** The device playlists' ⋮: import the phone's, back them up, restore a backup, with the dialogs they open. */
+/** The device playlists' ⋮: back them up, restore a backup, and import the phone's where no chip does, with the dialogs they open. */
 @Composable
-private fun PlaylistTransferMenu(graph: AppGraph, store: BetterMediaStore, onChanged: () -> Unit) {
-    var changes by remember { mutableStateOf(0) }
-    val transfer = rememberPlaylistTransferState(store, graph) {
-        changes++
-        onChanged()
-    }
-    val count by produceState(0, store, changes) { value = withContext(Dispatchers.IO) { store.playlists().size } }
+private fun PlaylistTransferMenu(store: BetterMediaStore, transfer: PlaylistTransferState, importInMenu: Boolean) {
+    val count by produceState(0, store, transfer.changes) { value = withContext(Dispatchers.IO) { store.playlists().size } }
     PlaylistTransferDialogs(transfer, userPlaylistCount = count)
-    playlistTransferMenu(transfer, hasUserPlaylists = count > 0)?.let { MoreMenu(it) }
+    playlistTransferMenu(transfer, hasUserPlaylists = count > 0, importInMenu = importInMenu)?.let { MoreMenu(it) }
 }

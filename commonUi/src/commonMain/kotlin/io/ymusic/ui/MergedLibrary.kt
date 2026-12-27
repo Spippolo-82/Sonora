@@ -104,6 +104,7 @@ internal fun MergedLibraryScreen(
     onOnly: (String?) -> Unit,
     onSourcePage: (String) -> Unit,
     onMixedPlaylist: (Long) -> Unit = {},
+    onPlaylistImport: () -> Unit = {},
     ask: LibraryAsk? = null,
     onAsked: () -> Unit = {},
 ) {
@@ -308,7 +309,7 @@ internal fun MergedLibraryScreen(
             ) {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     one?.takeIf { extra == null || kinds.isEmpty() }?.let { source -> LibrarySourceTile(graph, source, wide) { onSourcePage(source.key) } }
-                    MergedPlaylistActions(graph, showChips = extra == null && kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist) {
+                    MergedPlaylistActions(graph, showChips = extra == null && kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist, onPlaylistImport = onPlaylistImport) {
                         answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
                         reloads++
                     }
