@@ -1,6 +1,6 @@
 # Importare le playlist da altri servizi
 
-Stato: schermate approvate e scritte (`io/sonora/ui/playlists/imports` in `:commonUi`, i lettori dei file in `:feature-playlists`), non ancora rilasciate. I PNG sono le schermate; gli HTML si modificano e si ridisegnano.
+Stato: schermate approvate e scritte (`io/sonora/ui/playlists/imports` in `:commonUi`, i lettori dei file in `:feature-playlists`), uscite con la 4.2.18. I PNG sono le schermate; gli HTML si modificano e si ridisegnano.
 
 ## Come funziona
 - Si parte da un file, senza password: i dati scaricati da Spotify (ZIP) o un CSV, il file di Apple Music, un CSV, M3U o JSON di altri servizi, le playlist delle altre app sul telefono (questa parte c'è già in `PlaylistTransfer.kt`).
