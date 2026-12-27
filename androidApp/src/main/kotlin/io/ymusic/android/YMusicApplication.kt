@@ -737,7 +737,7 @@ class YMusicApplication : Application() {
             PlayerEngines(
                 local = {
                     val context = LocalPlayerContext(this, videoContainer)
-                    if (silenceEdges.active) createSonoraLocalPlayer(context, silenceEdges, parametricEq) else createLocalPlayer(context)
+                    if (silenceEdges.active) createSonoraLocalPlayer(context, silenceEdges, parametricEq, rootLogger) else createLocalPlayer(context)
                 },
                 youtube = {
                     MsePlayer.create(

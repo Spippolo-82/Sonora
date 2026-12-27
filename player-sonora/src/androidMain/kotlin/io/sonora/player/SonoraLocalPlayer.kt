@@ -62,6 +62,7 @@ internal class SonoraLocalPlayer(
     private val videoContainer: ViewGroup? = null,
     private val silences: SilenceEdges? = null,
     private val parametricEq: ParametricEqControl? = null,
+    private val startLog: StartLog? = null,
 ) : LocalPlayer,
     AudioSessionSource,
     AudioStreamSource {
@@ -90,7 +91,7 @@ internal class SonoraLocalPlayer(
 
     private val appContext = context.applicationContext
 
-    private val voice = EngineVoice(appContext, parametricEq, readAhead = true)
+    private val voice = EngineVoice(appContext, parametricEq, readAhead = true, startLog)
     private val player = voice.player
 
     private var released = false
@@ -289,6 +290,7 @@ internal class SonoraLocalPlayer(
                 }
             }
         }
+        startLog?.loading(uri, ready = preloaded)
         if (!preloaded) {
             cancelFade()
             try {
@@ -367,6 +369,7 @@ internal class SonoraLocalPlayer(
     override fun pause() {
         if (released) return
         cancelFade()
+        startLog?.interrupted()
         player.pause()
     }
 
@@ -382,6 +385,7 @@ internal class SonoraLocalPlayer(
         if (released) return
         cancelFade()
         preloadError = null
+        startLog?.stopped()
         player.stop()
         player.clearMediaItems()
         _progress.value = Progress()
@@ -658,6 +662,7 @@ internal class SonoraLocalPlayer(
             fadeSwitched = true
             player.seekTo(PRELOAD_INDEX, nextStart)
             reportEnded()
+            startLog?.interrupted()
             val span = ((duration - handOver) / player.playbackParameters.speed).toLong().coerceIn(1L, fadeMs)
             val start = SystemClock.elapsedRealtime()
             while (true) {
@@ -693,6 +698,7 @@ internal class SonoraLocalPlayer(
 
     /** What an automatic move to the preloaded item reports: the current item ended, the facade loads the next. */
     private fun reportEnded() {
+        startLog?.ended()
         player.playWhenReady = false
         _status.update {
             it.copy(state = PlaybackState.Prepared(playWhenReady = false, buffering = false, ended = true))
