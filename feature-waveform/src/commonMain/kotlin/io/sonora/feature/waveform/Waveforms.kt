@@ -1,6 +1,7 @@
 package io.sonora.feature.waveform
 
 import io.sonora.core.spi.FeatureRegistry
+import io.sonora.core.spi.SongGainFeature
 import io.sonora.core.spi.Waveform
 import io.sonora.core.spi.WaveformFeature
 import io.sonora.core.spi.WaveformRequest
@@ -10,6 +11,7 @@ import io.ymusic.settings.flow
 import kmpcommon.log.Logger
 import kmpcommon.uri.Uri
 import kmpffmpeg.FfInputResolver
+import kmpffmpeg.metadata.FfmpegMetadataGetter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,7 +31,7 @@ import projectcommon.net.NetworkMetering
 import projectcommon.net.SharedHttp
 
 /**
- * Installs the measured song profiles for a shell that ships ffmpeg at [ffmpegBinary]. [dir] keeps
+ * Installs the measured song profiles and the ReplayGain of songs on the device for a shell that ships ffmpeg at [ffmpegBinary]. [dir] keeps
  * them; [inputResolver] opens the device's own files.
  */
 fun installWaveforms(
@@ -42,8 +44,12 @@ fun installWaveforms(
     log: Logger?,
 ) {
     val http = SharedHttp.client { interceptors += HostCredentials.interceptor }
+    val meter = WaveformMeter(ffmpegBinary, inputResolver)
     features.install<WaveformFeature>(
-        Waveforms(settings, WaveformMeter(ffmpegBinary, inputResolver), WaveformStore(fileSystem, dir), StreamCopy(http, fileSystem), log?.fork("waveform")),
+        Waveforms(settings, meter, WaveformStore(fileSystem, dir), StreamCopy(http, fileSystem), log?.fork("waveform")),
+    )
+    features.install<SongGainFeature>(
+        SongGains(FfmpegMetadataGetter(ffmpegBinary, inputResolver), meter, SongGainStore(fileSystem, dir / "gains"), log?.fork("song-gain")),
     )
 }
 
