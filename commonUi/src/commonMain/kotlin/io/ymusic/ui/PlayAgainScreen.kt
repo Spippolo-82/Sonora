@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaRow
@@ -47,7 +49,7 @@ import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.ShelfHeader
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.design.ShowcaseFactKind
-import io.sonora.core.design.TabPill
+import io.sonora.core.spi.server.ServerKind
 import io.ymusic.player.formatProgressClock
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.PlayAgainSession
@@ -169,6 +171,7 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     TrackScroll { listState.canScrollBackward }
     val code = errorCode
     val servers by graph.serverRefs.servers.collectAsState()
+    val account by remember(graph) { graph.servers.accountFlow() }.collectAsState(graph.servers.account())
     val all = remember(sessions, hidden, servers) { sessions?.filter { it.queueId !in hidden }?.map(graph.serverRefs::artNow) }
     val present = all.orEmpty().flatMapTo(LinkedHashSet()) { it.sources }
     val active = filter?.takeIf { it in present }
@@ -197,13 +200,13 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             }
             if (present.size > 1) {
                 item(key = "filter") {
-                    Row(
-                        Modifier.padding(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space8),
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = DesignSpacing.Space16, vertical = DesignSpacing.Space8),
                         horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
                     ) {
-                        TabPill(stringResource(Res.string.downloads_filter_all), selected = active == null) { filter = null }
-                        PlayAgainSource.entries.filter { it in present }.forEach { source ->
-                            TabPill(stringResource(source.label), selected = active == source) { filter = source }
+                        item(key = "all") { AppChip(stringResource(Res.string.downloads_filter_all), selected = active == null) { filter = null } }
+                        items(PlayAgainSource.entries.filter { it in present }, key = { it.name }) { source ->
+                            AppChip(stringResource(source.label), selected = active == source, icon = source.icon(account?.kind)) { filter = source }
                         }
                     }
                 }
@@ -273,6 +276,13 @@ private enum class Age(val label: StringResource) {
             else -> Earlier
         }
     }
+}
+
+private fun PlayAgainSource.icon(server: ServerKind?): ImageVector = when (this) {
+    PlayAgainSource.YouTube -> AppSource.YouTube.icon
+    PlayAgainSource.Server -> server?.icon ?: AppSource.Server.icon
+    PlayAgainSource.Device -> AppSource.Local.icon
+    PlayAgainSource.Podcast -> AppSource.Podcasts.icon
 }
 
 private val PlayAgainSource.label: StringResource

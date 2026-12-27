@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.ListenBrainzLogo
 import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -162,7 +163,7 @@ internal fun HomeLayoutSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        icon(entry.block.source) ?: Symbols.Default.AutoAwesome,
+                        blockIcon(entry.block, icon),
                         null,
                         Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -197,6 +198,11 @@ internal fun HomeLayoutSheet(
             }
         }
     }
+}
+
+private fun blockIcon(block: HomeBlock, icon: (HomeBlockSource) -> ImageVector?): ImageVector = when (block) {
+    HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> ListenBrainzLogo.mono
+    else -> icon(block.source) ?: Symbols.Default.AutoAwesome
 }
 
 @Composable

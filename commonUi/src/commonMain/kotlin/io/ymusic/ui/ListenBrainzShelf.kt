@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.ListenBrainzLogo
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.spi.LbPlaylist
@@ -113,7 +114,7 @@ internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator
     val error = failure.takeIf { shown.isEmpty() }
     if (shown.isEmpty() && error == null && !read) return
     if (shown.isEmpty()) {
-        HomeShelfHeader(stringResource(Res.string.lb_playlists), null)
+        HomeShelfHeader(stringResource(Res.string.lb_playlists), ListenBrainzLogo.mono, null)
         LbShelfNotice(error, PLAYLISTS_FAILED, Res.string.lb_playlists_none, Res.string.lb_playlists_none_hint, {
             playlists = null
             failure = null
@@ -124,7 +125,7 @@ internal fun ListenBrainzShelf(graph: AppGraph, coordinator: PlaybackCoordinator
         return
     }
     var open by remember { mutableStateOf<LbPlaylist?>(null) }
-    HomeShelfHeader(stringResource(Res.string.lb_playlists), null)
+    HomeShelfHeader(stringResource(Res.string.lb_playlists), ListenBrainzLogo.mono, null)
     ShelfItems(shown, key = { it.id }) { playlist ->
         val list = tracks[playlist.id].orEmpty()
         ArtShelfCard(

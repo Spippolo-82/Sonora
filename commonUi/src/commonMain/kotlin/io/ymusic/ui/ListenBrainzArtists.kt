@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.sonora.core.design.ListenBrainzLogo
 import io.sonora.core.design.MediaCard
 import io.sonora.core.design.MediaCardRound
 import io.sonora.core.spi.LbArtistPick
@@ -92,7 +93,7 @@ internal fun ListenBrainzArtistsShelf(graph: AppGraph, coordinator: PlaybackCoor
     val shown = suggestions
     val error = failure
     if (shown == null && error == null) return
-    HomeShelfHeader(stringResource(Res.string.lb_artists), null)
+    HomeShelfHeader(stringResource(Res.string.lb_artists), ListenBrainzLogo.mono, null)
     if (shown == null || shown.owned.isEmpty() && shown.missing.isEmpty()) {
         LbShelfNotice(error, ARTISTS_FAILED, Res.string.lb_artists_none, Res.string.lb_artists_none_hint, {
             suggestions = null
