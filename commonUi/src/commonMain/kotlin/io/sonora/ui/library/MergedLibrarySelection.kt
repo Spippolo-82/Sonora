@@ -32,8 +32,8 @@ import projectcommon.error.errorCode
 
 /**
  * The Library's selection bar over its songs, in the chips' place: close · "N selected" · Select all · Add to
- * playlist · Download (a server's songs) · ⋮ (Play, Queue next, Queue last). Each acts on the picked songs of
- * [hits] in their listed order, the device's and the servers' together.
+ * playlist · Download (songs their source lets be kept) · ⋮ (Play, Queue next, Queue last). Each acts on the picked songs of
+ * [hits] in their listed order, every source's together.
  */
 @Composable
 internal fun LibrarySelectionBar(graph: AppGraph, coordinator: PlaybackCoordinator, selection: MultiSelection<String>, hits: List<SearchHit>) {
@@ -43,8 +43,7 @@ internal fun LibrarySelectionBar(graph: AppGraph, coordinator: PlaybackCoordinat
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     val adder = LocalPlaylistAdder.current
-    val tools = rememberLibraryServerTools(graph, coordinator, picked)
-    val remote = picked.mapNotNull { it.track as? LibraryTrack.Server }
+    val download = libraryDownloadAll(graph, coordinator, picked)
     val play = rememberLibraryPlayer(graph, coordinator, picked)
     val queue: (Boolean) -> Unit = { next ->
         scope.launch {
@@ -68,9 +67,9 @@ internal fun LibrarySelectionBar(graph: AppGraph, coordinator: PlaybackCoordinat
                 selection.end()
             }
         }
-        if (remote.isNotEmpty() && tools.values.any { it.download != null }) {
+        if (download != null) {
             ActionIcon(MenuIcons.Download, stringResource(Res.string.cd_download)) {
-                remote.groupBy { it.server.account.id }.forEach { (id, own) -> tools[id]?.download?.invoke(own.map { it.song }) }
+                download()
                 selection.end()
             }
         }

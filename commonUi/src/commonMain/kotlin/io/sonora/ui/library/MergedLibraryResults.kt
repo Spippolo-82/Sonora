@@ -50,6 +50,9 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
 import io.sonora.ui.server.playingSongId
+import io.sonora.ui.sources.pages.rememberPlayingTrack
+import io.sonora.ui.sources.pages.rememberSourceActions
+import io.sonora.ui.sources.pages.rememberSourceSongMenu
 import io.sonora.ui.widgets.LocalPlayingItem
 import io.sonora.ui.widgets.PlayingBandPadding
 import io.sonora.ui.widgets.playingBand
@@ -187,6 +190,7 @@ private fun LibraryHitRow(
     val playing = when (track) {
         is LibraryTrack.Local -> (LocalPlayingItem.current as? PlayableItem.LocalMedia)?.mediaId == track.song.id
         is LibraryTrack.Server -> playingSongId(track.server) == track.song.id
+        is LibraryTrack.Source -> rememberPlayingTrack(graph).value == track.track.uri
         null -> false
     }
     MediaRow(
@@ -237,6 +241,8 @@ private fun hitActions(
         songActions(track.song, coordinator, onSelect = onSelect)
     } else if (track is LibraryTrack.Server && tools[track.server.account.id] != null) {
         tools.getValue(track.server.account.id).menu(track)
+    } else if (track is LibraryTrack.Source) {
+        rememberSourceSongMenu(rememberSourceActions(graph, coordinator), track.open)(track.track)
     } else {
         rememberTrackActions(graph, hit.entity as? CanonicalTrack).takeIf { it.isNotEmpty() }
             ?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, art = { hit.art }) }

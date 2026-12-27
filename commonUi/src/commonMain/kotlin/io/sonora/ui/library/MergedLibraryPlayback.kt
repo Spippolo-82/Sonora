@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import io.sonora.core.model.CanonicalEntity
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.playback.canonicalTrack
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -29,6 +32,9 @@ internal sealed interface LibraryTrack {
     class Local(val song: MediaStoreItem) : LibraryTrack
 
     class Server(val server: MusicServer, val song: ServerSong, val reveal: ((ServerReveal) -> Unit)? = null) : LibraryTrack
+
+    /** A song of a source with no pages of its own; [open] shows its album's and artist's. */
+    class Source(val track: CanonicalTrack, val open: (CanonicalEntity) -> Unit) : LibraryTrack
 }
 
 /**
@@ -39,6 +45,13 @@ internal suspend fun playLibrarySongs(hits: List<SearchHit>, index: Int, shuffle
     val tapped = hits.getOrNull(index)?.track ?: return
     val tracks = hits.mapNotNull { it.track }
     val start = tracks.indexOf(tapped)
+    if (tracks.any { it is LibraryTrack.Source }) {
+        val queued = queuedOfAnySource(tracks, graph).withIndex().filter { it.value != null }
+        if (queued.isEmpty()) throw TechnicalException("E60101", "none of the ${tracks.size} songs listed can play now")
+        val at = queued.indexOfFirst { it.index >= start }.coerceAtLeast(0)
+        coordinator.playServer(queued.mapNotNull { it.value }, at, shuffle)
+        return
+    }
     val remote = tracks.filterIsInstance<LibraryTrack.Server>()
     if (remote.isEmpty()) {
         coordinator.playLocal(tracks.map { (it as LibraryTrack.Local).song }, start, shuffle)
@@ -67,8 +80,9 @@ internal suspend fun playLibrarySongs(hits: List<SearchHit>, index: Int, shuffle
  * The songs among [hits] as queue items, in the order listed. Offline a server gives only its downloaded songs,
  * which no longer line up with the list: the device's songs then come first.
  */
-internal suspend fun libraryItems(hits: List<SearchHit>, graph: AppGraph): List<PlayableItem.LocalMedia> {
+internal suspend fun libraryItems(hits: List<SearchHit>, graph: AppGraph): List<PlayableItem> {
     val tracks = hits.mapNotNull { it.track }
+    if (tracks.any { it is LibraryTrack.Source }) return queuedOfAnySource(tracks, graph).filterNotNull()
     val remote = tracks.filterIsInstance<LibraryTrack.Server>().groupBy { it.server.account.id }
     val streams = remote.mapValues { (_, own) -> ServerOffline.queue(own.first().server, own.map { it.song }, 0, graph.downloads).first }
     if (streams.any { (id, items) -> items.size != remote.getValue(id).size }) {
@@ -79,8 +93,22 @@ internal suspend fun libraryItems(hits: List<SearchHit>, graph: AppGraph): List<
         when (it) {
             is LibraryTrack.Local -> it.song.toLocalMedia()
             is LibraryTrack.Server -> next.getValue(it.server.account.id).next()
+            is LibraryTrack.Source -> error("queued by its canonical track")
         }
     }
+}
+
+/** Each of [tracks] as the player queues it, null for one that cannot play now. */
+private suspend fun queuedOfAnySource(tracks: List<LibraryTrack>, graph: AppGraph): List<PlayableItem?> {
+    val remote = tracks.mapNotNull {
+        when (it) {
+            is LibraryTrack.Local -> null
+            is LibraryTrack.Server -> it.song.canonicalTrack(it.server.account)
+            is LibraryTrack.Source -> it.track
+        }
+    }
+    val items = graph.tracks.items(remote, graph.tracks.copies()).iterator()
+    return tracks.map { if (it is LibraryTrack.Local) it.song.toLocalMedia() else items.next() }
 }
 
 /** Plays the listed songs from an index ([playLibrarySongs]); a failure is logged and told in the snackbar. */

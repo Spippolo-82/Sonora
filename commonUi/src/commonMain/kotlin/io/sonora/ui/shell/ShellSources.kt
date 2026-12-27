@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.SearchableCapability
@@ -19,14 +20,17 @@ import io.sonora.ui.library.LibraryPlaylistEdits
 import io.sonora.ui.library.localLibrarySource
 import io.sonora.ui.library.podcastLibrarySource
 import io.sonora.ui.library.serverLibrarySource
+import io.sonora.ui.library.sourceLibrary
 import io.sonora.ui.library.youtubeMusicLibrarySource
 import io.sonora.ui.library.youtubeVideoLibrarySource
 import io.sonora.ui.search.podcastSearchSource
 import io.sonora.ui.search.youtubeSearchSource
 import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.sources.CanonicalOpener
+import io.sonora.ui.sources.OtherSource
 import io.sonora.ui.sources.asks
 import io.sonora.ui.sources.menuKeyOf
+import io.sonora.ui.sources.pages.rememberSourceActions
 import io.ymusic.download.DownloadTask
 import io.ymusic.dynamicengine.yt.YtAccountInfo
 import io.ymusic.dynamicengine.yt.YtFeedItem
@@ -67,6 +71,8 @@ internal class ShellSourceRoutes(
     val openDeviceFolder: (Long) -> Unit,
     val openMixedPlaylist: (Long) -> Unit,
     val openSmartPlaylist: (Long) -> Unit,
+    /** The common page of an album, artist or playlist whose source has none of its own. */
+    val openEntity: (CanonicalEntity) -> Unit,
     val openItem: (YtFeedItem) -> Unit,
     val downloadPlaylist: ((YtFeedItem) -> Unit)?,
     val revealPodcast: (Podcast) -> Unit,
@@ -82,13 +88,14 @@ internal class ShellServer(val server: MusicServer, val label: String) {
 internal fun shellServer(server: MusicServer?, servers: List<ServerAccount>): ShellServer? =
     server?.let { ShellServer(it, sourceTitle(AppSource.Server, it.account, servers)) }
 
-/** The menu's sources: the app's own, then every added server; [currentKey] is the one whose pages are shown. */
+/** The menu's sources: the app's own, then every added server and the [others]; [currentKey] is the one whose pages are shown. */
 @Composable
 internal fun drawerSources(
     active: ActiveSources,
     servers: List<ServerAccount>,
     signedIn: Boolean,
     account: YtAccountInfo?,
+    others: List<OtherSource>,
     currentKey: String?,
 ): List<DrawerSource> = buildList {
     active.appSources.forEach { entry ->
@@ -105,6 +112,7 @@ internal fun drawerSources(
             ),
         )
     }
+    others.forEach { add(DrawerSource(it.key, it.icon, it.name, null, active.isOn(it.key), it.key == currentKey)) }
 }
 
 /** The opener of what the fan-outs found, on the routes of the latest composition; a failure shows in the snackbar. */
@@ -131,6 +139,7 @@ internal fun shellSearchSources(
     coordinator: PlaybackCoordinator,
     active: ActiveSources,
     servers: List<ServerAccount>,
+    others: List<OtherSource>,
     podcasts: PodcastFeature?,
     routes: ShellSourceRoutes,
 ): List<SearchSource> {
@@ -147,6 +156,7 @@ internal fun shellSearchSources(
             val key = serverSourceKey(account)
             if (key in keys) add(SearchSource(key, account.kind.icon, sourceTitle(AppSource.Server, account, servers)))
         }
+        others.filter { it.key in keys }.forEach { add(SearchSource(it.key, it.icon, it.name)) }
         if (AppSource.Local.key in keys) add(SearchSource(AppSource.Local.key, AppSource.Local.icon, localLabel))
         if (active.podcasts && podcasts != null) add(podcastSearchSource(podcastsLabel, podcasts, routes.revealPodcast))
         if (AppSource.YouTubeMusic.key in keys) add(SearchSource(AppSource.YouTubeMusic.key, AppSource.YouTubeMusic.icon, youtubeMusicLabel))
@@ -161,6 +171,7 @@ internal fun shellLibrarySources(
     coordinator: PlaybackCoordinator,
     scope: CoroutineScope,
     active: ActiveSources,
+    others: List<OtherSource>,
     server: ShellServer?,
     signedIn: Boolean,
     podcasts: PodcastFeature?,
@@ -193,6 +204,10 @@ internal fun shellLibrarySources(
         val store = graph.mediaStore ?: return@produceState
         value = withContext(Dispatchers.IO) { store.allItems().any { it.videoCodec != null } }
     }
+    val actions = rememberSourceActions(graph, coordinator)
+    val otherLibraries = others.map { other ->
+        other.key to { sourceLibrary(other, graph, coordinator, playlistEdits, routes.openEntity) { tracks, index -> actions.play(tracks, index) } }
+    }
     return active.build(
         server?.key to {
             server?.let { serverLibrarySource(it.key, it.label, it.server, graph, coordinator, scope, routes.revealServer, playlistEdits) }
@@ -223,5 +238,6 @@ internal fun shellLibrarySources(
         AppSource.YouTubeMusic.key to { if (signedIn) youtubeMusicLibrarySource(youtubeMusicLabel, graph, routes.openItem, routes.downloadPlaylist) else null },
         AppSource.YouTube.key to { if (signedIn) youtubeVideoLibrarySource(youtubeLabel, graph, coordinator, routes.openItem, routes.downloadPlaylist) else null },
         AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast, graph.downloads, playDownloads) } },
+        *otherLibraries.toTypedArray(),
     )
 }

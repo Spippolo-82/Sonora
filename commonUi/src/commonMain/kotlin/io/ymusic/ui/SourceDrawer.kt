@@ -59,7 +59,7 @@ import io.ymusic.ui.resources.sources_manage
 import io.ymusic.ui.resources.update_check
 import org.jetbrains.compose.resources.stringResource
 
-/** One source in the menu: [key] is what [AppSettings.activeSources] stores (youtube, youtube_music, local, podcasts, server:<id>). */
+/** One source in the menu: [key] is what [AppSettings.activeSources] stores (youtube, youtube_music, local, podcasts, server:<id>, source:<type>/<id>). */
 internal data class DrawerSource(
     val key: String,
     val icon: ImageVector,

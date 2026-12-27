@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.playback.SourceTracks
+import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.library.DeletePlaylistDialog
 import io.sonora.ui.library.DrillDownHeader
 import io.sonora.ui.library.PlaylistNameDialog
@@ -32,6 +34,7 @@ import io.sonora.ui.playlists.imports.LookForMissingOnOpen
 import io.sonora.ui.playlists.imports.MissingSongRow
 import io.sonora.ui.playlists.imports.MissingSongSheet
 import io.sonora.ui.playlists.imports.MissingSongsBanner
+import io.sonora.ui.sources.sourceIcon
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
@@ -206,6 +209,8 @@ internal fun sourceIcon(item: PlayableItem, server: ImageVector?): ImageVector =
     else -> AppSource.Local.icon
 }
 
-/** The logo of the server [ref] (`<server id>/<song id>`) streams from; null for a song of no server. */
-internal fun serverIconOf(graph: AppGraph, ref: String?): ImageVector? =
-    ref?.let { graph.serverRefs.server(it.substringBefore('/'))?.account?.kind?.icon ?: AppSource.Server.icon }
+/** The icon of the server or other source [ref] ([SourceTracks.refOf]) streams from; null for a song of neither. */
+internal fun serverIconOf(graph: AppGraph, ref: String?): ImageVector? = ref?.let {
+    val source = SourceTracks.uriOfRef(it)?.sourceType?.takeIf { type -> type != ServerSource.SOURCE_TYPE }
+    if (source != null) graph.core.uiExtensions.sourceIcon(source) else graph.serverRefs.server(it.substringBefore('/'))?.account?.kind?.icon ?: AppSource.Server.icon
+}

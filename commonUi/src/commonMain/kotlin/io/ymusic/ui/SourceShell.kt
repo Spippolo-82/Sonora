@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.spi.YouTubeSource
 import io.sonora.core.spi.server.ServerAccount
+import io.sonora.ui.sources.OtherSource
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.sonora.ui.widgets.SonoraSheet
@@ -197,6 +198,8 @@ internal fun SourcePickerSheet(
     onPickServer: (ServerAccount) -> Unit,
     onManageSources: () -> Unit,
     onDismiss: () -> Unit,
+    others: List<OtherSource> = emptyList(),
+    onPickOther: (OtherSource) -> Unit = {},
 ) {
     SonoraSheet(onDismiss = onDismiss, title = stringResource(Res.string.source_pick)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -222,6 +225,7 @@ internal fun SourcePickerSheet(
                     onClick = { onPickServer(server) },
                 )
             }
+            others.forEach { SheetRow(it.icon, it.name, null, selected = false, onClick = { onPickOther(it) }) }
             SheetRow(Symbols.Default.Tune, stringResource(Res.string.sources_manage), null, selected = false, onClick = onManageSources)
         }
     }
