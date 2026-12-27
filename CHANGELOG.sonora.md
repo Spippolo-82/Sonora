@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.26
+
+### NEW
+- Sonora engine: the songs you play from your servers are kept on the phone and start from there the next time, without being downloaded again ([333dfb8](https://github.com/Spippolo-82/Sonora/commit/333dfb8bf61090e70161543b00838694f6013b9d))
+
+### IMPROVED
+- Settings, Storage: the limits of the server and YouTube song caches are together at the top; YouTube's was in Playback ([333dfb8](https://github.com/Spippolo-82/Sonora/commit/333dfb8bf61090e70161543b00838694f6013b9d))
+
 ## 4.2.25
 
 ### IMPROVED
