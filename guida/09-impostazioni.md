@@ -44,7 +44,10 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
 - **Auto DJ**: quando la coda sta per finire aggiunge brani simili all'ultimo. Scegli quando (quanti brani devono
   restare) e quanti aggiungerne ogni volta. Vale anche per i video YouTube rimasti senza seguito: prende la loro
   radio.
-- **ReplayGain**: porta i brani a un volume simile, per brano o per album.
+- **ReplayGain**: porta i brani a un volume simile, per brano o per album. Per i brani sul dispositivo Sonora usa il
+  valore scritto nei tag; se manca lo misura da sola, una volta per brano, poco prima di suonarlo. Il primo brano mai
+  misurato parte quindi al suo volume e si allinea dall'ascolto dopo. I file oltre i 20 minuti senza tag non si misurano,
+  e un brano misurato si allinea da solo anche se scegli per album.
 - **Dissolvenza incrociata**: i brani sfumano l'uno nell'altro. **Dissolvenza dentro un album** decide se vale anche
   tra brani dello stesso album, che di solito si susseguono senza pause.
 - **Motore di riproduzione** (solo Android): sceglie chi suona i brani del dispositivo e dei server. **YMusic (stabile)**
