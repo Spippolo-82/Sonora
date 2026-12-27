@@ -7,7 +7,9 @@ Tocca il mini player in basso per aprire la pagina di riproduzione.
 ## Titolo, artista e album
 
 - Il **cuore** accanto al titolo aggiunge il brano ai preferiti; per un video di YouTube mette "Mi piace". La
-  **stella** accanto dà un voto al brano.
+  **stella** accanto dà un voto al brano. Cuore e voto si salvano sul dispositivo per ogni brano e vanno anche alla
+  sorgente, per quello che accetta: un server Navidrome li riceve entrambi, YouTube solo il cuore. Se la sorgente non
+  risponde, partono più tardi da soli.
 - Sotto l'artista una pillola dice da dove arriva il brano e com'è fatto lo stream: formato, frequenza, bit, 5.1/7.1
   e Audio spaziale quando ci sono.
 - Toccando l'**artista** o l'**album** si apre un foglio con i suoi brani e album, senza lasciare la riproduzione.
