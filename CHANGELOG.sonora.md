@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.24
+
+### NEW
+- ReplayGain works for the songs on your device too: Sonora reads it from their tags and measures the songs that have none, once each ([a1fd705](https://github.com/Spippolo-82/Sonora/commit/a1fd705f7fbe77af814af29ae5abfa2a7148e9f3))
+
+### IMPROVED
+- With ReplayGain on, YouTube downloads play as loud as your other songs ([a1fd705](https://github.com/Spippolo-82/Sonora/commit/a1fd705f7fbe77af814af29ae5abfa2a7148e9f3))
+
 ## 4.2.23
 
 ### FIXED
