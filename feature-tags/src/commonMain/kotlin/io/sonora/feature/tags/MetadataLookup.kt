@@ -5,6 +5,7 @@ import io.sonora.core.model.TrackTitles.cleanTitle
 import io.sonora.core.spi.TrackTags
 import kmphttp.HttpStatusException
 import kmphttp.KmpHttpClient
+import kmphttp.RedirectOptions
 import kmphttp.RequestBuilder
 import kmphttp.byteString
 import kmphttp.toHttpUrlOrNull
@@ -27,11 +28,11 @@ import projectcommon.json.stringOrNull
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/** A MusicBrainz recording on one of its releases: the tags it suggests and where its cover is. */
+/** A MusicBrainz recording on one of its releases: the tags it suggests and the release group that has its cover. */
 data class LookupMatch(
     val tags: TrackTags,
-    val releaseId: String?,
     val releaseGroupId: String?,
+    val kind: ReleaseKind?,
     val score: Int,
 )
 
@@ -50,16 +51,29 @@ object MetadataLookup {
      */
     suspend fun search(title: String, artist: String, album: String): List<LookupMatch> {
         for (query in queries(title.trim(), artist.trim(), album.trim())) {
-            val json = get("https://musicbrainz.org/ws/2/recording", mapOf("query" to query, "fmt" to "json", "limit" to "15"))
-            val found = json.objects("recordings").flatMap { recording -> matches(recording) }
-                .sortedWith(compareBy({ -it.first.score / 10 }, { it.second }, { it.first.tags.year.ifEmpty { "9999" } }))
-                .map { it.first }
-                .distinctBy { listOf(it.tags.title, it.tags.artist, it.tags.album, it.tags.year) }
-                .take(20)
+            val found = recordings(query)
             if (found.isNotEmpty()) return found
         }
         return emptyList()
     }
+
+    /** Songs that have every word of [text] in their title, artist or album. */
+    suspend fun search(text: String): List<LookupMatch> {
+        val query = everyWord(text, "recording", "artist", "release")
+        return if (query.isEmpty()) emptyList() else recordings(query)
+    }
+
+    private suspend fun recordings(query: String): List<LookupMatch> {
+        val json = get("https://musicbrainz.org/ws/2/recording", mapOf("query" to query, "fmt" to "json", "limit" to "15"))
+        return json.objects("recordings").flatMap { recording -> matches(recording) }
+            .sortedWith(compareBy({ -it.first.score / 10 }, { it.second }, { it.first.tags.year.ifEmpty { "9999" } }))
+            .map { it.first }
+            .distinctBy { listOf(it.tags.title, it.tags.artist, it.tags.album, it.tags.year) }
+            .take(20)
+    }
+
+    internal fun everyWord(text: String, vararg fields: String): String =
+        searchWords(text).joinToString(" AND ") { word -> fields.joinToString(" OR ", "(", ")") { "$it:$word" } }
 
     /** The MusicBrainz id of the artist named [name], when one matches it closely. */
     suspend fun artistMbid(name: String): String? {
@@ -125,8 +139,8 @@ object MetadataLookup {
                     track = track,
                     genre = genre,
                 ),
-                releaseId = release.stringOrNull("id"),
                 releaseGroupId = group?.stringOrNull("id"),
+                kind = group?.let(ReleaseKind::of),
                 score = score,
             )
             match to originality(release, group, video)
@@ -155,14 +169,8 @@ object MetadataLookup {
         part.stringOrNull("name").orEmpty() + part.stringOrNull("joinphrase").orEmpty()
     }
 
-    /** The release's front cover, else its release group's; null when the archive has none. */
-    suspend fun cover(match: LookupMatch): Source? {
-        match.releaseId?.let { id -> image("https://coverartarchive.org/release/$id/front-500")?.let { return it } }
-        match.releaseGroupId?.let { id -> image("https://coverartarchive.org/release-group/$id/front-500")?.let { return it } }
-        return null
-    }
-
-    private suspend fun image(url: String): Source? {
+    /** The picture at [url]; null when it is not there. */
+    internal suspend fun image(url: String): Source? {
         var next = url
         repeat(MAX_REDIRECTS) {
             val request = RequestBuilder().url(requireNotNull(next.toHttpUrlOrNull()) { "not a url: $next" })
@@ -185,7 +193,21 @@ object MetadataLookup {
         throw HttpStatusException(310)
     }
 
-    private suspend fun get(url: String, query: Map<String, String>): JsonObject {
+    /** Whether [url] leads to a picture, without fetching it: the archive answers with a redirect where it has one. */
+    internal suspend fun hasImage(url: String): Boolean {
+        val request = RequestBuilder().url(requireNotNull(url.toHttpUrlOrNull()) { "not a url: $url" })
+            .header("User-Agent", USER_AGENT)
+            .get()
+            .build()
+        val code = withContext(Dispatchers.IO) { http.execute(request, RedirectOptions(false, false)).use { it.code } }
+        return when (code) {
+            404 -> false
+            in 200..399 -> true
+            else -> throw HttpStatusException(code)
+        }
+    }
+
+    internal suspend fun get(url: String, query: Map<String, String>): JsonObject {
         val builder = requireNotNull(url.toHttpUrlOrNull()) { "not a url: $url" }.newBuilder()
         query.forEach { (k, v) -> builder.addQueryParameter(k, v) }
         val request = RequestBuilder().url(builder.build())
@@ -211,7 +233,7 @@ object MetadataLookup {
         }
     }
 
-    private fun quote(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    internal fun quote(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
     private const val MAX_REDIRECTS = 5
     private const val BUSY_RETRIES = 4

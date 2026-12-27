@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### IMPROVED
+- Edit tags: details and cover are searched online separately, with a choice of which details to use and a grid of covers to pick from
+
 ## 4.2.17
 
 ### NEW
