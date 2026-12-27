@@ -292,6 +292,7 @@ internal class SonoraLocalPlayer(
             }
         }
         startLog?.loading(uri, ready = preloaded)
+        if (preloaded && playWhenReady && player.isPlaying) startLog?.wentOn()
         if (!preloaded) {
             cancelFade()
             try {
@@ -653,7 +654,7 @@ internal class SonoraLocalPlayer(
             while (player.currentMediaItemIndex == 0 && player.isPlaying && player.currentPosition < handOver) {
                 delay(FADE_POLL_MS)
             }
-            if (player.currentMediaItemIndex != 0 || !player.isPlaying) {
+            if (player.currentMediaItemIndex != 0 || player.mediaItemCount != 2 || !player.isPlaying) {
                 endFade()
                 return@launch
             }
@@ -697,12 +698,18 @@ internal class SonoraLocalPlayer(
         reportEnded()
     }
 
-    /** What an automatic move to the preloaded item reports: the current item ended, the facade loads the next. */
+    /**
+     * What an automatic move to the preloaded item reports: the current item ended, the facade loads the next. The
+     * sound goes on meanwhile, so that one follows without a gap; it stops if the facade leaves that item unloaded.
+     */
     private fun reportEnded() {
         startLog?.ended()
-        player.playWhenReady = false
         _status.update {
             it.copy(state = PlaybackState.Prepared(playWhenReady = false, buffering = false, ended = true))
+        }
+        // Runs after the facade's reaction to that status, posted to this thread before it.
+        scope.launch(Dispatchers.Main) {
+            if (!released && player.currentMediaItemIndex == PRELOAD_INDEX) player.playWhenReady = false
         }
     }
 
