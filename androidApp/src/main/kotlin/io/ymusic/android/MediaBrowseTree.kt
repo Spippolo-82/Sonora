@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
+import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
@@ -116,6 +117,7 @@ import org.jetbrains.compose.resources.getString
  *  - **YT Music** → Home / Explore / New releases / Charts.
  *  - **YouTube** → For you / Trending music and the signed-in account library.
  *  - **On this device** → Songs / Playlists from the local media store: always available, offline and logged-out.
+ *  - A source without a tab of its own → what it declares, one tab each ([AutoSourcePages]).
  *  - **Mixes and smart playlists** → the server's mixes, the phone's smart playlists, Recent-play and Top tracks.
  *
  * Feed shelves flatten into ONE list per folder, each item tagged with its shelf title via the
@@ -148,6 +150,16 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     private val podcasts: PodcastFeature? get() = graph.core.features.get<PodcastFeature>()
 
     private val sources = AutoSources(graph)
+
+    private val sourcePages = AutoSourcePages(
+        graph,
+        object : AutoRows {
+            override fun page(id: String, title: String, subtitle: String?, artUrl: String?, group: String?, grid: Boolean) =
+                browsable(id, title, subtitle, artUrl, group, style = if (grid) GRID else LIST, playableStyle = LIST)
+
+            override fun song(id: String, track: CanonicalTrack, group: String?) = sourceSongItem(id, track, group)
+        },
+    )
 
     /** The tab each page served was reached from, so a tab's [AutoView] reaches every page inside it. */
     private val tabOfPage = object : LinkedHashMap<String, AutoTab>(256, 0.75f, true) {
@@ -190,6 +202,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             parentId == ROOT -> rootTabs(rootLimit).map { tabItem(it) }
             parentId == TAB_MORE -> overflowTabs(rootLimit).map { tabItem(it) }
             parentId == TAB_HOME -> homeChildren()
+            parentId.startsWith(AutoSourcePages.PREFIX) -> sourcePages.children(parentId, page, pageSize).also { paged = true }
             parentId == TAB_DEVICE -> listOf(
                 browsable(LIB_SONGS, getString(Res.string.library_tab_songs)),
                 browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)),
@@ -345,6 +358,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             val server = server() ?: return null
             serverSongs(container, fresh = false).firstOrNull { it.id == songId }?.let { serverSongItem(server, container, it, null) }
         }
+        mediaId.startsWith(AutoSourcePages.SONG_PREFIX) -> sourcePages.item(mediaId)
         mediaId.startsWith(POD_EPISODE_PREFIX) -> {
             val (container, audioUrl) = parseEpisodeId(mediaId) ?: return null
             podcastEpisodes(container, fresh = false).firstOrNull { it.second.audioUrl == audioUrl }
@@ -356,7 +370,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     /** The Auto search surface: each source the settings switch on, in their order, its groups titled with the
      *  source's name. A source that fails is left out. */
     suspend fun searchItems(query: String): List<MediaItem> =
-        arrangeSearchResults(sourceSearchItems(query), query, getString(Res.string.search_top_result))
+        arrangeSearchResults(sourceSearchItems(query) + sourcePages.search(query), query, getString(Res.string.search_top_result))
 
     /** A search spoken or typed in Auto joins the app's recent searches. */
     suspend fun keepSearch(query: String) = keepRecentSearch(graph.settings, query)
@@ -420,6 +434,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 val server = server() ?: return null
                 serverSongs(container, fresh = false).firstOrNull { it.id == songId }?.let { server.playable(listOf(it)).single() }
             }
+            id.startsWith(AutoSourcePages.SONG_PREFIX) -> sourcePages.playable(id)
             id.startsWith(POD_EPISODE_PREFIX) -> {
                 val (container, audioUrl) = parseEpisodeId(id) ?: return null
                 podcastEpisodes(container, fresh = false).firstOrNull { it.second.audioUrl == audioUrl }
@@ -433,6 +448,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     private fun enabledTabs(): List<String> = AutoConfig.tabs(graph.settings)
         .filter { it.on && sources.offers(it.item) }
         .map { tabId(it.item) }
+        .plus(sourcePages.tabs())
         .ifEmpty { listOf(TAB_HOME) }
 
     /** The root tabs: when the enabled ones outnumber [limit], the last slot becomes More, holding the rest. */
@@ -463,7 +479,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         return plainTabItem(id).withIcon(tab.icon(graph.servers.account()?.kind)).withView(AutoConfig.views(graph.settings)[tab] ?: AutoView.Automatic)
     }
 
-    private suspend fun plainTabItem(id: String): MediaItem = when (id) {
+    private suspend fun plainTabItem(id: String): MediaItem = sourcePages.tab(id) ?: when (id) {
         TAB_HOME -> browsable(id, getString(Res.string.tab_home), style = GRID, playableStyle = LIST)
         TAB_SERVER -> browsable(id, getString(Res.string.section_server))
         TAB_PODCASTS -> browsable(id, getString(Res.string.section_podcasts), style = LIST, playableStyle = LIST)
@@ -774,6 +790,20 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         val songs = serverSongs(container, fresh = false)
         val index = songs.indexOfFirst { it.id == songId }.takeIf { it >= 0 } ?: return null
         return ServerOffline.queue(server, songs, index, graph.downloads)
+    }
+
+    /** The songs behind a source page's song and where it is in them, null when it is no longer there. */
+    suspend fun sourceQueue(mediaId: String): Pair<List<CanonicalTrack>, Int>? = sourcePages.queue(mediaId)
+
+    private fun sourceSongItem(id: String, track: CanonicalTrack, group: String?): MediaItem {
+        val metadata = MediaMetadata.Builder()
+            .setTitle(track.title)
+            .setArtist(listOfNotNull(track.artists.firstOrNull()?.name, track.album?.title).joinToString(" · ").ifEmpty { null })
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setExtras(styleExtras(group = group, style = null))
+        track.artworkUrl?.let { metadata.setArtworkUri(artworkContentUri(context, it)) }
+        return MediaItem.Builder().setMediaId(id).setMediaMetadata(metadata.build()).build()
     }
 
     private suspend fun albumItem(server: MusicServer, album: ServerAlbum, group: String?): MediaItem = browsable(

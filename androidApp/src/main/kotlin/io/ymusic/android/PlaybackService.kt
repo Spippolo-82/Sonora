@@ -58,6 +58,7 @@ import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.auto.AutoConfig
 import io.ymusic.ui.auto.AutoTab
 import io.ymusic.ui.auto.playFromVoice
+import io.ymusic.ui.otherSources
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
@@ -246,7 +247,7 @@ class PlaybackService : MediaLibraryService() {
         serviceScope.launch {
             combine(player.status, player.queue, favorite, graph.playback.autoDj.enabled, player.orderLock) { status, queue, starred, autoDj, orderLock ->
                 val current = queue.currentItem
-                val djSeed = tree?.serverSongOf(current) != null || (current as? PlayableItem.LocalMedia)?.mediaId != null && graph.mediaStore != null
+                val djSeed = (current as? PlayableItem.LocalMedia)?.let { graph.playback.autoDj.seedOf(it) } != null
                 ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred, autoDj, djSeed, orderLock != null)
             }.distinctUntilChanged().collect { state ->
                 session?.setMediaButtonPreferences(customButtons(state))
@@ -259,10 +260,11 @@ class PlaybackService : MediaLibraryService() {
         }
         // Auto caches what it browsed: a server sign-in or a new subscription shows only once it is told.
         serviceScope.launch {
-            graph.servers.accountFlow().map { it != null }.distinctUntilChanged().drop(1).collect {
-                val tree = tree ?: return@collect
-                session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
-            }
+            combine(graph.servers.accountFlow(), graph.core.sources.activeSources) { account, _ -> (account != null) to graph.core.sources.otherSources().map { it.id } }
+                .distinctUntilChanged().drop(1).collect {
+                    val tree = tree ?: return@collect
+                    session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
+                }
         }
         serviceScope.launch {
             AutoConfig.changes(graph.settings).drop(1).collect {
@@ -484,6 +486,15 @@ class PlaybackService : MediaLibraryService() {
                     } catch (e: Exception) {
                         log?.fork("auto-mixed", mapOf("playlistId" to playlistId))?.captureError(e)
                     }
+                }
+            }
+            id.startsWith(AutoSourcePages.SONG_PREFIX) -> serviceScope.launch {
+                try {
+                    tree.sourceQueue(id)?.let { (tracks, index) -> coordinator.playTracks(tracks, index) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log?.fork("auto-source")?.captureError(e)
                 }
             }
             id.startsWith(MediaBrowseTree.SERVER_SONG_PREFIX) -> {
