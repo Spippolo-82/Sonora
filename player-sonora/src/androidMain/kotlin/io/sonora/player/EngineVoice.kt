@@ -35,7 +35,12 @@ internal val MusicAudioAttributes = AudioAttributes.Builder()
  * One ExoPlayer with its own sound effects. The engine's main player and the one that plays a crossfade's outgoing
  * tail are both built here, so a song decodes, signs in to its host and sounds the same on either.
  */
-internal class EngineVoice(context: Context, private val parametricEq: ParametricEqControl?, readAhead: Boolean) {
+internal class EngineVoice(
+    context: Context,
+    private val parametricEq: ParametricEqControl?,
+    readAhead: Boolean,
+    startLog: StartLog? = null,
+) {
     val fxHandle = AudioFxNative.create()
     private val fxProcessor = AudioFxProcessor(fxHandle)
     private var timing: AudioFxTimingSink? = null
@@ -63,7 +68,9 @@ internal class EngineVoice(context: Context, private val parametricEq: Parametri
             DefaultMediaSourceFactory(
                 DefaultDataSource.Factory(
                     context,
-                    ResolvingDataSource.Factory(DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)) { spec ->
+                    ResolvingDataSource.Factory(
+                        DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setTransferListener(startLog),
+                    ) { spec ->
                         HostCredentials.authorizationFor(spec.uri.toString())
                             ?.let { spec.withAdditionalHeaders(mapOf("Authorization" to it)) } ?: spec
                     },
@@ -73,6 +80,7 @@ internal class EngineVoice(context: Context, private val parametricEq: Parametri
         )
         .setAudioAttributes(MusicAudioAttributes, false)
         .build()
+        .also { startLog?.watch(it) }
 
     /** The ten bands and the bass boost give way to the parametric curve; the preamp stays, it carries the normalization boost. */
     fun applyColor(config: PlaybackConfig) {
