@@ -72,8 +72,8 @@ Ottimizzazione della UX e dell'usabilità.
 - [x] Il logo di Navidrome, Jellyfin, Plex, YouTube e YouTube Music dove compare il loro nome: menu delle fonti, Fonti e account, chip di Cerca, Libreria e playlist smart, accanto ai brani
 - [x] Il logo di Last.fm e ListenBrainz nello scrobbling
 - [x] Stile Material 3 Expressive: logo a colori dentro una forma espressiva su contenitore tonale dove si sceglie o si gestisce la fonte, monocromatico tinto col colore del tema nelle liste e nei chip
-- [ ] Il logo di ListenBrainz sui suoi ripiani della Home e in Personalizza Home, quello della fonte nei filtri di Riascolta, le icone monocromatiche nelle schede di Android Auto
-- [ ] Il simbolo di Libre.fm nello scrobbling
+- [x] Il logo di ListenBrainz sui suoi ripiani della Home e in Personalizza Home, quello della fonte nei filtri di Riascolta, le icone monocromatiche nelle schede di Android Auto
+- [x] Il simbolo di Libre.fm nello scrobbling
 - Subsonic e WebDAV restano con un'icona generica
 
 ### Documentazione
