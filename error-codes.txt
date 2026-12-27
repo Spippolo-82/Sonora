@@ -261,7 +261,7 @@ E92004 D data dir: the data dir cannot be used (a file in the way, not writable,
 E92005 D app log: logs.db did not open; the app log stays in memory for this launch (desktopApp openLogStore, logged; Rust R90409)
 E93001 D Connect: a request to a linked device failed for a technical reason (feature-connect ConnectErrors; the transport logs the cause)
 E93101 D server download: the server a queued song came from is no longer added (ServerOffline.file)
-E93102 - download: the source a queued song came from is gone or offers no download (ServerOffline.file)
+E93102 D download: the source a queued song came from is gone or offers no download (ServerOffline.file)
 E94001 D tag editor: the file's container has no tag writer (TagEditor.write)
 E94002 D tag editor: reading the file's tags failed (TagEditorDialog)
 E94003 D tag editor: rewriting the file's tags failed (TagEditorDialog)

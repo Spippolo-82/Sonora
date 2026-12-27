@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.20
 
 ### NEW
 - Hearts and stars work the same for every song, album and artist: kept on the device, then sent to the source for what it keeps (Navidrome both, YouTube the heart), later if it can't be reached ([b6fc150](https://github.com/Spippolo-82/Sonora/commit/b6fc150239f9345b44a7a3114791b6ca26ffad08))
