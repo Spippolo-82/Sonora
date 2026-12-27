@@ -8,7 +8,7 @@ import io.sonora.core.model.CanonicalAlbum
 import io.sonora.core.model.CanonicalArtist
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.CanonicalTrack
-import io.sonora.core.spi.LibraryBrowsableCapability
+import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.ui.playlists.LocalPlaylistAdder
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DetailChip
@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SourceAlbumPage(page: SourcePage, album: CanonicalAlbum) {
-    val state = page.load("songs") { page.offer<LibraryBrowsableCapability>().albumTracks(album.uri) }
+    val state = page.load("songs") { page.offer<EntityPagesCapability>().albumTracks(album.uri) }
     val tracks = state.result?.getOrNull()
     val actions = rememberSourceActions(page.graph, page.coordinator)
     val menu = rememberSourceSongMenu(actions, page.open, album.uri)
@@ -41,7 +41,7 @@ internal fun SourceAlbumPage(page: SourcePage, album: CanonicalAlbum) {
     val artistNames = album.artists.joinToString(", ") { it.name }.ifEmpty { null }
     val artist = album.artists.firstNotNullOfOrNull { artist -> artist.uri?.let { CanonicalArtist(it, artist.name) } }
     val facts = tracks?.let { albumFacts(year, it.size, it.totalMs()) }.orEmpty()
-    SourcePageFrame(page.onBack, songsEntries(actions, tracks) + shareEntries(actions, album)) { wide, _ ->
+    SourcePageFrame(page.onBack, songsEntries(actions, tracks) + shareEntries(actions, album.copy(artworkUrl = cover))) { wide, _ ->
         item {
             DetailHero(
                 title = album.title,
@@ -62,7 +62,7 @@ internal fun SourceAlbumPage(page: SourcePage, album: CanonicalAlbum) {
         loadedRows(state) { songs ->
             val style = SongListStyle(numbered = true, sourceIcon = null, wide = wide, playing = playing, kept = kept)
             // The page names the album's artist: a row names its own only where it is another.
-            sourceSongs(songs, style, menu, subtitle = { track -> track.artistNames()?.takeIf { it != artistNames } }) { actions.play(songs, it, from = album.title) }
+            sourceSongs(songs, style, { _, track -> menu(track) }, subtitle = { track -> track.artistNames()?.takeIf { it != artistNames } }) { actions.play(songs, it, from = album.title) }
         }
     }
 }

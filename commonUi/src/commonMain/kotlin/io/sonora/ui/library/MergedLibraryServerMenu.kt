@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
-import io.sonora.ui.server.ServerRoute
 import io.sonora.ui.server.ServerStateHolder
 import io.sonora.ui.server.ensureDownloadLocation
 import io.sonora.ui.server.rememberServerSharer
@@ -53,13 +52,8 @@ private fun libraryServerTools(graph: AppGraph, coordinator: PlaybackCoordinator
     val menu = serverSongMenu(
         graph,
         holder,
-        open = { route ->
-            when (route) {
-                is ServerRoute.Album -> reveal?.invoke(ServerReveal.Album(route.album))
-                is ServerRoute.Artist -> reveal?.invoke(ServerReveal.Artist(route.artist))
-                else -> Unit
-            }
-        },
+        openAlbum = { reveal?.invoke(ServerReveal.Album(it)) },
+        openArtist = { reveal?.invoke(ServerReveal.Artist(it)) },
         playedFrom = { null },
         download = download,
         sharer = rememberServerSharer(graph, server),

@@ -1,5 +1,8 @@
 package io.sonora.ui.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.spi.AppRoute
 import io.ymusic.dynamicengine.yt.YtFeedItem
@@ -49,7 +52,9 @@ internal sealed interface AppLayer : AppRoute {
     class SmartPlaylist(val id: Long) : AppLayer
 
     /** An album, artist or playlist of a source with no pages of its own ([io.sonora.ui.sources.pages.SourceEntityPage]). */
-    class SourceEntity(val entity: CanonicalEntity) : AppLayer
+    class SourceEntity(entity: CanonicalEntity) : AppLayer {
+        var entity by mutableStateOf(entity)
+    }
 
     /** The playlist import under way; its search is the process's and goes on once this closes. */
     data object PlaylistImport : AppLayer

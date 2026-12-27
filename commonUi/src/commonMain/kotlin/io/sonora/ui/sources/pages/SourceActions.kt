@@ -10,7 +10,7 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.canStartRadio
 import io.sonora.core.spi.DownloadableCapability
-import io.sonora.core.spi.LibraryBrowsableCapability
+import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.core.spi.ShareFeature
 import io.sonora.core.spi.ShareableCapability
 import io.sonora.core.spi.SourceRegistry
@@ -42,8 +42,9 @@ internal class SourceActions(
     private val sources get() = graph.core.sources
     private val log = graph.logger?.fork("source-actions")
 
-    fun run(what: String, block: suspend () -> Unit) {
-        scope.launch {
+    /** Runs [block] while the page is there; with [within], for as long as that scope lives. */
+    fun run(what: String, within: CoroutineScope = scope, block: suspend () -> Unit) {
+        within.launch {
             try {
                 block()
             } catch (e: CancellationException) {
@@ -87,9 +88,9 @@ internal class SourceActions(
         return { run("download") { download(kept) } }
     }
 
-    /** Null where [entity]'s source makes no link to it. */
+    /** Null where [entity]'s source shares nothing; one that makes no link to it still shares its card. */
     fun share(entity: CanonicalEntity): (() -> Unit)? {
-        if (sources.offer<ShareableCapability>(entity.uri)?.shareOffer(entity.uri) == null) return null
+        if (sources.offer<ShareableCapability>(entity.uri) == null) return null
         return graph.core.features.get<ShareFeature>()?.takeIf { it.canShare(entity) }?.let { { it.share(entity) } }
     }
 }
@@ -111,10 +112,10 @@ internal fun rememberSourceActions(graph: AppGraph, coordinator: PlaybackCoordin
 /** The album this track is on, as far as the track tells it; null where its source has no page for it. */
 internal fun CanonicalTrack.albumPage(sources: SourceRegistry): CanonicalAlbum? {
     val ref = album ?: return null
-    val uri = ref.uri?.takeIf { sources.offer<LibraryBrowsableCapability>(it) != null } ?: return null
+    val uri = ref.uri?.takeIf { sources.offer<EntityPagesCapability>(it) != null } ?: return null
     return CanonicalAlbum(uri, ref.title, artists = artists, year = year, artworkUrl = artworkUrl)
 }
 
 internal fun CanonicalTrack.artistPage(sources: SourceRegistry): CanonicalArtist? = artists.firstOrNull()?.let { artist ->
-    artist.uri?.takeIf { sources.offer<LibraryBrowsableCapability>(it) != null }?.let { CanonicalArtist(it, artist.name) }
+    artist.uri?.takeIf { sources.offer<EntityPagesCapability>(it) != null }?.let { CanonicalArtist(it, artist.name) }
 }

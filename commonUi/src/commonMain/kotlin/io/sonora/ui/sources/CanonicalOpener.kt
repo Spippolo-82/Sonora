@@ -14,9 +14,6 @@ import io.sonora.core.spi.capability
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.MusicServerCapability
 import io.sonora.core.spi.server.ServerAccount
-import io.sonora.core.spi.server.ServerAlbum
-import io.sonora.core.spi.server.ServerArtist
-import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.search.playServerSongs
 import io.sonora.ui.shell.ShellSourceRoutes
@@ -113,17 +110,8 @@ internal class CanonicalOpener(
 
     private suspend fun openServer(entity: CanonicalEntity) {
         val account = serverAccountOf(entity.uri.instanceId, servers) ?: return
-        val id = entity.uri.entityId
-        val reveal = when (entity) {
-            is CanonicalAlbum -> ServerReveal.Album(
-                ServerAlbum(id, entity.title, entity.artists.firstOrNull()?.name, entity.artists.firstOrNull()?.uri?.entityId, entity.year, entity.trackCount ?: 0, coverId = null),
-            )
-            is CanonicalArtist -> ServerReveal.Artist(ServerArtist(id, entity.name, entity.albumCount))
-            is CanonicalPlaylist -> ServerReveal.Playlist(ServerPlaylist(id, entity.name, entity.trackCount ?: 0, entity.durationMs))
-            else -> return
-        }
         if (graph.servers.account()?.id != account.id) graph.servers.setActive(account.id)
-        routes.revealServer(reveal)
+        routes.revealServer(ServerReveal.Entity(entity))
     }
 
     private fun openYouTube(entity: CanonicalEntity) {

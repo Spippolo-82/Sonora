@@ -101,7 +101,14 @@ internal fun LayerScreen(layer: AppLayer, actions: LayerActions) {
             )
             is AppLayer.MixedPlaylist -> MixedPlaylistScreen(graph, coordinator, layer.id, onBack = onBack)
             is AppLayer.SmartPlaylist -> SmartPlaylistScreen(graph, coordinator, layer.id, onBack = onBack)
-            is AppLayer.SourceEntity -> SourceEntityPage(graph, coordinator, layer.entity, open = routes::openSourceEntity, onBack = onBack)
+            is AppLayer.SourceEntity -> SourceEntityPage(
+                graph,
+                coordinator,
+                layer.entity,
+                open = routes::openSourceEntity,
+                onEdited = { layer.entity = it },
+                onBack = onBack,
+            )
             is AppLayer.PlaylistImport -> PlaylistImportPage(graph, onOpen = routes::openImportResult, onPlaylist = routes::openMixedPlaylist, onBack = onBack)
             is AppLayer.ImportResult -> ImportResultPage(
                 graph,

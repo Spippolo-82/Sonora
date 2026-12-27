@@ -837,7 +837,6 @@
     <string name="yt_library_guest">La tua libreria YouTube richiede un account YouTube</string>
     <string name="home_playlists">Le tue playlist</string>
     <string name="server_playlist_added">Aggiunto a %1$s</string>
-    <string name="server_playlist_delete_message">“%1$s” verrà eliminata dal server.</string>
     <string name="smart_new">+  Playlist smart</string>
     <string name="smart_title_new">Nuova playlist smart</string>
     <string name="smart_title_edit">Modifica playlist smart</string>

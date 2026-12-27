@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.sonora.core.spi.server.ServerSmartPlaylists
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.widgets.SonoraSheet
 import io.ymusic.ui.AppTextField
@@ -206,8 +205,8 @@ private fun RuleRow(rule: SmartRuleDraft, suggestions: List<String>, canRemove: 
     }
 }
 
-/** The values the server holds for text field [key], to suggest in a rule; empty when they can't be read, as the value can still be typed. */
-internal suspend fun ServerSmartPlaylists.suggestions(key: String, log: Logger?): List<String> = try {
+/** The [values] the source holds for text field [key], to suggest in a rule; empty when they can't be read, as the value can still be typed. */
+internal suspend fun suggestions(key: String, log: Logger?, values: suspend (String) -> List<String>): List<String> = try {
     values(key)
 } catch (e: CancellationException) {
     throw e

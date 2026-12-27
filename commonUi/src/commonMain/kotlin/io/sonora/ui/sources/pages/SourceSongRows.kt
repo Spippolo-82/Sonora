@@ -43,7 +43,7 @@ internal class SongListStyle(
 internal fun LazyListScope.sourceSongs(
     tracks: List<CanonicalTrack>,
     style: SongListStyle,
-    menu: (CanonicalTrack) -> ItemActions,
+    menu: (index: Int, CanonicalTrack) -> ItemActions,
     subtitle: (CanonicalTrack) -> String?,
     onPlay: (index: Int) -> Unit,
 ) {
@@ -56,7 +56,7 @@ internal fun LazyListScope.sourceSongs(
     itemsIndexed(tracks, key = { index, track -> "$index-${track.uri}" }, contentType = { _, _ -> "song" }) { index, track ->
         val lead = if (style.numbered) MediaRowLead.Number(track.trackNumber ?: (index + 1)) else trackArt(track)
         val cells = if (columns) listOf(track.artistNames(), track.album?.title) else emptyList()
-        SourceSongRow(track, lead, subtitle(track), cells, style, menu(track)) { onPlay(index) }
+        SourceSongRow(track, lead, subtitle(track), cells, style, menu(index, track)) { onPlay(index) }
     }
 }
 

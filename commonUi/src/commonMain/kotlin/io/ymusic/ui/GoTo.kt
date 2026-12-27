@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
@@ -65,6 +66,9 @@ internal sealed interface ServerReveal {
     data class Artist(val artist: ServerArtist) : ServerReveal
 
     data class Playlist(val playlist: io.sonora.core.spi.server.ServerPlaylist) : ServerReveal
+
+    /** One already canonical, as the fan-outs and other sources' pages hold them. */
+    data class Entity(val entity: CanonicalEntity) : ServerReveal
 
     data class Genre(val genre: io.sonora.core.spi.server.ServerGenre) : ServerReveal
 

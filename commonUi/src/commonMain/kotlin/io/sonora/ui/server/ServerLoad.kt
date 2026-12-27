@@ -49,13 +49,6 @@ internal fun <T> rememberLoad(key: Any, load: suspend () -> T): LoadState<T> {
 }
 
 @Composable
-internal fun BackBar(onBack: () -> Unit) {
-    IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-        Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back))
-    }
-}
-
-@Composable
 internal fun DetailHeader(title: String, subtitle: String?, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.nd_back)) }

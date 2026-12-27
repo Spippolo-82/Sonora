@@ -20,6 +20,8 @@ import io.sonora.core.design.MediaCardRound
 import io.sonora.core.design.MediaCardShape
 import io.sonora.core.model.CanonicalAlbum
 import io.sonora.core.model.CanonicalArtist
+import io.sonora.core.spi.ArtistDetailsCapability
+import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.core.spi.LibraryBrowsableCapability
 import io.sonora.core.spi.Page
 import io.sonora.core.spi.PageRequest
@@ -29,6 +31,7 @@ import io.sonora.ui.server.SectionHeading
 import io.sonora.ui.server.WIDE_ALBUM_TILE
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CardTextBottom
+import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.DetailHero
 import io.ymusic.ui.SERVER_PAGE
 import io.ymusic.ui.ThumbPlaceholder
@@ -60,23 +63,33 @@ internal fun <T> everyPage(read: suspend (PageRequest) -> Page<T>): Flow<List<T>
 
 @Composable
 internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
-    val albumsState = page.load("albums") { page.offer<LibraryBrowsableCapability>().artistAlbums(artist.uri) }
+    val albumsState = page.load("albums") { page.offer<EntityPagesCapability>().artistAlbums(artist.uri) }
     val albums = albumsState.result?.getOrNull()
     val language = Locale.current.language
-    // Neither is needed for the page to work: a failure just leaves its part out.
-    val wiki = page.load("wikipedia page in $language") { ArtistWiki.summary(artist.name, language) }.result?.getOrNull()
-    val similar = page.load("similar artists") { similarHere(page, artist) }.result?.getOrNull().orEmpty()
+    // None of these is needed for the page to work: a failure just leaves its part out.
+    val details = page.load("details") { page.offered<ArtistDetailsCapability>()?.artistDetails(artist.uri) }.result
+    val told = details?.getOrNull()
+    val wiki = if (details != null && told?.biography == null) {
+        page.load("wikipedia page in $language") { ArtistWiki.summary(artist.name, language) }.result?.getOrNull()
+    } else {
+        null
+    }
+    val similar = when {
+        told != null -> told.similar.distinctBy { it.uri }
+        details != null -> page.load("similar artists") { similarHere(page, artist) }.result?.getOrNull().orEmpty()
+        else -> emptyList()
+    }
     val actions = rememberSourceActions(page.graph, page.coordinator)
     val mark = rememberItemMark(page.coordinator, artist.uri)
-    val picture = artist.artworkUrl ?: wiki?.imageUrl
+    val picture = told?.imageUrl ?: artist.artworkUrl ?: wiki?.imageUrl
     val albumCount = albums?.let { pluralStringResource(Res.plurals.n_albums, it.size, it.size) }
 
     fun playAll(albums: List<CanonicalAlbum>, shuffle: Boolean) = actions.run("play an artist") {
-        val source = page.offer<LibraryBrowsableCapability>()
+        val source = page.offer<EntityPagesCapability>()
         val tracks = albums.flatMap { source.albumTracks(it.uri) }
         actions.playNow(tracks, if (shuffle && tracks.isNotEmpty()) tracks.indices.random() else 0, shuffle, from = artist.name)
     }
-    SourcePageFrame(page.onBack, shareEntries(actions, artist)) { wide, columnsOf ->
+    SourcePageFrame(page.onBack, shareEntries(actions, artist.copy(artworkUrl = picture))) { wide, columnsOf ->
         item {
             DetailHero(
                 title = artist.name,
@@ -93,7 +106,8 @@ internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
                 onRate = mark.rate,
             )
         }
-        wiki?.let { item { Biography(it.extract, fromWikipedia = true, pageUrl = it.pageUrl) } }
+        val biography = told?.biography ?: wiki?.extract
+        biography?.let { item { Biography(it, fromWikipedia = told?.biography == null, pageUrl = wiki?.pageUrl) } }
         item { SectionHeading(Res.string.nd_tab_albums) }
         loadedRows(albumsState) { list ->
             val columns = if (wide) columnsOf(WIDE_ALBUM_TILE.value).coerceAtLeast(3) else 2
@@ -105,7 +119,10 @@ internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
                             width = Dp.Unspecified,
                             modifier = Modifier.weight(1f).clip(MediaCardShape).clickable { page.open(album) }.padding(bottom = CardTextBottom),
                             subtitle = album.year?.toString(),
-                        ) { shape -> ArtImage(album.artworkUrl, shape) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) } }
+                        ) { shape ->
+                            ArtImage(album.artworkUrl, shape) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
+                            CoverBadgeMarks(album.favorite == true, album.rating)
+                        }
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -129,7 +146,7 @@ internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
 /** The artists like [artist] that this source has too, in the order they resemble it. */
 private suspend fun similarHere(page: SourcePage, artist: CanonicalArtist): List<CanonicalArtist> {
     val names = similarArtistsOf(page.graph, artist.name, page.graph.logger?.fork("source-page")).ifEmpty { return emptyList() }
-    val source = page.offer<LibraryBrowsableCapability>()
+    val source = page.offered<LibraryBrowsableCapability>() ?: return emptyList()
     val own = everyPage(source::artists).last().associateBy { it.name.lowercase() }
     return names.mapNotNull { own[it.lowercase()] }.filter { it.uri != artist.uri }.distinctBy { it.uri }
 }
