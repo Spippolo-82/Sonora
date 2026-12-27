@@ -1,8 +1,15 @@
 package io.sonora.ui.playlists.imports
 
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.playback.SourceTracks
+import io.sonora.core.spi.MusicSourceExtension
+import io.sonora.core.spi.SearchableCapability
+import io.sonora.core.spi.capability
 import io.sonora.core.spi.playlists.WantedSong
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.ui.sources.pages.artistNames
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.musicSearch
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -25,7 +32,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
-/** A song a source has; [serverRef] is the `<server id>/<song id>` of a server's. */
+/** A song a source has; [serverRef] is the [SourceTracks.refOf] of a server's or another source's. */
 internal class FoundSong(val item: PlayableItem, val serverRef: String?, val match: SongMatch) {
     val sure: Boolean get() = match == SongMatch.Sure
 
@@ -98,12 +105,19 @@ internal class SongFinder(private val graph: AppGraph, private val places: List<
         AppSource.YouTubeMusic.key -> closest(song, youtube(listOf(mainArtist(song.artist), song.title).joinToString(" ").trim()), { it.title }, { it.channelTitle }, { it.durationMs })
             ?.let { (item, match) -> FoundSong(item.toYtMedia(), null, match) }
         else -> serverOf(place)?.let { server ->
-            suspend fun look(query: String) = closest(song, server.search(query).songs, { it.title }, { it.artist }, { it.durationMs })
-            val title = song.title.substringBefore(" - ").substringBefore(" (").trim().ifEmpty { song.title }
-            val first = look(title)
-            val found = if (first?.second == SongMatch.Sure || song.artist.isBlank()) first else look("${mainArtist(song.artist)} $title") ?: first
-            found?.let { (item, match) -> streamed(server, listOf(item)).single().let { FoundSong(it.item, it.serverRef, match) } }
+            twice(song) { query -> closest(song, server.search(query).songs, { it.title }, { it.artist }, { it.durationMs }) }
+                ?.let { (item, match) -> streamed(server, listOf(item)).single().let { FoundSong(it.item, it.serverRef, match) } }
+        } ?: otherSourceAt(graph, place)?.let { source ->
+            twice(song) { query -> closest(song, tracks(source, query), { it.title }, { it.artistNames() }, { it.durationMs }) }
+                ?.let { (track, match) -> playing(listOf(track), match).singleOrNull() }
         }
+    }
+
+    /** [look]s for [song] by its title, then, short of a sure match, by its artist too. */
+    private suspend fun <T> twice(song: WantedSong, look: suspend (String) -> Pair<T, SongMatch>?): Pair<T, SongMatch>? {
+        val title = song.title.substringBefore(" - ").substringBefore(" (").trim().ifEmpty { song.title }
+        val first = look(title)
+        return if (first?.second == SongMatch.Sure || song.artist.isBlank()) first else look("${mainArtist(song.artist)} $title") ?: first
     }
 
     private suspend fun byHand(place: String, query: String): List<FoundSong> = when (place) {
@@ -114,7 +128,8 @@ internal class SongFinder(private val graph: AppGraph, private val places: List<
                 .map { FoundSong(it.toLocalMedia(), null, SongMatch.Sure) }
         }
         AppSource.YouTubeMusic.key -> youtube(query).take(HITS_BY_HAND).map { FoundSong(it.toYtMedia(), null, SongMatch.Sure) }
-        else -> serverOf(place)?.let { server -> streamed(server, server.search(query).songs.take(HITS_BY_HAND)) }.orEmpty()
+        else -> serverOf(place)?.let { server -> streamed(server, server.search(query).songs.take(HITS_BY_HAND)) }
+            ?: otherSourceAt(graph, place)?.let { source -> playing(tracks(source, query).take(HITS_BY_HAND), SongMatch.Sure) }.orEmpty()
     }
 
     /** The best match among [candidates]: a sure one before a doubtful one, then the closest length. */
@@ -130,6 +145,13 @@ internal class SongFinder(private val graph: AppGraph, private val places: List<
     private suspend fun streamed(server: MusicServer, songs: List<ServerSong>): List<FoundSong> =
         songs.zip(server.playable(songs)).map { (song, item) -> FoundSong(item, "${server.account.id}/${song.id}", SongMatch.Sure) }
 
+    private suspend fun tracks(source: MusicSourceExtension, query: String): List<CanonicalTrack> =
+        source.capability<SearchableCapability>()?.search(query, setOf(MediaEntityType.Track), SOURCE_HITS)?.tracks.orEmpty()
+
+    /** [tracks] ready to play, without the ones their source can't play now. */
+    private suspend fun playing(tracks: List<CanonicalTrack>, match: SongMatch): List<FoundSong> =
+        tracks.zip(graph.tracks.items(tracks)).mapNotNull { (track, item) -> item?.let { FoundSong(it, SourceTracks.refOf(track.uri), match) } }
+
     private fun serverOf(place: String): MusicServer? = graph.serverRefs.server(place.substringAfter(':'))
 
     private suspend fun loadLibrary() {
@@ -142,5 +164,6 @@ internal class SongFinder(private val graph: AppGraph, private val places: List<
         const val LOOKUPS_AT_ONCE = 4
         const val FAILURES_TO_GIVE_UP = 3
         const val HITS_BY_HAND = 8
+        const val SOURCE_HITS = 20
     }
 }
