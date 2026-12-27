@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.pow
 import kotlin.random.Random
+import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -125,6 +126,10 @@ internal class PlayerImpl(
 
     /** The item last handed to an engine, whose normalization gain and album the engine config follows. */
     private var loadedItem: PlayableItem? = null
+    private var loadedAt = TimeSource.Monotonic.markNow()
+
+    /** By file uri, the latest [MAX_MEASURED_GAINS]. */
+    private val measuredGains = LinkedHashMap<String, MeasuredGain>()
 
     /** 0..1 while a pause or resume fades the sound ([PlaybackConfig.fadeOnPause]). */
     private var pauseFade = 1f
@@ -550,6 +555,20 @@ internal class PlayerImpl(
 
     override fun setNormalization(normalization: Normalization) = pushConfig(currentConfig.copy(normalization = normalization))
 
+    override fun setMeasuredGain(uri: String, gain: MeasuredGain) {
+        measuredGains[uri] = gain
+        if (measuredGains.size > MAX_MEASURED_GAINS) measuredGains.remove(measuredGains.keys.first())
+        val loaded = loadedItem as? PlayableItem.LocalMedia ?: return
+        if (loaded.uri != uri || playWhenReadyIntent && loadedAt.elapsedNow().inWholeMilliseconds > LATE_GAIN_MS) return
+        loadedItem = loaded.withMeasuredGain()
+        _currentEngine.value?.setConfig(engineConfig)
+    }
+
+    private fun PlayableItem.withMeasuredGain(): PlayableItem {
+        if (this !is PlayableItem.LocalMedia || !takesMeasuredGain) return this
+        return measuredGains[uri]?.let(::withGain) ?: this
+    }
+
     override fun setCrossfadeSameAlbum(enabled: Boolean) = pushConfig(currentConfig.copy(crossfadeSameAlbum = enabled))
 
     override fun setFadeOnPause(enabled: Boolean) = pushConfig(currentConfig.copy(fadeOnPause = enabled))
@@ -912,7 +931,8 @@ internal class PlayerImpl(
     }
 
     private fun loadOn(engine: MediaEngine<*>, item: PlayableItem, startPositionMs: Long) {
-        loadedItem = item
+        loadedItem = item.withMeasuredGain()
+        loadedAt = TimeSource.Monotonic.markNow()
         cancelPauseFade()
         when (item) {
             is PlayableItem.LocalMedia ->
@@ -1156,6 +1176,10 @@ internal class PlayerImpl(
         const val DUCK_VOLUME = 0.3f
         const val MAX_CROSSFADE_MS = 30_000L
         const val MAX_PREAMP_DB = 12f
+        const val MAX_MEASURED_GAINS = 256
+
+        /** A gain found later than this after a song starts waits for its next play. */
+        const val LATE_GAIN_MS = 2_000L
         const val PAUSE_FADE_MS = 300L
         const val PAUSE_FADE_STEPS = 6
 
