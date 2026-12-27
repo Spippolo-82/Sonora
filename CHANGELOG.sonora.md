@@ -2,12 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.17
+
+### NEW
+- Android Auto: every tab has its icon, with your server's own logo ([a193c26](https://github.com/Spippolo-82/Sonora/commit/a193c2628966928148c269a302aaffd0b58495ab))
 
 ### FIXED
 - YouTube: resuming a video with a skipped part at the start began from the beginning ([4aebc61](https://github.com/Spippolo-82/Sonora/commit/4aebc61dd988cf1068b63274b5737d92302a2445))
 - Start radio on the song playing now no longer restarts it ([4aebc61](https://github.com/Spippolo-82/Sonora/commit/4aebc61dd988cf1068b63274b5737d92302a2445))
 - YouTube Home: the "Custom feed" chip, which opened an empty page, is gone ([4aebc61](https://github.com/Spippolo-82/Sonora/commit/4aebc61dd988cf1068b63274b5737d92302a2445))
+- YouTube: a possible freeze on 32-bit phones with a damaged video, and a rare crash when the track changes with the audio-only view open ([601a915](https://github.com/Spippolo-82/Sonora/commit/601a9151bd54cdef1cee451e529b21a561bdcaa2))
+
+### IMPROVED
+- The shelves by ListenBrainz and Libre.fm's account show their logos, and Play again's source filter has the same icon chips as Search ([a193c26](https://github.com/Spippolo-82/Sonora/commit/a193c2628966928148c269a302aaffd0b58495ab))
 
 ## 4.2.16
 
