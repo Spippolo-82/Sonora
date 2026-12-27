@@ -90,7 +90,9 @@ Ottimizzazione della UX e dell'usabilità.
 - [x] Nel contratto comune anche preferiti e voto, download e modifica dei tag, così che una fonte nuova funzioni con tutte le funzioni di Sonora senza toccarle una per una, nella 4.2.20
 - [x] Le funzioni rimaste sui tipi di fonte (playlist smart, radio, Riascolta, Android Auto) passano al contratto comune, nella 4.2.20
 - [x] L'interfaccia mostra ovunque solo le azioni che la fonte dichiara, nella 4.2.20
-- [ ] Una fonte nuova compare da sola nel menu delle fonti, in Libreria e con le sue pagine di album, artista e playlist, senza schermate scritte per lei
+- [x] Una fonte nuova compare da sola nel menu delle fonti, in Libreria e con le sue pagine di album, artista e playlist, senza schermate scritte per lei, nella prossima versione
+- [ ] Le pagine dei server passano a quelle comuni, senza cambiare aspetto
+- [ ] Importazione delle playlist e titolo in riproduzione portano anche alle fonti nuove
 - La migrazione va per passi, con l'app sempre funzionante tra un passo e l'altro
 
 ## 4.x: un'interfaccia sola, più sicura

@@ -122,6 +122,8 @@ import io.sonora.ui.shell.shellLibrarySources
 import io.sonora.ui.shell.shellSearchSources
 import io.sonora.ui.shell.shellServer
 import io.sonora.ui.sources.ActiveSources
+import io.sonora.ui.sources.isOtherSourceKey
+import io.sonora.ui.sources.rememberOtherSources
 import io.sonora.ui.widgets.AppPages
 import io.sonora.ui.widgets.AppWidgets
 import io.sonora.ui.widgets.LocalPlayingItem
@@ -582,7 +584,8 @@ private fun AppRoot(
         LaunchedEffect(graph) { mergeLegacyHistory(graph.settings) }
         var searchReturn by remember { mutableStateOf<AppSection?>(null) }
         val activeSourcesStored by remember(graph) { graph.settings.flow(AppSettings.activeSources) }.collectAsStateWithLifecycle()
-        val allSourceKeys = ActiveSources.offered(graph.core.queries, podcasts = podcastsTab != null, servers)
+        val otherSources = rememberOtherSources(graph)
+        val allSourceKeys = ActiveSources.offered(graph.core.queries, podcasts = podcastsTab != null, servers, otherSources.map { it.key })
         val active = ActiveSources.of(activeSourcesStored, allSourceKeys)
         // Where a search meant for the web goes: YouTube, or YouTube Music while the videos are off.
         val onlineSource = if (active.youtube || !active.youtubeMusic) AppSource.YouTube else AppSource.YouTubeMusic
@@ -834,6 +837,16 @@ private fun AppRoot(
             revealedFrom = null
             onSection(AppSection.MergedLibrary)
         }
+        // A source with no pages of its own is the Library listing it alone.
+        fun pickOtherSource(key: String) {
+            pickingSource = false
+            navigator.popToRoot(AppSection.MergedLibrary)
+            libraryOnly = key
+            if (byContent) scope.launch { graph.settings.put(AppSettings.libraryContentType, ContentType.Music.key) }
+            sourceReturn = null
+            revealedFrom = null
+            onSection(AppSection.MergedLibrary)
+        }
         // From the Library of several sources, a source is its filter: the Library stays, listing that source alone.
         fun pickSourceAs(picked: AppSource, key: String?) {
             pickingSource = false
@@ -945,14 +958,17 @@ private fun AppRoot(
         val browsingSource = mergedHome && onSourcePages
         val shownTab: ShellTab? = if (browsingSource && sourceReturn != AppSection.MergedLibrary) null else highlightedTab
         val currentSourceKey = (if (source == AppSource.Server) serverAccount?.let(::serverSourceKey) else source.key).takeIf { onSourcePages }
-        val drawerSources = drawerSources(active, servers, signedIn, account, currentSourceKey)
+        val listedOther = libraryOnly?.takeIf { section == AppSection.MergedLibrary && isOtherSourceKey(it) }
+        val drawerSources = drawerSources(active, servers, signedIn, account, otherSources, currentSourceKey ?: listedOther)
         val inSettings = section == AppSection.Settings || section == AppSection.Sources
         fun pickDrawerSource(key: String) {
             if (!active.isOn(key)) {
                 scope.launch { graph.settings.put(AppSettings.activeSources, toggledSources(activeSourcesStored, allSourceKeys, key)) }
             }
             val account = servers.firstOrNull { serverSourceKey(it) == key }
-            if (account != null) {
+            if (isOtherSourceKey(key)) {
+                pickOtherSource(key)
+            } else if (account != null) {
                 scope.launch { graph.servers.setActive(account.id) }
                 pickSourceAs(AppSource.Server, key)
             } else {
@@ -1038,6 +1054,7 @@ private fun AppRoot(
             openDeviceFolder = ::openDeviceFolder,
             openMixedPlaylist = routes::openMixedPlaylist,
             openSmartPlaylist = routes::openSmartPlaylist,
+            openEntity = routes::openSourceEntity,
             openItem = openItem,
             downloadPlaylist = openPlaylistDownload?.let { open ->
                 { item -> item.url?.let { url -> open(item.title, Pager(scope, logger = graph.logger) { next -> graph.engines.extractPlaylistDetail(url, next) }) } }
@@ -1047,7 +1064,7 @@ private fun AppRoot(
         )
         val shellServer = shellServer(searchServer, servers)
         val canonicalOpener = rememberCanonicalOpener(graph, coordinator, scope, servers, sourceRoutes)
-        val searchSources = shellSearchSources(graph, coordinator, active, servers, podcasts, sourceRoutes)
+        val searchSources = shellSearchSources(graph, coordinator, active, servers, otherSources, podcasts, sourceRoutes)
         val searchFanOut = remember(canonicalOpener) { SearchFanOut(graph.core.queries, servers, canonicalOpener, graph.logger) }
         val homeTypes = if (!byContent) {
             emptyList()
@@ -1060,7 +1077,7 @@ private fun AppRoot(
                 }
             }
         }
-        val librarySources = shellLibrarySources(graph, coordinator, scope, active, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
+        val librarySources = shellLibrarySources(graph, coordinator, scope, active, otherSources, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
         val libraryTypes = if (!byContent) {
             emptyList()
         } else {
@@ -1853,6 +1870,8 @@ private fun AppRoot(
                             openSources()
                         },
                         onDismiss = { pickingSource = false },
+                        others = otherSources,
+                        onPickOther = { pickDrawerSource(it.key) },
                     )
                 }
                 UpgradeSnackbar(graph, snackbarHostState)

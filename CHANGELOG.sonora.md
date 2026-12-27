@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### IMPROVED
+- Ready for new kinds of sources: each one appears by itself in the menu, the Library and Search, with its own album, artist and playlist pages
+
 ## 4.2.20
 
 ### NEW

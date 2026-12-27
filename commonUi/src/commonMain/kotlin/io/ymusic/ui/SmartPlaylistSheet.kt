@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.spi.playlists.SmartPlaylist
+import io.sonora.ui.sources.sourceIcon
 import io.ymusic.mediastore.model.MediaStoreItem
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -41,7 +42,7 @@ internal fun SmartPlaylistSheet(
     val sources = device +
         accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) } +
         SmartSourceOption(SmartPlaylist.YOUTUBE, stringResource(AppSource.YouTube.label), AppSource.YouTube.icon) +
-        graph.core.sources.otherLibraries().map { SmartSourceOption(smartKeyOf(it), it.displayName, AppSource.Server.icon) }
+        graph.core.sources.otherLibraries().map { SmartSourceOption(smartKeyOf(it), it.displayName, graph.core.uiExtensions.sourceIcon(it.sourceType)) }
     SmartPlaylistEditor(
         initial = initial,
         library = deviceSongs,

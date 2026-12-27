@@ -24,8 +24,8 @@ internal class ActiveSources(val offered: List<String>, val on: Set<String>) {
 
     val podcasts: Boolean get() = isOn(AppSource.Podcasts.key)
 
-    /** Home and Library merge every source's pages while more than one is on. */
-    val merged: Boolean get() = on.size > 1
+    /** Home and Library merge every source's pages while more than one is on, or one with no Home and Library of its own. */
+    val merged: Boolean get() = on.size > 1 || on.any(::isOtherSourceKey)
 
     fun without(vararg keys: String): ActiveSources = ActiveSources(offered, on - keys.toSet())
 
@@ -39,14 +39,16 @@ internal class ActiveSources(val offered: List<String>, val on: Set<String>) {
     companion object {
         /**
          * YouTube and YouTube Music are the shell's own engine and always offered; the device library only where the shell registered
-         * its source; [podcasts] where the podcasts feature has a Library tab; then every added server.
+         * its source; [podcasts] where the podcasts feature has a Library tab; then every added server and the
+         * [others], by key.
          */
-        fun offered(queries: SourceQueries, podcasts: Boolean, servers: List<ServerAccount>): List<String> = buildList {
+        fun offered(queries: SourceQueries, podcasts: Boolean, servers: List<ServerAccount>, others: List<String> = emptyList()): List<String> = buildList {
             add(AppSource.YouTube.key)
             add(AppSource.YouTubeMusic.key)
             if (queries.isRegistered(LocalSource.SOURCE_TYPE, LocalSource.INSTANCE_ID)) add(AppSource.Local.key)
             if (podcasts) add(AppSource.Podcasts.key)
             servers.forEach { add(serverSourceKey(it)) }
+            addAll(others)
         }
 
         fun of(stored: String, offered: List<String>): ActiveSources =

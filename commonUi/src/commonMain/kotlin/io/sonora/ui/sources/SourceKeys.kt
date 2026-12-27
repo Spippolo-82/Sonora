@@ -9,7 +9,7 @@ import io.sonora.core.spi.server.ServerSource
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.serverSourceKey
 
-/** The menu key ([io.ymusic.settings.AppSettings.activeSources]) of a registered source; null for one the menu has no entry for. */
+/** The menu key ([io.ymusic.settings.AppSettings.activeSources]) of a registered source; null for a server account the app no longer has. */
 internal fun menuKeyOf(source: MusicSourceExtension, servers: List<ServerAccount>): String? = menuKeyOf(source.sourceType, source.id, servers)
 
 internal fun menuKeyOf(uri: MediaUri, servers: List<ServerAccount>): String? = menuKeyOf(uri.sourceType, uri.instanceId, servers)
@@ -19,7 +19,7 @@ private fun menuKeyOf(sourceType: String, instanceId: String, servers: List<Serv
     YouTubeSource.SOURCE_TYPE -> AppSource.YouTubeMusic.key
     LocalSource.SOURCE_TYPE -> AppSource.Local.key
     ServerSource.SOURCE_TYPE -> serverAccountOf(instanceId, servers)?.let(::serverSourceKey)
-    else -> null
+    else -> otherSourceKey(sourceType, instanceId)
 }
 
 internal fun serverAccountOf(instanceId: String, servers: List<ServerAccount>): ServerAccount? =

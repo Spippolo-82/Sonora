@@ -40,8 +40,8 @@ import projectcommon.error.errorCode
 
 /**
  * Plays and opens what a source answered with only canonical entities, on the app's own screens: the device's
- * Library groups, the server pages (switching the active server first when another one answered) and the YouTube
- * pages the source links to. A failure is logged and told through [notify].
+ * Library groups, the server pages (switching the active server first when another one answered), the YouTube
+ * pages the source links to and, for any other source, the common pages. A failure is logged and told through [notify].
  */
 internal class CanonicalOpener(
     private val graph: AppGraph,
@@ -62,6 +62,9 @@ internal class CanonicalOpener(
             YouTubeSource.SOURCE_TYPE -> coordinator.playNow(track.toVideo())
             LocalSource.SOURCE_TYPE -> attempt(uri) { playLocal(tracks, uri) }
             ServerSource.SOURCE_TYPE -> attempt(uri) { playServer(tracks, uri) }
+            else -> attempt(uri) {
+                if (!coordinator.playTracks(tracks, index)) throw TechnicalException("E60101", "none of the ${tracks.size} songs found can play now")
+            }
         }
     }
 
@@ -72,6 +75,7 @@ internal class CanonicalOpener(
                 YouTubeSource.SOURCE_TYPE -> openYouTube(entity)
                 LocalSource.SOURCE_TYPE -> attempt(entity.uri) { openLocal(entity) }
                 ServerSource.SOURCE_TYPE -> attempt(entity.uri) { openServer(entity) }
+                else -> routes.openEntity(entity)
             }
         }
     }

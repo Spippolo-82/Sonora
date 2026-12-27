@@ -14,6 +14,7 @@ import io.sonora.ui.server.ServerStateHolder
 import io.sonora.ui.server.ensureDownloadLocation
 import io.sonora.ui.server.rememberServerSharer
 import io.sonora.ui.server.serverSongMenu
+import io.sonora.ui.sources.pages.rememberSourceActions
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalScanController
@@ -66,12 +67,14 @@ private fun libraryServerTools(graph: AppGraph, coordinator: PlaybackCoordinator
     return LibraryServerTools({ menu(it.song) }, download)
 }
 
-/** Downloads every server song among [hits]; null where none is listed or the shell has no downloads. */
+/** Downloads every song among [hits] its source lets be kept; null where none is listed or the shell has no downloads. */
 @Composable
 internal fun libraryDownloadAll(graph: AppGraph, coordinator: PlaybackCoordinator, hits: List<SearchHit>): (() -> Unit)? {
     val tools = rememberLibraryServerTools(graph, coordinator, hits)
-    if (tools.values.none { it.download != null }) return null
+    val sourceSongs = rememberSourceActions(graph, coordinator).download(hits.mapNotNull { (it.track as? LibraryTrack.Source)?.track })
+    if (sourceSongs == null && tools.values.none { it.download != null }) return null
     return {
+        sourceSongs?.invoke()
         hits.mapNotNull { it.track as? LibraryTrack.Server }.groupBy { it.server.account.id }
             .forEach { (id, own) -> tools[id]?.download?.invoke(own.map { it.song }) }
     }

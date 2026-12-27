@@ -88,10 +88,10 @@ internal fun smartKeyOf(source: MusicSourceExtension): String = when (source.sou
 
 private fun SourceRegistry.bySmartKey(key: String): MusicSourceExtension? = activeSources.value.firstOrNull { smartKeyOf(it) == key }
 
-/** The sources with a library of their own that the app has no page for yet, which smart playlists can still read. */
+/** The sources with a library of their own that is neither the device, YouTube nor a music server's, for smart playlists. */
 internal fun SourceRegistry.otherLibraries(): List<MusicSourceExtension> = otherSources().filter { it.has<LibraryTracksCapability>() }
 
-/** The sources that are neither the device, YouTube nor a music server, which have pages and settings of their own. */
+/** The sources that are neither the device, YouTube nor a music server, which have pages and settings of their own; the common pages show these. */
 fun SourceRegistry.otherSources(): List<MusicSourceExtension> =
     activeSources.value.filter { it.sourceType !in setOf(LocalSource.SOURCE_TYPE, YouTubeSource.SOURCE_TYPE, ServerSource.SOURCE_TYPE) }
 

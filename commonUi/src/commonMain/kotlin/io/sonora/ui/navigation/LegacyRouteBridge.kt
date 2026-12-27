@@ -1,5 +1,6 @@
 package io.sonora.ui.navigation
 
+import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.spi.AppRoute
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicBrowse
@@ -47,6 +48,9 @@ internal sealed interface AppLayer : AppRoute {
 
     class SmartPlaylist(val id: Long) : AppLayer
 
+    /** An album, artist or playlist of a source with no pages of its own ([io.sonora.ui.sources.pages.SourceEntityPage]). */
+    class SourceEntity(val entity: CanonicalEntity) : AppLayer
+
     /** The playlist import under way; its search is the process's and goes on once this closes. */
     data object PlaylistImport : AppLayer
 
@@ -73,6 +77,7 @@ internal val AppLayer.log: Logger?
         is AppLayer.MusicBrowse -> session.log
         is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload,
         is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist, is AppLayer.PlaylistImport, is AppLayer.ImportResult,
+        is AppLayer.SourceEntity,
         -> null
     }
 
@@ -84,6 +89,7 @@ private fun AppLayer.close() = when (this) {
     is AppLayer.MusicBrowse -> session.close()
     is AppLayer.LibrarySearch, is AppLayer.Login, is AppLayer.Verify, is AppLayer.PlaylistDownload,
     is AppLayer.MixedPlaylist, is AppLayer.SmartPlaylist, is AppLayer.PlaylistImport, is AppLayer.ImportResult,
+    is AppLayer.SourceEntity,
     -> Unit
 }
 
@@ -189,6 +195,8 @@ internal class LegacyRouteBridge(
     fun openMixedPlaylist(id: Long) = push(AppLayer.MixedPlaylist(id))
 
     fun openSmartPlaylist(id: Long) = push(AppLayer.SmartPlaylist(id))
+
+    fun openSourceEntity(entity: CanonicalEntity) = push(AppLayer.SourceEntity(entity))
 
     fun openPlaylistImport() = push(AppLayer.PlaylistImport)
 

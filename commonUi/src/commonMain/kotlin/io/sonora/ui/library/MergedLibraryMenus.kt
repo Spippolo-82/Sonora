@@ -66,8 +66,8 @@ internal class HitMenu(
 /** One more entry of a [HitMenu]; [run] answers what to tell the user once done, if anything. */
 internal class HitMenuEntry(val label: StringResource, val icon: ImageVector, val run: suspend () -> StringResource?)
 
-/** A playlist kept by the app that can be deleted, and renamed where [rename] is not null. */
-internal class PlaylistEdit(val name: String, val rename: (suspend (String) -> Unit)?, val delete: suspend () -> Unit)
+/** A playlist that can be renamed and deleted, each where it is not null. */
+internal class PlaylistEdit(val name: String, val rename: (suspend (String) -> Unit)?, val delete: (suspend () -> Unit)?)
 
 /** The rename or delete dialog open over the Library, if any. */
 @Stable
@@ -83,7 +83,7 @@ internal class LibraryPlaylistEdits {
         HitMenuEntry(Res.string.menu_delete_playlist, MenuIcons.Delete) {
             deleting = edit
             null
-        },
+        }.takeIf { edit.delete != null },
     )
 }
 
@@ -117,7 +117,7 @@ internal fun LibraryPlaylistEditDialogs(graph: AppGraph, edits: LibraryPlaylistE
         DeletePlaylistDialog(
             edit.name,
             onDismiss = { edits.deleting = null },
-            delete = { attempt("delete") { edit.delete() } },
+            delete = { attempt("delete") { edit.delete?.invoke() } },
         )
     }
 }
