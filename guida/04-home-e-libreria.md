@@ -52,15 +52,21 @@ fa da terzo pulsante della barra in basso (all'inizio **Riascolta**).
 <img src="img/libreria-playlist.png" alt="Libreria, playlist" width="270"> <img src="img/libreria-album.png" alt="Libreria, album" width="270">
 
 La Libreria è una sola pagina per tutte le sorgenti. In alto le schede: **Playlist**, **Album**, **Artisti**,
-**Brani**, **Generi** e, se li segui, **Podcast**. Sopra l'elenco ci sono quanti elementi mostra, l'ordinamento con il
-suo verso e il passaggio tra elenco e griglia. Un album presente su più sorgenti compare una volta sola. La scheda e
+**Brani**, **Generi** e, se li segui, **Podcast**. Sul telefono, sotto le schede c'è
+una riga sola: le **fonti**, l'**ordine**, la lente e, nelle playlist, il **+**. Su schermo largo le fonti restano in
+vista e la riga mostra quanti elementi ci sono, i filtri, l'ordinamento con il suo verso e elenco o griglia. Un album presente su più sorgenti compare una volta sola. La scheda e
 la vista scelte restano anche dopo aver chiuso l'app.
 
+- **Fonti**: tocca **Tutte le fonti** e scegli dal foglio quale vedere.
+- **Ordine e vista**: tocca il pulsante con il nome dell'ordine (per esempio **Nome**). Nel foglio scegli l'ordine,
+  lo tocchi di nuovo per invertirlo, accendi i filtri e passi da elenco a griglia.
 - **Ordinamento**: per nome, artista o fonte; album e brani anche per **Aggiunti di recente**, **Anno** e **Più
   ascoltati**. A destra di ogni riga compare la data o l'anno; ciò che una sorgente non sa datare (YouTube) va in
   fondo. Sul dispositivo i più ascoltati si contano dal tempo d'ascolto.
-- **Filtro**: sul telefono la lente a sinistra della barra apre un campo che filtra l'elenco per titolo e artista.
-- **Solo preferiti**: il cuore tiene solo i preferiti del server, anche con tutte le sorgenti.
+- **Filtro**: sul telefono la lente apre un campo che filtra l'elenco per titolo e artista.
+- **Solo preferiti** tiene solo i preferiti del server, anche con tutte le sorgenti.
+- **Valutazione**: in **Brani** e **Album**, tocca una stella per vedere solo ciò che ha almeno quel voto, di qualsiasi
+  sorgente. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
 - **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di sorgenti diverse;
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
   mette in coda.
@@ -106,7 +112,7 @@ Le playlist Sonora compaiono nella scheda **Playlist** con la scritta *Playlist 
 per ascoltare la playlist da quel punto, oppure **Riproduci** o **Riproduzione casuale**. Dal menu ⋮ la rinomini o
 la elimini.
 
-**+ Playlist smart** crea una playlist che si riempie da sola secondo delle regole (per esempio *Genere è Jazz* e
+**+ → Playlist smart** crea una playlist che si riempie da sola secondo delle regole (per esempio *Genere è Jazz* e
 *Ultimo ascolto non negli ultimi 30 giorni*), con l'ordine e il limite che scegli. Su Navidrome la playlist smart può
 stare anche sul server, che la aggiorna da solo: la vedi in tutte le app collegate.
 
@@ -114,7 +120,7 @@ stare anche sul server, che la aggiorna da solo: la vedi in tutte le app collega
 
 <img src="img/importa-da.png" alt="Da dove importare" width="270"> <img src="img/importa-cosa.png" alt="Cosa importare e dove cercare" width="270">
 
-**Importa**, nella scheda **Playlist** della Libreria, ricrea in Sonora le playlist di un altro servizio. Sonora legge
+**+ → Importa**, nella scheda **Playlist** della Libreria, ricrea in Sonora le playlist di un altro servizio. Sonora legge
 i titoli da un file e cerca ogni brano tra le tue fonti. Il file resta sul dispositivo e la password del servizio non
 serve mai.
 
@@ -166,4 +172,4 @@ di lato per toglierla.
 **Panoramica ascolti** mostra, per mese o per anno, i brani, gli artisti e gli album che hai ascoltato di più e dove
 li hai ascoltati.
 
-Tra le playlist trovi anche quelle che il telefono compila da solo (Ascoltati di recente, Top brani, Riscopri, Mix casuale) e, accanto a «Nuova playlist», il menu ⋮ per salvarle e ripristinarle. Nei brani, una pressione lunga avvia la selezione anche in griglia, e con un server il pulsante accanto a «Casuale» scarica tutto l'elenco.
+Tra le playlist trovi anche quelle che il telefono compila da solo (Ascoltati di recente, Top brani, Riscopri, Mix casuale) e, nel foglio del **+**, **Salva una copia** e **Ripristina una copia** per quelle del dispositivo. Nei brani, una pressione lunga avvia la selezione anche in griglia, e con un server il pulsante accanto a «Casuale» scarica tutto l'elenco.

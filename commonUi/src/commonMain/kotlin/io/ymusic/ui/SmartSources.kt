@@ -51,7 +51,7 @@ internal class SmartStats(
             val kept = marks[SourceMarks.keyOf(s.uri)]
             SmartMark(
                 liked = if (kept?.likeWaiting == true) kept.liked else s.song.of.favorite == true || kept?.liked == true,
-                rating = kept?.rating?.takeIf { it > 0 || kept.ratingWaiting } ?: s.song.of.rating ?: 0,
+                rating = kept.starsOr(s.song.of.rating),
             )
         }
     }
@@ -77,6 +77,9 @@ internal class SmartStats(
         }
     }
 }
+
+/** The stars kept here, else the ones its source [listed]; taking them away counts until the source is told. */
+internal fun ItemMark?.starsOr(listed: Int?): Int = this?.rating?.takeIf { it > 0 || ratingWaiting } ?: listed ?: 0
 
 /** The stored key of [source] in [SmartPlaylist.sources]: fixed, never changed. */
 internal fun smartKeyOf(source: MusicSourceExtension): String = when (source.sourceType) {

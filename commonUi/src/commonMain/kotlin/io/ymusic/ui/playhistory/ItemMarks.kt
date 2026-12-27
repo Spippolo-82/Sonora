@@ -37,6 +37,9 @@ class ItemMarks(private val driver: SqlDriver?) {
 
     fun mark(key: String): Flow<ItemMark> = all.onStart { load() }.filterNotNull().map { it[key] ?: ItemMark() }.distinctUntilChanged()
 
+    /** [all] again after every change. */
+    fun changes(): Flow<Map<String, ItemMark>> = all.onStart { load() }.filterNotNull()
+
     suspend fun all(): Map<String, ItemMark> {
         load()
         return all.value.orEmpty()

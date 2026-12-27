@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- The Library's songs and albums can be narrowed to the ones with at least the stars you pick, from any source
+
+### IMPROVED
+- The Library on a phone has one row of controls instead of three: the source and the order open their sheets, and + holds new playlist, smart playlist, import and the device playlists' backup
+
+### FIXED
+- The ⋮ of the Library's playlists no longer sits alone on a row of its own
+
 ## 4.2.21
 
 ### IMPROVED

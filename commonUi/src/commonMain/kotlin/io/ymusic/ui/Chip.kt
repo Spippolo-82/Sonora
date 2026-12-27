@@ -107,6 +107,8 @@ internal fun AppChip(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     loading: Boolean = false,
+    /** Cuts a long [label] short; only where the width is bounded, never in a scrolling row. */
+    shrinks: Boolean = false,
     onClick: () -> Unit,
 ) {
     val content = chipContentColor(selected)
@@ -124,7 +126,9 @@ internal fun AppChip(
             }
             androidx.compose.material3.Text(
                 label,
+                if (shrinks) Modifier.weight(1f, fill = false) else Modifier,
                 maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = androidx.compose.ui.text.TextStyle(fontSize = ChipTextSize, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = content),
             )
             if (trailingIcon != null) androidx.compose.material3.Icon(trailingIcon, null, Modifier.size(16.dp), tint = content)

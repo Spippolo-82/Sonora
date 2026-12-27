@@ -106,7 +106,20 @@ internal class ServerHits(
             server = server,
             share = { it.album(album) },
         )
-        SearchHit("$key:a:${album.id}", SearchKind.Albums, key, album.name, album.artist, cover(album.coverId), menu = menu, addedAt = album.addedAt, year = album.year, plays = album.playCount) {
+        SearchHit(
+            "$key:a:${album.id}",
+            SearchKind.Albums,
+            key,
+            album.name,
+            album.artist,
+            cover(album.coverId),
+            menu = menu,
+            addedAt = album.addedAt,
+            year = album.year,
+            plays = album.playCount,
+            rated = ServerSource.uri(server.account, MediaEntityType.Album, album.id),
+            stars = album.rating,
+        ) {
             onReveal(ServerReveal.Album(album))
         }
     }
@@ -172,6 +185,8 @@ internal class ServerHits(
             addedAt = song.addedAt,
             year = song.year,
             plays = song.playCount,
+            rated = ServerSource.uri(server.account, MediaEntityType.Track, song.id),
+            stars = song.rating,
         ) {
             scope.launch { playServerSongs(server, songs, index, graph, coordinator) }
         }

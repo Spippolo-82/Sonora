@@ -1,11 +1,21 @@
 package io.sonora.ui.library
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SortState
 import io.ymusic.ui.formatShortDate
+import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.library_order_az
+import io.ymusic.ui.resources.library_order_least
+import io.ymusic.ui.resources.library_order_most
+import io.ymusic.ui.resources.library_order_newest
+import io.ymusic.ui.resources.library_order_oldest
+import io.ymusic.ui.resources.library_order_sources
+import io.ymusic.ui.resources.library_order_sources_reversed
+import io.ymusic.ui.resources.library_order_za
 import io.ymusic.ui.resources.library_sort_artist
 import io.ymusic.ui.resources.library_sort_name
 import io.ymusic.ui.resources.library_sort_recent_short
@@ -13,6 +23,8 @@ import io.ymusic.ui.resources.library_sort_source
 import io.ymusic.ui.resources.nd_sort_most_played
 import io.ymusic.ui.resources.nd_sort_recent
 import io.ymusic.ui.resources.nd_sort_year
+import io.ymusic.ui.resources.sort_name
+import org.jetbrains.compose.resources.StringResource
 
 /** The merged library's sort keys; their numbers are what [SortState.index] stores. */
 internal object MergedSort {
@@ -34,6 +46,26 @@ internal val MergedSortLabels = listOf(
 )
 
 internal val MergedSortChipLabels = mapOf(MergedSort.ADDED to Res.string.library_sort_recent_short)
+
+/** The sheet's names, whose picked entry says its direction under it. */
+internal val MergedSortSheetLabels = mapOf(MergedSort.NAME to Res.string.sort_name)
+
+internal fun mergedSortIcon(index: Int): ImageVector = when (index) {
+    MergedSort.ARTIST -> Symbols.Outlined.Person
+    MergedSort.SOURCE -> Symbols.Outlined.LibraryMusic
+    MergedSort.ADDED -> Symbols.Outlined.NewReleases
+    MergedSort.YEAR -> Symbols.Outlined.Album
+    MergedSort.PLAYS -> Symbols.Outlined.TrendingUp
+    else -> Symbols.AutoMirrored.Filled.Sort
+}
+
+/** Which end of the list comes first, in words. */
+internal fun mergedSortDirection(index: Int, descending: Boolean): StringResource = when (index) {
+    MergedSort.ADDED, MergedSort.YEAR -> if (descending) Res.string.library_order_newest else Res.string.library_order_oldest
+    MergedSort.PLAYS -> if (descending) Res.string.library_order_most else Res.string.library_order_least
+    MergedSort.SOURCE -> if (descending) Res.string.library_order_sources_reversed else Res.string.library_order_sources
+    else -> if (descending) Res.string.library_order_za else Res.string.library_order_az
+}
 
 internal val MergedSortDescendingFirst = setOf(MergedSort.ADDED, MergedSort.YEAR, MergedSort.PLAYS)
 
