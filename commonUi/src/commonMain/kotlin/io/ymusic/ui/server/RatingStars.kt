@@ -19,9 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,17 +36,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.sonora.core.spi.server.MusicServer
-import io.sonora.core.spi.server.RatedKind
 import io.ymusic.ui.DesignColors
-import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.rating_stars
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -131,41 +123,4 @@ internal fun RatingStars(stars: Int, onRate: (Int) -> Unit, modifier: Modifier =
             }
         }
     }
-}
-
-/**
- * The user's stars for a song, album or artist on [server], read once and written as they change; null while unknown
- * or where the server keeps no ratings. [known] is the rating a list already gave, shown until the server answers.
- */
-@Composable
-internal fun rememberRating(server: MusicServer, kind: RatedKind, id: String?, known: Int? = null): Pair<Int?, (Int) -> Unit> {
-    val snackbar = LocalSnackbar.current
-    val scope = rememberCoroutineScope()
-    var stars by remember(server, kind, id) { mutableStateOf(known.takeIf { server.ratesItems && id != null }) }
-    LaunchedEffect(server, kind, id) {
-        if (!server.ratesItems || id == null) return@LaunchedEffect
-        stars = try {
-            server.rating(kind, id) ?: 0
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            stars
-        }
-    }
-    val rate: (Int) -> Unit = rate@{ next ->
-        val before = stars
-        if (id == null) return@rate
-        stars = next
-        scope.launch {
-            try {
-                server.setRating(kind, id, next)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                stars = before
-                snackbar(errorText(e).load())
-            }
-        }
-    }
-    return stars to rate
 }

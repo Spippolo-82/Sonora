@@ -238,15 +238,9 @@ class PlaybackService : MediaLibraryService() {
         serviceScope.launch {
             player.queue.map { it.currentItem }.distinctUntilChanged().collectLatest { item ->
                 favorite.value = null
-                val (server, songId) = tree?.serverSongOf(item) ?: return@collectLatest
-                favorite.value = try {
-                    server.isStarred(songId)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    log?.fork("favorite", mapOf("songId" to songId))?.log(Logger.Level.WARN, "favorite state unavailable", e)
-                    null
-                }
+                val song = item?.let { graph.tracks.originOf(it) } ?: return@collectLatest
+                launch { graph.marks.refresh(song) }
+                graph.marks.mark(song).collect { favorite.value = it.liked }
             }
         }
         serviceScope.launch {
@@ -293,7 +287,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var resumeJob: Job? = null
 
-    /** Whether the current server song is a favorite on its server; null for anything else. */
+    /** Whether the current song is a favorite; null while nothing plays. */
     private val favorite = NowPlayingFavorite.starred
 
     private data class ButtonState(
@@ -314,18 +308,9 @@ class PlaybackService : MediaLibraryService() {
 
     private fun toggleFavorite() {
         val starred = favorite.value ?: return
-        val (server, songId) = tree?.serverSongOf(player?.queue?.value?.currentItem) ?: return
-        favorite.value = !starred
-        serviceScope.launch {
-            try {
-                server.setStarred(songId, !starred)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log?.fork("favorite", mapOf("songId" to songId))?.log(Logger.Level.WARN, "favorite change failed", e)
-                if (favorite.value == !starred) favorite.value = starred
-            }
-        }
+        val item = player?.queue?.value?.currentItem ?: return
+        val playback = coordinator ?: return
+        serviceScope.launch { playback.setLiked(item, !starred) }
     }
 
     /** The localized text for the player's current error, for controllers (Android Auto). */

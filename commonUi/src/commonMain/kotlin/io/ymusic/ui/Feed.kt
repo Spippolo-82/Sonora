@@ -923,7 +923,7 @@ internal fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): It
                 quickLabel?.let { put(it, VideoMenuAction.QuickDownload) }
             }
         }
-        ItemActions(entries, title = item.title, subtitle = item.subtitleLine1, swipe = swipe, videoKinds = kinds, mark = MarkTarget.Video(item.id).takeIf { item.kind == YtFeedItem.KIND_VIDEO }, art = { item.thumbs.lastOrNull()?.url })
+        ItemActions(entries, title = item.title, subtitle = item.subtitleLine1, swipe = swipe, videoKinds = kinds, mark = item.id.takeIf { it.isNotEmpty() && item.kind == YtFeedItem.KIND_VIDEO }?.let(io.sonora.core.spi.YouTubeSource::trackUri), art = { item.thumbs.lastOrNull()?.url })
     }
 }
 

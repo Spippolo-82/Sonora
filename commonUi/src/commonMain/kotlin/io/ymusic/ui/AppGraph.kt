@@ -387,6 +387,20 @@ class AppGraph(
     )
 
     /** Server songs by server and song id, for queues saved across a server's address or sign-in changing. */
+    val tracks = io.sonora.core.playback.SourceTracks(core.sources, mediaStore, downloads) {
+        servers.account()?.let(io.sonora.core.spi.server.ServerSource::instanceId)
+    }
+
+    /** The user's hearts and stars, on this device and in the sources that keep them. */
+    val marks by lazy {
+        io.sonora.core.marks.SourceMarks(
+            playHistory?.marks ?: io.ymusic.ui.playhistory.ItemMarks(null),
+            core.sources,
+            processScope,
+            logger?.fork("marks"),
+        )
+    }
+
     val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(servers, processScope, logger?.fork("server-refs")) }
 
     internal val playlistImport by lazy { io.sonora.ui.playlists.imports.PlaylistImport(this) }

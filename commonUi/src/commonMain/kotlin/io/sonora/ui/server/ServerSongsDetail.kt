@@ -27,9 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,15 +35,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.MusicServer
-import io.sonora.core.spi.server.RatedKind
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DetailChip
 import io.ymusic.ui.DetailHero
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalPlayback
 import io.ymusic.ui.LocalScrollHost
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PageLoadingIndicator
@@ -56,6 +55,7 @@ import io.ymusic.ui.TrackScroll
 import io.ymusic.ui.albumFacts
 import io.ymusic.ui.chromeTinted
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.favorite_add
 import io.ymusic.ui.resources.favorite_remove
@@ -63,9 +63,6 @@ import io.ymusic.ui.resources.nd_download
 import io.ymusic.ui.resources.nd_play_all
 import io.ymusic.ui.resources.nd_shuffle
 import io.ymusic.ui.server.RatingStars
-import io.ymusic.ui.server.rememberRating
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** Play, Shuffle and Download under a page's header. */
@@ -137,33 +134,13 @@ internal fun SongsDetail(
     onBack: () -> Unit,
     menu: ItemActions? = null,
     songMenu: (index: Int, ServerSong) -> ItemActions? = { _, _ -> null },
-    /** The album whose favorite toggle shows, on a server that keeps favorite albums. */
-    starAlbumId: String? = null,
-    /** The album whose stars show, on a server that keeps ratings. */
-    rateAlbum: ServerAlbum? = null,
-    onError: (Throwable) -> Unit = {},
+    /** The album whose heart and stars show. */
+    marked: ServerAlbum? = null,
 ) {
     val state = rememberLoad(key, load)
     val playingId = playingSongId(server)
-    val (albumStars, rateAlbumStars) = rememberRating(server, RatedKind.Album, rateAlbum?.id, rateAlbum?.rating)
-    val scope = rememberCoroutineScope()
-    val storedStar = starAlbumId?.let { id -> rememberLoad("album-star-$id") { server.isAlbumStarred(id) }.result?.getOrNull() }
-    var starred by remember(starAlbumId, storedStar) { mutableStateOf(storedStar) }
-    val toggleStar: () -> Unit = {
-        val now = starred
-        if (now != null && starAlbumId != null) {
-            starred = !now
-            scope.launch {
-                try {
-                    server.setAlbumStarred(starAlbumId, !now)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    starred = now
-                    onError(e)
-                }
-            }
-        }
+    val mark = marked?.let { album ->
+        LocalPlayback.current?.let { rememberItemMark(it, ServerSource.uri(server.account, MediaEntityType.Album, album.id)) }
     }
     val songs = state.result?.getOrNull()
     val downloadLabel = stringResource(Res.string.nd_download)
@@ -207,8 +184,8 @@ internal fun SongsDetail(
                                 )
                             }
                             ShowcaseFactsPill(facts, MaterialTheme.colorScheme.onSurfaceVariant)
-                            albumStars?.let { RatingStars(it, rateAlbumStars, Modifier.padding(top = 8.dp).offset(x = (-6).dp), size = 20.dp) }
-                            PlayActions({ songs }, onPlay, onDownload, inline = true, starred = starred, onStar = toggleStar)
+                            mark?.rating?.let { RatingStars(it, mark.rate, Modifier.padding(top = 8.dp).offset(x = (-6).dp), size = 20.dp) }
+                            PlayActions({ songs }, onPlay, onDownload, inline = true, starred = mark?.liked, onStar = { mark?.toggleLike?.invoke() })
                         }
                     }
                 }
@@ -224,10 +201,10 @@ internal fun SongsDetail(
                         art = cover,
                         onPlay = songs?.takeIf { it.isNotEmpty() }?.let { { onPlay(it, 0, false) } },
                         onShuffle = songs?.takeIf { it.isNotEmpty() }?.let { { onPlay(it, it.indices.random(), true) } },
-                        liked = starred,
-                        onLike = toggleStar,
-                        rating = albumStars,
-                        onRate = rateAlbumStars,
+                        liked = mark?.liked,
+                        onLike = { mark?.toggleLike?.invoke() },
+                        rating = mark?.rating,
+                        onRate = { mark?.rate?.invoke(it) },
                         chips = listOfNotNull(
                             onDownload?.let { download ->
                                 DetailChip(Symbols.Outlined.Download, downloadLabel) { songs?.takeIf { it.isNotEmpty() }?.let(download) }

@@ -32,7 +32,6 @@ import io.ymusic.ui.SelectionBar
 import io.ymusic.ui.SwipeAction
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.localArtUrl
-import io.ymusic.ui.markTargetOf
 import io.ymusic.ui.rememberLocalRadio
 import io.ymusic.ui.rememberTrackActions
 import io.ymusic.ui.resources.Res
@@ -234,6 +233,6 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
             radioLabel to SwipeAction.Radio,
             addToPlaylistLabel to SwipeAction.AddToPlaylist,
         ),
-        mark = markTargetOf(song.toLocalMedia(), coordinator.autoDj.server.value),
+        mark = coordinator.graph.tracks.uriOf(song.toLocalMedia()),
     )
 }

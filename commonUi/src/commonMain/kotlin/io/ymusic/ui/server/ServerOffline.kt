@@ -156,5 +156,5 @@ object ServerOffline {
     private const val COVER_SIZE = 600
 
     /** A download ref of a stream fetched from its address as it is, such as a podcast episode. */
-    private const val STREAM_REF = "stream:"
+    internal const val STREAM_REF = "stream:"
 }

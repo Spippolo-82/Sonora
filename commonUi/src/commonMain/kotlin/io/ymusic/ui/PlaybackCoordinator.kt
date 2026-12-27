@@ -1,6 +1,5 @@
 package io.ymusic.ui
 
-import io.sonora.core.playback.mediaUri
 import io.ymusic.download.DownloadState
 import io.ymusic.download.DownloadTask
 import io.ymusic.download.youtubeVideoId
@@ -86,19 +85,26 @@ class PlaybackCoordinator(
 
     internal val goTo = io.sonora.ui.navigation.GoToRouter()
 
-    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope, ::isEpisode)
+    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, graph.core.sources, graph.tracks::uriOf, scope, ::isEpisode)
 
     init {
         graph.core.features.install<io.sonora.core.spi.PlaybackControl>(
-            io.sonora.core.playback.AppPlaybackControl(player, autoDj.server, scope, ::isEpisode) { items, index -> playServer(items, index) },
+            io.sonora.core.playback.AppPlaybackControl(player, graph.core.sources, graph.tracks::uriOf, scope, ::isEpisode) { items, index -> playServer(items, index) },
         )
     }
 
     /** The canonical events of this playback, for the v3 sources and features. */
     val events: io.sonora.core.spi.PlaybackEventStream get() = graph.core.playbackEvents
 
-    internal fun reportLiked(target: MarkTarget, liked: Boolean) {
-        target.mediaUri()?.let { canonicalEvents.liked(it, liked) }
+    /** Keeps the heart of [uri] and tells its source and the features; [onRefused] as in [io.sonora.core.marks.SourceMarks.setLiked]. */
+    fun setLiked(uri: io.sonora.core.model.MediaUri, liked: Boolean, onRefused: suspend (Throwable) -> Unit = {}) {
+        graph.marks.setLiked(uri, liked, onRefused)
+        if (uri.entityType == io.sonora.core.model.MediaEntityType.Track) canonicalEvents.liked(uri, liked)
+    }
+
+    /** [setLiked] of the song [item] plays, for controls outside the app's screens. */
+    suspend fun setLiked(item: PlayableItem, liked: Boolean) {
+        graph.tracks.originOf(item)?.let { setLiked(it, liked) }
     }
 
     /** Set by the shell, consumed by the server page. */

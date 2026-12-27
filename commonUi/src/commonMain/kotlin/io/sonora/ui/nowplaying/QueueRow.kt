@@ -57,7 +57,6 @@ import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.markTargetOf
 import io.ymusic.ui.multiSelectGesture
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_downloaded
@@ -268,7 +267,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             }
         }
     }
-    val trackActions = io.ymusic.ui.rememberTrackActions(coordinator.graph, item, server, entries)
+    val trackActions = io.ymusic.ui.rememberTrackActions(coordinator.graph, item, entries)
     return ItemActions(
         buildList {
             addAll(entries)
@@ -297,7 +296,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             download to SwipeAction.Download,
             shareLabel to SwipeAction.Share,
         ),
-        mark = markTargetOf(item, server),
+        mark = coordinator.graph.tracks.uriOf(item),
         art = { item.displayThumbnailUrl },
     )
 }

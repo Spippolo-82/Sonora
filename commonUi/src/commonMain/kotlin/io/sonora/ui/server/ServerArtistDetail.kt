@@ -41,11 +41,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.MusicServer
-import io.sonora.core.spi.server.RatedKind
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CardTextBottom
 import io.ymusic.ui.CardTextInset
@@ -53,6 +54,7 @@ import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.DetailCoverSize
 import io.ymusic.ui.DetailHero
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalPlayback
 import io.ymusic.ui.LocalScrollHost
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.ThumbPlaceholder
@@ -60,6 +62,7 @@ import io.ymusic.ui.TrackScroll
 import io.ymusic.ui.UiText
 import io.ymusic.ui.chromeTinted
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.resolve
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.artist_about
@@ -75,7 +78,6 @@ import io.ymusic.ui.resources.nd_tab_albums
 import io.ymusic.ui.server.ArtistWiki
 import io.ymusic.ui.server.RatingStars
 import io.ymusic.ui.server.errorText
-import io.ymusic.ui.server.rememberRating
 import kmpcommon.log.info
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -128,26 +130,7 @@ internal fun ArtistDetail(
         }
     }
     val albumCount = albums?.let { stringResource(Res.string.nd_album_count, it.size) }
-    val (artistStars, rateArtist) = rememberRating(server, RatedKind.Artist, artist.id)
-    val storedStar = if (server.starsArtists) rememberLoad("star-${artist.id}") { server.isArtistStarred(artist.id) }.result?.getOrNull() else null
-    var starred by remember(artist.id, storedStar) { mutableStateOf(storedStar) }
-    val toggleStar: () -> Unit = {
-        val now = starred
-        if (now != null) {
-            starred = !now
-            playFailed = null
-            scope.launch {
-                try {
-                    server.setArtistStarred(artist.id, !now)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    starred = now
-                    playFailed = errorText(e)
-                }
-            }
-        }
-    }
+    val mark = LocalPlayback.current?.let { rememberItemMark(it, ServerSource.uri(server.account, MediaEntityType.Artist, artist.id)) }
 
     @Composable
     fun PlayButtons(inline: Boolean) {
@@ -166,7 +149,7 @@ internal fun ArtistDetail(
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(Res.string.nd_shuffle), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (inline) DetailExtrasButtons(starred, toggleStar, null)
+            if (inline) DetailExtrasButtons(mark?.liked, { mark?.toggleLike?.invoke() }, null)
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -201,7 +184,7 @@ internal fun ArtistDetail(
                             albumCount?.let {
                                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                             }
-                            artistStars?.let { RatingStars(it, rateArtist, Modifier.padding(top = 8.dp).offset(x = (-6).dp), size = 20.dp) }
+                            mark?.rating?.let { RatingStars(it, mark.rate, Modifier.padding(top = 8.dp).offset(x = (-6).dp), size = 20.dp) }
                             PlayButtons(inline = true)
                         }
                     }
@@ -218,10 +201,10 @@ internal fun ArtistDetail(
                         coverSize = ARTIST_PICTURE,
                         onPlay = if (ready) ({ playAll(false) }) else null,
                         onShuffle = if (ready) ({ playAll(true) }) else null,
-                        liked = starred,
-                        onLike = toggleStar,
-                        rating = artistStars,
-                        onRate = rateArtist,
+                        liked = mark?.liked,
+                        onLike = { mark?.toggleLike?.invoke() },
+                        rating = mark?.rating,
+                        onRate = { mark?.rate?.invoke(it) },
                     )
                 }
             }

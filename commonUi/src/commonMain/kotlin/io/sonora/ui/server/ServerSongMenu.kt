@@ -16,7 +16,6 @@ import io.sonora.ui.playlists.lastPlaylistName
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ItemActions
-import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.SwipeAction
 import io.ymusic.ui.rememberTrackActionMaker
@@ -114,7 +113,7 @@ internal fun serverSongMenu(
                 labels.download to SwipeAction.Download,
                 labels.share to SwipeAction.Share,
             ),
-            mark = MarkTarget.Song(server, song.id),
+            mark = ServerSource.uri(server.account, MediaEntityType.Track, song.id),
             art = { song.coverId?.let { server.coverUrl(it, 300) } },
         )
     }

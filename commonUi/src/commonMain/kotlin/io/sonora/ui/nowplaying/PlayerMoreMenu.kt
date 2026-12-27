@@ -91,7 +91,7 @@ internal fun PlayerMoreMenu(
     val current = player.queue.collectAsStateWithLifecycle().value.currentItem
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val shown = remember(overflow) { overflow.map { MenuEntry(it.label, Symbols.Outlined.MoreHoriz, it.onClick) } }
-    val trackActions = rememberTrackActions(coordinator.graph, current, server, shown)
+    val trackActions = rememberTrackActions(coordinator.graph, current, shown)
     HoldVideoOverlay(open || playbackOpen || eqOpen)
 
     if (trigger) ActionIcon(Symbols.Outlined.MoreHoriz, stringResource(Res.string.cd_more), hitSize = PlayerActionHit, onClick = { open = true })

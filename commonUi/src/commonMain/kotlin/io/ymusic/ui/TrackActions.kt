@@ -10,7 +10,6 @@ import io.sonora.core.design.TrackActionSlot
 import io.sonora.core.design.collectSlots
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.playback.canonicalTrack
-import io.sonora.core.playback.mediaUri
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
 import kotlinx.coroutines.launch
@@ -23,19 +22,19 @@ internal fun rememberTrackActions(graph: AppGraph, song: MediaStoreItem, shown: 
     return rememberTrackActions(graph, track.takeIf { graph.mediaStore != null }, shown)
 }
 
-/** The features' entries of [item]'s menu, any source; [server] tells the music server's songs from other streams. */
+/** The features' entries of [item]'s menu, any source. */
 @Composable
 internal fun rememberTrackActions(
     graph: AppGraph,
     item: PlayableItem?,
-    server: io.sonora.core.spi.server.MusicServer?,
     shown: List<MenuEntry> = emptyList(),
 ): List<MenuEntry> {
     val podcasts by remember(graph) { graph.core.features.observe<io.sonora.core.spi.PodcastFeature>() }.collectAsState(null)
-    val track = remember(item, server, podcasts) {
+    val sources by graph.core.sources.activeSources.collectAsState()
+    val track = remember(item, sources, podcasts) {
         item?.let { playable ->
             val episode = playable is PlayableItem.LocalMedia && podcasts?.isEpisode(playable.uri) == true
-            playable.mediaUri(server)?.let { playable.canonicalTrack(it, episode) }
+            graph.tracks.uriOf(playable)?.let { playable.canonicalTrack(it, episode) }
         }
     }
     return rememberTrackActions(graph, track, shown)

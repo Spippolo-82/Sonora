@@ -140,9 +140,7 @@ internal fun ServerRouteContent(route: ServerRoute?, page: ServerPage, context: 
             onBack = back,
             songMenu = { _, song -> context.songMenu(song) },
             menu = context.sharer?.let { sharer -> ItemActions(listOf(MenuEntry(shareLabel, MenuIcons.Share) { sharer.album(route.album) }), title = route.album.name) },
-            starAlbumId = route.album.id.takeIf { server.starsAlbums },
-            rateAlbum = route.album,
-            onError = holder::fail,
+            marked = route.album,
         )
         is ServerRoute.Playlist -> ServerPlaylistPage(route.playlist, context, offline)
         is ServerRoute.Artist -> ArtistDetail(

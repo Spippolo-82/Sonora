@@ -1,11 +1,12 @@
 package io.sonora.ui.server
 
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.ServerSmartPlaylists
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.ymusic.download.DownloadService
-import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.UiText
 import io.ymusic.ui.resources.Res
@@ -120,9 +121,8 @@ internal class ServerStateHolder(
 
     /** Makes [song] a favorite, or no longer one when it is. */
     fun toggleStar(song: ServerSong) = attempt {
-        val starred = !server.isStarred(song.id)
-        server.setStarred(song.id, starred)
-        coordinator.reportLiked(MarkTarget.Song(server, song.id), starred)
+        val uri = ServerSource.uri(server.account, MediaEntityType.Track, song.id)
+        coordinator.setLiked(uri, !(coordinator.graph.marks.likedNow(uri) ?: song.starred), ::fail)
     }
 
     fun radio(song: ServerSong) = attempt {
