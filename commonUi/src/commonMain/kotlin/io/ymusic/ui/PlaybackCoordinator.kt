@@ -61,7 +61,7 @@ class PlaybackCoordinator(
     private val mediaStore = graph.mediaStore
 
     /** Extends a queue that would end with songs like its last one. */
-    val autoDj = AutoDj(player, graph.settings, graph.servers, graph.downloads, graph.mediaStore, scope, log)
+    val autoDj = AutoDj(graph, scope, log)
 
     private val queueKeeper = io.sonora.core.playback.QueueKeeper(player, graph.settings, graph.engines, scope, log)
 
@@ -332,6 +332,16 @@ class PlaybackCoordinator(
         }
     }
 
+    /** Play [tracks] of any source as the queue, starting at [index]; false when none of them can play now. */
+    suspend fun playTracks(tracks: List<io.sonora.core.model.CanonicalTrack>, index: Int = 0): Boolean {
+        val (items, start) = graph.tracks.queue(tracks, index)
+        if (items.isEmpty()) return false
+        startOnce(queueRequest(QueueOrigin.Playlist, items, start, null)) {
+            player.setQueue(items, playIndex = start, origin = QueueOrigin.Playlist)
+        }
+        return true
+    }
+
     /** Play a mixed playlist's [songs] from [index], its server songs first matched to the current server account. */
     suspend fun playMixed(songs: MixedPlaylistSongs, index: Int, shuffle: Boolean? = null) {
         if (songs.items.isEmpty()) return
@@ -395,10 +405,24 @@ class PlaybackCoordinator(
     }
 
     /** The playing song goes on and [songs] replace what was queued after it. */
-    fun continueWithRadio(songs: List<MediaStoreItem>) {
+    fun continueWithRadio(songs: List<MediaStoreItem>) = continueWith(songs.map { it.toLocalMedia() })
+
+    /**
+     * Radio from [seed]: the song playing now goes on, the rest of the queue becomes songs like it from its own
+     * source. False when the source has none.
+     */
+    suspend fun startRadio(seed: io.sonora.core.model.MediaUri): Boolean {
+        val songs = io.sonora.core.playback.similarTracks(graph, seed, LocalRadio.SIZE)
+        val (items, _) = graph.tracks.queue(songs)
+        if (items.isEmpty()) return false
+        withContext(Dispatchers.Main) { continueWith(items) }
+        return true
+    }
+
+    private fun continueWith(items: List<PlayableItem>) {
         val queue = player.queue.value
         if (queue.currentIndex + 1 < queue.items.size) player.remove(queue.currentIndex + 1, queue.items.size)
-        player.add(songs.map { it.toLocalMedia() }, null)
+        player.add(items, null)
     }
 
     /** Play just [song] now (queue of one). */
@@ -447,7 +471,7 @@ class PlaybackCoordinator(
     }
 
     init {
-        scope.launch { graph.serverRefs.servers.collect { followServerAddresses() } }
+        scope.launch { graph.core.sources.activeSources.collect { followServerAddresses() } }
     }
 
     /** Reloads the queue where it stands when a server it streams from is now reached at another address. */

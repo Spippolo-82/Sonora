@@ -170,9 +170,9 @@ fun PlayAgainScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
     val listState = rememberLazyListState()
     TrackScroll { listState.canScrollBackward }
     val code = errorCode
-    val servers by graph.serverRefs.servers.collectAsState()
+    val sources by graph.core.sources.activeSources.collectAsState()
     val account by remember(graph) { graph.servers.accountFlow() }.collectAsState(graph.servers.account())
-    val all = remember(sessions, hidden, servers) { sessions?.filter { it.queueId !in hidden }?.map(graph.serverRefs::artNow) }
+    val all = remember(sessions, hidden, sources) { sessions?.filter { it.queueId !in hidden }?.map(graph.serverRefs::artNow) }
     val present = all.orEmpty().flatMapTo(LinkedHashSet()) { it.sources }
     val active = filter?.takeIf { it in present }
     val list = all?.filter { active == null || active in it.sources }

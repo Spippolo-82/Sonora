@@ -3,6 +3,7 @@ package io.sonora.core.playback
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.EntityLinkCapability
 import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.SourceRegistry
 import io.sonora.core.spi.StreamSource
@@ -16,6 +17,7 @@ import io.ymusic.download.DownloadState
 import io.ymusic.download.serverSongId
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.formatMillis
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.toLocalMedia
 import kmpcommon.uri.fileUri
@@ -61,7 +63,16 @@ class SourceTracks(
      * out of reach, only the downloaded ones (then the start moves to the next one there is).
      */
     suspend fun queue(tracks: List<CanonicalTrack>, index: Int = 0): Pair<List<PlayableItem>, Int> = withContext(Dispatchers.Default) {
-        val copies = copies()
+        val items = items(tracks, copies())
+        val kept = items.withIndex().filter { it.value != null }
+        kept.map { it.value!! } to (kept.indexOfFirst { it.index >= index }.takeIf { it >= 0 } ?: 0)
+    }
+
+    /**
+     * Each of [tracks] as the player queues it, null for one whose source is gone; the ones [copies] names play from
+     * their file.
+     */
+    suspend fun items(tracks: List<CanonicalTrack>, copies: Map<MediaUri, String> = emptyMap()): List<PlayableItem?> {
         val items = arrayOfNulls<PlayableItem>(tracks.size)
         for ((source, at) in tracks.indices.groupBy { tracks[it].uri.let { uri -> uri.sourceType to uri.instanceId } }) {
             val own = at.map(tracks::get)
@@ -83,8 +94,7 @@ class SourceTracks(
                 }
             }
         }
-        val kept = items.withIndex().filter { it.value != null }
-        kept.map { it.value!! } to (kept.indexOfFirst { it.index >= index }.takeIf { it >= 0 } ?: 0)
+        return items.toList()
     }
 
     private suspend fun fromLibrary(track: CanonicalTrack): PlayableItem? = when (track.uri.sourceType) {
@@ -105,7 +115,9 @@ class SourceTracks(
                     title = track.title.ifEmpty { null },
                     artist = track.artists.firstOrNull()?.name,
                     thumbnailUrl = track.artworkUrl,
+                    duration = track.durationMs?.let(::formatMillis),
                     durationMs = track.durationMs,
+                    channelUrl = track.artists.firstOrNull()?.uri?.let { sources.offer<EntityLinkCapability>(it)?.linkFor(it) },
                 )
             }
         }

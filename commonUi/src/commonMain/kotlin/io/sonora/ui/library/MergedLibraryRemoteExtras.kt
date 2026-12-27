@@ -1,6 +1,7 @@
 package io.sonora.ui.library
 
 import io.sonora.core.model.MediaEntityType
+import io.sonora.core.playback.canonicalTrack
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
@@ -10,7 +11,6 @@ import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerSource
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.search.playServerSongs
-import io.sonora.ui.server.canonicalTrack
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractAccountLibrary
@@ -50,7 +50,6 @@ import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.startServerRadio
 import io.ymusic.ui.toYtMedia
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -145,7 +144,7 @@ internal class ServerHits(
             entries = listOfNotNull(
                 HitMenuEntry(Res.string.menu_start_radio, MenuIcons.Radio) {
                     val seed = songs().firstOrNull()
-                    if (seed != null && startServerRadio(graph.player, server, seed.id, graph.downloads)) null else Res.string.mix_empty
+                    if (seed != null && coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, seed.id))) null else Res.string.mix_empty
                 },
                 starred?.let { favoriteEntry(MediaEntityType.Artist, artist.id, artist.id in it) },
             ),

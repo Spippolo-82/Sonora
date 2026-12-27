@@ -40,7 +40,8 @@ internal fun SmartPlaylistSheet(
     val device = if (graph.mediaStore != null) listOf(SmartSourceOption(SmartPlaylist.DEVICE, stringResource(AppSource.Local.label), AppSource.Local.icon)) else emptyList()
     val sources = device +
         accounts.map { SmartSourceOption(it.id, sourceTitle(AppSource.Server, it, accounts), it.kind.icon) } +
-        SmartSourceOption(SmartPlaylist.YOUTUBE, stringResource(AppSource.YouTube.label), AppSource.YouTube.icon)
+        SmartSourceOption(SmartPlaylist.YOUTUBE, stringResource(AppSource.YouTube.label), AppSource.YouTube.icon) +
+        graph.core.sources.otherLibraries().map { SmartSourceOption(smartKeyOf(it), it.displayName, AppSource.Server.icon) }
     SmartPlaylistEditor(
         initial = initial,
         library = deviceSongs,
@@ -55,6 +56,7 @@ internal fun SmartPlaylistSheet(
             onSaved(saved)
         },
         log = log,
+        unknownTo = graph.core.sources::smartUnknown,
         native = { key -> graph.serverRefs.server(key)?.smartPlaylists },
         onSaveNative = { accountId, name, rules ->
             onDismiss()

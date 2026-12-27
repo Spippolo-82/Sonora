@@ -1,6 +1,6 @@
 package io.sonora.ui.server
 
-import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.model.CanonicalTrack
 import io.ymusic.download.DownloadService
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ScanController
@@ -18,16 +18,15 @@ internal suspend fun ensureDownloadLocation(graph: AppGraph, snackbar: (String) 
     return !gated || hasUsableDownloadLocation(graph) || pickDownloadFolder(graph, snackbar, scans)
 }
 
-/** Queues [server]'s song [songId] for download, as a server page's Download does, and tells [snackbar] how many went. */
-internal suspend fun downloadServerSong(
+/** Queues [tracks] of any source for download and tells [snackbar] how many went. */
+internal suspend fun downloadTracks(
     graph: AppGraph,
     downloads: DownloadService,
-    server: MusicServer,
-    songId: String,
+    tracks: List<CanonicalTrack>,
     snackbar: (String) -> Unit,
     scans: ScanController?,
 ) {
     if (!ensureDownloadLocation(graph, snackbar, scans)) return
-    val queued = server.song(songId)?.let { ServerOffline.download(downloads, server, listOf(it)) } ?: 0
+    val queued = ServerOffline.downloadTracks(downloads, tracks)
     snackbar(if (queued > 0) getString(Res.string.nd_download_queued, queued) else getString(Res.string.nd_download_none))
 }

@@ -20,7 +20,6 @@ import io.ymusic.ui.server.SmartMix
 import io.ymusic.ui.server.SmartRules
 import io.ymusic.ui.server.errorText
 import io.ymusic.ui.server.mixSongs
-import io.ymusic.ui.server.startServerRadio
 import kmpcommon.log.Logger
 import kmpcommon.log.info
 import kotlinx.coroutines.CancellationException
@@ -126,7 +125,7 @@ internal class ServerStateHolder(
     }
 
     fun radio(song: ServerSong) = attempt {
-        if (!startServerRadio(coordinator.player, server, song.id, downloads)) error.value = UiText.Resource(Res.string.mix_empty)
+        if (!coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, song.id))) error.value = UiText.Resource(Res.string.mix_empty)
     }
 
     fun editSmart(playlist: ServerPlaylist) = attempt {
@@ -167,7 +166,7 @@ internal class ServerStateHolder(
             error.value = null
             try {
                 if (mix == SmartMix.Radio && seed != null) {
-                    if (!startServerRadio(coordinator.player, server, seed, downloads)) error.value = UiText.Resource(Res.string.mix_empty)
+                    if (!coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, seed))) error.value = UiText.Resource(Res.string.mix_empty)
                 } else {
                     val songs = server.mixSongs(mix, seed)
                     if (songs.isEmpty()) error.value = UiText.Resource(Res.string.mix_empty) else play(songs, 0, false, from())

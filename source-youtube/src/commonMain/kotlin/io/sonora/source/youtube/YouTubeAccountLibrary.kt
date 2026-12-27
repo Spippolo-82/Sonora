@@ -43,7 +43,7 @@ internal class YouTubeAccountLibrary(
     /** The Liked music playlist's songs, which stand for the account's own tracks. */
     suspend fun likedSongs(): List<YtFeedItem> = cached({ liked }, { liked = it }) {
         val likedUri = YouTubeSource.uri(MediaEntityType.Playlist, LIKED_PLAYLIST)
-        links.detailPages(likedUri, logger?.fork("youtube-liked")).items().filter { it.kind == YtFeedItem.KIND_VIDEO }
+        links.detailPages(likedUri, logger?.fork("youtube-liked"), MAX_LIKED_PAGES).items().filter { it.kind == YtFeedItem.KIND_VIDEO }
     }
 
     private suspend fun cached(
@@ -60,6 +60,7 @@ internal class YouTubeAccountLibrary(
     private companion object {
         const val LIKED_PLAYLIST = "VLLM"
         const val MAX_PAGES = 10
+        const val MAX_LIKED_PAGES = 40
         val TTL = 60.seconds
     }
 }

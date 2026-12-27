@@ -2,11 +2,8 @@ package io.sonora.ui.server
 
 import androidx.compose.runtime.Composable
 import io.sonora.core.design.MenuEntry
-import io.sonora.core.model.AlbumRef
-import io.sonora.core.model.ArtistRef
-import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
-import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.playback.canonicalTrack
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
@@ -124,11 +121,3 @@ internal fun ItemActions.with(extra: List<MenuEntry>): ItemActions =
     ItemActions(entries + extra, checked, title, subtitle, swipe, kinds, videoKinds, mark, art, disabled)
 
 private fun ServerSong.albumOf(id: String) = ServerAlbum(id, album ?: title, artist, artistId, year, songCount = 0, coverId = coverId)
-
-internal fun ServerSong.canonicalTrack(account: ServerAccount): CanonicalTrack = CanonicalTrack(
-    ServerSource.uri(account, MediaEntityType.Track, id),
-    title,
-    artists = listOfNotNull(artist?.let { ArtistRef(it, artistId?.let { a -> ServerSource.uri(account, MediaEntityType.Artist, a) }) }),
-    album = album?.let { AlbumRef(it, albumId?.let { a -> ServerSource.uri(account, MediaEntityType.Album, a) }) },
-    durationMs = durationMs,
-)

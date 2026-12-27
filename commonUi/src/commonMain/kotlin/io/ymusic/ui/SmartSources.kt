@@ -1,59 +1,65 @@
 package io.ymusic.ui
 
+import io.sonora.core.marks.SourceMarks
+import io.sonora.core.model.MediaUri
+import io.sonora.core.playback.SourceTracks
+import io.sonora.core.spi.LibraryTracksCapability
+import io.sonora.core.spi.LocalSource
+import io.sonora.core.spi.MusicSourceExtension
+import io.sonora.core.spi.SourceRegistry
+import io.sonora.core.spi.YouTubeSource
+import io.sonora.core.spi.capability
+import io.sonora.core.spi.has
+import io.sonora.core.spi.playlists.SmartField
 import io.sonora.core.spi.playlists.SmartMark
 import io.sonora.core.spi.playlists.SmartPlayStat
 import io.sonora.core.spi.playlists.SmartPlaylist
 import io.sonora.core.spi.playlists.SmartSong
 import io.sonora.core.spi.playlists.SmartSongStats
-import io.sonora.core.spi.server.LibraryFilter
-import io.sonora.core.spi.server.MusicServer
-import io.sonora.core.spi.server.ServerSong
-import io.sonora.core.spi.server.SongSort
-import io.ymusic.dynamicengine.yt.YtFeedItem
-import io.ymusic.dynamicengine.yt.extractMusicBrowse
-import io.ymusic.dynamicengine.yt.extractMusicLibrary
-import io.ymusic.dynamicengine.yt.extractPlaylistDetail
-import io.ymusic.dynamicengine.yt.ytLoginStatus
+import io.sonora.core.spi.server.ServerSource
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.playhistory.ItemMark
 import io.ymusic.ui.playhistory.ListenKind
 import io.ymusic.ui.playhistory.LocalPlayStat
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.playhistory.titleKey
-import io.ymusic.ui.server.playable
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import io.ymusic.ui.server.errorText as serverErrorText
 
-/** The listening a smart playlist's rules read: device songs by their play-history code, server and YouTube songs by artist and title. */
+/** The listening a smart playlist's rules read: device songs by their play-history code, the other sources' by artist and title. */
 internal class SmartStats(
     val device: Map<String, LocalPlayStat>,
     val server: Map<String, LocalPlayStat>,
     val youtube: Map<String, LocalPlayStat> = emptyMap(),
     private val marks: Map<String, ItemMark> = emptyMap(),
+    /** The files downloaded from a source, by address, each with the song it is a copy of. */
+    private val copies: Map<String, MediaUri> = emptyMap(),
 ) : SmartSongStats {
     override fun playOf(song: SmartSong): SmartPlayStat? = when (val s = song as AppSmartSong) {
         is AppSmartSong.Device -> device[s.item.playlistCode]
-        is AppSmartSong.Server -> server[titleKey(s.artist, s.title)]
-        is AppSmartSong.YouTube -> youtube[titleKey(s.artist, s.title)]
+        is AppSmartSong.Source -> (if (s.uri.sourceType == YouTubeSource.SOURCE_TYPE) youtube else server)[titleKey(s.artist, s.title)]
     }?.let { SmartPlayStat(it.watchTimeMs, it.lastPlayedAt) }
 
-    /** The heart and stars as the song's menu shows them: the server's own, else those kept on this device. */
+    /** The heart and stars as the song's menu shows them; what the source listed counts until a mark kept here says else. */
     override fun markOf(song: SmartSong): SmartMark = when (val s = song as AppSmartSong) {
-        is AppSmartSong.Device -> marks["uri:${s.item.uri}"]?.let { SmartMark(it.liked, it.rating) } ?: SmartMark()
-        is AppSmartSong.Server -> {
-            val kept = marks["srv:${s.accountId}:${s.song.id}"]
-            SmartMark(s.song.starred || kept?.liked == true, s.song.rating ?: kept?.rating ?: 0)
+        is AppSmartSong.Device -> deviceMark(s)?.let { SmartMark(it.liked, it.rating) } ?: SmartMark()
+        is AppSmartSong.Source -> {
+            val kept = marks[SourceMarks.keyOf(s.uri)]
+            SmartMark(
+                liked = if (kept?.likeWaiting == true) kept.liked else s.song.of.favorite == true || kept?.liked == true,
+                rating = kept?.rating?.takeIf { it > 0 || kept.ratingWaiting } ?: s.song.of.rating ?: 0,
+            )
         }
-        is AppSmartSong.YouTube -> {
-            val kept = marks["yt:${s.item.videoId}"]
-            SmartMark(s.liked || kept?.liked == true, kept?.rating ?: 0)
-        }
+    }
+
+    private fun deviceMark(song: AppSmartSong.Device): ItemMark? {
+        val address = song.item.uri.toString()
+        val origin = copies[address] ?: song.item.youtubeVid?.takeIf { it.isNotEmpty() }?.let(YouTubeSource::trackUri)
+        return origin?.let { marks[SourceMarks.keyOf(it)] } ?: LocalSource.fileUri(address)?.let { marks[SourceMarks.keyOf(it)] }
     }
 
     companion object {
@@ -65,111 +71,49 @@ internal class SmartStats(
                 history.localStats(),
                 history.listens.titleStats(ListenKind.Server),
                 history.listens.titleStats(ListenKind.YouTube),
-                history.marks.all(),
+                graph.marks.all(),
+                graph.tracks.copies().entries.associate { (track, file) -> file to track },
             )
         }
     }
 }
 
-/** YouTube's songs for smart playlists: the signed-in account's liked songs and every YouTube song heard in Sonora. */
-internal object SmartYouTubeSongs {
-    private val lock = Mutex()
-    private var memory: Pair<Long, List<AppSmartSong.YouTube>>? = null
-
-    suspend fun load(graph: AppGraph, log: Logger?): List<AppSmartSong.YouTube> {
-        val now = Clock.System.now().toEpochMilliseconds()
-        lock.withLock { memory }?.takeIf { now - it.first < MEMORY_MS }?.let { return it.second }
-        val heard = graph.playHistory?.listens?.heard(ListenKind.YouTube).orEmpty().mapNotNull { listen ->
-            (listen.item as? PlayableItem.YtMedia)?.let { AppSmartSong.YouTube(it, listen.album, listen.at) }
-        }
-        val firstHeard = heard.associateBy { it.item.videoId }
-        val liked = if (graph.engines.ytLoginStatus()) likedSongs(graph, log) else emptyList()
-        val songs = (liked.map { item -> (firstHeard[item.videoId] ?: AppSmartSong.YouTube(item, null, null)).copy(liked = true) } + heard)
-            .distinctBy { it.item.videoId }
-        lock.withLock { memory = now to songs }
-        return songs
-    }
-
-    private suspend fun likedSongs(graph: AppGraph, log: Logger?): List<PlayableItem.YtMedia> {
-        val library = graph.engines.extractMusicLibrary(logger = log).sections.flatMap { it.items }
-        val url = library.firstOrNull { it.kind == YtFeedItem.KIND_PLAYLIST && it.id.removePrefix("VL") == LIKED }?.url ?: return emptyList()
-        val out = mutableListOf<PlayableItem.YtMedia>()
-        var continuation: String? = null
-        repeat(MAX_PAGES) {
-            val page = if (url.startsWith(MusicBrowsePrefix)) {
-                graph.engines.extractMusicBrowse(url, continuation, logger = log)
-            } else {
-                graph.engines.extractPlaylistDetail(url, continuation, logger = log)
-            }
-            page.sections.flatMap { it.items }.filter { it.kind == YtFeedItem.KIND_VIDEO }.forEach { out += it.toYtMedia() }
-            continuation = page.continuation ?: return out
-        }
-        return out
-    }
-
-    private const val LIKED = "LM"
-    private const val MAX_PAGES = 40
-    private const val MEMORY_MS = 10 * 60_000L
+/** The stored key of [source] in [SmartPlaylist.sources]: fixed, never changed. */
+internal fun smartKeyOf(source: MusicSourceExtension): String = when (source.sourceType) {
+    LocalSource.SOURCE_TYPE -> SmartPlaylist.DEVICE
+    YouTubeSource.SOURCE_TYPE -> SmartPlaylist.YOUTUBE
+    ServerSource.SOURCE_TYPE -> source.id
+    else -> "${source.sourceType}/${source.id}"
 }
 
-/** Every song of a music server, for smart playlists: the saved library list while it is fresh, else fetched again. */
-internal object SmartServerSongs {
-    private val lock = Mutex()
-    private val memory = HashMap<String, Pair<Long, List<ServerSong>>>()
+private fun SourceRegistry.bySmartKey(key: String): MusicSourceExtension? = activeSources.value.firstOrNull { smartKeyOf(it) == key }
 
-    suspend fun load(graph: AppGraph, server: MusicServer, log: Logger?): List<ServerSong> {
-        val key = librarySaveKey(server.account.id, SearchKind.Songs)
-        val now = Clock.System.now().toEpochMilliseconds()
-        lock.withLock { memory[key] }?.takeIf { now - it.first < MEMORY_MS }?.let { return it.second }
-        val cache = graph.playHistory?.screenCache
-        val saved = cache?.savedAt(key)?.takeIf { now - it < SAVED_MS }?.let { at ->
-            try {
-                cache.read(key)?.let { at to ServerSongsCodec.decode(it) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log?.log(Logger.Level.WARN, "saved songs $key could not be read", e)
-                null
-            }
-        }
-        val songs = saved?.second ?: fetch(server)
-        lock.withLock { memory[key] = (saved?.first ?: now) to songs }
-        return songs
-    }
+/** The sources with a library of their own that the app has no page for yet, which smart playlists can still read. */
+internal fun SourceRegistry.otherLibraries(): List<MusicSourceExtension> = otherSources().filter { it.has<LibraryTracksCapability>() }
 
-    private suspend fun fetch(server: MusicServer): List<ServerSong> {
-        val all = mutableListOf<ServerSong>()
-        while (true) {
-            val next = server.songs(SongSort.Title, LibraryFilter(), start = all.size, count = SERVER_PAGE)
-            all += next
-            if (next.size < SERVER_PAGE) return all
-        }
-    }
+/** The sources that are neither the device, YouTube nor a music server, which have pages and settings of their own. */
+fun SourceRegistry.otherSources(): List<MusicSourceExtension> =
+    activeSources.value.filter { it.sourceType !in setOf(LocalSource.SOURCE_TYPE, YouTubeSource.SOURCE_TYPE, ServerSource.SOURCE_TYPE) }
 
-    private const val MEMORY_MS = 10 * 60_000L
-    private const val SAVED_MS = 24 * 60 * 60_000L
-}
+/** The rule fields source [key] tells nothing of. */
+internal fun SourceRegistry.smartUnknown(key: String): Set<SmartField> = bySmartKey(key)?.capability<LibraryTracksCapability>()?.unknownFields.orEmpty()
 
-/** The songs of [playlist]'s sources its rules pick; a server that is gone adds nothing. */
-internal suspend fun smartCandidates(graph: AppGraph, playlist: SmartPlaylist, log: Logger?): List<AppSmartSong> = buildList {
+private suspend fun sourceSongs(graph: AppGraph, key: String): List<AppSmartSong> =
+    graph.core.sources.bySmartKey(key)?.let { source -> graph.collections.songs(source).map { AppSmartSong.Source(it) } }.orEmpty()
+
+/** The songs of [playlist]'s sources its rules pick; a source that is gone adds nothing. */
+internal suspend fun smartCandidates(graph: AppGraph, playlist: SmartPlaylist): List<AppSmartSong> = buildList {
     if (SmartPlaylist.DEVICE in playlist.sources) graph.mediaStore?.allItems()?.forEach { add(AppSmartSong.Device(it)) }
-    if (SmartPlaylist.YOUTUBE in playlist.sources) addAll(SmartYouTubeSongs.load(graph, log))
-    for (accountId in playlist.serverIds) {
-        val server = graph.serverRefs.server(accountId) ?: continue
-        SmartServerSongs.load(graph, server, log).forEach { add(AppSmartSong.Server(accountId, it)) }
-    }
+    (playlist.sources - SmartPlaylist.DEVICE).forEach { addAll(sourceSongs(graph, it)) }
 }
 
 /** [playlist]'s songs right now, ready to play from any of its sources. */
-internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist, log: Logger?): MixedPlaylistSongs {
-    val candidates = smartCandidates(graph, playlist, log)
+internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist): MixedPlaylistSongs {
+    val candidates = smartCandidates(graph, playlist)
     val stats = SmartStats.load(graph)
     val picked = withContext(Dispatchers.Default) { graph.smartPlaylists.pick(playlist, candidates, stats, Clock.System.now().toEpochMilliseconds()) }
-    val playable = HashMap<AppSmartSong, PlayableItem>()
-    picked.filterIsInstance<AppSmartSong.Server>().groupBy { it.accountId }.forEach { (accountId, songs) ->
-        val server = graph.serverRefs.server(accountId) ?: return@forEach
-        server.playable(songs.map { it.song }).zip(songs).forEach { (item, song) -> playable[song] = item }
-    }
+    val listed = picked.filterIsInstance<AppSmartSong.Source>().filter { it.song.item == null }
+    val playable = listed.zip(graph.tracks.items(listed.map { it.song.of.track })).toMap()
     val items = mutableListOf<PlayableItem>()
     val refs = mutableListOf<String?>()
     for (song in picked) {
@@ -178,27 +122,18 @@ internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist
                 items += song.item.toLocalMedia()
                 refs += null
             }
-            is AppSmartSong.Server -> playable[song]?.let {
+            is AppSmartSong.Source -> (song.song.item ?: playable[song])?.let {
                 items += it
-                refs += "${song.accountId}/${song.song.id}"
-            }
-            is AppSmartSong.YouTube -> {
-                items += song.item
-                refs += null
+                refs += SourceTracks.refOf(song.uri)
             }
         }
     }
     return MixedPlaylistSongs(playlist.name, items, refs)
 }
 
-/** Source [key]'s songs for the editor (YouTube or a server account); a failure is told through [notice] and reads as no songs. */
+/** Source [key]'s songs for the editor; a failure is told through [notice] and reads as no songs. */
 internal suspend fun smartEditorSourceSongs(graph: AppGraph, key: String, log: Logger?, notice: suspend (String) -> Unit): List<AppSmartSong> = try {
-    if (key == SmartPlaylist.YOUTUBE) {
-        SmartYouTubeSongs.load(graph, log)
-    } else {
-        val server = graph.serverRefs.server(key)
-        server?.let { SmartServerSongs.load(graph, it, log).map { song -> AppSmartSong.Server(key, song) } }.orEmpty()
-    }
+    sourceSongs(graph, key)
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {

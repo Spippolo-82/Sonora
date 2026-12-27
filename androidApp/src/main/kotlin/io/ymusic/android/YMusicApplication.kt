@@ -826,7 +826,7 @@ class YMusicApplication : Application() {
                 },
                 logger = rootLogger,
                 playerResponse = ytResolver::playerResponse,
-                serverFiles = { songId -> ServerOffline.file(servers, songId) },
+                serverFiles = { songId -> ServerOffline.file(servers, sonoraCore.sources, songId) },
             )
         }
 

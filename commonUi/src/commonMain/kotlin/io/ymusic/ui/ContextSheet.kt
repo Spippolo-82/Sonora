@@ -44,8 +44,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.sonora.ui.widgets.PageNotice
@@ -66,7 +68,6 @@ import io.ymusic.ui.resources.page_load_failed
 import io.ymusic.ui.resources.retry
 import io.ymusic.ui.resources.showcase_radio
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.startServerRadio
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
@@ -146,7 +147,7 @@ internal fun ContextSheet(coordinator: PlaybackCoordinator, subject: ContextSubj
                             onDismiss()
                             scope.launch {
                                 try {
-                                    startServerRadio(coordinator.player, onServer, subject.songId, coordinator.graph.downloads)
+                                    coordinator.startRadio(ServerSource.uri(onServer.account, MediaEntityType.Track, subject.songId))
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
