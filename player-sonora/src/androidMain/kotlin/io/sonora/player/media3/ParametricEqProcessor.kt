@@ -20,6 +20,7 @@ import kotlin.math.roundToInt
 
 /** The parametric curve of [control] on 16-bit PCM, a cascade of biquads per channel with the curve's preamp, then its crossfeed on stereo and a peak limiter. */
 internal class ParametricEqProcessor(private val control: ParametricEqControl) : BaseAudioProcessor() {
+    private val join = SongJoin()
     private var built: EqCurve? = null
     private var coefficients = DoubleArray(0)
     private var state = DoubleArray(0)
@@ -36,9 +37,6 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioFormat.NOT_SET
-        built = null
-        crossfeed = null
-        limiterRelease = 1.0 - exp(-1.0 / (LIMITER_RELEASE_S * inputAudioFormat.sampleRate))
         return inputAudioFormat
     }
 
@@ -118,7 +116,14 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
         built = curve
     }
 
+    override fun onQueueEndOfStream() = join.ended(inputAudioFormat)
+
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        if (join.carriesOn(inputAudioFormat)) return
+        // The filters depend on the sample rate, which may be another one from here on.
+        built = null
+        crossfeed = null
+        limiterRelease = 1.0 - exp(-1.0 / (LIMITER_RELEASE_S * inputAudioFormat.sampleRate))
         state.fill(0.0)
         lowLeft = 0.0
         lowRight = 0.0

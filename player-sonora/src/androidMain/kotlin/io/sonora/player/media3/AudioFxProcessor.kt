@@ -18,10 +18,27 @@ import io.ymusic.mse.AudioFxNative
 import java.nio.ByteBuffer
 
 /**
+ * Tells a flush between two songs from a seek's: the first follows the end of the stream and keeps the effects' memory,
+ * so a record that runs from one song into the next does not click there.
+ */
+internal class SongJoin {
+    private var endedFormat: AudioFormat? = null
+
+    fun ended(format: AudioFormat) {
+        endedFormat = format
+    }
+
+    /** Asked once per flush, with the format of what comes next. */
+    fun carriesOn(format: AudioFormat): Boolean = (endedFormat == format).also { endedFormat = null }
+}
+
+/**
  * MSE-style stretch then color on ExoPlayer PCM. Volume stays on `ExoPlayer.volume`.
  * Video still follows [PlaybackParameters.speed] on the renderer.
  */
 internal class AudioFxProcessor(private val handle: Long) : BaseAudioProcessor() {
+    private val join = SongJoin()
+
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT || inputAudioFormat.channelCount !in 1..2) {
             return AudioFormat.NOT_SET
@@ -62,7 +79,10 @@ internal class AudioFxProcessor(private val handle: Long) : BaseAudioProcessor()
         AudioFxNative.color(handle, out, 0, nout, ch)
     }
 
+    override fun onQueueEndOfStream() = join.ended(inputAudioFormat)
+
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        if (join.carriesOn(inputAudioFormat)) return
         if (handle != 0L) AudioFxNative.reset(handle)
     }
 

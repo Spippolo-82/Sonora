@@ -65,6 +65,13 @@ internal class StartLog(private val log: Logger) : TransferListener {
             }
         })
         player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onAudioUnderrun(
+                eventTime: AnalyticsListener.EventTime,
+                bufferSize: Int,
+                bufferSizeMs: Long,
+                elapsedSinceLastFeedMs: Long,
+            ) = log.log(Logger.Level.WARN, "the output ran out of sound: buffer=${bufferSizeMs}ms last fed ${elapsedSinceLastFeedMs}ms ago")
+
             override fun onLoadError(
                 eventTime: AnalyticsListener.EventTime,
                 loadEventInfo: LoadEventInfo,
@@ -91,6 +98,12 @@ internal class StartLog(private val log: Logger) : TransferListener {
     /** The playing song came to its end and the next one is about to be loaded. */
     fun ended() {
         endedAt = now()
+    }
+
+    /** The next song was held ready and is already playing. */
+    fun wentOn() {
+        if (endedAt != 0L) log.log(Logger.Level.INFO, "next song without stopping the sound")
+        endedAt = 0L
     }
 
     /** The user paused, or a crossfade covers the change: there is no pause of the engine's to time. */

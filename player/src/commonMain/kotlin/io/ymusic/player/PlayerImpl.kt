@@ -635,6 +635,9 @@ internal class PlayerImpl(
         if (released) return
         if (enabled) setSleepTimer(null)
         _sleepAfterCurrent.value = enabled
+        // An engine holding the next song would run into it at the end of this one.
+        if (enabled) (_currentEngine.value as? LocalPlayer)?.takeIf { prepareNextArmed }?.let { preloadOn(it, null) }
+        prepareNextArmed = false
         syncEngineLoop()
     }
 
@@ -698,6 +701,7 @@ internal class PlayerImpl(
 
     private fun refreshPrepareNext() {
         prepareNextIndex = controller.peekNext(userInitiated = false)
+        if (prepareNextIndex == null && prepareNextArmed) (_currentEngine.value as? LocalPlayer)?.let { preloadOn(it, null) }
         prepareNextArmed = false
         nextFromPage = false
         if (rolledGeneration != loadGeneration) {
@@ -823,6 +827,7 @@ internal class PlayerImpl(
             prepareNextArmed = true
             return
         }
+        if (nextEngine is LocalPlayer && nextEngine === engine && _sleepAfterCurrent.value) return
         if (nextEngine.status.value.state.readyToLoad) {
             preloadOn(nextEngine, nextItem)
             if (!currentConfig.crossfadeSameAlbum) _currentEngine.value?.setConfig(engineConfig)
