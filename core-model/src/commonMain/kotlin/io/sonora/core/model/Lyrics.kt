@@ -13,8 +13,6 @@ data class LyricLine(val timeMs: Long?, val text: String, val words: List<LyricW
 data class Lyrics(val lines: List<LyricLine>, val source: String) {
     val synced: Boolean get() = lines.isNotEmpty() && lines.all { it.timeMs != null }
 
-    val wordSynced: Boolean get() = synced && lines.any { it.words != null }
-
     /** The same lyrics [offsetMs] later (earlier when negative). */
     fun shifted(offsetMs: Long): Lyrics = if (offsetMs == 0L || !synced) {
         this

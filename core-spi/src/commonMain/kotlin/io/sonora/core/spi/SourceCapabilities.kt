@@ -91,8 +91,3 @@ interface PlaylistWriteCapability : SourceCapability {
 interface LyricsProviderCapability : SourceCapability {
     suspend fun lyrics(track: CanonicalTrack): Lyrics?
 }
-
-/** Fed every [PlaybackEvent] of this source's tracks; decides itself what to scrobble or sync. */
-interface ScrobbleSyncCapability : SourceCapability {
-    suspend fun onPlaybackEvent(event: PlaybackEvent)
-}

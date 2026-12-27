@@ -69,10 +69,12 @@ Ottimizzazione della UX e dell'usabilità.
 - [x] YouTube nelle playlist smart, accanto a dispositivo e server
 
 ### Icone dei servizi
-- [ ] Il logo di ogni fonte e servizio dove compare il suo nome: Navidrome, Subsonic, Jellyfin, Plex, YouTube, WebDAV e gli archivi cloud
-- [ ] Lo stesso per scrobbling e consigli: Last.fm, Libre.fm, ListenBrainz
-- [ ] Icone nei menu fonti, in Fonti e account, nei chip delle playlist smart e accanto ai brani; una versione monocromatica dove serve (Android Auto, notifiche)
-- [ ] Stile Material 3 Expressive: logo dentro una forma espressiva su contenitore tonale del tema (logo a colori solo dove si sceglie o si gestisce la fonte, monocromatico tinto col colore del tema nelle liste e nei chip), con dimensioni e forme comuni a tutte le icone
+- [x] Il logo di Navidrome, Jellyfin, Plex, YouTube e YouTube Music dove compare il loro nome: menu delle fonti, Fonti e account, chip di Cerca, Libreria e playlist smart, accanto ai brani
+- [x] Il logo di Last.fm e ListenBrainz nello scrobbling
+- [x] Stile Material 3 Expressive: logo a colori dentro una forma espressiva su contenitore tonale dove si sceglie o si gestisce la fonte, monocromatico tinto col colore del tema nelle liste e nei chip
+- [ ] Il logo di ListenBrainz sui suoi ripiani della Home e in Personalizza Home, quello della fonte nei filtri di Riascolta, le icone monocromatiche nelle schede di Android Auto
+- [ ] Il simbolo di Libre.fm nello scrobbling
+- Subsonic e WebDAV restano con un'icona generica
 
 ### Documentazione
 - [x] Pagina del progetto su GitHub aggiornata con tutte le funzioni
@@ -81,10 +83,12 @@ Ottimizzazione della UX e dell'usabilità.
 
 ## 3.0: struttura modulare
 
-- [ ] Refactoring: ogni fonte come modulo che si aggancia a un contratto comune (libreria, ricerca, riproduzione, preferiti e voto, testi, download, modifica tag dove possibile), così che una fonte nuova funzioni con tutte le funzioni di Sonora senza toccarle una per una
-- [ ] Le funzioni (playlist smart, radio, mix, Riascolta, Home, panoramica ascolti, Android Auto) lavorano sul contratto comune, non sui tipi di fonte
-- [ ] Ogni fonte dichiara cosa sa fare; l'interfaccia mostra solo le azioni disponibili
-- [ ] Migrazione per passi, con l'app sempre funzionante tra un passo e l'altro
+- [x] Ogni fonte in un modulo suo (`:source-local`, `:source-server`, `:source-youtube`) dietro il contratto comune di `:core-spi`: libreria, ricerca, riproduzione, playlist, testi, condivisione, con le capacità che ogni fonte dichiara
+- [x] Ogni funzione facoltativa in un modulo suo (`:feature-*`): testi, tag, equalizzatore, forma d'onda, scrobbling, Connect, podcast, playlist, condivisione, SponsorBlock
+- [ ] Nel contratto comune anche preferiti e voto, download e modifica dei tag, così che una fonte nuova funzioni con tutte le funzioni di Sonora senza toccarle una per una
+- [ ] Le funzioni rimaste sui tipi di fonte (playlist smart, radio, Riascolta, Android Auto) passano al contratto comune
+- [ ] L'interfaccia mostra ovunque solo le azioni che la fonte dichiara
+- La migrazione va per passi, con l'app sempre funzionante tra un passo e l'altro
 
 ## 4.x: un'interfaccia sola, più sicura
 
