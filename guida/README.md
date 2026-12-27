@@ -8,7 +8,7 @@ le immagini, è anche in un unico file: [Guida-Sonora.pdf](Guida-Sonora.pdf).
 2. [La pagina di riproduzione](02-riproduzione.md): comandi, pulsanti configurabili, coda, testi e il foglio ⋮.
 3. [Dispositivi](03-dispositivi.md): Chromecast e TV, la pagina dei tuoi dispositivi Sonora, Ascolta insieme.
 4. [Home e Libreria](04-home-e-libreria.md): la Home e come personalizzarla, il menu, la Libreria, le playlist Sonora e quelle smart,
-   Riascolta e Panoramica ascolti.
+   importare le playlist da altri servizi, modificare tag e copertine, Riascolta e Panoramica ascolti.
 5. [Cerca](05-cerca.md): una ricerca su tutte le sorgenti.
 6. [Download](06-download.md): scaricare, gestire i download, i nuovi tentativi da soli, solo Wi-Fi, download
    intelligenti.
@@ -17,7 +17,7 @@ le immagini, è anche in un unico file: [Guida-Sonora.pdf](Guida-Sonora.pdf).
 9. [Impostazioni e personalizzazione](09-impostazioni.md): le pagine delle impostazioni, le estensioni, gli
    aggiornamenti e il log dell'app.
 
-La guida descrive Sonora 4.2.2. Le immagini mostrano l'app in italiano, su un telefono, con brani e dispositivi di
+La guida descrive Sonora 4.2.18. Le immagini mostrano l'app in italiano, su un telefono, con brani e dispositivi di
 esempio.
 
 Le novità di ogni versione sono nel [changelog](../CHANGELOG.sonora.md). Se qualcosa non funziona come descritto,
