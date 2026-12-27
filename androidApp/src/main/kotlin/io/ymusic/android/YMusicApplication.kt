@@ -140,6 +140,7 @@ import io.ymusic.ytmedia.proxy.LocalMediaProxy
 import kmpcommon.WorkerThread
 import kmpcommon.log.Logger
 import kmpcommon.log.TeeLogger
+import kmpcommon.log.info
 import kmpcommon.uri.Uri
 import kmpffmpeg.AndroidFfInputResolver
 import kmpffmpeg.metadata.FfmpegMetadataGetter
@@ -1051,6 +1052,8 @@ class YMusicApplication : Application() {
                 File(cacheDir, "autoeq").toOkioPath(),
                 rootLogger,
             )
+            val offloadLogger = rootLogger.fork("audio-offload")
+            appScope.launch { io.sonora.player.offloadReports(this@YMusicApplication).collect { offloadLogger.info(it) } }
         }
         File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.let { bin ->
             installWaveforms(

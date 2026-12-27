@@ -3,14 +3,12 @@
 package io.sonora.player
 
 import android.content.Context
-import android.os.Looper
 import android.os.SystemClock
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -20,22 +18,8 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.ResolvingDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.DefaultRenderersFactory
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.SubtitleView
-import io.sonora.player.media3.AudioFxProcessor
-import io.sonora.player.media3.AudioFxProcessorChain
-import io.sonora.player.media3.AudioFxTimingSink
-import io.sonora.player.media3.ParametricEqProcessor
 import io.sonora.player.media3.audioStreamOf
-import io.ymusic.mse.AudioFxNative
 import io.ymusic.player.AudioSessionSource
 import io.ymusic.player.AudioStreamInfo
 import io.ymusic.player.AudioStreamSource
@@ -65,14 +49,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import projectcommon.net.HostCredentials
-
-/** Music, spatialized where the device can (a multichannel track through the Spatializer); focus stays with the shell. */
-private val MusicAudioAttributes = AudioAttributes.Builder()
-    .setUsage(C.USAGE_MEDIA)
-    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-    .setSpatializationBehavior(C.SPATIALIZATION_BEHAVIOR_AUTO)
-    .build()
 
 /**
  * Media3 ExoPlayer backend. ExoPlayer has strict single-thread affinity — it is bound to the main
@@ -109,58 +85,13 @@ internal class SonoraLocalPlayer(
     private val _audioStream = MutableStateFlow<AudioStreamInfo?>(null)
     override val audioStream: StateFlow<AudioStreamInfo?> = _audioStream.asStateFlow()
 
-    private val fxHandle = AudioFxNative.create()
-    private val fxProcessor = AudioFxProcessor(fxHandle)
-    private var fxTiming: AudioFxTimingSink? = null
-
     private val _audioSessionId = MutableStateFlow(0)
     override val audioSessionId: StateFlow<Int> = _audioSessionId.asStateFlow()
 
     private val appContext = context.applicationContext
 
-    private val player = ExoPlayer.Builder(appContext)
-        .setLooper(Looper.getMainLooper())
-        .setRenderersFactory(
-            object : DefaultRenderersFactory(context.applicationContext) {
-                override fun buildAudioSink(
-                    context: Context,
-                    enableFloatOutput: Boolean,
-                    enableAudioOutputPlaybackParams: Boolean,
-                ): AudioSink = AudioFxTimingSink(
-                    DefaultAudioSink.Builder(context)
-                        .setEnableFloatOutput(enableFloatOutput)
-                        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                        .setAudioProcessorChain(AudioFxProcessorChain(fxProcessor, parametricEq?.let(::ParametricEqProcessor)))
-                        .build(),
-                ).also { fxTiming = it }
-            }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
-        )
-        .setLoadControl(
-            DefaultLoadControl.Builder()
-                .setBufferDurationsMs(
-                    MIN_BUFFER_MS,
-                    MAX_BUFFER_MS,
-                    START_BUFFER_MS,
-                    DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
-                )
-                .setTargetBufferBytes(TARGET_BUFFER_BYTES)
-                .build(),
-        )
-        // Follows 308 and http→https redirects itself: HttpURLConnection follows neither.
-        .setMediaSourceFactory(
-            DefaultMediaSourceFactory(
-                DefaultDataSource.Factory(
-                    appContext,
-                    ResolvingDataSource.Factory(DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)) { spec ->
-                        HostCredentials.authorizationFor(spec.uri.toString())
-                            ?.let { spec.withAdditionalHeaders(mapOf("Authorization" to it)) } ?: spec
-                    },
-                ),
-            )
-                .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy()),
-        )
-        .setAudioAttributes(MusicAudioAttributes, false)
-        .build()
+    private val voice = EngineVoice(appContext, parametricEq, readAhead = true)
+    private val player = voice.player
 
     private var released = false
     private var audioOnly = false
@@ -176,8 +107,17 @@ internal class SonoraLocalPlayer(
     private val subtitleView: SubtitleView? = rootView?.let { SubtitleView(it.context) }
 
     /** Plays the outgoing item's tail, fading out, while the next one fades in; built on the first crossfade. */
-    private var fader: ExoPlayer? = null
+    private var fader: EngineVoice? = null
     private var fadeJob: Job? = null
+
+    /** What [fader] plays with: the live settings, with the outgoing song's normalization kept. */
+    private var tailConfig = PlaybackConfig()
+
+    /** The outgoing song's volume over [appliedConfig]'s, which follows the next song once that one is loaded. */
+    private var tailVolumeRatio = 1f
+
+    /** The outgoing item whose tail could not be played: it ends without a crossfade. */
+    private var unfadable: MediaItem? = null
 
     /** True once a crossfade has moved the main player onto the next item, until that item's fade-in ends. */
     private var fadeSwitched = false
@@ -193,7 +133,12 @@ internal class SonoraLocalPlayer(
 
     init {
         _audioSessionId.value = player.audioSessionId
-        parametricEq?.onModeChange = { scope.launch { applyColor(appliedConfig) } }
+        parametricEq?.onModeChange = {
+            scope.launch {
+                voice.applyColor(appliedConfig)
+                if (fadeJob != null) fader?.applyColor(tailConfig)
+            }
+        }
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.containsAny(
@@ -304,6 +249,9 @@ internal class SonoraLocalPlayer(
             failLoad(failedPreload.second)
             return
         }
+        unfadable = null
+        // Only the song changes on a load, so the two volumes differ by the songs' normalization.
+        if (fadeSwitched && config.volume > 0f) tailVolumeRatio *= appliedConfig.volume / config.volume
         // Apply config before prepare so the first frame is already at the right settings.
         appliedConfig = config
         audioOnly = config.audioOnly
@@ -314,7 +262,7 @@ internal class SonoraLocalPlayer(
             config.speed.coerceAtLeast(0.01f),
             config.pitchFactor.coerceIn(0.5f, 2f),
         )
-        applyColor(config)
+        voice.applyColor(config)
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, config.audioOnly || config.videoHidden)
             .build()
@@ -352,6 +300,7 @@ internal class SonoraLocalPlayer(
         }
         player.repeatMode = if (config.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         player.playWhenReady = playWhenReady
+        applyWakeMode()
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         showSurface(true)
     }
@@ -400,6 +349,15 @@ internal class SonoraLocalPlayer(
             if (count == 2) player.removeMediaItem(1)
             if (mediaItem != null) preloadError = mediaItem to refusedItemError(refused)
         }
+        applyWakeMode()
+    }
+
+    /** With the screen off a stream needs the network awake too, a file only the processor. */
+    private fun applyWakeMode() {
+        val streams = (0 until player.mediaItemCount).any {
+            player.getMediaItemAt(it).localConfiguration?.uri?.scheme?.startsWith("http", ignoreCase = true) == true
+        }
+        player.setWakeMode(if (streams) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
     }
 
     override fun play() {
@@ -446,7 +404,11 @@ internal class SonoraLocalPlayer(
         if (config.eqBands != prev.eqBands || config.bassBoostDb != prev.bassBoostDb ||
             config.virtualizer != prev.virtualizer || config.preampDb != prev.preampDb
         ) {
-            applyColor(config)
+            voice.applyColor(config)
+            if (fadeJob != null) {
+                tailConfig = config.copy(preampDb = tailConfig.preampDb + config.preampDb - prev.preampDb)
+                fader?.applyColor(tailConfig)
+            }
         }
         if (config.preferVideoQuality.first != prev.preferVideoQuality.first || config.audioOnly != prev.audioOnly) {
             applyVideoQuality(config.preferVideoQuality.first)
@@ -564,8 +526,8 @@ internal class SonoraLocalPlayer(
     }
 
     override fun pcmLevels(out: FloatArray): Int {
-        if (released || fxHandle == 0L || out.isEmpty()) return 0
-        return AudioFxNative.levels(fxHandle, out, fxTiming?.pendingFrames() ?: 0)
+        if (released || out.isEmpty()) return 0
+        return voice.levels(out)
     }
 
     override fun release() {
@@ -574,10 +536,9 @@ internal class SonoraLocalPlayer(
         parametricEq?.onModeChange = null
         scope.cancel()
         rootView?.let { root -> videoContainer?.removeView(root) }
-        player.release()
+        voice.release()
         fader?.release()
         fader = null
-        AudioFxNative.destroy(fxHandle)
         _audioSessionId.value = 0
         _status.update { it.copy(state = PlaybackState.Uninitialized(isInitializing = false)) }
     }
@@ -660,19 +621,25 @@ internal class SonoraLocalPlayer(
         // The tail starts ahead of the main player and waits there, so the hand-over has no decoder start-up gap.
         val handOver = position + FADE_LEAD_MS
         val outgoing = player.getMediaItemAt(0)
-        val tail = fader ?: ExoPlayer.Builder(appContext)
-            .setLooper(Looper.getMainLooper())
-            .setAudioAttributes(MusicAudioAttributes, false)
+        if (unfadable?.let { sameUri(it, outgoing) } == true) return
+        val tailVoice = fader ?: EngineVoice(appContext, parametricEq, readAhead = false).also { fader = it }
+        val tail = tailVoice.player
+        tailConfig = appliedConfig
+        tailVolumeRatio = 1f
+        tailVoice.applyColor(tailConfig)
+        tail.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
-            .also { fader = it }
         tail.setMediaItem(outgoing, handOver)
         tail.playbackParameters = player.playbackParameters
-        tail.volume = appliedConfig.volume.coerceIn(0f, 1f)
+        tail.volume = tailVolume()
         tail.playWhenReady = false
         tail.prepare()
         fadeJob = scope.launch {
             while (tail.playbackState != Player.STATE_READY) {
                 if (tail.playbackState == Player.STATE_IDLE || tail.playbackState == Player.STATE_ENDED) {
+                    unfadable = outgoing
                     endFade()
                     return@launch
                 }
@@ -698,13 +665,15 @@ internal class SonoraLocalPlayer(
                 val angle = t * (Math.PI.toFloat() / 2f)
                 fadeIn = kotlin.math.sin(angle)
                 applyVolume()
-                tail.volume = appliedConfig.volume.coerceIn(0f, 1f) * kotlin.math.cos(angle)
+                tail.volume = tailVolume() * kotlin.math.cos(angle)
                 if (t >= 1f) break
                 delay(FADE_STEP_MS)
             }
             endFade()
         }
     }
+
+    private fun tailVolume(): Float = (appliedConfig.volume * tailVolumeRatio).coerceIn(0f, 1f)
 
     private fun skippedLead(item: MediaItem?): Long =
         if (silences?.skipSilence == true && item != null) silences.of(item)?.leadMs ?: 0L else 0L
@@ -738,7 +707,7 @@ internal class SonoraLocalPlayer(
     private fun endFade() {
         fadeJob = null
         fadeSwitched = false
-        fader?.let {
+        fader?.player?.let {
             it.stop()
             it.clearMediaItems()
         }
@@ -746,15 +715,6 @@ internal class SonoraLocalPlayer(
             fadeIn = 1f
             applyVolume()
         }
-    }
-
-    private fun applyColor(config: PlaybackConfig) {
-        if (fxHandle == 0L) return
-        val bands = parametricEq?.curve == null
-        AudioFxNative.setEq(fxHandle, FloatArray(10) { i -> if (bands) config.eqBands.getOrElse(i) { 0f } else 0f })
-        AudioFxNative.setBass(fxHandle, if (bands) config.bassBoostDb else 0f)
-        AudioFxNative.setVirtualizer(fxHandle, config.virtualizer)
-        AudioFxNative.setPreamp(fxHandle, config.preampDb)
     }
 
     private fun durationOrUnknown(): Long =
