@@ -11,9 +11,9 @@ import io.sonora.core.spi.SourceCapability
 import kotlin.reflect.KClass
 
 /**
- * The device library as a source. Its store, scans and file deletion stay offered while the user has
- * the source switched off ([browsable] false), since downloads and the play history live in it too;
- * only its browsing, search, streaming and playlists go.
+ * The device library as a source. Its store, scans, file deletion and everything about a song at hand stay offered
+ * while the user has the source switched off ([browsable] false), since downloads and the play history live in it too;
+ * only its browsing, search and playlists go.
  */
 class LocalMusicSourceExtension(val library: LocalLibrary, browsable: Boolean = true) : MusicSourceExtension {
     override val id: String = LocalSource.INSTANCE_ID
@@ -24,6 +24,8 @@ class LocalMusicSourceExtension(val library: LocalLibrary, browsable: Boolean = 
 
     override val capabilities: Set<SourceCapability> = buildSet {
         add(Store(library))
+        add(LocalTracks(library))
+        add(LocalTags(library))
         if (library.canScan) add(Scans(library))
         if (library.canDelete) add(Deletion(library))
         if (browsable) {

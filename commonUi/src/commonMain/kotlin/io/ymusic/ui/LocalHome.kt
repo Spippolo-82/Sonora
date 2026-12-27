@@ -186,8 +186,8 @@ internal fun LocalAlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (
 
 @Composable
 private fun ResumeShelf(graph: AppGraph, coordinator: PlaybackCoordinator, saved: List<PlayAgainSession>, onSeeAll: () -> Unit) {
-    val servers by graph.serverRefs.servers.collectAsState()
-    val sessions = remember(saved, servers) { saved.map(graph.serverRefs::artNow) }
+    val sources by graph.core.sources.activeSources.collectAsState()
+    val sessions = remember(saved, sources) { saved.map(graph.serverRefs::artNow) }
     val scope = rememberCoroutineScope()
     val showSnackbar = LocalSnackbar.current
     val log = remember { graph.logger?.fork("local-home") }

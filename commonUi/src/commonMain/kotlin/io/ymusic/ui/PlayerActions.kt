@@ -20,7 +20,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +56,6 @@ import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_reload_player
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.menu_start_radio
-import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.mixed_playlist_saved
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.queue_save_as_playlist
@@ -120,66 +118,18 @@ internal fun rememberPlayerSongActions(coordinator: PlaybackCoordinator, current
     val downloadLauncher = LocalDownloadLauncher.current
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val songId by io.ymusic.ui.server.rememberServerSongId(server, current, coordinator.graph.downloads)
-    val snackbar = LocalSnackbar.current
-    val radioEmpty = stringResource(Res.string.mix_empty)
-    val scope = rememberCoroutineScope()
     val onServer = server
     val serverSong = songId
     val downloadable = coordinator.downloadable(current)
-    val localRadio = rememberLocalRadio(coordinator)
-    val librarySong = (current as? PlayableItem.LocalMedia)?.mediaId?.takeIf { coordinator.graph.mediaStore != null }
-    val downloads = coordinator.graph.downloads
-    val scans = LocalScanController.current
-    val serverStream = if (onServer != null && serverSong != null && downloads != null) {
-        (current as? PlayableItem.LocalMedia)?.uri?.let(onServer::songIdOf) != null
-    } else {
-        false
-    }
+    val source = io.sonora.ui.nowplaying.rememberSourceSongActions(coordinator, current)
     return PlayerSongActions(
         addToPlaylist = when {
             video != null && ytPlaylists != null -> ({ ytPlaylists.addToPlaylist(video.videoId) })
             serverPlaylists != null && onServer != null && serverSong != null -> ({ serverPlaylists.open(onServer, listOf(serverSong)) })
             else -> null
         },
-        radio = if (onServer != null && serverSong != null) {
-            {
-                scope.launch {
-                    try {
-                        if (!io.ymusic.ui.server.startServerRadio(player, onServer, serverSong, coordinator.graph.downloads)) snackbar(radioEmpty)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        snackbar(io.ymusic.ui.server.errorText(e).load())
-                    }
-                }
-            }
-        } else if (librarySong != null) {
-            {
-                scope.launch {
-                    val seed = coordinator.graph.mediaStore?.findItem(librarySong)
-                    if (seed == null) snackbar(radioEmpty) else localRadio(seed, true)
-                }
-            }
-        } else {
-            null
-        },
-        download = when {
-            downloadLauncher != null && downloadable != null -> ({ downloadLauncher.launch(downloadable) })
-            serverStream && onServer != null && serverSong != null && downloads != null -> {
-                {
-                    scope.launch {
-                        try {
-                            io.sonora.ui.server.downloadServerSong(coordinator.graph, downloads, onServer, serverSong, snackbar, scans)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            snackbar(io.ymusic.ui.server.errorText(e).load())
-                        }
-                    }
-                }
-            }
-            else -> null
-        },
+        radio = source.radio,
+        download = if (downloadLauncher != null && downloadable != null) ({ downloadLauncher.launch(downloadable) }) else source.download,
     )
 }
 

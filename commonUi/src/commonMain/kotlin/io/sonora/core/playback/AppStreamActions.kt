@@ -1,5 +1,6 @@
 package io.sonora.core.playback
 
+import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.ShareFeature
 import io.sonora.core.spi.StreamActions
 import io.sonora.core.spi.StreamItem
@@ -7,7 +8,6 @@ import io.sonora.ui.playlists.PlaylistAdder
 import io.sonora.ui.server.ensureDownloadLocation
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
-import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.errorText
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
@@ -68,7 +68,7 @@ internal class AppStreamActions(
         get() = graph.core.features.get<ShareFeature>()?.let { feature ->
             { item ->
                 val media = item.toLocalMedia()
-                MarkTarget.File(item.url).mediaUri()?.let { feature.share(media.canonicalTrack(it, episode = true)) }
+                LocalSource.fileUri(item.url)?.let { feature.share(media.canonicalTrack(it, episode = true)) }
             }
         }
 }

@@ -60,7 +60,7 @@ Ottimizzazione della UX e dell'usabilità.
 - [x] Testi per i brani WebDAV: dal file .lrc accanto al brano o dai tag
 - [ ] Archivi cloud come fonte: Google Drive, OneDrive, Dropbox, Box, pCloud (ognuno chiede la registrazione dell'app presso il servizio per l'accesso) · *rimandato*
 - [x] "Aggiungi fonte" come un unico elenco di tutti i tipi, ognuno con la sua icona
-- [ ] Regola per ogni fonte nuova: è finita solo quando funziona con tutte le funzioni di Sonora (Libreria e Cerca, playlist smart e miste, radio, Mix rapidi, Riascolta, Home, scrobbling e panoramica ascolti, testi, cuore e voto, download, Ascolta insieme, Android Auto, widget)
+- [ ] Regola per ogni fonte nuova: è finita solo quando funziona con tutte le funzioni di Sonora (Libreria e Cerca, playlist smart e miste, radio, Mix rapidi, Riascolta, Home, scrobbling e panoramica ascolti, testi, cuore e voto, download, Ascolta insieme, Android Auto, widget) · *elenco e passi in [`core-spi/README.md`](core-spi/README.md)* · *fatto, arriva con il prossimo rilascio*
 - [x] Indice comune per le cartelle di file (WebDAV, archivi cloud): tag letti una volta e tenuti aggiornati
 - [x] Radio calcolata in Sonora per i brani del dispositivo: brani simili per artista, genere ed epoca, più gli artisti simili di Last.fm o ListenBrainz presenti nella libreria
 - [x] La stessa radio per le cartelle di file (WebDAV, archivi cloud)
@@ -87,9 +87,10 @@ Ottimizzazione della UX e dell'usabilità.
 
 - [x] Ogni fonte in un modulo suo (`:source-local`, `:source-server`, `:source-youtube`) dietro il contratto comune di `:core-spi`: libreria, ricerca, riproduzione, playlist, testi, condivisione, con le capacità che ogni fonte dichiara
 - [x] Ogni funzione facoltativa in un modulo suo (`:feature-*`): testi, tag, equalizzatore, forma d'onda, scrobbling, Connect, podcast, playlist, condivisione, SponsorBlock
-- [ ] Nel contratto comune anche preferiti e voto, download e modifica dei tag, così che una fonte nuova funzioni con tutte le funzioni di Sonora senza toccarle una per una
-- [ ] Le funzioni rimaste sui tipi di fonte (playlist smart, radio, Riascolta, Android Auto) passano al contratto comune
-- [ ] L'interfaccia mostra ovunque solo le azioni che la fonte dichiara
+- [ ] Nel contratto comune anche preferiti e voto, download e modifica dei tag, così che una fonte nuova funzioni con tutte le funzioni di Sonora senza toccarle una per una · *fatto, arriva con il prossimo rilascio*
+- [ ] Le funzioni rimaste sui tipi di fonte (playlist smart, radio, Riascolta, Android Auto) passano al contratto comune · *fatto, arriva con il prossimo rilascio*
+- [ ] L'interfaccia mostra ovunque solo le azioni che la fonte dichiara · *fatto, arriva con il prossimo rilascio*
+- [ ] Una fonte nuova compare da sola nel menu delle fonti, in Libreria e con le sue pagine di album, artista e playlist, senza schermate scritte per lei
 - La migrazione va per passi, con l'app sempre funzionante tra un passo e l'altro
 
 ## 4.x: un'interfaccia sola, più sicura

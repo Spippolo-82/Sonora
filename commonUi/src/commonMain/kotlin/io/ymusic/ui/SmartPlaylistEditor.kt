@@ -172,6 +172,7 @@ internal fun SmartPlaylistEditor(
     onDismiss: () -> Unit,
     onSave: (SmartPlaylist) -> Unit,
     log: Logger? = null,
+    unknownTo: (String) -> Set<SmartField> = { emptySet() },
     native: (String) -> ServerSmartPlaylists? = { null },
     onSaveNative: (accountId: String, name: String, rules: SmartRules) -> Unit = { _, _, _ -> },
 ) {
@@ -182,7 +183,7 @@ internal fun SmartPlaylistEditor(
     var limit by remember { mutableStateOf(initial?.limit ?: 0) }
     var picked by remember { mutableStateOf(initial?.sources ?: setOf(sources.firstOrNull()?.key ?: SmartPlaylist.DEVICE)) }
     val nativeTarget = picked.singleOrNull()?.takeIf { initial == null }?.let { key -> native(key)?.let { key to it } }
-    val fields = SmartField.commonTo(picked)
+    val fields = SmartField.commonTo(picked, unknownTo)
     LaunchedEffect(fields) {
         rules.removeAll { it.field !in fields }
         if (rules.isEmpty()) rules.add(SmartRule(SmartField.Artist, SmartOp.Contains, ""))

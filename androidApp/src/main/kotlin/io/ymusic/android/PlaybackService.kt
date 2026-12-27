@@ -58,6 +58,7 @@ import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.auto.AutoConfig
 import io.ymusic.ui.auto.AutoTab
 import io.ymusic.ui.auto.playFromVoice
+import io.ymusic.ui.otherSources
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
@@ -238,21 +239,15 @@ class PlaybackService : MediaLibraryService() {
         serviceScope.launch {
             player.queue.map { it.currentItem }.distinctUntilChanged().collectLatest { item ->
                 favorite.value = null
-                val (server, songId) = tree?.serverSongOf(item) ?: return@collectLatest
-                favorite.value = try {
-                    server.isStarred(songId)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    log?.fork("favorite", mapOf("songId" to songId))?.log(Logger.Level.WARN, "favorite state unavailable", e)
-                    null
-                }
+                val song = item?.let { graph.tracks.originOf(it) } ?: return@collectLatest
+                launch { graph.marks.refresh(song) }
+                graph.marks.mark(song).collect { favorite.value = it.liked }
             }
         }
         serviceScope.launch {
             combine(player.status, player.queue, favorite, graph.playback.autoDj.enabled, player.orderLock) { status, queue, starred, autoDj, orderLock ->
                 val current = queue.currentItem
-                val djSeed = tree?.serverSongOf(current) != null || (current as? PlayableItem.LocalMedia)?.mediaId != null && graph.mediaStore != null
+                val djSeed = (current as? PlayableItem.LocalMedia)?.let { graph.playback.autoDj.seedOf(it) } != null
                 ButtonState(queue.shuffle, queue.loopMode, isPlaying(status, queue), starred, autoDj, djSeed, orderLock != null)
             }.distinctUntilChanged().collect { state ->
                 session?.setMediaButtonPreferences(customButtons(state))
@@ -265,10 +260,11 @@ class PlaybackService : MediaLibraryService() {
         }
         // Auto caches what it browsed: a server sign-in or a new subscription shows only once it is told.
         serviceScope.launch {
-            graph.servers.accountFlow().map { it != null }.distinctUntilChanged().drop(1).collect {
-                val tree = tree ?: return@collect
-                session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
-            }
+            combine(graph.servers.accountFlow(), graph.core.sources.activeSources) { account, _ -> (account != null) to graph.core.sources.otherSources().map { it.id } }
+                .distinctUntilChanged().drop(1).collect {
+                    val tree = tree ?: return@collect
+                    session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
+                }
         }
         serviceScope.launch {
             AutoConfig.changes(graph.settings).drop(1).collect {
@@ -293,7 +289,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var resumeJob: Job? = null
 
-    /** Whether the current server song is a favorite on its server; null for anything else. */
+    /** Whether the current song is a favorite; null while nothing plays. */
     private val favorite = NowPlayingFavorite.starred
 
     private data class ButtonState(
@@ -314,18 +310,9 @@ class PlaybackService : MediaLibraryService() {
 
     private fun toggleFavorite() {
         val starred = favorite.value ?: return
-        val (server, songId) = tree?.serverSongOf(player?.queue?.value?.currentItem) ?: return
-        favorite.value = !starred
-        serviceScope.launch {
-            try {
-                server.setStarred(songId, !starred)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log?.fork("favorite", mapOf("songId" to songId))?.log(Logger.Level.WARN, "favorite change failed", e)
-                if (favorite.value == !starred) favorite.value = starred
-            }
-        }
+        val item = player?.queue?.value?.currentItem ?: return
+        val playback = coordinator ?: return
+        serviceScope.launch { playback.setLiked(item, !starred) }
     }
 
     /** The localized text for the player's current error, for controllers (Android Auto). */
@@ -499,6 +486,15 @@ class PlaybackService : MediaLibraryService() {
                     } catch (e: Exception) {
                         log?.fork("auto-mixed", mapOf("playlistId" to playlistId))?.captureError(e)
                     }
+                }
+            }
+            id.startsWith(AutoSourcePages.SONG_PREFIX) -> serviceScope.launch {
+                try {
+                    tree.sourceQueue(id)?.let { (tracks, index) -> coordinator.playTracks(tracks, index) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log?.fork("auto-source")?.captureError(e)
                 }
             }
             id.startsWith(MediaBrowseTree.SERVER_SONG_PREFIX) -> {

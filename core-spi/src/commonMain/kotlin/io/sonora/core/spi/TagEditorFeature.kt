@@ -49,6 +49,9 @@ interface TagTarget {
     suspend fun failureMessage(error: Throwable): String? = null
 }
 
+/** A device library file as the editor takes it: a save rescans it into the library folder [folderId]. */
+class LibraryFile(val id: Long, val uri: String, val title: String, val folderId: Long?, val artUrl: String?)
+
 /** Tag editing with ffmpeg, where the platform ships it. */
 interface TagEditorFeature : AppFeatureComponent {
     /** The lyrics written in the tags of the file at [uri], null when it has none. */
@@ -67,6 +70,9 @@ interface TagEditorFeature : AppFeatureComponent {
 
     /** Writes [input] with [tags] and [cover] to [output], the audio copied as it is. */
     suspend fun rewrite(input: Path, output: Path, tags: TrackTags, cover: CoverChange)
+
+    /** The editor's view of a device library file, rewritten in place. */
+    fun libraryTarget(file: LibraryFile): TagTarget
 
     /** Opens the editor on [target]. */
     fun edit(target: TagTarget)

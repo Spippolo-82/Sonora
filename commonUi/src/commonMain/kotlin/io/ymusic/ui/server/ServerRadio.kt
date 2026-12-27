@@ -21,23 +21,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Radio from [songId]: the song playing now goes on, the rest of the queue becomes the server's songs like it.
- * False when the server has none.
- */
-suspend fun startServerRadio(player: Player, server: MusicServer, songId: String, downloads: DownloadService?): Boolean {
-    val songs = server.mixSongs(SmartMix.Radio, songId)
-    if (songs.isEmpty()) return false
-    val (items, _) = ServerOffline.queue(server, songs, 0, downloads)
-    if (items.isEmpty()) return false
-    withContext(Dispatchers.Main) {
-        val queue = player.queue.value
-        if (queue.currentIndex + 1 < queue.items.size) player.remove(queue.currentIndex + 1, queue.items.size)
-        player.add(items, null)
-    }
-    return true
-}
-
 /** The server song [item] plays (a stream or a downloaded copy), or null. */
 @Composable
 internal fun rememberServerSongId(server: MusicServer?, item: PlayableItem?, downloads: DownloadService?): State<String?> =

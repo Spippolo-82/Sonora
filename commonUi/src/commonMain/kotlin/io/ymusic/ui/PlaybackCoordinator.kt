@@ -1,6 +1,5 @@
 package io.ymusic.ui
 
-import io.sonora.core.playback.mediaUri
 import io.ymusic.download.DownloadState
 import io.ymusic.download.DownloadTask
 import io.ymusic.download.youtubeVideoId
@@ -62,7 +61,7 @@ class PlaybackCoordinator(
     private val mediaStore = graph.mediaStore
 
     /** Extends a queue that would end with songs like its last one. */
-    val autoDj = AutoDj(player, graph.settings, graph.servers, graph.downloads, graph.mediaStore, scope, log)
+    val autoDj = AutoDj(graph, scope, log)
 
     private val queueKeeper = io.sonora.core.playback.QueueKeeper(player, graph.settings, graph.engines, scope, log)
 
@@ -86,19 +85,26 @@ class PlaybackCoordinator(
 
     internal val goTo = io.sonora.ui.navigation.GoToRouter()
 
-    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, autoDj.server, scope, ::isEpisode)
+    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, graph.core.sources, graph.tracks::uriOf, scope, ::isEpisode)
 
     init {
         graph.core.features.install<io.sonora.core.spi.PlaybackControl>(
-            io.sonora.core.playback.AppPlaybackControl(player, autoDj.server, scope, ::isEpisode) { items, index -> playServer(items, index) },
+            io.sonora.core.playback.AppPlaybackControl(player, graph.core.sources, graph.tracks::uriOf, scope, ::isEpisode) { items, index -> playServer(items, index) },
         )
     }
 
     /** The canonical events of this playback, for the v3 sources and features. */
     val events: io.sonora.core.spi.PlaybackEventStream get() = graph.core.playbackEvents
 
-    internal fun reportLiked(target: MarkTarget, liked: Boolean) {
-        target.mediaUri()?.let { canonicalEvents.liked(it, liked) }
+    /** Keeps the heart of [uri] and tells its source and the features; [onRefused] as in [io.sonora.core.marks.SourceMarks.setLiked]. */
+    fun setLiked(uri: io.sonora.core.model.MediaUri, liked: Boolean, onRefused: suspend (Throwable) -> Unit = {}) {
+        graph.marks.setLiked(uri, liked, onRefused)
+        if (uri.entityType == io.sonora.core.model.MediaEntityType.Track) canonicalEvents.liked(uri, liked)
+    }
+
+    /** [setLiked] of the song [item] plays, for controls outside the app's screens. */
+    suspend fun setLiked(item: PlayableItem, liked: Boolean) {
+        graph.tracks.originOf(item)?.let { setLiked(it, liked) }
     }
 
     /** Set by the shell, consumed by the server page. */
@@ -326,6 +332,16 @@ class PlaybackCoordinator(
         }
     }
 
+    /** Play [tracks] of any source as the queue, starting at [index]; false when none of them can play now. */
+    suspend fun playTracks(tracks: List<io.sonora.core.model.CanonicalTrack>, index: Int = 0): Boolean {
+        val (items, start) = graph.tracks.queue(tracks, index)
+        if (items.isEmpty()) return false
+        startOnce(queueRequest(QueueOrigin.Playlist, items, start, null)) {
+            player.setQueue(items, playIndex = start, origin = QueueOrigin.Playlist)
+        }
+        return true
+    }
+
     /** Play a mixed playlist's [songs] from [index], its server songs first matched to the current server account. */
     suspend fun playMixed(songs: MixedPlaylistSongs, index: Int, shuffle: Boolean? = null) {
         if (songs.items.isEmpty()) return
@@ -389,10 +405,24 @@ class PlaybackCoordinator(
     }
 
     /** The playing song goes on and [songs] replace what was queued after it. */
-    fun continueWithRadio(songs: List<MediaStoreItem>) {
+    fun continueWithRadio(songs: List<MediaStoreItem>) = continueWith(songs.map { it.toLocalMedia() })
+
+    /**
+     * Radio from [seed]: the song playing now goes on, the rest of the queue becomes songs like it from its own
+     * source. False when the source has none.
+     */
+    suspend fun startRadio(seed: io.sonora.core.model.MediaUri): Boolean {
+        val songs = io.sonora.core.playback.similarTracks(graph, seed, LocalRadio.SIZE)
+        val (items, _) = graph.tracks.queue(songs)
+        if (items.isEmpty()) return false
+        withContext(Dispatchers.Main) { continueWith(items) }
+        return true
+    }
+
+    private fun continueWith(items: List<PlayableItem>) {
         val queue = player.queue.value
         if (queue.currentIndex + 1 < queue.items.size) player.remove(queue.currentIndex + 1, queue.items.size)
-        player.add(songs.map { it.toLocalMedia() }, null)
+        player.add(items, null)
     }
 
     /** Play just [song] now (queue of one). */
@@ -441,7 +471,7 @@ class PlaybackCoordinator(
     }
 
     init {
-        scope.launch { graph.serverRefs.servers.collect { followServerAddresses() } }
+        scope.launch { graph.core.sources.activeSources.collect { followServerAddresses() } }
     }
 
     /** Reloads the queue where it stands when a server it streams from is now reached at another address. */

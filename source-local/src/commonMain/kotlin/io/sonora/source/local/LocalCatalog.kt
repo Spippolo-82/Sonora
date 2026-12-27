@@ -11,27 +11,13 @@ import io.sonora.core.spi.Page
 import io.sonora.core.spi.PageRequest
 import io.sonora.core.spi.SearchResults
 import io.sonora.core.spi.SearchableCapability
-import io.sonora.core.spi.StreamSource
-import io.sonora.core.spi.StreamableCapability
 import io.ymusic.mediastore.model.MediaStoreItem
-import kmpcommon.uri.filePath
-import okio.Path.Companion.toPath
 
-/** Streaming, search and browsing of the device library, matched as the Library's own search matches. */
+/** Search and browsing of the device library, matched as the Library's own search matches. */
 internal class LocalCatalog(private val library: LocalLibrary) :
-    StreamableCapability,
     SearchableCapability,
     LibraryBrowsableCapability {
     private val store get() = library.store
-
-    override suspend fun resolveStream(track: MediaUri): StreamSource {
-        val item = checkNotNull(library.item(track)) { "no library item for $track" }
-        return if (item.uri.scheme.contentEquals("file")) {
-            StreamSource.Local(item.uri.filePath().toPath(), item.mimeType)
-        } else {
-            StreamSource.Remote(item.uri.toString(), mimeType = item.mimeType)
-        }
-    }
 
     override suspend fun search(query: String, types: Set<MediaEntityType>, limit: Int): SearchResults {
         val all = store.allItems()

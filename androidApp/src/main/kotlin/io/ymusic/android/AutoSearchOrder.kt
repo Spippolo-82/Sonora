@@ -2,6 +2,7 @@ package io.ymusic.android
 
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaConstants
+import io.sonora.core.model.MediaEntityType
 import io.ymusic.android.MediaBrowseTree.Companion.LOCAL_SONG_PREFIX
 import io.ymusic.android.MediaBrowseTree.Companion.MIXED_LIST_PREFIX
 import io.ymusic.android.MediaBrowseTree.Companion.MIXED_SONG_PREFIX
@@ -37,8 +38,8 @@ private fun topResult(items: List<MediaItem>, query: String): MediaItem? {
 
 private fun kindRank(mediaId: String): Int = when {
     SONG_PREFIXES.any(mediaId::startsWith) -> SONG
-    mediaId.startsWith(SERVER_ALBUM_PREFIX) -> ALBUM
-    mediaId.startsWith(SERVER_ARTIST_PREFIX) -> ARTIST
+    mediaId.startsWith(SERVER_ALBUM_PREFIX) || AutoSourcePages.isEntity(mediaId, MediaEntityType.Album) -> ALBUM
+    mediaId.startsWith(SERVER_ARTIST_PREFIX) || AutoSourcePages.isEntity(mediaId, MediaEntityType.Artist) -> ARTIST
     LIST_PREFIXES.any(mediaId::startsWith) -> PLAYLIST
     mediaId.startsWith(POD_FEED_PREFIX) || mediaId.startsWith(POD_EPISODE_PREFIX) -> PODCAST
     else -> OTHER
@@ -51,7 +52,7 @@ private fun MediaItem.inGroup(title: String): MediaItem {
     return buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build()).build()
 }
 
-private val SONG_PREFIXES = listOf(SERVER_SONG_PREFIX, LOCAL_SONG_PREFIX, MIXED_SONG_PREFIX, YT_LIST_SONG_PREFIX, YT_SONG_PREFIX)
+private val SONG_PREFIXES = listOf(SERVER_SONG_PREFIX, AutoSourcePages.SONG_PREFIX, LOCAL_SONG_PREFIX, MIXED_SONG_PREFIX, YT_LIST_SONG_PREFIX, YT_SONG_PREFIX)
 private val LIST_PREFIXES = listOf(SERVER_PLAYLIST_PREFIX, MIXED_LIST_PREFIX, SMART_MIX_PREFIX, YT_LIST_PREFIX)
 private const val SONG = 0
 private const val ALBUM = 1

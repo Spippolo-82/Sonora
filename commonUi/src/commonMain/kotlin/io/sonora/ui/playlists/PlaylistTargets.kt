@@ -1,12 +1,11 @@
 package io.sonora.ui.playlists
 
 import io.sonora.core.model.CanonicalPlaylist
-import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.model.PlaylistCapabilities
+import io.sonora.core.playback.SourceTracks
 import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.YouTubeSource
-import io.sonora.core.spi.server.ServerSource
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -39,19 +38,13 @@ internal class PlaylistSongs(val items: List<PlayableItem>, val uris: List<Media
 
 internal fun playlistSongs(graph: AppGraph, items: List<PlayableItem>): PlaylistSongs {
     val refs = items.map(graph.serverRefs::refOf)
-    val uris = items.mapIndexed { index, item -> trackUriOf(graph, item, refs[index]) }
+    val uris = items.mapIndexed { index, item -> refs[index]?.let(SourceTracks::uriOfRef) ?: trackUriOf(item) }
     return PlaylistSongs(items, uris, refs)
 }
 
-private fun trackUriOf(graph: AppGraph, item: PlayableItem, serverRef: String?): MediaUri? {
-    if (serverRef != null) {
-        val server = graph.serverRefs.server(serverRef.substringBefore('/')) ?: return null
-        return ServerSource.uri(server.account, MediaEntityType.Track, serverRef.substringAfter('/'))
-    }
-    return when (item) {
-        is PlayableItem.YtMedia -> YouTubeSource.trackUri(item.videoId)
-        is PlayableItem.LocalMedia -> item.mediaId?.let(LocalSource::trackUri) ?: item.videoId?.let(YouTubeSource::trackUri)
-    }
+private fun trackUriOf(item: PlayableItem): MediaUri? = when (item) {
+    is PlayableItem.YtMedia -> YouTubeSource.trackUri(item.videoId)
+    is PlayableItem.LocalMedia -> item.mediaId?.let(LocalSource::trackUri) ?: item.videoId?.let(YouTubeSource::trackUri)
 }
 
 /** The recently used playlists, newest first, as saved; a source one comes back able to take tracks. */

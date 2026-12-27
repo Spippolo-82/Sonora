@@ -1,5 +1,10 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.model.MediaUri
+import io.sonora.core.playback.SourceTracks
+import io.sonora.core.spi.DownloadableCapability
+import io.sonora.core.spi.SourceRegistry
 import io.sonora.core.spi.StreamItem
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.MusicServers
@@ -30,11 +35,15 @@ object ServerOffline {
     private val cached = HashMap<ServerAccount, MusicServer>()
 
     /**
-     * For the shell's download service: where a song's file is fetched. [ref] is `<server id>/<song id>`, or a bare
+     * For the shell's download service: where a song's file is fetched. [ref] is a [SourceTracks.refOf], or a bare
      * song id (queued before there could be several servers) for the active server.
      */
-    suspend fun file(servers: MusicServers, ref: String): ServerFile {
+    suspend fun file(servers: MusicServers, sources: SourceRegistry, ref: String): ServerFile {
         if (ref.startsWith(STREAM_REF)) return ServerFile(ref.removePrefix(STREAM_REF))
+        MediaUri.parse(ref)?.let { track ->
+            val source = sources.offer<DownloadableCapability>(track) ?: throw TechnicalException("E93102", "download: the song's source was removed")
+            return source.downloadFile(track).let { ServerFile(it.url, it.extension) }
+        }
         val accountId = ref.substringBefore('/', "")
         val account = accountId.takeIf { it.isNotEmpty() }?.let { servers.accountById(it) }
             ?: servers.account().takeIf { accountId.isEmpty() }
@@ -80,6 +89,27 @@ object ServerOffline {
                     thumbnailUrl = song.coverId?.let { server.coverUrl(it, COVER_SIZE) },
                     format = DownloadFormat.SERVER_FILE,
                     fileName = listOfNotNull(song.artist, song.title).joinToString(" - "),
+                ),
+            )
+        }
+        return missing.size
+    }
+
+    /** Queues [tracks] of any source for download, skipping ones downloaded or on their way; the number queued. */
+    suspend fun downloadTracks(downloads: DownloadService, tracks: List<CanonicalTrack>): Int {
+        val present = downloads.snapshot().filter { !it.state.isTerminal || it.state == DownloadState.COMPLETED }
+            .mapNotNullTo(HashSet()) { it.serverSongId }
+        val missing = tracks.distinctBy { it.uri }.mapNotNull { track -> SourceTracks.refOf(track.uri)?.takeIf { it !in present }?.let { it to track } }
+        for ((ref, track) in missing) {
+            val artist = track.artists.firstOrNull()?.name
+            downloads.enqueue(
+                DownloadRequest(
+                    videoId = SERVER_SONG_PREFIX + ref,
+                    title = track.title,
+                    artist = artist,
+                    thumbnailUrl = track.artworkUrl,
+                    format = DownloadFormat.SERVER_FILE,
+                    fileName = listOfNotNull(artist, track.title).joinToString(" - "),
                 ),
             )
         }
@@ -156,5 +186,5 @@ object ServerOffline {
     private const val COVER_SIZE = 600
 
     /** A download ref of a stream fetched from its address as it is, such as a podcast episode. */
-    private const val STREAM_REF = "stream:"
+    internal const val STREAM_REF = "stream:"
 }

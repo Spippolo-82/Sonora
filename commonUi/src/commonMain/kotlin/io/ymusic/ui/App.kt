@@ -2126,7 +2126,7 @@ internal fun YtShowcase(pager: Pager, coordinator: PlaybackCoordinator, count: I
     val share = LocalShareYoutube.current
     Showcase(videos, busy = false, atTop = true) { video ->
         val byline = video.channelTitle ?: video.subtitleLine1
-        val mark = rememberItemMark(coordinator, MarkTarget.Video(video.id))
+        val mark = rememberItemMark(coordinator, video.id.takeIf { it.isNotEmpty() }?.let(io.sonora.core.spi.YouTubeSource::trackUri))
         ShowcaseSlide(
             title = video.title,
             subtitle = byline,

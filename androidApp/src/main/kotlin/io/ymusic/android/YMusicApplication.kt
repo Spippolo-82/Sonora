@@ -826,7 +826,7 @@ class YMusicApplication : Application() {
                 },
                 logger = rootLogger,
                 playerResponse = ytResolver::playerResponse,
-                serverFiles = { songId -> ServerOffline.file(servers, songId) },
+                serverFiles = { songId -> ServerOffline.file(servers, sonoraCore.sources, songId) },
             )
         }
 
@@ -1036,7 +1036,7 @@ class YMusicApplication : Application() {
             )
         }
         tagEditor?.let { editor ->
-            installTags(graph.core.features, graph.core.uiExtensions, editor, shared.mediaStore, graph.openDocument, appScope, rootLogger)
+            installTags(graph.core.features, graph.core.uiExtensions, editor, graph.core.sources, graph.openDocument, appScope, rootLogger)
         }
         graph.core.features.install<io.sonora.core.spi.SonoraEngineFeature>(silenceEdges)
         if (silenceEdges.active) {

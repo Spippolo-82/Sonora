@@ -1,15 +1,14 @@
 package io.ymusic.ui
 
+import io.sonora.core.playback.CollectedSong
 import io.sonora.core.spi.playlists.SmartPlaylist
 import io.sonora.core.spi.playlists.SmartSong
-import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
-import io.ymusic.player.PlayableItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
-/** A song a smart playlist's rules read, from this device's library, a music server's or YouTube. */
+/** A song a smart playlist's rules read, from this device's library or any other source. */
 internal sealed interface AppSmartSong : SmartSong {
     data class Device(val item: MediaStoreItem) : AppSmartSong {
         override val title get() = item.title
@@ -22,28 +21,18 @@ internal sealed interface AppSmartSong : SmartSong {
         override val durationMs get() = item.durationMs
     }
 
-    data class Server(val accountId: String, val song: ServerSong) : AppSmartSong {
-        override val title get() = song.title
-        override val artist get() = song.artist
-        override val album get() = song.album
-        override val genre get() = song.genre
-        override val year get() = song.year
-        override val addedAt get() = song.addedAt
-        override val trackNumber get() = song.track
-        override val durationMs get() = song.durationMs
-    }
-
-    /**
-     * YouTube tells no genre, year or track number; [addedAt] is when Sonora first heard it, null for a liked song not heard
-     * yet; [liked]: in the account's liked songs.
-     */
-    data class YouTube(val item: PlayableItem.YtMedia, override val album: String?, override val addedAt: Long?, val liked: Boolean = false) : AppSmartSong {
-        override val title get() = item.title.orEmpty()
-        override val artist get() = item.artist
-        override val genre: String? get() = null
-        override val year: Int? get() = null
-        override val trackNumber: Int? get() = null
-        override val durationMs get() = item.durationMs
+    /** A song of any other source, by what [io.sonora.core.playback.SourceCollections] read of it. */
+    class Source(val song: CollectedSong) : AppSmartSong {
+        private val track get() = song.of.track
+        val uri get() = track.uri
+        override val title get() = track.title
+        override val artist get() = track.artists.firstOrNull()?.name
+        override val album get() = track.album?.title
+        override val genre get() = track.genres.joinToString(", ").ifEmpty { null }
+        override val year get() = track.year
+        override val addedAt get() = song.of.addedAt
+        override val trackNumber get() = track.trackNumber
+        override val durationMs get() = track.durationMs
     }
 }
 

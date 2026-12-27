@@ -22,6 +22,15 @@ data class AlbumRef(val title: String, val uri: MediaUri? = null)
 @Serializable
 enum class TrackKind { Music, Episode, Live }
 
+/** A track's measured loudness: ReplayGain in dB and peaks (1.0 = full scale), its own and its album's. */
+@Serializable
+data class TrackGain(
+    val trackDb: Double? = null,
+    val albumDb: Double? = null,
+    val trackPeak: Double? = null,
+    val albumPeak: Double? = null,
+)
+
 /** [localCopy]: played from a copy on the device rather than streamed from its source. */
 @Serializable
 data class CanonicalTrack(
@@ -38,6 +47,7 @@ data class CanonicalTrack(
     val explicit: Boolean = false,
     val kind: TrackKind = TrackKind.Music,
     val localCopy: Boolean = false,
+    val gain: TrackGain? = null,
 ) : CanonicalEntity {
     init {
         require(uri.entityType == MediaEntityType.Track) { "not a track uri" }

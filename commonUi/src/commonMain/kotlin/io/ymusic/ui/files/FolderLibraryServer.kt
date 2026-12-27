@@ -53,8 +53,9 @@ class FolderLibraryServer(override val account: ServerAccount, private val folde
         if (account.id.isNotEmpty()) FolderLibraries.scan(account.id, folder, force = true)
     }
 
-    /** The tag editor's view of the song [songId]; null where this shell cannot rewrite tags. */
-    fun tagTarget(songId: String, editor: TagEditorFeature): TagTarget? =
+    override val editsTags: Boolean = true
+
+    override fun tagTarget(songId: String, editor: TagEditorFeature): TagTarget? =
         if (account.id.isEmpty()) null else FolderTagTarget(account.id, folder, songId, editor)
 
     override suspend fun signIn() {

@@ -4,7 +4,7 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.MutablePlaybackEventStream
 import io.sonora.core.spi.PlaybackEvent
-import io.sonora.core.spi.server.MusicServer
+import io.sonora.core.spi.SourceRegistry
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackStatus
 import io.ymusic.player.Player
@@ -13,7 +13,7 @@ import io.ymusic.player.QueueState
 import io.ymusic.player.isEnded
 import io.ymusic.player.isPlaying
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -27,7 +27,8 @@ import kotlin.time.Clock
 internal class PlaybackEventEmitter(
     private val player: Player,
     private val stream: MutablePlaybackEventStream,
-    private val server: StateFlow<MusicServer?>,
+    sources: SourceRegistry,
+    private val uriOf: (PlayableItem) -> MediaUri?,
     scope: CoroutineScope,
     private val isEpisode: (String) -> Boolean,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
@@ -55,7 +56,8 @@ internal class PlaybackEventEmitter(
     init {
         scope.launch {
             merge(
-                player.queue.map { Input.Queue(it) },
+                // A source registered since may be the one the queue plays from.
+                combine(player.queue, sources.activeSources) { queue, _ -> Input.Queue(queue) },
                 player.status.map { Input.Status(it) },
                 player.progress.map { Input.Head(it) },
             ).collect { input ->
@@ -71,8 +73,7 @@ internal class PlaybackEventEmitter(
     fun liked(track: MediaUri, liked: Boolean) = stream.emit(PlaybackEvent.TrackLiked(track, liked, now()))
 
     private fun onQueue(state: QueueState) {
-        val activeServer = server.value
-        val mapped = state.items.mapIndexedNotNull { index, item -> item.mediaUri(activeServer)?.let { index to it } }
+        val mapped = state.items.mapIndexedNotNull { index, item -> uriOf(item)?.let { index to it } }
         val current = mapped.indexOfFirst { it.first == state.currentIndex }
         val next = mapped.map { it.second } to current
         if (next != queue) {
@@ -83,11 +84,11 @@ internal class PlaybackEventEmitter(
         val key = Triple(state.queueId, state.currentIndex, item)
         if (play?.key == key) return
         finish()
-        play = item?.let { playOf(key, it, activeServer) }
+        play = item?.let { playOf(key, it) }
     }
 
-    private fun playOf(key: Any, item: PlayableItem, activeServer: MusicServer?): Play? =
-        item.mediaUri(activeServer)?.let { Play(key, item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri))) }
+    private fun playOf(key: Any, item: PlayableItem): Play? =
+        uriOf(item)?.let { Play(key, item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri))) }
 
     private fun onStatus(status: PlaybackStatus) {
         val current = play ?: return

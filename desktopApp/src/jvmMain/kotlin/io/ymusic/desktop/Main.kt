@@ -1383,7 +1383,7 @@ private suspend fun buildGraph(
         val scope = CoroutineScope(
             SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("tags").captureError(e) },
         )
-        installTags(core.features, core.uiExtensions, editor, mediaStore, graph.openDocument, scope, rootLogger)
+        installTags(core.features, core.uiExtensions, editor, core.sources, graph.openDocument, scope, rootLogger)
     }
     resolveFfmpeg()?.let { bin ->
         installWaveforms(

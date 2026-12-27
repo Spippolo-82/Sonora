@@ -54,7 +54,7 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
         }
         errorCode = null
         try {
-            songs = smartPlaylistMixed(graph, playlist, log)
+            songs = smartPlaylistMixed(graph, playlist)
         } catch (c: CancellationException) {
             throw c
         } catch (e: Exception) {

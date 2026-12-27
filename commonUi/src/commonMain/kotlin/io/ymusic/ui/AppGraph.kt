@@ -386,8 +386,26 @@ class AppGraph(
             CoroutineExceptionHandler { _, e -> logger?.fork("app")?.captureError(e, "process-scope job failed") },
     )
 
-    /** Server songs by server and song id, for queues saved across a server's address or sign-in changing. */
-    val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(servers, processScope, logger?.fork("server-refs")) }
+    /** The player's queue items by source, and any source's songs as queue items. */
+    val tracks = io.sonora.core.playback.SourceTracks(core.sources, mediaStore, downloads) {
+        servers.account()?.let(io.sonora.core.spi.server.ServerSource::instanceId)
+    }
+
+    /** The sources' whole libraries. */
+    internal val collections by lazy { io.sonora.core.playback.SourceCollections(this, logger?.fork("collections")) }
+
+    /** The user's hearts and stars, on this device and in the sources that keep them. */
+    val marks by lazy {
+        io.sonora.core.marks.SourceMarks(
+            playHistory?.marks ?: io.ymusic.ui.playhistory.ItemMarks(null),
+            core.sources,
+            processScope,
+            logger?.fork("marks"),
+        )
+    }
+
+    /** The sources' songs by ref, for queues saved across a server's address or sign-in changing. */
+    val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(servers, core.sources, tracks, processScope, logger?.fork("server-refs")) }
 
     internal val playlistImport by lazy { io.sonora.ui.playlists.imports.PlaylistImport(this) }
 
@@ -479,6 +497,7 @@ class AppGraph(
                 .start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
         bindings.launch { historySync }
+        bindings.launch { marks }
         bindings.launch { accountLink }
         bindings.launch { smartDownloads }
         bindings.launch { wifiOnlyDownloads }

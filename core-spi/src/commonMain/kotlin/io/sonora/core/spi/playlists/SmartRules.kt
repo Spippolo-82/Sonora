@@ -20,9 +20,6 @@ enum class SmartField(val key: String, val kind: SmartFieldKind) {
     Loved("loved", SmartFieldKind.Bool),
     ;
 
-    /** False where [source] tells nothing of it: YouTube has no genre or year. */
-    fun readableFrom(source: String): Boolean = source != SmartPlaylist.YOUTUBE || (this != Genre && this != Year)
-
     val ops: List<SmartOp>
         get() = when (kind) {
             SmartFieldKind.Text -> listOf(SmartOp.Contains, SmartOp.NotContains, SmartOp.Is)
@@ -36,8 +33,9 @@ enum class SmartField(val key: String, val kind: SmartFieldKind) {
     companion object {
         fun of(key: String?): SmartField? = entries.firstOrNull { it.key == key }
 
-        /** The fields every one of [sources] can answer. */
-        fun commonTo(sources: Set<String>): List<SmartField> = entries.filter { field -> sources.all(field::readableFrom) }
+        /** The fields every one of [sources] can answer, [unknownTo] naming those a source tells nothing of. */
+        fun commonTo(sources: Set<String>, unknownTo: (source: String) -> Set<SmartField>): List<SmartField> =
+            entries - sources.flatMapTo(HashSet(), unknownTo)
     }
 }
 
@@ -79,8 +77,8 @@ enum class SmartSort(val key: String) {
 data class SmartRule(val field: SmartField, val op: SmartOp, val value: String)
 
 /**
- * A playlist whose songs are the songs of its [sources] matching its rules: [SmartPlaylist.DEVICE], [SmartPlaylist.YOUTUBE]
- * and server account ids. [id] is negative, below the system lists'.
+ * A playlist whose songs are the songs of its [sources] matching its rules: [SmartPlaylist.DEVICE], [SmartPlaylist.YOUTUBE],
+ * server account ids and any other source as `<source type>/<instance id>`. [id] is negative, below the system lists'.
  */
 data class SmartPlaylist(
     val id: Long,
@@ -91,8 +89,6 @@ data class SmartPlaylist(
     val limit: Int,
     val sources: Set<String> = setOf(DEVICE),
 ) {
-    val serverIds: Set<String> get() = sources - DEVICE - YOUTUBE
-
     /** True when every song is a device one, so the Library can list it as its own. */
     val onlyDevice: Boolean get() = sources == setOf(DEVICE)
 
@@ -112,7 +108,7 @@ data class SmartPlaylist(
     }
 }
 
-/** A song a smart playlist's rules read, from this device's library, a music server's or YouTube. */
+/** A song a smart playlist's rules read, from this device's library or any other source. */
 interface SmartSong {
     val title: String
     val artist: String?

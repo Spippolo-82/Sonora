@@ -25,9 +25,11 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.core.spi.server.LibraryFilter
+import io.sonora.core.spi.TrackMix
+import io.sonora.core.spi.TrackMixCapability
+import io.sonora.core.spi.capability
 import io.sonora.core.spi.server.MusicServer
-import io.sonora.core.spi.server.SongSort
+import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.widgets.ArrangeSheet
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -63,6 +65,22 @@ import projectcommon.log.captureUnlessEnvironmental
 import kotlin.time.Clock
 
 private const val MIX_SIZE = 100
+private const val SERVER_MIX = "server."
+private const val SOURCE_MIX = "source:"
+
+private val TrackMix.icon: ImageVector
+    get() = when (this) {
+        TrackMix.Random -> Symbols.Outlined.Shuffle
+        TrackMix.Favorites -> Symbols.Filled.Favorite
+        TrackMix.MostPlayed -> Symbols.Outlined.TrendingUp
+    }
+
+private val TrackMix.title: StringResource
+    get() = when (this) {
+        TrackMix.Random -> Res.string.quick_mix_random
+        TrackMix.Favorites -> Res.string.quick_mix_starred
+        TrackMix.MostPlayed -> Res.string.quick_mix_most_played
+    }
 
 /** One button of the Quick mixes row; [key] is its stable name in [AppSettings.homeQuickMixes]. */
 internal class QuickMix(val key: String, val icon: ImageVector, val title: StringResource?, val name: String?, val onByDefault: Boolean)
@@ -73,9 +91,8 @@ private fun builtIn(key: String, icon: ImageVector, title: StringResource, on: B
 private suspend fun availableMixes(graph: AppGraph, server: MusicServer?, showServer: Boolean, showLocal: Boolean): List<QuickMix> {
     val out = mutableListOf<QuickMix>()
     if (showServer && server != null) {
-        out += builtIn("server.random", Symbols.Outlined.Shuffle, Res.string.quick_mix_random)
-        out += builtIn("server.starred", Symbols.Filled.Favorite, Res.string.quick_mix_starred)
-        if (SongSort.MostPlayed in server.songSorts) out += builtIn("server.most_played", Symbols.Outlined.TrendingUp, Res.string.quick_mix_most_played)
+        graph.core.sources[ServerSource.SOURCE_TYPE, ServerSource.instanceId(server.account)]?.capability<TrackMixCapability>()?.mixes.orEmpty()
+            .forEach { mix -> out += builtIn(SERVER_MIX + mix.key, mix.icon, mix.title) }
     }
     val store = graph.mediaStore
     val history = graph.playHistory
@@ -89,6 +106,11 @@ private suspend fun availableMixes(graph: AppGraph, server: MusicServer?, showSe
     if (history != null) out += builtIn("year.top", Symbols.Default.AutoAwesome, Res.string.quick_mix_year)
     if (showServer && server != null) {
         server.playlists().forEach { out += QuickMix("server.playlist:${it.id}", Symbols.AutoMirrored.Outlined.QueueMusic, null, it.name, false) }
+    }
+    for (source in graph.core.sources.otherLibraries()) {
+        source.capability<TrackMixCapability>()?.mixes.orEmpty().forEach { mix ->
+            out += QuickMix("$SOURCE_MIX${source.sourceType}/${source.id}/${mix.key}", mix.icon, null, "${getString(mix.title)} · ${source.displayName}", false)
+        }
     }
     if (showLocal && store != null) {
         store.playlists().forEach { out += QuickMix("playlist:${it.id}", Symbols.AutoMirrored.Outlined.QueueMusic, null, it.name, false) }
@@ -109,16 +131,20 @@ private fun arrangeMixes(stored: String, all: List<QuickMix>): List<Toggled<Quic
 private suspend fun playMix(graph: AppGraph, coordinator: PlaybackCoordinator, server: MusicServer?, mix: QuickMix): Boolean {
     val key = mix.key
     val from = mix.name
-    suspend fun serverSongs(sort: SongSort, filter: LibraryFilter) = server?.let { it.playable(it.songs(sort, filter, 0, MIX_SIZE)) }.orEmpty()
+    suspend fun playMix(capability: TrackMixCapability?): Boolean {
+        val wanted = capability?.mixes?.firstOrNull { key.endsWith(it.key) } ?: return false
+        val items = graph.tracks.queue(capability.mixTracks(wanted, MIX_SIZE)).first
+        coordinator.playItems(items, from = from)
+        return items.isNotEmpty()
+    }
     when {
-        key == "server.random" -> serverSongs(SongSort.Random, LibraryFilter()).also { if (it.isNotEmpty()) coordinator.playServer(it, 0, from = from) }
-        key == "server.starred" -> {
-            val sort = if (server != null && SongSort.Random in server.songSorts) SongSort.Random else SongSort.Recent
-            serverSongs(sort, LibraryFilter(starred = true)).shuffled().also { if (it.isNotEmpty()) coordinator.playServer(it, 0, from = from) }
+        key.startsWith(SOURCE_MIX) -> {
+            val (type, id) = key.removePrefix(SOURCE_MIX).substringBeforeLast('/').let { it.substringBefore('/') to it.substringAfter('/') }
+            return playMix(graph.core.sources[type, id]?.capability())
         }
-        key == "server.most_played" -> serverSongs(SongSort.MostPlayed, LibraryFilter()).also { if (it.isNotEmpty()) coordinator.playServer(it, 0, from = from) }
         key.startsWith("server.playlist:") -> server?.let { s -> s.playable(s.playlistSongs(key.substringAfter(':'))) }.orEmpty()
             .also { if (it.isNotEmpty()) coordinator.playServer(it, 0, from = from) }
+        key.startsWith(SERVER_MIX) -> return playMix(server?.let { graph.core.sources[ServerSource.SOURCE_TYPE, ServerSource.instanceId(it.account)]?.capability() })
         key.startsWith("local.") || key.startsWith("playlist:") || key.startsWith("smart:") -> {
             val store = graph.mediaStore ?: return false
             val songs = when {

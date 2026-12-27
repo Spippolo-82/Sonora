@@ -1,0 +1,39 @@
+# :core-spi
+
+Sonora v3's contracts, with no UI and no implementation: what a source declares, what a feature offers, and how the app finds both. Nothing in the app asks *which* source a song is from to decide what can be done with it; it asks `SourceRegistry.offer<SomeCapability>(uri)`, and shows or does nothing where the answer is null.
+
+## Sources
+
+A source is a `MusicSourceExtension` registered in `SourceRegistry`: an instance id, a source type and a set of `SourceCapability`. Every entity is named by its `MediaUri` (`:core-model`).
+
+| Capability | What the app does with it |
+|---|---|
+| `StreamableCapability` | playing, queues, saved queues, mixed playlists |
+| `TrackAddressCapability` | telling whose song an address in the queue is; Play again and the queue after the address changes |
+| `SearchableCapability` | Search, Android Auto's search and voice, playlist import |
+| `LibraryBrowsableCapability` | Android Auto's pages and voice, Auto DJ's songs by an artist |
+| `PlaylistReadCapability`, `PlaylistWriteCapability` | the source's playlists, "Add to playlist" |
+| `HomeFeedCapability` | Home shelves |
+| `LibraryTracksCapability` | smart playlists; radio and Auto DJ where the source makes no mix itself (`wholeLibrary`) |
+| `SimilarTracksCapability` | radio and Auto DJ |
+| `TrackMixCapability` | Quick mixes |
+| `FavoriteCapability`, `RatingCapability` | sending the heart and the stars, and reading them back |
+| `DownloadableCapability` | Download |
+| `TagEditableCapability` | "Edit tags" |
+| `LyricsProviderCapability`, `ShareableCapability`, `EntityLinkCapability` | lyrics, share links, opening a page |
+
+Hearts and stars exist for every song whatever the source keeps: they are saved on the device first (`SourceMarks`, `:commonUi`), then sent to a source for the ones it declares, waiting while it can't be reached.
+
+## Adding a source
+
+1. A `:source-<name>` module depending on `:core-spi` (and `:core-design` for a sign-in form), never on `:commonUi`, a feature or another source.
+2. Map its items to the canonical entities, implement the capabilities it can honour, and declare no other: a missing one hides the action.
+3. Register it from the shells (`:androidApp`, `:desktopApp`) before they build `AppGraph`, and again when its account or address changes.
+4. A new kind of music server is less work: implement `MusicServer` and `:source-server` gives it every capability above.
+5. Still by hand for a source that is not a music server: its entry in the source menu (`SourceKeys.kt`, `ActiveSources.offered`), its name and icon (`AppSource`), and its Library, album, artist and playlist pages.
+
+It is finished only when it works in all of: Library and Search, smart and mixed playlists, radio, Auto DJ, Quick mixes, Play again, Home, scrobbling and the listening overview, lyrics, heart and stars, download, Listen together, Android Auto, widgets.
+
+## Features
+
+`FeatureRegistry` holds the interfaces the optional modules install (`LyricsFeature`, `TagEditorFeature`, `PlaylistsFeature`…); `PlaybackEventStream` tells them what plays, `AppNavigator` opens pages.

@@ -24,7 +24,12 @@ class SourceRegistry {
     operator fun get(sourceType: String, id: String): MusicSourceExtension? =
         sources.value.firstOrNull { it.sourceType == sourceType && it.id == id }
 
-    fun sourceFor(uri: MediaUri): MusicSourceExtension? = get(uri.sourceType, uri.instanceId)
+    /** The source [uri] belongs to; a song known by its file is the device library's. */
+    fun sourceFor(uri: MediaUri): MusicSourceExtension? =
+        get(if (uri.sourceType == LocalSource.FILE_TYPE) LocalSource.SOURCE_TYPE else uri.sourceType, uri.instanceId)
+
+    /** The capability [T] of the source [uri] belongs to, null when that source does not offer it. */
+    inline fun <reified T : SourceCapability> offer(uri: MediaUri): T? = sourceFor(uri)?.capability<T>()
 
     inline fun <reified T : SourceCapability> sourcesWith(): List<MusicSourceExtension> = activeSources.value.filter { it.has<T>() }
 }

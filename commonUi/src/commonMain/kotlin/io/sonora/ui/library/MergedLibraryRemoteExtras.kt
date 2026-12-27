@@ -1,14 +1,16 @@
 package io.sonora.ui.library
 
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.playback.canonicalTrack
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.search.playServerSongs
-import io.sonora.ui.server.canonicalTrack
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractAccountLibrary
@@ -48,7 +50,6 @@ import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.server.startServerRadio
 import io.ymusic.ui.toYtMedia
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
@@ -100,7 +101,7 @@ internal class ServerHits(
                         null
                     }
                 },
-                favoriteEntry(album.starred, { server.isAlbumStarred(album.id) }) { server.setAlbumStarred(album.id, it) }.takeIf { server.starsAlbums },
+                favoriteEntry(MediaEntityType.Album, album.id, album.starred).takeIf { server.starsAlbums },
             ),
             server = server,
             share = { it.album(album) },
@@ -111,10 +112,11 @@ internal class ServerHits(
     }
 
     /** [listed] is what the list said; the server is asked again on the tap, so a stale list cannot undo the wish. */
-    private fun favoriteEntry(listed: Boolean, isOn: suspend () -> Boolean, set: suspend (Boolean) -> Unit) =
+    private fun favoriteEntry(type: MediaEntityType, id: String, listed: Boolean) =
         HitMenuEntry(if (listed) Res.string.favorite_remove else Res.string.favorite_add, if (listed) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder) {
-            val on = !isOn()
-            set(on)
+            val uri = ServerSource.uri(server.account, type, id)
+            val on = !(graph.marks.likedNow(uri) ?: listed)
+            coordinator.setLiked(uri, on)
             if (on) Res.string.library_favorite_added else Res.string.library_favorite_removed
         }
 
@@ -142,9 +144,9 @@ internal class ServerHits(
             entries = listOfNotNull(
                 HitMenuEntry(Res.string.menu_start_radio, MenuIcons.Radio) {
                     val seed = songs().firstOrNull()
-                    if (seed != null && startServerRadio(graph.player, server, seed.id, graph.downloads)) null else Res.string.mix_empty
+                    if (seed != null && coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, seed.id))) null else Res.string.mix_empty
                 },
-                starred?.let { favoriteEntry(artist.id in it, { server.isArtistStarred(artist.id) }) { on -> server.setArtistStarred(artist.id, on) } },
+                starred?.let { favoriteEntry(MediaEntityType.Artist, artist.id, artist.id in it) },
             ),
             server = server,
             share = { it.artist(artist, null) },

@@ -142,7 +142,7 @@ class ItemActions internal constructor(
     /** The entries of a YouTube video's menu, by label: the video-menu setting hides and orders these. */
     val videoKinds: Map<String, VideoMenuAction> = emptyMap(),
     /** The item whose heart and stars head the menu. */
-    internal val mark: MarkTarget? = null,
+    internal val mark: io.sonora.core.model.MediaUri? = null,
     /** Loads the item's cover, shown beside [title] at the head of the sheet. */
     internal val art: (suspend () -> String?)? = null,
     /** Labels shown greyed and not tappable. */

@@ -1,11 +1,19 @@
 package io.ymusic.ui.auto
 
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.spi.LibraryBrowsableCapability
+import io.sonora.core.spi.MusicSourceExtension
+import io.sonora.core.spi.PlaylistReadCapability
+import io.sonora.core.spi.SearchResults
+import io.sonora.core.spi.SearchableCapability
+import io.sonora.core.spi.capability
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.isSmartPlaylistId
+import io.ymusic.ui.otherSources
 import io.ymusic.ui.playFromSearch
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.smartPlaylistNames
@@ -38,7 +46,45 @@ suspend fun PlaybackCoordinator.playFromVoice(query: String, focus: SearchFocus)
         }
         if (played) return true
     }
+    for (source in graph.core.sources.otherSources()) {
+        val played = try {
+            playFromSource(source, wanted, focus)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log?.fork(source.sourceType)?.log(Logger.Level.WARN, "a voice source failed, trying the next one", e)
+            false
+        }
+        if (played) return true
+    }
     return false
+}
+
+/** What [source] finds, by what it declares: an artist's songs, an album, songs, then a playlist. */
+private suspend fun PlaybackCoordinator.playFromSource(source: MusicSourceExtension, wanted: List<String>, focus: SearchFocus): Boolean {
+    val catalog = source.capability<LibraryBrowsableCapability>()
+    if (focus != SearchFocus.Playlist) {
+        val types = setOf(MediaEntityType.Track, MediaEntityType.Album, MediaEntityType.Artist)
+        val found = source.capability<SearchableCapability>()?.search(wanted.joinToString(" "), types, QUEUE_MAX) ?: SearchResults()
+        val artist = found.artists.firstOrNull { same(wanted, it.name) }
+            ?: found.artists.firstOrNull { covers(wanted, it.name) }.takeIf { focus == SearchFocus.Artist }
+        if (catalog != null && artist != null && focus in setOf(SearchFocus.Any, SearchFocus.Artist)) {
+            val songs = catalog.artistAlbums(artist.uri).take(ARTIST_ALBUMS).flatMap { catalog.albumTracks(it.uri) }
+            if (playTracks(songs.shuffled().take(QUEUE_MAX))) return true
+        }
+        val album = found.albums.firstOrNull { same(wanted, it.title) }
+            ?: found.albums.firstOrNull { a -> covers(wanted, a.title, a.artists.firstOrNull()?.name) }.takeIf { focus == SearchFocus.Album }
+        if (catalog != null && album != null && focus in setOf(SearchFocus.Any, SearchFocus.Album) && playTracks(catalog.albumTracks(album.uri))) return true
+        if (focus == SearchFocus.Any || focus == SearchFocus.Song) {
+            val songs = found.tracks.filter { t -> covers(wanted, t.title, t.artists.firstOrNull()?.name, t.album?.title) }
+            if (playTracks(songs)) return true
+        }
+    }
+    if (focus != SearchFocus.Any && focus != SearchFocus.Playlist) return false
+    val reader = source.capability<PlaylistReadCapability>() ?: return false
+    val playlists = reader.playlists()
+    val playlist = playlists.firstOrNull { same(wanted, it.name) } ?: playlists.firstOrNull { covers(wanted, it.name) } ?: return false
+    return playTracks(reader.playlistTracks(playlist.uri))
 }
 
 private suspend fun PlaybackCoordinator.playFromServer(wanted: List<String>, focus: SearchFocus): Boolean {

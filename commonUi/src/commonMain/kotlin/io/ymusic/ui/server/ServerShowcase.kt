@@ -85,7 +85,7 @@ internal fun ServerShowcase(
             onOpen = { onAlbum(album) },
             primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = { play(album, shuffle = false) }),
             secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { play(album, shuffle = true) }),
-            favorite = rememberShowcaseAlbumFavorite(server, album, log),
+            favorite = rememberShowcaseAlbumFavorite(server, album),
             art = cover,
         ) { ArtImage(cover, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
     }

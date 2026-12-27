@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.core.playback.mediaUri
 import io.sonora.core.spi.Waveform
 import io.sonora.core.spi.WaveformFeature
 import io.sonora.core.spi.WaveformRequest
@@ -25,7 +24,7 @@ internal fun waveformsOf(graph: AppGraph): (PlayableItem) -> Flow<Waveform?> = {
     if (feature == null || media == null) {
         NoWaveform
     } else {
-        val key = media.mediaUri(graph.playback.autoDj.server.value)?.toString() ?: media.uri
+        val key = graph.tracks.uriOf(media)?.toString() ?: media.uri
         feature.waveform(WaveformRequest(key, media.uri))
     }
 }

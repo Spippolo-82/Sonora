@@ -9,13 +9,13 @@ import app.cash.sqldelight.db.SqlSchema
  * Watch-time tables are accumulators; [yt_video_metadata] is a display snapshot for the YouTube
  * chart (legacy split: YtPlayHistoryDb vs YtVideoMetadataDb). [play_again] holds whole saved queues
  * ([PlayAgainStore]). [listen_log] has one row per listen, with its time ([ListenLog]); rows of either may come from a linked device.
- * [item_marks] holds the heart and stars given to items whose source keeps none ([ItemMarks]).
+ * [item_marks] holds the heart and stars of every item, and whether its source still has to be told ([ItemMarks]).
  * [folder_track] and [folder_playlist] index the music of network folders ([io.ymusic.ui.files.FolderIndex]).
  * [screen_cache] keeps the last content of a screen's shelves, shown at once while they refresh ([ScreenCache]).
  * [imported_watch_time] is how much of a row's watch time came from another app.
  */
 object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version: Long get() = 13
+    override val version: Long get() = 14
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         driver.exec(
@@ -42,6 +42,7 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         createItemMarks(driver)
         createFolderIndex(driver)
         createImportedWatchTime(driver)
+        addMarksWaiting(driver)
         return QueryResult.Unit
     }
 
@@ -116,6 +117,9 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         if (oldVersion < 13) {
             createImportedWatchTime(driver)
         }
+        if (oldVersion < 14) {
+            addMarksWaiting(driver)
+        }
         return QueryResult.Unit
     }
 
@@ -144,6 +148,19 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
             )
             """.trimIndent(),
         )
+    }
+
+    /** The marks already here were kept because their source took none, so they wait to be sent. */
+    private fun addMarksWaiting(driver: SqlDriver) {
+        val added = driver.executeQuery(null, "PRAGMA table_info(item_marks)", { cursor ->
+            var found = false
+            while (cursor.next().value) found = found || cursor.getString(1) == "like_waiting"
+            QueryResult.Value(found)
+        }, 0).value
+        if (added) return
+        driver.exec("ALTER TABLE item_marks ADD COLUMN like_waiting INTEGER NOT NULL DEFAULT 0")
+        driver.exec("ALTER TABLE item_marks ADD COLUMN rating_waiting INTEGER NOT NULL DEFAULT 0")
+        driver.exec("UPDATE item_marks SET like_waiting = liked, rating_waiting = CASE WHEN rating > 0 THEN 1 ELSE 0 END")
     }
 
     private fun createFolderIndex(driver: SqlDriver) {

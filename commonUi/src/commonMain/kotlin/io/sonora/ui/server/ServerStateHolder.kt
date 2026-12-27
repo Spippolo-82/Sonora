@@ -1,11 +1,12 @@
 package io.sonora.ui.server
 
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.ServerSmartPlaylists
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.ymusic.download.DownloadService
-import io.ymusic.ui.MarkTarget
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.UiText
 import io.ymusic.ui.resources.Res
@@ -19,7 +20,6 @@ import io.ymusic.ui.server.SmartMix
 import io.ymusic.ui.server.SmartRules
 import io.ymusic.ui.server.errorText
 import io.ymusic.ui.server.mixSongs
-import io.ymusic.ui.server.startServerRadio
 import kmpcommon.log.Logger
 import kmpcommon.log.info
 import kotlinx.coroutines.CancellationException
@@ -120,13 +120,12 @@ internal class ServerStateHolder(
 
     /** Makes [song] a favorite, or no longer one when it is. */
     fun toggleStar(song: ServerSong) = attempt {
-        val starred = !server.isStarred(song.id)
-        server.setStarred(song.id, starred)
-        coordinator.reportLiked(MarkTarget.Song(server, song.id), starred)
+        val uri = ServerSource.uri(server.account, MediaEntityType.Track, song.id)
+        coordinator.setLiked(uri, !(coordinator.graph.marks.likedNow(uri) ?: song.starred), ::fail)
     }
 
     fun radio(song: ServerSong) = attempt {
-        if (!startServerRadio(coordinator.player, server, song.id, downloads)) error.value = UiText.Resource(Res.string.mix_empty)
+        if (!coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, song.id))) error.value = UiText.Resource(Res.string.mix_empty)
     }
 
     fun editSmart(playlist: ServerPlaylist) = attempt {
@@ -167,7 +166,7 @@ internal class ServerStateHolder(
             error.value = null
             try {
                 if (mix == SmartMix.Radio && seed != null) {
-                    if (!startServerRadio(coordinator.player, server, seed, downloads)) error.value = UiText.Resource(Res.string.mix_empty)
+                    if (!coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, seed))) error.value = UiText.Resource(Res.string.mix_empty)
                 } else {
                     val songs = server.mixSongs(mix, seed)
                     if (songs.isEmpty()) error.value = UiText.Resource(Res.string.mix_empty) else play(songs, 0, false, from())

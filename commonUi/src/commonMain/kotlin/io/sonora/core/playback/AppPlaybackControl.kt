@@ -1,11 +1,12 @@
 package io.sonora.core.playback
 
+import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.NowPlayingItem
 import io.sonora.core.spi.PlaybackControl
 import io.sonora.core.spi.PlaybackHead
 import io.sonora.core.spi.SkipRange
+import io.sonora.core.spi.SourceRegistry
 import io.sonora.core.spi.StreamItem
-import io.sonora.core.spi.server.MusicServer
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
@@ -24,14 +25,15 @@ import kotlinx.serialization.json.JsonObject
 /** The player as the features read and steer it. */
 internal class AppPlaybackControl(
     private val player: Player,
-    server: StateFlow<MusicServer?>,
+    sources: SourceRegistry,
+    private val uriOf: (PlayableItem) -> MediaUri?,
     private val scope: CoroutineScope,
     private val isEpisode: (String) -> Boolean,
     private val play: (List<PlayableItem.LocalMedia>, Int) -> Unit,
 ) : PlaybackControl {
     override val nowPlaying: StateFlow<NowPlayingItem?> =
-        combine(player.queue, player.status, server) { queue, status, activeServer ->
-            queue.currentItem?.let { item -> nowPlayingItem(item, artistText(item, status), activeServer) }
+        combine(player.queue, player.status, sources.activeSources) { queue, status, _ ->
+            queue.currentItem?.let { item -> nowPlayingItem(item, artistText(item, status)) }
         }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, null)
 
     override val head: StateFlow<PlaybackHead> =
@@ -68,8 +70,8 @@ internal class AppPlaybackControl(
 
     override fun playHandoff(queue: JsonObject): Boolean = HandoffWire.play(player, queue)
 
-    private fun nowPlayingItem(item: PlayableItem, fallbackArtist: String?, activeServer: MusicServer?): NowPlayingItem {
-        val track = item.mediaUri(activeServer)?.let { item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri)) }
+    private fun nowPlayingItem(item: PlayableItem, fallbackArtist: String?): NowPlayingItem {
+        val track = uriOf(item)?.let { item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri)) }
         return when (item) {
             is PlayableItem.LocalMedia -> NowPlayingItem(
                 entry = item,

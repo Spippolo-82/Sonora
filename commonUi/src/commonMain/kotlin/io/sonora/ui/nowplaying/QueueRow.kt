@@ -57,7 +57,6 @@ import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.markTargetOf
 import io.ymusic.ui.multiSelectGesture
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.a11y_downloaded
@@ -244,9 +243,12 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
         }
         is PlayableItem.YtMedia -> ytPlaylists?.let { playlists -> { playlists.addToPlaylist(item.videoId) } }
     }
+    val video = coordinator.downloadable(item)
+    val source = rememberSourceSongActions(coordinator, item)
+    val radioAction: (() -> Unit)? = if (video != null) ({ coordinator.playNow(video) }) else source.radio
+    val downloadAction: (() -> Unit)? = if (video != null && downloadLauncher != null) ({ downloadLauncher.launch(video) }) else source.download
     val entries = buildList {
-        val video = coordinator.downloadable(item)
-        if (video != null) add(MenuEntry(startRadio, MenuIcons.Radio) { coordinator.playNow(video) })
+        radioAction?.let { add(MenuEntry(startRadio, MenuIcons.Radio, it)) }
         if (!current) {
             add(MenuEntry(playNext, MenuIcons.PlayNext) { player.moveToPlayNext(index) })
         }
@@ -255,6 +257,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
         } else {
             addToPlaylistAction?.let { add(MenuEntry(addToPlaylistLabel, MenuIcons.AddToPlaylist, it)) }
         }
+        downloadAction?.let { add(MenuEntry(download, MenuIcons.Download, it)) }
         when (item) {
             is PlayableItem.LocalMedia -> song?.let { local ->
                 if (goToGroup != null) {
@@ -263,12 +266,11 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
                 }
             }
             is PlayableItem.YtMedia -> {
-                if (video != null && downloadLauncher != null) add(MenuEntry(download, MenuIcons.Download) { downloadLauncher.launch(video) })
                 if (shareYoutube != null) add(MenuEntry(shareLabel, MenuIcons.Share) { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) })
             }
         }
     }
-    val trackActions = io.ymusic.ui.rememberTrackActions(coordinator.graph, item, server, entries)
+    val trackActions = io.ymusic.ui.rememberTrackActions(coordinator.graph, item, entries)
     return ItemActions(
         buildList {
             addAll(entries)
@@ -282,11 +284,8 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             put(SwipeAction.RemoveFromQueue, remove)
             if (!current) put(SwipeAction.PlayNext) { player.moveToPlayNext(index) }
             put(SwipeAction.AddToQueue) { player.move(index, player.queue.value.items.lastIndex) }
-            val video = coordinator.downloadable(item)
-            if (video != null) {
-                put(SwipeAction.Radio) { coordinator.playNow(video) }
-                if (downloadLauncher != null) put(SwipeAction.Download) { downloadLauncher.launch(video) }
-            }
+            radioAction?.let { put(SwipeAction.Radio, it) }
+            downloadAction?.let { put(SwipeAction.Download, it) }
             addToPlaylistAction?.let { put(SwipeAction.AddToPlaylist, it) }
             if (item is PlayableItem.YtMedia && shareYoutube != null) put(SwipeAction.Share) { shareYoutube(YtFeedItem.KIND_VIDEO, item.videoId) }
         },
@@ -297,7 +296,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             download to SwipeAction.Download,
             shareLabel to SwipeAction.Share,
         ),
-        mark = markTargetOf(item, server),
+        mark = coordinator.graph.tracks.uriOf(item),
         art = { item.displayThumbnailUrl },
     )
 }
