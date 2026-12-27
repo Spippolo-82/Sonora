@@ -11,8 +11,8 @@ A source is a `MusicSourceExtension` registered in `SourceRegistry`: an instance
 | `StreamableCapability` | playing, queues, saved queues, mixed playlists |
 | `TrackAddressCapability` | telling whose song an address in the queue is; Play again and the queue after the address changes |
 | `SearchableCapability` | Search, Android Auto's search and voice, playlist import |
-| `LibraryBrowsableCapability` | Android Auto's pages and voice, Auto DJ's songs by an artist |
-| `PlaylistReadCapability`, `PlaylistWriteCapability` | the source's playlists, "Add to playlist" |
+| `LibraryBrowsableCapability` | the source's Library tabs, its album and artist pages, Android Auto's pages and voice, Auto DJ's songs by an artist |
+| `PlaylistReadCapability`, `PlaylistWriteCapability` | the source's playlists and their pages, rename and delete where the playlist allows them, "Add to playlist" |
 | `HomeFeedCapability` | Home shelves |
 | `LibraryTracksCapability` | smart playlists; radio and Auto DJ where the source makes no mix itself (`wholeLibrary`) |
 | `SimilarTracksCapability` | radio and Auto DJ |
@@ -30,7 +30,8 @@ Hearts and stars exist for every song whatever the source keeps: they are saved 
 2. Map its items to the canonical entities, implement the capabilities it can honour, and declare no other: a missing one hides the action.
 3. Register it from the shells (`:androidApp`, `:desktopApp`) before they build `AppGraph`, and again when its account or address changes.
 4. A new kind of music server is less work: implement `MusicServer` and `:source-server` gives it every capability above.
-5. Still by hand for a source that is not a music server: its entry in the source menu (`SourceKeys.kt`, `ActiveSources.offered`), its name and icon (`AppSource`), and its Library, album, artist and playlist pages.
+5. Nothing to write in the UI: once registered it stands in the source menu under its `displayName`, in the Library and in Search, and `:commonUi`'s common pages (`sonora/ui/sources/pages`) show its albums, artists and playlists. A `SourceIconSlot` (`:core-design`) gives it an icon; without one it has a cloud.
+6. Still by hand: a playlist import looks for songs only on the servers, the device and YouTube Music (`SearchPlaces.kt`), and Now Playing's title and artist lines lead to pages only for those (`GoTo.kt`).
 
 It is finished only when it works in all of: Library and Search, smart and mixed playlists, radio, Auto DJ, Quick mixes, Play again, Home, scrobbling and the listening overview, lyrics, heart and stars, download, Listen together, Android Auto, widgets.
 

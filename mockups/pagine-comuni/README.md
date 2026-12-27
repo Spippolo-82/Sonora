@@ -1,6 +1,6 @@
 # Pagine comuni per ogni fonte
 
-Stato: da approvare. I PNG sono le schermate; gli HTML si modificano e si ridisegnano. "La mia nuvola" è una fonte di esempio.
+Stato: approvato e realizzato. I PNG sono le schermate; gli HTML si modificano e si ridisegnano. "La mia nuvola" è una fonte di esempio.
 
 Una fonte nuova compare da sola nel menu, in Libreria e con le sue pagine, senza schermate scritte per lei.
 
