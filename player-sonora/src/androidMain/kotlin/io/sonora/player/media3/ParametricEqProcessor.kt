@@ -14,9 +14,11 @@ import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
-/** The parametric curve of [control] on 16-bit PCM, a cascade of biquads per channel with the curve's preamp, then its crossfeed on stereo. */
+/** The parametric curve of [control] on 16-bit PCM, a cascade of biquads per channel with the curve's preamp, then its crossfeed on stereo and a peak limiter. */
 internal class ParametricEqProcessor(private val control: ParametricEqControl) : BaseAudioProcessor() {
     private var built: EqCurve? = null
     private var coefficients = DoubleArray(0)
@@ -29,11 +31,14 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
     private var feedTrim = 1.0
     private var lowLeft = 0.0
     private var lowRight = 0.0
+    private var limiterGain = 1.0
+    private var limiterRelease = 0.0
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioFormat.NOT_SET
         built = null
         crossfeed = null
+        limiterRelease = 1.0 - exp(-1.0 / (LIMITER_RELEASE_S * inputAudioFormat.sampleRate))
         return inputAudioFormat
     }
 
@@ -77,7 +82,11 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
                 frame[1] = (frame[1] + feedGain * lowLeft) * feedTrim
                 frame[0] = left
             }
-            for (channel in 0 until channels) out.putShort(frame[channel].coerceIn(-32768.0, 32767.0).toInt().toShort())
+            var peak = 0.0
+            for (channel in 0 until channels) peak = max(peak, abs(frame[channel]))
+            val target = if (peak > LIMIT) LIMIT / peak else 1.0
+            limiterGain = if (target < limiterGain) target else limiterGain + (target - limiterGain) * limiterRelease
+            for (channel in 0 until channels) out.putShort((frame[channel] * limiterGain).roundToInt().toShort())
         }
         // Denormals left by a song's silence would slow every later sample down.
         for (i in z.indices) if (abs(z[i]) < 1e-18) z[i] = 0.0
@@ -113,15 +122,21 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
         state.fill(0.0)
         lowLeft = 0.0
         lowRight = 0.0
+        limiterGain = 1.0
     }
 
     override fun onReset() {
         state.fill(0.0)
+        limiterGain = 1.0
         built = null
         crossfeed = null
     }
 
     private companion object {
         const val COEFFICIENTS = 5
+
+        /** As upstream's limiter after the ten bands (`audio_fx.c`): -0.18 dBFS, and as quick to let go. */
+        const val LIMIT = 32112.0
+        const val LIMITER_RELEASE_S = 0.08
     }
 }
