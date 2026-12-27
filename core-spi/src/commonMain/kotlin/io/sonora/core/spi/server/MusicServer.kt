@@ -1,6 +1,8 @@
 package io.sonora.core.spi.server
 
 import io.sonora.core.model.LyricLine
+import io.sonora.core.spi.TagEditorFeature
+import io.sonora.core.spi.TagTarget
 import kotlinx.serialization.json.JsonObject
 
 /** One music server's library, whatever its API: what the server section browses and plays. */
@@ -116,6 +118,12 @@ interface MusicServer {
 
     /** Where the song's original file is downloaded, as the server stores it. */
     suspend fun downloadFile(songId: String): ServerDownload
+
+    /** Whether the server's files can be retagged, so [tagTarget] answers. */
+    val editsTags: Boolean get() = false
+
+    /** The tag editor's view of the song [songId]. */
+    fun tagTarget(songId: String, editor: TagEditorFeature): TagTarget? = null
 
     /** Up to [count] songs the server mixes from [songId], without it; random songs when it has no mix. */
     suspend fun similarSongs(songId: String, count: Int): List<ServerSong>

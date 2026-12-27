@@ -10,9 +10,9 @@ import io.sonora.core.spi.server.MusicServerCapability
 import io.sonora.core.spi.server.ServerSource
 
 /**
- * One added server as a source. Its client and lyrics stay offered while the user has the source switched
- * off ([browsable] false), since the play queue, downloads and Now Playing still reach its songs; only its
- * browsing, search, streaming, Home shelves and playlists go.
+ * One added server as a source. Its client, lyrics and everything about a song at hand stay offered while the user has
+ * the source switched off ([browsable] false), since the play queue, downloads, smart playlists and Now Playing still
+ * reach its songs; only its browsing, search, Home shelves and playlists go.
  */
 class ServerSourceExtension(override val server: MusicServer, browsable: Boolean = true) :
     MusicSourceExtension,
@@ -25,8 +25,13 @@ class ServerSourceExtension(override val server: MusicServer, browsable: Boolean
     override val capabilities: Set<SourceCapability> = buildSet {
         add(this@ServerSourceExtension)
         add(ServerShareCapability(server))
+        val map = ServerMappers(server)
+        add(ServerTracks(server, map))
+        add(ServerCollection(server, map))
+        add(ServerFavorites(server, map))
+        if (server.ratesItems) add(ServerRatings(server, map))
+        if (server.editsTags) add(ServerTags(server, map))
         if (browsable) {
-            val map = ServerMappers(server)
             add(ServerCatalog(server, map))
             add(ServerPlaylistCapabilities(server, map))
         }

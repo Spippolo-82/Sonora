@@ -14,31 +14,22 @@ import io.sonora.core.spi.Page
 import io.sonora.core.spi.PageRequest
 import io.sonora.core.spi.SearchResults
 import io.sonora.core.spi.SearchableCapability
-import io.sonora.core.spi.StreamSource
-import io.sonora.core.spi.StreamableCapability
-import io.sonora.core.spi.YouTubeSource
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicHome
 import io.ymusic.dynamicengine.yt.musicSearch
 import kmpcommon.log.Logger
 
-/** Streaming, search, the Music Home and the account library, over the engine's music client. */
+/** Search, the Music Home and the account library, over the engine's music client. */
 internal class YouTubeCatalog(
     private val engines: DynamicEngineManager,
     private val links: YouTubeLinks,
     private val library: YouTubeAccountLibrary,
     private val logger: Logger?,
-) : StreamableCapability,
-    SearchableCapability,
+) : SearchableCapability,
     HomeFeedCapability,
     LibraryBrowsableCapability,
     EntityLinkCapability {
-
-    override suspend fun resolveStream(track: MediaUri): StreamSource {
-        require(YouTubeSource.isYouTube(track) && track.entityType == MediaEntityType.Track) { "not a YouTube track" }
-        return StreamSource.Engine(YouTubeSource.SOURCE_TYPE, track.entityId)
-    }
 
     override fun linkFor(uri: MediaUri): String? = links.linkFor(uri)
 

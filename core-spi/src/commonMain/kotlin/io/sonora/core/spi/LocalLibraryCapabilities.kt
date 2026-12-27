@@ -9,6 +9,13 @@ object LocalSource {
     const val SOURCE_TYPE = "local"
     const val INSTANCE_ID = "default"
 
+    /** The source type of a song known by its file or stream address, as playback and the play history name it. */
+    const val FILE_TYPE = "device"
+
+    /** The address [address] plays from as a [MediaUri]; null for an empty one, which no [MediaUri] can carry. */
+    fun fileUri(address: String): MediaUri? =
+        address.takeIf { it.isNotEmpty() }?.let { MediaUri(FILE_TYPE, INSTANCE_ID, MediaEntityType.Track, it) }
+
     fun trackUri(itemId: Long): MediaUri = MediaUri(SOURCE_TYPE, INSTANCE_ID, MediaEntityType.Track, itemId.toString())
 }
 

@@ -1,13 +1,13 @@
 package io.sonora.feature.tags
 
 import io.sonora.core.spi.CoverChange
+import io.sonora.core.spi.LibraryFile
 import io.sonora.core.spi.TagEditorFeature
 import io.sonora.core.spi.TagSnapshot
 import io.sonora.core.spi.TagTarget
 import io.sonora.core.spi.TrackTags
 import io.ymusic.download.Ffmpeg
 import io.ymusic.mediascanner.MediaScanner
-import io.ymusic.mediastore.model.MediaStoreItem
 import kmpcommon.WorkerThread
 import kmpcommon.uri.Uri
 import kmpcommon.uri.filePath
@@ -74,6 +74,8 @@ class TagEditor(
         editing.value = target
     }
 
+    override fun libraryTarget(file: LibraryFile): TagTarget = LibraryTagTarget(this, file)
+
     /** The lyrics written in the tags of the file at [uri], null when it has none. */
     override suspend fun embeddedLyrics(uri: String): String? =
         metadata.getMetadata(Uri.parse(uri), timeoutMs = 10_000).container.metadataMap.lyrics.values.firstOrNull { !it.isNullOrBlank() }
@@ -83,7 +85,7 @@ class TagEditor(
         files.readSibling(uri, "lrc") ?: files.readSibling(uri, "LRC")
     }
 
-    suspend fun read(item: MediaStoreItem): TagSnapshot = snapshotOf(metadata.getMetadata(item.uri, timeoutMs = 10_000))
+    internal suspend fun read(file: LibraryFile): TagSnapshot = snapshotOf(metadata.getMetadata(Uri.parse(file.uri), timeoutMs = 10_000))
 
     /** The tags of a work copy, as [workFile] named it. */
     override suspend fun readCopy(path: Path): TagSnapshot = snapshotOf(metadata.getMetadata(fileUri(path.toString()), timeoutMs = 10_000))
@@ -120,25 +122,25 @@ class TagEditor(
         path
     }
 
-    suspend fun write(item: MediaStoreItem, tags: TrackTags, cover: CoverChange) {
+    internal suspend fun write(file: LibraryFile, tags: TrackTags, cover: CoverChange) {
         writing.withLock {
             val input = workDir / "tag-in"
             val output = workDir / "tag-out"
             withContext(Dispatchers.IO) {
                 fileSystem.createDirectories(workDir)
-                files.copyOut(item.uri.toString(), input)
+                files.copyOut(file.uri, input)
             }
             var keepInput = false
             try {
                 rewrite(input, output, tags, cover)
                 withContext(Dispatchers.IO) {
-                    if ((fileSystem.metadata(output).size ?: 0L) == 0L) throw TechnicalException("E94007", "the tag rewrite of ${item.uri} is empty")
+                    if ((fileSystem.metadata(output).size ?: 0L) == 0L) throw TechnicalException("E94007", "the tag rewrite of ${file.uri} is empty")
                     try {
-                        files.replace(item.uri.toString(), output)
+                        files.replace(file.uri, output)
                     } catch (e: Exception) {
                         // A content uri is written in place, so a failed write may have cut the song short.
                         try {
-                            files.replace(item.uri.toString(), input)
+                            files.replace(file.uri, input)
                         } catch (restoring: Exception) {
                             keepInput = true
                             e.addSuppressed(restoring)
@@ -154,7 +156,7 @@ class TagEditor(
                 }
             }
         }
-        scanner.scan(item.uri, intoBucket = item.bucketId).collect()
+        scanner.scan(Uri.parse(file.uri), intoBucket = file.folderId).collect()
         if (cover is CoverChange.Replace) withContext(Dispatchers.IO) { fileSystem.delete(cover.path, mustExist = false) }
     }
 

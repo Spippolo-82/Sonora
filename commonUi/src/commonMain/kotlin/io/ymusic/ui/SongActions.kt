@@ -111,11 +111,6 @@ internal class SongActions(
         if (canDelete) confirmingDelete = song to afterDelete
     }
 
-    /** Opens the tag editor on a song outside the device library, such as a network folder's. */
-    fun editTags(target: io.sonora.core.spi.TagTarget) {
-        graph.core.features.get<io.sonora.core.spi.TagEditorFeature>()?.edit(target)
-    }
-
     fun shareYoutube(kind: String, id: String) {
         shareLink(youtubeShareLink(kind, id) ?: return)
     }

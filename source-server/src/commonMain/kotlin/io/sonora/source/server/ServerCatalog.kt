@@ -12,8 +12,6 @@ import io.sonora.core.spi.Page
 import io.sonora.core.spi.PageRequest
 import io.sonora.core.spi.SearchResults
 import io.sonora.core.spi.SearchableCapability
-import io.sonora.core.spi.StreamSource
-import io.sonora.core.spi.StreamableCapability
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
@@ -21,18 +19,11 @@ import io.sonora.core.spi.server.MusicServer
 private val HOME_SORTS = listOf(AlbumSort.Recent, AlbumSort.MostPlayed, AlbumSort.Random)
 private const val SHELF_SIZE = 20
 
-/** Streaming, search, browsing and the Home shelves of one server, in the server's own default orders. */
+/** Search, browsing and the Home shelves of one server, in the server's own default orders. */
 internal class ServerCatalog(private val server: MusicServer, private val map: ServerMappers) :
-    StreamableCapability,
     SearchableCapability,
     LibraryBrowsableCapability,
     HomeFeedCapability {
-    override suspend fun resolveStream(track: MediaUri): StreamSource {
-        val id = checkNotNull(map.idOf(track, MediaEntityType.Track)) { "not a track of this server" }
-        val song = checkNotNull(server.song(id)) { "the server has no such song" }
-        return StreamSource.Remote(server.streams(listOf(song)).single().uri)
-    }
-
     override suspend fun search(query: String, types: Set<MediaEntityType>, limit: Int): SearchResults {
         val found = server.search(query)
         return SearchResults(

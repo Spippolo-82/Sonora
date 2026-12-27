@@ -20,9 +20,6 @@ enum class SmartField(val key: String, val kind: SmartFieldKind) {
     Loved("loved", SmartFieldKind.Bool),
     ;
 
-    /** False where [source] tells nothing of it: YouTube has no genre or year. */
-    fun readableFrom(source: String): Boolean = source != SmartPlaylist.YOUTUBE || (this != Genre && this != Year)
-
     val ops: List<SmartOp>
         get() = when (kind) {
             SmartFieldKind.Text -> listOf(SmartOp.Contains, SmartOp.NotContains, SmartOp.Is)
@@ -36,8 +33,9 @@ enum class SmartField(val key: String, val kind: SmartFieldKind) {
     companion object {
         fun of(key: String?): SmartField? = entries.firstOrNull { it.key == key }
 
-        /** The fields every one of [sources] can answer. */
-        fun commonTo(sources: Set<String>): List<SmartField> = entries.filter { field -> sources.all(field::readableFrom) }
+        /** The fields every one of [sources] can answer, [unknownTo] naming those a source tells nothing of. */
+        fun commonTo(sources: Set<String>, unknownTo: (source: String) -> Set<SmartField>): List<SmartField> =
+            entries - sources.flatMapTo(HashSet(), unknownTo)
     }
 }
 

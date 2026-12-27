@@ -24,6 +24,9 @@ sealed interface StreamSource {
 
 interface StreamableCapability : SourceCapability {
     suspend fun resolveStream(track: MediaUri): StreamSource
+
+    /** The streams of [tracks], in order; a source that can resolve them in one go does. */
+    suspend fun resolveStreams(tracks: List<CanonicalTrack>): List<StreamSource> = tracks.map { resolveStream(it.uri) }
 }
 
 data class SearchResults(

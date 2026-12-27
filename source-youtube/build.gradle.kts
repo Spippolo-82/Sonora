@@ -27,6 +27,7 @@ kotlin {
             api(project(":dynamic-engine"))
             implementation(project(":settings"))
             implementation(project(":kmpCommon"))
+            implementation(project(":projectCommon"))
             implementation(Libs.Kotlinx.coroutinesCore)
         }
     }

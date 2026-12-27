@@ -9,6 +9,8 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.model.PlaylistCapabilities
+import io.sonora.core.model.TrackGain
+import io.sonora.core.spi.CollectionTrack
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
@@ -27,6 +29,8 @@ internal class ServerMappers(private val server: MusicServer) {
         uri.entityType == type && uri.sourceType == ServerSource.SOURCE_TYPE && uri.instanceId == ServerSource.instanceId(server.account)
     }
 
+    fun requireId(uri: MediaUri, type: MediaEntityType): String = requireNotNull(idOf(uri, type)) { "not of this server" }
+
     private suspend fun art(coverId: String?): String? = coverId?.let { server.coverUrl(it, ART_SIZE) }
 
     private fun artistRef(name: String?, id: String?): ArtistRef? =
@@ -43,6 +47,27 @@ internal class ServerMappers(private val server: MusicServer) {
         year = song.year,
         genres = listOfNotNull(song.genre?.takeIf { it.isNotBlank() }),
         artworkUrl = art(song.coverId),
+        gain = TrackGain(song.gainDb, song.albumGainDb, song.trackPeak, song.albumPeak).takeIf { it != TrackGain() },
+    )
+
+    suspend fun collectionTrack(song: ServerSong): CollectionTrack =
+        CollectionTrack(track(song), addedAt = song.addedAt, favorite = song.starred, rating = song.rating)
+
+    /** [track] as [MusicServer.streams] takes it; its cover id is unknown. */
+    fun song(track: CanonicalTrack): ServerSong = ServerSong(
+        id = requireId(track.uri, MediaEntityType.Track),
+        title = track.title,
+        artist = track.artists.firstOrNull()?.name,
+        album = track.album?.title,
+        albumId = track.album?.uri?.entityId,
+        durationMs = track.durationMs,
+        track = track.trackNumber,
+        disc = track.discNumber,
+        coverId = null,
+        gainDb = track.gain?.trackDb,
+        albumGainDb = track.gain?.albumDb,
+        trackPeak = track.gain?.trackPeak,
+        albumPeak = track.gain?.albumPeak,
     )
 
     suspend fun album(album: ServerAlbum): CanonicalAlbum = CanonicalAlbum(

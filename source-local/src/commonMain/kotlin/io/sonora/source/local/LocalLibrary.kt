@@ -3,6 +3,7 @@ package io.sonora.source.local
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.LibraryScanResult
+import io.sonora.core.spi.LocalSource
 import io.ymusic.mediascanner.MediaScanner
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
@@ -62,7 +63,11 @@ class LocalLibrary(
         delete(checkNotNull(item(track)) { "no library item for $track" })
     }
 
-    suspend fun item(track: MediaUri): MediaStoreItem? = itemId(track)?.let { store.findItem(it) }
+    /** The library item of [track], named by its id or, as playback names it, by its file. */
+    suspend fun item(track: MediaUri): MediaStoreItem? = when (track.sourceType) {
+        LocalSource.FILE_TYPE -> store.findItemByUri(Uri.parse(track.entityId))
+        else -> itemId(track)?.let { store.findItem(it) }
+    }
 }
 
 internal fun itemId(track: MediaUri): Long? = track.localId(MediaEntityType.Track)?.toLongOrNull()
