@@ -73,7 +73,11 @@ internal fun SemanticsNodeInteractionsProvider.onAllNodesWithActionLabel(label: 
 
 /** YouTube Music as the one source on, opening on its Trending music tab. */
 internal fun youTubeMusicOnly(): SettingsStore = youTubeMusicPicked().also {
-    runBlocking { it.put(AppSettings.activeSources, AppSource.YouTubeMusic.key) }
+    runBlocking {
+        it.put(AppSettings.activeSources, AppSource.YouTubeMusic.key)
+        // The classic layout starts on the source's own page.
+        it.put(AppSettings.uiLayout, "classic")
+    }
 }
 
 /** Every source on, YouTube Music's page the one picked, on its Trending music tab. */

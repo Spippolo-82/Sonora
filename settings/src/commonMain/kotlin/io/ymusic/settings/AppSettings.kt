@@ -252,7 +252,7 @@ object AppSettings {
 
     /** The merged Library's tab as it was left, a kind's name; blank = the first. */
     /** "classic", or "beta" for the Home and Library split by kind of content. */
-    val uiLayout = StringSetting("ui.layout", "classic")
+    val uiLayout = StringSetting("ui.layout", "beta")
     val homeContentType = StringSetting("home.content_type", "")
     val libraryContentType = StringSetting("library.content_type", "")
     val libraryMergedKind = StringSetting("library.merged.kind", "")
@@ -383,7 +383,7 @@ object AppSettings {
     val crossfadeSameAlbum = BoolSetting("playback.crossfadeSameAlbum", true)
 
     /** Android's engine for device and server songs: "ymusic" (upstream's) or "sonora" (Sonora's own, beta); read at start. */
-    val playbackEngine = StringSetting("playback.engine", "ymusic")
+    val playbackEngine = StringSetting("playback.engine", "sonora")
 
     /** With the Sonora engine: a crossfade follows the songs' sound, skipping the silence at their ends. */
     val smartFades = BoolSetting("playback.smartFades", true)

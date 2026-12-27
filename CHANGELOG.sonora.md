@@ -8,6 +8,7 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 - The Library's songs and albums can be narrowed to the ones with at least the stars you pick, from any source
 
 ### IMPROVED
+- Home and Library by kind of content (music, video, podcasts) and, on Android, the Sonora playback engine are now on by default; Settings › Appearance and Playback bring the old ones back, and a choice you already made stays
 - The Library on a phone has one row of controls instead of three: the source and the order open their sheets, and + holds new playlist, smart playlist, import and the device playlists' backup
 
 ### FIXED
