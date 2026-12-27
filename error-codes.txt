@@ -110,8 +110,8 @@ E20166 D loading a video's details for Now Playing's like heart failed with an u
 E20167 D liking or unliking a video from Now Playing's heart failed with an uncoded error (commonUi ItemMarkState.kt)
 E20168 D yt/videoMeta: InnerTube player answered without videoDetails for the video and without a verdict on it (status OK or none, or a LOGIN_REQUIRED bot check); a removed/private/unknown video answers notFound instead (engine-js logic/yt/videoMeta.ts)
 E20169 D yt/videoMeta: InnerTube player answered videoDetails without a microformat (engine-js logic/yt/videoMeta.ts)
-E20190 - yt/home/custom-feed/create: browse answered without the new feed's chip (filterChipInsertionCommand); carries YouTube's aiResponseBoxViewModel responseMessage as the userMessage when it sent one (engine-js logic/yt/commands.ts; upstream's E20168)
-E20191 - yt/home/custom-feed/delete: feedback answered without feedbackResponses[0].isProcessed (engine-js logic/yt/commands.ts; upstream's E20169)
+E20190 D yt/home/custom-feed/create: browse answered without the new feed's chip (filterChipInsertionCommand); carries YouTube's aiResponseBoxViewModel responseMessage as the userMessage when it sent one (engine-js logic/yt/commands.ts; upstream's E20168)
+E20191 D yt/home/custom-feed/delete: feedback answered without feedbackResponses[0].isProcessed (engine-js logic/yt/commands.ts; upstream's E20169)
 E24242 - (example) dynamic-engine HostCommandTest fixture
 E29999 - (example) EngineErrorDecodeTest / HOST_PROTOCOLS.md fixture
 
