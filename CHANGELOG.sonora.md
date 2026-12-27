@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.25
+
+### IMPROVED
+- Sonora engine: the app log says how long a server's song took to start and why, and how long the pause between two songs was (search for "engine-start") ([534435e](https://github.com/Spippolo-82/Sonora/commit/534435e545a25fc485a24a3d622b4a4820e93791))
+
 ## 4.2.24
 
 ### NEW
