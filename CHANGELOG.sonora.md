@@ -2,17 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.22
 
 ### NEW
-- The Library's songs and albums can be narrowed to the ones with at least the stars you pick, from any source
+- The Library's songs and albums can be narrowed to the ones with at least the stars you pick, from any source ([7821f26](https://github.com/Spippolo-82/Sonora/commit/7821f26d5e8444555f2c5453609ead6d347cdbbf))
 
 ### IMPROVED
-- Home and Library by kind of content (music, video, podcasts) and, on Android, the Sonora playback engine are now on by default; Settings › Appearance and Playback bring the old ones back, and a choice you already made stays
-- The Library on a phone has one row of controls instead of three: the source and the order open their sheets, and + holds new playlist, smart playlist, import and the device playlists' backup
+- Home and Library by kind of content (music, video, podcasts) and, on Android, the Sonora playback engine are now on by default; Settings › Appearance and Playback bring the old ones back, and a choice you already made stays ([4916383](https://github.com/Spippolo-82/Sonora/commit/49163837912bc3b1ad2d8e90aaa76d657263baf8))
+- The Library on a phone has one row of controls instead of three: the source and the order open their sheets, and + holds new playlist, smart playlist, import and the device playlists' backup ([7821f26](https://github.com/Spippolo-82/Sonora/commit/7821f26d5e8444555f2c5453609ead6d347cdbbf))
 
 ### FIXED
-- The ⋮ of the Library's playlists no longer sits alone on a row of its own
+- The ⋮ of the Library's playlists no longer sits alone on a row of its own ([7821f26](https://github.com/Spippolo-82/Sonora/commit/7821f26d5e8444555f2c5453609ead6d347cdbbf))
 
 ## 4.2.21
 
