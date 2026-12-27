@@ -11,7 +11,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.sonora.ui.widgets.SheetSectionLabel
+import io.sonora.ui.widgets.SonoraSlider
 import io.sonora.ui.widgets.ToggleTile
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.PageLoadingIndicator
@@ -180,7 +180,7 @@ private fun Rooms(cast: CastController, rooms: List<CastRoom>) {
                         var moving by remember { mutableStateOf<Float?>(null) }
                         Row(Modifier.padding(start = 72.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Symbols.AutoMirrored.Filled.VolumeUp, null, Modifier.size(20.dp), tint = DesignColors.InkMuted)
-                            Slider(
+                            SonoraSlider(
                                 value = moving ?: level,
                                 onValueChange = { moving = it },
                                 onValueChangeFinished = {
@@ -211,7 +211,7 @@ private fun RemoteControls(coordinator: PlaybackCoordinator, cast: CastControlle
         }
         val s = status
         if (s != null && s.durationMs > 0) {
-            Slider(
+            SonoraSlider(
                 value = seeking ?: (s.positionMs.toFloat() / s.durationMs).coerceIn(0f, 1f),
                 onValueChange = { seeking = it },
                 onValueChangeFinished = {
@@ -236,7 +236,7 @@ private fun RemoteControls(coordinator: PlaybackCoordinator, cast: CastControlle
         s?.volume?.let { level ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Symbols.AutoMirrored.Filled.VolumeUp, null, tint = DesignColors.InkMuted)
-                Slider(
+                SonoraSlider(
                     value = volume ?: level,
                     onValueChange = { volume = it },
                     onValueChangeFinished = {

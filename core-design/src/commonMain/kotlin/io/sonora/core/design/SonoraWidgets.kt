@@ -167,12 +167,11 @@ interface SonoraWidgets {
     @Composable
     fun ListTile(title: String, supporting: String?, icon: ImageVector?, trailing: (@Composable () -> Unit)?, onClick: (() -> Unit)?) {
         androidx.compose.material3.ListItem(
-            headlineContent = { Text(title) },
             modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
             supportingContent = supporting?.let { { Text(it) } },
             leadingContent = icon?.let { { Icon(it, null) } },
             trailingContent = trailing,
-        )
+        ) { Text(title) }
     }
 
     /** A [ListTile] whose value is a [code] to compare by eye, in fixed-width type; [copyable] adds a copy button. */

@@ -31,7 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -68,6 +67,7 @@ import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
 import io.sonora.ui.widgets.SheetHeader
 import io.sonora.ui.widgets.SonoraSheet
+import io.sonora.ui.widgets.SonoraSlider
 import io.ymusic.settings.AppSettings
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -248,7 +248,7 @@ internal fun SliderTile(
             Text(title, style = ListTileTitleStyle, modifier = Modifier.weight(1f))
             Text(label, style = ListTileSupportingStyle)
         }
-        Slider(value = value, onValueChange = onChange, enabled = enabled, valueRange = range, steps = steps)
+        SonoraSlider(value = value, onValueChange = onChange, enabled = enabled, valueRange = range, steps = steps)
     }
 }
 
