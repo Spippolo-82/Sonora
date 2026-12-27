@@ -2,13 +2,13 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.2.21
 
 ### IMPROVED
-- Ready for new kinds of sources: each one appears by itself in the menu, the Library and Search, with its own album, artist and playlist pages
-- Playlist import and Now Playing's links to the album and the artist work with new sources too
-- Now Playing opens the album and the artist of a song from any of your servers, not only the one in use
-- Server playlists show each song's cover and album, and the album, artist and playlist pages of your servers have the coloured header on wide screens too
+- Ready for new kinds of sources: each one appears by itself in the menu, the Library and Search, with its own album, artist and playlist pages ([25f5a3e](https://github.com/Spippolo-82/Sonora/commit/25f5a3e74f3dd395c0cca58029360353cc560116))
+- Playlist import and Now Playing's links to the album and the artist work with new sources too ([3654e37](https://github.com/Spippolo-82/Sonora/commit/3654e37694dc7532fb69fb148833f8773822824a))
+- Now Playing opens the album and the artist of a song from any of your servers, not only the one in use ([3654e37](https://github.com/Spippolo-82/Sonora/commit/3654e37694dc7532fb69fb148833f8773822824a))
+- Server playlists show each song's cover and album, and the album, artist and playlist pages of your servers have the coloured header on wide screens too ([34e03da](https://github.com/Spippolo-82/Sonora/commit/34e03dae8bdc893d0e7edc46e2a8f8c7644b37ea))
 
 ## 4.2.20
 
