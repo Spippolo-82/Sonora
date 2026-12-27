@@ -323,8 +323,8 @@ class PlaybackCoordinator(
         }
     }
 
-    /** Play music-server stream [items] as the queue, starting at [index]. */
-    fun playServer(items: List<PlayableItem.LocalMedia>, index: Int, shuffle: Boolean? = null, from: String? = null) {
+    /** Play a source's [items] as the queue, starting at [index]. */
+    fun playServer(items: List<PlayableItem>, index: Int, shuffle: Boolean? = null, from: String? = null) {
         if (items.isEmpty()) return
         startOnce(queueRequest(QueueOrigin.Playlist, items, index, null, shuffle), from) {
             shuffle?.let(player::setShuffle)

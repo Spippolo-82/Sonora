@@ -7,6 +7,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import io.sonora.ui.playlists.imports.ImportResultPage
 import io.sonora.ui.playlists.imports.PlaylistImportPage
+import io.sonora.ui.sources.pages.SourceEntityPage
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ChannelDetailScreen
 import io.ymusic.ui.FeedDetailScreen
@@ -100,6 +101,7 @@ internal fun LayerScreen(layer: AppLayer, actions: LayerActions) {
             )
             is AppLayer.MixedPlaylist -> MixedPlaylistScreen(graph, coordinator, layer.id, onBack = onBack)
             is AppLayer.SmartPlaylist -> SmartPlaylistScreen(graph, coordinator, layer.id, onBack = onBack)
+            is AppLayer.SourceEntity -> SourceEntityPage(graph, coordinator, layer.entity, open = routes::openSourceEntity, onBack = onBack)
             is AppLayer.PlaylistImport -> PlaylistImportPage(graph, onOpen = routes::openImportResult, onPlaylist = routes::openMixedPlaylist, onBack = onBack)
             is AppLayer.ImportResult -> ImportResultPage(
                 graph,

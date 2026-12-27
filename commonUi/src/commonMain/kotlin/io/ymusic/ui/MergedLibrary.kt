@@ -98,6 +98,11 @@ internal fun AppGraph.dropFromLibrary(key: String) {
     }
 }
 
+/** Makes the Library ask source [key] for its playlists again, one having changed on its page. */
+internal fun AppGraph.playlistsChanged(key: String) {
+    libraryMemories[this]?.answers?.remove(key + "|" + SearchKind.Playlists.name)
+}
+
 internal val MergedLibraryKinds = listOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs, SearchKind.Podcasts)
 
 /**

@@ -250,7 +250,7 @@ internal fun ArtistDetail(
 }
 
 @Composable
-private fun SectionHeading(label: StringResource) {
+internal fun SectionHeading(label: StringResource) {
     Text(
         stringResource(label),
         style = MaterialTheme.typography.titleMedium,
@@ -261,7 +261,7 @@ private fun SectionHeading(label: StringResource) {
 
 /** The biography, a few lines until tapped when it has more; Wikipedia's says so and links its page. */
 @Composable
-private fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
+internal fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
     var expanded by remember(text) { mutableStateOf(false) }
     var cut by remember(text) { mutableStateOf(false) }
     val canExpand = cut || expanded
@@ -319,4 +319,4 @@ internal fun GridAlbum(server: MusicServer, album: ServerAlbum, showArtist: Bool
 }
 
 internal val DETAIL_COVER = DetailCoverSize
-private val ARTIST_PICTURE = 180.dp
+internal val ARTIST_PICTURE = 180.dp
