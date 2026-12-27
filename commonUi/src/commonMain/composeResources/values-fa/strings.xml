@@ -114,6 +114,7 @@
     <string name="yt_playlist_from_queue">%1$d ویدیو از صف افزوده می‌شود</string>
     <string name="queue_save_as_yt_playlist">ذخیره صف به‌عنوان لیست پخش YouTube</string>
     <string name="yt_playlist_removed_video">%1$s از لیست پخش حذف شد</string>
+    <string name="yt_history_removed_video">%1$s از تاریخچه تماشا حذف شد</string>
     <string name="cd_add_to_playlist">افزودن به لیست پخش</string>
     <string name="cd_share">اشتراک‌گذاری</string>
     <!-- Screen-reader prefix naming what a feed card is: "Video, <title>, 5 minutes 3 seconds, <channel>" -->
@@ -184,6 +185,7 @@
     <string name="menu_rename">تغییر نام</string>
     <string name="menu_delete_playlist">حذف لیست پخش</string>
     <string name="menu_remove_from_playlist">حذف از لیست پخش</string>
+    <string name="menu_remove_from_watch_history">حذف از تاریخچه تماشا</string>
     <string name="playlist_delete_title">لیست پخش حذف شود؟</string>
     <string name="playlist_delete_message">«%1$s» حذف می‌شود. آهنگ‌ها در کتابخانه شما می‌مانند.</string>
     <plurals name="playlist_remove_selected_title">

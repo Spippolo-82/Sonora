@@ -114,6 +114,7 @@
     <string name="yt_playlist_from_queue">%1$d Videos aus der Warteschlange werden hinzugefügt</string>
     <string name="queue_save_as_yt_playlist">Warteschlange als YouTube-Playlist speichern</string>
     <string name="yt_playlist_removed_video">%1$s aus der Playlist entfernt</string>
+    <string name="yt_history_removed_video">%1$s aus dem Wiedergabeverlauf entfernt</string>
     <string name="cd_add_to_playlist">Zu Playlist hinzufügen</string>
     <string name="cd_share">Teilen</string>
     <!-- Screen-reader prefix naming what a feed card is: "Video, <title>, 5 minutes 3 seconds, <channel>" -->
@@ -184,6 +185,7 @@
     <string name="menu_rename">Umbenennen</string>
     <string name="menu_delete_playlist">Playlist löschen</string>
     <string name="menu_remove_from_playlist">Aus Playlist entfernen</string>
+    <string name="menu_remove_from_watch_history">Aus Wiedergabeverlauf entfernen</string>
     <string name="playlist_delete_title">Playlist löschen?</string>
     <string name="playlist_delete_message">„%1$s“ wird entfernt. Die Songs bleiben in deiner Mediathek.</string>
     <plurals name="playlist_remove_selected_title">

@@ -1,5 +1,5 @@
 //! The app's view of the remote config service: feature flags, the published JS bundles, the
-//! newest app build, anonymous usage stats. Plus bundle authenticity and the cached-above-embedded
+//! newest app build, anonymous usage stats, log uploads. Plus bundle authenticity and the cached-above-embedded
 //! bundle source.
 
 mod bundle;

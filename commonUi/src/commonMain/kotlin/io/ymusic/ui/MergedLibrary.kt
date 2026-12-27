@@ -89,6 +89,15 @@ private class LibraryMemory {
 
 private val libraryMemories = HashMap<AppGraph, LibraryMemory>()
 
+/** Takes the item [key] off every list the merged Library holds, after its source removed it. */
+internal fun AppGraph.dropFromLibrary(key: String) {
+    val answers = libraryMemories[this]?.answers ?: return
+    answers.toMap().forEach { (slot, answer) ->
+        val kept = answer.hits.filterNot { it.key == key }
+        if (kept.size != answer.hits.size) answers[slot] = LibraryAnswer(kept, answer.done, answer.failed, answer.saved)
+    }
+}
+
 internal val MergedLibraryKinds = listOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs, SearchKind.Podcasts)
 
 /**

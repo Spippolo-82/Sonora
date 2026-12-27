@@ -8,6 +8,7 @@ import io.ymusic.ui.AppSection
 import io.ymusic.ui.ChannelSession
 import io.ymusic.ui.Deeplink
 import io.ymusic.ui.FeedDetailSession
+import io.ymusic.ui.FeedSession
 import io.ymusic.ui.LibrarySearchSession
 import io.ymusic.ui.LoginWebViewState
 import io.ymusic.ui.MusicBrowsePrefix
@@ -101,6 +102,10 @@ internal class LegacyRouteBridge(
 
     /** Pops the current section's top layer and closes what it owns. */
     fun pop(): AppLayer? = (navigator.pop() as? AppLayer)?.also { it.close() }
+
+    /** The feed pages open in any section. */
+    fun openFeeds(): List<FeedSession> =
+        navigator.state.value.stacks.values.flatten().filterIsInstance<AppLayer.Feed>().map { it.session.feed }
 
     fun openItem(item: YtFeedItem) {
         val url = item.url ?: return

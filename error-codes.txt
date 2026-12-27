@@ -112,6 +112,8 @@ E20168 D yt/videoMeta: InnerTube player answered without videoDetails for the vi
 E20169 D yt/videoMeta: InnerTube player answered videoDetails without a microformat (engine-js logic/yt/videoMeta.ts)
 E20190 D yt/home/custom-feed/create: browse answered without the new feed's chip (filterChipInsertionCommand); carries YouTube's aiResponseBoxViewModel responseMessage as the userMessage when it sent one (engine-js logic/yt/commands.ts; upstream's E20168)
 E20191 D yt/home/custom-feed/delete: feedback answered without feedbackResponses[0].isProcessed (engine-js logic/yt/commands.ts; upstream's E20169)
+E20172 - yt/history/remove: feedback answered without feedbackResponses[0].isProcessed (engine-js logic/yt/commands.ts)
+E20173 - removing a video from the watch history failed with an uncoded error (commonUi WatchHistory.kt)
 E24242 - (example) dynamic-engine HostCommandTest fixture
 E29999 - (example) EngineErrorDecodeTest / HOST_PROTOCOLS.md fixture
 
