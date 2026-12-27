@@ -2,6 +2,12 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.27
+
+### FIXED
+- Sonora engine: songs follow each other without a gap, as live and mixed albums need ([52b4236](https://github.com/Spippolo-82/Sonora/commit/52b4236ab90a0899eafdb12edf3ee6dc7f8a5bcb))
+- "Stop after this song" ends exactly at the end of the song ([52b4236](https://github.com/Spippolo-82/Sonora/commit/52b4236ab90a0899eafdb12edf3ee6dc7f8a5bcb))
+
 ## 4.2.26
 
 ### NEW
