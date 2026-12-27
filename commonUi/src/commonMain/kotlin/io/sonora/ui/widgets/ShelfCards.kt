@@ -41,9 +41,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /** A Home shelf's [ShelfHeader], its round button opening the whole list when there is one. */
 @Composable
-internal fun HomeShelfHeader(title: String, onSeeAll: (() -> Unit)?) {
+internal fun HomeShelfHeader(title: String, onSeeAll: (() -> Unit)?) = HomeShelfHeader(title, null, onSeeAll)
+
+/** As above, led by the [logo] of the service that fills the shelf. */
+@Composable
+internal fun HomeShelfHeader(title: String, logo: ImageVector?, onSeeAll: (() -> Unit)?) {
     val label = stringResource(Res.string.server_see_all)
-    ShelfHeader(title, action = onSeeAll?.let { ShelfAction(Symbols.Default.ChevronRight, label, it) })
+    ShelfHeader(
+        title,
+        leading = logo?.let { { Icon(it, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
+        action = onSeeAll?.let { ShelfAction(Symbols.Default.ChevronRight, label, it) },
+    )
 }
 
 /** A [MediaCard] over one cover url, at the Home's card size; [overlay] marks the cover. */

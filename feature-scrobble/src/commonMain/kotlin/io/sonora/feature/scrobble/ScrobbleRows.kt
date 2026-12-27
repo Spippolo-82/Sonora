@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -158,12 +157,7 @@ private fun ServiceBadge(service: ScrobbleService) {
         Modifier.size(size).clip(SonoraTheme.shapes.organic.service.toShape()).background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        val logo = service.logo
-        if (logo != null) {
-            Image(logo, null, Modifier.size(size * LOGO_SCALE))
-        } else {
-            Icon(GraphicEq, null, Modifier.size(size * LOGO_SCALE), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-        }
+        Image(service.logo, null, Modifier.size(size * LOGO_SCALE))
     }
 }
 

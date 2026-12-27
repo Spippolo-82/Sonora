@@ -3,6 +3,7 @@ package io.ymusic.android
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -308,6 +309,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     }
 
     /** A page's layout of its own rows, as [view] sets it; [AutoView.Automatic] keeps the page's own. */
+    private fun MediaItem.withIcon(@DrawableRes icon: Int): MediaItem =
+        buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setArtworkUri(context.drawableUri(icon)).build()).build()
+
     private fun MediaItem.withView(view: AutoView): MediaItem {
         if (mediaMetadata.isBrowsable != true || view == AutoView.Automatic) return this
         val style = if (view == AutoView.Grid) GRID else LIST
@@ -456,7 +460,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     private suspend fun tabItem(id: String): MediaItem {
         val tab = AutoTab.entries.firstOrNull { tabId(it) == id } ?: return plainTabItem(id)
-        return plainTabItem(id).withView(AutoConfig.views(graph.settings)[tab] ?: AutoView.Automatic)
+        return plainTabItem(id).withIcon(tab.icon(graph.servers.account()?.kind)).withView(AutoConfig.views(graph.settings)[tab] ?: AutoView.Automatic)
     }
 
     private suspend fun plainTabItem(id: String): MediaItem = when (id) {
