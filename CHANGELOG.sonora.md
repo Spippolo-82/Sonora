@@ -2,6 +2,16 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Hearts and stars work the same for every song, album and artist: kept on the device, then sent to the source for what it keeps (Navidrome both, YouTube the heart), later if it can't be reached ([b6fc150](https://github.com/Spippolo-82/Sonora/commit/b6fc150239f9345b44a7a3114791b6ca26ffad08))
+- Queue: Start radio and Download in the ⋮ menu of songs from your servers too, and Start radio for the ones on the device ([b6fc150](https://github.com/Spippolo-82/Sonora/commit/b6fc150239f9345b44a7a3114791b6ca26ffad08))
+- The heart in the notification and the widget appears for every song ([b6fc150](https://github.com/Spippolo-82/Sonora/commit/b6fc150239f9345b44a7a3114791b6ca26ffad08))
+
+### IMPROVED
+- Smart playlists, radio, Auto DJ, Quick mixes, Play again and Android Auto treat every source the same way, ready for new ones ([b6fc150](https://github.com/Spippolo-82/Sonora/commit/b6fc150239f9345b44a7a3114791b6ca26ffad08))
+
 ## 4.2.19
 
 ### NEW
