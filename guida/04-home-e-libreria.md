@@ -65,7 +65,7 @@ la vista scelte restano anche dopo aver chiuso l'app.
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
   mette in coda.
 - **Cronologia di YouTube**: dal menu ⋮ di un video, **Rimuovi dalla cronologia visualizzazioni** lo toglie anche da
-  YouTube, con tutte le volte in cui l'hai visto (dalla versione successiva alla 4.2.18).
+  YouTube, con tutte le volte in cui l'hai visto.
 - **Menu di un brano del server**: lo stesso delle pagine del server, con coda, radio, playlist, album, artista,
   scarica e condividi.
 
