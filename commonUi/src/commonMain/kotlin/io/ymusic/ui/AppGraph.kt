@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import io.sonora.core.installPlatformFeatures
 import io.sonora.core.playback.bindSmartFades
 import io.sonora.core.playback.bindSongGains
+import io.sonora.core.playback.bindStreamCache
 import io.sonora.core.spi.FileDeletionCapability
 import io.sonora.core.spi.LibraryScanCapability
 import io.sonora.core.spi.LibraryScanResult
@@ -467,6 +468,7 @@ class AppGraph(
         bindings.launch { settings.flow(AppSettings.fadeOnPause).collect { player.setFadeOnPause(it) } }
         bindSmartFades(bindings)
         bindSongGains(bindings)
+        bindStreamCache(bindings)
         bindings.launch {
             combine(
                 settings.flow(AppSettings.normalization),

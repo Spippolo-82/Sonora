@@ -10,6 +10,8 @@ import java.nio.file.attribute.BasicFileAttributes
 private val NAMED = mapOf(
     "player-cache" to StorageCategory.PlayerCache,
     "yt_segments" to StorageCategory.PlayerCache,
+    "stream-cache" to StorageCategory.StreamCache,
+    "exoplayer_internal" to StorageCategory.StreamCache,
     "image-source-cache" to StorageCategory.Images,
     "image-scaled-cache" to StorageCategory.Images,
     "image-scaled-cache-transient" to StorageCategory.Images,

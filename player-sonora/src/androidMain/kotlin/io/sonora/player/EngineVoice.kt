@@ -6,7 +6,10 @@ import android.content.Context
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
@@ -39,7 +42,8 @@ internal class EngineVoice(
     context: Context,
     private val parametricEq: ParametricEqControl?,
     readAhead: Boolean,
-    startLog: StartLog? = null,
+    private val streams: StreamCache? = null,
+    private val startLog: StartLog? = null,
 ) {
     val fxHandle = AudioFxNative.create()
     private val fxProcessor = AudioFxProcessor(fxHandle)
@@ -65,22 +69,36 @@ internal class EngineVoice(
         .setLoadControl(if (readAhead) readAheadLoadControl() else DefaultLoadControl())
         // Follows 308 and http→https redirects itself: HttpURLConnection follows neither.
         .setMediaSourceFactory(
-            DefaultMediaSourceFactory(
-                DefaultDataSource.Factory(
-                    context,
-                    ResolvingDataSource.Factory(
-                        DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setTransferListener(startLog),
-                    ) { spec ->
-                        HostCredentials.authorizationFor(spec.uri.toString())
-                            ?.let { spec.withAdditionalHeaders(mapOf("Authorization" to it)) } ?: spec
-                    },
-                ),
-            )
+            DefaultMediaSourceFactory(DefaultDataSource.Factory(context, network()))
                 .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy()),
         )
         .setAudioAttributes(MusicAudioAttributes, false)
         .build()
         .also { startLog?.watch(it) }
+
+    init {
+        streams?.let { cache ->
+            player.addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    if (error.isUnreadable()) player.currentMediaItem?.localConfiguration?.uri?.let(cache::forget)
+                }
+            })
+        }
+    }
+
+    private fun network(): DataSource.Factory {
+        val direct = signedIn(DefaultHttpDataSource.Factory())
+        if (streams == null) return direct
+        // A server answers 200 to a refused request too, with the reason as text: that must not be kept as a song.
+        val songs = signedIn(DefaultHttpDataSource.Factory().setContentTypePredicate { !isText(it) })
+        return StreamCacheSource.Factory(streams, direct, songs)
+    }
+
+    private fun signedIn(http: DefaultHttpDataSource.Factory): DataSource.Factory =
+        ResolvingDataSource.Factory(http.setAllowCrossProtocolRedirects(true).setTransferListener(startLog)) { spec ->
+            HostCredentials.authorizationFor(spec.uri.toString())
+                ?.let { spec.withAdditionalHeaders(mapOf("Authorization" to it)) } ?: spec
+        }
 
     /** The ten bands and the bass boost give way to the parametric curve; the preamp stays, it carries the normalization boost. */
     fun applyColor(config: PlaybackConfig) {

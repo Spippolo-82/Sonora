@@ -62,6 +62,7 @@ internal class SonoraLocalPlayer(
     private val videoContainer: ViewGroup? = null,
     private val silences: SilenceEdges? = null,
     private val parametricEq: ParametricEqControl? = null,
+    private val streams: StreamCache? = null,
     private val startLog: StartLog? = null,
 ) : LocalPlayer,
     AudioSessionSource,
@@ -91,7 +92,7 @@ internal class SonoraLocalPlayer(
 
     private val appContext = context.applicationContext
 
-    private val voice = EngineVoice(appContext, parametricEq, readAhead = true, startLog)
+    private val voice = EngineVoice(appContext, parametricEq, readAhead = true, streams, startLog)
     private val player = voice.player
 
     private var released = false
@@ -626,7 +627,7 @@ internal class SonoraLocalPlayer(
         val handOver = position + FADE_LEAD_MS
         val outgoing = player.getMediaItemAt(0)
         if (unfadable?.let { sameUri(it, outgoing) } == true) return
-        val tailVoice = fader ?: EngineVoice(appContext, parametricEq, readAhead = false).also { fader = it }
+        val tailVoice = fader ?: EngineVoice(appContext, parametricEq, readAhead = false, streams).also { fader = it }
         val tail = tailVoice.player
         tailConfig = appliedConfig
         tailVolumeRatio = 1f

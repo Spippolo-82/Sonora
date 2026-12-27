@@ -10,10 +10,10 @@ Le impostazioni si aprono dal menu e sono divise in pagine.
 | Aspetto | Tema, colori e lingua. |
 | Personalizzazione | Home, copertine, In riproduzione, menu, swipe e Android Auto. |
 | Riproduzione | Audio, video, volume, transizioni e coda. |
-| Streaming e download | La qualità dello streaming dal server, la cache e i [download](06-download.md). |
+| Streaming e download | La qualità dello streaming dal server e i [download](06-download.md). |
 | Auto DJ | Continua la musica con brani simili. |
 | Contenuti YouTube | La regione da cui arrivano i suggerimenti di YouTube. |
-| Spazio occupato | Quanto occupa Sonora sul dispositivo, e svuotare le cache. |
+| Spazio occupato | La [cache dei brani](#cache-dei-brani), quanto occupa Sonora sul dispositivo, e svuotare le cache. |
 | Estensioni | Le funzioni aggiuntive da accendere o spegnere. |
 | Info e aggiornamenti | Versione, aggiornamenti, guida rapida, log dell'app, codice sorgente e licenze. |
 
@@ -91,6 +91,16 @@ anche i video di YouTube; i podcast non vengono mai inviati.
 - **Menu**: il terzo pulsante della barra in basso, le azioni del menu ⋮ di un brano, l'azione dello swipe e
   l'ordine del menu laterale;
 - **Android Auto**: vedi il [capitolo sull'auto](08-auto.md).
+
+## Cache dei brani
+
+I brani già ascoltati dal server o da YouTube restano sul dispositivo e ripartono da lì, senza riscaricarli. In
+**Spazio occupato → Cache dei brani** scegli quanto spazio possono usare, separatamente per i server e per YouTube:
+2 GB all'inizio, fino a 10 GB, oppure **Nessuna cache**. Quando lo spazio finisce, escono i brani che non ascolti da
+più tempo. Il cestino più in basso svuota una cache subito.
+
+La cache dei server funziona su Android con il motore Sonora. Non sostituisce i [download](06-download.md): per avere
+un brano sempre con te, scaricalo.
 
 ## Aggiornamenti
 

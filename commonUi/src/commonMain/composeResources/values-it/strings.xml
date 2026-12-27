@@ -1830,4 +1830,10 @@
         <item quantity="many">%1$d brani trovati</item>
         <item quantity="other">%1$d brani trovati</item>
     </plurals>
+    <string name="song_cache_section">Cache dei brani</string>
+    <string name="song_cache_server">Dai server</string>
+    <string name="song_cache_youtube">Da YouTube</string>
+    <string name="song_cache_summary">Usata %1$s · Risparmiata %2$s</string>
+    <string name="song_cache_hint">I brani già ascoltati ripartono da qui, senza riscaricarli. Quando lo spazio finisce, escono quelli che non ascolti da più tempo.</string>
+    <string name="storage_stream_cache">Cache brani dai server</string>
 </resources>

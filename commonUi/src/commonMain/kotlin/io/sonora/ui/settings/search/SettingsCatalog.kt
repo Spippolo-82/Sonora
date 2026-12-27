@@ -72,7 +72,6 @@ import io.ymusic.ui.resources.settings_player_background
 import io.ymusic.ui.resources.settings_player_bars
 import io.ymusic.ui.resources.settings_player_bars_hint
 import io.ymusic.ui.resources.settings_player_blur
-import io.ymusic.ui.resources.settings_player_cache
 import io.ymusic.ui.resources.settings_player_lyric_line
 import io.ymusic.ui.resources.settings_player_lyric_line_hint
 import io.ymusic.ui.resources.settings_player_seek
@@ -134,6 +133,10 @@ import io.ymusic.ui.resources.smart_downloads_limit
 import io.ymusic.ui.resources.smart_downloads_playlists
 import io.ymusic.ui.resources.smart_downloads_wifi
 import io.ymusic.ui.resources.smart_downloads_wifi_hint
+import io.ymusic.ui.resources.song_cache_hint
+import io.ymusic.ui.resources.song_cache_section
+import io.ymusic.ui.resources.song_cache_server
+import io.ymusic.ui.resources.song_cache_youtube
 import io.ymusic.ui.resources.sound_eq
 import io.ymusic.ui.resources.sound_speed
 import io.ymusic.ui.resources.storage_title
@@ -220,7 +223,6 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
         row(Res.string.settings_enable_pip, Res.string.settings_enable_pip_hint, AppSettings.enablePip)
         row(Res.string.settings_audio_focus) { it.audioFocusSetting }
         row(Res.string.settings_server_scrobble, Res.string.settings_server_scrobble_hint, AppSettings.serverScrobble, ::hasServer)
-        row(Res.string.settings_player_cache) { it.playerCache != null }
     }
     section(playback, Res.string.settings_section_normalization) {
         row(Res.string.settings_normalization)
@@ -269,6 +271,10 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
 
     section(SettingsPage.Content, Res.string.settings_section_content) {
         row(Res.string.settings_content_region, Res.string.settings_content_locale_hint)
+    }
+    section(SettingsPage.Storage, Res.string.song_cache_section) {
+        row(Res.string.song_cache_server, Res.string.song_cache_hint) { it.core.features.get<io.sonora.core.spi.StreamCacheFeature>() != null }
+        row(Res.string.song_cache_youtube, Res.string.song_cache_hint) { it.playerCache != null }
     }
     section(SettingsPage.Storage, Res.string.storage_title, { it.measureStorage != null }) {}
 

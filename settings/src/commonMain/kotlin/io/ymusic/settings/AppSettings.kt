@@ -111,6 +111,9 @@ object AppSettings {
     /** Player cache size limit in MB; 0 = no cache. The cache also leaves the disk's last 100 MB free. */
     val playerCacheMaxMb = IntSetting("playerCache.maxMb", 2048)
 
+    /** The same for the songs streamed from music servers. */
+    val streamCacheMaxMb = IntSetting("streamCache.maxMb", 2048)
+
     /** UI language override (BCP-47); empty = follow the system locale. */
     val uiLanguage = StringSetting("app.uiLanguage", "")
 

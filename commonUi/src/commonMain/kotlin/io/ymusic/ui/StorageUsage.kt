@@ -3,6 +3,7 @@ package io.ymusic.ui
 /** What a part of the app's own storage holds, as Settings › Storage groups it. */
 enum class StorageCategory {
     PlayerCache,
+    StreamCache,
     Images,
     WebCache,
     Library,
