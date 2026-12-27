@@ -66,6 +66,9 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
     /** Every mark kept, by [keyOf]. */
     suspend fun all(): Map<String, ItemMark> = kept.all()
 
+    /** [all] again after every change. */
+    fun changes(): Flow<Map<String, ItemMark>> = kept.changes()
+
     private fun change(uri: MediaUri, onRefused: suspend (Throwable) -> Unit, keep: suspend (String) -> Unit) {
         scope.launch {
             keep(keyOf(uri))

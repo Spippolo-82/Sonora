@@ -21,20 +21,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.library.EmptyLibrary
+import io.sonora.ui.library.LibraryCompactToolbar
 import io.sonora.ui.library.LibraryFilterField
 import io.sonora.ui.library.LibraryKindPills
+import io.sonora.ui.library.LibraryPlaylistAdd
 import io.sonora.ui.library.LibraryPlaylistEditDialogs
 import io.sonora.ui.library.LibrarySelectionBar
 import io.sonora.ui.library.LibrarySourceChips
 import io.sonora.ui.library.LibrarySourceTile
 import io.sonora.ui.library.LibraryToolbar
+import io.sonora.ui.library.LibraryTrack
 import io.sonora.ui.library.MergedLibraryResults
-import io.sonora.ui.library.MergedPlaylistActions
 import io.sonora.ui.library.MergedSortDescendingFirst
 import io.sonora.ui.library.PlayShuffleButtons
 import io.sonora.ui.library.libraryDownloadAll
 import io.sonora.ui.library.mergedIndex
 import io.sonora.ui.library.rememberLibraryPlayer
+import io.sonora.ui.library.rememberLibraryStars
 import io.sonora.ui.library.sortHits
 import io.sonora.ui.shortcuts.AppShortcut
 import io.sonora.ui.shortcuts.AppShortcuts
@@ -137,12 +140,14 @@ internal fun MergedLibraryScreen(
     }
     var pickedExtra by rememberSaveable { mutableStateOf<String?>(null) }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    var minStars by rememberSaveable { mutableStateOf(0) }
     val shortcut by AppShortcuts.pending.collectAsStateWithLifecycle()
     LaunchedEffect(shortcut) {
         if (shortcut != AppShortcut.ShuffleLibrary && shortcut != AppShortcut.Favorites) return@LaunchedEffect
         picked = SearchKind.Songs
         pickedExtra = null
         favoritesOnly = shortcut == AppShortcut.Favorites
+        minStars = 0
         if (shortcut == AppShortcut.Favorites) AppShortcuts.done(AppShortcut.Favorites)
     }
     val sort = rememberSortState("merged-library", graph.settings)
@@ -151,6 +156,7 @@ internal fun MergedLibraryScreen(
         pick(ask.kind)
         pickedExtra = null
         favoritesOnly = ask.favorites
+        minStars = 0
         ask.sort?.let {
             sort.index = it
             sort.descending = it in MergedSortDescendingFirst
@@ -253,9 +259,13 @@ internal fun MergedLibraryScreen(
 
     var filter by rememberSaveable(kind, extra?.id, one?.key) { mutableStateOf("") }
     var filtering by rememberSaveable { mutableStateOf(false) }
-    val hits = remember(sorted, filter) {
+    val rates = extra == null && remember(sorted) { sorted.any { it.rated != null || it.track is LibraryTrack.Local } }
+    val starred = rates && minStars > 0
+    val starsOf by rememberLibraryStars(graph, starred)
+    val rated = remember(sorted, starred, starsOf, minStars) { if (starred) starsOf?.let { stars -> sorted.filter { stars(it) >= minStars } }.orEmpty() else sorted }
+    val hits = remember(rated, filter) {
         val text = filter.trim()
-        if (text.isEmpty()) sorted else sorted.filter { it.title.contains(text, ignoreCase = true) || it.subtitle?.contains(text, ignoreCase = true) == true }
+        if (text.isEmpty()) rated else rated.filter { it.title.contains(text, ignoreCase = true) || it.subtitle?.contains(text, ignoreCase = true) == true }
     }
     val selection = rememberMultiSelection<String>()
     val selectable = kind == SearchKind.Songs
@@ -263,7 +273,7 @@ internal fun MergedLibraryScreen(
     MultiSelectionEffects(selection, remember(hits) { hits.map { it.key } }) {}
     val play = rememberLibraryPlayer(graph, coordinator, hits)
     val playable = kind == SearchKind.Songs && hits.any { it.track != null }
-    val everySong = kind == SearchKind.Songs && extra == null && (one == null || sources.size == 1) && !narrowed && filter.isEmpty()
+    val everySong = kind == SearchKind.Songs && extra == null && (one == null || sources.size == 1) && !narrowed && !starred && filter.isEmpty()
     LaunchedEffect(shortcut, everySong, holders.map { it.key }, shownAnswers.all { it?.done == true }) {
         if (shortcut != AppShortcut.ShuffleLibrary || !everySong || shownAnswers.any { it?.done != true }) return@LaunchedEffect
         // At a cold start a server joins the sources a moment after the device.
@@ -277,36 +287,60 @@ internal fun MergedLibraryScreen(
             if (selection.active) {
                 LibrarySelectionBar(graph, coordinator, selection, hits)
             } else Column(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LibrarySourceChips(sources, one?.key, onOnly)
+                if (wide) LibrarySourceChips(sources, one?.key, onOnly)
                 LibraryKindPills(kinds, extras, kind.takeIf { extra == null }, extra?.id, onExtra = { pickedExtra = it }) {
                     pick(it)
                     pickedExtra = null
                 }
                 val count = pluralStringResource(if (extra != null) Res.plurals.library_items else kind.counted, hits.size, hits.size)
-                LibraryToolbar(
-                    count,
-                    holders.takeIf { extra == null }.orEmpty(),
-                    kind,
-                    sort.takeUnless { extra?.ordered == true },
-                    grid,
-                    filter = filter.takeIf { wide },
-                    onFilter = { filter = it },
-                    favorites = favoritesOnly.takeIf { narrows },
-                    onFavorites = { favoritesOnly = it },
-                    filtering = filtering.takeUnless { wide },
-                    onFiltering = {
-                        filtering = it
-                        if (!it) filter = ""
-                    },
-                ) { scope.launch { graph.settings.put(AppSettings.libraryMergedGrid, it) } }
-                if (filtering && !wide) LibraryFilterField(filter, { filter = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), focus = true, hint = stringResource(Res.string.library_filter_among, count))
+                val ordered = sort.takeUnless { extra?.ordered == true }
+                val onGrid = { it: Boolean -> scope.launch { graph.settings.put(AppSettings.libraryMergedGrid, it) }.let { } }
+                val actions = @Composable {
+                    if (extra == null) holders.forEach { source -> source.actions?.invoke(kind) }
+                }
+                val adding = @Composable {
+                    if (extra == null && kind == SearchKind.Playlists) {
+                        LibraryPlaylistAdd(graph, onMixedPlaylist, onPlaylistImport) {
+                            answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
+                            reloads++
+                        }
+                    }
+                }
+                if (wide) {
+                    LibraryToolbar(count, kind, ordered, grid, filter, { filter = it }, favoritesOnly.takeIf { narrows }, { favoritesOnly = it }, minStars.takeIf { rates }, { minStars = it }, onGrid) {
+                        actions()
+                        adding()
+                    }
+                } else {
+                    LibraryCompactToolbar(
+                        sources,
+                        one?.key,
+                        onOnly,
+                        kind,
+                        ordered,
+                        grid,
+                        onGrid,
+                        favorites = favoritesOnly.takeIf { narrows },
+                        onFavorites = { favoritesOnly = it },
+                        minStars = minStars.takeIf { rates },
+                        onMinStars = { minStars = it },
+                        filtering = filtering,
+                        onFiltering = {
+                            filtering = it
+                            if (!it) filter = ""
+                        },
+                        actions = actions,
+                        adding = adding,
+                    )
+                    if (filtering) LibraryFilterField(filter, { filter = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), focus = true, hint = stringResource(Res.string.library_filter_among, count))
+                }
             }
             MergedLibraryResults(
                 graph,
                 coordinator,
                 hits,
                 kind,
-                loading,
+                loading || starred && starsOf == null,
                 failed,
                 grid,
                 wide,
@@ -316,17 +350,13 @@ internal fun MergedLibraryScreen(
                 labels = labels,
                 sortIndex = sortIndex.takeUnless { extra?.ordered == true },
                 selection = selection.takeIf { selectable },
-                empty = graph.scanLibraryFolder?.takeIf { holders.singleOrNull()?.key == AppSource.Local.key && extra == null && filter.isEmpty() }
+                empty = graph.scanLibraryFolder?.takeIf { holders.singleOrNull()?.key == AppSource.Local.key && extra == null && !starred && filter.isEmpty() }
                     ?.let { scan -> { EmptyLibrary(scan, scans) } },
                 onReload = { reloads++ },
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     one?.takeIf { extra == null || kinds.isEmpty() }?.let { source -> LibrarySourceTile(graph, source, wide) { onSourcePage(source.key) } }
-                    MergedPlaylistActions(graph, showChips = extra == null && kind == SearchKind.Playlists, onMixedPlaylist = onMixedPlaylist, onPlaylistImport = onPlaylistImport) {
-                        answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
-                        reloads++
-                    }
                     if (playable) PlayShuffleButtons({ play(0, null) }, { play(hits.indices.random(), true) }, libraryDownloadAll(graph, coordinator, hits))
                 }
             }

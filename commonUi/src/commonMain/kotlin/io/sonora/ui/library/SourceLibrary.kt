@@ -108,6 +108,8 @@ private class SourceHits(
                 listOfNotNull(artist?.uri?.let { uri -> HitMenuEntry(Res.string.menu_go_to_artist, MenuIcons.GoToArtist) { told { open(CanonicalArtist(uri, artist.name)) } } }),
             ) { browse?.albumTracks(album.uri).orEmpty() },
             year = album.year,
+            rated = album.uri,
+            stars = album.rating,
         ) { open(album) }
     }
 
@@ -153,6 +155,7 @@ private class SourceHits(
             album = track.album?.title,
             durationMs = track.durationMs,
             year = track.year,
+            rated = track.uri,
         ) { play(tracks, index) }
     }
 

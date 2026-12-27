@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.model.CanonicalEntity
+import io.sonora.core.model.MediaUri
 import io.sonora.ui.library.HitMenu
 import io.sonora.ui.library.LibraryTrack
 import io.sonora.ui.search.SearchFanOut
@@ -75,6 +76,9 @@ internal class SearchHit(
     val addedAt: Long? = null,
     val year: Int? = null,
     val plays: Int? = null,
+    /** What its stars are kept under, and the ones its source listed; a device song has its own. */
+    val rated: MediaUri? = null,
+    val stars: Int? = null,
     val open: () -> Unit,
 )
 
