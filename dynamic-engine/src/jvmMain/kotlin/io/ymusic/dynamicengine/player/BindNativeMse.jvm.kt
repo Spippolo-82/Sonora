@@ -21,8 +21,7 @@ internal actual fun bindNativeMse(runtime: QuickJsRuntime, surface: MseVideoSurf
         override fun close() {
             // A successor session may already own the shared surface. Unbind before the destroy: the
             // presenter must not keep a freed host as its token.
-            val owned = surface.host == host
-            if (owned) surface.host = 0L
+            val owned = surface.unbind(host)
             sink.destroy(clearSurface = owned)
         }
     }

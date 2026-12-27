@@ -2,6 +2,7 @@
 #include "audio_fx.h"
 #include "mse_caps.h"
 #include "mse_ffmpeg.h"
+#include "mse_jni_env.h"
 
 #include <jni.h>
 #include <stdint.h>
@@ -27,10 +28,7 @@ static void jni_js_event(const char *name)
     jstring js;
     if (!g_jvm || !g_js_bridge || !g_js_fire || !name)
         return;
-    if ((*g_jvm)->GetEnv(g_jvm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
-        if ((*g_jvm)->AttachCurrentThread(g_jvm, (void **)&env, NULL) != JNI_OK)
-            return;
-    }
+    env = mse_jni_env(g_jvm);
     if (!env)
         return;
     js = (*env)->NewStringUTF(env, name);
@@ -80,10 +78,7 @@ static void jni_log(int level, const char *msg)
     jstring js;
     if (!g_jvm || !g_log_bridge || !g_log_fire || !msg)
         return;
-    if ((*g_jvm)->GetEnv(g_jvm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
-        if ((*g_jvm)->AttachCurrentThread(g_jvm, (void **)&env, NULL) != JNI_OK)
-            return;
-    }
+    env = mse_jni_env(g_jvm);
     if (!env)
         return;
     js = (*env)->NewStringUTF(env, msg);
@@ -129,14 +124,9 @@ static void register_log(JNIEnv *env)
 
 static JNIEnv *sink_env(JniSink *s)
 {
-    JNIEnv *env = NULL;
-    if (!s || !s->jvm)
+    if (!s)
         return NULL;
-    (*s->jvm)->GetEnv(s->jvm, (void **)&env, JNI_VERSION_1_6);
-    if (env)
-        return env;
-    (*s->jvm)->AttachCurrentThread(s->jvm, (void **)&env, NULL);
-    return env;
+    return mse_jni_env(s->jvm);
 }
 
 static void on_pcm(void *user, int rate, int ch, const int16_t *s16, int nbytes)

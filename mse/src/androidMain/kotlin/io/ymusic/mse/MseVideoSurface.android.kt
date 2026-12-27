@@ -33,11 +33,23 @@ actual class MseVideoSurface(val surface: Surface? = null) {
         MseHostNative.setPreamp(host, preamp)
     }
 
-    actual fun pcmLevels(out: FloatArray): Int =
+    actual fun pcmLevels(out: FloatArray): Int = synchronized(this) {
         if (host == 0L || out.isEmpty()) 0 else MseHostNative.pcmLevels(host, out)
+    }
 
-    actual fun pcmWave(out: FloatArray): Int =
+    actual fun pcmWave(out: FloatArray): Int = synchronized(this) {
         if (host == 0L || out.isEmpty()) 0 else MseHostNative.pcmWave(host, out)
+    }
+
+    /**
+     * Clears [host] when it is still [closing]; true when it was. The PCM samplers run off the main thread
+     * under the same lock, so on return none of them is inside [closing] and it can be destroyed.
+     */
+    fun unbind(closing: Long): Boolean = synchronized(this) {
+        val owned = host == closing
+        if (owned) host = 0L
+        owned
+    }
 
     actual fun setVideoHidden(hidden: Boolean) {
         if (host == 0L) return

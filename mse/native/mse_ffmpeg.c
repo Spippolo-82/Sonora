@@ -2811,7 +2811,8 @@ static void save_cluster_tc(MseAv *a, int idx, const uint8_t *p, size_t n)
         int unk, hdr;
         if (!ebml_head(p + off, n - off, &id, &sz, &unk, &hdr))
             break;
-        if (unk || off + (size_t)hdr + (size_t)sz > n)
+        /* 64-bit compare: on 32-bit ABIs (size_t)sz wraps and the offset would stop moving. */
+        if (unk || sz > (uint64_t)(n - off - (size_t)hdr))
             break;
         if (id == MSE_ID_TIMECODE) {
             size_t el = (size_t)hdr + (size_t)sz;

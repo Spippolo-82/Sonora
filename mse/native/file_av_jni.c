@@ -1,4 +1,5 @@
 #include "file_av.h"
+#include "mse_jni_env.h"
 #ifdef __APPLE__
 #include "mse_vt_present.h"
 #endif
@@ -19,14 +20,9 @@ typedef struct {
 
 static JNIEnv *sink_env(JniSink *s)
 {
-    JNIEnv *env = NULL;
-    if (!s || !s->jvm)
+    if (!s)
         return NULL;
-    (*s->jvm)->GetEnv(s->jvm, (void **)&env, JNI_VERSION_1_6);
-    if (env)
-        return env;
-    (*s->jvm)->AttachCurrentThread(s->jvm, (void **)&env, NULL);
-    return env;
+    return mse_jni_env(s->jvm);
 }
 
 static void on_prog(void *user, double pos, double dur, int w, int h)
