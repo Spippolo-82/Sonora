@@ -92,7 +92,7 @@ Ottimizzazione della UX e dell'usabilità.
 - [x] L'interfaccia mostra ovunque solo le azioni che la fonte dichiara, nella 4.2.20
 - [x] Una fonte nuova compare da sola nel menu delle fonti, in Libreria e con le sue pagine di album, artista e playlist, senza schermate scritte per lei, nella prossima versione
 - [ ] Le pagine dei server passano a quelle comuni, senza cambiare aspetto
-- [ ] Importazione delle playlist e titolo in riproduzione portano anche alle fonti nuove
+- [x] Importazione delle playlist e titolo in riproduzione arrivano anche alle fonti nuove, nella prossima versione
 - La migrazione va per passi, con l'app sempre funzionante tra un passo e l'altro
 
 ## 4.x: un'interfaccia sola, più sicura
