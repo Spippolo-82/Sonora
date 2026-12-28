@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The Android engines' decode and parse failures, upstream's then Sonora's: the file, not the network. */
+internal val UNREADABLE_CODES = setOf("E60011", "E60012", "E61011", "E61012")
+
 /**
  * With [AppSettings.skipUnplayable], a song that cannot play (its file gone, unreadable, refused for good) gives way
  * to the next one. A server stream is [io.ymusic.ui.server.StreamRecovery]'s to retry first. A run of [MAX_RUN]
@@ -64,7 +67,7 @@ internal class UnplayableSkip(
     }
 
     private companion object {
-        val UNPLAYABLE = setOf(PlayerError.FILE_MISSING, PlayerError.FOLDER_ACCESS_LOST, "E60011", "E60012")
+        val UNPLAYABLE = setOf(PlayerError.FILE_MISSING, PlayerError.FOLDER_ACCESS_LOST) + UNREADABLE_CODES
         const val MAX_RUN = 5
         const val SKIP_DELAY_MS = 1_500L
     }

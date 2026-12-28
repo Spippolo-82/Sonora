@@ -9,6 +9,7 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
 import io.ymusic.player.Player
 import io.ymusic.player.PlayerError
+import io.ymusic.ui.UNREADABLE_CODES
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -113,7 +114,7 @@ class StreamRecovery(
                 return
             }
         }
-        if (error.code !in UNREADABLE && item.uri !in transcoded) return
+        if (error.code !in UNREADABLE_CODES && item.uri !in transcoded) return
         trail?.log(Logger.Level.WARN, "stream unplayable, skipping", error.cause)
         withContext(Dispatchers.Main) {
             val now = player.queue.value
@@ -122,9 +123,6 @@ class StreamRecovery(
     }
 
     private companion object {
-        /** The engines' parse and decode failures: the file, not the network. */
-        val UNREADABLE = setOf("E60011", "E60012")
-
         val RECONNECT_WAITS_MS = listOf(2_000L, 5_000L, 10_000L, 20_000L) + List(18) { 30_000L }
     }
 }
