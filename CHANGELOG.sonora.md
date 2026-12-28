@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.31
+
+### NEW
+- Sonora engine: Energy saver, the phone's audio chip plays the songs with the screen off; it pauses the equalizer and the crossfades ([e959eab](https://github.com/Spippolo-82/Sonora/commit/e959eab827cbf5e48b550fc23c4e0068537c61a4))
+
 ## 4.2.30
 
 ### NEW
