@@ -44,9 +44,10 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
         val remaining = inputBuffer.remaining()
         if (remaining == 0) return
         val out = replaceOutputBuffer(remaining)
-        val curve = control.curve
+        val paused = control.paused
+        val curve = control.curve.takeUnless { paused }
         val channels = inputAudioFormat.channelCount
-        val feed = control.crossfeed.takeIf { channels == 2 && it != Crossfeed.Off }
+        val feed = control.crossfeed.takeIf { !paused && channels == 2 && it != Crossfeed.Off }
         val float = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         val frameBytes = inputAudioFormat.bytesPerFrame
         if ((curve == null && feed == null) || channels <= 0 || remaining % frameBytes != 0) {

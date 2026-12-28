@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 internal class Edges(val leadMs: Long, val tailMs: Long)
 
-/** The measured silence at the ends of the songs about to play, by the uri the engine plays them from. */
+/** What the app tells the engine: the measured silence at the ends of the songs about to play, by uri, and the user's choices. */
 class SilenceEdges(override val active: Boolean) : SonoraEngineFeature {
     private val byUri = ConcurrentHashMap<String, Edges>()
 
@@ -25,6 +25,13 @@ class SilenceEdges(override val active: Boolean) : SonoraEngineFeature {
 
     @Volatile
     override var skipSilence: Boolean = false
+
+    override val energySaverAvailable = MutableStateFlow(false)
+
+    internal val saver = MutableStateFlow(false)
+    override var energySaver: Boolean by saver::value
+
+    override val chipPlaying = MutableStateFlow(false)
 
     internal fun of(item: MediaItem): Edges? = item.localConfiguration?.uri?.toString()?.let(byUri::get)
 

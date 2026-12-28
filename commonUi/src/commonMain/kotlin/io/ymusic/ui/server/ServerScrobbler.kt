@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.spi.listenedMs
 import io.sonora.core.spi.server.MusicServer
 import io.ymusic.download.DownloadService
 import io.ymusic.player.PlayableItem
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 /**
  * Tells the signed-in server what is playing, streamed or from its downloaded copy: "now playing" when a song
@@ -46,12 +48,14 @@ class ServerScrobbler(
         report(server, songId, submission = false)
         var listened = 0L
         var last = player.progress.value.positionMs
+        var lastAt = Clock.System.now().toEpochMilliseconds()
         while (true) {
             delay(SAMPLE_MS)
             val progress = player.progress.value
-            val step = progress.positionMs - last
+            val at = Clock.System.now().toEpochMilliseconds()
+            listened += listenedMs(progress.positionMs - last, at - lastAt)
             last = progress.positionMs
-            if (step in 1..MAX_STEP_MS) listened += step
+            lastAt = at
             val duration = progress.durationMs
             if (duration < MIN_DURATION_MS) continue
             if (listened >= minOf(duration / 2, MAX_THRESHOLD_MS)) break
@@ -72,7 +76,6 @@ class ServerScrobbler(
 
     private companion object {
         const val SAMPLE_MS = 1_000L
-        const val MAX_STEP_MS = 3_000L
         const val MIN_DURATION_MS = 30_000L
         const val MAX_THRESHOLD_MS = 240_000L
     }

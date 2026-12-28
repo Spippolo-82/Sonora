@@ -56,6 +56,7 @@ internal fun ListTile(
     lead: (@Composable () -> Unit)? = icon?.let { { ListTileIcon(it) } },
     trailing: (@Composable () -> Unit)? = null,
     titleColor: Color = Color.Unspecified,
+    supportingColor: Color = Color.Unspecified,
     overline: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -75,7 +76,7 @@ internal fun ListTile(
             }
             Text(title, style = ListTileTitleStyle, color = titleColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (supporting != null) {
-                Text(supporting, style = ListTileSupportingStyle)
+                Text(supporting, style = ListTileSupportingStyle, color = supportingColor)
             }
         }
         trailing?.invoke()

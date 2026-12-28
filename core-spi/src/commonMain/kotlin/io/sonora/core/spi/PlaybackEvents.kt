@@ -6,6 +6,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlin.math.abs
 
 /** Times are epoch milliseconds. */
 sealed interface PlaybackEvent {
@@ -23,6 +24,18 @@ sealed interface PlaybackEvent {
     /** [currentIndex] is -1 when the queue is empty. */
     data class QueueChanged(val queue: List<MediaUri>, val currentIndex: Int, override val atEpochMs: Long) : PlaybackEvent
 }
+
+/**
+ * How much of a move of the play-head by [stepMs], [elapsedMs] after the last one seen, was listened to and not a seek.
+ * A phone that sleeps while its audio chip plays reports a long stretch in one step, as long as the time gone by.
+ */
+fun listenedMs(stepMs: Long, elapsedMs: Long): Long = when {
+    stepMs in 1..MAX_LISTENED_STEP_MS -> stepMs
+    stepMs > 0 && abs(stepMs - elapsedMs) <= MAX_LISTENED_STEP_MS -> stepMs
+    else -> 0L
+}
+
+private const val MAX_LISTENED_STEP_MS = 3_000L
 
 interface PlaybackEventStream {
     val events: SharedFlow<PlaybackEvent>

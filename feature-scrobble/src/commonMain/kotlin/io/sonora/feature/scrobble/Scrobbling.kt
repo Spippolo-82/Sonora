@@ -9,6 +9,7 @@ import io.sonora.core.spi.PlaybackEventStream
 import io.sonora.core.spi.ScrobbleAccount
 import io.sonora.core.spi.ScrobbleFeature
 import io.sonora.core.spi.ScrobbleService
+import io.sonora.core.spi.listenedMs
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
@@ -64,7 +65,7 @@ class Scrobbling(
     /** The song being listened to; only the events' collector touches it. */
     private var listening: Listening? = null
 
-    private class Listening(val track: CanonicalTrack, val accounts: Collection<ScrobbleAccount>, val scrobble: Scrobble, var headMs: Long) {
+    private class Listening(val track: CanonicalTrack, val accounts: Collection<ScrobbleAccount>, val scrobble: Scrobble, var headMs: Long, var headAt: Long) {
         var listenedMs = 0L
     }
 
@@ -166,14 +167,14 @@ class Scrobbling(
         val (artist, title) = listenMetadata(track, streamedVideo) ?: return
         val playing = Scrobble(artist, title, track.album?.title, track.durationMs, Clock.System.now().epochSeconds)
         accounts.values.forEach { account -> scope.launch { nowPlaying(account, playing) } }
-        listening = Listening(track, accounts.values, playing, event.positionMs)
+        listening = Listening(track, accounts.values, playing, event.positionMs, event.atEpochMs)
     }
 
     private suspend fun progress(event: PlaybackEvent.TrackProgress) {
         val current = listening?.takeIf { it.track.uri == event.track } ?: return
-        val step = event.positionMs - current.headMs
+        current.listenedMs += listenedMs(event.positionMs - current.headMs, event.atEpochMs - current.headAt)
         current.headMs = event.positionMs
-        if (step in 1..MAX_STEP_MS) current.listenedMs += step
+        current.headAt = event.atEpochMs
         val duration = event.durationMs ?: return
         if (duration < MIN_DURATION_MS || current.listenedMs < minOf(duration / 2, MAX_THRESHOLD_MS)) return
         listening = null
@@ -261,7 +262,6 @@ class Scrobbling(
         const val YOUTUBE = "scrobble.youtube"
         const val MAX_PENDING = 2_000
         const val RETRY_EVERY_MS = 15 * 60_000L
-        const val MAX_STEP_MS = 3_000L
         const val MIN_DURATION_MS = 30_000L
         const val MAX_THRESHOLD_MS = 240_000L
 

@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -102,12 +103,14 @@ internal class FloatPcmProcessor : BaseAudioProcessor() {
 
 /**
  * The sink [pcm] works in: it asks the decoders for float, declares the songs as [FloatPcmProcessor.carry] says and,
- * on a phone that refuses a float output, goes back to 16-bit PCM without the song failing. [log] tells what came out
+ * on a phone that refuses a float output, goes back to 16-bit PCM without the song failing. [onSong] hears which song
+ * the output is fed next, [log] tells what came out
  * of the decoder and what the output was opened with.
  */
 internal class FloatPcmSink(
     sink: AudioSink,
     private val pcm: FloatPcmProcessor,
+    private val onSong: (MediaPeriodId?) -> Unit,
     private val log: ((String, Throwable?) -> Unit)?,
 ) : ForwardingAudioSink(sink) {
     private var config: AudioSink.AudioSinkConfig? = null
@@ -124,6 +127,7 @@ internal class FloatPcmSink(
 
     override fun configure(config: AudioSink.AudioSinkConfig) {
         this.config = config
+        onSong(config.mediaPeriodId)
         super.configure(
             AudioSink.AudioSinkConfig.Builder(if (config.outputChannelMapping == null) pcm.carry(config.format) else config.format)
                 .setOutputChannelMapping(config.outputChannelMapping)
@@ -138,7 +142,7 @@ internal class FloatPcmSink(
         super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
     } catch (refused: AudioSink.InitializationException) {
         val config = config
-        if (config == null || !pcm.enabled || config.format.channelCount !in 1..2) throw refused
+        if (config == null || !pcm.enabled || config.format.pcmEncoding == Format.NO_VALUE || config.format.channelCount !in 1..2) throw refused
         log?.invoke("the phone refused a float output, back to 16-bit PCM", refused)
         pcm.enabled = false
         configure(config)
@@ -147,6 +151,11 @@ internal class FloatPcmSink(
 
     private fun tell(format: Format) {
         if (log == null) return
+        if (format.pcmEncoding == Format.NO_VALUE) {
+            told = null
+            log.invoke("handed undecoded to the audio chip: ${format.sampleMimeType} ${format.sampleRate}Hz", null)
+            return
+        }
         val decoded = if (format.pcmEncoding == C.ENCODING_PCM_FLOAT) "float" else "${Util.getByteDepth(format.pcmEncoding) * 8}-bit"
         val line = "decoded to $decoded ${format.sampleRate}Hz ${format.channelCount}ch, float effects=${pcm.enabled && format.channelCount in 1..2}"
         if (line != told) log.invoke(line, null)

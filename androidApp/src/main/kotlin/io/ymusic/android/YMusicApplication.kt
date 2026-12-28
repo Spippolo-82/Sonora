@@ -1057,7 +1057,7 @@ class YMusicApplication : Application() {
                 rootLogger,
             )
             val offloadLogger = rootLogger.fork("audio-offload")
-            appScope.launch { io.sonora.player.offloadReports(this@YMusicApplication).collect { offloadLogger.info(it) } }
+            appScope.launch { io.sonora.player.offloadReports(this@YMusicApplication, silenceEdges).collect { offloadLogger.info(it) } }
         }
         File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.let { bin ->
             installWaveforms(

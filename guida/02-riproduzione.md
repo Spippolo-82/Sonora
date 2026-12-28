@@ -85,6 +85,10 @@ un equalizzatore per ogni uscita resta acceso solo sull'uscita dove l'hai messo.
 
 Con il motore YMusic l'equalizzatore resta quello a dieci bande, senza crossfeed.
 
+Se leggi **Equalizzatore in pausa, attivo Risparmio energetico**, le tue regolazioni sono salvate ma non si sentono. Per
+riattivarlo vai in **Impostazioni**, **Riproduzione** e disattiva **Risparmio energetico** (vedi
+[Impostazioni](09-impostazioni.md)).
+
 ## La coda
 
 Il pulsante della coda, l'ultimo della fila, apre la coda in un foglio con **Cancella** (svuota la coda) e **Salva**. La coda può

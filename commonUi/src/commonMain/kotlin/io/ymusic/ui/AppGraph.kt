@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import io.sonora.core.installPlatformFeatures
+import io.sonora.core.playback.bindEnergySaver
 import io.sonora.core.playback.bindSmartFades
 import io.sonora.core.playback.bindSongGains
 import io.sonora.core.playback.bindStreamCache
@@ -468,6 +469,7 @@ class AppGraph(
         bindings.launch { settings.flow(AppSettings.crossfadeSameAlbum).collect { player.setCrossfadeSameAlbum(it) } }
         bindings.launch { settings.flow(AppSettings.fadeOnPause).collect { player.setFadeOnPause(it) } }
         bindSmartFades(bindings)
+        bindEnergySaver(bindings)
         bindSongGains(bindings)
         bindStreamCache(bindings)
         bindLogLevel(bindings)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.settingsHighlight
+import io.sonora.ui.eq.rememberEnergySaver
 import io.sonora.ui.nowplaying.selectedCheck
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
@@ -23,6 +25,7 @@ import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.energy_saver_paused
 import io.ymusic.ui.resources.settings_autodj
 import io.ymusic.ui.resources.settings_autodj_all_sources
 import io.ymusic.ui.resources.settings_autodj_all_sources_hint
@@ -38,6 +41,8 @@ import io.ymusic.ui.resources.settings_crossfade_off
 import io.ymusic.ui.resources.settings_crossfade_same_album
 import io.ymusic.ui.resources.settings_crossfade_same_album_hint
 import io.ymusic.ui.resources.settings_crossfade_seconds
+import io.ymusic.ui.resources.settings_energy_saver
+import io.ymusic.ui.resources.settings_energy_saver_hint
 import io.ymusic.ui.resources.settings_engine
 import io.ymusic.ui.resources.settings_engine_hint
 import io.ymusic.ui.resources.settings_engine_sonora
@@ -139,7 +144,18 @@ internal fun EngineSettings(graph: AppGraph) {
             label = { stringResource(if (it == SONORA_ENGINE) Res.string.settings_engine_sonora else Res.string.settings_engine_ymusic) },
             hint = Res.string.settings_engine_hint,
         ) { scope.launch { graph.settings.put(AppSettings.playbackEngine, it) } }
+        if (rememberEnergySaverShown(graph)) {
+            ToggleRow(graph, AppSettings.energySaver, Res.string.settings_energy_saver, Res.string.settings_energy_saver_hint)
+        }
     }
+}
+
+/** Shown while it is on too, so a phone or an output that cannot do it never hides the way out. */
+@Composable
+private fun rememberEnergySaverShown(graph: AppGraph): Boolean {
+    val feature = graph.core.features.get<io.sonora.core.spi.SonoraEngineFeature>()?.takeIf { it.active } ?: return false
+    val available by feature.energySaverAvailable.collectAsStateWithLifecycle()
+    return available || rememberEnergySaver(graph)
 }
 
 private const val YMUSIC_ENGINE = "ymusic"
@@ -149,6 +165,7 @@ private const val SONORA_ENGINE = "sonora"
 internal fun TransitionSettings(graph: AppGraph) {
     val settings = graph.settings
     val scope = rememberCoroutineScope()
+    val saver = rememberEnergySaver(graph)
     SettingsSection(Res.string.settings_section_transitions) {
         val seconds by remember(graph) { settings.flow(AppSettings.crossfadeSeconds) }.collectAsStateWithLifecycle()
         ChoiceRow(
@@ -158,6 +175,7 @@ internal fun TransitionSettings(graph: AppGraph) {
             label = {
                 if (it <= 0) stringResource(Res.string.settings_crossfade_off) else stringResource(Res.string.settings_crossfade_seconds, it)
             },
+            note = Res.string.energy_saver_paused.takeIf { seconds > 0 && saver },
         ) { scope.launch { settings.put(AppSettings.crossfadeSeconds, it) } }
         ToggleRow(graph, AppSettings.crossfadeSameAlbum, Res.string.settings_crossfade_same_album, Res.string.settings_crossfade_same_album_hint)
         if (graph.core.features.get<io.sonora.core.spi.SonoraEngineFeature>()?.active == true) {
@@ -213,6 +231,7 @@ internal fun <T> ChoiceRow(
     options: List<T>,
     label: @Composable (T) -> String,
     hint: StringResource? = null,
+    note: StringResource? = null,
     onSelect: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -232,6 +251,14 @@ internal fun <T> ChoiceRow(
             )
             if (hint != null) {
                 Text(stringResource(hint), style = ListTileSupportingStyle, modifier = Modifier.padding(top = DesignSpacing.Space2))
+            }
+            if (note != null) {
+                Text(
+                    stringResource(note),
+                    style = ListTileSupportingStyle,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = DesignSpacing.Space2),
+                )
             }
         }
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {

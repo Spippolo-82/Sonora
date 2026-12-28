@@ -769,6 +769,11 @@
     <string name="settings_section_engine">Motore</string>
     <string name="settings_engine">Motore di riproduzione</string>
     <string name="settings_engine_hint">Per i brani sul dispositivo e dei server; YouTube non cambia. YMusic è il motore di sempre; Sonora è il nostro, con le funzioni nuove. Vale dal prossimo avvio dell'app.</string>
+    <string name="settings_energy_saver">Risparmio energetico</string>
+    <string name="settings_energy_saver_hint">A schermo spento lascia decodificare i brani al chip audio, che consuma meno. Mette in pausa equalizzatore e dissolvenze. Vale per MP3, AAC e Opus dal dispositivo, dai server e dai podcast; non per FLAC e YouTube.</string>
+    <string name="energy_saver_paused">In pausa, attivo Risparmio energetico</string>
+    <string name="energy_saver_eq_paused">Equalizzatore in pausa, attivo Risparmio energetico</string>
+    <string name="energy_saver_eq_resume">Per riattivarlo vai in Impostazioni, Riproduzione e disattiva Risparmio energetico.</string>
     <string name="settings_engine_ymusic">YMusic (stabile)</string>
     <string name="settings_engine_sonora">Sonora (beta)</string>
     <string name="settings_smart_fades">Dissolvenze intelligenti</string>

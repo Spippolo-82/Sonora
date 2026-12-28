@@ -397,6 +397,9 @@ object AppSettings {
     /** With the Sonora engine and no crossfade: the silence between two songs is jumped over. */
     val skipSilence = BoolSetting("playback.skipSilence", false)
 
+    /** With the Sonora engine: the phone's audio chip decodes with the screen off; no equalizer or crossfade meanwhile. */
+    val energySaver = BoolSetting("playback.energySaver", false)
+
     /** The equalizer profiles of the Sonora engine, as JSON: the shared one and one per output seen. */
     val eqProfiles = StringSetting("eq.profiles", "")
 
