@@ -10,6 +10,7 @@ import android.os.PowerManager
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import io.sonora.player.ChipTrackSelector.Processor
 
 /**
  * Hands the songs to the audio chip while the user keeps the energy saver on, the screen is off and they play at
@@ -20,8 +21,9 @@ internal class EnergySaving(
     private val selector: ChipTrackSelector,
     private val player: ExoPlayer,
     private val feature: SilenceEdges,
+    private val log: ((String) -> Unit)?,
 ) {
-    private var on = false
+    private var on: Boolean? = null
     private var ownSpeed = true
     private var screenOff = !(context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
 
@@ -48,6 +50,7 @@ internal class EnergySaving(
     fun set(on: Boolean) {
         if (this.on == on) return
         this.on = on
+        log?.invoke(if (on) "energy saver: on" else "energy saver: off")
         apply(now = !on)
     }
 
@@ -60,7 +63,15 @@ internal class EnergySaving(
     /** Nothing is heard right now, so the song at hand may change decoder too. */
     fun resuming() = apply(now = true)
 
-    private fun apply(now: Boolean) = selector.use(on && screenOff && ownSpeed, now)
+    private fun apply(now: Boolean) = selector.use(
+        when {
+            on != true -> Processor.SaverOff
+            !ownSpeed -> Processor.Speed
+            !screenOff -> Processor.ScreenOn
+            else -> null
+        },
+        now,
+    )
 
     /** While a song's data still comes in from the network, the processor stays awake to take it. */
     private fun report() {

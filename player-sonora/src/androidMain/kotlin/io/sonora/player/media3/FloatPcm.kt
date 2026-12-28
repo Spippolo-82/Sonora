@@ -104,13 +104,13 @@ internal class FloatPcmProcessor : BaseAudioProcessor() {
 /**
  * The sink [pcm] works in: it asks the decoders for float, declares the songs as [FloatPcmProcessor.carry] says and,
  * on a phone that refuses a float output, goes back to 16-bit PCM without the song failing. [onSong] hears which song
- * the output is fed next, [log] tells what came out
- * of the decoder and what the output was opened with.
+ * the output is fed next and whether it was decoded, [log] tells what came out of the decoder and what the output was
+ * opened with.
  */
 internal class FloatPcmSink(
     sink: AudioSink,
     private val pcm: FloatPcmProcessor,
-    private val onSong: (MediaPeriodId?) -> Unit,
+    private val onSong: (MediaPeriodId?, decoded: Boolean) -> Unit,
     private val log: ((String, Throwable?) -> Unit)?,
 ) : ForwardingAudioSink(sink) {
     private var config: AudioSink.AudioSinkConfig? = null
@@ -127,7 +127,7 @@ internal class FloatPcmSink(
 
     override fun configure(config: AudioSink.AudioSinkConfig) {
         this.config = config
-        onSong(config.mediaPeriodId)
+        onSong(config.mediaPeriodId, config.format.pcmEncoding != Format.NO_VALUE)
         super.configure(
             AudioSink.AudioSinkConfig.Builder(if (config.outputChannelMapping == null) pcm.carry(config.format) else config.format)
                 .setOutputChannelMapping(config.outputChannelMapping)

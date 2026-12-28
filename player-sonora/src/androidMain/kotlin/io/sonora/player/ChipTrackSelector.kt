@@ -22,7 +22,7 @@ import androidx.media3.exoplayer.upstream.BandwidthMeter
  * Decides song by song who decodes: the phone's audio chip (offload) or the processor. ExoPlayer's own switch covers
  * the playing song too and would interrupt it, so a song that has reached the output keeps its decoder here.
  */
-internal class ChipTrackSelector(context: Context) : TrackSelector() {
+internal class ChipTrackSelector(context: Context, private val log: ((String) -> Unit)?) : TrackSelector() {
     private val tracks = DefaultTrackSelector(context).apply {
         parameters = buildUponParameters()
             .setAudioOffloadPreferences(
@@ -35,17 +35,22 @@ internal class ChipTrackSelector(context: Context) : TrackSelector() {
     }
 
     /** By song, latest last; guarded by itself, as the output and the player ask from different threads. */
-    private val decided = LinkedHashMap<Any, Boolean>()
+    private val decided = LinkedHashMap<Any, Processor?>()
     private val sounding = HashSet<Any>()
 
+    /** Why songs go to the processor, or null while they go to the chip. */
     @Volatile
-    private var chip = false
+    private var processor: Processor? = Processor.SaverOff
 
-    /** Songs from the next one on go to the chip or not; the playing one too when [now], at the cost of a short gap. */
-    fun use(chip: Boolean, now: Boolean) {
+    /**
+     * Songs from the next one on go to the chip, or to the [processor] for that reason; the playing one too when
+     * [now], at the cost of a short gap.
+     */
+    fun use(processor: Processor?, now: Boolean) {
         val changed = synchronized(decided) {
-            val wrong = this.chip != chip || (now && decided.values.any { it != chip })
-            this.chip = chip
+            val chip = processor == null
+            val wrong = (this.processor == null) != chip || (now && decided.values.any { (it == null) != chip })
+            this.processor = processor
             if (now && wrong) {
                 decided.clear()
                 sounding.clear()
@@ -55,10 +60,14 @@ internal class ChipTrackSelector(context: Context) : TrackSelector() {
         if (changed) invalidate(null)
     }
 
-    /** The song [periodId] has started to fill the output. */
-    fun reachedOutput(periodId: MediaPeriodId?) {
+    /** The song [periodId] has started to fill the output, [decoded] by the processor or as it is for the chip. */
+    fun reachedOutput(periodId: MediaPeriodId?, decoded: Boolean) {
         val song = periodId?.periodUid ?: return
-        synchronized(decided) { if (song in decided) sounding += song }
+        val why = synchronized(decided) {
+            if (song !in decided || !sounding.add(song)) return
+            decided.getValue(song)
+        }
+        if (decoded && why != Processor.SaverOff) log?.invoke("energy saver: this song stays on the processor, ${why?.reason ?: NOT_TAKEN}")
     }
 
     override fun selectTracks(
@@ -68,23 +77,23 @@ internal class ChipTrackSelector(context: Context) : TrackSelector() {
         timeline: Timeline,
     ): TrackSelectorResult {
         val result = tracks.selectTracks(rendererCapabilities, trackGroups, periodId, timeline)
-        if (decide(periodId.periodUid)) return result
-        val processor = result.rendererConfigurations.map { config ->
+        if (decide(periodId.periodUid) == null) return result
+        val decoded = result.rendererConfigurations.map { config ->
             if (config == null || config.offloadModePreferred == AudioSink.OFFLOAD_MODE_DISABLED) config else RendererConfiguration.DEFAULT
         }
-        return TrackSelectorResult(processor.toTypedArray(), result.selections, result.tracks, result.info)
+        return TrackSelectorResult(decoded.toTypedArray(), result.selections, result.tracks, result.info)
     }
 
-    private fun decide(song: Any): Boolean = synchronized(decided) {
+    private fun decide(song: Any): Processor? = synchronized(decided) {
         if (song in sounding) return decided.getValue(song)
         decided.remove(song)
-        decided[song] = chip
+        decided[song] = processor
         if (decided.size > MAX_SONGS) {
             val oldest = decided.keys.first()
             decided -= oldest
             sounding -= oldest
         }
-        chip
+        processor
     }
 
     override fun init(listener: InvalidationListener, bandwidthMeter: BandwidthMeter) {
@@ -111,7 +120,15 @@ internal class ChipTrackSelector(context: Context) : TrackSelector() {
 
     override fun getRendererCapabilitiesListener(): RendererCapabilities.Listener? = tracks.rendererCapabilitiesListener
 
+    enum class Processor(val reason: String) {
+        SaverOff("the energy saver is off"),
+        ScreenOn("it started with the screen on"),
+        Speed("the speed is not 1x"),
+    }
+
     private companion object {
+        const val NOT_TAKEN = "the audio chip does not take its format"
+
         /** The engine holds two songs at a time. */
         const val MAX_SONGS = 6
     }
