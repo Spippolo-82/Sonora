@@ -12,6 +12,10 @@ class ParametricEqControl {
     @Volatile
     var crossfeed: Crossfeed = Crossfeed.Off
 
+    /** The energy saver is on: songs play as they are. */
+    @Volatile
+    internal var paused: Boolean = false
+
     @Volatile
     internal var onModeChange: (() -> Unit)? = null
 

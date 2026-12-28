@@ -92,8 +92,13 @@ internal class SonoraLocalPlayer(
 
     private val appContext = context.applicationContext
 
-    private val voice = EngineVoice(appContext, parametricEq, readAhead = true, streams, startLog)
+    private val chip = silences?.let { ChipTrackSelector(appContext) }
+    private val voice = EngineVoice(appContext, parametricEq, readAhead = true, streams, startLog, chip)
     private val player = voice.player
+    private val saving = if (silences != null && chip != null) EnergySaving(appContext, chip, player, silences) else null
+
+    /** The energy saver is on: no equalizer, effects or crossfades, whoever decodes the song. */
+    private var plain = false
 
     private var released = false
     private var audioOnly = false
@@ -137,8 +142,8 @@ internal class SonoraLocalPlayer(
         _audioSessionId.value = player.audioSessionId
         parametricEq?.onModeChange = {
             scope.launch {
-                voice.applyColor(appliedConfig)
-                if (fadeJob != null) fader?.applyColor(tailConfig)
+                voice.applyColor(appliedConfig, plain)
+                if (fadeJob != null) fader?.applyColor(tailConfig, plain)
             }
         }
         player.addListener(object : Player.Listener {
@@ -224,6 +229,25 @@ internal class SonoraLocalPlayer(
             })
         }
         scope.launch { tick() }
+        silences?.let { scope.launch { it.saver.collect(::setSaver) } }
+    }
+
+    private fun setSaver(on: Boolean) {
+        if (plain != on) {
+            plain = on
+            parametricEq?.paused = on
+            if (on) cancelFade()
+            voice.applyColor(appliedConfig, plain)
+        }
+        saving?.set(on)
+    }
+
+    private fun applySpeed(config: PlaybackConfig) {
+        player.playbackParameters = PlaybackParameters(
+            config.speed.coerceAtLeast(0.01f),
+            config.pitchFactor.coerceIn(0.5f, 2f),
+        )
+        saving?.setSpeed(own = player.playbackParameters == PlaybackParameters.DEFAULT)
     }
 
     /** Show/hide this engine's `SurfaceView` in the shared container (a no-op without one). When
@@ -260,11 +284,8 @@ internal class SonoraLocalPlayer(
         videoHidden = config.videoHidden
         preferVideoQuality = config.preferVideoQuality.first
         applyVolume()
-        player.playbackParameters = PlaybackParameters(
-            config.speed.coerceAtLeast(0.01f),
-            config.pitchFactor.coerceIn(0.5f, 2f),
-        )
-        voice.applyColor(config)
+        applySpeed(config)
+        voice.applyColor(config, plain)
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, config.audioOnly || config.videoHidden)
             .build()
@@ -365,7 +386,9 @@ internal class SonoraLocalPlayer(
     }
 
     override fun play() {
-        if (!released) player.play()
+        if (released) return
+        if (!player.isPlaying) saving?.resuming()
+        player.play()
     }
 
     override fun pause() {
@@ -402,18 +425,15 @@ internal class SonoraLocalPlayer(
 
         if (config.volume != prev.volume) applyVolume()
         if (config.speed != prev.speed || config.pitchFactor != prev.pitchFactor) {
-            player.playbackParameters = PlaybackParameters(
-                config.speed.coerceAtLeast(0.01f),
-                config.pitchFactor.coerceIn(0.5f, 2f),
-            )
+            applySpeed(config)
         }
         if (config.eqBands != prev.eqBands || config.bassBoostDb != prev.bassBoostDb ||
             config.virtualizer != prev.virtualizer || config.preampDb != prev.preampDb
         ) {
-            voice.applyColor(config)
+            voice.applyColor(config, plain)
             if (fadeJob != null) {
                 tailConfig = config.copy(preampDb = tailConfig.preampDb + config.preampDb - prev.preampDb)
-                fader?.applyColor(tailConfig)
+                fader?.applyColor(tailConfig, plain)
             }
         }
         if (config.preferVideoQuality.first != prev.preferVideoQuality.first || config.audioOnly != prev.audioOnly) {
@@ -541,6 +561,7 @@ internal class SonoraLocalPlayer(
         released = true
         parametricEq?.onModeChange = null
         scope.cancel()
+        saving?.release()
         rootView?.let { root -> videoContainer?.removeView(root) }
         voice.release()
         fader?.release()
@@ -613,7 +634,7 @@ internal class SonoraLocalPlayer(
      * a gapless transition; that one fades in.
      */
     private fun maybeCrossfade() {
-        val fadeMs = appliedConfig.crossfadeMs
+        val fadeMs = crossfadeMs()
         if (fadeMs <= 0L || fadeJob != null || appliedConfig.loop || _status.value.videoSize != null) return
         if (player.mediaItemCount != 2 || player.currentMediaItemIndex != 0 || !player.isPlaying) return
         val fileEnd = player.duration
@@ -632,7 +653,7 @@ internal class SonoraLocalPlayer(
         val tail = tailVoice.player
         tailConfig = appliedConfig
         tailVolumeRatio = 1f
-        tailVoice.applyColor(tailConfig)
+        tailVoice.applyColor(tailConfig, plain)
         tail.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
@@ -680,6 +701,8 @@ internal class SonoraLocalPlayer(
         }
     }
 
+    private fun crossfadeMs(): Long = if (plain) 0L else appliedConfig.crossfadeMs
+
     private fun tailVolume(): Float = (appliedConfig.volume * tailVolumeRatio).coerceIn(0f, 1f)
 
     private fun skippedLead(item: MediaItem?): Long =
@@ -687,7 +710,7 @@ internal class SonoraLocalPlayer(
 
     /** With no crossfade to do it, moves on where the song's sound ends, to the next song's first sound. */
     private fun maybeSkipTail() {
-        if (silences?.skipSilence != true || appliedConfig.crossfadeMs > 0L || fadeJob != null) return
+        if (silences?.skipSilence != true || crossfadeMs() > 0L || fadeJob != null) return
         if (appliedConfig.loop || _status.value.videoSize != null) return
         if (player.mediaItemCount != 2 || player.currentMediaItemIndex != 0 || !player.isPlaying) return
         val tail = silences.of(player.getMediaItemAt(0))?.tailMs ?: return

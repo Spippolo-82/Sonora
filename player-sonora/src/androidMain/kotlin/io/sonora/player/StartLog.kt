@@ -67,7 +67,7 @@ internal class StartLog(private val log: Logger) : TransferListener {
         })
         player.addAnalyticsListener(object : AnalyticsListener {
             override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, config: AudioSink.AudioTrackConfig) {
-                val samples = if (config.encoding == C.ENCODING_PCM_FLOAT) "float" else "encoding ${config.encoding}"
+                val samples = if (config.offload) "audio chip, encoding ${config.encoding}" else if (config.encoding == C.ENCODING_PCM_FLOAT) "float" else "encoding ${config.encoding}"
                 sound("output opened: $samples ${config.sampleRate}Hz")
             }
 

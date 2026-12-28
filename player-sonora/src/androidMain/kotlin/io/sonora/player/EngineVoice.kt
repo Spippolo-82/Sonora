@@ -46,6 +46,7 @@ internal class EngineVoice(
     readAhead: Boolean,
     private val streams: StreamCache? = null,
     private val startLog: StartLog? = null,
+    private val chip: ChipTrackSelector? = null,
 ) {
     val fxHandle = AudioFxNative.create()
     private val fxProcessor = AudioFxProcessor(fxHandle)
@@ -54,6 +55,7 @@ internal class EngineVoice(
 
     val player: ExoPlayer = ExoPlayer.Builder(context)
         .setLooper(Looper.getMainLooper())
+        .apply { chip?.let(::setTrackSelector) }
         .setRenderersFactory(
             object : DefaultRenderersFactory(context) {
                 override fun buildAudioSink(
@@ -67,6 +69,7 @@ internal class EngineVoice(
                             .setAudioProcessorChain(AudioFxProcessorChain(floatPcm, fxProcessor, parametricEq?.let(::ParametricEqProcessor)))
                             .build(),
                         floatPcm,
+                        onSong = { chip?.reachedOutput(it) },
                         startLog?.let { it::sound },
                     ),
                 ).also { timing = it }
@@ -106,14 +109,17 @@ internal class EngineVoice(
                 ?.let { spec.withAdditionalHeaders(mapOf("Authorization" to it)) } ?: spec
         }
 
-    /** The ten bands and the bass boost give way to the parametric curve; the preamp stays, it carries the normalization boost. */
-    fun applyColor(config: PlaybackConfig) {
+    /**
+     * The ten bands and the bass boost give way to the parametric curve; the preamp stays, it carries the
+     * normalization boost. A [plain] song goes without any of it.
+     */
+    fun applyColor(config: PlaybackConfig, plain: Boolean) {
         if (fxHandle == 0L) return
-        val bands = parametricEq?.curve == null
+        val bands = !plain && parametricEq?.curve == null
         AudioFxNative.setEq(fxHandle, FloatArray(10) { i -> if (bands) config.eqBands.getOrElse(i) { 0f } else 0f })
         AudioFxNative.setBass(fxHandle, if (bands) config.bassBoostDb else 0f)
-        AudioFxNative.setVirtualizer(fxHandle, config.virtualizer)
-        AudioFxNative.setPreamp(fxHandle, config.preampDb)
+        AudioFxNative.setVirtualizer(fxHandle, if (plain) 1f else config.virtualizer)
+        AudioFxNative.setPreamp(fxHandle, if (plain) 0f else config.preampDb)
     }
 
     fun levels(out: FloatArray): Int =

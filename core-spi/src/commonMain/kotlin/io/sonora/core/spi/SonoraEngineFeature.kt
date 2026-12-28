@@ -20,4 +20,16 @@ interface SonoraEngineFeature : AppFeatureComponent {
 
     /** Without a crossfade, the engine jumps over the silence between two songs. */
     var skipSilence: Boolean
+
+    /** Whether this phone's audio chip can decode songs by itself, on an output seen since the app started. */
+    val energySaverAvailable: StateFlow<Boolean>
+
+    /**
+     * With the screen off the chip decodes the songs it can. It plays them as they are, so while this is on the engine
+     * leaves the equalizer, the effects and the crossfades out of every song, whoever decodes it.
+     */
+    var energySaver: Boolean
+
+    /** The chip is playing from its own memory and the processor has nothing to do for it. */
+    val chipPlaying: StateFlow<Boolean>
 }
