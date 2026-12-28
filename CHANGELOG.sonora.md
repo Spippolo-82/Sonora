@@ -2,6 +2,11 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.28
+
+### FIXED
+- Sonora engine: a damaged or unreadable song gives way to the next one instead of stopping the queue ([ef6b9c0](https://github.com/Spippolo-82/Sonora/commit/ef6b9c0aa56dcf256ab3f0052b9350536dbd943b))
+
 ## 4.2.27
 
 ### FIXED
