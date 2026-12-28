@@ -116,7 +116,13 @@ internal class StartLog(private val log: Logger) : TransferListener {
         endedAt = 0L
     }
 
-    /** The user paused, or a crossfade covers the change: there is no pause of the engine's to time. */
+    /** A crossfade covers the change: the output is reopened for the next song under the outgoing one's tail. */
+    fun crossfaded(ms: Long) {
+        log.log(Logger.Level.INFO, "next song with a crossfade of ${ms}ms")
+        endedAt = 0L
+    }
+
+    /** The user paused: there is no pause of the engine's to time. */
     fun interrupted() {
         endedAt = 0L
     }
@@ -149,6 +155,10 @@ internal class StartLog(private val log: Logger) : TransferListener {
                     log.log(Logger.Level.WARN, "stream ran dry for ${since(dryAt)}ms")
                 }
                 dryAt = 0L
+            }
+            Player.STATE_ENDED -> {
+                log.log(Logger.Level.INFO, "the song ended with no next one held ready")
+                endedAt = now()
             }
             Player.STATE_BUFFERING -> {
                 val ownSeek = soughtAt != 0L && since(soughtAt) < SEEK_MS
