@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.29
+
+### NEW
+- Sonora engine: hi-res songs keep their 24 bits up to the output, equalizer and effects included ([6824159](https://github.com/Spippolo-82/Sonora/commit/6824159aecc1e8d1d94beca37222f2ef87e79ad9))
+
+### IMPROVED
+- Sonora engine: a cleaner equalizer, most of all on the low bands ([6824159](https://github.com/Spippolo-82/Sonora/commit/6824159aecc1e8d1d94beca37222f2ef87e79ad9))
+
 ## 4.2.28
 
 ### FIXED
