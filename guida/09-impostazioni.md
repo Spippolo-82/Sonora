@@ -60,7 +60,7 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
     regolazioni restano salvate e tornano quando lo spegni. Su YouTube l'equalizzatore continua a funzionare.
   - Il passaggio al chip avviene al brano successivo, o riprendendo dopo una pausa: un podcast lungo avviato a schermo
     acceso resta al processore fino alla fine.
-  - Il volume uniforme abbassa ancora i brani troppo forti, ma non alza quelli troppo deboli.
+  - **ReplayGain** abbassa ancora i brani troppo forti, ma non alza quelli troppo deboli.
   - Una velocità diversa da 1×, il timer di spegnimento e «Resta raggiungibile» di Connect tengono sveglio il
     processore: funzionano, ma riducono o annullano il risparmio.
 - **Dissolvenze intelligenti** (solo con il motore Sonora): la dissolvenza parte dove il suono del brano finisce davvero
