@@ -43,6 +43,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
 import io.sonora.core.spi.LyricsFeature
 import io.sonora.core.spi.PodcastFeature
+import io.sonora.core.spi.SonoraEngineFeature
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackState
@@ -83,6 +84,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -282,7 +284,7 @@ class PlaybackService : MediaLibraryService() {
                     session?.notifyChildrenChanged(MediaBrowseTree.TAB_PODCASTS, tree.podcastChildCount(), null)
                 }
         }
-        holdLocksWhilePlaying(player)
+        holdLocksWhilePlaying(player, graph.core.features.observe<SonoraEngineFeature>().flatMapLatest { it?.chipPlaying ?: flowOf(false) })
         ready.complete(Unit)
         readyFuture.set(Unit)
     }
@@ -1096,7 +1098,8 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun holdLocksWhilePlaying(player: Player) {
+    /** [chipPlaying] tells when the phone's audio chip plays by itself and the processor may sleep. */
+    private fun holdLocksWhilePlaying(player: Player, chipPlaying: Flow<Boolean>) {
         val power = getSystemService(POWER_SERVICE) as PowerManager
         val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
         val wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "YMusic:playback")
@@ -1108,16 +1111,24 @@ class PlaybackService : MediaLibraryService() {
             .apply { setReferenceCounted(false) }
             .also { wifiLock = it }
         serviceScope.launch {
-            combine(player.status, player.queue) { status, queue ->
+            // The sleep timer counts on an awake processor.
+            val restful = combine(chipPlaying, player.sleepTimerMs) { chip, timer -> chip && timer == null }.distinctUntilChanged()
+            combine(player.status, player.queue, restful) { status, queue, rest ->
                 // The wifi lock is only worth its battery cost when something in the queue streams;
                 // pure-local playback keeps just the partial wake lock (legacy useWifi gating).
                 // The play intent outlives a failed load and the queue's end, where nothing plays.
                 val active = isPlaying(status, queue) && status.state !is PlaybackState.Error && !status.state.isEnded()
-                active to queue.items.any { it is PlayableItem.YtMedia || (it is PlayableItem.LocalMedia && it.uri.startsWith("http")) }
-            }.distinctUntilChanged().collectLatest { (playing, online) ->
+                val online = queue.items.any { it is PlayableItem.YtMedia || (it is PlayableItem.LocalMedia && it.uri.startsWith("http")) }
+                Triple(active, online, rest)
+            }.distinctUntilChanged().collectLatest { (playing, online, rest) ->
                 if (playing) {
-                    @Suppress("WakelockTimeout")
-                    wake.acquire()
+                    if (rest) {
+                        // release() throws on a racy double-release; a swallowed race beats a crash loop.
+                        runCatching { if (wake.isHeld) wake.release() }
+                    } else {
+                        @Suppress("WakelockTimeout")
+                        wake.acquire()
+                    }
                     if (online) {
                         net.acquire()
                     } else {
