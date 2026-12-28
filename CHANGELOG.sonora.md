@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.33
+
+### FIXED
+- Energy saver: no more short interruption at the start of every song with Android Auto ([2ef1cba](https://github.com/Spippolo-82/Sonora/commit/2ef1cba46f54dd78d49653138d147cc7b758da79))
+- Home: leaving the page while YouTube shelves load no longer counts as an error ([0c9446c](https://github.com/Spippolo-82/Sonora/commit/0c9446cf24e1fc8127f3d34988250799626ff198))
+
+### IMPROVED
+- Podcasts: the log names the podcast whose feed could not be read ([970ea6a](https://github.com/Spippolo-82/Sonora/commit/970ea6ade62c5d11775a8f66412f3498cb2b4a56))
+
 ## 4.2.32
 
 ### FIXED
