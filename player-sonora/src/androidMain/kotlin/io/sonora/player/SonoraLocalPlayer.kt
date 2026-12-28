@@ -230,6 +230,7 @@ internal class SonoraLocalPlayer(
         }
         scope.launch { tick() }
         silences?.let { scope.launch { it.saver.collect(::setSaver) } }
+        silences?.let { scope.launch { it.outputChanges.collect { chip?.outputChanged() } } }
     }
 
     private fun setSaver(on: Boolean) {

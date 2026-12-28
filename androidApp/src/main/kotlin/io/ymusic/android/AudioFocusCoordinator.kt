@@ -107,7 +107,7 @@ class AudioFocusCoordinator(
                 .collect { playing -> if (playing) registerNoisy() else unregisterNoisy() }
         }
         scope.launch {
-            combine(settings.flow(AppSettings.audioFocus), carConnected()) { mode, inCar ->
+            combine(settings.flow(AppSettings.audioFocus), carConnected(context)) { mode, inCar ->
                 log.info("mode $mode car=$inCar")
                 mode != AppSettings.AUDIO_FOCUS_CALLS || inCar
             }
@@ -115,14 +115,6 @@ class AudioFocusCoordinator(
                 .collectLatest { followFocus -> if (followFocus) followFocus() else pauseForCalls() }
         }
     }
-
-    /** Android Auto projecting, or running on Android Automotive OS. */
-    private fun carConnected(): Flow<Boolean> = callbackFlow {
-        val type = CarConnection(context).type
-        val observer = Observer<Int> { trySend(it != CarConnection.CONNECTION_TYPE_NOT_CONNECTED) }
-        type.observeForever(observer)
-        awaitClose { type.removeObserver(observer) }
-    }.flowOn(Dispatchers.Main.immediate).distinctUntilChanged()
 
     /** Focus is requested on play and kept while paused (so a transient interruption can hand it
      *  back); it is abandoned once the queue is empty. */
@@ -274,3 +266,11 @@ class AudioFocusCoordinator(
         else -> change.toString()
     }
 }
+
+/** Android Auto projecting, or running on Android Automotive OS. */
+internal fun carConnected(context: Context): Flow<Boolean> = callbackFlow {
+    val type = CarConnection(context).type
+    val observer = Observer<Int> { trySend(it != CarConnection.CONNECTION_TYPE_NOT_CONNECTED) }
+    type.observeForever(observer)
+    awaitClose { type.removeObserver(observer) }
+}.flowOn(Dispatchers.Main.immediate).distinctUntilChanged()

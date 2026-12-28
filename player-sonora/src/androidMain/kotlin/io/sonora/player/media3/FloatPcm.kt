@@ -104,13 +104,14 @@ internal class FloatPcmProcessor : BaseAudioProcessor() {
 /**
  * The sink [pcm] works in: it asks the decoders for float, declares the songs as [FloatPcmProcessor.carry] says and,
  * on a phone that refuses a float output, goes back to 16-bit PCM without the song failing. [onSong] hears which song
- * the output is fed next and whether it was decoded, [log] tells what came out of the decoder and what the output was
- * opened with.
+ * the output is fed next and whether it was decoded, [onRefused] which one the audio chip did not take, [log] tells
+ * what came out of the decoder and what the output was opened with.
  */
 internal class FloatPcmSink(
     sink: AudioSink,
     private val pcm: FloatPcmProcessor,
     private val onSong: (MediaPeriodId?, decoded: Boolean) -> Unit,
+    private val onRefused: (MediaPeriodId?) -> Unit,
     private val log: ((String, Throwable?) -> Unit)?,
 ) : ForwardingAudioSink(sink) {
     private var config: AudioSink.AudioSinkConfig? = null
@@ -142,6 +143,10 @@ internal class FloatPcmSink(
         super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
     } catch (refused: AudioSink.InitializationException) {
         val config = config
+        if (config != null && config.format.pcmEncoding == Format.NO_VALUE) {
+            log?.invoke("the audio chip refused the song: the processor plays until the output changes", refused)
+            onRefused(config.mediaPeriodId)
+        }
         if (config == null || !pcm.enabled || config.format.pcmEncoding == Format.NO_VALUE || config.format.channelCount !in 1..2) throw refused
         log?.invoke("the phone refused a float output, back to 16-bit PCM", refused)
         pcm.enabled = false

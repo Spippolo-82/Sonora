@@ -161,6 +161,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1058,6 +1059,11 @@ class YMusicApplication : Application() {
             )
             val offloadLogger = rootLogger.fork("audio-offload")
             appScope.launch { io.sonora.player.offloadReports(this@YMusicApplication, silenceEdges).collect { offloadLogger.info(it) } }
+            // Android does not list a car's projection among the outputs.
+            appScope.launch {
+                merge(io.sonora.player.audioOutputs(this@YMusicApplication), carConnected(this@YMusicApplication).filter { !it })
+                    .collect { silenceEdges.outputChanged() }
+            }
         }
         File(applicationInfo.nativeLibraryDir, "libffmpeg.so").takeIf { it.exists() }?.let { bin ->
             installWaveforms(

@@ -3,6 +3,7 @@ package io.sonora.player
 import androidx.media3.common.MediaItem
 import io.sonora.core.spi.SonoraEngineFeature
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import java.util.concurrent.ConcurrentHashMap
 
 internal class Edges(val leadMs: Long, val tailMs: Long)
@@ -32,6 +33,11 @@ class SilenceEdges(override val active: Boolean) : SonoraEngineFeature {
     override var energySaver: Boolean by saver::value
 
     override val chipPlaying = MutableStateFlow(false)
+
+    internal val outputChanges = MutableStateFlow(0)
+
+    /** The sound now goes, or may go, somewhere else: the audio chip may work there. */
+    fun outputChanged() = outputChanges.update { it + 1 }
 
     internal fun of(item: MediaItem): Edges? = item.localConfiguration?.uri?.toString()?.let(byUri::get)
 
