@@ -664,8 +664,8 @@ internal class SonoraLocalPlayer(
             fadeSwitched = true
             player.seekTo(PRELOAD_INDEX, nextStart)
             reportEnded()
-            startLog?.interrupted()
             val span = ((duration - handOver) / player.playbackParameters.speed).toLong().coerceIn(1L, fadeMs)
+            startLog?.crossfaded(span)
             val start = SystemClock.elapsedRealtime()
             while (true) {
                 val t = ((SystemClock.elapsedRealtime() - start).toFloat() / span).coerceIn(0f, 1f)
