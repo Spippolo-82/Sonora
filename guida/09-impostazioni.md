@@ -117,3 +117,6 @@ portabile non può aggiornarsi: Sonora apre la pagina da cui scaricare il nuovo.
 **Info e aggiornamenti → Log dell'app** mostra cosa ha fatto l'app, con i filtri **Tutto**, **Errori**, **Avvisi** e
 **Questo avvio** e una ricerca. Lo trovi anche in **Segnala un problema**, che ti invita a condividerlo e ad
 allegarlo alla segnalazione: aiuta a capire cosa è successo subito prima del problema. Il log non contiene password.
+
+Il log non si cancella a scadenza: tiene circa le ultime 5000 righe e, quando si riempie, toglie da solo le più vecchie.
+Resta anche se chiudi l'app o la aggiorni.
