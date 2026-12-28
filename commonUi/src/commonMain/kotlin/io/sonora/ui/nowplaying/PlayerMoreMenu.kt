@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MenuEntry
 import io.sonora.ui.eq.eqModeLabel
+import io.sonora.ui.eq.rememberEqPaused
 import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ActionTile
 import io.sonora.ui.widgets.ActionTiles
@@ -59,6 +61,7 @@ import io.ymusic.ui.resources.cd_back
 import io.ymusic.ui.resources.cd_more
 import io.ymusic.ui.resources.download_audio_track
 import io.ymusic.ui.resources.download_quality
+import io.ymusic.ui.resources.energy_saver_eq_paused
 import io.ymusic.ui.resources.menu_speed_pitch
 import io.ymusic.ui.resources.settings_section_playback
 import io.ymusic.ui.resources.sound_eq
@@ -165,9 +168,19 @@ private fun PlaybackOptions(coordinator: PlaybackCoordinator, onPage: (MorePage)
     val scope = rememberCoroutineScope()
     SheetSectionLabel(stringResource(Res.string.settings_section_playback))
     SegmentedList(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        OptionRow(Symbols.Outlined.Speed, stringResource(Res.string.menu_speed_pitch), "${trimFloat(config.speed)}×", onSpeed)
-        val preset = if (config.inAppAudioFx) eqModeLabel(coordinator.graph, config.eqBands) else null
-        OptionRow(Symbols.Outlined.Equalizer, stringResource(Res.string.sound_eq), preset, onEqualizer)
+        OptionRow(Symbols.Outlined.Speed, stringResource(Res.string.menu_speed_pitch), "${trimFloat(config.speed)}×", onClick = onSpeed)
+        if (rememberEqPaused(coordinator.graph)) {
+            OptionRow(
+                Symbols.Outlined.Equalizer,
+                stringResource(Res.string.sound_eq),
+                stringResource(Res.string.energy_saver_eq_paused),
+                valueColor = MaterialTheme.colorScheme.primary,
+                onClick = onEqualizer,
+            )
+        } else {
+            val preset = if (config.inAppAudioFx) eqModeLabel(coordinator.graph, config.eqBands) else null
+            OptionRow(Symbols.Outlined.Equalizer, stringResource(Res.string.sound_eq), preset, onClick = onEqualizer)
+        }
         quality?.let { choices ->
             OptionRow(Symbols.Outlined.HighQuality, stringResource(Res.string.download_quality), choices.label) { onPage(MorePage.Quality) }
         }
@@ -224,10 +237,11 @@ private fun SubPageHeader(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun OptionRow(icon: ImageVector, label: String, value: String?, onClick: () -> Unit) {
+private fun OptionRow(icon: ImageVector, label: String, value: String?, valueColor: Color = Color.Unspecified, onClick: () -> Unit) {
     ListTile(
         label,
         supporting = value,
+        supportingColor = valueColor,
         lead = { Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         trailing = { ListTileChevron() },
         onClick = onClick,

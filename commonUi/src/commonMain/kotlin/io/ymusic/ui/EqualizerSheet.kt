@@ -61,7 +61,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.eq.EqOutputHeader
 import io.sonora.ui.eq.EqPage
+import io.sonora.ui.eq.EqPausedSheet
 import io.sonora.ui.eq.ParametricEqSheet
+import io.sonora.ui.eq.rememberEqPaused
 import io.sonora.ui.eq.rememberParametricEq
 import io.sonora.ui.widgets.ListTileSupportingStyle
 import io.sonora.ui.widgets.ListTileTitleStyle
@@ -152,6 +154,10 @@ private val EQ_PRESETS = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EqualizerFxSheet(graph: AppGraph, onDismiss: () -> Unit) {
+    if (rememberEqPaused(graph)) {
+        EqPausedSheet(graph, onDismiss)
+        return
+    }
     val player = graph.player
     val config by player.config.collectAsStateWithLifecycle()
     val enabled = config.inAppAudioFx
@@ -258,7 +264,7 @@ internal fun SliderTile(
  * column and drag vertically to set it (whole-dB steps); the held fader's cap glows and its labels light up.
  */
 @Composable
-private fun FaderBank(
+internal fun FaderBank(
     preamp: Float,
     bands: List<Float>,
     enabled: Boolean,

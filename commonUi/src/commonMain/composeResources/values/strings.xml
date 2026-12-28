@@ -910,6 +910,11 @@
     <string name="settings_section_engine">Engine</string>
     <string name="settings_engine">Playback engine</string>
     <string name="settings_engine_hint">For songs on the device and on servers; YouTube does not change. YMusic is the engine as always; Sonora is our own, with the new features. Applies when the app next starts.</string>
+    <string name="settings_energy_saver">Energy saver</string>
+    <string name="settings_energy_saver_hint">With the screen off, the phone's audio chip decodes the songs and uses less power. It pauses the equalizer and the crossfades. For MP3, AAC and Opus from the device, servers and podcasts; not for FLAC and YouTube.</string>
+    <string name="energy_saver_paused">Paused, Energy saver is on</string>
+    <string name="energy_saver_eq_paused">Equalizer paused, Energy saver is on</string>
+    <string name="energy_saver_eq_resume">To turn it back on, go to Settings, Playback and turn off Energy saver.</string>
     <string name="settings_engine_ymusic">YMusic (stable)</string>
     <string name="settings_engine_sonora">Sonora (beta)</string>
     <string name="settings_smart_fades">Smart fades</string>

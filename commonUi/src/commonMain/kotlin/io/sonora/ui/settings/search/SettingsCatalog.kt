@@ -51,6 +51,8 @@ import io.ymusic.ui.resources.settings_crossfade_same_album
 import io.ymusic.ui.resources.settings_crossfade_same_album_hint
 import io.ymusic.ui.resources.settings_enable_pip
 import io.ymusic.ui.resources.settings_enable_pip_hint
+import io.ymusic.ui.resources.settings_energy_saver
+import io.ymusic.ui.resources.settings_energy_saver_hint
 import io.ymusic.ui.resources.settings_engine
 import io.ymusic.ui.resources.settings_engine_hint
 import io.ymusic.ui.resources.settings_eq_hint
@@ -215,6 +217,9 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
     val playback = SettingsPage.Playback
     section(playback, Res.string.settings_section_engine, ::hasSonoraEngine) {
         row(Res.string.settings_engine, Res.string.settings_engine_hint)
+        row(Res.string.settings_energy_saver, Res.string.settings_energy_saver_hint, AppSettings.energySaver) { graph ->
+            graph.core.features.get<io.sonora.core.spi.SonoraEngineFeature>()?.let { it.active && it.energySaverAvailable.value } == true
+        }
     }
     section(playback, Res.string.settings_section_audio_video) {
         row(Res.string.sound_speed, Res.string.settings_speed_hint)
