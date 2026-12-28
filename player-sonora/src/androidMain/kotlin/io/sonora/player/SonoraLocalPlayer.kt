@@ -92,10 +92,10 @@ internal class SonoraLocalPlayer(
 
     private val appContext = context.applicationContext
 
-    private val chip = silences?.let { ChipTrackSelector(appContext) }
+    private val chip = silences?.let { ChipTrackSelector(appContext, startLog?.let { log -> { log.sound(it) } }) }
     private val voice = EngineVoice(appContext, parametricEq, readAhead = true, streams, startLog, chip)
     private val player = voice.player
-    private val saving = if (silences != null && chip != null) EnergySaving(appContext, chip, player, silences) else null
+    private val saving = if (silences != null && chip != null) EnergySaving(appContext, chip, player, silences, startLog?.let { log -> { log.sound(it) } }) else null
 
     /** The energy saver is on: no equalizer, effects or crossfades, whoever decodes the song. */
     private var plain = false

@@ -69,7 +69,7 @@ internal class EngineVoice(
                             .setAudioProcessorChain(AudioFxProcessorChain(floatPcm, fxProcessor, parametricEq?.let(::ParametricEqProcessor)))
                             .build(),
                         floatPcm,
-                        onSong = { chip?.reachedOutput(it) },
+                        onSong = { song, decoded -> chip?.reachedOutput(song, decoded) },
                         startLog?.let { it::sound },
                     ),
                 ).also { timing = it }
