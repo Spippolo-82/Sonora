@@ -74,7 +74,7 @@ internal object PodcastDirectory {
         subscriptions: List<Podcast>,
         perPodcast: Int,
         max: Int,
-        onFeedError: suspend (Exception) -> Unit,
+        onFeedError: suspend (Podcast, Exception) -> Unit,
     ): List<Pair<Podcast, Episode>> {
         val gate = Semaphore(4)
         val feeds = coroutineScope {
@@ -86,7 +86,7 @@ internal object PodcastDirectory {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            onFeedError(e)
+                            onFeedError(podcast, e)
                             null
                         }
                     }

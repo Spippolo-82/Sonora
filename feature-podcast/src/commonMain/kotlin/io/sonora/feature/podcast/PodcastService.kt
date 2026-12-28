@@ -37,7 +37,7 @@ internal class PodcastService(
     private val features: FeatureRegistry,
     settings: SettingsStore,
     scope: CoroutineScope,
-    log: Logger?,
+    private val log: Logger?,
 ) : PodcastFeature {
     val store = PodcastStore(settings)
     private val tracker = PodcastProgress(features, store, scope, log)
@@ -81,7 +81,10 @@ internal class PodcastService(
         val feeds = store.subscriptionsNow().map { it.feedUrl }
         latestMemo?.let { (keys, at, result) -> if (keys == feeds && at.elapsedNow() < LATEST_REUSE) return@withLock result }
         var firstError: Exception? = null
-        val episodes = PodcastDirectory.latest(store.subscriptionsNow(), PER_PODCAST, MAX_QUEUE) { e -> if (firstError == null) firstError = e }
+        val episodes = PodcastDirectory.latest(store.subscriptionsNow(), PER_PODCAST, MAX_QUEUE) { podcast, e ->
+            log?.fork("podcasts")?.log(Logger.Level.WARN, "the feed of the podcast \"${podcast.title}\" could not be read", e)
+            if (firstError == null) firstError = e
+        }
         LatestEpisodes(episodes, firstError).also { latestMemo = Triple(feeds, TimeSource.Monotonic.markNow(), it) }
     }
 
