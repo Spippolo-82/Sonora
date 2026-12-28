@@ -17,7 +17,7 @@ le immagini, è anche in un unico file: [Guida-Sonora.pdf](Guida-Sonora.pdf).
 9. [Impostazioni e personalizzazione](09-impostazioni.md): le pagine delle impostazioni, le estensioni, gli
    aggiornamenti e il log dell'app.
 
-La guida descrive Sonora 4.2.31. Le immagini mostrano l'app in italiano, su un telefono, con brani e dispositivi di
+La guida descrive Sonora 4.2.32. Le immagini mostrano l'app in italiano, su un telefono, con brani e dispositivi di
 esempio.
 
 Le novità di ogni versione sono nel [changelog](../CHANGELOG.sonora.md). Se qualcosa non funziona come descritto,

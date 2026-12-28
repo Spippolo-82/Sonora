@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.32
+
+### FIXED
+- Energy saver: no more short pause between two songs ([49b090a](https://github.com/Spippolo-82/Sonora/commit/49b090af5b9366145d1174b462af2e21326859f1))
+
+### IMPROVED
+- Energy saver: the log says whether it is on and why a song stays on the processor ([49b090a](https://github.com/Spippolo-82/Sonora/commit/49b090af5b9366145d1174b462af2e21326859f1))
+
 ## 4.2.31
 
 ### NEW
