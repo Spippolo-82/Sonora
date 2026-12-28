@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.30
+
+### NEW
+- Log page: choose what the app log records: full, normal or warnings and errors only ([858ea43](https://github.com/Spippolo-82/Sonora/commit/858ea437691163cdc2d81be579a35aa160330f7f))
+
+### IMPROVED
+- Sonora engine: the log says how each song followed the one before ([0636ae7](https://github.com/Spippolo-82/Sonora/commit/0636ae7e3f0508e1677bb01ed9bd2eb2d2c14a80))
+
 ## 4.2.29
 
 ### NEW
