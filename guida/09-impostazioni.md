@@ -53,6 +53,16 @@ dall'app e smette di lavorare in sottofondo; le sue impostazioni restano per qua
 - **Motore di riproduzione** (solo Android): sceglie chi suona i brani del dispositivo e dei server. **YMusic (stabile)**
   è il motore di sempre; **Sonora (beta)** è il nostro, dove arrivano le funzioni nuove, ed è quello scelto all'inizio. YouTube non cambia. La scelta
   vale dal prossimo avvio dell'app; se qualcosa non va, torna a YMusic.
+- **Risparmio energetico** (solo con il motore Sonora, sui telefoni che lo permettono): a schermo spento i brani li
+  decodifica il chip audio del telefono, che consuma meno del processore. Vale per MP3, AAC e Opus dal dispositivo, dai
+  server e dai podcast; non per FLAC e YouTube.
+  - Finché è acceso, equalizzatore, effetti e dissolvenze sono in pausa, anche a schermo acceso e per i FLAC. Le tue
+    regolazioni restano salvate e tornano quando lo spegni. Su YouTube l'equalizzatore continua a funzionare.
+  - Il passaggio al chip avviene al brano successivo, o riprendendo dopo una pausa: un podcast lungo avviato a schermo
+    acceso resta al processore fino alla fine.
+  - Il volume uniforme abbassa ancora i brani troppo forti, ma non alza quelli troppo deboli.
+  - Una velocità diversa da 1×, il timer di spegnimento e «Resta raggiungibile» di Connect tengono sveglio il
+    processore: funzionano, ma riducono o annullano il risparmio.
 - **Dissolvenze intelligenti** (solo con il motore Sonora): la dissolvenza parte dove il suono del brano finisce davvero
   e salta il silenzio all'inizio del brano dopo. Serve la dissolvenza incrociata accesa; per i brani in streaming serve
   anche la misura dei livelli veri (vedi la barra «A barre»).
