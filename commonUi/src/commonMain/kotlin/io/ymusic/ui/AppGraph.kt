@@ -19,6 +19,7 @@ import io.sonora.core.spi.playlists.SmartPlaylists
 import io.sonora.core.spi.server.MusicServers
 import io.sonora.core.spi.server.ServerKind
 import io.sonora.ui.eq.bindParametricEq
+import io.sonora.ui.log.bindLogLevel
 import io.ymusic.dynamicengine.DynamicEngineManager
 import io.ymusic.dynamicengine.yt.handleWebViewPlayNext
 import io.ymusic.imageloader.ImageLoader
@@ -469,6 +470,7 @@ class AppGraph(
         bindSmartFades(bindings)
         bindSongGains(bindings)
         bindStreamCache(bindings)
+        bindLogLevel(bindings)
         bindings.launch {
             combine(
                 settings.flow(AppSettings.normalization),

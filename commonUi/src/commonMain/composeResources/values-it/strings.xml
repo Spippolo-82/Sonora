@@ -1619,6 +1619,15 @@
     <string name="app_log_filter_errors">Errori</string>
     <string name="app_log_filter_warnings">Avvisi</string>
     <string name="app_log_filter_launch">Questo avvio</string>
+    <string name="app_log_level_title">Livello dei log</string>
+    <string name="app_log_level_subtitle">Cosa registra l'app da adesso in poi</string>
+    <string name="app_log_level_full">Completo</string>
+    <string name="app_log_level_full_hint">Anche i dettagli tecnici della rete. Utile mentre si cerca un problema.</string>
+    <string name="app_log_level_normal">Normale</string>
+    <string name="app_log_level_normal_hint">Quello che succede nell'app, avvisi ed errori. Arriva un po' più indietro nel tempo.</string>
+    <string name="app_log_level_problems">Solo avvisi ed errori</string>
+    <string name="app_log_level_problems_hint">Arriva molto più indietro, ma spesso non basta per capire un problema.</string>
+    <string name="app_log_level_note">Il log tiene circa le ultime 5000 righe: meno ne scrive, più indietro nel tempo arriva.</string>
     <string name="app_log_level_debug">DEBUG</string>
     <string name="app_log_level_info">INFO</string>
     <string name="app_log_level_warning">AVVISO</string>

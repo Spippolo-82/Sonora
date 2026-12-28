@@ -65,6 +65,9 @@ class LogStore(
 
     @Volatile
     private var maxLines = 0L
+
+    @Volatile
+    private var minLevel = Logger.Level.DEBUG
     private var rowCount = -1L
 
     /** Lines lost to a failed write since the last one that succeeded, and the newest cause. */
@@ -85,13 +88,27 @@ class LogStore(
         maxLines = lines.coerceAtLeast(MIN_LINES).toLong()
     }
 
+    /**
+     * Lines below [level] are not recorded from now on; those already stored stay. The change is a line of its
+     * own at any level, so whoever reads the log knows what it leaves out.
+     */
+    fun setMinLevel(level: Logger.Level) {
+        minLevel = level
+        queue(Logger.Level.INFO, "log-store", "records from $level up")
+    }
+
     /** Timestamps and queues one line. Safe on any thread; never blocks or throws. */
     fun enqueue(level: Logger.Level, trail: String, message: String, error: Throwable?) {
+        if (level < minLevel) return
         val text = if (error == null) {
             message
         } else {
             message + "\n" + error.stackTraceToString().take(STACK_CAP)
         }
+        queue(level, trail, text)
+    }
+
+    private fun queue(level: Logger.Level, trail: String, text: String) {
         lines.trySend(Line(Clock.System.now().toEpochMilliseconds(), level, Redaction.redact(trail), Redaction.redact(text)))
     }
 
