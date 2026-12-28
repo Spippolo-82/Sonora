@@ -5,6 +5,7 @@ import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.MutablePlaybackEventStream
 import io.sonora.core.spi.PlaybackEvent
 import io.sonora.core.spi.SourceRegistry
+import io.sonora.core.spi.listenedMs
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.PlaybackStatus
 import io.ymusic.player.Player
@@ -46,6 +47,7 @@ internal class PlaybackEventEmitter(
         var started = false
         var finished = false
         var headMs = 0L
+        var headAt = 0L
         var playedMs = 0L
         var reportedSecond = -1L
     }
@@ -103,15 +105,17 @@ internal class PlaybackEventEmitter(
         current.finished = false
         current.playedMs = 0L
         current.headMs = player.progress.value.positionMs
+        current.headAt = now()
         current.reportedSecond = -1L
         stream.emit(PlaybackEvent.TrackStarted(current.track, current.headMs, now()))
     }
 
     private fun onHead(progress: Progress) {
         val current = play?.takeIf { it.started && !it.finished } ?: return
-        val step = progress.positionMs - current.headMs
-        if (step in 1..MAX_PLAYED_STEP_MS) current.playedMs += step
+        val at = now()
+        current.playedMs += listenedMs(progress.positionMs - current.headMs, at - current.headAt)
         current.headMs = progress.positionMs
+        current.headAt = at
         val second = progress.positionMs / 1000
         if (second == current.reportedSecond) return
         current.reportedSecond = second
@@ -123,10 +127,5 @@ internal class PlaybackEventEmitter(
         val current = play?.takeIf { it.started && !it.finished } ?: return
         current.finished = true
         stream.emit(PlaybackEvent.TrackCompleted(current.track, current.playedMs, now()))
-    }
-
-    private companion object {
-        /** A larger forward jump of the play-head between two updates is a seek, not listening. */
-        const val MAX_PLAYED_STEP_MS = 3_000L
     }
 }

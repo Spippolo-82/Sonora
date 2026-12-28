@@ -1,6 +1,7 @@
 package io.ymusic.ui.playhistory
 
 import io.sonora.core.model.TrackTitles
+import io.sonora.core.spi.listenedMs
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
 import kmpcommon.log.Logger
@@ -49,15 +50,17 @@ internal class ListenRecorder(
         val startedAt = Clock.System.now().toEpochMilliseconds()
         var listened = 0L
         var last = player.progress.value.positionMs
+        var lastAt = Clock.System.now().toEpochMilliseconds()
         var row: Long? = null
         var saved = 0L
         try {
             while (true) {
                 delay(SAMPLE_MS)
                 val progress = player.progress.value
-                val step = progress.positionMs - last
+                val at = Clock.System.now().toEpochMilliseconds()
+                listened += listenedMs(progress.positionMs - last, at - lastAt)
                 last = progress.positionMs
-                if (step in 1..MAX_STEP_MS) listened += step
+                lastAt = at
                 val id = row
                 if (id == null) {
                     val duration = progress.durationMs
@@ -105,7 +108,6 @@ internal class ListenRecorder(
 
     private companion object {
         const val SAMPLE_MS = 1_000L
-        const val MAX_STEP_MS = 3_000L
         const val MIN_DURATION_MS = 30_000L
         const val MAX_THRESHOLD_MS = 240_000L
         const val SAVE_EVERY_MS = 30_000L
