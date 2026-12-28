@@ -10,6 +10,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import io.ymusic.player.PlayerError
+import java.io.EOFException
 import java.io.FileNotFoundException
 
 /** ExoPlayer needs a scheme; a bare path becomes `file://…`. */
@@ -79,7 +80,12 @@ internal fun PlaybackException.isConnectionLost(): Boolean =
 
 /** The data arrived and is not a song the phone can read, or ends before where the engine asked for more. */
 internal fun PlaybackException.isUnreadable(): Boolean =
-    errorCode in 3000..4999 || errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE
+    errorCode in 3000..4999 || isCutShort()
+
+/** The file ends before what its format announces; ExoPlayer has no code of its own for the parser running out of it. */
+private fun PlaybackException.isCutShort(): Boolean =
+    errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
+        errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED && cause is EOFException
 
 internal fun isText(contentType: String?): Boolean =
     contentType != null && (contentType.startsWith("text/", ignoreCase = true) || "json" in contentType.lowercase() || "xml" in contentType.lowercase())
@@ -105,5 +111,5 @@ internal fun PlaybackException.localErrorCode(): String = when (errorCode) {
     in 3000..3999 -> "E61012"
     in 5000..5999 -> "E61013"
     PlaybackException.ERROR_CODE_TIMEOUT -> "E61014"
-    else -> "E61010"
+    else -> if (isCutShort()) "E61012" else "E61010"
 }
