@@ -13,6 +13,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.source.LoadEventInfo
 import androidx.media3.exoplayer.source.MediaLoadData
 import kmpcommon.log.Logger
@@ -65,6 +66,11 @@ internal class StartLog(private val log: Logger) : TransferListener {
             }
         })
         player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, config: AudioSink.AudioTrackConfig) {
+                val samples = if (config.encoding == C.ENCODING_PCM_FLOAT) "float" else "encoding ${config.encoding}"
+                sound("output opened: $samples ${config.sampleRate}Hz")
+            }
+
             override fun onAudioUnderrun(
                 eventTime: AnalyticsListener.EventTime,
                 bufferSize: Int,
@@ -84,6 +90,10 @@ internal class StartLog(private val log: Logger) : TransferListener {
             }
         })
     }
+
+    /** What the songs' sound goes through; called on the playback thread too. */
+    fun sound(line: String, failure: Throwable? = null) =
+        log.log(if (failure == null) Logger.Level.INFO else Logger.Level.WARN, line, failure)
 
     /** The engine was given [uri] to play; [ready] when it already held it. */
     fun loading(uri: Uri, ready: Boolean) {

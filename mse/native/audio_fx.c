@@ -1,4 +1,5 @@
 #include "audio_fx.h"
+#include "audio_fx_f32.h"
 
 #include <math.h>
 #include <pthread.h>
@@ -66,6 +67,7 @@ struct AudioFx {
     int vis_w;
     int vis_n;
     float vis_hold[AFX_LEVELS];
+    AfxWide wide;
 };
 
 static const float k_hz[AFX_BANDS] = {
@@ -287,6 +289,7 @@ void audio_fx_reset(AudioFx *fx)
     for (i = 0; i < AFX_BANDS; i++)
         bq_clear(&fx->peak[i]);
     bq_clear(&fx->bass);
+    memset(fx->wide.z, 0, sizeof(fx->wide.z));
     fx->lim_gain = 1.f;
     memset(fx->vis, 0, sizeof(fx->vis));
     memset(fx->vis_hold, 0, sizeof(fx->vis_hold));
@@ -1010,3 +1013,5 @@ int audio_fx_stretch(AudioFx *fx, const int16_t *in, int in_frames, int16_t *out
     pthread_mutex_unlock(&fx->mu);
     return produced;
 }
+
+#include "audio_fx_f32.inc"

@@ -13,7 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
-import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
+import io.sonora.mse.AudioFxFloat
 import io.ymusic.mse.AudioFxNative
 import java.nio.ByteBuffer
 
@@ -40,18 +40,16 @@ internal class AudioFxProcessor(private val handle: Long) : BaseAudioProcessor()
     private val join = SongJoin()
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
-        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT || inputAudioFormat.channelCount !in 1..2) {
-            return AudioFormat.NOT_SET
-        }
-        if (handle != 0L) AudioFxNative.setRate(handle, inputAudioFormat.sampleRate)
-        return inputAudioFormat
+        val taken = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT || inputAudioFormat.encoding == C.ENCODING_PCM_16BIT
+        return if (taken && inputAudioFormat.channelCount in 1..2) inputAudioFormat else AudioFormat.NOT_SET
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         val remaining = inputBuffer.remaining()
         if (remaining == 0) return
         val ch = outputAudioFormat.channelCount
-        val frame = 2 * ch
+        val float = outputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
+        val frame = outputAudioFormat.bytesPerFrame
         if (frame <= 0 || remaining % frame != 0) {
             val out = replaceOutputBuffer(remaining)
             out.put(inputBuffer)
@@ -68,7 +66,11 @@ internal class AudioFxProcessor(private val handle: Long) : BaseAudioProcessor()
         }
         val cap = (inFrames * 4 + 1024).coerceAtLeast(inFrames)
         val out = replaceOutputBuffer(cap * frame)
-        val nout = AudioFxNative.stretch(handle, inputBuffer, inPos, inFrames, out, 0, cap, ch)
+        val nout = if (float) {
+            AudioFxFloat.stretch(handle, inputBuffer, inPos, inFrames, out, cap, ch)
+        } else {
+            AudioFxNative.stretch(handle, inputBuffer, inPos, inFrames, out, 0, cap, ch)
+        }
         inputBuffer.position(inPos + remaining)
         if (nout <= 0) {
             out.limit(0)
@@ -76,14 +78,15 @@ internal class AudioFxProcessor(private val handle: Long) : BaseAudioProcessor()
         }
         out.position(0)
         out.limit(nout * frame)
-        AudioFxNative.color(handle, out, 0, nout, ch)
+        if (float) AudioFxFloat.color(handle, out, nout, ch) else AudioFxNative.color(handle, out, 0, nout, ch)
     }
 
     override fun onQueueEndOfStream() = join.ended(inputAudioFormat)
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
-        if (join.carriesOn(inputAudioFormat)) return
-        if (handle != 0L) AudioFxNative.reset(handle)
+        if (join.carriesOn(inputAudioFormat) || handle == 0L) return
+        if (inputAudioFormat.sampleRate > 0) AudioFxNative.setRate(handle, inputAudioFormat.sampleRate)
+        AudioFxNative.reset(handle)
     }
 
     override fun onReset() {
@@ -97,13 +100,13 @@ internal class AudioFxProcessor(private val handle: Long) : BaseAudioProcessor()
     }
 }
 
-/** Silence skip, then C stretch/pitch + EQ, then the parametric curve when the engine was given one to follow. */
+/** Float PCM, then C stretch/pitch + EQ, then the parametric curve when the engine was given one to follow. */
 internal class AudioFxProcessorChain(
+    pcm: FloatPcmProcessor,
     private val fx: AudioFxProcessor,
     parametric: ParametricEqProcessor? = null,
 ) : AudioProcessorChain {
-    private val silence = SilenceSkippingAudioProcessor()
-    private val processors: Array<AudioProcessor> = listOfNotNull(silence, fx, parametric).toTypedArray()
+    private val processors: Array<AudioProcessor> = listOfNotNull(pcm, fx, parametric).toTypedArray()
     private var speed = 1f
 
     override fun getAudioProcessors(): Array<AudioProcessor> = processors
@@ -114,15 +117,13 @@ internal class AudioFxProcessorChain(
         return playbackParameters
     }
 
-    override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean {
-        silence.setEnabled(skipSilenceEnabled)
-        return skipSilenceEnabled
-    }
+    /** The engine skips silence between songs on its own (`SilenceEdges`), never inside one. */
+    override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean = false
 
     override fun getMediaDuration(playoutDuration: Long): Long =
         if (speed == 1f) playoutDuration else (playoutDuration * speed.toDouble()).toLong()
 
-    override fun getSkippedOutputFrameCount(): Long = silence.skippedFrames
+    override fun getSkippedOutputFrameCount(): Long = 0L
 }
 
 /**
