@@ -536,7 +536,16 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             }
             latest.episodes
         } else {
-            val feed = podcasts.fetch(container.removePrefix(POD_FEED_PREFIX))
+            val url = container.removePrefix(POD_FEED_PREFIX)
+            val feed = try {
+                podcasts.fetch(url)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val title = podcasts.subscriptionsNow().firstOrNull { it.feedUrl == url }?.title
+                graph.logger?.fork("auto-podcasts")?.log(Logger.Level.WARN, "the feed of the podcast \"$title\" could not be read", e)
+                throw e
+            }
             feed.episodes.take(PODCAST_FEED_MAX).map { feed.podcast to it }
         }
         synchronized(this) { podcastLists[container] = episodes }
