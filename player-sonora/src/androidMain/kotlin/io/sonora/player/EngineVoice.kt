@@ -22,6 +22,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import io.sonora.player.media3.AudioFxProcessor
 import io.sonora.player.media3.AudioFxProcessorChain
 import io.sonora.player.media3.AudioFxTimingSink
+import io.sonora.player.media3.FloatPcmProcessor
+import io.sonora.player.media3.FloatPcmSink
 import io.sonora.player.media3.ParametricEqProcessor
 import io.ymusic.mse.AudioFxNative
 import io.ymusic.player.PlaybackConfig
@@ -47,6 +49,7 @@ internal class EngineVoice(
 ) {
     val fxHandle = AudioFxNative.create()
     private val fxProcessor = AudioFxProcessor(fxHandle)
+    private val floatPcm = FloatPcmProcessor()
     private var timing: AudioFxTimingSink? = null
 
     val player: ExoPlayer = ExoPlayer.Builder(context)
@@ -58,11 +61,14 @@ internal class EngineVoice(
                     enableFloatOutput: Boolean,
                     enableAudioOutputPlaybackParams: Boolean,
                 ): AudioSink = AudioFxTimingSink(
-                    DefaultAudioSink.Builder(context)
-                        .setEnableFloatOutput(enableFloatOutput)
-                        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                        .setAudioProcessorChain(AudioFxProcessorChain(fxProcessor, parametricEq?.let(::ParametricEqProcessor)))
-                        .build(),
+                    FloatPcmSink(
+                        DefaultAudioSink.Builder(context)
+                            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                            .setAudioProcessorChain(AudioFxProcessorChain(floatPcm, fxProcessor, parametricEq?.let(::ParametricEqProcessor)))
+                            .build(),
+                        floatPcm,
+                        startLog?.let { it::sound },
+                    ),
                 ).also { timing = it }
             }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
         )

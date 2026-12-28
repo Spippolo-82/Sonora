@@ -18,7 +18,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** The parametric curve of [control] on 16-bit PCM, a cascade of biquads per channel with the curve's preamp, then its crossfeed on stereo and a peak limiter. */
+/** The parametric curve of [control] on float or 16-bit PCM, a cascade of biquads per channel with the curve's preamp, then its crossfeed on stereo and a peak limiter. */
 internal class ParametricEqProcessor(private val control: ParametricEqControl) : BaseAudioProcessor() {
     private val join = SongJoin()
     private var built: EqCurve? = null
@@ -36,8 +36,8 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
     private var limiterRelease = 0.0
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
-        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioFormat.NOT_SET
-        return inputAudioFormat
+        val taken = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT || inputAudioFormat.encoding == C.ENCODING_PCM_16BIT
+        return if (taken) inputAudioFormat else AudioFormat.NOT_SET
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -47,7 +47,9 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
         val curve = control.curve
         val channels = inputAudioFormat.channelCount
         val feed = control.crossfeed.takeIf { channels == 2 && it != Crossfeed.Off }
-        if ((curve == null && feed == null) || channels <= 0 || remaining % (2 * channels) != 0) {
+        val float = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
+        val frameBytes = inputAudioFormat.bytesPerFrame
+        if ((curve == null && feed == null) || channels <= 0 || remaining % frameBytes != 0) {
             out.put(inputBuffer)
             out.flip()
             return
@@ -58,9 +60,9 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
         val coef = coefficients
         val z = state
         val frame = frame
-        while (inputBuffer.remaining() >= 2 * channels) {
+        while (inputBuffer.remaining() >= frameBytes) {
             for (channel in 0 until channels) {
-                var x = inputBuffer.short * gain
+                var x = (if (float) inputBuffer.float * INT16_SCALE else inputBuffer.short.toDouble()) * gain
                 var s = channel * filters * 2
                 var c = 0
                 repeat(filters) {
@@ -84,7 +86,10 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
             for (channel in 0 until channels) peak = max(peak, abs(frame[channel]))
             val target = if (peak > LIMIT) LIMIT / peak else 1.0
             limiterGain = if (target < limiterGain) target else limiterGain + (target - limiterGain) * limiterRelease
-            for (channel in 0 until channels) out.putShort((frame[channel] * limiterGain).roundToInt().toShort())
+            for (channel in 0 until channels) {
+                val y = frame[channel] * limiterGain
+                if (float) out.putFloat((y / INT16_SCALE).toFloat()) else out.putShort(y.roundToInt().toShort())
+            }
         }
         // Denormals left by a song's silence would slow every later sample down.
         for (i in z.indices) if (abs(z[i]) < 1e-18) z[i] = 0.0
@@ -139,6 +144,9 @@ internal class ParametricEqProcessor(private val control: ParametricEqControl) :
 
     private companion object {
         const val COEFFICIENTS = 5
+
+        /** Float samples are filtered on the 16-bit scale [LIMIT] is on. */
+        const val INT16_SCALE = 32768.0
 
         /** As upstream's limiter after the ten bands (`audio_fx.c`): -0.18 dBFS, and as quick to let go. */
         const val LIMIT = 32112.0
