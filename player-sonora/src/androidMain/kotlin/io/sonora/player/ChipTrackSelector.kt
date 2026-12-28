@@ -41,6 +41,11 @@ internal class ChipTrackSelector(context: Context, private val log: ((String) ->
     /** Why songs go to the processor, or null while they go to the chip. */
     @Volatile
     private var processor: Processor? = Processor.SaverOff
+        get() = field ?: Processor.Refused.takeIf { refused }
+
+    /** The chip has turned a song down on the output in use, whatever the phone says it can do there. */
+    @Volatile
+    private var refused = false
 
     /**
      * Songs from the next one on go to the chip, or to the [processor] for that reason; the playing one too when
@@ -48,9 +53,10 @@ internal class ChipTrackSelector(context: Context, private val log: ((String) ->
      */
     fun use(processor: Processor?, now: Boolean) {
         val changed = synchronized(decided) {
-            val chip = processor == null
-            val wrong = (this.processor == null) != chip || (now && decided.values.any { (it == null) != chip })
+            val before = this.processor == null
             this.processor = processor
+            val chip = this.processor == null
+            val wrong = before != chip || (now && decided.values.any { (it == null) != chip })
             if (now && wrong) {
                 decided.clear()
                 sounding.clear()
@@ -58,6 +64,22 @@ internal class ChipTrackSelector(context: Context, private val log: ((String) ->
             wrong
         }
         if (changed) invalidate(null)
+    }
+
+    /** The chip did not take the song [periodId]: it is asked for no other one until [outputChanged]. */
+    fun refusedByChip(periodId: MediaPeriodId?) {
+        synchronized(decided) {
+            refused = true
+            periodId?.periodUid?.let { decided[it] = Processor.Refused }
+        }
+        invalidate(null)
+    }
+
+    /** The songs from the next one on may try the chip again. */
+    fun outputChanged() {
+        if (!refused) return
+        refused = false
+        invalidate(null)
     }
 
     /** The song [periodId] has started to fill the output, [decoded] by the processor or as it is for the chip. */
@@ -124,6 +146,7 @@ internal class ChipTrackSelector(context: Context, private val log: ((String) ->
         SaverOff("the energy saver is off"),
         ScreenOn("it started with the screen on"),
         Speed("the speed is not 1x"),
+        Refused("the audio chip refused this output"),
     }
 
     private companion object {

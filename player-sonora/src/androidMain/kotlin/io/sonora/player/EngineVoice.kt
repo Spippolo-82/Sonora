@@ -70,6 +70,7 @@ internal class EngineVoice(
                             .build(),
                         floatPcm,
                         onSong = { song, decoded -> chip?.reachedOutput(song, decoded) },
+                        onRefused = { song -> chip?.refusedByChip(song) },
                         startLog?.let { it::sound },
                     ),
                 ).also { timing = it }
