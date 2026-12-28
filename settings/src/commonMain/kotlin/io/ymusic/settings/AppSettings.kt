@@ -114,6 +114,9 @@ object AppSettings {
     /** The same for the songs streamed from music servers. */
     val streamCacheMaxMb = IntSetting("streamCache.maxMb", 2048)
 
+    /** What the app log records: "full", "normal" or "problems". */
+    val logLevel = StringSetting("log.level", "normal")
+
     /** UI language override (BCP-47); empty = follow the system locale. */
     val uiLanguage = StringSetting("app.uiLanguage", "")
 

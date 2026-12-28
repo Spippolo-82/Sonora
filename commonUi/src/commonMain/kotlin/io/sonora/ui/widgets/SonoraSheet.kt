@@ -144,7 +144,7 @@ private object EqualWidthScope : RowScope {
 
 /** One option of a single choice in a sheet: a tile of a grouped list, rounded at the group's ends, with its radio. */
 @Composable
-internal fun SheetChoiceRow(label: String, selected: Boolean, index: Int, count: Int, onClick: () -> Unit) {
+internal fun SheetChoiceRow(label: String, selected: Boolean, index: Int, count: Int, supporting: String? = null, onClick: () -> Unit) {
     val outer = 20.dp
     val inner = 6.dp
     val shape = RoundedCornerShape(
@@ -164,12 +164,10 @@ internal fun SheetChoiceRow(label: String, selected: Boolean, index: Int, count:
             .padding(start = 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            label,
-            style = ListTileTitleStyle,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-        )
+        Column(Modifier.weight(1f).padding(vertical = 12.dp).padding(end = 8.dp)) {
+            Text(label, style = ListTileTitleStyle, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+            if (supporting != null) Text(supporting, style = ListTileSupportingStyle, modifier = Modifier.padding(top = 2.dp))
+        }
         RadioButton(selected = selected, onClick = null)
     }
 }

@@ -120,3 +120,7 @@ allegarlo alla segnalazione: aiuta a capire cosa è successo subito prima del pr
 
 Il log non si cancella a scadenza: tiene circa le ultime 5000 righe e, quando si riempie, toglie da solo le più vecchie.
 Resta anche se chiudi l'app o la aggiorni.
+
+In cima, **Livello dei log** sceglie cosa l'app registra da quel momento in poi: **Completo** (anche i dettagli tecnici
+della rete), **Normale** (quello di partenza) o **Solo avvisi ed errori**. Meno righe scrive, più il log va indietro nel
+tempo. Se stai segnalando un problema, lascia almeno **Normale**.

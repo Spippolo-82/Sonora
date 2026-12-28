@@ -1677,6 +1677,15 @@
     <string name="app_log_filter_errors">Errors</string>
     <string name="app_log_filter_warnings">Warnings</string>
     <string name="app_log_filter_launch">This launch</string>
+    <string name="app_log_level_title">Log level</string>
+    <string name="app_log_level_subtitle">What the app records from now on</string>
+    <string name="app_log_level_full">Full</string>
+    <string name="app_log_level_full_hint">Technical network details too. Useful while tracking down a problem.</string>
+    <string name="app_log_level_normal">Normal</string>
+    <string name="app_log_level_normal_hint">What happens in the app, warnings and errors. Goes a little further back in time.</string>
+    <string name="app_log_level_problems">Warnings and errors only</string>
+    <string name="app_log_level_problems_hint">Goes much further back, but is often not enough to understand a problem.</string>
+    <string name="app_log_level_note">The log keeps about its latest 5000 lines: the less it records, the further back it goes.</string>
     <string name="app_log_level_debug">DEBUG</string>
     <string name="app_log_level_info">INFO</string>
     <string name="app_log_level_warning">WARNING</string>

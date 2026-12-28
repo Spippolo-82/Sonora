@@ -11,6 +11,8 @@ The app log: every line from every layer in one SQLite table (`logs.db`), writte
   (stack trace appended for an error). `setMaxLines(n)` caps it: once the table is 10% over `n`, the oldest
   go down to `n`. The shells set it from remote config `telemetry.logLines` (default 5 000)
   after the config has loaded; until then nothing is trimmed.
+- **Level** — `setMinLevel(level)` leaves out the lines below it from then on; the user's choice, applied by
+  `:commonUi`'s `bindLogLevel`. Until then everything is recorded.
 - **Error events** — `claimUnsent(launch, limit)` marks the unsent lines among that launch's
   newest `limit` pending, in one transaction, so a line is never sent twice and a claim never reaches back
   past lines an earlier one took; `pending(limit, afterSeq)` pages

@@ -148,6 +148,7 @@ internal fun AppLogPage(graph: AppGraph, store: LogStore, onBack: () -> Unit) {
                     autoFocus = true,
                 )
             }
+            if (!searching) LogLevelTile(graph)
             LazyRow(
                 contentPadding = PaddingValues(horizontal = DesignSpacing.MarginCompact),
                 horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
