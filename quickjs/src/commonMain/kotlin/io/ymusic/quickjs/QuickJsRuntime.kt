@@ -212,8 +212,9 @@ class QuickJsRuntime private constructor(
             // tear it down here or it leaks (a live JS handler + a routing entry). closeWrite/closeRead
             // self-hop NonCancellable (surviving the cancellation) and reap it from the pipes map.
             opened?.let { impl ->
-                runCatching { impl.closeWrite(null) }.exceptionOrNull()?.let(t::addSuppressed)
-                runCatching { impl.closeRead() }.exceptionOrNull()?.let(t::addSuppressed)
+                // Back in the cancelled caller, each close throws the caller's own cancellation: [t] itself.
+                runCatching { impl.closeWrite(null) }.exceptionOrNull()?.takeIf { it !== t }?.let(t::addSuppressed)
+                runCatching { impl.closeRead() }.exceptionOrNull()?.takeIf { it !== t }?.let(t::addSuppressed)
             }
             throw t
         }
