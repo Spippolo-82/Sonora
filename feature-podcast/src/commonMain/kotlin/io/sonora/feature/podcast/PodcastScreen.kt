@@ -63,6 +63,7 @@ internal fun PodcastScreen(ui: PodcastUi, page: LibraryPage) {
     val subscriptions by store.subscriptions.collectAsState(store.subscriptionsNow())
     var open by remember(page) { mutableStateOf<Podcast?>(null) }
     var adding by remember(page) { mutableStateOf(false) }
+    var term by remember(page) { mutableStateOf("") }
     pages.NestedBackHandler(enabled = open != null || adding) { if (open != null) open = null else adding = false }
     val reveal by ui.service.opened.collectAsState()
     LaunchedEffect(reveal) {
@@ -73,9 +74,27 @@ internal fun PodcastScreen(ui: PodcastUi, page: LibraryPage) {
     val shown = open
     pages.PageSlide(shown ?: adding, (if (adding) 1 else 0) + (if (shown != null) 1 else 0)) {
         when {
-            shown != null -> PodcastPage(ui, shown, subscribed = subscriptions.any { it.feedUrl == shown.feedUrl }, onBack = { open = null })
-            adding || page == LibraryPage.Search -> PodcastSearch(ui, onOpen = { open = it }, onBack = if (adding) ({ adding = false }) else null)
-            else -> PodcastOverview(ui, subscriptions, showLatest = page != LibraryPage.Library, onOpen = { open = it }, onAdd = { adding = true })
+            shown != null -> PodcastPage(
+                ui,
+                shown,
+                subscribed = subscriptions.any { it.feedUrl == shown.feedUrl },
+                onBack = { open = null },
+                onSearch = { title ->
+                    term = title
+                    adding = true
+                    open = null
+                },
+            )
+            adding || page == LibraryPage.Search -> PodcastSearch(
+                ui,
+                term.takeIf { adding }.orEmpty(),
+                onOpen = { open = it },
+                onBack = if (adding) ({ adding = false }) else null,
+            )
+            else -> PodcastOverview(ui, subscriptions, showLatest = page != LibraryPage.Library, onOpen = { open = it }, onAdd = {
+                term = ""
+                adding = true
+            })
         }
     }
 }

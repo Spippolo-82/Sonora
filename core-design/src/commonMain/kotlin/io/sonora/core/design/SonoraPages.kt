@@ -88,6 +88,10 @@ interface SonoraPages {
     @Composable
     fun StaleNotice(refresh: ShelfRefresh)
 
+    /** A [StaleNotice] whose cause is known: [text] says it, and [action] is what helps rather than a retry. */
+    @Composable
+    fun StaleNotice(refresh: ShelfRefresh, text: String, action: ShowcaseButton) = StaleNotice(refresh)
+
     /** The full-width band of pages at the top of a source's home; its colors reach up behind the app bar. */
     @Composable
     fun <T> Showcase(items: List<T>, key: (T) -> Any?, page: @Composable (T) -> ShowcasePage)
@@ -123,6 +127,18 @@ interface SonoraPages {
     @Composable
     fun PageNotice(icon: ImageVector, title: String, detail: String?, primary: ShowcaseButton?, tertiary: ShowcaseButton?, modifier: Modifier) =
         PageNotice(icon, title, detail, primary, modifier)
+
+    /** A [PageNotice] with [secondary] (Retry) as a tonal button beside the filled [primary]. */
+    @Composable
+    fun PageNotice(
+        icon: ImageVector,
+        title: String,
+        detail: String?,
+        secondary: ShowcaseButton?,
+        primary: ShowcaseButton?,
+        tertiary: ShowcaseButton?,
+        modifier: Modifier,
+    ) = PageNotice(icon, title, detail, primary, tertiary, modifier)
 
     @Composable
     fun SearchField(value: String, onValueChange: (String) -> Unit, label: String, autoFocus: Boolean, onSearch: () -> Unit, modifier: Modifier)

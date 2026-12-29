@@ -9,4 +9,7 @@ class HttpStatusException(val code: Int, message: String = "HTTP $code") : Excep
 
     /** 5xx and 429 are the server's problem and may pass; the other 4xx are the caller's and will not. */
     val retryable: Boolean get() = code >= 500 || code == 429
+
+    /** Nothing is at this address, or no longer is. */
+    val notFound: Boolean get() = code == 404 || code == 410
 }
