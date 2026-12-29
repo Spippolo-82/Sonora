@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.34
+
+### FIXED
+- Podcasts: a podcast that moved or closed says so, on the phone and in Android Auto, and can be searched again from its page ([21b3c5d](https://github.com/Spippolo-82/Sonora/commit/21b3c5dfe89c9fc544d4131cbb732bc5a4a04b20))
+
+### IMPROVED
+- The app log says which version is running ([f1f1e58](https://github.com/Spippolo-82/Sonora/commit/f1f1e585341f48add61370f0ea61bf5dcdc29ec7))
+
 ## 4.2.33
 
 ### FIXED
