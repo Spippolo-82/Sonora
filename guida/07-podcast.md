@@ -1,6 +1,6 @@
 # Podcast
 
-Con l'estensione **Podcast** accesa (in **Impostazioni → Estensioni**), accendi la sorgente **Podcast** nel menu, sotto
+Con l'estensione **Podcast** accesa (in **Impostazioni → Estensioni**), accendi la fonte **Podcast** nel menu, sotto
 **Fonti**, e toccala per aprirla.
 
 ## Iscriversi
@@ -16,7 +16,7 @@ album. Tocca un episodio per ascoltarlo. Sonora ricorda il punto in cui eri: sot
 fine. Il cerchio accanto a ogni episodio lo segna come ascoltato; toccalo di nuovo per segnarlo come da ascoltare.
 
 Il menu ⋮ di un episodio ha **Aggiungi in fondo alla coda**, **Aggiungi a playlist**, **Scarica**, **Condividi** e
-**Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la sorgente Podcast scelta.
+**Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la fonte Podcast scelta.
 
 Se la pagina dice **Podcast non trovato**, il podcast non è più al suo indirizzo: **Cercalo** apre la ricerca con il
 suo nome, per iscriverti a quello nuovo. Gli episodi già salvati restano visibili.

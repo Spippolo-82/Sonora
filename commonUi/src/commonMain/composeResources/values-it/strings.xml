@@ -724,7 +724,7 @@
     <string name="source_add_servers">Server musicali</string>
     <string name="source_add_builtin">Incluse in Sonora</string>
     <string name="source_add_turn_on">Spenta: tocca per attivarla</string>
-    <string name="source_pick">Scegli la sorgente</string>
+    <string name="source_pick">Scegli la fonte</string>
     <string name="server_home_recent">Aggiunti di recente</string>
     <string name="server_home_most_played">I più ascoltati</string>
     <string name="server_home_random">Da scoprire</string>
@@ -995,7 +995,7 @@
     <string name="search_all_sources">Tutte</string>
     <string name="search_top_result">Risultato principale</string>
     <string name="search_everywhere_hint">Cerca ovunque</string>
-    <string name="search_empty_hint">Brani, album, artisti e video da tutte le tue sorgenti.</string>
+    <string name="search_empty_hint">Brani, album, artisti e video da tutte le tue fonti.</string>
     <string name="library_empty_kind">Ancora niente qui.</string>
     <string name="library_source_failed">Impossibile caricare %1$s. Tocca per riprovare.</string>
     <string name="search_kind_podcasts">Podcast</string>
@@ -1249,7 +1249,7 @@
     <string name="settings_bottom_bar_page">Terzo pulsante della barra in basso</string>
     <string name="settings_section_menus">Menu</string>
     <string name="settings_menu_song">Menu di brani e video</string>
-    <string name="settings_menu_song_hint">Le azioni nel menu di un brano di ogni sorgente o di un video YouTube; alcune valgono solo per i video</string>
+    <string name="settings_menu_song_hint">Le azioni nel menu di un brano di ogni fonte o di un video YouTube; alcune valgono solo per i video</string>
     <string name="settings_menu_drawer">Menu laterale</string>
     <string name="settings_menu_drawer_hint">Scegli e ordina cosa mostra il menu laterale</string>
     <string name="quick_mixes">Mix rapidi</string>
@@ -1683,7 +1683,7 @@
     <string name="intro_sources_title">Tutta la tua musica in un posto</string>
     <string name="intro_sources_body">Il tuo server, la musica di questo dispositivo, i podcast e YouTube, insieme. Aggiungi le fonti quando vuoi da Impostazioni, Fonti e account.</string>
     <string name="intro_home_title">Una Home fatta per te</string>
-    <string name="intro_home_body">Mix, novità e ripiani da tutte le tue sorgenti. Con Personalizza Home scegli cosa vedere e in che ordine.</string>
+    <string name="intro_home_body">Mix, novità e ripiani da tutte le tue fonti. Con Personalizza Home scegli cosa vedere e in che ordine.</string>
     <string name="intro_library_title">Una Libreria, una ricerca</string>
     <string name="intro_library_body">Tutte le fonti in una sola Libreria, con un filtro in alto per vederne una. Cerca trova tra server, questo dispositivo e YouTube insieme.</string>
     <string name="intro_player_title">Il lettore a modo tuo</string>

@@ -4,12 +4,12 @@
 
 <img src="img/home.png" alt="La Home" width="270">
 
-La Home mette insieme le sorgenti accese nel menu:
+La Home mette insieme le fonti accese nel menu:
 
 - in alto la **vetrina**, che fa scorrere alcuni album con **Riproduci** e **Riproduzione casuale**;
 - i **mix rapidi** (per esempio *Mix dal dispositivo*, *Top sul dispositivo*), che partono con un tocco;
-- i **ripiani** di ogni sorgente, come *Aggiunti di recente* e *I più ascoltati*, e i **Preferiti** del server;
-  **Mostra tutto** apre la Libreria sugli album di quella sorgente, già ordinati come il ripiano.
+- i **ripiani** di ogni fonte, come *Aggiunti di recente* e *I più ascoltati*, e i **Preferiti** del server;
+  **Mostra tutto** apre la Libreria sugli album di quella fonte, già ordinati come il ripiano.
 
 Il mini player in basso mostra il brano in riproduzione: toccalo per aprire la pagina di riproduzione.
 
@@ -20,7 +20,7 @@ All'inizio, quando non c'è ancora niente da mostrare, la Home dà il **Benvenut
 
 <img src="img/home-modifica.png" alt="Personalizza Home" width="270">
 
-In fondo alla Home tocca **Personalizza Home**:
+In fondo alla Home tocca **Personalizza Home**, oppure apri **Impostazioni → Personalizzazione → Blocchi della Home**:
 
 - **Aspetto**: **Dimensione** (Compatta, Normale, Comoda, Grande) e **Spaziatura** (Stretta, Normale, Larga)
   cambiano copertine e distanze in tutta la Home;
@@ -38,7 +38,7 @@ Spostare o nascondere una fila non ricarica le altre.
 
 Il pulsante **☰** apre il menu:
 
-- **Fonti**: le sorgenti, con l'interruttore per accenderle o spegnerle; **Gestisci fonti e account** aggiunge un
+- **Fonti**: tutte le tue fonti, con l'interruttore per accenderle o spegnerle; **Gestisci fonti e account** aggiunge un
   server musicale o cambia quelli che hai;
 - **Playlist**: le tue playlist, per aprirle al volo;
 - **Dispositivi**, **Riascolta**, **Panoramica ascolti**, **Gestione download**, **Impostazioni**, **Segnala un
@@ -51,23 +51,23 @@ fa da terzo pulsante della barra in basso (all'inizio **Riascolta**).
 
 <img src="img/libreria-playlist.png" alt="Libreria, playlist" width="270"> <img src="img/libreria-album.png" alt="Libreria, album" width="270">
 
-La Libreria è una sola pagina per tutte le sorgenti. In alto le schede: **Playlist**, **Album**, **Artisti**,
+La Libreria è una sola pagina per tutte le fonti. In alto le schede: **Playlist**, **Album**, **Artisti**,
 **Brani**, **Generi** e, se li segui, **Podcast**. Sul telefono, sotto le schede c'è
 una riga sola: le **fonti**, l'**ordine**, la lente e, nelle playlist, il **+**. Su schermo largo le fonti restano in
-vista e la riga mostra quanti elementi ci sono, i filtri, l'ordinamento con il suo verso e elenco o griglia. Un album presente su più sorgenti compare una volta sola. La scheda e
+vista e la riga mostra quanti elementi ci sono, i filtri, l'ordinamento con il suo verso e elenco o griglia. Un album presente su più fonti compare una volta sola. La scheda e
 la vista scelte restano anche dopo aver chiuso l'app.
 
 - **Fonti**: tocca **Tutte le fonti** e scegli dal foglio quale vedere.
 - **Ordine e vista**: tocca il pulsante con il nome dell'ordine (per esempio **Nome**). Nel foglio scegli l'ordine,
   lo tocchi di nuovo per invertirlo, accendi i filtri e passi da elenco a griglia.
 - **Ordinamento**: per nome, artista o fonte; album e brani anche per **Aggiunti di recente**, **Anno** e **Più
-  ascoltati**. A destra di ogni riga compare la data o l'anno; ciò che una sorgente non sa datare (YouTube) va in
+  ascoltati**. A destra di ogni riga compare la data o l'anno; ciò che una fonte non sa datare (YouTube) va in
   fondo. Sul dispositivo i più ascoltati si contano dal tempo d'ascolto.
 - **Filtro**: sul telefono la lente apre un campo che filtra l'elenco per titolo e artista.
-- **Solo preferiti** tiene solo i preferiti del server, anche con tutte le sorgenti.
+- **Solo preferiti** tiene solo i preferiti del server, anche con tutte le fonti.
 - **Valutazione**: in **Brani** e **Album**, tocca una stella per vedere solo ciò che ha almeno quel voto, di qualsiasi
-  sorgente. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
-- **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di sorgenti diverse;
+  fonte. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
+- **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di fonti diverse;
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
   mette in coda.
 - **Cronologia di YouTube**: dal menu ⋮ di un video, **Rimuovi dalla cronologia visualizzazioni** lo toglie anche da
@@ -78,8 +78,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
   playlist** lo toglie, con **Annulla** per rimetterlo al suo posto; dal menu ⋮ in alto la rinomini o la elimini e,
   se è smart, ne cambi le regole con **Modifica regole**.
 
-- **Una sorgente alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
-  sorgente sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo, **Tutti gli artisti** su un server; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube (playlist, album e artisti salvati su YouTube Music stanno insieme agli altri); ultimi
+- **Una fonte alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
+  fonte sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo, **Tutti gli artisti** su un server; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube (playlist, album e artisti salvati su YouTube Music stanno insieme agli altri); ultimi
   episodi e quelli da finire per i podcast.
 - **Su questo dispositivo** apre la gestione delle cartelle; **Scansiona** cerca i brani nuovi e l'elenco si
   aggiorna a fine scansione.
@@ -102,10 +102,10 @@ Tornando alla Libreria la ritrovi com'era: stessa scheda, stessi filtri, stesso 
 **Nuova playlist** (nella scheda **Playlist** o da **Aggiungi a playlist**) chiede dove salvarla:
 
 - in **Sonora**: accoglie brani di tutte le fonti (server, dispositivo, YouTube) e resta su questo dispositivo;
-- su una sorgente (il dispositivo, un server, YouTube): accoglie solo i brani di quella sorgente.
+- su una fonte (il dispositivo, un server, YouTube): accoglie solo i brani di quella fonte.
 
 **Aggiungi a playlist**, dal menu ⋮ di un brano o dalla pagina di riproduzione, mostra le playlist **Recenti**,
-quelle di **Sonora** e quelle della sorgente del brano. Dopo averlo aggiunto puoi **annullare** dal messaggio in basso.
+quelle di **Sonora** e quelle della fonte del brano. Dopo averlo aggiunto puoi **annullare** dal messaggio in basso.
 Dalla pagina di riproduzione, **Salva la coda come playlist** salva tutta la coda in una nuova playlist Sonora.
 
 Le playlist Sonora compaiono nella scheda **Playlist** con la scritta *Playlist Sonora*. Aprendone una, tocca un brano

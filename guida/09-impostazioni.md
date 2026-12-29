@@ -6,7 +6,7 @@ Le impostazioni si aprono dal menu e sono divise in pagine.
 
 | Pagina | Cosa contiene |
 |---|---|
-| Fonti e account | Le fonti da accendere o spegnere, i server musicali, l'accesso a YouTube (vedi [Primi passi](01-primi-passi.md#le-sorgenti)). |
+| Fonti e account | Le fonti da accendere o spegnere, i server musicali, l'accesso a YouTube (vedi [Primi passi](01-primi-passi.md#le-fonti)). |
 | Aspetto | Tema, colori e lingua. |
 | Personalizzazione | Home, copertine, In riproduzione, menu, swipe e Android Auto. |
 | Riproduzione | Audio, video, volume, transizioni e coda. |
@@ -90,7 +90,7 @@ anche i video di YouTube; i podcast non vengono mai inviati.
 - **Nuova (beta)**, quella scelta all'inizio: in cima a Home e Libreria compare la riga **Musica · Video · Podcast** e la pagina mostra un
   tipo di contenuto alla volta. *Video* è YouTube: nella Home le novità dei canali che segui (se hai fatto l'accesso)
   e i consigli con anteprime grandi; nella Libreria cronologia, video che ti piacciono e iscrizioni. Con la fonte YouTube spenta *Video* non c'è; YouTube
-  Music sta sotto *Musica*. La riga compare solo se hai più di un tipo di contenuto, e con questa vista Home e Libreria sono le stesse anche con una sorgente
+  Music sta sotto *Musica*. La riga compare solo se hai più di un tipo di contenuto, e con questa vista Home e Libreria sono le stesse anche con una fonte
   sola. È in prova: puoi tornare a *Classica* quando vuoi.
 
 **Aspetto → Personalizzazione** raccoglie in schede tutto quello che cambia l'aspetto dell'app:
