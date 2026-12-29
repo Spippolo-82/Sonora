@@ -338,6 +338,8 @@ fun main(args: Array<String>) {
             exitProcess(1)
         }
     DesktopCrashCapture.installHandler(rootLogger, ::flushLogBeforeExit)
+    // Before the user's log level applies, which may leave out INFO.
+    rootLogger.fork("app").log(Logger.Level.INFO, "Sonora $APP_VERSION_NAME ($APP_VERSION_CODE) started")
     // The log moved to logs.db: the text log files of older builds go.
     File(ymusicDataDir(), "logs").listFiles { file -> file.name.startsWith("ymusic.log") }?.forEach { it.delete() }
     val launchFiles = launchFileUris(args.toList())

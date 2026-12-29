@@ -302,6 +302,8 @@ class YMusicApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashCapture.installHandler({ rootLogger }, { logStore })
+        // Before the graph applies the user's log level, which may leave out INFO.
+        rootLogger.fork("app").info("Sonora ${BuildConfig.VERSION_NAME} (${BuildConfig.BASE_VERSION_CODE}) started")
         scope.launch(Dispatchers.IO) { CrashCapture.logPreviousExits(this@YMusicApplication, rootLogger) }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) = startedActivities.update { it + 1 }
