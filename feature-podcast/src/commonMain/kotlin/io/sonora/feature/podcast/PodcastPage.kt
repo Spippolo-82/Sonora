@@ -44,6 +44,7 @@ import io.sonora.feature.podcast.resources.podcast_unsubscribe
 import kmphttp.HttpStatusException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A podcast's details and episodes; a tap plays from that episode on. */
@@ -81,7 +82,7 @@ internal fun PodcastPage(ui: PodcastUi, podcast: Podcast, subscribed: Boolean, o
     val hero = DetailHeroPage(
         title = podcast.title,
         subtitle = podcast.author.ifEmpty { null },
-        facts = listOfNotNull(feed?.let { ShowcaseFact(stringResource(Res.string.podcast_episodes, episodes.size)) }),
+        facts = listOfNotNull(feed?.let { ShowcaseFact(pluralStringResource(Res.plurals.podcast_episodes, episodes.size, episodes.size)) }),
         art = podcast.imageUrl,
         onPlay = episodes.takeIf { it.isNotEmpty() }?.let { { play(it) } },
         onShuffle = episodes.takeIf { it.size > 1 }?.let { { play(it.shuffled()) } },

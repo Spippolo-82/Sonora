@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.home.HomeBlockOffer
 import io.sonora.ui.settings.hasExtensionSwitches
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
@@ -143,6 +145,8 @@ import projectcommon.log.captureUnlessEnvironmental
 @Composable
 internal fun SettingsScreen(
     graph: AppGraph,
+    /** What the Home can show, for its blocks sheet. */
+    homeBlocks: @Composable () -> HomeBlockOffer,
     onManageSources: () -> Unit = {},
     request: androidx.compose.runtime.MutableState<io.sonora.ui.settings.search.SettingsTarget?>? = null,
 ) {
@@ -263,7 +267,7 @@ internal fun SettingsScreen(
                     )
                 }
             }
-            SettingsPage.Personalization -> PersonalizationSections(graph)
+            SettingsPage.Personalization -> PersonalizationSections(graph, homeBlocks)
             SettingsPage.Playback -> {
                 EngineSettings(graph)
                 SettingsSection(Res.string.settings_section_audio_video) {
@@ -687,12 +691,13 @@ private fun LocalePickerDialog(
     }
 }
 
-/** The M3 switch every settings tile uses, its thumb checked while on. */
+/** The M3 switch every settings tile uses, its thumb checked while on; [label] names one that is tapped on its own. */
 @Composable
-internal fun CompactSwitch(checked: Boolean, enabled: Boolean = true, onCheckedChange: ((Boolean) -> Unit)? = null) {
+internal fun CompactSwitch(checked: Boolean, enabled: Boolean = true, label: String? = null, onCheckedChange: ((Boolean) -> Unit)? = null) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        modifier = if (label != null) Modifier.semantics { contentDescription = label } else Modifier,
         enabled = enabled,
         thumbContent = if (checked) {
             { Icon(Symbols.Default.Check, null, Modifier.size(SwitchDefaults.IconSize)) }

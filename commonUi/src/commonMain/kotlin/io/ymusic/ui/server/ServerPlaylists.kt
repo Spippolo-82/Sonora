@@ -42,8 +42,8 @@ import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.add_to_playlist_new
 import io.ymusic.ui.resources.menu_add_to_playlist
+import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.nd_retry
-import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.server_playlist_added
@@ -51,6 +51,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -124,7 +125,7 @@ internal fun ServerAddToPlaylistHost(playlists: ServerPlaylists) {
                 }
                 else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(list, key = { it.id }) { playlist ->
-                        SheetRow(Symbols.AutoMirrored.Outlined.QueueMusic, playlist.name, stringResource(Res.string.nd_song_count, playlist.songCount)) {
+                        SheetRow(Symbols.AutoMirrored.Outlined.QueueMusic, playlist.name, pluralStringResource(Res.plurals.n_songs, playlist.songCount, playlist.songCount)) {
                             playlists.dismiss()
                             scope.launch {
                                 if (playlists.run("add", fail) { server.addToPlaylist(playlist.id, songIds) }) added(playlist.name)

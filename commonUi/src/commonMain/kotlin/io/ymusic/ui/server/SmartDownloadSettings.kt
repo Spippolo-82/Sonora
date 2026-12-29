@@ -41,7 +41,7 @@ import io.ymusic.ui.ToggleRow
 import io.ymusic.ui.resolve
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.dialog_ok
-import io.ymusic.ui.resources.nd_song_count
+import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.smart_downloads
 import io.ymusic.ui.resources.smart_downloads_favorites
 import io.ymusic.ui.resources.smart_downloads_favorites_hint
@@ -131,7 +131,7 @@ private fun PlaylistPicker(graph: AppGraph, account: ServerAccount, onDismiss: (
                             Column(Modifier.weight(1f)) {
                                 Text(playlist.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    stringResource(Res.string.nd_song_count, playlist.songCount),
+                                    pluralStringResource(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

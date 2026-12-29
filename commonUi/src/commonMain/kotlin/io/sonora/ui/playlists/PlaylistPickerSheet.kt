@@ -28,7 +28,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.add_to_playlist_new
 import io.ymusic.ui.resources.menu_add_to_playlist
-import io.ymusic.ui.resources.nd_song_count
+import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.picker_section_recent
 import io.ymusic.ui.resources.picker_section_sonora
 import io.ymusic.ui.resources.picker_section_source
@@ -97,7 +97,7 @@ private fun PlaylistPickerSheet(adder: PlaylistAdder, songs: PlaylistSongs, onNe
                 items(playlists, key = { "source:" + it.uri }) { playlist ->
                     ListTile(
                         playlist.name,
-                        supporting = playlist.trackCount?.let { stringResource(Res.string.nd_song_count, it) },
+                        supporting = playlist.trackCount?.let { pluralStringResource(Res.plurals.n_songs, it, it) },
                         icon = Symbols.AutoMirrored.Outlined.QueueMusic,
                     ) { adder.pick(PlaylistTarget.Source(playlist), songs) }
                 }

@@ -25,8 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -35,6 +37,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -97,6 +101,7 @@ internal fun <T> Showcase(
     val seeds = remember { mutableStateMapOf<Any?, Color>() }
     val colors = showcaseColors(items.getOrNull(pager.currentPage)?.let { seeds[key(it)] })
     if (atTop) TintChrome(colors.band)
+    var pillSpace by remember(LocalDensity.current) { mutableStateOf(FACTS_PILL_SPACE) }
     Column(
         Modifier.fillMaxWidth().testTag(SHOWCASE_TAG).background(
             Brush.verticalGradient(
@@ -114,7 +119,7 @@ internal fun <T> Showcase(
                         val s = slide(item)
                         val seed = rememberShowcaseSeed(s.art)
                         LaunchedEffect(seed) { if (seed != null) seeds[key(item)] = seed }
-                        ShowcasePage(s, busy, colors)
+                        ShowcasePage(s, busy, colors, pillSpace) { pillSpace = maxOf(pillSpace, it) }
                     }
                 }
                 if (others) ShowcaseOthers(items, pager, key, colors, slide)
@@ -153,7 +158,7 @@ internal fun rememberShowcaseSeed(url: String?): Color? {
 private const val SHOWCASE_BLEND_MS = 500
 
 @Composable
-private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseColors) {
+private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseColors, pillSpace: Dp, onPillHeight: (Dp) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val coverHeight = ((maxWidth - 32.dp) * 0.3f).coerceIn(112.dp, if (maxWidth >= ShowcaseBigCoverMinWidth) 228.dp else 196.dp)
         val coverShown: Dp = if (slide.wide) (coverHeight * 16f / 9f).coerceAtMost(maxWidth * 0.4f) else coverHeight
@@ -177,9 +182,9 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseCo
                     Column(Modifier.alpha(0f).clearAndSetSemantics {}) {
                         Text("", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, minLines = 2)
                         Text("", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
-                        Spacer(Modifier.height(FACTS_PILL_SPACE))
+                        Spacer(Modifier.height(pillSpace))
                     }
-                    ShowcaseText(slide, colors)
+                    ShowcaseText(slide, colors, onPillHeight)
                 }
             }
             Row(
@@ -197,7 +202,8 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseCo
 }
 
 @Composable
-private fun ShowcaseText(slide: ShowcaseSlide, colors: ShowcaseColors) {
+private fun ShowcaseText(slide: ShowcaseSlide, colors: ShowcaseColors, onPillHeight: (Dp) -> Unit) {
+    val density = LocalDensity.current
     Column {
         Text(
             slide.title,
@@ -218,6 +224,6 @@ private fun ShowcaseText(slide: ShowcaseSlide, colors: ShowcaseColors) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        ShowcaseFactsPill(slide.facts.filter { it.text.isNotBlank() }, colors.onBand)
+        ShowcaseFactsPill(slide.facts.filter { it.text.isNotBlank() }, colors.onBand, Modifier.onSizeChanged { onPillHeight(with(density) { it.height.toDp() }) })
     }
 }

@@ -218,9 +218,9 @@ internal fun SourcesScreen(
             }
             ActionRow(Symbols.Outlined.Add, stringResource(Res.string.source_add_title)) { adding = true }
         }
-        SettingsSection(Res.string.sources_linked) {
-            val linked by graph.core.uiExtensions.collectSlots<LinkedServiceSlot>()
-            linked.forEach { it.Content() }
+        val linked by graph.core.uiExtensions.collectSlots<LinkedServiceSlot>()
+        if (linked.isNotEmpty()) {
+            SettingsSection(Res.string.sources_linked) { linked.forEach { it.Content() } }
         }
         SettingsSection(Res.string.sync_section) {
             SyncRows(graph)
@@ -273,7 +273,7 @@ private fun sourceStatus(source: DrawerSource, server: ServerAccount?, youtube: 
 
 @Composable
 private fun SourceSettingsRow(badge: @Composable () -> Unit, title: String, subtitle: String?, active: Boolean, onClick: () -> Unit, onToggle: () -> Unit) {
-    ListTile(title, supporting = subtitle, lead = badge, trailing = { CompactSwitch(active, onCheckedChange = { onToggle() }) }, onClick = onClick)
+    ListTile(title, supporting = subtitle, lead = badge, trailing = { CompactSwitch(active, label = title) { onToggle() } }, onClick = onClick)
 }
 
 @Composable

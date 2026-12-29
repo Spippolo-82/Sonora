@@ -14,15 +14,15 @@ apre la pagina da cui scaricare il nuovo.
 
 ## La guida rapida
 
-Al primo avvio Sonora mostra cinque pagine che presentano le sorgenti, la Home, la Libreria e la ricerca, il lettore
+Al primo avvio Sonora mostra cinque pagine che presentano le fonti, la Home, la Libreria e la ricerca, il lettore
 e i dispositivi. Scorrile col dito o con **Avanti**; **Salta** la chiude e **Inizia** porta alla Home. Puoi rivederla
 quando vuoi da **Impostazioni → Info e aggiornamenti → Guida rapida**.
 
 <img src="img/guida-rapida.png" alt="La prima pagina della guida rapida" width="270">
 
-## Le sorgenti
+## Le fonti
 
-Sonora riunisce in una sola app la musica che hai in posti diversi. Ogni posto è una **sorgente**:
+Sonora riunisce in una sola app la musica che hai in posti diversi. Ogni posto è una **fonte**:
 
 - un **server musicale** tuo: Navidrome, Subsonic/OpenSubsonic, Jellyfin/Emby o Plex, anche più di uno;
 - la musica **su questo dispositivo**;
@@ -33,7 +33,7 @@ Sonora riunisce in una sola app la musica che hai in posti diversi. Ogni posto �
 <img src="img/menu.png" alt="Il menu con le fonti" width="270">
 
 Apri il menu (il pulsante ☰ in alto a sinistra sul telefono, la barra laterale su tablet e computer): sotto **Fonti**
-trovi tutte le sorgenti. L'interruttore accende o spegne una sorgente; toccando il nome la Libreria mostra solo quella.
+trovi tutte le fonti. L'interruttore accende o spegne una fonte; toccando il nome la Libreria mostra solo quella.
 
 ### Aggiungere un server musicale
 
@@ -84,13 +84,13 @@ YouTube e lascia accesa YouTube Music.
 La barra in basso (sul telefono) ha tre pulsanti: **Home**, **Libreria** e un terzo che scegli tu, all'inizio
 **Riascolta**. In alto, in ogni pagina, c'è la barra **Cerca ovunque**.
 
-- **Home**: in alto una vetrina che pesca da tutte le sorgenti accese, poi i mix rapidi e i ripiani di ogni sorgente.
-  I chip in alto mostrano una sorgente alla volta; **Tutte** le rimette insieme. All'apertura vedi subito quello che
+- **Home**: in alto una vetrina che pesca da tutte le fonti accese, poi i mix rapidi e i ripiani di ogni fonte.
+  I chip in alto mostrano una fonte alla volta; **Tutte** le rimette insieme. All'apertura vedi subito quello che
   c'era l'ultima volta, poi la Home si aggiorna. Se non riesce, te lo dice e tiene i contenuti salvati.
 - **Libreria**: playlist (anche le [playlist Sonora](04-home-e-libreria.md#le-playlist)), album, artisti, brani,
-  generi e podcast di tutte le sorgenti, con il pulsante delle fonti per vederne una sola.
-- **Cerca ovunque**: una sola ricerca su tutte le sorgenti, con i risultati divisi per tipo e i filtri per tipo e
-  sorgente.
+  generi e podcast di tutte le fonti, con il pulsante delle fonti per vederne una sola.
+- **Cerca ovunque**: una sola ricerca su tutte le fonti, con i risultati divisi per tipo e i filtri per tipo e
+  fonte.
 
 Tutto il resto (Dispositivi, Riascolta, Panoramica ascolti, Gestione download, Impostazioni, Segnala un problema) è
 nel menu; ognuna di queste pagine può diventare il terzo pulsante della barra in basso, da **Impostazioni →
@@ -101,7 +101,7 @@ Personalizzazione → Menu → Terzo pulsante della barra in basso**. Ogni pagin
 
 - **Tocco**: lo ascolti.
 - **⋮**: il menu del brano, con riproduci dopo, aggiungi in fondo alla coda, aggiungi a playlist, scarica, radio,
-  vai all'album o all'artista, modifica tag e condividi. Vale per i brani di ogni sorgente, server e podcast compresi. In **Impostazioni → Personalizzazione → Menu** scegli quali azioni mostrare e in che
+  vai all'album o all'artista, modifica tag e condividi. Vale per i brani di ogni fonte, server e podcast compresi. In **Impostazioni → Personalizzazione → Menu** scegli quali azioni mostrare e in che
   ordine; i video di YouTube hanno un menu a parte.
 - **Swipe** a destra o a sinistra: un'azione a tua scelta, da **Personalizzazione → Menu → Swipe su un brano**.
 

@@ -2,7 +2,10 @@
 <resources>
     <string name="scrobble_not_connected">Not connected</string>
     <string name="scrobble_connected">Connected as %1$s</string>
-    <string name="scrobble_waiting">%1$d listens waiting to be sent</string>
+    <plurals name="scrobble_waiting">
+        <item quantity="one">%1$d listen waiting to be sent</item>
+        <item quantity="other">%1$d listens waiting to be sent</item>
+    </plurals>
     <string name="scrobble_expired">Signed out: connect again</string>
     <string name="scrobble_connect">Connect</string>
     <string name="scrobble_disconnect">Disconnect</string>

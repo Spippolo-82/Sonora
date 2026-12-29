@@ -68,12 +68,13 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.lib_album_artists
 import io.ymusic.ui.resources.lib_genre
-import io.ymusic.ui.resources.lib_genre_counts
 import io.ymusic.ui.resources.lib_genres
 import io.ymusic.ui.resources.lib_recently_played
 import io.ymusic.ui.resources.lib_sort_title
 import io.ymusic.ui.resources.lib_view_grid
 import io.ymusic.ui.resources.lib_view_list
+import io.ymusic.ui.resources.n_albums
+import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.nd_empty
 import io.ymusic.ui.resources.nd_load_more
 import io.ymusic.ui.resources.nd_retry
@@ -90,6 +91,7 @@ import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A tile of the library page, Rufin's way: a gradient square with a glyph that opens one list. */
@@ -417,11 +419,10 @@ internal fun ServerGenresPage(server: MusicServer, onGenre: (ServerGenre) -> Uni
         ) {
             items(genres.size, key = { genres[it].id }) { index ->
                 val genre = genres[index]
-                val counts = if (genre.albumCount != null || genre.songCount != null) {
-                    stringResource(Res.string.lib_genre_counts, genre.albumCount ?: 0, genre.songCount ?: 0)
-                } else {
-                    null
-                }
+                val counts = listOfNotNull(
+                    genre.albumCount?.let { pluralStringResource(Res.plurals.n_albums, it, it) },
+                    genre.songCount?.let { pluralStringResource(Res.plurals.n_songs, it, it) },
+                ).joinToString(" · ").ifEmpty { null }
                 GradientTile(accent, hues[index], genre.name, counts, onClick = { onGenre(genre) })
             }
         }

@@ -7,7 +7,11 @@
     <string name="podcast_empty">Cerca un podcast per iscriverti. Le tue iscrizioni compaiono qui.</string>
     <string name="podcast_subscribe">Iscriviti</string>
     <string name="podcast_unsubscribe">Annulla iscrizione</string>
-    <string name="podcast_episodes">%1$d episodi</string>
+    <plurals name="podcast_episodes">
+        <item quantity="one">%1$d episodio</item>
+        <item quantity="many">%1$d episodi</item>
+        <item quantity="other">%1$d episodi</item>
+    </plurals>
     <string name="podcast_left">mancano %1$s</string>
     <string name="podcast_mark_played">Segna come ascoltato</string>
     <string name="podcast_mark_unplayed">Segna come da ascoltare</string>

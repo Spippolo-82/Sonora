@@ -48,8 +48,8 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.home_playlists
+import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.nd_retry
-import io.ymusic.ui.resources.nd_song_count
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
@@ -60,6 +60,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A server's Home: shelves of its albums, newest, most played, random and favorites, as far as it can sort. */
@@ -182,7 +183,7 @@ internal fun PlaylistShelf(
                     playlist.name,
                     null,
                     Symbols.AutoMirrored.Outlined.QueueMusic,
-                    overlay = { CoverLabel(stringResource(Res.string.nd_song_count, playlist.songCount)) },
+                    overlay = { CoverLabel(pluralStringResource(Res.plurals.n_songs, playlist.songCount, playlist.songCount)) },
                 ) { onOpen(playlist) }
             }
         }

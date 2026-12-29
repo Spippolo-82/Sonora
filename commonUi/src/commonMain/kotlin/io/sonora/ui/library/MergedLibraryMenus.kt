@@ -45,6 +45,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.TechnicalException
@@ -162,7 +163,7 @@ internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator
                     run("download") {
                         if (ensureDownloadLocation(graph, snackbar, scans)) {
                             val queued = download(downloads)
-                            snackbar(if (queued > 0) getString(Res.string.nd_download_queued, queued) else getString(Res.string.nd_download_none))
+                            snackbar(if (queued > 0) getPluralString(Res.plurals.nd_download_queued, queued, queued) else getString(Res.string.nd_download_none))
                         }
                     },
                 ),

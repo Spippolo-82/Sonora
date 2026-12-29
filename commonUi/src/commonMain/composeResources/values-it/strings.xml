@@ -695,8 +695,6 @@
     <string name="nd_sort_random">Casuale</string>
     <string name="nd_sort_most_played">Più ascoltati</string>
     <string name="nd_sort_starred">Preferiti</string>
-    <string name="nd_song_count">%1$d brani</string>
-    <string name="nd_album_count">%1$d album</string>
     <string name="section_server">Server musicale</string>
     <string name="section_connect">Dispositivi</string>
     <string name="connect_this_device">Questo dispositivo</string>
@@ -707,7 +705,11 @@
     <string name="connect_sync_history">Condividi gli ascolti</string>
     <string name="connect_sync_history_hint">Ascolti e Riascolta uguali su tutti i tuoi dispositivi collegati</string>
     <string name="nd_download">Scarica</string>
-    <string name="nd_download_queued">%1$d brani aggiunti ai download</string>
+    <plurals name="nd_download_queued">
+        <item quantity="one">%1$d brano aggiunto ai download</item>
+        <item quantity="many">%1$d brani aggiunti ai download</item>
+        <item quantity="other">%1$d brani aggiunti ai download</item>
+    </plurals>
     <string name="nd_download_none">Qui è già tutto scaricato</string>
     <string name="nd_downloaded">Scaricato</string>
     <string name="settings_crossfade">Dissolvenza incrociata</string>
@@ -722,7 +724,7 @@
     <string name="source_add_servers">Server musicali</string>
     <string name="source_add_builtin">Incluse in Sonora</string>
     <string name="source_add_turn_on">Spenta: tocca per attivarla</string>
-    <string name="source_pick">Scegli la sorgente</string>
+    <string name="source_pick">Scegli la fonte</string>
     <string name="server_home_recent">Aggiunti di recente</string>
     <string name="server_home_most_played">I più ascoltati</string>
     <string name="server_home_random">Da scoprire</string>
@@ -942,9 +944,17 @@
     <string name="settings_autodj">Auto DJ</string>
     <string name="settings_autodj_hint">Quando la coda sta per finire aggiunge brani simili all'ultimo: il mix del tuo server musicale, lo stesso artista e genere dalla libreria del telefono, o la radio di un video YouTube.</string>
     <string name="settings_autodj_threshold">Aggiungi brani quando</string>
-    <string name="settings_autodj_threshold_value">Restano meno di %1$d brani</string>
+    <plurals name="settings_autodj_threshold_value">
+        <item quantity="one">Resta meno di %1$d brano</item>
+        <item quantity="many">Restano meno di %1$d brani</item>
+        <item quantity="other">Restano meno di %1$d brani</item>
+    </plurals>
     <string name="settings_autodj_count">Brani aggiunti ogni volta</string>
-    <string name="settings_autodj_count_value">%1$d brani</string>
+    <plurals name="settings_autodj_count_value">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="many">%1$d brani</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
     <string name="settings_section_normalization">Normalizzazione del volume</string>
     <string name="settings_normalization">ReplayGain</string>
     <string name="settings_normalization_off">Disattivata</string>
@@ -981,12 +991,11 @@
     <string name="lib_sort_title">Titolo</string>
     <string name="lib_view_grid">Griglia</string>
     <string name="lib_view_list">Elenco</string>
-    <string name="lib_genre_counts">%1$d album · %2$d brani</string>
     <string name="search_all">Tutto</string>
     <string name="search_all_sources">Tutte</string>
     <string name="search_top_result">Risultato principale</string>
     <string name="search_everywhere_hint">Cerca ovunque</string>
-    <string name="search_empty_hint">Brani, album, artisti e video da tutte le tue sorgenti.</string>
+    <string name="search_empty_hint">Brani, album, artisti e video da tutte le tue fonti.</string>
     <string name="library_empty_kind">Ancora niente qui.</string>
     <string name="library_source_failed">Impossibile caricare %1$s. Tocca per riprovare.</string>
     <string name="search_kind_podcasts">Podcast</string>
@@ -1240,7 +1249,7 @@
     <string name="settings_bottom_bar_page">Terzo pulsante della barra in basso</string>
     <string name="settings_section_menus">Menu</string>
     <string name="settings_menu_song">Menu di brani e video</string>
-    <string name="settings_menu_song_hint">Le azioni nel menu di un brano di ogni sorgente o di un video YouTube; alcune valgono solo per i video</string>
+    <string name="settings_menu_song_hint">Le azioni nel menu di un brano di ogni fonte o di un video YouTube; alcune valgono solo per i video</string>
     <string name="settings_menu_drawer">Menu laterale</string>
     <string name="settings_menu_drawer_hint">Scegli e ordina cosa mostra il menu laterale</string>
     <string name="quick_mixes">Mix rapidi</string>
@@ -1267,7 +1276,8 @@
     <string name="personalization_hint">Home, copertine, In riproduzione, menu, swipe e Android Auto</string>
     <string name="personalization_home">Home</string>
     <string name="personalization_covers">Copertine</string>
-    <string name="personalization_home_blocks_hint">Per scegliere e ordinare i blocchi della Home, usa Personalizza Home in fondo alla Home.</string>
+    <string name="personalization_home_blocks">Blocchi della Home</string>
+    <string name="personalization_home_blocks_hint">Scegli cosa mostrare e in che ordine</string>
     <string name="settings_cover_favorite">Cuore dei preferiti</string>
     <string name="settings_cover_favorite_hint">Un cuore sulla copertina degli album che hai segnato come preferiti</string>
     <string name="settings_cover_rating">Stelle di valutazione</string>
@@ -1326,7 +1336,11 @@
     <string name="sources_youtube_signed_out">Accesso non effettuato</string>
     <string name="sources_local_hint">La musica salvata su questo dispositivo</string>
     <string name="sources_podcasts_hint">I podcast che segui</string>
-    <string name="rating_stars">%1$d stelle su 5</string>
+    <plurals name="rating_stars">
+        <item quantity="one">%1$d stella su 5</item>
+        <item quantity="many">%1$d stelle su 5</item>
+        <item quantity="other">%1$d stelle su 5</item>
+    </plurals>
     <string name="rating_menu">Valuta…</string>
     <string name="settings_page_appearance_hint">Tema, colori e lingua</string>
     <string name="settings_page_playback_hint">Audio, video, volume, transizioni e coda</string>
@@ -1415,7 +1429,11 @@
     <string name="settings_window_rounded_hint">Arrotonda gli angoli della finestra quando non è ingrandita</string>
     <string name="lb_playlists">Consigliate da ListenBrainz</string>
     <string name="lb_finding">Cerco i brani… %1$d di %2$d</string>
-    <string name="lb_found">Trovati %1$d brani su %2$d</string>
+    <plurals name="lb_found">
+        <item quantity="one">Trovato %1$d brano su %2$d</item>
+        <item quantity="many">Trovati %1$d brani su %2$d</item>
+        <item quantity="other">Trovati %1$d brani su %2$d</item>
+    </plurals>
     <string name="lb_none_found">Nessuno di questi brani è nelle tue fonti</string>
     <string name="lb_save">Salva come playlist</string>
     <string name="lb_saved">Playlist salvata</string>

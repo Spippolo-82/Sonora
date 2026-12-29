@@ -2,7 +2,11 @@
 <resources>
     <string name="scrobble_not_connected">Non collegato</string>
     <string name="scrobble_connected">Collegato come %1$s</string>
-    <string name="scrobble_waiting">%1$d ascolti in attesa di invio</string>
+    <plurals name="scrobble_waiting">
+        <item quantity="one">%1$d ascolto in attesa di invio</item>
+        <item quantity="many">%1$d ascolti in attesa di invio</item>
+        <item quantity="other">%1$d ascolti in attesa di invio</item>
+    </plurals>
     <string name="scrobble_expired">Accesso scaduto: collegati di nuovo</string>
     <string name="scrobble_connect">Collega</string>
     <string name="scrobble_disconnect">Scollega</string>

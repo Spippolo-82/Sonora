@@ -13,6 +13,7 @@ import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadTask
 import io.ymusic.mediastore.BetterMediaStore
+import io.ymusic.mediastore.model.MediaStoreBucket
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
@@ -33,6 +34,7 @@ import io.ymusic.ui.resources.library_extra_in_progress
 import io.ymusic.ui.resources.library_tab_folders
 import io.ymusic.ui.resources.library_tab_genres
 import io.ymusic.ui.resources.menu_go_to_artist
+import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.search_kind_videos
 import io.ymusic.ui.server.ServerOffline
@@ -86,7 +88,7 @@ internal fun localLibrarySource(
                     items = { store.playlistItemDetails(playlist.id).map { it.mediaItem.toLocalMedia() } },
                     entries = edits.entries(PlaylistEdit(playlist.name, { store.renamePlaylist(playlist.id, it) }) { store.deletePlaylist(playlist.id) }),
                 )
-                SearchHit("l:p:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, null, null, menu = menu) { onPlaylist(playlist.id, playlist.name) }
+                SearchHit("l:p:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, songCount(store.playlistItemDetails(playlist.id).size), null, menu = menu) { onPlaylist(playlist.id, playlist.name) }
             }
             val mixedHits = mixed?.playlists().orEmpty().map { playlist ->
                 val menu = HitMenu(
@@ -139,9 +141,12 @@ internal fun localLibrarySource(
                         plays = songs.sumOf { plays(it) },
                     ) { onGroup(LibraryGroupKind.Album, song) }
                 }
-                SearchKind.Artists -> all.filter { !it.artist.isNullOrBlank() }.distinctBy { it.artist!!.lowercase() }.map { song ->
+                SearchKind.Artists -> all.filter { !it.artist.isNullOrBlank() }.groupBy { it.artist!!.lowercase() }.values.map { songs ->
+                    val song = songs.first()
+                    val albums = songs.mapNotNull { it.album?.takeIf(String::isNotBlank)?.lowercase() }.distinct().size
+                    val count = if (albums > 0) getPluralString(Res.plurals.n_albums, albums, albums) else songCount(songs.size)
                     val menu = HitMenu(items = { all.filter { it.artist.equals(song.artist, ignoreCase = true) }.map { it.toLocalMedia() } })
-                    SearchHit("l:r:${song.artist}", SearchKind.Artists, AppSource.Local.key, song.artist!!, null, localArtUrl(song), round = true, menu = menu) {
+                    SearchHit("l:r:${song.artist}", SearchKind.Artists, AppSource.Local.key, song.artist!!, count, localArtUrl(song), round = true, menu = menu) {
                         onGroup(LibraryGroupKind.Artist, song)
                     }
                 }
@@ -209,7 +214,7 @@ private fun localLibraryExtras(store: BetterMediaStore, onGroup: (LibraryGroupKi
                         SearchKind.Albums,
                         AppSource.Local.key,
                         genre,
-                        getPluralString(Res.plurals.n_songs, songs.size, songs.size),
+                        songCount(songs.size),
                         null,
                         icon = Symbols.Default.Category,
                     ) { onGroup(LibraryGroupKind.Genre, songs.first()) }
@@ -219,9 +224,10 @@ private fun localLibraryExtras(store: BetterMediaStore, onGroup: (LibraryGroupKi
     },
     LibraryExtra("local.folders", Res.string.library_tab_folders, SearchKind.Playlists) {
         liveLibrary(flow {
+            val songs = withContext(Dispatchers.IO) { songsByRootBucket(store.allBuckets(), store.allItems()) }
             emit(
                 withContext(Dispatchers.IO) { store.childBuckets(null) }.map { bucket ->
-                    SearchHit("l:f:${bucket.id}", SearchKind.Playlists, AppSource.Local.key, bucket.displayName, null, null, icon = Symbols.Outlined.Folder) {
+                    SearchHit("l:f:${bucket.id}", SearchKind.Playlists, AppSource.Local.key, bucket.displayName, songCount(songs[bucket.id] ?: 0), null, icon = Symbols.Outlined.Folder) {
                         onFolder(bucket.id)
                     }
                 },
@@ -229,6 +235,15 @@ private fun localLibraryExtras(store: BetterMediaStore, onGroup: (LibraryGroupKi
         })
     },
 )
+
+private suspend fun songCount(count: Int): String = getPluralString(Res.plurals.n_songs, count, count)
+
+/** How many [songs] each root folder holds, its subfolders included. */
+private fun songsByRootBucket(buckets: List<MediaStoreBucket>, songs: List<MediaStoreItem>): Map<Long, Int> {
+    val parents = buckets.associate { it.id to it.parentId }
+    fun root(id: Long): Long = generateSequence(id) { parents[it] }.last()
+    return songs.mapNotNull { it.bucketId }.groupingBy { root(it) }.eachCount()
+}
 
 /** The podcasts followed, their newest episodes and the ones left unfinished; a tap opens a podcast or plays an episode. */
 internal fun podcastLibrarySource(

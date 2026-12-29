@@ -8,7 +8,7 @@ Tocca il mini player in basso per aprire la pagina di riproduzione.
 
 - Il **cuore** accanto al titolo aggiunge il brano ai preferiti; per un video di YouTube mette "Mi piace". La
   **stella** accanto dà un voto al brano. Cuore e voto si salvano sul dispositivo per ogni brano e vanno anche alla
-  sorgente, per quello che accetta: un server Navidrome li riceve entrambi, YouTube solo il cuore. Se la sorgente non
+  fonte, per quello che accetta: un server Navidrome li riceve entrambi, YouTube solo il cuore. Se la fonte non
   risponde, partono più tardi da soli.
 - Sotto l'artista una pillola dice da dove arriva il brano e com'è fatto lo stream: formato, frequenza, bit, 5.1/7.1
   e Audio spaziale quando ci sono.
@@ -92,7 +92,7 @@ riattivarlo vai in **Impostazioni**, **Riproduzione** e disattiva **Risparmio en
 ## La coda
 
 Il pulsante della coda, l'ultimo della fila, apre la coda in un foglio con **Cancella** (svuota la coda) e **Salva**. La coda può
-mescolare brani di sorgenti diverse. Trascina un brano dalla maniglia per spostarlo. Se togli un brano,
+mescolare brani di fonti diverse. Trascina un brano dalla maniglia per spostarlo. Se togli un brano,
 svuoti la coda o la sostituisci, puoi **annullare** dal messaggio che compare in basso.
 
 ## Aspetto

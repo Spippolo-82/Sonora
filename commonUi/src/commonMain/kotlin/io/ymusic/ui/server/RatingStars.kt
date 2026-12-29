@@ -41,7 +41,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.rating_stars
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -93,7 +93,7 @@ internal fun RatingStars(stars: Int, onRate: (Int) -> Unit, modifier: Modifier =
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (star in 1..5) {
-            val label = stringResource(Res.string.rating_stars, star)
+            val label = pluralStringResource(Res.plurals.rating_stars, star, star)
             val pop = remember { Animatable(1f) }
             LaunchedEffect(stars) {
                 if (star > stars) return@LaunchedEffect

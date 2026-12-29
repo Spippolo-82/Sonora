@@ -32,9 +32,10 @@ import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemPress
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.nd_album_count
+import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.nd_downloaded
 import kotlinx.coroutines.CancellationException
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -52,7 +53,7 @@ internal fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Un
 internal fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
     ListRow(
         title = artist.name,
-        subtitle = artist.albumCount?.let { stringResource(Res.string.nd_album_count, it) }.orEmpty(),
+        subtitle = artist.albumCount?.let { pluralStringResource(Res.plurals.n_albums, it, it) }.orEmpty(),
         art = { ThumbPlaceholder(Symbols.Outlined.Person, 24.dp) },
         onClick = onClick,
         round = true,

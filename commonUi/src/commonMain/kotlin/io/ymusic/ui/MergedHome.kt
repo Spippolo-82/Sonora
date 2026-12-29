@@ -37,7 +37,6 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
-import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.home.HomeLayoutSheet
 import io.sonora.ui.home.HomeWelcome
 import io.sonora.ui.home.MergedPick
@@ -47,6 +46,7 @@ import io.sonora.ui.home.ShelfPair
 import io.sonora.ui.home.SourceFeedShelves
 import io.sonora.ui.home.SourceHeader
 import io.sonora.ui.home.YouTubeFeedShelf
+import io.sonora.ui.home.homeBlockOffer
 import io.sonora.ui.home.homeRows
 import io.sonora.ui.home.rememberSteady
 import io.sonora.ui.library.MergedSort
@@ -205,41 +205,9 @@ internal fun MergedHomeScreen(
             TrackScroll { scroll.value > 0 }
             StaleShelvesNotice(refresh)
             val layout by remember(graph) { graph.settings.flow(AppSettings.homeLayout) }.collectAsStateWithLifecycle()
-            val sourceOf: (HomeBlockSource) -> MergedHomeSource? = { kind ->
-                when (kind) {
-                    HomeBlockSource.Mixed -> null
-                    HomeBlockSource.Server -> server?.let { s -> sources.firstOrNull { it.key == serverSourceKey(s.account) } }
-                    HomeBlockSource.Local -> sources.firstOrNull { it.key == AppSource.Local.key }
-                    HomeBlockSource.Podcasts -> sources.firstOrNull { it.key == AppSource.Podcasts.key }
-                    HomeBlockSource.YouTube -> sources.firstOrNull { it.key == AppSource.YouTube.key }
-                    HomeBlockSource.YouTubeMusic -> sources.firstOrNull { it.key == AppSource.YouTubeMusic.key }
-                }
-            }
-            val available = buildMap {
-                put(HomeBlockSource.Mixed, null)
-                if (showServer) put(HomeBlockSource.Server, sourceOf(HomeBlockSource.Server)?.title)
-                if (showLocal) put(HomeBlockSource.Local, sourceOf(HomeBlockSource.Local)?.title)
-                if (showPodcasts) put(HomeBlockSource.Podcasts, sourceOf(HomeBlockSource.Podcasts)?.title)
-                if (showYouTube) put(HomeBlockSource.YouTube, sourceOf(HomeBlockSource.YouTube)?.title)
-                if (showYouTubeMusic) put(HomeBlockSource.YouTubeMusic, sourceOf(HomeBlockSource.YouTubeMusic)?.title)
-            }
-            val scrobbleAccounts by rememberScrobbleAccounts(graph)
-            val listenBrainz = io.sonora.core.spi.ScrobbleService.ListenBrainz in scrobbleAccounts
-            val offered: (HomeBlock) -> Boolean = { block ->
-                when (block) {
-                    HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> listenBrainz
-                    HomeBlock.ServerRecent -> server != null && AlbumSort.Recent in server.albumSorts
-                    HomeBlock.ServerMostPlayed -> server != null && AlbumSort.MostPlayed in server.albumSorts
-                    HomeBlock.Favorites -> showServer && AlbumSort.Starred in server.albumSorts
-                    // The Favorites shelf shows the same albums.
-                    HomeBlock.ServerStarred -> false
-                    HomeBlock.ServerRandom -> server != null && AlbumSort.Random in server.albumSorts
-                    HomeBlock.ServerRecentlyPlayed -> server != null && SongSort.RecentlyPlayed in server.songSorts
-                    else -> block.youtubeTab?.let { it in youtubeTabs } ?: true
-                }
-            }
-            val shown = remember(layout, available, server, listenBrainz, youtubeTabs) {
-                parseHomeLayout(layout).filter { it.shown && it.block.source in available.keys && offered(it.block) }
+            val offer = homeBlockOffer(graph, sources, active, server, youtubeTabs, podcasts != null)
+            val shown = remember(layout, offer.available, server, offer.listenBrainz, youtubeTabs) {
+                parseHomeLayout(layout).filter { it.shown && it.block.source in offer.available.keys && offer.offers(it.block) }
             }
             val size by remember(graph) { graph.settings.flow(AppSettings.homeSize) }.collectAsStateWithLifecycle()
             val spacing by remember(graph) { graph.settings.flow(AppSettings.homeSpacing) }.collectAsStateWithLifecycle()
@@ -256,7 +224,7 @@ internal fun MergedHomeScreen(
             }
             val drawBlock: @Composable (HomeLayoutEntry, Boolean) -> Unit = { entry, atTop ->
                 val block = entry.block
-                val source = sourceOf(block.source)
+                val source = offer.sourceOf(block.source)
                 val seeAll: (LibraryAsk) -> () -> Unit = { ask -> { source?.let { onSeeAll(it.key, ask) } ?: Unit } }
                 val openSource = seeAll(LibraryAsk(SearchKind.Albums))
                 val openRecent = seeAll(LibraryAsk(SearchKind.Albums, sort = MergedSort.ADDED))
@@ -317,7 +285,7 @@ internal fun MergedHomeScreen(
             }
             homeRows(visible).forEach { row ->
                 val block = row.first().block
-                val source = sourceOf(block.source)
+                val source = offer.sourceOf(block.source)
                 if (source != null && block.source != previous) SourceHeader(source) { onOpenSource(source.key) }
                 previous = block.source
                 val atTop = first
@@ -341,7 +309,7 @@ internal fun MergedHomeScreen(
                     Text(stringResource(Res.string.home_customize))
                 }
             }
-            if (customizing) HomeLayoutSheet(graph, available, { sourceOf(it)?.icon }, offered) { customizing = false }
+            if (customizing) HomeLayoutSheet(graph, offer) { customizing = false }
         }
     }
 }

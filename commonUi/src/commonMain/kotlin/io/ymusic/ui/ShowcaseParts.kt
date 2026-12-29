@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +37,8 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.design.ShowcaseFactKind
@@ -45,6 +49,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 
 private val FACTS_PILL_HEIGHT = 30.dp
 private val FACTS_PILL_TOP = 10.dp
+private val FACTS_LINE_GAP = 4.dp
 internal val FACTS_PILL_SPACE = FACTS_PILL_HEIGHT + FACTS_PILL_TOP
 private val BUTTON_SIZE = 48.dp
 
@@ -66,25 +71,68 @@ internal fun albumFacts(year: Int?, songCount: Int, durationMs: Long?): List<Sho
     ShowcaseFact.duration(durationMs),
 )
 
-/** The facts side by side in one tonal pill, each with its icon, thin rules between them; read out as one line. */
+/**
+ * The facts side by side in one tonal pill, each with its icon, thin rules between them; read out as one line. The
+ * ones that don't fit the width go on in a pill below, the lines [align]ed.
+ */
 @Composable
-internal fun ShowcaseFactsPill(facts: List<ShowcaseFact>, ink: Color) {
+internal fun ShowcaseFactsPill(
+    facts: List<ShowcaseFact>,
+    ink: Color,
+    modifier: Modifier = Modifier,
+    align: Alignment.Horizontal = Alignment.Start,
+) {
     if (facts.isEmpty()) return
-    Row(
-        Modifier.padding(top = FACTS_PILL_TOP).height(FACTS_PILL_HEIGHT)
-            .clip(CircleShape).background(ink.copy(alpha = 0.12f))
-            .clearAndSetSemantics { text = AnnotatedString(facts.joinToString(" · ") { it.text }) }
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        facts.forEachIndexed { index, fact ->
-            if (index > 0) Box(Modifier.width(1.dp).height(14.dp).background(ink.copy(alpha = 0.3f)))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                fact.kind.icon()?.let { Icon(it, null, Modifier.size(15.dp), tint = ink) }
-                Text(fact.text, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Layout(
+        contents = listOf(
+            { facts.forEach { ShowcaseFactLabel(it, ink) } },
+            { repeat(facts.size) { Box(Modifier.background(ink.copy(alpha = 0.12f), CircleShape)) } },
+            { repeat(facts.size) { Box(Modifier.background(ink.copy(alpha = 0.3f))) } },
+        ),
+        modifier.padding(top = FACTS_PILL_TOP)
+            .clearAndSetSemantics { text = AnnotatedString(facts.joinToString(" · ") { it.text }) },
+    ) { (labels, pills, rules), constraints ->
+        val inset = 12.dp.roundToPx()
+        val space = 8.dp.roundToPx()
+        val rule = 1.dp.roundToPx()
+        val gap = space * 2 + rule
+        val height = FACTS_PILL_HEIGHT.roundToPx()
+        val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - inset * 2).coerceAtLeast(0) else Constraints.Infinity
+        val placed = labels.map { it.measure(Constraints(maxWidth = room)) }
+        val lines = mutableListOf(mutableListOf<Placeable>())
+        placed.forEach { label ->
+            val taken = lines.last().sumOf { it.width + gap }
+            if (taken > 0 && taken + label.width > room) lines += mutableListOf(label) else lines.last() += label
+        }
+        val widths = lines.map { line -> line.sumOf { it.width } + gap * (line.size - 1) + inset * 2 }
+        val grounds = widths.mapIndexed { i, width -> pills[i].measure(Constraints.fixed(width, height)) }
+        val dividers = List(facts.size - lines.size) { rules[it].measure(Constraints.fixed(rule, 14.dp.roundToPx())) }
+        val step = height + FACTS_LINE_GAP.roundToPx()
+        val total = widths.max()
+        layout(total, step * lines.size - FACTS_LINE_GAP.roundToPx()) {
+            var divider = 0
+            lines.forEachIndexed { row, line ->
+                val left = align.align(widths[row], total, LayoutDirection.Ltr)
+                grounds[row].placeRelative(left, step * row)
+                var x = left + inset
+                line.forEachIndexed { i, label ->
+                    if (i > 0) {
+                        dividers[divider++].let { it.placeRelative(x + space, step * row + (height - it.height) / 2) }
+                        x += gap
+                    }
+                    label.placeRelative(x, step * row + (height - label.height) / 2)
+                    x += label.width
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ShowcaseFactLabel(fact: ShowcaseFact, ink: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        fact.kind.icon()?.let { Icon(it, null, Modifier.size(15.dp), tint = ink) }
+        Text(fact.text, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

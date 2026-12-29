@@ -405,7 +405,7 @@ private fun SearchPill(hint: String, onClick: () -> Unit, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Symbols.Default.Search, null, Modifier.size(18.dp), tint = DesignColors.InkMuted)
-        Text(hint, style = TextStyle(fontSize = 14.sp, color = DesignColors.InkFaint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(hint, style = TextStyle(fontSize = 14.sp, color = DesignColors.InkMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -469,7 +469,7 @@ internal fun SearchInputBar(
                         if (value.text.isEmpty()) {
                             Text(
                                 placeholder,
-                                style = TextStyle(fontSize = 15.sp, color = DesignColors.InkFaint),
+                                style = TextStyle(fontSize = 15.sp, color = DesignColors.InkMuted),
                                 maxLines = 1,
                             )
                         }

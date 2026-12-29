@@ -78,6 +78,7 @@ import io.ymusic.ui.resources.rating_stars
 import io.ymusic.ui.server.RatingGold
 import io.ymusic.ui.server.RatingStars
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -267,7 +268,7 @@ private fun RatingBar(shown: Int, tappable: Boolean, modifier: Modifier, onTap: 
                     spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
                     label = "starSwell",
                 )
-                val starLabel = stringResource(Res.string.rating_stars, star)
+                val starLabel = pluralStringResource(Res.plurals.rating_stars, star, star)
                 Box(
                     Modifier.size(44.dp).clip(CircleShape)
                         .then(

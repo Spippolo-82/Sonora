@@ -18,6 +18,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import projectcommon.error.errorCode
 
@@ -53,7 +54,7 @@ internal class AppStreamActions(
                 try {
                     if (!ensureDownloadLocation(graph, snackbar, null)) return@launch
                     val queued = ServerOffline.downloadStreams(service, items)
-                    snackbar(if (queued > 0) getString(Res.string.nd_download_queued, queued) else getString(Res.string.nd_download_none))
+                    snackbar(if (queued > 0) getPluralString(Res.plurals.nd_download_queued, queued, queued) else getString(Res.string.nd_download_none))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

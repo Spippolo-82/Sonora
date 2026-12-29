@@ -10,6 +10,7 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_download_none
 import io.ymusic.ui.resources.nd_download_queued
 import io.ymusic.ui.server.ServerOffline
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
 /** Whether downloads have a folder to go to, asking for one where the library needs it picked. */
@@ -28,5 +29,5 @@ internal suspend fun downloadTracks(
 ) {
     if (!ensureDownloadLocation(graph, snackbar, scans)) return
     val queued = ServerOffline.downloadTracks(downloads, tracks)
-    snackbar(if (queued > 0) getString(Res.string.nd_download_queued, queued) else getString(Res.string.nd_download_none))
+    snackbar(if (queued > 0) getPluralString(Res.plurals.nd_download_queued, queued, queued) else getString(Res.string.nd_download_none))
 }

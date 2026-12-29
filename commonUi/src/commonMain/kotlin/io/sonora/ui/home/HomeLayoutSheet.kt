@@ -47,7 +47,6 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ChecklistStyle
 import io.ymusic.ui.ConnectedChoice
 import io.ymusic.ui.HomeBlock
-import io.ymusic.ui.HomeBlockSource
 import io.ymusic.ui.HomeItemChoices
 import io.ymusic.ui.HomeLayoutEntry
 import io.ymusic.ui.HomeRowChoices
@@ -77,22 +76,20 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Personalize Home: the size and spacing of every shelf, then the blocks of the [available] sources (each with its
- * name and [icon]) in the stored order, each switched on or off; a shelf's line of options opens its count and rows.
+ * Personalize Home: the size and spacing of every shelf, then the blocks of the [offer]'s sources (each with its
+ * name and icon) in the stored order, each switched on or off; a shelf's line of options opens its count and rows.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeLayoutSheet(
     graph: AppGraph,
-    available: Map<HomeBlockSource, String?>,
-    icon: (HomeBlockSource) -> ImageVector?,
-    offered: (HomeBlock) -> Boolean,
+    offer: HomeBlockOffer,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val stored by remember(graph) { graph.settings.flow(AppSettings.homeLayout) }.collectAsStateWithLifecycle()
     val all = remember(stored) { parseHomeLayout(stored) }
-    val list = remember(all, available.keys) { all.filter { it.block.source in available.keys && offered(it.block) } }
+    val list = remember(all, offer) { all.filter { it.block.source in offer.available.keys && offer.offers(it.block) } }
     val size by remember(graph) { graph.settings.flow(AppSettings.homeSize) }.collectAsStateWithLifecycle()
     val spacing by remember(graph) { graph.settings.flow(AppSettings.homeSpacing) }.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf<HomeBlock?>(null) }
@@ -163,7 +160,7 @@ internal fun HomeLayoutSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        blockIcon(entry.block, icon),
+                        blockIcon(entry.block, offer),
                         null,
                         Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -179,7 +176,7 @@ internal fun HomeLayoutSheet(
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            sourceName(entry.block, available),
+                            sourceName(entry.block, offer),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -200,15 +197,15 @@ internal fun HomeLayoutSheet(
     }
 }
 
-private fun blockIcon(block: HomeBlock, icon: (HomeBlockSource) -> ImageVector?): ImageVector = when (block) {
+private fun blockIcon(block: HomeBlock, offer: HomeBlockOffer): ImageVector = when (block) {
     HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> ListenBrainzLogo.mono
-    else -> icon(block.source) ?: Symbols.Default.AutoAwesome
+    else -> offer.sourceOf(block.source)?.icon ?: Symbols.Default.AutoAwesome
 }
 
 @Composable
-private fun sourceName(block: HomeBlock, available: Map<HomeBlockSource, String?>): String = when (block) {
+private fun sourceName(block: HomeBlock, offer: HomeBlockOffer): String = when (block) {
     HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> "ListenBrainz"
-    else -> available[block.source] ?: stringResource(Res.string.home_all_sources)
+    else -> offer.available[block.source] ?: stringResource(Res.string.home_all_sources)
 }
 
 /** "12 items · 1 row ▾", the toggle of a shelf's own options. */
