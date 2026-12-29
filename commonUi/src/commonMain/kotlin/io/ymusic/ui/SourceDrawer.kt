@@ -230,7 +230,7 @@ internal fun SourceRow(source: DrawerSource, onPick: () -> Unit, onToggle: () ->
                 Text(it, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        CompactSwitch(source.active) { onToggle() }
+        CompactSwitch(source.active, label = source.title) { onToggle() }
     }
 }
 

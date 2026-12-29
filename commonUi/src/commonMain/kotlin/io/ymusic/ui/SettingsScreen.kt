@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -687,12 +688,13 @@ private fun LocalePickerDialog(
     }
 }
 
-/** The M3 switch every settings tile uses, its thumb checked while on. */
+/** The M3 switch every settings tile uses, its thumb checked while on; [label] names one that is tapped on its own. */
 @Composable
-internal fun CompactSwitch(checked: Boolean, enabled: Boolean = true, onCheckedChange: ((Boolean) -> Unit)? = null) {
+internal fun CompactSwitch(checked: Boolean, enabled: Boolean = true, label: String? = null, onCheckedChange: ((Boolean) -> Unit)? = null) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        modifier = if (label != null) Modifier.semantics { contentDescription = label } else Modifier,
         enabled = enabled,
         thumbContent = if (checked) {
             { Icon(Symbols.Default.Check, null, Modifier.size(SwitchDefaults.IconSize)) }
