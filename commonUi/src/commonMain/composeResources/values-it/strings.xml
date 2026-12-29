@@ -903,6 +903,7 @@
     <string name="auto_home_unavailable">Niente da mostrare al momento</string>
     <string name="auto_home_unavailable_hint">Controlla la connessione o attiva una fonte nell’app</string>
     <string name="auto_list_failed">Impossibile caricare l’elenco. Controlla la connessione.</string>
+    <string name="auto_podcast_not_found">Podcast non trovato: può essere stato spostato o chiuso. Cercalo di nuovo dal telefono.</string>
     <string name="auto_home_ytm">Home di YouTube Music</string>
     <string name="settings_section_auto">Android Auto</string>
     <string name="settings_auto_tabs">Schede</string>
