@@ -95,7 +95,7 @@ internal fun NowPlayingPage(
             }
             TitleRow(coordinator, current, status)
             LyricLines(holder)
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { NowPlayingFacts(coordinator, current) }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { NowPlayingFacts(coordinator, current, Alignment.CenterHorizontally) }
             Box(Modifier.padding(top = 12.dp)) { SeekBar(player) { progress.value } }
             TransportRow(
                 holder,

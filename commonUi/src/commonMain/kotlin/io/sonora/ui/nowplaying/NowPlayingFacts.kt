@@ -3,6 +3,7 @@ package io.sonora.ui.nowplaying
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.spi.server.MusicServer
@@ -18,7 +19,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Year-free facts the player knows: the stream's codec, rate, depth and channels, and where the song plays from. */
 @Composable
-internal fun NowPlayingFacts(coordinator: PlaybackCoordinator, current: PlayableItem?) {
+internal fun NowPlayingFacts(coordinator: PlaybackCoordinator, current: PlayableItem?, align: Alignment.Horizontal = Alignment.Start) {
     val server by coordinator.autoDj.server.collectAsStateWithLifecycle()
     val stream by coordinator.player.audioStream.collectAsStateWithLifecycle()
     val facts = when (current) {
@@ -27,7 +28,7 @@ internal fun NowPlayingFacts(coordinator: PlaybackCoordinator, current: Playable
         is PlayableItem.LocalMedia -> streamFacts(stream, current.uri) +
             ShowcaseFact(sourceName(server, current) ?: thisDeviceLabel())
     }
-    ShowcaseFactsPill(facts, MaterialTheme.colorScheme.onSurface)
+    ShowcaseFactsPill(facts, MaterialTheme.colorScheme.onSurface, align = align)
 }
 
 @Composable
