@@ -836,8 +836,6 @@
     <string name="nd_sort_random">Random</string>
     <string name="nd_sort_most_played">Most played</string>
     <string name="nd_sort_starred">Favorites</string>
-    <string name="nd_song_count">%1$d songs</string>
-    <string name="nd_album_count">%1$d albums</string>
     <string name="section_server">Music server</string>
     <string name="section_connect">Devices</string>
     <string name="connect_this_device">This device</string>
@@ -848,7 +846,10 @@
     <string name="connect_sync_history">Share your listening</string>
     <string name="connect_sync_history_hint">The same listens and Play again on all your linked devices</string>
     <string name="nd_download">Download</string>
-    <string name="nd_download_queued">%1$d songs added to Downloads</string>
+    <plurals name="nd_download_queued">
+        <item quantity="one">%1$d song added to Downloads</item>
+        <item quantity="other">%1$d songs added to Downloads</item>
+    </plurals>
     <string name="nd_download_none">Everything here is already downloaded</string>
     <string name="nd_downloaded">Downloaded</string>
     <string name="settings_crossfade">Crossfade</string>
@@ -1081,9 +1082,15 @@
     <string name="settings_autodj">Auto DJ</string>
     <string name="settings_autodj_hint">When the queue is about to end, adds songs like the last one: your music server's mix, the same artist and genre from the phone's library, or a YouTube video's radio.</string>
     <string name="settings_autodj_threshold">Add songs when</string>
-    <string name="settings_autodj_threshold_value">Fewer than %1$d songs are left</string>
+    <plurals name="settings_autodj_threshold_value">
+        <item quantity="one">Fewer than %1$d song is left</item>
+        <item quantity="other">Fewer than %1$d songs are left</item>
+    </plurals>
     <string name="settings_autodj_count">Songs added each time</string>
-    <string name="settings_autodj_count_value">%1$d songs</string>
+    <plurals name="settings_autodj_count_value">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
     <string name="settings_section_normalization">Volume normalization</string>
     <string name="settings_normalization">ReplayGain</string>
     <string name="settings_normalization_off">Off</string>
@@ -1120,7 +1127,6 @@
     <string name="lib_sort_title">Title</string>
     <string name="lib_view_grid">Grid</string>
     <string name="lib_view_list">List</string>
-    <string name="lib_genre_counts">%1$d albums · %2$d songs</string>
     <string name="search_all">All</string>
     <string name="search_all_sources">All</string>
     <string name="search_top_result">Top result</string>
@@ -1343,7 +1349,10 @@
     <string name="sources_youtube_signed_out">Not signed in</string>
     <string name="sources_local_hint">Music saved on this device</string>
     <string name="sources_podcasts_hint">The shows you follow</string>
-    <string name="rating_stars">%1$d of 5 stars</string>
+    <plurals name="rating_stars">
+        <item quantity="one">%1$d of 5 stars</item>
+        <item quantity="other">%1$d of 5 stars</item>
+    </plurals>
     <string name="rating_menu">Rate…</string>
     <string name="settings_page_appearance_hint">Theme, colors and language</string>
     <string name="settings_page_playback_hint">Sound, video, volume, transitions and queue</string>
@@ -1432,7 +1441,10 @@
     <string name="settings_window_rounded_hint">Round the window's corners when it is not maximized</string>
     <string name="lb_playlists">Recommended by ListenBrainz</string>
     <string name="lb_finding">Finding the songs… %1$d of %2$d</string>
-    <string name="lb_found">Found %1$d of %2$d songs</string>
+    <plurals name="lb_found">
+        <item quantity="one">Found %1$d of %2$d songs</item>
+        <item quantity="other">Found %1$d of %2$d songs</item>
+    </plurals>
     <string name="lb_none_found">None of these songs is in your sources</string>
     <string name="lb_save">Save as playlist</string>
     <string name="lb_saved">Playlist saved</string>

@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import kotlin.time.TimeSource
 
@@ -159,7 +160,7 @@ internal class ServerStateHolder(
                 fail(e)
                 return@launch
             }
-            notify(if (queued > 0) getString(Res.string.nd_download_queued, queued) else getString(Res.string.nd_download_none))
+            notify(if (queued > 0) getPluralString(Res.plurals.nd_download_queued, queued, queued) else getString(Res.string.nd_download_none))
         }
     }
 

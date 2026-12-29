@@ -63,6 +63,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okio.IOException
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -169,7 +170,7 @@ private fun LbPlaylistSheet(
                     snackbar(getString(Res.string.lb_none_found))
                 } else {
                     then(found)
-                    snackbar(getString(Res.string.lb_found, found.size, tracks.size))
+                    snackbar(getPluralString(Res.plurals.lb_found, found.size, found.size, tracks.size))
                     onDismiss()
                 }
             } catch (e: CancellationException) {

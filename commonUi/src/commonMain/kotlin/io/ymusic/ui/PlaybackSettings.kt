@@ -78,6 +78,7 @@ import io.ymusic.ui.resources.settings_yt_stable_volume
 import io.ymusic.ui.resources.settings_yt_stable_volume_hint
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -91,14 +92,14 @@ internal fun AutoDjSettings(graph: AppGraph, hasServer: Boolean) {
             Res.string.settings_autodj_threshold,
             current = threshold,
             options = (1..10).toList(),
-            label = { stringResource(Res.string.settings_autodj_threshold_value, it) },
+            label = { pluralStringResource(Res.plurals.settings_autodj_threshold_value, it, it) },
         ) { scope.launch { settings.put(AppSettings.autoDjThreshold, it) } }
         val count by remember(graph) { settings.flow(AppSettings.autoDjCount) }.collectAsStateWithLifecycle()
         ChoiceRow(
             Res.string.settings_autodj_count,
             current = count,
             options = listOf(1, 3, 5, 10, 15, 20),
-            label = { stringResource(Res.string.settings_autodj_count_value, it) },
+            label = { pluralStringResource(Res.plurals.settings_autodj_count_value, it, it) },
         ) { scope.launch { settings.put(AppSettings.autoDjCount, it) } }
         if (hasServer && graph.mediaStore != null) {
             ToggleRow(graph, AppSettings.autoDjAllSources, Res.string.settings_autodj_all_sources, Res.string.settings_autodj_all_sources_hint)

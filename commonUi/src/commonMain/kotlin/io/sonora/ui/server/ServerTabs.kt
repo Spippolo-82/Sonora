@@ -14,9 +14,10 @@ import io.sonora.core.spi.server.ServerPlaylist
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.nd_song_count
+import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.smart_server_new
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -73,7 +74,7 @@ internal fun PlaylistsTab(
                 items(playlists, key = { it.id }) { playlist ->
                     ListRow(
                         title = playlist.name,
-                        subtitle = stringResource(Res.string.nd_song_count, playlist.songCount),
+                        subtitle = pluralStringResource(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
                         art = { ThumbPlaceholder(if (playlist.smart) Symbols.Default.AutoAwesome else Symbols.AutoMirrored.Outlined.QueueMusic, 24.dp) },
                         onClick = { onOpen(playlist) },
                     )

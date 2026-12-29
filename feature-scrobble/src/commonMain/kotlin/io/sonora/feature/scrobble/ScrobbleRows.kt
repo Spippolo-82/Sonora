@@ -65,6 +65,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import okio.IOException
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.errorCode
 
@@ -98,7 +99,7 @@ private fun ScrobbleRows(scrobbling: Scrobbling, log: Logger?) {
         val status = when {
             account == null -> stringResource(Res.string.scrobble_not_connected)
             service in expired -> stringResource(Res.string.scrobble_expired)
-            pending > 0 -> stringResource(Res.string.scrobble_connected, account.user) + " · " + stringResource(Res.string.scrobble_waiting, pending)
+            pending > 0 -> stringResource(Res.string.scrobble_connected, account.user) + " · " + pluralStringResource(Res.plurals.scrobble_waiting, pending, pending)
             else -> stringResource(Res.string.scrobble_connected, account.user)
         }
         Row(
