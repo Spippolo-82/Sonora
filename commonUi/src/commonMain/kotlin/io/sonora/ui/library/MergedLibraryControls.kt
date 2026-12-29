@@ -1,6 +1,5 @@
 package io.sonora.ui.library
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,12 +81,17 @@ internal fun LibraryKindPills(
     onPick: (SearchKind) -> Unit,
 ) {
     if (kinds.size + extras.size < 2) return
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+    val listState = rememberLazyListState()
+    val picked = if (extra != null) kinds.size + extras.indexOfFirst { it.id == extra } else kinds.indexOf(kind)
+    LaunchedEffect(picked) { listState.animateScrollToItem((picked - 1).coerceAtLeast(0)) }
+    LazyRow(
+        Modifier.fillMaxWidth(),
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        kinds.forEach { entry -> TabPill(stringResource(entry.label), selected = entry == kind) { onPick(entry) } }
-        extras.forEach { entry -> TabPill(stringResource(entry.label), selected = entry.id == extra) { onExtra(entry.id) } }
+        items(kinds) { entry -> TabPill(stringResource(entry.label), selected = entry == kind) { onPick(entry) } }
+        items(extras) { entry -> TabPill(stringResource(entry.label), selected = entry.id == extra) { onExtra(entry.id) } }
     }
 }
 
