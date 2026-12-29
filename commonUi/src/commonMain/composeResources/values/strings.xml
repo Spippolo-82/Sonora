@@ -1290,7 +1290,8 @@
     <string name="personalization_hint">Home, covers, Now Playing, menus, swipes and Android Auto</string>
     <string name="personalization_home">Home</string>
     <string name="personalization_covers">Covers</string>
-    <string name="personalization_home_blocks_hint">To choose and order the Home blocks, use Customize Home at the bottom of the Home.</string>
+    <string name="personalization_home_blocks">Home blocks</string>
+    <string name="personalization_home_blocks_hint">Choose what to show and in what order</string>
     <string name="settings_cover_favorite">Favorite heart</string>
     <string name="settings_cover_favorite_hint">A heart on the cover of albums you marked as favorite</string>
     <string name="settings_cover_rating">Rating stars</string>

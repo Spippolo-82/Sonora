@@ -1276,7 +1276,8 @@
     <string name="personalization_hint">Home, copertine, In riproduzione, menu, swipe e Android Auto</string>
     <string name="personalization_home">Home</string>
     <string name="personalization_covers">Copertine</string>
-    <string name="personalization_home_blocks_hint">Per scegliere e ordinare i blocchi della Home, usa Personalizza Home in fondo alla Home.</string>
+    <string name="personalization_home_blocks">Blocchi della Home</string>
+    <string name="personalization_home_blocks_hint">Scegli cosa mostrare e in che ordine</string>
     <string name="settings_cover_favorite">Cuore dei preferiti</string>
     <string name="settings_cover_favorite_hint">Un cuore sulla copertina degli album che hai segnato come preferiti</string>
     <string name="settings_cover_rating">Stelle di valutazione</string>

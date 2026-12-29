@@ -100,6 +100,7 @@ import io.sonora.ui.content.ContentTypeBarInline
 import io.sonora.ui.content.ContentTypePages
 import io.sonora.ui.content.LAYOUT_BY_CONTENT
 import io.sonora.ui.content.forType
+import io.sonora.ui.home.homeBlockOffer
 import io.sonora.ui.log.AppLogPage
 import io.sonora.ui.log.LocalAppLogOpener
 import io.sonora.ui.navigation.AppLayer
@@ -1751,7 +1752,15 @@ private fun AppRoot(
                                                         autoFocus = phoneShell,
                                                     )
                                                     AppSection.Downloads -> DownloadsScreen(graph, coordinator)
-                                                    AppSection.Settings -> SettingsScreen(graph, onManageSources = openSources, request = settingsRequest)
+                                                    AppSection.Settings -> SettingsScreen(
+                                                        graph,
+                                                        homeBlocks = {
+                                                            val shown = drawerSources.filter { it.active && active.isOn(it.key) }.map { MergedHomeSource(it.key, it.icon, it.title) }
+                                                            homeBlockOffer(graph, shown, active, searchServer, discoverTabs, coordinator.podcasts != null)
+                                                        },
+                                                        onManageSources = openSources,
+                                                        request = settingsRequest,
+                                                    )
                                                     AppSection.Sources -> SourcesScreen(
                                                         graph,
                                                         sources = drawerSources,

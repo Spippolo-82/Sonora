@@ -9,7 +9,6 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.app_log_title
 import io.ymusic.ui.resources.downloads_wifi_only
 import io.ymusic.ui.resources.downloads_wifi_only_hint
-import io.ymusic.ui.resources.home_customize
 import io.ymusic.ui.resources.home_size
 import io.ymusic.ui.resources.home_spacing
 import io.ymusic.ui.resources.intro_settings_hint
@@ -17,6 +16,7 @@ import io.ymusic.ui.resources.intro_settings_title
 import io.ymusic.ui.resources.menu_download_location
 import io.ymusic.ui.resources.personalization_covers
 import io.ymusic.ui.resources.personalization_home
+import io.ymusic.ui.resources.personalization_home_blocks
 import io.ymusic.ui.resources.personalization_home_blocks_hint
 import io.ymusic.ui.resources.settings_accent_color
 import io.ymusic.ui.resources.settings_audio_focus
@@ -181,7 +181,7 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
     section(look, Res.string.personalization_home) {
         row(Res.string.home_size)
         row(Res.string.home_spacing)
-        row(Res.string.home_customize, Res.string.personalization_home_blocks_hint)
+        row(Res.string.personalization_home_blocks, Res.string.personalization_home_blocks_hint)
     }
     section(look, Res.string.personalization_covers) {
         row(Res.string.settings_cover_favorite, Res.string.settings_cover_favorite_hint, AppSettings.coverFavoriteBadge)

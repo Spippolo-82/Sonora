@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.home.HomeBlockOffer
 import io.sonora.ui.settings.hasExtensionSwitches
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
@@ -144,6 +145,8 @@ import projectcommon.log.captureUnlessEnvironmental
 @Composable
 internal fun SettingsScreen(
     graph: AppGraph,
+    /** What the Home can show, for its blocks sheet. */
+    homeBlocks: @Composable () -> HomeBlockOffer,
     onManageSources: () -> Unit = {},
     request: androidx.compose.runtime.MutableState<io.sonora.ui.settings.search.SettingsTarget?>? = null,
 ) {
@@ -264,7 +267,7 @@ internal fun SettingsScreen(
                     )
                 }
             }
-            SettingsPage.Personalization -> PersonalizationSections(graph)
+            SettingsPage.Personalization -> PersonalizationSections(graph, homeBlocks)
             SettingsPage.Playback -> {
                 EngineSettings(graph)
                 SettingsSection(Res.string.settings_section_audio_video) {

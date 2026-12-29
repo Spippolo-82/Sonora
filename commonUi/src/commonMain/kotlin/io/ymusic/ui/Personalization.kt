@@ -1,15 +1,16 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.ui.home.HomeBlockOffer
+import io.sonora.ui.home.HomeLayoutSheet
+import io.sonora.ui.widgets.ListTile
+import io.sonora.ui.widgets.ListTileChevron
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
@@ -18,6 +19,7 @@ import io.ymusic.ui.resources.home_size
 import io.ymusic.ui.resources.home_spacing
 import io.ymusic.ui.resources.personalization_covers
 import io.ymusic.ui.resources.personalization_home
+import io.ymusic.ui.resources.personalization_home_blocks
 import io.ymusic.ui.resources.personalization_home_blocks_hint
 import io.ymusic.ui.resources.settings_bottom_bar_page
 import io.ymusic.ui.resources.settings_cover_favorite
@@ -34,8 +36,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Every setting of how the app is laid out: Home, covers, Now Playing, menus, swipes, Android Auto. */
 @Composable
-internal fun PersonalizationSections(graph: AppGraph) {
-    HomeLookRows(graph)
+internal fun PersonalizationSections(graph: AppGraph, homeBlocks: @Composable () -> HomeBlockOffer) {
+    HomeLookRows(graph, homeBlocks)
     SettingsSection(Res.string.settings_section_player_look) { PlayerLookRows(graph) }
     val menuSections = moreSections(listedSections(graph.guest, featurePage(graph, CONNECT_PAGE) != null))
     SettingsSection(Res.string.settings_section_menus) {
@@ -50,7 +52,7 @@ internal fun PersonalizationSections(graph: AppGraph) {
 }
 
 @Composable
-private fun HomeLookRows(graph: AppGraph) {
+private fun HomeLookRows(graph: AppGraph, homeBlocks: @Composable () -> HomeBlockOffer) {
     val scope = rememberCoroutineScope()
     val size by remember(graph) { graph.settings.flow(AppSettings.homeSize) }.collectAsStateWithLifecycle()
     val spacing by remember(graph) { graph.settings.flow(AppSettings.homeSpacing) }.collectAsStateWithLifecycle()
@@ -61,12 +63,14 @@ private fun HomeLookRows(graph: AppGraph) {
         ChoiceRow(Res.string.home_spacing, HomeSpacing.of(spacing), HomeSpacing.entries, { stringResource(it.label) }) {
             scope.launch { graph.settings.put(AppSettings.homeSpacing, it.key) }
         }
-        Text(
-            stringResource(Res.string.personalization_home_blocks_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
+        var open by remember { mutableStateOf(false) }
+        ListTile(
+            stringResource(Res.string.personalization_home_blocks),
+            supporting = stringResource(Res.string.personalization_home_blocks_hint),
+            trailing = { ListTileChevron() },
+            onClick = { open = true },
         )
+        if (open) HomeLayoutSheet(graph, homeBlocks()) { open = false }
     }
     SettingsSection(Res.string.personalization_covers) {
         ToggleRow(graph, AppSettings.coverFavoriteBadge, Res.string.settings_cover_favorite, Res.string.settings_cover_favorite_hint)
