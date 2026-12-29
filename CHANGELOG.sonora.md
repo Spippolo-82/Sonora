@@ -2,6 +2,20 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.35
+
+### FIXED
+- Library: the picked tab is always in view ([6ee6104](https://github.com/Spippolo-82/Sonora/commit/6ee610433239e4ecda1dd7a4aed640cbdae70e34))
+- Large text: an album's length no longer disappears from its details ([6ee6104](https://github.com/Spippolo-82/Sonora/commit/6ee610433239e4ecda1dd7a4aed640cbdae70e34))
+- Counts: "1 song" and "1 episode", no longer "1 songs" ([6ee6104](https://github.com/Spippolo-82/Sonora/commit/6ee610433239e4ecda1dd7a4aed640cbdae70e34))
+- Sources and accounts: no more empty "Linked services" title ([6ee6104](https://github.com/Spippolo-82/Sonora/commit/6ee610433239e4ecda1dd7a4aed640cbdae70e34))
+
+### IMPROVED
+- Search bar: a hint that is easier to read ([6ee6104](https://github.com/Spippolo-82/Sonora/commit/6ee610433239e4ecda1dd7a4aed640cbdae70e34))
+- Library: artists, playlists and folders on the device show how many albums or songs they hold ([6ee6104](https://github.com/Spippolo-82/Sonora/commit/6ee610433239e4ecda1dd7a4aed640cbdae70e34))
+- Personalization: the Home blocks open from there ([6ee6104](https://github.com/Spippolo-82/Sonora/commit/6ee610433239e4ecda1dd7a4aed640cbdae70e34))
+- Screen readers: each source's switch says its name ([6ee6104](https://github.com/Spippolo-82/Sonora/commit/6ee610433239e4ecda1dd7a4aed640cbdae70e34))
+
 ## 4.2.34
 
 ### FIXED
