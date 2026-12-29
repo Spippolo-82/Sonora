@@ -33,23 +33,29 @@ import io.sonora.core.spi.Podcast
 import io.sonora.feature.podcast.resources.Res
 import io.sonora.feature.podcast.resources.nd_back
 import io.sonora.feature.podcast.resources.podcast_episodes
+import io.sonora.feature.podcast.resources.podcast_find
 import io.sonora.feature.podcast.resources.podcast_load_failed
+import io.sonora.feature.podcast.resources.podcast_not_found
+import io.sonora.feature.podcast.resources.podcast_not_found_detail
+import io.sonora.feature.podcast.resources.podcast_not_found_saved
 import io.sonora.feature.podcast.resources.podcast_retry
 import io.sonora.feature.podcast.resources.podcast_subscribe
 import io.sonora.feature.podcast.resources.podcast_unsubscribe
+import kmphttp.HttpStatusException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** A podcast's details and episodes; a tap plays from that episode on. */
 @Composable
-internal fun PodcastPage(ui: PodcastUi, podcast: Podcast, subscribed: Boolean, onBack: () -> Unit) {
+internal fun PodcastPage(ui: PodcastUi, podcast: Podcast, subscribed: Boolean, onBack: () -> Unit, onSearch: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val widgets = SonoraTheme.widgets
     val pages = SonoraTheme.pages
     val colors = SonoraTheme.colors
     val store = ui.service.store
     var error by remember(podcast.feedUrl) { mutableStateOf<String?>(null) }
+    var notFound by remember(podcast.feedUrl) { mutableStateOf(false) }
     var retry by remember(podcast.feedUrl) { mutableStateOf(0) }
     val progress by store.progress.collectAsState(emptyMap())
     val playingUrl by ui.service.playingUrl.collectAsState(null)
@@ -60,9 +66,11 @@ internal fun PodcastPage(ui: PodcastUi, podcast: Podcast, subscribed: Boolean, o
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            notFound = e is HttpStatusException && e.notFound
             error = loadError(ui, widgets, e, "E95002", "loading a podcast feed failed")
             throw e
         }
+        notFound = false
         if (subscribed && fresh.podcast != podcast) store.subscribe(fresh.podcast)
         fresh
     }
@@ -83,9 +91,10 @@ internal fun PodcastPage(ui: PodcastUi, podcast: Podcast, subscribed: Boolean, o
             },
         ),
     ) { shape -> PodcastArt(podcast.imageUrl, shape, Modifier.matchParentSize(), symbolSize = null) }
+    val find = ShowcaseButton(SearchIcon, stringResource(Res.string.podcast_find)) { onSearch(podcast.title) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp + pages.miniPlayerInset())) {
         item {
-            pages.StaleNotice(refresh)
+            if (notFound) pages.StaleNotice(refresh, stringResource(Res.string.podcast_not_found_saved), find) else pages.StaleNotice(refresh)
             IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
                 Icon(BackIcon, stringResource(Res.string.nd_back))
             }
@@ -103,12 +112,14 @@ internal fun PodcastPage(ui: PodcastUi, podcast: Podcast, subscribed: Boolean, o
             when {
                 feed == null && failed != null -> pages.PageNotice(
                     PodcastsIcon,
-                    stringResource(Res.string.podcast_load_failed),
-                    failed,
+                    stringResource(if (notFound) Res.string.podcast_not_found else Res.string.podcast_load_failed),
+                    if (notFound) stringResource(Res.string.podcast_not_found_detail) else failed,
                     ShowcaseButton(RetryIcon, stringResource(Res.string.podcast_retry)) {
                         error = null
                         retry++
                     },
+                    find.takeIf { notFound },
+                    null,
                     Modifier,
                 )
                 feed == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {

@@ -38,4 +38,8 @@
     <string name="podcast_add_to_playlist">Add to playlist</string>
     <string name="podcast_load_failed">Couldn’t load this podcast</string>
     <string name="podcast_retry">Retry</string>
+    <string name="podcast_not_found">Podcast not found</string>
+    <string name="podcast_not_found_detail">It’s no longer at this address: it may have moved or closed.</string>
+    <string name="podcast_not_found_saved">Podcast not found, showing the saved episodes</string>
+    <string name="podcast_find">Find it</string>
 </resources>

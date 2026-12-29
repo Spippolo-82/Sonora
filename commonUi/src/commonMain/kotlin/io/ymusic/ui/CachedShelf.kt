@@ -153,7 +153,14 @@ private fun <T> decodeSaved(codec: ShelfCodec<T>, key: String, text: String, log
  */
 @Composable
 internal fun StaleShelvesNotice(refresh: ShelfRefresh) {
-    if (!refresh.showsNotice) return
+    if (refresh.showsNotice) {
+        StaleContentNotice(stringResource(Res.string.shelves_refresh_failed), stringResource(Res.string.nd_retry), refresh::retry)
+    }
+}
+
+/** [text] over content that is only the saved one, with the [action] that helps. */
+@Composable
+internal fun StaleContentNotice(text: String, action: String, onAction: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = RoundedCornerShape(16.dp),
@@ -166,11 +173,11 @@ internal fun StaleShelvesNotice(refresh: ShelfRefresh) {
         ) {
             Icon(Symbols.Outlined.CloudOff, null, modifier = Modifier.size(20.dp))
             Text(
-                stringResource(Res.string.shelves_refresh_failed),
+                text,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f).padding(vertical = 12.dp),
             )
-            TextButton(onClick = refresh::retry) { Text(stringResource(Res.string.nd_retry)) }
+            TextButton(onClick = onAction) { Text(action) }
         }
     }
 }

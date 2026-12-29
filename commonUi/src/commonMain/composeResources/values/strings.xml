@@ -1042,6 +1042,7 @@
     <string name="auto_home_unavailable">Nothing to show right now</string>
     <string name="auto_home_unavailable_hint">Check the connection, or switch on a source in the app</string>
     <string name="auto_list_failed">Couldn’t load this list. Check the connection.</string>
+    <string name="auto_podcast_not_found">Podcast not found: it may have moved or closed. Search for it again on the phone.</string>
     <string name="auto_home_ytm">YouTube Music home</string>
     <string name="settings_section_auto">Android Auto</string>
     <string name="settings_auto_tabs">Tabs</string>

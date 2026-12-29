@@ -28,6 +28,7 @@ import io.ymusic.ui.ShelfTitleStyle
 import io.ymusic.ui.ShowcaseAction
 import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
+import io.ymusic.ui.StaleContentNotice
 import io.ymusic.ui.StaleShelvesNotice
 import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.icons.Symbols
@@ -68,6 +69,11 @@ internal object AppPages : SonoraPages {
     @Composable
     override fun StaleNotice(refresh: ShelfRefresh) {
         StaleShelvesNotice(refresh)
+    }
+
+    @Composable
+    override fun StaleNotice(refresh: ShelfRefresh, text: String, action: ShowcaseButton) {
+        if (refresh.showsNotice) StaleContentNotice(text, action.label, action.onClick)
     }
 
     @Composable
@@ -136,11 +142,25 @@ internal object AppPages : SonoraPages {
 
     @Composable
     override fun PageNotice(icon: ImageVector, title: String, detail: String?, primary: ShowcaseButton?, tertiary: ShowcaseButton?, modifier: Modifier) {
+        PageNotice(icon, title, detail, null, primary, tertiary, modifier)
+    }
+
+    @Composable
+    override fun PageNotice(
+        icon: ImageVector,
+        title: String,
+        detail: String?,
+        secondary: ShowcaseButton?,
+        primary: ShowcaseButton?,
+        tertiary: ShowcaseButton?,
+        modifier: Modifier,
+    ) {
         io.sonora.ui.widgets.PageNotice(
             icon,
             title,
             detail,
             modifier,
+            secondary = secondary?.let { PageNoticeAction(it.label, it.icon, it.onClick) },
             primary = primary?.let { PageNoticeAction(it.label, it.icon, it.onClick) },
             tertiary = tertiary?.let { PageNoticeAction(it.label, it.icon, it.onClick) },
         )

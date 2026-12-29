@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,12 +45,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** The directory search: a term lists matching podcasts, a feed address subscribes to it. */
+/** The directory search, started on [initial] when it is a term: a term lists matching podcasts, a feed address subscribes to it. */
 @Composable
-internal fun PodcastSearch(ui: PodcastUi, onOpen: (Podcast) -> Unit, onBack: (() -> Unit)?) {
+internal fun PodcastSearch(ui: PodcastUi, initial: String, onOpen: (Podcast) -> Unit, onBack: (() -> Unit)?) {
     val scope = rememberCoroutineScope()
     val widgets = SonoraTheme.widgets
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initial) }
     var results by remember { mutableStateOf<List<Podcast>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -80,6 +81,8 @@ internal fun PodcastSearch(ui: PodcastUi, onOpen: (Podcast) -> Unit, onBack: (()
             }
         }
     }
+
+    LaunchedEffect(Unit) { if (!isUrl) submit() }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),

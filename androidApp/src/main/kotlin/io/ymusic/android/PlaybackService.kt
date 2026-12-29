@@ -65,6 +65,7 @@ import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.auto_dj
 import io.ymusic.ui.resources.auto_list_failed
+import io.ymusic.ui.resources.auto_podcast_not_found
 import io.ymusic.ui.resources.cd_repeat_all
 import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
@@ -74,6 +75,7 @@ import io.ymusic.ui.strings.getString
 import io.ymusic.ui.youtubeThumbUrl
 import kmpcommon.log.Logger
 import kmpcommon.log.debug
+import kmphttp.HttpStatusException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -691,7 +693,9 @@ class PlaybackService : MediaLibraryService() {
                 throw e
             } catch (e: Exception) {
                 log?.fork("auto-children", mapOf("parent" to parentId))?.log(Logger.Level.WARN, "an Auto list failed to load", e)
-                LibraryResult.ofError(SessionError(SessionError.ERROR_IO, getString(Res.string.auto_list_failed)))
+                val podcastNotFound = parentId.startsWith(MediaBrowseTree.POD_FEED_PREFIX) && e is HttpStatusException && e.notFound
+                val message = if (podcastNotFound) Res.string.auto_podcast_not_found else Res.string.auto_list_failed
+                LibraryResult.ofError(SessionError(SessionError.ERROR_IO, getString(message)))
             }
         }
 

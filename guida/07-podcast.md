@@ -18,6 +18,9 @@ fine. Il cerchio accanto a ogni episodio lo segna come ascoltato; toccalo di nuo
 Il menu ⋮ di un episodio ha **Aggiungi in fondo alla coda**, **Aggiungi a playlist**, **Scarica**, **Condividi** e
 **Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la sorgente Podcast scelta.
 
+Se la pagina dice **Podcast non trovato**, il podcast non è più al suo indirizzo: **Cercalo** apre la ricerca con il
+suo nome, per iscriverti a quello nuovo. Gli episodi già salvati restano visibili.
+
 ## Importare ed esportare
 
 Dallo stesso foglio **Aggiungi podcast**, **Importa da OPML** porta le iscrizioni da un'altra app e **Esporta in
