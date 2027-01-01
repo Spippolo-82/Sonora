@@ -26,7 +26,7 @@ internal fun ServerAlbum.canonical(account: ServerAccount) = CanonicalAlbum(
 )
 
 internal fun ServerArtist.canonical(account: ServerAccount) =
-    CanonicalArtist(ServerSource.uri(account, MediaEntityType.Artist, id), name, albumCount)
+    CanonicalArtist(ServerSource.uri(account, MediaEntityType.Artist, id), name, albumCount, rating = rating)
 
 internal fun ServerPlaylist.canonical(account: ServerAccount) = CanonicalPlaylist(
     ServerSource.uri(account, MediaEntityType.Playlist, id),

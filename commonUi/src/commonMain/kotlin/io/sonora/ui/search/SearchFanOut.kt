@@ -50,7 +50,7 @@ internal class SearchFanOut(
             add(SearchHit(album.uri.toString(), SearchKind.Albums, key, album.title, line, album.artworkUrl, entity = album, liked = album.favorite, stars = album.rating) { opener.open(album) })
         }
         results.artists.forEach { artist ->
-            add(SearchHit(artist.uri.toString(), SearchKind.Artists, key, artist.name, null, artist.artworkUrl, round = true, entity = artist) { opener.open(artist) })
+            add(SearchHit(artist.uri.toString(), SearchKind.Artists, key, artist.name, null, artist.artworkUrl, round = true, entity = artist, stars = artist.rating) { opener.open(artist) })
         }
         results.playlists.forEach { playlist ->
             add(SearchHit(playlist.uri.toString(), SearchKind.Playlists, key, playlist.name, playlist.owner, playlist.artworkUrl, entity = playlist) { opener.open(playlist) })

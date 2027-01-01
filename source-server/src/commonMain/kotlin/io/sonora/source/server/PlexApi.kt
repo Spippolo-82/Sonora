@@ -106,6 +106,7 @@ internal abstract class PlexApi(val account: ServerAccount, protected val http: 
         name = o.stringOrNull("title").orEmpty(),
         albumCount = o.intOrNull("childCount"),
         coverId = o.stringOrNull("thumb"),
+        rating = plexStars(o),
     )
 
     protected fun album(o: JsonObject) = ServerAlbum(

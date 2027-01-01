@@ -34,7 +34,7 @@ internal fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, star
     }
     Loaded(key = Triple(server, albumArtists, starred), load = load) { all ->
         val marks = rememberListedMarks()
-        val artists = remember(all, narrow, marks) { narrow.kept(all, marks) { it.of(ServerSource.uri(server.account, MediaEntityType.Artist, id), null, null) } }
+        val artists = remember(all, narrow, marks) { narrow.kept(all, marks) { it.of(ServerSource.uri(server.account, MediaEntityType.Artist, id), null, rating) } }
         if (artists.isEmpty()) {
             Empty()
         } else {

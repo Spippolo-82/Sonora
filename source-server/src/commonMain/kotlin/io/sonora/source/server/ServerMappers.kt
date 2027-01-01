@@ -88,6 +88,7 @@ internal class ServerMappers(private val server: MusicServer) {
         name = artist.name,
         albumCount = artist.albumCount,
         artworkUrl = art(artist.coverId),
+        rating = artist.rating,
     )
 
     suspend fun playlist(playlist: ServerPlaylist): CanonicalPlaylist = CanonicalPlaylist(
