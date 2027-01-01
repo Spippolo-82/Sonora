@@ -95,7 +95,13 @@ internal fun LibraryTabContent(
                 selection = songSelection,
                 header = {
                     Column {
-                        SortBar(songSortOptions.map { it.label }, songsSort, beside = { MarkFilterButtons(context.marked.filter, context.marked.onFilter) })
+                        val sorts = rememberSongSorts(context.marked)
+                        SortBar(
+                            sorts.map { it.label },
+                            songsSort,
+                            descendingFirst = setOf(sorts.lastIndex),
+                            beside = { MarkFilterButtons(context.marked.filter, context.marked.onFilter) },
+                        )
                         if (sortedSongs.isEmpty()) NothingMarked() else PlayShuffleButtons(
                             onPlay = { coordinator.playLocal(sortedSongs, 0) },
                             onShuffle = { coordinator.playLocal(sortedSongs, sortedSongs.indices.random(), shuffle = true) },
@@ -150,6 +156,7 @@ internal fun LibraryTabContent(
                 sortId = "genres",
                 settings = graph.settings,
                 style = LibraryGroupStyle.Genres,
+                marked = context.marked,
                 reveal = revealGroup?.takeIf { it.kind == LibraryGroupKind.Genre },
                 onRevealHandled = holder::groupRevealHandled,
             ) { it.genre }

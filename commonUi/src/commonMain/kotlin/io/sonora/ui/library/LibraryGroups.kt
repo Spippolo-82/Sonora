@@ -103,8 +103,7 @@ internal fun GroupedList(
     sortId: String,
     settings: SettingsStore,
     style: LibraryGroupStyle,
-    /** The filter by heart and stars; null where the groups have none. */
-    marked: DeviceMarkFilter? = null,
+    marked: DeviceMarkFilter,
     reveal: LibraryGroupReveal? = null,
     onRevealHandled: () -> Unit = {},
     keyOf: (MediaStoreItem) -> String?,
@@ -141,18 +140,28 @@ internal fun GroupedList(
     }
 
     val selected = group
-    val shown = remember(grouped, marked) { if (marked?.on == true) grouped.filter { (name, _) -> marked.keeps(style.markUri(name).takeIf { name != unknownLabel }) } else grouped }
-    // Both levels sort: the group list by [groupSortOptions], a group's songs by [songSortOptions] —
+    val rated = style != LibraryGroupStyle.Genres
+    val groupSorts = remember(marked, style) {
+        if (rated) groupSortOptions + ratingOrder({ it.first }) { (name, _) -> if (name == unknownLabel) 0 else marked.starsOf(style.markUri(name)) } else groupSortOptions
+    }
+    val songSorts = rememberSongSorts(marked)
+    val shown = remember(grouped, marked) { if (rated && marked.on) grouped.filter { (name, _) -> marked.keeps(style.markUri(name).takeIf { name != unknownLabel }) } else grouped }
+    // Both levels sort: the group list by [groupSorts], a group's songs by [songSorts] —
     // the detail's control sits at the same end position as the list-level one, so it doesn't jump.
-    val entries: List<Pair<String, List<MediaStoreItem>>> = if (selected == null) sort.sort(shown, groupSortOptions) else emptyList()
+    val entries: List<Pair<String, List<MediaStoreItem>>> = if (selected == null) sort.sort(shown, groupSorts) else emptyList()
     val groupSongs: List<MediaStoreItem> =
-        if (selected != null) songSort.sort(grouped.firstOrNull { it.first == selected }?.second.orEmpty(), songSortOptions) else emptyList()
+        if (selected != null) songSort.sort(grouped.firstOrNull { it.first == selected }?.second.orEmpty(), songSorts) else emptyList()
     val numbered = style == LibraryGroupStyle.Albums && selected != unknownLabel && songSort.index == TRACK_NUMBER_SORT
     fun numberOf(index: Int): Int? = if (numbered) groupSongs[index].trackNumber ?: (index + 1) else null
     val header: @Composable () -> Unit = {
         if (selected == null) {
             Column {
-                SortBar(groupSortOptions.map { it.label }, sort, beside = marked?.let { { MarkFilterButtons(it.filter, it.onFilter) } }) {
+                SortBar(
+                    groupSorts.map { it.label },
+                    sort,
+                    descendingFirst = if (rated) setOf(groupSorts.lastIndex) else emptySet(),
+                    beside = if (rated) ({ MarkFilterButtons(marked.filter, marked.onFilter) }) else null,
+                ) {
                     if (style == LibraryGroupStyle.Albums) {
                         SortRoundButton(
                             if (albumGrid) Symbols.AutoMirrored.Outlined.QueueMusic else Symbols.Outlined.GridView,
@@ -164,7 +173,7 @@ internal fun GroupedList(
             }
         } else {
             Column {
-                DrillDownHeader("", onBack = { group = null }, trailing = { SortControl(songSortOptions.map { it.label }, songSort) })
+                DrillDownHeader("", onBack = { group = null }, trailing = { SortControl(songSorts.map { it.label }, songSort, descendingFirst = setOf(songSorts.lastIndex)) })
                 val mark = rememberItemMark(coordinator, remember(selected, style) { if (selected == unknownLabel) null else style.markUri(selected) })
                 val groupArt = groupSongs.firstOrNull(::hasArtSource)?.let(::localArtUrl)
                 DetailHero(
