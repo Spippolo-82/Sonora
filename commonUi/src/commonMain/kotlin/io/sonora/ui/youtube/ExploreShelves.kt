@@ -44,6 +44,7 @@ import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.ThumbImage
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.VideoBadgeMarks
 import io.ymusic.ui.WatchedBar
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
@@ -90,7 +91,7 @@ internal fun FeedItemRow(
         title = item.title,
         modifier = modifier.itemPress(rememberItemClick(item, section, coordinator, onOpen, onPlayItem), actions).a11yRowLabel(feedItemLabel(item)),
         subtitle = item.subtitle(),
-        lead = MediaRowLead.Art(wide = wide, round = item.kind == YtFeedItem.KIND_CHANNEL) { shape ->
+        lead = MediaRowLead.Art(wide = wide, round = item.kind == YtFeedItem.KIND_CHANNEL, marks = { VideoBadgeMarks(item) }) { shape ->
             ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) }
         },
         duration = item.duration?.takeIf { !wide },
@@ -125,6 +126,7 @@ internal fun FeedItemCard(
         overlay = {
             WatchedBar(item, Modifier.align(Alignment.BottomCenter))
             Badges(item, Modifier.align(Alignment.BottomEnd).padding(8.dp), textSize = 12, iconSize = 16.dp)
+            VideoBadgeMarks(item)
         },
         contentModifier = Modifier.a11ySilent(),
         trailing = { if (actions.entries.isNotEmpty()) MoreMenu(actions, Modifier.offset(x = 12.dp), hitSize = GRID_MENU_HIT) },
@@ -163,6 +165,7 @@ internal fun CardsShelf(section: YtSection, coordinator: PlaybackCoordinator, on
                 overlay = {
                     WatchedBar(item, Modifier.align(Alignment.BottomCenter))
                     Badges(item, Modifier.align(Alignment.BottomEnd).padding(6.dp), textSize = 11, iconSize = 14.dp)
+                    VideoBadgeMarks(item)
                 },
             ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 32.dp) } }
         }

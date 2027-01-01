@@ -64,6 +64,7 @@ import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.ThumbImage
 import io.ymusic.ui.ThumbPlaceholder
+import io.ymusic.ui.VideoBadgeMarks
 import io.ymusic.ui.YtFeedItemsCodec
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
@@ -151,7 +152,10 @@ private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFee
                     subtitle = item.subtitle(),
                     aspectRatio = if (square) 1f else 16f / 9f,
                     contentModifier = Modifier.a11ySilent(),
-                    overlay = { Badges(item, Modifier.align(Alignment.BottomEnd).padding(6.dp), textSize = 11, iconSize = 14.dp) },
+                    overlay = {
+                        Badges(item, Modifier.align(Alignment.BottomEnd).padding(6.dp), textSize = 11, iconSize = 14.dp)
+                        VideoBadgeMarks(item)
+                    },
                 ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 32.dp) } }
             }
         }

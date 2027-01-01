@@ -16,6 +16,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,10 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.marks.CoverMark
 import io.sonora.core.model.MediaUri
+import io.sonora.core.playback.SourceTracks
+import io.sonora.core.spi.YouTubeSource
+import io.ymusic.dynamicengine.yt.YtFeedItem
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cover_favorite
 import io.ymusic.ui.resources.rating_stars
+import io.ymusic.ui.server.RatingGold
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.pluralStringResource
@@ -46,8 +52,6 @@ internal data class CoverBadges(val favorite: Boolean = true, val rating: Boolea
 internal val LocalCoverBadges = compositionLocalOf { CoverBadges() }
 
 private val Scrim = Color.Black.copy(alpha = 0.55f)
-private val CoverHeart = Color(0xFFFF5A6E)
-private val Gold = Color(0xFFFFC94D)
 
 /**
  * The heart and stars of the item [uri] names, for a cover outside the Library: what its list says ([liked], [stars],
@@ -62,6 +66,24 @@ internal fun rememberCoverMark(uri: MediaUri?, liked: Boolean? = null, stars: In
     return mark
 }
 
+/** What the heart and stars of [item] are kept under, a downloaded copy's being its song's; null until known. */
+@Composable
+internal fun rememberMarkUri(graph: AppGraph, item: PlayableItem, ref: String? = null): MediaUri? {
+    val uri = remember(graph, item, ref) { ref?.let(SourceTracks::uriOfRef) ?: graph.tracks.uriOf(item) }
+    return produceState(uri, uri) { value = uri?.let { graph.tracks.originOf(it) } }.value
+}
+
+/** What the heart and stars of a found [hit] are kept under; null until known, and for what has none. */
+@Composable
+internal fun rememberMarkUri(graph: AppGraph, hit: SearchHit): MediaUri? =
+    produceState(hit.rated, graph, hit) { value = hit.rated ?: hit.entity?.let { graph.tracks.markUriOf(it) } }.value
+
+/** The heart and stars of a video on its thumbnail; nothing for a playlist or a channel. */
+@Composable
+internal fun BoxScope.VideoBadgeMarks(item: YtFeedItem) {
+    if (item.kind == YtFeedItem.KIND_VIDEO && item.id.isNotEmpty()) RowBadgeMarks(rememberCoverMark(remember(item.id) { YouTubeSource.trackUri(item.id) }))
+}
+
 /** A heart at the cover's top end and its stars along the bottom; on a [round] cover both stand on its edge. */
 @Composable
 internal fun BoxScope.CoverBadgeMarks(mark: CoverMark, round: Boolean = false) {
@@ -74,7 +96,7 @@ internal fun BoxScope.CoverBadgeMarks(mark: CoverMark, round: Boolean = false) {
                 .background(Scrim, RoundedCornerShape(8.dp)).padding(horizontal = 4.dp, vertical = 2.dp).semantics { contentDescription = spoken },
         ) {
             repeat(5) { index ->
-                Icon(Symbols.Filled.Star, null, tint = if (index < mark.stars) Gold else Color.White.copy(alpha = 0.35f), modifier = Modifier.size(11.dp))
+                Icon(Symbols.Filled.Star, null, tint = if (index < mark.stars) RatingGold else Color.White.copy(alpha = 0.35f), modifier = Modifier.size(11.dp))
             }
         }
     }
@@ -93,7 +115,7 @@ internal fun BoxScope.RowBadgeMarks(mark: CoverMark, round: Boolean = false) {
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Symbols.Filled.Star, null, tint = Gold, modifier = Modifier.size(10.dp))
+            Icon(Symbols.Filled.Star, null, tint = RatingGold, modifier = Modifier.size(10.dp))
             Text(mark.stars.toString(), style = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, color = Color.White))
         }
     }
@@ -101,7 +123,7 @@ internal fun BoxScope.RowBadgeMarks(mark: CoverMark, round: Boolean = false) {
 
 @Composable
 private fun Heart(modifier: Modifier, inset: Dp, size: Dp) =
-    Icon(Symbols.Filled.Favorite, stringResource(Res.string.cover_favorite), tint = CoverHeart, modifier = modifier.background(Scrim, CircleShape).padding(inset).size(size))
+    Icon(Symbols.Filled.Favorite, stringResource(Res.string.cover_favorite), tint = HeartRed, modifier = modifier.background(Scrim, CircleShape).padding(inset).size(size))
 
 @Composable
 private fun spokenStars(stars: Int): String = pluralStringResource(Res.plurals.rating_stars, stars, stars)
