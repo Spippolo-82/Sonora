@@ -2,6 +2,21 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.3.3
+
+### NEW
+- Android Auto: Favorite artists, next to Favorite albums ([24ed4ae](https://github.com/Spippolo-82/Sonora/commit/24ed4ae93a9f55f7ab736b16b0505c410b7ee947))
+- The favorite artists in the Home of a single server, the favorite albums and artists in the device's ([24ed4ae](https://github.com/Spippolo-82/Sonora/commit/24ed4ae93a9f55f7ab736b16b0505c410b7ee947))
+- The heart on the device's albums in the Home showcase ([24ed4ae](https://github.com/Spippolo-82/Sonora/commit/24ed4ae93a9f55f7ab736b16b0505c410b7ee947))
+
+### FIXED
+- Library: the favorites and stars filters also list YouTube albums and artists not saved on YouTube ([24ed4ae](https://github.com/Spippolo-82/Sonora/commit/24ed4ae93a9f55f7ab736b16b0505c410b7ee947))
+- Home: the favorites shelves appear with only YouTube on ([24ed4ae](https://github.com/Spippolo-82/Sonora/commit/24ed4ae93a9f55f7ab736b16b0505c410b7ee947))
+- The heart of the server's recently played albums is shown ([24ed4ae](https://github.com/Spippolo-82/Sonora/commit/24ed4ae93a9f55f7ab736b16b0505c410b7ee947))
+
+### IMPROVED
+- Android Auto: Favorite albums is also in Mixes and smart playlists ([24ed4ae](https://github.com/Spippolo-82/Sonora/commit/24ed4ae93a9f55f7ab736b16b0505c410b7ee947))
+
 ## 4.3.2
 
 ### NEW
