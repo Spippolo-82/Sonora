@@ -48,7 +48,7 @@ server e le playlist che scegli, e scarica i brani nuovi man mano che arrivano.
 
 | Opzione | Cosa fa |
 |---|---|
-| Brani preferiti | Scarica tutti i brani segnati come preferiti sul server. |
+| Brani preferiti | Scarica tutti i brani di quel server con il cuore. |
 | Playlist | Le playlist del server da tenere offline. |
 | Limite di spazio | Lo spazio massimo da usare, o nessun limite. |
 | Solo Wi-Fi | Aspetta una rete non a consumo prima di scaricare. |
