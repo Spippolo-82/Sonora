@@ -39,13 +39,13 @@ import io.sonora.core.design.MediaRowLead
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtSection
 import io.ymusic.ui.Badges
+import io.ymusic.ui.FeedBadgeMarks
 import io.ymusic.ui.GRID_MENU_HIT
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbImage
 import io.ymusic.ui.ThumbPlaceholder
-import io.ymusic.ui.VideoBadgeMarks
 import io.ymusic.ui.WatchedBar
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
@@ -102,14 +102,14 @@ internal fun FeedItemRow(
         title = item.title,
         modifier = modifier.itemPress(rememberItemClick(item, section, coordinator, onOpen, onPlayItem), actions).a11yRowLabel(feedItemLabel(item)),
         subtitle = item.subtitle(),
-        lead = MediaRowLead.Art(wide = wide, round = item.kind == YtFeedItem.KIND_CHANNEL, marks = { VideoBadgeMarks(item) }) { shape ->
+        lead = MediaRowLead.Art(wide = wide, round = item.kind == YtFeedItem.KIND_CHANNEL, marks = { FeedBadgeMarks(item) }) { shape ->
             ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) }
         },
         duration = item.duration?.takeIf { !wide },
         contentPadding = padding,
         contentModifier = Modifier.a11ySilent(),
     ) {
-        if (actions.entries.isNotEmpty()) MoreMenu(actions)
+        if (!actions.isEmpty) MoreMenu(actions)
     }
 }
 
@@ -137,10 +137,10 @@ internal fun FeedItemCard(
         overlay = {
             WatchedBar(item, Modifier.align(Alignment.BottomCenter))
             Badges(item, Modifier.align(Alignment.BottomEnd).padding(8.dp), textSize = 12, iconSize = 16.dp)
-            VideoBadgeMarks(item)
+            FeedBadgeMarks(item)
         },
         contentModifier = Modifier.a11ySilent(),
-        trailing = { if (actions.entries.isNotEmpty()) MoreMenu(actions, Modifier.offset(x = 12.dp), hitSize = GRID_MENU_HIT) },
+        trailing = { if (!actions.isEmpty) MoreMenu(actions, Modifier.offset(x = 12.dp), hitSize = GRID_MENU_HIT) },
     ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.Outlined.OndemandVideo, 48.dp) } }
 }
 
@@ -176,7 +176,7 @@ internal fun CardsShelf(section: YtSection, coordinator: PlaybackCoordinator, on
                 overlay = {
                     WatchedBar(item, Modifier.align(Alignment.BottomCenter))
                     Badges(item, Modifier.align(Alignment.BottomEnd).padding(6.dp), textSize = 11, iconSize = 14.dp)
-                    VideoBadgeMarks(item)
+                    FeedBadgeMarks(item)
                 },
             ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 32.dp) } }
         }
@@ -195,6 +195,7 @@ internal fun ChannelsShelf(section: YtSection, coordinator: PlaybackCoordinator,
                 subtitle = item.subtitleLine1,
                 contentModifier = Modifier.a11ySilent(),
                 round = true,
+                overlay = { FeedBadgeMarks(item) },
             ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.Outlined.Person, 32.dp) } }
         }
     }

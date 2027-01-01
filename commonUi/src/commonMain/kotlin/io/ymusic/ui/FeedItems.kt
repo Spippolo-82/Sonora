@@ -321,7 +321,7 @@ private fun FeedListItemContent(item: YtFeedItem, actions: ItemActions, onClick:
         }
         Spacer(Modifier.width(DesignSpacing.Space16))
         // A row with no ⋮ has nothing to absorb that inset, so the text restores the full 16dp itself.
-        val bare = actions.entries.isEmpty()
+        val bare = actions.isEmpty
         Column(Modifier.weight(1f).padding(end = if (bare) 12.dp else 0.dp).clearAndSetSemantics {}) {
             Text(
                 item.title,
@@ -334,7 +334,7 @@ private fun FeedListItemContent(item: YtFeedItem, actions: ItemActions, onClick:
                 Text(sub, style = ListSubStyle, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        if (actions.entries.isNotEmpty()) MoreMenu(actions, Modifier.align(Alignment.Top).padding(top = 2.dp), inFocusableItem = onClick != null)
+        if (!actions.isEmpty) MoreMenu(actions, Modifier.align(Alignment.Top).padding(top = 2.dp), inFocusableItem = onClick != null)
     }
 }
 
@@ -386,7 +386,7 @@ fun FeedGridCard(
                 }
                 WatchedBar(item, Modifier.align(Alignment.BottomCenter))
                 Badges(item, Modifier.align(Alignment.BottomEnd).padding(4.dp), textSize = 11, iconSize = 14.dp)
-                VideoBadgeMarks(item)
+                FeedBadgeMarks(item)
                 if (isAvailableOffline(item)) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
             }
         }
@@ -398,7 +398,7 @@ fun FeedGridCard(
                     Text(sub, style = GridSubStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                 }
             }
-            if (actions.entries.isNotEmpty()) {
+            if (!actions.isEmpty) {
                 MoreMenu(
                     actions,
                     Modifier.overhangEnd(inset).padding(top = 5.dp),
@@ -453,7 +453,7 @@ private fun ChannelGridCard(
                 )
             }
         }
-        if (actions.entries.isNotEmpty()) MoreMenu(actions, Modifier.align(Alignment.TopEnd), inFocusableItem = onClick != null)
+        if (!actions.isEmpty) MoreMenu(actions, Modifier.align(Alignment.TopEnd), inFocusableItem = onClick != null)
     }
 }
 
@@ -758,12 +758,13 @@ internal fun feedItemLabel(item: YtFeedItem): String {
 @Composable
 private fun CircleThumb(item: YtFeedItem, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(size).clip(CircleShape),
+        modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
         ThumbImage(item.thumbs, CircleShape) {
             ThumbPlaceholder(Symbols.Outlined.Person, 28.dp)
         }
+        FeedBadgeMarks(item)
     }
 }
 
@@ -790,7 +791,7 @@ private fun RectThumb(
         }
         WatchedBar(item, Modifier.align(Alignment.BottomCenter))
         Badges(item, Modifier.align(Alignment.BottomEnd).padding(4.dp), textSize = 11, iconSize = 14.dp)
-        VideoBadgeMarks(item)
+        FeedBadgeMarks(item)
         if (isAvailableOffline(item)) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
     }
 }

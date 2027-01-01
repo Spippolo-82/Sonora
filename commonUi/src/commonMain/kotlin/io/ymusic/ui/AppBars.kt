@@ -109,6 +109,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.TabPill
 import io.ymusic.dynamicengine.yt.YtPageTab
 import io.ymusic.ui.icons.Symbols
@@ -526,19 +527,21 @@ internal fun SearchResultsBar(
     }
 }
 
-/** The detail pages' bar: back · title · search; [bottomContent] (the channel tab row) rides
+/** The detail pages' bar: back · title · search, then [menu] as the ⋮; [bottomContent] (the channel tab row) rides
  *  inside the same lifted surface so the scroll shadow falls below it. */
 @Composable
 internal fun DetailAppBar(
     title: String,
     onBack: () -> Unit,
     onSearch: () -> Unit,
+    menu: List<MenuEntry> = emptyList(),
     bottomContent: (@Composable () -> Unit)? = null,
 ) = ElevatedBarColumn {
     AppBarRow {
         ActionIcon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onClick = onBack)
         AppBarTitle(title)
         ActionIcon(Symbols.Default.Search, stringResource(Res.string.cd_search), onClick = onSearch)
+        if (menu.isNotEmpty()) MoreMenu(ItemActions(menu, title = title), inFocusableItem = false)
     }
     bottomContent?.invoke()
 }
