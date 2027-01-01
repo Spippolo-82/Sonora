@@ -180,7 +180,7 @@ private fun LazyListScope.shelf(
     }
     if (kind == ShelfKind.Feed) {
         section.items.forEachIndexed { i, item ->
-            item(key = "row:$index:$i:${item.id}") { FeedItemRow(item, section, coordinator, onOpen, onPlayItem) }
+            item(key = "row:$index:$i:${item.id}") { SwipeableFeedRow(item, section, coordinator, onOpen, onPlayItem) }
         }
         return
     }

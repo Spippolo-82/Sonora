@@ -42,6 +42,7 @@ import io.ymusic.ui.Badges
 import io.ymusic.ui.GRID_MENU_HIT
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbImage
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.VideoBadgeMarks
@@ -73,6 +74,16 @@ internal fun YtFeedItem.squareThumb(): Boolean {
 }
 
 internal fun YtFeedItem.subtitle(): String? = listOfNotNull(subtitleLine1, subtitleLine2).joinToString(" · ").ifBlank { null }
+
+/** [FeedItemRow] in a list that scrolls down, where a video swipes as any song does. */
+@Composable
+internal fun SwipeableFeedRow(
+    item: YtFeedItem,
+    section: YtSection,
+    coordinator: PlaybackCoordinator,
+    onOpen: ((YtFeedItem) -> Unit)?,
+    onPlayItem: ((YtFeedItem) -> Unit)?,
+) = SwipeActionsRow(itemActions(item, coordinator).takeIf { item.kind == YtFeedItem.KIND_VIDEO }) { FeedItemRow(item, section, coordinator, onOpen, onPlayItem) }
 
 /** One video, playlist or channel as a [MediaRow]: the rows of a headerless feed, the columns of a songs shelf. */
 @Composable
