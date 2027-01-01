@@ -21,11 +21,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.marks.songOfEachArtist
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.LocalSource
+import io.sonora.ui.home.FavoriteAlbumsShelf
+import io.sonora.ui.home.FavoriteArtistOpeners
+import io.sonora.ui.home.FavoriteArtistsShelf
 import io.sonora.ui.library.PlaylistNameDialog
 import io.sonora.ui.library.deviceAlbum
 import io.sonora.ui.library.entityMenu
+import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.widgets.ArtShelfCard
 import io.sonora.ui.widgets.CoverLabel
 import io.sonora.ui.widgets.HomeShelfHeader
@@ -47,6 +52,7 @@ import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.play_again_on_device
 import io.ymusic.ui.resources.playlist_create_confirm
 import io.ymusic.ui.resources.playlist_create_title
+import io.ymusic.ui.server.rememberShowcaseAlbumFavorite
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -69,6 +75,8 @@ internal class LocalAlbum(val name: String, val artist: String?, val year: Int?,
 
 private class LocalHomeData(
     val albums: List<LocalAlbum>,
+    /** A song of each artist. */
+    val artists: List<MediaStoreItem>,
     val recent: List<LocalAlbum>,
     val mostPlayed: List<LocalAlbum>,
     val sessions: List<PlayAgainSession>,
@@ -79,6 +87,8 @@ private class LocalPlaylist(val id: Long, val name: String, val size: Int, val a
 
 internal const val LOCAL_SHELF_SIZE = 15
 
+private val DeviceOnly = ActiveSources.only(AppSource.Local.key)
+
 internal fun localAlbums(songs: List<MediaStoreItem>): List<LocalAlbum> =
     songs.filter { !it.album.isNullOrBlank() }.groupBy { it.album!! }.map { (name, tracks) ->
         val sorted = tracks.sortedWith(compareBy({ it.trackNumber ?: Int.MAX_VALUE }, { it.title }))
@@ -87,10 +97,10 @@ internal fun localAlbums(songs: List<MediaStoreItem>): List<LocalAlbum> =
 
 /**
  * The local source's Home, on the server Home's model: a showcase of albums picked at random, the queues to resume,
- * the albums added lately and the ones played the most. With no music indexed yet it is Play again.
+ * the albums added lately, the favorite albums and artists and the albums played the most. With no music indexed yet it is Play again.
  */
 @Composable
-internal fun LocalHomeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
+internal fun LocalHomeScreen(graph: AppGraph, coordinator: PlaybackCoordinator, onFavorites: (LibraryAsk) -> Unit) {
     val store = graph.mediaStore
     if (store == null) {
         PlayAgainScreen(graph, coordinator)
@@ -115,6 +125,7 @@ internal fun LocalHomeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) 
                         val top = history?.localTopChart()?.let { mediaItemsByPlayHistoryCodes(songs, it) }.orEmpty()
                         LocalHomeData(
                             albums = albums,
+                            artists = songOfEachArtist(songs),
                             recent = albums.sortedByDescending { it.addedAt }.take(LOCAL_SHELF_SIZE),
                             mostPlayed = top.mapNotNull { it.album?.let(byName::get) }.distinct().take(LOCAL_SHELF_SIZE),
                             sessions = history?.playAgain?.sessions().orEmpty(),
@@ -147,15 +158,16 @@ internal fun LocalHomeScreen(graph: AppGraph, coordinator: PlaybackCoordinator) 
                 onReload = { navigate(AppSection.Library) },
             )
         }
-        else -> LocalHomeContent(graph, coordinator, loaded) { reloads++ }
+        else -> LocalHomeContent(graph, coordinator, loaded, onFavorites) { reloads++ }
     }
 }
 
 @Composable
-private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, data: LocalHomeData, onPlaylistsChanged: () -> Unit) {
+private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, data: LocalHomeData, onFavorites: (LibraryAsk) -> Unit, onPlaylistsChanged: () -> Unit) {
     val goToGroup = LocalGoToLibraryGroup.current
     val navigate = LocalNavigateToSection.current
     val openAlbum: (LocalAlbum) -> Unit = { album -> goToGroup?.invoke(LibraryGroupKind.Album, album.songs.first()) }
+    val artistOpeners = FavoriteArtistOpeners(onServer = {}, onLocal = { song -> goToGroup?.invoke(LibraryGroupKind.Artist, song) }, other = null)
     val picks = remember(data.albums.size) { data.albums.shuffled().take(5) }
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = LocalMiniPlayerInset.current + 16.dp)) {
@@ -169,12 +181,19 @@ private fun LocalHomeContent(graph: AppGraph, coordinator: PlaybackCoordinator, 
                 onOpen = { openAlbum(album) },
                 primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.cd_play), onClick = { coordinator.playLocal(album.songs, 0, shuffle = false) }),
                 secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { coordinator.playLocal(album.songs, album.songs.indices.random(), shuffle = true) }),
+                favorite = rememberShowcaseAlbumFavorite(album),
                 art = art,
             ) { ArtImage(art, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
         }
         if (data.sessions.isNotEmpty()) ResumeShelf(graph, coordinator, data.sessions) { navigate(AppSection.PlayAgain) }
         PlaylistShelf(graph, data.playlists, onPlaylistsChanged)
         LocalAlbumShelf(stringResource(Res.string.local_home_recent), data.recent, openAlbum) { navigate(AppSection.Library) }
+        FavoriteAlbumsShelf(graph, null, DeviceOnly, data.albums, LOCAL_SHELF_SIZE, onServerAlbum = {}, openAlbum, opener = null) {
+            onFavorites(LibraryAsk(SearchKind.Albums, favorites = true))
+        }
+        FavoriteArtistsShelf(graph, null, DeviceOnly, data.artists, LOCAL_SHELF_SIZE, artistOpeners) {
+            onFavorites(LibraryAsk(SearchKind.Artists, favorites = true))
+        }
         LocalAlbumShelf(stringResource(Res.string.local_home_most_played), data.mostPlayed, openAlbum, onSeeAll = null)
     }
 }

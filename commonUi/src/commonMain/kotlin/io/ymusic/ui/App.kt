@@ -1667,7 +1667,7 @@ private fun AppRoot(
                                                     AppSection.Connect -> connectPage?.Content(onBack = {})
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                     AppSection.ListeningOverview -> ListeningOverviewScreen(graph, coordinator)
-                                                    AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
+                                                    AppSection.LocalHome -> LocalHomeScreen(graph, coordinator) { ask -> openLibraryList(ask, AppSource.Local.key) }
                                                     AppSection.MergedHome -> ContentTypePages(graph.settings, AppSettings.homeContentType, homeTypes, inBar = railWindow) { type ->
                                                         when (type) {
                                                             ContentType.Video -> io.sonora.ui.youtube.VideoHome(
