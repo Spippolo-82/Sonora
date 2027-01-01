@@ -70,7 +70,8 @@ import io.ymusic.ui.resources.cd_repeat_all
 import io.ymusic.ui.resources.cd_repeat_off
 import io.ymusic.ui.resources.cd_repeat_one
 import io.ymusic.ui.resources.cd_shuffle
-import io.ymusic.ui.resources.nd_sort_starred
+import io.ymusic.ui.resources.favorite_add
+import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.strings.getString
 import io.ymusic.ui.youtubeThumbUrl
 import kmpcommon.log.Logger
@@ -346,7 +347,7 @@ class PlaybackService : MediaLibraryService() {
         if (!playing) return ImmutableList.of(shuffleButton, closeButton)
         val favoriteButton = starred?.let {
             CommandButton.Builder(if (it) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
-                .setDisplayName(getString(Res.string.nd_sort_starred))
+                .setDisplayName(getString(if (it) Res.string.favorite_remove else Res.string.favorite_add))
                 .setSessionCommand(COMMAND_FAVORITE)
                 .build()
         }
