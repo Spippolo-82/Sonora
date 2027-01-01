@@ -107,14 +107,18 @@ internal fun AlbumShelf(
     onSeeAll: () -> Unit,
 ) = AlbumShelf(server, sort to count, title, { server.albums(sort, start = 0, count = count) }, onAlbum, onSeeAll)
 
+private const val STARRED_LOOKUP = 500
+
 /** The albums of the songs played last, newest first; empty where the server keeps no play dates. */
 internal suspend fun recentlyPlayedAlbums(server: MusicServer, count: Int = SHELF_SIZE): List<ServerAlbum> {
     if (SongSort.RecentlyPlayed !in server.songSorts) return emptyList()
+    // A song says nothing of its album's heart; an album the server lists among the favorites is shown as it lists it.
+    val starred = if (AlbumSort.Starred in server.albumSorts) server.albums(AlbumSort.Starred, start = 0, count = STARRED_LOOKUP).associateBy { it.id } else emptyMap()
     return server.songs(SongSort.RecentlyPlayed, LibraryFilter(), start = 0, count = count * 5)
         .filter { it.albumId != null }
         .distinctBy { it.albumId }
         .take(count)
-        .map { ServerAlbum(it.albumId!!, it.album ?: it.title, it.artist, it.artistId, year = null, songCount = 0, coverId = it.coverId) }
+        .map { starred[it.albumId] ?: ServerAlbum(it.albumId!!, it.album ?: it.title, it.artist, it.artistId, year = null, songCount = 0, coverId = it.coverId) }
 }
 
 /** A row of albums under [title]; [key] tells shelves apart, [load] lists them. */
