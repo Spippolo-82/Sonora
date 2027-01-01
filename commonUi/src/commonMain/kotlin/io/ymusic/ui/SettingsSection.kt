@@ -6,6 +6,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -56,15 +60,16 @@ internal fun SegmentedList(
     content: @Composable () -> Unit,
 ) {
     val color = DesignColors.SettingsCard
-    val tiles = ArrayList<Pair<Int, Int>>()
+    // State, so the tiles are drawn again when heights change between rows and the group's own stays.
+    var drawn by remember { mutableStateOf(emptyList<Pair<Int, Int>>()) }
     Layout(
         content = content,
         modifier = modifier.drawBehind {
             val o = outer.toPx()
             val i = inner.toPx()
-            tiles.forEachIndexed { index, (top, height) ->
+            drawn.forEachIndexed { index, (top, height) ->
                 val t = if (index == 0) o else i
-                val b = if (index == tiles.lastIndex) o else i
+                val b = if (index == drawn.lastIndex) o else i
                 val path = Path().apply {
                     addRoundRect(
                         RoundRect(
@@ -83,7 +88,7 @@ internal fun SegmentedList(
         val child = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         val placeables = measurables.map { it.measure(child) }
         val gapPx = gap.roundToPx()
-        tiles.clear()
+        val tiles = ArrayList<Pair<Int, Int>>()
         var y = 0
         val tops = placeables.map { p ->
             if (p.height == 0) return@map y
@@ -91,6 +96,7 @@ internal fun SegmentedList(
             tiles += y to p.height
             y.also { y += p.height }
         }
+        drawn = tiles
         val o = outer.toPx()
         val i = inner.toPx()
         var tile = 0
