@@ -26,7 +26,14 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, starred: Boolean = false, narrow: MarkFilter = MarkFilter(), onOpen: (ServerArtist) -> Unit) {
+internal fun ArtistsTab(
+    server: MusicServer,
+    albumArtists: Boolean = false,
+    starred: Boolean = false,
+    narrow: MarkFilter = MarkFilter(),
+    byStars: Boolean = false,
+    onOpen: (ServerArtist) -> Unit,
+) {
     val load: suspend () -> List<ServerArtist> = when {
         starred -> server::starredArtists
         albumArtists -> server::albumArtists
@@ -34,7 +41,7 @@ internal fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, star
     }
     Loaded(key = Triple(server, albumArtists, starred), load = load) { all ->
         val marks = rememberListedMarks()
-        val artists = remember(all, narrow, marks) { narrow.kept(all, marks) { it.of(ServerSource.uri(server.account, MediaEntityType.Artist, id), null, rating) } }
+        val artists = remember(all, narrow, marks, byStars) { narrow.arranged(all, marks, byStars) { it.of(ServerSource.uri(server.account, MediaEntityType.Artist, id), null, rating) } }
         if (artists.isEmpty()) {
             Empty()
         } else {

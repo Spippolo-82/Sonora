@@ -32,6 +32,13 @@ internal fun <T> MarkFilter.kept(items: List<T>, marks: ListedMarks?, of: T.(Lis
     else -> items.filter { keeps(it.of(marks)) }
 }
 
+/** [kept], and [byStars] the highest first, in the list's own order between equals. */
+internal fun <T> MarkFilter.arranged(items: List<T>, marks: ListedMarks?, byStars: Boolean, of: T.(ListedMarks) -> CoverMark): List<T> {
+    val kept = kept(items, marks, of)
+    if (!byStars || marks == null) return kept
+    return kept.map { it to it.of(marks).stars }.sortedByDescending { it.second }.map { it.first }
+}
+
 /** The part of the user's filter this server's [kind] list cannot answer itself: the stars always, the hearts where it keeps none. */
 internal fun MusicServer.narrowedHere(kind: BrowseKind, starred: Boolean, minStars: Int, sort: AlbumSort): MarkFilter = MarkFilter(
     hearts = starred && when (kind) {
