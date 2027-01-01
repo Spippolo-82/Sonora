@@ -2,6 +2,21 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.3.2
+
+### NEW
+- Home: the favorite artists of every source, next to the favorite albums ([69f8c43](https://github.com/Spippolo-82/Sonora/commit/69f8c439ccce3c473f884ec36a470276f8c876d3))
+- Hearts and stars on YouTube's albums and artists, on their pages and in the lists ([69f8c43](https://github.com/Spippolo-82/Sonora/commit/69f8c439ccce3c473f884ec36a470276f8c876d3))
+- ⋮ menu on the songs and albums of Now Playing's album and artist sheet ([69f8c43](https://github.com/Spippolo-82/Sonora/commit/69f8c439ccce3c473f884ec36a470276f8c876d3))
+- Hearts and stars for several downloads at once, from the selection's ⋮ menu ([69f8c43](https://github.com/Spippolo-82/Sonora/commit/69f8c439ccce3c473f884ec36a470276f8c876d3))
+
+### FIXED
+- The heart and stars of round artist covers are no longer cut ([69f8c43](https://github.com/Spippolo-82/Sonora/commit/69f8c439ccce3c473f884ec36a470276f8c876d3))
+
+### IMPROVED
+- A device album opens in track order, with the numbers in place of the covers ([69f8c43](https://github.com/Spippolo-82/Sonora/commit/69f8c439ccce3c473f884ec36a470276f8c876d3))
+- Android Auto: Favorite albums lists the device's and every other source's too ([69f8c43](https://github.com/Spippolo-82/Sonora/commit/69f8c439ccce3c473f884ec36a470276f8c876d3))
+
 ## 4.3.1
 
 ### NEW
