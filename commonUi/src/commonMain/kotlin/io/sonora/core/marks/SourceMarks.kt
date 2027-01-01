@@ -51,8 +51,9 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
         exchange(uri)
     }
 
-    /** Whether [uri] is a favorite now, its source asked first; null when it did not answer. */
-    suspend fun likedNow(uri: MediaUri): Boolean? = if (exchange(uri) == null) kept.get(keyOf(uri)).liked else null
+    /** Whether [uri] is a favorite now, its source asked first where it keeps favorites; null when it did not answer. */
+    suspend fun likedNow(uri: MediaUri): Boolean? =
+        if (favoritesOf(uri) == null || exchange(uri) == null) kept.get(keyOf(uri)).liked else null
 
     /** Keeps the heart here, then sends it; [onRefused] hears of a source that answered and would not take it. */
     fun setLiked(uri: MediaUri, liked: Boolean, onRefused: suspend (Throwable) -> Unit = {}) = change(uri, onRefused) { kept.setLiked(it, liked) }

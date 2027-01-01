@@ -21,7 +21,7 @@ import io.sonora.core.spi.server.RatedKind
 internal class ServerFavorites(private val server: MusicServer, private val map: ServerMappers) : FavoriteCapability {
     override val favoriteTypes: Set<MediaEntityType>
         get() = buildSet {
-            add(MediaEntityType.Track)
+            if (server.starsSongs) add(MediaEntityType.Track)
             if (server.starsAlbums) add(MediaEntityType.Album)
             if (server.starsArtists) add(MediaEntityType.Artist)
         }

@@ -116,7 +116,6 @@ internal abstract class PlexApi(val account: ServerAccount, protected val http: 
         year = o.intOrNull("year")?.takeIf { it > 0 },
         songCount = o.intOrNull("leafCount") ?: 0,
         coverId = o.stringOrNull("thumb"),
-        starred = (o.doubleOrNull("userRating") ?: 0.0) >= LOVED,
         rating = plexStars(o),
         playCount = o.intOrNull("viewCount"),
         durationMs = o.longOrNull("duration"),
@@ -139,7 +138,6 @@ internal abstract class PlexApi(val account: ServerAccount, protected val http: 
             addedAt = o.longOrNull("addedAt")?.let { it * 1000 },
             coverId = o.stringOrNull("parentThumb") ?: o.stringOrNull("thumb"),
             artistId = o.stringOrNull("grandparentRatingKey"),
-            starred = (o.doubleOrNull("userRating") ?: 0.0) >= LOVED,
             rating = plexStars(o),
         )
     }
@@ -156,7 +154,6 @@ internal abstract class PlexApi(val account: ServerAccount, protected val http: 
         const val TYPE_ARTIST = "8"
         const val TYPE_ALBUM = "9"
         const val TYPE_TRACK = "10"
-        const val LOVED = 10.0
 
         fun JsonObject.container(): JsonObject? = objectOrNull("MediaContainer")
 

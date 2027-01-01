@@ -84,6 +84,7 @@ internal class NavidromeClient(
     override val listsAlbumArtists: Boolean get() = current.listsAlbumArtists
     override val starsArtists: Boolean get() = current.starsArtists
     override val starsAlbums: Boolean get() = current.starsAlbums
+    override val starsSongs: Boolean get() = current.starsSongs
     override val ratesItems: Boolean get() = current.ratesItems
     override val songSorts: List<SongSort> get() = current.songSorts
     override val filtersAlbums: Boolean get() = current.filtersAlbums

@@ -15,7 +15,6 @@ import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerStream
 import kmphttp.KmpHttpClient
 import kmphttp.toHttpUrlOrNull
-import projectcommon.json.doubleOrNull
 import projectcommon.json.intOrNull
 import projectcommon.json.longOrNull
 import projectcommon.json.objects
@@ -139,16 +138,8 @@ internal class PlexServer(
         get(":/rate", mapOf("key" to id, "identifier" to LIBRARY_ID, "rating" to "$plex"), method = "PUT")
     }
 
-    override suspend fun isStarred(songId: String): Boolean =
-        (metadata("library/metadata/$songId").firstOrNull()?.doubleOrNull("userRating") ?: 0.0) >= LOVED
-
-    override suspend fun setStarred(songId: String, starred: Boolean) {
-        get(
-            ":/rate",
-            mapOf("key" to songId, "identifier" to LIBRARY_ID, "rating" to if (starred) "10" else "-1"),
-            method = "PUT",
-        )
-    }
+    /** Plex has no favorites, only stars: a heart sent as a rating would overwrite them. */
+    override val starsSongs: Boolean get() = false
 
     override suspend fun scrobble(songId: String, submission: Boolean) {
         if (submission) {
