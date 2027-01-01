@@ -16,12 +16,15 @@ import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.library.MarkFilter
 import io.sonora.ui.library.entityMenu
+import io.ymusic.ui.LocalPlayback
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.smart_server_new
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -34,21 +37,48 @@ internal fun ArtistsTab(
     byStars: Boolean = false,
     onOpen: (ServerArtist) -> Unit,
 ) {
-    val load: suspend () -> List<ServerArtist> = when {
-        starred -> server::starredArtists
-        albumArtists -> server::albumArtists
-        else -> server::artists
+    val log = LocalPlayback.current?.graph?.logger
+    val load: suspend () -> ListedArtists = {
+        val favorites = if (starred) server.starredArtists() else favoriteArtists(server, log)
+        val ids = favorites?.mapTo(HashSet()) { it.id }
+        val artists = when {
+            starred && albumArtists -> server.albumArtists().filter { it.id in ids.orEmpty() }
+            starred -> favorites.orEmpty()
+            albumArtists -> server.albumArtists()
+            else -> server.artists()
+        }
+        ListedArtists(artists, ids)
     }
     Loaded(key = Triple(server, albumArtists, starred), load = load) { all ->
         val marks = rememberListedMarks()
-        val artists = remember(all, narrow, marks, byStars) { narrow.arranged(all, marks, byStars) { it.of(ServerSource.uri(server.account, MediaEntityType.Artist, id), null, rating) } }
+        val artists = remember(all, narrow, marks, byStars) {
+            narrow.arranged(all.artists, marks, byStars) { it.of(ServerSource.uri(server.account, MediaEntityType.Artist, id), all.liked(this), rating) }
+        }
         if (artists.isEmpty()) {
             Empty()
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(artists, key = { it.id }) { artist -> ArtistRow(server, artist) { onOpen(artist) } }
+                items(artists, key = { it.id }) { artist -> ArtistRow(server, artist, all.liked(artist)) { onOpen(artist) } }
             }
         }
+    }
+}
+
+/** A server's artists and the ids of its favorite ones, null where it does not tell. */
+private class ListedArtists(val artists: List<ServerArtist>, private val favorites: Set<String>?) {
+    fun liked(artist: ServerArtist): Boolean? = favorites?.let { artist.id in it }
+}
+
+private suspend fun favoriteArtists(server: MusicServer, log: Logger?): List<ServerArtist>? = if (!server.starsArtists) {
+    null
+} else {
+    try {
+        server.starredArtists()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log?.fork("server-artists")?.log(Logger.Level.WARN, "the favorite artists failed to load; they show the hearts kept on the device", e)
+        null
     }
 }
 

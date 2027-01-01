@@ -58,7 +58,7 @@ internal fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Un
 }
 
 @Composable
-internal fun ArtistRow(server: MusicServer, artist: ServerArtist, onClick: () -> Unit) {
+internal fun ArtistRow(server: MusicServer, artist: ServerArtist, liked: Boolean? = null, onClick: () -> Unit) {
     ListRow(
         title = artist.name,
         subtitle = artist.albumCount?.let { pluralStringResource(Res.plurals.n_albums, it, it) }.orEmpty(),
@@ -66,7 +66,7 @@ internal fun ArtistRow(server: MusicServer, artist: ServerArtist, onClick: () ->
         onClick = onClick,
         menu = entityMenu(artist.canonical(server.account)),
         round = true,
-        marks = { RowBadgeMarks(rememberCoverMark(ServerSource.uri(server.account, MediaEntityType.Artist, artist.id), stars = artist.rating), round = true) },
+        marks = { RowBadgeMarks(rememberCoverMark(ServerSource.uri(server.account, MediaEntityType.Artist, artist.id), liked, artist.rating), round = true) },
     )
 }
 
