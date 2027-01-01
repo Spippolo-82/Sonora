@@ -183,6 +183,8 @@ internal fun serverFavorites(hits: ServerHits, kind: SearchKind): LibraryLoad? {
             liveLibrary(flow { serverPaged { server.songs(SongSort.Title, starred, start = it, count = SERVER_PAGE) }.collect { emit(hits.songs(it)) } })
         kind == SearchKind.Albums && server.filtersAlbums ->
             liveLibrary(flow { serverPaged { server.albums(AlbumSort.Name, starred, start = it, count = SERVER_PAGE) }.collect { emit(hits.albums(it)) } })
+        kind == SearchKind.Albums && AlbumSort.Starred in server.albumSorts ->
+            liveLibrary(flow { serverPaged { server.albums(AlbumSort.Starred, start = it, count = SERVER_PAGE) }.collect { emit(hits.albums(it)) } })
         kind == SearchKind.Artists && server.starsArtists -> liveLibrary(flow { emit(hits.artists(server.starredArtists())) })
         else -> null
     }
