@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -72,6 +74,9 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
 
     /** [all] again after every change. */
     fun changes(): Flow<Map<String, ItemMark>> = kept.changes()
+
+    /** Everything with a heart here, again after every change to them. */
+    fun hearts(): Flow<List<MediaUri>> = kept.changes().map { it.likedUris() }.distinctUntilChanged()
 
     /** The marks kept, to read a list's items with, again after every change. */
     fun listed(): Flow<ListedMarks> = kept.changes().combine(heard, ::ListedMarks)
@@ -178,7 +183,8 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
         /** The video a [keyOf] key names; null for anything else. */
         fun videoIdOf(key: String): String? = key.takeIf { it.startsWith(YOUTUBE_KEY) }?.removePrefix(YOUTUBE_KEY)?.takeIf { it.isNotEmpty() }
 
-        private fun uriOf(key: String): MediaUri? = when {
+        /** What a [keyOf] key names. */
+        fun uriOf(key: String): MediaUri? = when {
             key.startsWith(SERVER_KEY) -> {
                 val (instance, id) = key.removePrefix(SERVER_KEY).let { it.substringBefore(':') to it.substringAfter(':', "") }
                 if (instance.isEmpty() || id.isEmpty()) null else MediaUri(ServerSource.SOURCE_TYPE, instance, MediaEntityType.Track, id)
@@ -189,3 +195,6 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
         }
     }
 }
+
+/** What the marks kept give a heart to. */
+internal fun Map<String, ItemMark>.likedUris(): List<MediaUri> = mapNotNull { (key, mark) -> if (mark.liked) SourceMarks.uriOf(key) else null }

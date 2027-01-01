@@ -55,7 +55,7 @@ internal class HomeBlockOffer(
         HomeBlock.ListenBrainz, HomeBlock.ListenBrainzArtists -> listenBrainz
         HomeBlock.ServerRecent -> server != null && AlbumSort.Recent in server.albumSorts
         HomeBlock.ServerMostPlayed -> server != null && AlbumSort.MostPlayed in server.albumSorts
-        HomeBlock.Favorites -> server != null && showServer && AlbumSort.Starred in server.albumSorts
+        HomeBlock.Favorites -> showServer || active.local && local
         // The Favorites shelf shows the same albums.
         HomeBlock.ServerStarred -> false
         HomeBlock.ServerRandom -> server != null && AlbumSort.Random in server.albumSorts

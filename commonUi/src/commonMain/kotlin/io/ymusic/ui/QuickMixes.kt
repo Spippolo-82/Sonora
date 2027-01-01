@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,11 +26,16 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.marks.favoriteItems
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.TrackMix
 import io.sonora.core.spi.TrackMixCapability
 import io.sonora.core.spi.capability
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSource
+import io.sonora.ui.sources.ActiveSources
+import io.sonora.ui.sources.shows
 import io.sonora.ui.widgets.ArrangeSheet
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
@@ -51,6 +57,8 @@ import io.ymusic.ui.resources.quick_mixes
 import io.ymusic.ui.server.playable
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -66,6 +74,8 @@ import kotlin.time.Clock
 
 private const val MIX_SIZE = 100
 private const val SERVER_MIX = "server."
+/** The favorites of every source; named as the server's own were, for the orders stored. */
+private val FAVORITES_MIX = SERVER_MIX + TrackMix.Favorites.key
 private const val SOURCE_MIX = "source:"
 
 private val TrackMix.icon: ImageVector
@@ -88,12 +98,13 @@ internal class QuickMix(val key: String, val icon: ImageVector, val title: Strin
 private fun builtIn(key: String, icon: ImageVector, title: StringResource, on: Boolean = true) = QuickMix(key, icon, title, null, on)
 
 /** The mixes the sources at hand can play: the built-in ones first, then each playlist. */
-private suspend fun availableMixes(graph: AppGraph, server: MusicServer?, showServer: Boolean, showLocal: Boolean): List<QuickMix> {
+private suspend fun availableMixes(graph: AppGraph, server: MusicServer?, showServer: Boolean, showLocal: Boolean, hearts: Boolean): List<QuickMix> {
     val out = mutableListOf<QuickMix>()
     if (showServer && server != null) {
         graph.core.sources[ServerSource.SOURCE_TYPE, ServerSource.instanceId(server.account)]?.capability<TrackMixCapability>()?.mixes.orEmpty()
             .forEach { mix -> out += builtIn(SERVER_MIX + mix.key, mix.icon, mix.title) }
     }
+    if (hearts && out.none { it.key == FAVORITES_MIX }) out += builtIn(FAVORITES_MIX, TrackMix.Favorites.icon, TrackMix.Favorites.title)
     val store = graph.mediaStore
     val history = graph.playHistory
     if (showLocal && store != null) {
@@ -128,7 +139,7 @@ private fun arrangeMixes(stored: String, all: List<QuickMix>): List<Toggled<Quic
 }
 
 /** Starts [mix]; false when it has nothing to play. */
-private suspend fun playMix(graph: AppGraph, coordinator: PlaybackCoordinator, server: MusicServer?, mix: QuickMix): Boolean {
+private suspend fun playMix(graph: AppGraph, coordinator: PlaybackCoordinator, server: MusicServer?, mix: QuickMix, shows: (MediaUri) -> Boolean): Boolean {
     val key = mix.key
     val from = mix.name
     suspend fun playMix(capability: TrackMixCapability?): Boolean {
@@ -137,14 +148,21 @@ private suspend fun playMix(graph: AppGraph, coordinator: PlaybackCoordinator, s
         coordinator.playItems(items, from = from)
         return items.isNotEmpty()
     }
+    val serverMixes: () -> TrackMixCapability? = { server?.let { graph.core.sources[ServerSource.SOURCE_TYPE, ServerSource.instanceId(it.account)]?.capability() } }
     when {
+        key == FAVORITES_MIX -> {
+            val listed = serverMixes()?.takeIf { TrackMix.Favorites in it.mixes }
+            val items = favoriteItems(graph, listed, MIX_SIZE, shows)
+            if (items.isNotEmpty()) coordinator.playItems(items, from = from)
+            return items.isNotEmpty()
+        }
         key.startsWith(SOURCE_MIX) -> {
             val (type, id) = key.removePrefix(SOURCE_MIX).substringBeforeLast('/').let { it.substringBefore('/') to it.substringAfter('/') }
             return playMix(graph.core.sources[type, id]?.capability())
         }
         key.startsWith("server.playlist:") -> server?.let { s -> s.playable(s.playlistSongs(key.substringAfter(':'))) }.orEmpty()
             .also { if (it.isNotEmpty()) coordinator.playServer(it, 0, from = from) }
-        key.startsWith(SERVER_MIX) -> return playMix(server?.let { graph.core.sources[ServerSource.SOURCE_TYPE, ServerSource.instanceId(it.account)]?.capability() })
+        key.startsWith(SERVER_MIX) -> return playMix(serverMixes())
         key.startsWith("local.") || key.startsWith("playlist:") || key.startsWith("smart:") -> {
             val store = graph.mediaStore ?: return false
             val songs = when {
@@ -174,20 +192,25 @@ private suspend fun playMix(graph: AppGraph, coordinator: PlaybackCoordinator, s
 
 /** The Home's row of one-tap mixes, with a button to choose and order them. */
 @Composable
-internal fun QuickMixesRow(graph: AppGraph, coordinator: PlaybackCoordinator, server: MusicServer?, showServer: Boolean, showLocal: Boolean) {
+internal fun QuickMixesRow(graph: AppGraph, coordinator: PlaybackCoordinator, server: MusicServer?, active: ActiveSources) {
+    val showServer = server != null && active.isOn(server.account)
+    val showLocal = active.local && graph.mediaStore != null
+    val shows = remember(graph, active) { { uri: MediaUri -> active.shows(graph, uri) } }
+    val hearts by remember(graph, shows) { graph.marks.hearts().map { all -> all.any { it.entityType == MediaEntityType.Track && shows(it) } }.distinctUntilChanged() }.collectAsState(null)
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     val log = remember { graph.logger?.fork("quick-mixes") }
     var all by remember { mutableStateOf<List<QuickMix>?>(null) }
     var editing by remember { mutableStateOf(false) }
-    LaunchedEffect(server, showServer, showLocal, editing) {
+    LaunchedEffect(server, showServer, showLocal, hearts, editing) {
+        val kept = hearts ?: return@LaunchedEffect
         all = try {
-            availableMixes(graph, server, showServer, showLocal)
+            availableMixes(graph, server, showServer, showLocal, kept)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log?.log(Logger.Level.WARN, "the quick mixes could not list the playlists", e)
-            availableMixes(graph, null, false, false)
+            availableMixes(graph, null, false, false, kept)
         }
     }
     val stored by remember(graph) { graph.settings.flow(AppSettings.homeQuickMixes) }.collectAsStateWithLifecycle()
@@ -209,7 +232,7 @@ internal fun QuickMixesRow(graph: AppGraph, coordinator: PlaybackCoordinator, se
                     playing = mix.key
                     scope.launch {
                         try {
-                            if (!playMix(graph, coordinator, server, QuickMix(mix.key, mix.icon, mix.title, label, mix.onByDefault))) {
+                            if (!playMix(graph, coordinator, server.takeIf { showServer }, QuickMix(mix.key, mix.icon, mix.title, label, mix.onByDefault), shows)) {
                                 snackbar(getString(Res.string.quick_mix_empty))
                             }
                         } catch (e: CancellationException) {

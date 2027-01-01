@@ -37,6 +37,7 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
+import io.sonora.ui.home.FavoriteAlbumsShelf
 import io.sonora.ui.home.HomeLayoutSheet
 import io.sonora.ui.home.HomeWelcome
 import io.sonora.ui.home.MergedPick
@@ -68,7 +69,6 @@ import io.ymusic.ui.resources.local_home_recent
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
-import io.ymusic.ui.resources.server_home_starred
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -109,7 +109,8 @@ internal fun MergedHomeScreen(
     onMixedPlaylist: (Long) -> Unit = {},
     onDevicePlaylist: (Long, String) -> Unit = { _, _ -> },
     onPlaylists: () -> Unit = {},
-    onSeeAll: (String, LibraryAsk) -> Unit = { key, _ -> onOpenSource(key) },
+    /** Lists the Library of one source, or of all with no key. */
+    onSeeAll: (String?, LibraryAsk) -> Unit = { key, _ -> key?.let(onOpenSource) },
     onOpenSources: () -> Unit = {},
     onAddServer: () -> Unit = onOpenSources,
     onPickFolder: () -> Unit = {},
@@ -235,7 +236,7 @@ internal fun MergedHomeScreen(
                     CompositionLocalProvider(LocalShelfLayout provides shelf) {
                         when (block) {
                             HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast, atTop) }
-                            HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, showServer, showLocal)
+                            HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, active)
                             HomeBlock.Playlists -> HomePlaylistsShelf(graph, onSmartPlaylist, onMixedPlaylist, onDevicePlaylist, onPlaylists)
                             HomeBlock.ListenBrainzArtists -> ListenBrainzArtistsShelf(
                                 graph,
@@ -246,10 +247,8 @@ internal fun MergedHomeScreen(
                             HomeBlock.ListenBrainz -> ListenBrainzShelf(graph, coordinator, LbSources(server.takeIf { showServer }, showLocal, playsYouTube), onOpenSources)
                             HomeBlock.ServerRecent -> server?.let { AlbumShelf(it, AlbumSort.Recent, Res.string.server_home_recent, onServerAlbum, count, openRecent) }
                             HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openMostPlayed) }
-                            HomeBlock.Favorites -> server?.let { s ->
-                                AlbumShelf(s, AlbumSort.Starred, Res.string.server_home_starred, onServerAlbum, count) {
-                                    onSeeAll(serverSourceKey(s.account), LibraryAsk(SearchKind.Albums, favorites = true))
-                                }
+                            HomeBlock.Favorites -> FavoriteAlbumsShelf(graph, server.takeIf { showServer }, active, loadedLocal.orEmpty(), count, onServerAlbum, onLocalAlbum, opener) { key ->
+                                onSeeAll(key, LibraryAsk(SearchKind.Albums, favorites = true))
                             }
                             HomeBlock.ServerStarred -> Unit
                             HomeBlock.ServerRandom -> server?.let { AlbumShelf(it, AlbumSort.Random, Res.string.server_home_random, onServerAlbum, count, openSource) }

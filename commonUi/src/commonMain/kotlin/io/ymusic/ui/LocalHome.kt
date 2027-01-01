@@ -21,6 +21,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.spi.LocalSource
 import io.sonora.ui.library.PlaylistNameDialog
 import io.sonora.ui.widgets.ArtShelfCard
 import io.sonora.ui.widgets.CoverLabel
@@ -180,8 +182,14 @@ internal fun LocalAlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (
     if (albums.isEmpty()) return
     HomeShelfHeader(title, onSeeAll)
     ShelfItems(albums, key = { it.name }) { album ->
-        ArtShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Symbols.Outlined.Album) { onAlbum(album) }
+        LocalAlbumCard(album) { onAlbum(album) }
     }
+}
+
+@Composable
+internal fun LocalAlbumCard(album: LocalAlbum, onClick: () -> Unit) {
+    val mark = rememberCoverMark(remember(album.name) { LocalSource.markUri(MediaEntityType.Album, album.name) })
+    ArtShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Symbols.Outlined.Album, overlay = { CoverBadgeMarks(mark) }, onClick = onClick)
 }
 
 @Composable

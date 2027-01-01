@@ -192,7 +192,7 @@ internal fun PlaylistShelf(
 }
 
 @Composable
-private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
+internal fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
     ArtShelfCard(
         rememberCover(server, album.coverId),
         album.name,
