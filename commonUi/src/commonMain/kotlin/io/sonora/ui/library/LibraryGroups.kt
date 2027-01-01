@@ -132,7 +132,7 @@ internal fun GroupedList(
     }
     val grouped = groups
     val sort = rememberSortState(sortId, settings)
-    val songSort = rememberSortState("$sortId.songs", settings)
+    val songSort = rememberSortState("$sortId.songs", settings, defaultIndex = if (style == LibraryGroupStyle.Albums) TRACK_NUMBER_SORT else 0)
     if (grouped == null) {
         CenteredBox { PageLoadingIndicator() }
         return
@@ -144,6 +144,8 @@ internal fun GroupedList(
     val entries: List<Pair<String, List<MediaStoreItem>>> = if (selected == null) sort.sort(grouped, groupSortOptions) else emptyList()
     val groupSongs: List<MediaStoreItem> =
         if (selected != null) songSort.sort(grouped.firstOrNull { it.first == selected }?.second.orEmpty(), songSortOptions) else emptyList()
+    val numbered = style == LibraryGroupStyle.Albums && selected != unknownLabel && songSort.index == TRACK_NUMBER_SORT
+    fun numberOf(index: Int): Int? = if (numbered) groupSongs[index].trackNumber ?: (index + 1) else null
     val header: @Composable () -> Unit = {
         if (selected == null) {
             SortBar(groupSortOptions.map { it.label }, sort) {
@@ -206,7 +208,7 @@ internal fun GroupedList(
                     }
                     selected == null -> items(entries, key = { it.first }, contentType = { "group" }) { (name, members) -> GroupCard(style, icon, name, members) { group = name } }
                     else -> {
-                        val perRow = librarySongColumns(layoutWidth)
+                        val perRow = if (numbered) 1 else librarySongColumns(layoutWidth)
                         items(
                             groupSongs.indices.chunked(perRow),
                             key = { groupSongs[it.first()].id },
@@ -214,7 +216,7 @@ internal fun GroupedList(
                             contentType = { "song-row" },
                         ) { g ->
                             Row(Modifier.fillMaxWidth()) {
-                                g.forEach { i -> Box(Modifier.weight(1f)) { SongRow(groupSongs[i], coordinator) { coordinator.playLocal(groupSongs, i) } } }
+                                g.forEach { i -> Box(Modifier.weight(1f)) { SongRow(groupSongs[i], coordinator, number = numberOf(i)) { coordinator.playLocal(groupSongs, i) } } }
                                 repeat(perRow - g.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
@@ -228,7 +230,7 @@ internal fun GroupedList(
                     items(entries, key = { it.first }, contentType = { "group" }) { (name, members) -> GroupRow(style, icon, name, members) { group = name } }
                 } else {
                     itemsIndexed(groupSongs, key = { _, s -> s.id }, contentType = { _, _ -> "song" }) { i, song ->
-                        SongRow(song, coordinator) { coordinator.playLocal(groupSongs, i) }
+                        SongRow(song, coordinator, number = numberOf(i)) { coordinator.playLocal(groupSongs, i) }
                     }
                 }
             }
