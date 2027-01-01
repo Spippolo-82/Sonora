@@ -1,8 +1,12 @@
 package io.sonora.ui.sources
 
+import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.SourceQueries
+import io.sonora.core.spi.YouTubeSource
 import io.sonora.core.spi.server.ServerAccount
+import io.sonora.core.spi.server.ServerSource
+import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.activeSourceKeys
 import io.ymusic.ui.serverSourceKey
@@ -54,4 +58,12 @@ internal class ActiveSources(val offered: List<String>, val on: Set<String>) {
         fun of(stored: String, offered: List<String>): ActiveSources =
             ActiveSources(offered, activeSourceKeys(stored).filter { it in offered }.ifEmpty { offered }.toSet())
     }
+}
+
+/** Whether the source of [uri] is on; one that is gone is not. */
+internal fun ActiveSources.shows(graph: AppGraph, uri: MediaUri): Boolean = when (uri.sourceType) {
+    LocalSource.SOURCE_TYPE, LocalSource.FILE_TYPE -> local
+    YouTubeSource.SOURCE_TYPE -> youtube || youtubeMusic
+    ServerSource.SOURCE_TYPE -> graph.servers.accounts().any { ServerSource.instanceId(it) == uri.instanceId && isOn(it) }
+    else -> graph.core.sources[uri.sourceType, uri.instanceId] != null
 }

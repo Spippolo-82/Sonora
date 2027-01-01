@@ -111,7 +111,7 @@ Tieni premuta l'icona di Sonora nella schermata Home del telefono: compaiono qua
 
 - **Riprendi**: riparte da dove eri rimasto, musica o podcast.
 - **Mescola libreria**: fa partire tutte le tue canzoni, del server e del telefono insieme, in ordine casuale.
-- **Preferiti**: apre i brani preferiti del tuo server musicale.
+- **Preferiti**: apre i brani con il cuore, di tutte le fonti accese.
 - **Cerca**: apre subito la ricerca.
 
 Puoi anche trascinare una scorciatoia sulla schermata Home per averla come icona a sé.

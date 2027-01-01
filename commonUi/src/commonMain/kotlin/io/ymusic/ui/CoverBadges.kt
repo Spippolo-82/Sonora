@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.marks.CoverMark
+import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.SourceTracks
 import io.sonora.core.spi.YouTubeSource
@@ -77,6 +78,11 @@ internal fun rememberMarkUri(graph: AppGraph, item: PlayableItem, ref: String? =
 @Composable
 internal fun rememberMarkUri(graph: AppGraph, hit: SearchHit): MediaUri? =
     produceState(hit.rated, graph, hit) { value = hit.rated ?: hit.entity?.let { graph.tracks.markUriOf(it) } }.value
+
+/** What the heart and stars of [entity] are kept under; null until known, and for a playlist. */
+@Composable
+internal fun rememberMarkUri(graph: AppGraph, entity: CanonicalEntity): MediaUri? =
+    produceState<MediaUri?>(null, graph, entity) { value = graph.tracks.markUriOf(entity) }.value
 
 /** The heart and stars of a video on its thumbnail; nothing for a playlist or a channel. */
 @Composable

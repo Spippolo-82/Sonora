@@ -1,10 +1,13 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.MusicServers
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.sonora.core.spi.server.SongSort
 import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadState
@@ -17,8 +20,10 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -27,7 +32,7 @@ import kotlinx.coroutines.launch
 import projectcommon.net.NetworkMetering
 
 /**
- * Keeps the active server's favorite songs and the playlists the user chose downloaded. It queues a batch at a time
+ * Keeps the active server's songs with a heart, in its own list or only here, and the playlists the user chose downloaded. It queues a batch at a time
  * and the next once that batch is done, so the space limit is checked as the files land; songs whose download failed
  * are not queued again.
  */
@@ -35,6 +40,7 @@ class SmartDownloads(
     private val settings: SettingsStore,
     private val servers: MusicServers,
     private val downloads: DownloadService,
+    private val hearts: () -> Flow<List<MediaUri>>,
     scope: CoroutineScope,
     log: Logger?,
 ) {
@@ -79,13 +85,15 @@ class SmartDownloads(
         val limitBytes = (settings.flow(AppSettings.smartDownloadsLimitGb).value.toLongOrNull() ?: 0L) * BYTES_PER_GB
         if (!roomForMore(tasks, account.id, limitBytes)) return
         val music = server?.takeIf { it.account == account } ?: servers.create(account).also { server = it }
-        val batch = nextBatch(tasks, account.id, wanted(music, account))
+        val batch = nextBatch(tasks, account.id, wanted(music, account, tasks))
         if (batch.isNotEmpty()) ServerOffline.download(downloads, music, batch)
     }
 
-    private suspend fun wanted(server: MusicServer, account: ServerAccount): List<ServerSong> {
+    private suspend fun wanted(server: MusicServer, account: ServerAccount, tasks: List<DownloadTask>): List<ServerSong> {
         val songs = mutableListOf<ServerSong>()
-        if (settings.flow(AppSettings.smartDownloadsFavorites).value) {
+        if (settings.flow(AppSettings.smartDownloadsFavorites).value && !server.listsFavoriteSongs) {
+            songs += heartsOf(server, account, tasks)
+        } else if (settings.flow(AppSettings.smartDownloadsFavorites).value) {
             val sort = server.songSorts.firstOrNull { it == SongSort.Recent } ?: server.songSorts.firstOrNull() ?: SongSort.Title
             var start = 0
             while (start < MAX_FAVORITES) {
@@ -97,6 +105,18 @@ class SmartDownloads(
         }
         chosenPlaylists(settings, account).forEach { songs += server.playlistSongs(it) }
         return songs.distinctBy { it.id }
+    }
+
+    /** The next songs with a heart kept here, for a server that lists none; only those not queued before are asked for. */
+    private suspend fun heartsOf(server: MusicServer, account: ServerAccount, tasks: List<DownloadTask>): List<ServerSong> {
+        val tried = tried(tasks, account.id)
+        val found = mutableListOf<ServerSong>()
+        for (uri in hearts().first()) {
+            val own = uri.sourceType == ServerSource.SOURCE_TYPE && uri.instanceId == ServerSource.instanceId(account) && uri.entityType == MediaEntityType.Track
+            if (own && uri.entityId !in tried) server.song(uri.entityId)?.let { found += it }
+            if (found.size == BATCH) break
+        }
+        return found
     }
 
     companion object {
@@ -117,10 +137,12 @@ class SmartDownloads(
 
         /** The next songs of [wanted] to queue: those never queued from [accountId] before, whatever became of them. */
         internal fun nextBatch(tasks: List<DownloadTask>, accountId: String, wanted: List<ServerSong>): List<ServerSong> {
-            val tried = tasks.mapNotNullTo(HashSet()) { task ->
-                task.serverSongId?.takeIf { it.substringBefore('/') == accountId }?.substringAfter('/')
-            }
+            val tried = tried(tasks, accountId)
             return wanted.filter { it.id !in tried }.take(BATCH)
+        }
+
+        private fun tried(tasks: List<DownloadTask>, accountId: String): Set<String> = tasks.mapNotNullTo(HashSet()) { task ->
+            task.serverSongId?.takeIf { it.substringBefore('/') == accountId }?.substringAfter('/')
         }
 
         /** The ids of [account]'s playlists the user chose to keep downloaded. */

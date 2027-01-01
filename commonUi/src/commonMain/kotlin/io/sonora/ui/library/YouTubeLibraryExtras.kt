@@ -160,22 +160,37 @@ private fun ratedVideoItems(graph: AppGraph, log: Logger?): Flow<List<YtFeedItem
     listOf("later", LIKED, "history").forEach { list -> savedYouTubeList(graph, list).forEach { if (it.id in stars) known[it.id] = it } }
     fun listed() = known.values.sortedWith(compareByDescending<YtFeedItem> { stars[it.id] }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     emit(listed())
-    val missing = ids.filter { it !in known }.take(MAX_ASKED)
-    val cards = missing.mapNotNull { id ->
+    val asked = askVideos(graph, ids.filter { it !in known }, log)
+    if (asked.isEmpty()) return@flow
+    known += asked
+    emit(listed())
+}
+
+/** The videos the account likes on YouTube, as last listed, by id. */
+internal suspend fun likedVideos(graph: AppGraph): Map<String, YtFeedItem> = savedYouTubeList(graph, LIKED).filter { it.id.isNotEmpty() }.associateBy { it.id }
+
+/** The videos [ids], by id: as in [listed], as played here, then the rest as YouTube tells them. */
+internal suspend fun videosOf(graph: AppGraph, ids: List<String>, listed: Map<String, YtFeedItem>, log: Logger?): Map<String, YtFeedItem> {
+    val known = graph.playHistory?.videoCards(ids.filter { it !in listed }).orEmpty() + listed
+    return known + askVideos(graph, ids.filter { it !in known }, log)
+}
+
+/** Asks YouTube for the first [MAX_ASKED] of [ids] and keeps what it tells. */
+private suspend fun askVideos(graph: AppGraph, ids: List<String>, log: Logger?): Map<String, YtFeedItem> {
+    val cards = ids.take(MAX_ASKED).mapNotNull { id ->
         try {
             val details = graph.engines.extractVideoDetails(id, log)
             details.title?.let { VideoCard(id, it, details.channelTitle, duration = null, durationMs = null) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log?.log(Logger.Level.WARN, "a video with stars could not be read; it is left out", e)
+            log?.log(Logger.Level.WARN, "a video could not be read; it is left out", e)
             null
         }
     }
-    if (cards.isEmpty()) return@flow
+    if (cards.isEmpty()) return emptyMap()
     graph.playHistory?.keepCards(cards)
-    known += graph.playHistory?.videoCards(cards.map { it.videoId }).orEmpty()
-    emit(listed())
+    return graph.playHistory?.videoCards(cards.map { it.videoId }).orEmpty()
 }
 
 private suspend fun savedYouTubeList(graph: AppGraph, id: String): List<YtFeedItem> = try {

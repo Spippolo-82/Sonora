@@ -7,8 +7,10 @@
 La Home mette insieme le fonti accese nel menu:
 
 - in alto la **vetrina**, che fa scorrere alcuni album con **Riproduci** e **Riproduzione casuale**;
-- i **mix rapidi** (per esempio *Mix dal dispositivo*, *Top sul dispositivo*), che partono con un tocco;
-- i **ripiani** di ogni fonte, come *Aggiunti di recente* e *I più ascoltati*, e i **Preferiti** del server;
+- i **mix rapidi** (per esempio *Mix dal dispositivo*, *Top sul dispositivo*), che partono con un tocco; *Preferiti*
+  mescola i brani e i video con il cuore di tutte le fonti accese;
+- i **ripiani** di ogni fonte, come *Aggiunti di recente* e *I più ascoltati*, e i **Preferiti**: gli album con
+  il cuore del server e del dispositivo;
   **Mostra tutto** apre la Libreria sugli album di quella fonte, già ordinati come il ripiano.
 
 Il mini player in basso mostra il brano in riproduzione: toccalo per aprire la pagina di riproduzione.
@@ -64,7 +66,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
   ascoltati**. A destra di ogni riga compare la data o l'anno; ciò che una fonte non sa datare (YouTube) va in
   fondo. Sul dispositivo i più ascoltati si contano dal tempo d'ascolto.
 - **Filtro**: sul telefono la lente apre un campo che filtra l'elenco per titolo e artista.
-- **Cuore e stelle sulle copertine**: brani, album, artisti e video mostrano il cuore e il voto che hai dato. Li accendi
+- **Cuore e stelle sulle copertine**: brani, album, artisti e video mostrano il cuore e il voto che hai dato, anche nella
+  Home, in **Cerca**, nelle playlist e nei **Download**; dal menu ⋮ li cambi. Li accendi
   o li spegni in **Impostazioni → Personalizzazione → Copertine**.
 - **Solo preferiti** tiene solo ciò che ha il cuore, di qualsiasi fonte, anche tra i video.
 - **Valutazione**: in **Brani**, **Album**, **Artisti** e nei video, tocca una stella per vedere solo ciò che ha almeno
@@ -100,6 +103,9 @@ Tornando alla Libreria la ritrovi com'era: stessa scheda, stessi filtri, stesso 
 ## Le playlist
 
 <img src="img/playlist-sonora.png" alt="Una playlist Sonora" width="270">
+
+Negli album e nelle playlist di YouTube il **segnalibro** salva la pagina nella tua libreria di YouTube, e la toglie. Non
+è il cuore, che in Sonora segna i preferiti.
 
 **Nuova playlist** (nella scheda **Playlist** o da **Aggiungi a playlist**) chiede dove salvarla:
 

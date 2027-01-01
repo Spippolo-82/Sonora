@@ -25,11 +25,14 @@ import io.sonora.ui.widgets.ArtShelfCard
 import io.sonora.ui.widgets.HomeShelfHeader
 import io.sonora.ui.widgets.ShelfNotice
 import io.ymusic.ui.AppGraph
+import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.LocalShelfRefresh
 import io.ymusic.ui.MergedHomeSource
 import io.ymusic.ui.ShelfItems
 import io.ymusic.ui.errorMessage
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberCoverMark
+import io.ymusic.ui.rememberMarkUri
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_source_failed
 import io.ymusic.ui.resources.server_home_most_played
@@ -90,19 +93,22 @@ internal fun SourceFeedShelves(
         when {
             answer?.shelves == null -> ShelfLoading()
             answer.error != null && answer.shelves.isEmpty() -> FeedFailedRow(source.title, answer.error) { retries++ }
-            else -> answer.shelves.forEach { shelf -> FeedShelf(shelf, opener) }
+            else -> answer.shelves.forEach { shelf -> FeedShelf(graph, shelf, opener) }
         }
     }
 }
 
 @Composable
-private fun FeedShelf(shelf: HomeShelf, opener: CanonicalOpener) {
+private fun FeedShelf(graph: AppGraph, shelf: HomeShelf, opener: CanonicalOpener) {
     if (shelf.items.isEmpty()) return
     HomeShelfHeader(shelfTitle(shelf)?.let { stringResource(it) } ?: shelf.title, onSeeAll = null)
     val tracks = remember(shelf) { shelf.items.filterIsInstance<CanonicalTrack>() }
     ShelfItems(shelf.items, key = { it.uri.toString() }) { entity ->
         val (title, subtitle) = entity.lines()
-        ArtShelfCard(entity.art(), title, subtitle, entity.placeholder(), round = entity is CanonicalArtist) {
+        val album = entity as? CanonicalAlbum
+        val mark = rememberCoverMark(rememberMarkUri(graph, entity), album?.favorite, album?.rating)
+        val round = entity is CanonicalArtist
+        ArtShelfCard(entity.art(), title, subtitle, entity.placeholder(), round = round, overlay = { CoverBadgeMarks(mark, round) }) {
             if (entity is CanonicalTrack) opener.play(tracks, tracks.indexOf(entity)) else opener.open(entity)
         }
     }
