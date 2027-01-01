@@ -187,7 +187,7 @@ internal fun MergedLibraryScreen(
     fun slot(source: LibrarySource) = source.key + "|" + (extra?.let { "extra:" + it.id } ?: kind.name) + if (picks(source) != null) FAVORITES_SLOT else ""
     val holders = when {
         extra != null -> one?.let(::listOf) ?: scoped.filter { it.genres() != null }
-        else -> scoped.filter { kind in it.kinds }
+        else -> scoped.filter { kind in it.kinds || (narrowed || starred) && kind in it.markedKinds }
     }
     LaunchedEffect(graph) {
         val mixedChanges = graph.mixedPlaylists?.changes ?: emptyFlow()

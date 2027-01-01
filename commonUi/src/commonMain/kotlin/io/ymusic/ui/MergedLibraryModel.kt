@@ -22,6 +22,8 @@ internal class LibrarySource(
     val favorites: (SearchKind) -> LibraryLoad? = { null },
     /** A kind with the items that have a heart or stars but are not in its list, null where the list has them all. */
     val withMarked: (SearchKind) -> LibraryLoad? = { null },
+    /** Kinds of which it lists only what has a heart or stars, and so only while the Library is narrowed to those. */
+    val markedKinds: Set<SearchKind> = emptySet(),
     /** The rename and delete dialogs its playlists' menus open. */
     val edits: LibraryPlaylistEdits? = null,
     val load: (SearchKind) -> LibraryLoad,

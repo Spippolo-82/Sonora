@@ -4,10 +4,13 @@ import io.sonora.core.marks.SourceMarks
 import io.sonora.core.marks.albumsOf
 import io.sonora.core.marks.artistsOf
 import io.sonora.core.marks.markUri
+import io.sonora.core.model.ArtistRef
 import io.sonora.core.model.CanonicalEntity
+import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.YouTubeSource
+import io.sonora.ui.sources.pages.artistAndAlbum
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.ui.AppGraph
@@ -32,22 +35,23 @@ internal class YouTubeItemRoutes(
 
 /**
  * The signed-in YouTube Music library's playlists, albums and artists; a tap opens the item's page. Not [signedIn] it
- * holds the albums and artists with a heart or stars, which are kept here.
+ * holds what has a heart or stars, which are kept here: the kinds [marked].
  */
-internal fun youtubeMusicLibrarySource(label: String, graph: AppGraph, routes: YouTubeItemRoutes, signedIn: Boolean): LibrarySource {
+internal fun youtubeMusicLibrarySource(label: String, graph: AppGraph, routes: YouTubeItemRoutes, signedIn: Boolean, marked: Set<SearchKind>): LibrarySource {
     val library = YouTubeMusicLibrary(graph, routes)
     return LibrarySource(
         AppSource.YouTubeMusic.key,
         AppSource.YouTubeMusic.icon,
         label,
-        setOfNotNull(SearchKind.Playlists.takeIf { signedIn }, SearchKind.Albums, SearchKind.Artists),
+        if (signedIn) setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists) else marked,
         withMarked = { kind -> if (signedIn) library.withMarked(kind) else null },
+        markedKinds = if (signedIn) setOf(SearchKind.Songs) else emptySet(),
     ) { kind -> if (signedIn) library.saved(kind) else library.marked(kind) }
 }
 
-/** Whether these marks give a heart or stars to an album or artist of YouTube. */
-internal fun Map<String, ItemMark>.holdYouTubeCollections(): Boolean =
-    markedYouTube(MediaEntityType.Album).isNotEmpty() || markedYouTube(MediaEntityType.Artist).isNotEmpty()
+/** The kinds of which these marks give a heart or stars to something of YouTube. */
+internal fun Map<String, ItemMark>.youtubeKinds(): Set<SearchKind> =
+    setOf(SearchKind.Albums, SearchKind.Artists, SearchKind.Songs).filterTo(HashSet()) { kind -> kind.entityType()?.let { markedYouTube(it).isNotEmpty() } == true }
 
 private fun Map<String, ItemMark>.markedYouTube(type: MediaEntityType): List<MediaUri> = mapNotNull { (key, mark) ->
     SourceMarks.uriOf(key)?.takeIf { (mark.liked || mark.rating > 0) && it.sourceType == YouTubeSource.SOURCE_TYPE && it.entityType == type }
@@ -62,9 +66,10 @@ private class YouTubeMusicLibrary(private val graph: AppGraph, private val route
         }
     }
 
-    fun marked(kind: SearchKind): LibraryLoad = liveLibrary(flow { emit(beside(kind, emptyList())) })
+    fun marked(kind: SearchKind): LibraryLoad = if (kind == SearchKind.Songs) songs(liked = false) else liveLibrary(flow { emit(beside(kind, emptyList())) })
 
     fun withMarked(kind: SearchKind): LibraryLoad {
+        if (kind == SearchKind.Songs) return songs(liked = true)
         val library = saved(kind)
         return LibraryLoad(
             saved = { null },
@@ -79,6 +84,35 @@ private class YouTubeMusicLibrary(private val graph: AppGraph, private val route
                 failure?.let { throw it }
             },
         )
+    }
+
+    /** What is marked here, and with [liked] what the account likes: first what is known, then what YouTube tells of the rest. */
+    private fun songs(liked: Boolean): LibraryLoad = liveLibrary(
+        flow {
+            val likes = if (liked) likedVideos(graph) else emptyMap()
+            val ids = (graph.marks.all().markedYouTube(MediaEntityType.Track).map { it.entityId } + likes.keys).distinct()
+            fun listed(known: Map<String, YtFeedItem>) = ids.mapNotNull(known::get).map { song(it, liked = true.takeIf { _ -> it.id in likes }) }
+            emit(listed(graph.playHistory?.videoCards(ids.filter { it !in likes }).orEmpty() + likes))
+            emit(listed(videosOf(graph, ids, likes, graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTubeMusic.key)))))
+        },
+    )
+
+    private fun song(item: YtFeedItem, liked: Boolean?): SearchHit {
+        val track = item.toTrack()
+        return SearchHit(
+            "y:s:${item.id}",
+            SearchKind.Songs,
+            AppSource.YouTubeMusic.key,
+            track.title,
+            track.artistAndAlbum(),
+            track.artworkUrl,
+            entity = track,
+            track = LibraryTrack.Source(track) { entity -> routes.itemOf(entity)?.let(routes.open) },
+            artist = track.artists.firstOrNull()?.name,
+            durationMs = track.durationMs,
+            rated = track.uri,
+            liked = liked,
+        ) {}
     }
 
     /** The marked items of [kind] that are not among [listed]. */
@@ -108,6 +142,7 @@ private class YouTubeMusicLibrary(private val graph: AppGraph, private val route
 private fun SearchKind.entityType(): MediaEntityType? = when (this) {
     SearchKind.Albums -> MediaEntityType.Album
     SearchKind.Artists -> MediaEntityType.Artist
+    SearchKind.Songs -> MediaEntityType.Track
     else -> null
 }
 
@@ -116,4 +151,15 @@ private fun YtFeedItem.isOf(kind: SearchKind): Boolean = when (kind) {
     SearchKind.Albums -> this.kind == YtFeedItem.KIND_PLAYLIST && album
     SearchKind.Artists -> this.kind == YtFeedItem.KIND_CHANNEL
     else -> false
+}
+
+private fun YtFeedItem.toTrack(): CanonicalTrack {
+    val channel = channelUrl?.substringAfter("/channel/", "")?.substringBefore('/')?.substringBefore('?')?.takeIf { it.isNotEmpty() }
+    return CanonicalTrack(
+        YouTubeSource.trackUri(id),
+        title,
+        artists = listOfNotNull(channelTitle?.takeIf { it.isNotBlank() }?.let { ArtistRef(it, channel?.let { id -> YouTubeSource.uri(MediaEntityType.Artist, id) }) }),
+        durationMs = durationMs,
+        artworkUrl = thumbs.largestThumbUrl(),
+    )
 }
