@@ -2,6 +2,24 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.3.1
+
+### NEW
+- Long press an album or artist cover for its menu: stars, heart, play, queue, playlist, download ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+- ⋮ menu on the albums and artists of Search, a server and the device too ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+- Hearts and stars for several songs at once, from the selection's ⋮ menu ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+- Hearts and stars in the numbered songs of an album and in Now Playing's album and artist sheet ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+- Android Auto: ask by voice for your favorites ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+- Swipe on the videos of YouTube's lists too ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+
+### FIXED
+- Jellyfin: Favorites lists only the albums and artists with a heart ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+- Hearts and stars on similar artists too ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+
+### IMPROVED
+- The favorite swipe says when it takes the heart away ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+- The heart in the notification and in the car says what it does ([7d58f9d](https://github.com/Spippolo-82/Sonora/commit/7d58f9dacdd95c60a5f9d784eeb5eb873b1deda2))
+
 ## 4.3.0
 
 ### NEW
