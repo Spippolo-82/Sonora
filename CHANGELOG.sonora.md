@@ -2,6 +2,23 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.3.0
+
+### NEW
+- Swipe on songs in the Library, Search, every playlist and Downloads too ([6ea7791](https://github.com/Spippolo-82/Sonora/commit/6ea77910b68d6394f7f4c2a6f80e770d24d47e44))
+- The "Add to favorites" swipe works on device songs and YouTube videos ([6ea7791](https://github.com/Spippolo-82/Sonora/commit/6ea77910b68d6394f7f4c2a6f80e770d24d47e44))
+- Android Auto: Favorites lists the songs with a heart from every source ([c2312c8](https://github.com/Spippolo-82/Sonora/commit/c2312c81273cc3777de02d057e7449858b79ce82))
+- Backup: hearts and stars are saved too, also when you send your accounts to another device ([9650efb](https://github.com/Spippolo-82/Sonora/commit/9650efb506dcc8e56a9b975b0249533df0d7c8b7))
+
+### FIXED
+- Hearts and stars stay on a device song after its file is moved or renamed ([9650efb](https://github.com/Spippolo-82/Sonora/commit/9650efb506dcc8e56a9b975b0249533df0d7c8b7))
+- Hearts and stars on the covers of the server and device pages too ([6ea7791](https://github.com/Spippolo-82/Sonora/commit/6ea77910b68d6394f7f4c2a6f80e770d24d47e44))
+- A long swipe no longer leaves the row open ([6ea7791](https://github.com/Spippolo-82/Sonora/commit/6ea77910b68d6394f7f4c2a6f80e770d24d47e44))
+
+### IMPROVED
+- A server's Favorites mix plays its songs with a heart, as on the Home ([c2312c8](https://github.com/Spippolo-82/Sonora/commit/c2312c81273cc3777de02d057e7449858b79ce82))
+- Fuller ⋮ menu for songs in Search and in playlists of several sources ([6ea7791](https://github.com/Spippolo-82/Sonora/commit/6ea77910b68d6394f7f4c2a6f80e770d24d47e44))
+
 ## 4.2.38
 
 ### NEW
