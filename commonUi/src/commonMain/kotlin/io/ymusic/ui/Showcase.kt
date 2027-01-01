@@ -156,6 +156,7 @@ internal fun rememberShowcaseSeed(url: String?): Color? {
 }
 
 private const val SHOWCASE_BLEND_MS = 500
+private val ShowcaseButtonsBesideCoverMinWidth = 400.dp
 
 @Composable
 private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseColors, pillSpace: Dp, onPillHeight: (Dp) -> Unit) {
@@ -164,6 +165,8 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseCo
         val coverShown: Dp = if (slide.wide) (coverHeight * 16f / 9f).coerceAtMost(maxWidth * 0.4f) else coverHeight
         val coverShownHeight = if (slide.wide) coverShown * 9f / 16f else coverHeight
         val textStart = 16.dp + coverShown + 16.dp
+        // Beside a small cover the heart leaves the button too little room for its label.
+        val fromEdge = slide.wide || slide.favorite != null && maxWidth < ShowcaseButtonsBesideCoverMinWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
         Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -188,7 +191,7 @@ private fun ShowcasePage(slide: ShowcaseSlide, busy: Boolean, colors: ShowcaseCo
                 }
             }
             Row(
-                Modifier.padding(start = if (slide.wide) 16.dp else textStart, end = 16.dp, top = 16.dp),
+                Modifier.padding(start = if (fromEdge) 16.dp else textStart, end = 16.dp, top = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
