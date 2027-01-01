@@ -16,6 +16,10 @@ object LocalSource {
     fun fileUri(address: String): MediaUri? =
         address.takeIf { it.isNotEmpty() }?.let { MediaUri(FILE_TYPE, INSTANCE_ID, MediaEntityType.Track, it) }
 
+    /** What the heart and stars of the device's album or artist called [name] are kept under, however it is capitalized. */
+    fun markUri(type: MediaEntityType, name: String?): MediaUri? =
+        name?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let { MediaUri(SOURCE_TYPE, INSTANCE_ID, type, it) }
+
     fun trackUri(itemId: Long): MediaUri = MediaUri(SOURCE_TYPE, INSTANCE_ID, MediaEntityType.Track, itemId.toString())
 }
 

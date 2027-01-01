@@ -105,10 +105,13 @@ interface MusicServer {
     /** A stream of the song transcoded to a format every engine decodes, or null when the server can't transcode. */
     suspend fun transcodedStream(songId: String): String? = null
 
-    /** Whether the user marked the song a favorite on the server. */
-    suspend fun isStarred(songId: String): Boolean
+    /** Whether the user can mark songs as favorites on this server; where not, the heart stays on the device. */
+    val starsSongs: Boolean get() = true
 
-    suspend fun setStarred(songId: String, starred: Boolean)
+    /** Whether the user marked the song a favorite on the server. */
+    suspend fun isStarred(songId: String): Boolean = false
+
+    suspend fun setStarred(songId: String, starred: Boolean) {}
 
     /** Reports the song as playing now, or with [submission] as played (the server's play count). */
     suspend fun scrobble(songId: String, submission: Boolean)

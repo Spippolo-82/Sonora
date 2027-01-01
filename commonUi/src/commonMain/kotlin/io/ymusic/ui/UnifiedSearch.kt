@@ -76,8 +76,9 @@ internal class SearchHit(
     val addedAt: Long? = null,
     val year: Int? = null,
     val plays: Int? = null,
-    /** What its stars are kept under, and the ones its source listed; a device song has its own. */
+    /** What its heart and stars are kept under, and the ones its source listed, null where it does not tell; a device song has its own. */
     val rated: MediaUri? = null,
+    val liked: Boolean? = null,
     val stars: Int? = null,
     val open: () -> Unit,
 )

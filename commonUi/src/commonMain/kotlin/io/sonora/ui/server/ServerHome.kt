@@ -56,6 +56,7 @@ import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
 import io.ymusic.ui.resources.server_home_starred
 import io.ymusic.ui.resources.smart_server_new
+import io.ymusic.ui.server.rememberAlbumMark
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
@@ -197,7 +198,7 @@ private fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Un
         album.name,
         album.artist,
         Symbols.Outlined.Album,
-        overlay = { CoverBadgeMarks(album.starred, album.rating) },
+        overlay = { CoverBadgeMarks(rememberAlbumMark(server, album)) },
         onClick = onClick,
     )
 }

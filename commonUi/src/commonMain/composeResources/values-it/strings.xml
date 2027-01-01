@@ -1375,8 +1375,6 @@
     <string name="library_scan">Scansiona</string>
     <string name="library_column_duration">Durata</string>
     <string name="library_filter_clear">Cancella il filtro</string>
-    <string name="library_favorite_added">Aggiunto ai preferiti</string>
-    <string name="library_favorite_removed">Tolto dai preferiti</string>
     <string name="library_extra_downloaded">Scaricati</string>
     <string name="library_filter">Filtra</string>
     <string name="library_favorites_only">Solo preferiti</string>
@@ -1399,6 +1397,10 @@
     <string name="library_playlist_restore">Ripristina una copia</string>
     <string name="library_filters">Filtri</string>
     <string name="library_rating">Valutazione</string>
+    <string name="cover_favorite">Preferito</string>
+    <string name="library_extra_rated">Con stelle</string>
+    <string name="library_order_best">Prima i voti più alti</string>
+    <string name="library_order_worst">Prima i voti più bassi</string>
     <string name="library_rating_any">Tutte</string>
     <string name="library_rating_five">5 stelle</string>
     <plurals name="library_rating_least">

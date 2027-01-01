@@ -36,6 +36,7 @@ import io.ymusic.ui.resources.artist_about
 import io.ymusic.ui.resources.artist_less
 import io.ymusic.ui.resources.artist_more
 import io.ymusic.ui.resources.artist_wikipedia
+import io.ymusic.ui.server.rememberAlbumMark
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -96,7 +97,7 @@ internal fun GridAlbum(server: MusicServer, album: ServerAlbum, showArtist: Bool
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
             ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
-            CoverBadgeMarks(album.starred, album.rating)
+            CoverBadgeMarks(rememberAlbumMark(server, album))
         }
         Column(Modifier.padding(horizontal = CardTextInset)) {
             Text(album.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))

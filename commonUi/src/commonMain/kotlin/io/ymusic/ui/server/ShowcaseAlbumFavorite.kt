@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.sonora.core.marks.CoverMark
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
@@ -15,6 +16,7 @@ import io.ymusic.ui.LocalPlayback
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.ShowcaseFavorite
 import io.ymusic.ui.load
+import io.ymusic.ui.rememberCoverMark
 
 /** The showcase heart of [album]: as its list says until the marks have asked the server. */
 @Composable
@@ -30,4 +32,11 @@ internal fun rememberShowcaseAlbumFavorite(server: MusicServer?, album: ServerAl
     val kept = mark
     val liked = if (kept != null && (asked || kept.likeWaiting)) kept.liked else album.starred
     return ShowcaseFavorite(liked) { playback.setLiked(uri, !liked) { snackbar(errorText(it).load()) } }
+}
+
+/** What [album]'s cover shows; a server that keeps no hearts for albums leaves that to this device. */
+@Composable
+internal fun rememberAlbumMark(server: MusicServer, album: ServerAlbum): CoverMark {
+    val uri = remember(server, album.id) { ServerSource.uri(server.account, MediaEntityType.Album, album.id) }
+    return rememberCoverMark(uri, album.starred.takeIf { server.starsAlbums }, album.rating)
 }

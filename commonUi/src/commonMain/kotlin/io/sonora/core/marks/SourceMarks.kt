@@ -19,6 +19,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -31,6 +33,7 @@ import kotlinx.coroutines.sync.withLock
  */
 class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegistry, private val scope: CoroutineScope, private val log: Logger?) {
     private val turns = MutableStateFlow<Map<String, Mutex>>(emptyMap())
+    private val heard = MutableStateFlow(HeardMarks())
 
     init {
         scope.launch {
@@ -51,8 +54,9 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
         exchange(uri)
     }
 
-    /** Whether [uri] is a favorite now, its source asked first; null when it did not answer. */
-    suspend fun likedNow(uri: MediaUri): Boolean? = if (exchange(uri) == null) kept.get(keyOf(uri)).liked else null
+    /** Whether [uri] is a favorite now, its source asked first where it keeps favorites; null when it did not answer. */
+    suspend fun likedNow(uri: MediaUri): Boolean? =
+        if (favoritesOf(uri) == null || exchange(uri) == null) kept.get(keyOf(uri)).liked else null
 
     /** Keeps the heart here, then sends it; [onRefused] hears of a source that answered and would not take it. */
     fun setLiked(uri: MediaUri, liked: Boolean, onRefused: suspend (Throwable) -> Unit = {}) = change(uri, onRefused) { kept.setLiked(it, liked) }
@@ -68,6 +72,9 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
 
     /** [all] again after every change. */
     fun changes(): Flow<Map<String, ItemMark>> = kept.changes()
+
+    /** The marks kept, to read a list's items with, again after every change. */
+    fun listed(): Flow<ListedMarks> = kept.changes().combine(heard, ::ListedMarks)
 
     private fun change(uri: MediaUri, onRefused: suspend (Throwable) -> Unit, keep: suspend (String) -> Unit) {
         scope.launch {
@@ -98,20 +105,29 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
         val mark = kept.get(key)
         if (mark.likeWaiting && !source.mayKeepNone) {
             source.setFavorite(uri, mark.liked)
-            return kept.likeSent(key, mark.liked)
+            kept.likeSent(key, mark.liked)
+            return heard.update { it.copy(likes = it.likes + key) }
         }
         val there = source.isFavorite(uri) ?: return
-        if (!mark.likeWaiting) return kept.likeRead(key, there)
-        if (there != mark.liked) source.setFavorite(uri, mark.liked)
-        kept.likeSent(key, mark.liked)
+        if (mark.likeWaiting) {
+            if (there != mark.liked) source.setFavorite(uri, mark.liked)
+            kept.likeSent(key, mark.liked)
+        } else {
+            kept.likeRead(key, there)
+        }
+        heard.update { it.copy(likes = it.likes + key) }
     }
 
     private suspend fun matchRating(source: RatingCapability, uri: MediaUri) {
         val key = keyOf(uri)
         val mark = kept.get(key)
-        if (!mark.ratingWaiting) return kept.ratingRead(key, source.rating(uri) ?: 0)
-        source.setRating(uri, mark.rating)
-        kept.ratingSent(key, mark.rating)
+        if (mark.ratingWaiting) {
+            source.setRating(uri, mark.rating)
+            kept.ratingSent(key, mark.rating)
+        } else {
+            kept.ratingRead(key, source.rating(uri) ?: 0)
+        }
+        heard.update { it.copy(ratings = it.ratings + key) }
     }
 
     private suspend fun sendWaiting() {
@@ -158,6 +174,9 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
             uri.sourceType == LocalSource.FILE_TYPE -> FILE_KEY + uri.entityId
             else -> uri.toString()
         }
+
+        /** The video a [keyOf] key names; null for anything else. */
+        fun videoIdOf(key: String): String? = key.takeIf { it.startsWith(YOUTUBE_KEY) }?.removePrefix(YOUTUBE_KEY)?.takeIf { it.isNotEmpty() }
 
         private fun uriOf(key: String): MediaUri? = when {
             key.startsWith(SERVER_KEY) -> {

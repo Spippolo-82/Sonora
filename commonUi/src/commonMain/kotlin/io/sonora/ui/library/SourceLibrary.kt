@@ -109,6 +109,7 @@ private class SourceHits(
             ) { browse?.albumTracks(album.uri).orEmpty() },
             year = album.year,
             rated = album.uri,
+            liked = album.favorite,
             stars = album.rating,
         ) { open(album) }
     }
@@ -128,6 +129,7 @@ private class SourceHits(
             artist.artworkUrl,
             round = true,
             menu = menu(artist, listOfNotNull(radio.takeIf { graph.core.sources.canStartRadio(artist.uri) }), songs),
+            rated = artist.uri,
         ) { open(artist) }
     }
 

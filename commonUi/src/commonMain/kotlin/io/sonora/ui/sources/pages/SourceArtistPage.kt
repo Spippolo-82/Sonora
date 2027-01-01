@@ -36,6 +36,7 @@ import io.ymusic.ui.DetailHero
 import io.ymusic.ui.SERVER_PAGE
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.artist_similar
@@ -121,7 +122,7 @@ internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
                             subtitle = album.year?.toString(),
                         ) { shape ->
                             ArtImage(album.artworkUrl, shape) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
-                            CoverBadgeMarks(album.favorite == true, album.rating)
+                            CoverBadgeMarks(rememberCoverMark(album.uri, album.favorite, album.rating))
                         }
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }

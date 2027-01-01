@@ -11,14 +11,7 @@ import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerSource
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.search.playServerSongs
-import io.ymusic.dynamicengine.yt.YtFeedItem
-import io.ymusic.dynamicengine.yt.YtFeedPage
-import io.ymusic.dynamicengine.yt.extractAccountLibrary
-import io.ymusic.dynamicengine.yt.extractChannelDetail
-import io.ymusic.dynamicengine.yt.extractPlaylistDetail
-import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
-import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibraryLoad
 import io.ymusic.ui.MenuIcons
@@ -27,36 +20,22 @@ import io.ymusic.ui.SERVER_PAGE
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.ServerReveal
-import io.ymusic.ui.YtFeedItemsCodec
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.largestThumbUrl
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.account_liked_videos
-import io.ymusic.ui.resources.account_subscriptions
-import io.ymusic.ui.resources.account_watch_later
-import io.ymusic.ui.resources.cd_download
-import io.ymusic.ui.resources.favorite_add
-import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.lib_recently_played
 import io.ymusic.ui.resources.library_extra_all_artists
-import io.ymusic.ui.resources.library_extra_history
-import io.ymusic.ui.resources.library_favorite_added
-import io.ymusic.ui.resources.library_favorite_removed
 import io.ymusic.ui.resources.library_tab_genres
-import io.ymusic.ui.resources.library_tab_playlists
 import io.ymusic.ui.resources.menu_go_to_artist
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.mix_empty
 import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.server.ServerOffline
-import io.ymusic.ui.toYtMedia
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
@@ -101,7 +80,6 @@ internal class ServerHits(
                         null
                     }
                 },
-                favoriteEntry(MediaEntityType.Album, album.id, album.starred).takeIf { server.starsAlbums },
             ),
             server = server,
             share = { it.album(album) },
@@ -118,20 +96,12 @@ internal class ServerHits(
             year = album.year,
             plays = album.playCount,
             rated = ServerSource.uri(server.account, MediaEntityType.Album, album.id),
+            liked = album.starred.takeIf { server.starsAlbums },
             stars = album.rating,
         ) {
             onReveal(ServerReveal.Album(album))
         }
     }
-
-    /** [listed] is what the list said; the server is asked again on the tap, so a stale list cannot undo the wish. */
-    private fun favoriteEntry(type: MediaEntityType, id: String, listed: Boolean) =
-        HitMenuEntry(if (listed) Res.string.favorite_remove else Res.string.favorite_add, if (listed) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder) {
-            val uri = ServerSource.uri(server.account, type, id)
-            val on = !(graph.marks.likedNow(uri) ?: listed)
-            coordinator.setLiked(uri, on)
-            if (on) Res.string.library_favorite_added else Res.string.library_favorite_removed
-        }
 
     suspend fun artists(artists: List<ServerArtist>): List<SearchHit> {
         val starred = if (!server.starsArtists) {
@@ -142,7 +112,7 @@ internal class ServerHits(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                graph.logger?.fork("merged-library")?.log(Logger.Level.WARN, "the favorite artists failed to load; their menus offer no favorite", e)
+                graph.logger?.fork("merged-library")?.log(Logger.Level.WARN, "the favorite artists failed to load; they show the hearts kept on the device", e)
                 null
             }
         }
@@ -159,12 +129,22 @@ internal class ServerHits(
                     val seed = songs().firstOrNull()
                     if (seed != null && coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, seed.id))) null else Res.string.mix_empty
                 },
-                starred?.let { favoriteEntry(MediaEntityType.Artist, artist.id, artist.id in it) },
             ),
             server = server,
             share = { it.artist(artist, null) },
         )
-        return SearchHit("$key:r:${artist.id}", SearchKind.Artists, key, artist.name, null, cover(artist.coverId), round = true, menu = menu) {
+        return SearchHit(
+            "$key:r:${artist.id}",
+            SearchKind.Artists,
+            key,
+            artist.name,
+            null,
+            cover(artist.coverId),
+            round = true,
+            menu = menu,
+            rated = ServerSource.uri(server.account, MediaEntityType.Artist, artist.id),
+            liked = starred?.let { artist.id in it },
+        ) {
             onReveal(ServerReveal.Artist(artist))
         }
     }
@@ -186,6 +166,7 @@ internal class ServerHits(
             year = song.year,
             plays = song.playCount,
             rated = ServerSource.uri(server.account, MediaEntityType.Track, song.id),
+            liked = song.starred.takeIf { server.starsSongs },
             stars = song.rating,
         ) {
             scope.launch { playServerSongs(server, songs, index, graph, coordinator) }
@@ -209,10 +190,10 @@ internal fun serverFavorites(hits: ServerHits, kind: SearchKind): LibraryLoad? {
 
 /** Every artist of the server (its Artists tab lists the album artists), the server's genres, one opening its albums and songs on the server's page, and the songs played last. */
 internal fun serverLibraryExtras(hits: ServerHits) = listOfNotNull(
-    LibraryExtra("server.artists", Res.string.library_extra_all_artists, SearchKind.Artists) {
+    LibraryExtra("server.artists", Res.string.library_extra_all_artists, SearchKind.Artists, marked = true) {
         liveLibrary(flow { emit(hits.artists(hits.server.artists())) })
     },
-    LibraryExtra("server.recent", Res.string.lib_recently_played, SearchKind.Songs, ordered = true) {
+    LibraryExtra("server.recent", Res.string.lib_recently_played, SearchKind.Songs, ordered = true, marked = true) {
         liveLibrary(flow { emit(hits.songs(hits.server.songs(SongSort.RecentlyPlayed, LibraryFilter(), start = 0, count = SERVER_PAGE))) })
     }.takeIf { SongSort.RecentlyPlayed in hits.server.songSorts },
     LibraryExtra("server.genres", Res.string.library_tab_genres, SearchKind.Albums) {
@@ -231,86 +212,3 @@ internal fun serverLibraryExtras(hits: ServerHits) = listOfNotNull(
         })
     },
 )
-
-/** A YouTube list page after page, growing as they arrive, up to [YOUTUBE_LIST_PAGES]. */
-internal fun youtubePaged(fetch: suspend (continuation: String?) -> YtFeedPage): Flow<List<YtFeedItem>> = flow {
-    val all = LinkedHashMap<String, YtFeedItem>()
-    var next: String? = null
-    var pages = 0
-    do {
-        val page = fetch(next)
-        page.sections.flatMap { it.items }.forEach { all.getOrPut(it.kind + it.id) { it } }
-        emit(all.values.toList())
-        val token = page.continuation ?: page.sections.lastOrNull()?.continuation
-        next = token.takeIf { it != next }
-    } while (next != null && ++pages < YOUTUBE_LIST_PAGES)
-}
-
-private const val YOUTUBE_LIST_PAGES = 20
-
-/** The account's watch history, liked videos, Watch later, playlists and subscribed channels, in YouTube's order. */
-internal fun youtubeLibraryExtras(
-    graph: AppGraph,
-    coordinator: PlaybackCoordinator,
-    onOpen: (YtFeedItem) -> Unit,
-    onDownload: ((YtFeedItem) -> Unit)?,
-): List<LibraryExtra> {
-    fun extra(id: String, label: org.jetbrains.compose.resources.StringResource, wanted: String, page: suspend (Logger?, String?) -> YtFeedPage): LibraryExtra {
-        val shape = when (wanted) {
-            YtFeedItem.KIND_CHANNEL -> SearchKind.Artists
-            YtFeedItem.KIND_PLAYLIST -> SearchKind.Playlists
-            else -> SearchKind.Videos
-        }
-        return LibraryExtra("youtube.$id", label, shape, ordered = true) {
-            val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTube.key, "list" to id))
-            val items = youtubePaged { page(log, it) }.map { all -> all.filter { it.kind == wanted } }
-            savedLibrary(graph.playHistory?.screenCache, "library:youtube:$id", YtFeedItemsCodec, log, items) { all ->
-                all.map { item ->
-                    SearchHit(
-                        "y:$id:${item.id}",
-                        shape,
-                        AppSource.YouTube.key,
-                        item.title,
-                        listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
-                        item.thumbs.largestThumbUrl(),
-                        round = shape == SearchKind.Artists,
-                        menu = youtubeMenu(graph, item, onDownload),
-                    ) { if (item.kind == YtFeedItem.KIND_VIDEO) coordinator.playNow(item) else onOpen(item) }
-                }
-            }
-        }
-    }
-    return listOf(
-        extra("history", Res.string.library_extra_history, YtFeedItem.KIND_VIDEO) { log, next -> graph.engines.extractChannelDetail("/feed/history", next, log) },
-        extra("liked", Res.string.account_liked_videos, YtFeedItem.KIND_VIDEO) { log, next -> graph.engines.extractPlaylistDetail("/playlist?list=LL", next, log) },
-        extra("later", Res.string.account_watch_later, YtFeedItem.KIND_VIDEO) { log, next -> graph.engines.extractPlaylistDetail("/playlist?list=WL", next, log) },
-        extra("playlists", Res.string.library_tab_playlists, YtFeedItem.KIND_PLAYLIST) { log, next ->
-            graph.engines.extractAccountLibrary(continuation = next, logger = log)
-        },
-        extra("subscriptions", Res.string.account_subscriptions, YtFeedItem.KIND_CHANNEL) { log, next ->
-            graph.engines.extractChannelDetail("/feed/subscriptions", next, log)
-        },
-    )
-}
-
-/** A YouTube item's menu: its own entries, after play and queue for a playlist or an album, or a channel's page of videos. */
-internal fun youtubeMenu(graph: AppGraph, item: YtFeedItem, onDownload: ((YtFeedItem) -> Unit)?): HitMenu {
-    val url = item.url.takeIf { item.kind == YtFeedItem.KIND_PLAYLIST || item.kind == YtFeedItem.KIND_CHANNEL }
-    val items: (suspend () -> List<PlayableItem>)? = url?.let {
-        {
-            val pages = if (item.kind == YtFeedItem.KIND_CHANNEL) {
-                flow { emit(graph.engines.extractChannelDetail(it).sections.flatMap { section -> section.items }) }
-            } else {
-                youtubePaged { next -> graph.engines.extractPlaylistDetail(it, next) }
-            }
-            pages.last().filter { video -> video.kind == YtFeedItem.KIND_VIDEO }.distinctBy { video -> video.id }.map { video -> video.toYtMedia() }
-        }
-    }
-    val download = onDownload?.takeIf { item.kind == YtFeedItem.KIND_PLAYLIST && item.url != null }?.let {
-        HitMenuEntry(Res.string.cd_download, MenuIcons.Download) {
-            it(item)
-            null
-        }
-    }
-    return HitMenu(items = items, entries = listOfNotNull(download), youtube = item)
-}

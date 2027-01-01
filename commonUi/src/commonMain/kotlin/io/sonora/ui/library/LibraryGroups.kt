@@ -42,11 +42,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
+import io.sonora.core.marks.CoverMark
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.LocalSource
 import io.sonora.ui.widgets.GradientTile
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.SettingsStore
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CenteredBox
+import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DetailHero
 import io.ymusic.ui.GridSubStyle
@@ -58,6 +63,7 @@ import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.RowBadgeMarks
 import io.ymusic.ui.SortBar
 import io.ymusic.ui.SortControl
 import io.ymusic.ui.SortRoundButton
@@ -69,6 +75,8 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemList
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.railStableWidth
+import io.ymusic.ui.rememberCoverMark
+import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.rememberSortState
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.lib_view_grid
@@ -149,6 +157,7 @@ internal fun GroupedList(
         } else {
             Column {
                 DrillDownHeader("", onBack = { group = null }, trailing = { SortControl(songSortOptions.map { it.label }, songSort) })
+                val mark = rememberItemMark(coordinator, remember(selected, style) { if (selected == unknownLabel) null else style.markUri(selected) })
                 val groupArt = groupSongs.firstOrNull(::hasArtSource)?.let(::localArtUrl)
                 DetailHero(
                     title = selected,
@@ -157,6 +166,10 @@ internal fun GroupedList(
                     subtitle = if (icon == Symbols.Default.Album) groupSongs.mapNotNull { it.artist?.takeIf(String::isNotBlank) }.distinct().singleOrNull() else null,
                     facts = songsFacts(groupSongs),
                     round = icon == Symbols.Default.Person,
+                    liked = mark.liked,
+                    onLike = mark.toggleLike,
+                    rating = mark.rating,
+                    onRate = mark.rate,
                     onPlay = groupSongs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, 0) } },
                     onShuffle = groupSongs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, it.indices.random(), shuffle = true) } },
                 )
@@ -226,6 +239,13 @@ internal fun GroupedList(
 /** How a Library tab shows its groups: albums as cards or rows, artists as round rows, genres as tiles. */
 internal enum class LibraryGroupStyle { Albums, Artists, Genres }
 
+/** What the heart and stars of the group called [name] are kept under; a genre has none. */
+private fun LibraryGroupStyle.markUri(name: String): MediaUri? = when (this) {
+    LibraryGroupStyle.Albums -> LocalSource.markUri(MediaEntityType.Album, name)
+    LibraryGroupStyle.Artists -> LocalSource.markUri(MediaEntityType.Artist, name)
+    LibraryGroupStyle.Genres -> null
+}
+
 /** What a group's row or card says under its name: an album's artist, an artist's albums, then the songs. */
 @Composable
 private fun groupSubtitle(style: LibraryGroupStyle, members: List<MediaStoreItem>): String {
@@ -243,11 +263,13 @@ private fun groupSubtitle(style: LibraryGroupStyle, members: List<MediaStoreItem
 @Composable
 private fun GroupRow(style: LibraryGroupStyle, icon: ImageVector, name: String, members: List<MediaStoreItem>, onOpen: () -> Unit) {
     val art = members.firstOrNull(::hasArtSource)?.let(::localArtUrl)
+    val mark = rememberCoverMark(remember(style, name) { style.markUri(name) })
+    val round = style == LibraryGroupStyle.Artists
     MediaRow(
         title = name,
         modifier = Modifier.clickable(onClick = onOpen),
         subtitle = groupSubtitle(style, members),
-        lead = MediaRowLead.Art(round = style == LibraryGroupStyle.Artists) { shape -> ArtImage(art, shape) { ThumbPlaceholder(icon, 24.dp) } },
+        lead = MediaRowLead.Art(round = round, marks = { RowBadgeMarks(mark, round) }) { shape -> ArtImage(art, shape) { ThumbPlaceholder(icon, 24.dp) } },
     )
 }
 
@@ -259,6 +281,7 @@ private fun GroupCard(style: LibraryGroupStyle, icon: ImageVector, name: String,
         artUrl = members.firstOrNull(::hasArtSource)?.let(::localArtUrl),
         title = name,
         subtitle = groupSubtitle(style, members),
+        mark = rememberCoverMark(remember(style, name) { style.markUri(name) }),
         onClick = onOpen,
     )
 }
@@ -273,6 +296,7 @@ internal fun LibraryGridCard(
     dimmed: Boolean = false,
     marked: Boolean = false,
     menu: ItemActions? = null,
+    mark: CoverMark? = null,
     onClick: () -> Unit,
 ) {
     // Dim the art + labels for an excluded folder, but keep any overflow menu at full strength so it
@@ -300,6 +324,7 @@ internal fun LibraryGridCard(
                     ThumbPlaceholder(icon, 28.dp)
                 }
             }
+            mark?.let { CoverBadgeMarks(it) }
             if (marked) {
                 Icon(
                     Symbols.Default.Download,

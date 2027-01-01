@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.Episode
+import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.playlists.SmartPlaylists
@@ -139,6 +141,7 @@ internal fun localLibrarySource(
                         addedAt = songs.maxOf { it.createdAt },
                         year = songs.firstNotNullOfOrNull { it.year },
                         plays = songs.sumOf { plays(it) },
+                        rated = LocalSource.markUri(MediaEntityType.Album, song.album),
                     ) { onGroup(LibraryGroupKind.Album, song) }
                 }
                 SearchKind.Artists -> all.filter { !it.artist.isNullOrBlank() }.groupBy { it.artist!!.lowercase() }.values.map { songs ->
@@ -146,7 +149,8 @@ internal fun localLibrarySource(
                     val albums = songs.mapNotNull { it.album?.takeIf(String::isNotBlank)?.lowercase() }.distinct().size
                     val count = if (albums > 0) getPluralString(Res.plurals.n_albums, albums, albums) else songCount(songs.size)
                     val menu = HitMenu(items = { all.filter { it.artist.equals(song.artist, ignoreCase = true) }.map { it.toLocalMedia() } })
-                    SearchHit("l:r:${song.artist}", SearchKind.Artists, AppSource.Local.key, song.artist!!, count, localArtUrl(song), round = true, menu = menu) {
+                    val marked = LocalSource.markUri(MediaEntityType.Artist, song.artist)
+                    SearchHit("l:r:${song.artist}", SearchKind.Artists, AppSource.Local.key, song.artist!!, count, localArtUrl(song), round = true, menu = menu, rated = marked) {
                         onGroup(LibraryGroupKind.Artist, song)
                     }
                 }
@@ -179,7 +183,7 @@ internal fun localLibrarySource(
 }
 
 /** The device's files that hold a video track, by name. */
-private fun localVideos(store: BetterMediaStore, coordinator: PlaybackCoordinator) = LibraryExtra(LOCAL_VIDEOS, Res.string.search_kind_videos, SearchKind.Videos) {
+private fun localVideos(store: BetterMediaStore, coordinator: PlaybackCoordinator) = LibraryExtra(LOCAL_VIDEOS, Res.string.search_kind_videos, SearchKind.Videos, marked = true) {
     liveLibrary(flow {
         val videos = withContext(Dispatchers.IO) { store.allItems() }.filter { it.videoCodec != null }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         emit(
