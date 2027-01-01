@@ -2,6 +2,22 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.36
+
+### NEW
+- Library: hearts and stars on the covers of songs, albums, artists and videos ([d604ba8](https://github.com/Spippolo-82/Sonora/commit/d604ba87efbaa61fe6bfcee8403326c94ae10305))
+- Library: songs, albums and artists can be sorted by rating ([d604ba8](https://github.com/Spippolo-82/Sonora/commit/d604ba87efbaa61fe6bfcee8403326c94ae10305))
+- Videos: a "Rated" list with every video you gave stars to, the highest first ([d604ba8](https://github.com/Spippolo-82/Sonora/commit/d604ba87efbaa61fe6bfcee8403326c94ae10305))
+- Albums and artists on the device take a heart and stars ([d604ba8](https://github.com/Spippolo-82/Sonora/commit/d604ba87efbaa61fe6bfcee8403326c94ae10305))
+
+### FIXED
+- Plex gets only your stars; the heart stays on the device ([d604ba8](https://github.com/Spippolo-82/Sonora/commit/d604ba87efbaa61fe6bfcee8403326c94ae10305))
+- Library: the order sheet's tiles follow their rows when the order changes ([d604ba8](https://github.com/Spippolo-82/Sonora/commit/d604ba87efbaa61fe6bfcee8403326c94ae10305))
+
+### IMPROVED
+- Library: "Favorites only" works with every source, and with the stars filter also for artists and videos ([d604ba8](https://github.com/Spippolo-82/Sonora/commit/d604ba87efbaa61fe6bfcee8403326c94ae10305))
+- The ⋮ menu of albums and artists has stars and heart at the top, as for songs ([d604ba8](https://github.com/Spippolo-82/Sonora/commit/d604ba87efbaa61fe6bfcee8403326c94ae10305))
+
 ## 4.2.35
 
 ### FIXED
