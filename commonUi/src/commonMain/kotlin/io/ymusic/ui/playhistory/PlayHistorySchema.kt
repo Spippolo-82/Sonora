@@ -10,12 +10,13 @@ import app.cash.sqldelight.db.SqlSchema
  * chart (legacy split: YtPlayHistoryDb vs YtVideoMetadataDb). [play_again] holds whole saved queues
  * ([PlayAgainStore]). [listen_log] has one row per listen, with its time ([ListenLog]); rows of either may come from a linked device.
  * [item_marks] holds the heart and stars of every item, and whether its source still has to be told ([ItemMarks]).
+ * [mark_file] tells the device files among them by what they hold ([MarkFiles]).
  * [folder_track] and [folder_playlist] index the music of network folders ([io.ymusic.ui.files.FolderIndex]).
  * [screen_cache] keeps the last content of a screen's shelves, shown at once while they refresh ([ScreenCache]).
  * [imported_watch_time] is how much of a row's watch time came from another app.
  */
 object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version: Long get() = 14
+    override val version: Long get() = 15
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         driver.exec(
@@ -43,6 +44,7 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         createFolderIndex(driver)
         createImportedWatchTime(driver)
         addMarksWaiting(driver)
+        createMarkFiles(driver)
         return QueryResult.Unit
     }
 
@@ -120,6 +122,9 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         if (oldVersion < 14) {
             addMarksWaiting(driver)
         }
+        if (oldVersion < 15) {
+            createMarkFiles(driver)
+        }
         return QueryResult.Unit
     }
 
@@ -161,6 +166,10 @@ object PlayHistorySchema : SqlSchema<QueryResult.Value<Unit>> {
         driver.exec("ALTER TABLE item_marks ADD COLUMN like_waiting INTEGER NOT NULL DEFAULT 0")
         driver.exec("ALTER TABLE item_marks ADD COLUMN rating_waiting INTEGER NOT NULL DEFAULT 0")
         driver.exec("UPDATE item_marks SET like_waiting = liked, rating_waiting = CASE WHEN rating > 0 THEN 1 ELSE 0 END")
+    }
+
+    private fun createMarkFiles(driver: SqlDriver) {
+        driver.exec("CREATE TABLE IF NOT EXISTS mark_file (key TEXT PRIMARY KEY NOT NULL, code TEXT NOT NULL)")
     }
 
     private fun createFolderIndex(driver: SqlDriver) {

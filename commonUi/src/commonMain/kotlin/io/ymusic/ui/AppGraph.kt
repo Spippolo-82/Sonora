@@ -408,6 +408,12 @@ class AppGraph(
         )
     }
 
+    /** Keeps the marks of device songs on their files; null without a library or a place to keep them. */
+    internal val fileMarks by lazy {
+        val store = mediaStore ?: return@lazy null
+        playHistory?.let { io.sonora.core.marks.FileMarks(it.marks, it.markFiles, store, logger?.fork("marks")) }
+    }
+
     /** The sources' songs by ref, for queues saved across a server's address or sign-in changing. */
     val serverRefs by lazy { io.ymusic.ui.server.ServerRefs(servers, core.sources, tracks, processScope, logger?.fork("server-refs")) }
 
@@ -484,6 +490,7 @@ class AppGraph(
         }
         bindPlayerCacheLimit(bindings)
         sync.start()
+        fileMarks?.start(bindings)
         bindings.launch {
             player.watchNextSeen.collect { seen ->
                 // The Recommended feed's raw material; a failed hand-off must never disturb playback.

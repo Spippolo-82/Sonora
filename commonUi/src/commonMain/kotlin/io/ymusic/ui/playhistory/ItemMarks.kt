@@ -69,6 +69,12 @@ class ItemMarks(private val driver: SqlDriver?) {
         update(from) { ItemMark() }
     }
 
+    /** Adds [marks] kept on another device, where there is none here yet. */
+    suspend fun adopt(marks: Map<String, ItemMark>) {
+        load()
+        marks.forEach { (key, mark) -> update(key) { if (it == ItemMark()) mark else it } }
+    }
+
     private suspend fun load() {
         loading.withLock {
             if (all.value != null) return
