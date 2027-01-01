@@ -38,6 +38,7 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DesignSpacing
+import io.ymusic.ui.InlineMarks
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.MoreMenu
@@ -114,21 +115,23 @@ internal fun SongList(
     }
 }
 
+/** A device song; one with a [number], on its album's page, is led by it and not by its art. */
 @Composable
 internal fun SongRow(
     song: MediaStoreItem,
     coordinator: PlaybackCoordinator? = null,
     selection: MultiSelection<Long>? = null,
+    number: Int? = null,
     onPlay: () -> Unit,
 ) {
     val keyboardMode = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val onSelect = selection?.let { { it.startKeepingFocus(song.id, keyboardMode) } }
     val actions = coordinator?.let { songActions(song, it, onSelect) }
-    SwipeActionsRow(actions.takeUnless { selection?.active == true }) { SongRowContent(song, selection, actions, coordinator?.graph, onPlay) }
+    SwipeActionsRow(actions.takeUnless { selection?.active == true }) { SongRowContent(song, selection, actions, coordinator?.graph, number, onPlay) }
 }
 
 @Composable
-private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>?, actions: ItemActions?, graph: AppGraph?, onPlay: () -> Unit) {
+private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>?, actions: ItemActions?, graph: AppGraph?, number: Int?, onPlay: () -> Unit) {
     val marks = rememberCoverMark(graph?.let { rememberMarkUri(it, remember(song) { song.toLocalMedia() }) })
     val sub = listOfNotNull(song.artist, song.album).joinToString(" · ")
     val length = song.durationMs?.takeIf { it > 0 }?.let { spokenDuration(it) }
@@ -169,10 +172,11 @@ private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>
     MediaRow(
         title = song.title,
         modifier = Modifier.then(gesture).a11yRowLabel(listOfNotNull(song.title, length, sub.ifEmpty { null }).joinToString(", ")),
-        subtitle = sub,
-        lead = MediaRowLead.Art(marks = { RowBadgeMarks(marks) }) { shape -> ArtImage(localArtUrl(song), shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
+        subtitle = sub.takeIf { number == null },
+        lead = number?.let { MediaRowLead.Number(it) } ?: MediaRowLead.Art(marks = { RowBadgeMarks(marks) }) { shape -> ArtImage(localArtUrl(song), shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
         playing = playing,
         duration = song.durationMs?.takeIf { it > 0 }?.let(::formatDuration),
+        marks = { if (number != null) InlineMarks(marks) },
         contentPadding = contentPadding,
         contentModifier = Modifier.a11ySilent(),
     ) {

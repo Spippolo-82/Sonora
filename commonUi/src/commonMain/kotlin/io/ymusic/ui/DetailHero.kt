@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +49,8 @@ internal class DetailChip(val icon: ImageVector, val label: String, val onClick:
  * The head of an album, playlist or artist page, the same for every source and drawn like the home's showcase: a wash
  * in the colors of the cover at [art], the cover beside the title, a subtitle that opens [onSubtitle] when given and
  * the pill of [facts]; under them Play, Shuffle, the heart and the stars where the page keeps them, then [chips] at
- * the end of the row, then [extras]. A free-text [meta] shows in the pill when there are no [facts].
+ * the end of the row, then [extras]. A page whose main action is not Play gives it as [wide], filling the rest of the
+ * row after its heart and stars. A free-text [meta] shows in the pill when there are no [facts].
  */
 @Composable
 internal fun DetailHero(
@@ -67,6 +70,7 @@ internal fun DetailHero(
     rating: Int? = null,
     onRate: (Int) -> Unit = {},
     chips: List<DetailChip> = emptyList(),
+    wide: (@Composable (Modifier) -> Unit)? = null,
     extras: @Composable ColumnScope.() -> Unit = {},
 ) {
     val shape = if (round) CircleShape else ShowcaseCoverShape
@@ -113,8 +117,8 @@ internal fun DetailHero(
                 }
             }
         }
-        if (onPlay != null || onShuffle != null || liked != null || rating != null || chips.isNotEmpty()) {
-            DetailActionRow(colors, onPlay, onShuffle, liked, onLike, rating, onRate, chips)
+        if (onPlay != null || onShuffle != null || liked != null || rating != null || chips.isNotEmpty() || wide != null) {
+            DetailActionRow(colors, onPlay, onShuffle, liked, onLike, rating, onRate, chips, wide)
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, content = extras)
     }
@@ -135,13 +139,14 @@ private fun DetailActionRow(
     rating: Int?,
     onRate: (Int) -> Unit,
     chips: List<DetailChip>,
+    wide: (@Composable (Modifier) -> Unit)?,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f, fill = wide != null), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onPlay != null || onShuffle != null) {
                 ShowcasePrimaryButton(
                     ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.nd_play_all), onClick = { onPlay?.invoke() }),
@@ -163,6 +168,7 @@ private fun DetailActionRow(
                     HoldRatingStar(it, onRate, Modifier.padding(horizontal = 4.dp), hitSize = 48.dp, offTint = colors.onBand)
                 }
             }
+            wide?.invoke(Modifier.weight(1f, fill = false).widthIn(max = WideActionMax).fillMaxWidth().heightIn(min = 48.dp))
         }
         if (chips.isNotEmpty()) {
             Row(Modifier.padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -172,4 +178,5 @@ private fun DetailActionRow(
     }
 }
 
+private val WideActionMax = 320.dp
 private const val DISABLED_ALPHA = 0.38f

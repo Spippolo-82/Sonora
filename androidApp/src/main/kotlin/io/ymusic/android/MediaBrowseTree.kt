@@ -169,6 +169,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         },
     )
 
+    private val favoriteAlbums = AutoFavoriteAlbums(graph, { server() }, { server, album -> albumItem(server, album, null) }, sourcePages::albums)
+
     /** The tab each page served was reached from, so a tab's [AutoView] reaches every page inside it. */
     private val tabOfPage = object : LinkedHashMap<String, AutoTab>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AutoTab>?) = size > TAB_OF_PAGE_MAX
@@ -214,6 +216,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             parentId == TAB_DEVICE -> listOf(
                 browsable(LIB_SONGS, getString(Res.string.library_tab_songs)),
                 browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)),
+                favoriteAlbumsItem(),
             )
             parentId == TAB_SMART -> listOf(favoritesItem()) + serverMixItems(getString(Res.string.server_mixes)) +
                 mixedPlaylistItems() +
@@ -230,15 +233,14 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                     .takeIf { server()?.listsAlbumArtists == true },
                 browsable(SRV_PLAYLISTS, getString(Res.string.nd_tab_playlists), style = LIST),
                 favoritesItem(),
-                browsable(SRV_STARRED, getString(Res.string.auto_favorite_albums), style = GRID)
-                    .takeIf { AlbumSort.Starred in server()?.albumSorts.orEmpty() },
+                favoriteAlbumsItem(),
             )
-            parentId == SRV_ALBUMS || parentId == SRV_STARRED -> {
+            parentId == SRV_STARRED -> favoriteAlbums.rows(fresh = page <= 0)
+            parentId == SRV_ALBUMS -> {
                 val server = server() ?: return emptyList()
-                val sort = if (parentId == SRV_STARRED) AlbumSort.Starred else AlbumSort.Name
                 val (start, count) = if (pageSize > 0 && page >= 0) page * pageSize to pageSize else 0 to SERVER_PAGE_MAX
                 paged = true
-                server.albums(sort, start, count.coerceAtMost(SERVER_PAGE_MAX)).map { albumItem(server, it, null) }
+                server.albums(AlbumSort.Name, start, count.coerceAtMost(SERVER_PAGE_MAX)).map { albumItem(server, it, null) }
             }
             // Whole, in one page: the car builds its A–Z index only from the items it has loaded.
             parentId == SRV_ARTISTS || parentId == SRV_ALBUM_ARTISTS -> {
@@ -872,6 +874,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     /** The songs with a heart of every source, listed as a mixed playlist is. */
     private suspend fun favoritesItem(): MediaItem =
         browsable(MIXED_LIST_PREFIX + FAVORITES_ID, getString(Res.string.quick_mix_starred), style = LIST, playableStyle = LIST)
+
+    private suspend fun favoriteAlbumsItem(): MediaItem = browsable(SRV_STARRED, getString(Res.string.auto_favorite_albums), style = GRID)
 
     private suspend fun mixedSongItems(containerId: String, fresh: Boolean): List<MediaItem> {
         val id = containerId.removePrefix(MIXED_LIST_PREFIX).toLongOrNull() ?: return emptyList()

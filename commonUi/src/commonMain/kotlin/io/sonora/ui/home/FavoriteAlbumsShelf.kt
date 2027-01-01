@@ -14,15 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.marks.albumsOf
+import io.sonora.core.marks.tellsOf
 import io.sonora.core.model.CanonicalAlbum
 import io.sonora.core.model.MediaEntityType
-import io.sonora.core.model.MediaUri
-import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
-import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.library.entityMenu
 import io.sonora.ui.server.AlbumCard
 import io.sonora.ui.sources.ActiveSources
@@ -41,14 +40,9 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.auto_favorite_albums
 import io.ymusic.ui.resources.nd_retry
-import io.ymusic.ui.resources.server_home_starred
 import io.ymusic.ui.serverSourceKey
-import kmpcommon.log.Logger
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import org.jetbrains.compose.resources.stringResource
 
 /** An album with a heart, as its source gives it. */
@@ -105,7 +99,7 @@ internal fun FavoriteAlbumsShelf(
         listed.isEmpty() && kept.isEmpty() -> AppSource.Local.key
         else -> null
     }
-    HomeShelfHeader(stringResource(Res.string.server_home_starred)) { onSeeAll(only) }
+    HomeShelfHeader(stringResource(Res.string.auto_favorite_albums)) { onSeeAll(only) }
     if (albums.isEmpty()) {
         if (loaded.error == null) ShelfLoading() else ShelfRetry { attempt++ }
         return
@@ -120,7 +114,7 @@ internal fun FavoriteAlbumsShelf(
 }
 
 @Composable
-private fun ShelfRetry(onRetry: () -> Unit) {
+internal fun ShelfRetry(onRetry: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(16.dp)) { TextButton(onClick = onRetry) { Text(stringResource(Res.string.nd_retry)) } }
 }
 
@@ -129,25 +123,4 @@ private fun KeptAlbumCard(album: CanonicalAlbum, onClick: () -> Unit) {
     val mark = rememberCoverMark(album.uri)
     val artist = album.artists.joinToString(", ") { it.name }.ifEmpty { null }
     ArtShelfCard(album.artworkUrl, album.title, artist, Symbols.Outlined.Album, overlay = { CoverBadgeMarks(mark) }, menu = entityMenu(album), onClick = onClick)
-}
-
-private fun MusicServer?.tellsOf(uri: MediaUri): Boolean =
-    this != null && uri.sourceType == ServerSource.SOURCE_TYPE && uri.instanceId == ServerSource.instanceId(account)
-
-/** The albums [uris] name, from their songs; one its source does not tell of now is left out. */
-private suspend fun albumsOf(graph: AppGraph, uris: List<MediaUri>): List<CanonicalAlbum> = coroutineScope {
-    uris.map { uri ->
-        async {
-            try {
-                graph.core.sources.offer<EntityPagesCapability>(uri)?.albumTracks(uri)?.firstOrNull()?.let { song ->
-                    song.album?.let { CanonicalAlbum(uri, it.title, song.artists, artworkUrl = song.artworkUrl) }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                graph.logger?.fork("merged-home")?.log(Logger.Level.WARN, "a favorite album could not be read; it is left out", e)
-                null
-            }
-        }
-    }.awaitAll().filterNotNull()
 }

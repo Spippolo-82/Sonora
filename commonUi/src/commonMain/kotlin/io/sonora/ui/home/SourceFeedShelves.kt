@@ -35,11 +35,11 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.rememberMarkUri
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.auto_favorite_albums
 import io.ymusic.ui.resources.library_source_failed
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
-import io.ymusic.ui.resources.server_home_starred
 import kmpcommon.log.Logger
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -120,7 +120,7 @@ private fun shelfTitle(shelf: HomeShelf): StringResource? = when (shelf.id) {
     "albums." + AlbumSort.Recent.name -> Res.string.server_home_recent
     "albums." + AlbumSort.MostPlayed.name -> Res.string.server_home_most_played
     "albums." + AlbumSort.Random.name -> Res.string.server_home_random
-    "albums." + AlbumSort.Starred.name -> Res.string.server_home_starred
+    "albums." + AlbumSort.Starred.name -> Res.string.auto_favorite_albums
     else -> null
 }
 

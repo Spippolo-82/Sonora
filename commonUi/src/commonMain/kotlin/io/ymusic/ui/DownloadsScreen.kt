@@ -41,6 +41,7 @@ import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.TabPill
+import io.sonora.core.marks.MarkedItem
 import io.sonora.core.model.MediaUri
 import io.sonora.ui.downloads.inText
 import io.sonora.ui.downloads.rememberNowMs
@@ -315,6 +316,7 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             onCancel = if (cancelable.isEmpty()) null else ({ confirming = SelectionConfirm.Cancel(cancelable.map { it.id }) }),
             onRemove = { confirming = SelectionConfirm.Remove(selectedTasks.map { it.id }) },
             onDelete = if (deletableItems.isEmpty()) null else ({ confirming = SelectionConfirm.Delete(deletableItems) }),
+            marks = remember(selectedTasks) { selectedTasks.mapNotNull(graph.tracks::uriOf).distinct().map(::MarkedItem) },
         )
     }
 
@@ -463,7 +465,7 @@ private sealed interface SelectionConfirm {
     class Delete(val targets: Map<String, MediaStoreItem>) : SelectionConfirm
 }
 
-/** The selection mode's app bar: close · "N selected" · select all · pause · resume · cancel · ⋮ (remove, delete). */
+/** The selection mode's app bar: close · "N selected" · select all · pause · resume · cancel · ⋮ (the hearts and stars of [marks], remove, delete). */
 @Composable
 private fun DownloadSelectionBar(
     count: Int,
@@ -475,6 +477,7 @@ private fun DownloadSelectionBar(
     onCancel: (() -> Unit)?,
     onRemove: () -> Unit,
     onDelete: (() -> Unit)?,
+    marks: List<MarkedItem>,
 ) {
     val removeLabel = stringResource(Res.string.menu_remove_folder)
     val deleteLabel = stringResource(Res.string.menu_remove_from_disk)
@@ -482,7 +485,7 @@ private fun DownloadSelectionBar(
         onPause?.let { ActionIcon(Symbols.Filled.Pause, stringResource(Res.string.downloads_action_pause), onClick = it) }
         onResume?.let { ActionIcon(Symbols.Filled.PlayArrow, stringResource(Res.string.downloads_action_resume), onClick = it) }
         onCancel?.let { ActionIcon(Symbols.Filled.Cancel, stringResource(Res.string.downloads_cancel_selected), onClick = it) }
-        MoreMenu(ItemActions(listOfNotNull(MenuEntry(removeLabel, MenuIcons.Remove, onRemove), onDelete?.let { MenuEntry(deleteLabel, MenuIcons.Delete, it) })), inFocusableItem = false)
+        MoreMenu(ItemActions(listOfNotNull(MenuEntry(removeLabel, MenuIcons.Remove, onRemove), onDelete?.let { MenuEntry(deleteLabel, MenuIcons.Delete, it) }), marks = marks), inFocusableItem = false)
     }
 }
 

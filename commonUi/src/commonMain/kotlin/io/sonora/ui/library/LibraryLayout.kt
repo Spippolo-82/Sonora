@@ -65,6 +65,9 @@ internal fun librarySongColumns(width: androidx.compose.ui.unit.Dp): Int {
 
 // ---- per-tab sort options (label order is shared where two lists sort together) ----
 
+/** The index of the track number in [songSortOptions]. */
+internal const val TRACK_NUMBER_SORT = 3
+
 /** Songs, and the songs shown in the Folders tab: name / date added / audio-before-video / track number. */
 internal val songSortOptions = listOf(
     SortOption<MediaStoreItem>(Res.string.sort_name, compareBy { it.title.lowercase() }),

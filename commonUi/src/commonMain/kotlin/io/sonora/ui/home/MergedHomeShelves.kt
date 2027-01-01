@@ -32,6 +32,7 @@ import io.sonora.core.design.MediaCardSquare
 import io.sonora.core.design.MediaCardWide
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.design.ShowcaseFactKind
+import io.sonora.core.marks.markUri
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.MusicServer
@@ -53,6 +54,7 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.Badges
 import io.ymusic.ui.DiscoverTab
+import io.ymusic.ui.FeedBadgeMarks
 import io.ymusic.ui.HomeItemChoices
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalAlbum
@@ -70,7 +72,6 @@ import io.ymusic.ui.ShowcaseCoverShape
 import io.ymusic.ui.ShowcaseSlide
 import io.ymusic.ui.ThumbImage
 import io.ymusic.ui.ThumbPlaceholder
-import io.ymusic.ui.VideoBadgeMarks
 import io.ymusic.ui.YtFeedItemsCodec
 import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
@@ -162,7 +163,7 @@ private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFee
                     contentModifier = Modifier.a11ySilent(),
                     overlay = {
                         Badges(item, Modifier.align(Alignment.BottomEnd).padding(6.dp), textSize = 11, iconSize = 14.dp)
-                        VideoBadgeMarks(item)
+                        FeedBadgeMarks(item)
                     },
                 ) { shape -> ThumbImage(item.thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 32.dp) } }
             }
@@ -175,7 +176,7 @@ private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFee
 private fun youTubeMenu(item: YtFeedItem): ItemActions? {
     val playback = LocalPlayback.current ?: return null
     if (item.kind == YtFeedItem.KIND_VIDEO) return itemActions(item, playback)
-    val subject = MenuSubject(item.title, item.subtitle(), art = item.thumbs.lastOrNull()?.url)
+    val subject = MenuSubject(item.title, item.subtitle(), item.markUri(), art = item.thumbs.lastOrNull()?.url)
     return collectionActions(playback.graph, playback, subject, youtubeMenu(playback.graph, item, LocalCanonicalOpener.current?.playlistDownload))
 }
 

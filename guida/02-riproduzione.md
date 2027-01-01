@@ -14,6 +14,7 @@ Tocca il mini player in basso per aprire la pagina di riproduzione.
 - Sotto l'artista una pillola dice da dove arriva il brano e com'è fatto lo stream: formato, frequenza, bit, 5.1/7.1
   e Audio spaziale quando ci sono.
 - Toccando l'**artista** o l'**album** si apre un foglio con i suoi brani e album, senza lasciare la riproduzione.
+  Ogni riga ha il suo menu ⋮, che si apre anche con una pressione lunga.
   Per un video di YouTube, **Vai a** porta alla pagina del canale.
 
 ## I comandi

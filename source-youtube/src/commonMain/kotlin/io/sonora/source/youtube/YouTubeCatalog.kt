@@ -75,6 +75,12 @@ internal class YouTubeCatalog(
             .filter { it.entityType() == MediaEntityType.Album }
             .map { it.toAlbum() }
     }
+
+    override suspend fun artist(artist: MediaUri): CanonicalArtist? {
+        if (artist.entityType != MediaEntityType.Artist) return null
+        val header = links.detailPages(artist, logger?.fork("youtube-artist"), maxPages = 1).firstNotNullOfOrNull { it.pageHeader }
+        return header?.title?.let { CanonicalArtist(artist, it, artworkUrl = header.thumbs.largestUrl()) }
+    }
 }
 
 internal fun <T> List<T>.page(request: PageRequest): Page<T> {

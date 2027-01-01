@@ -32,10 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.marks.CoverMark
 import io.sonora.core.marks.MarkedItem
+import io.sonora.core.marks.markUri
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.SourceTracks
-import io.sonora.core.spi.YouTubeSource
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
@@ -89,10 +89,10 @@ internal fun rememberMarkUri(graph: AppGraph, hit: SearchHit): MediaUri? =
 internal fun rememberMarkUri(graph: AppGraph, entity: CanonicalEntity): MediaUri? =
     produceState<MediaUri?>(null, graph, entity) { value = graph.tracks.markUriOf(entity) }.value
 
-/** The heart and stars of a video on its thumbnail; nothing for a playlist or a channel. */
+/** The heart and stars of a YouTube video, album or artist on its thumbnail; nothing for a playlist. */
 @Composable
-internal fun BoxScope.VideoBadgeMarks(item: YtFeedItem) {
-    if (item.kind == YtFeedItem.KIND_VIDEO && item.id.isNotEmpty()) RowBadgeMarks(rememberCoverMark(remember(item.id) { YouTubeSource.trackUri(item.id) }))
+internal fun BoxScope.FeedBadgeMarks(item: YtFeedItem) {
+    remember(item) { item.markUri() }?.let { RowBadgeMarks(rememberCoverMark(it), round = item.kind == YtFeedItem.KIND_CHANNEL) }
 }
 
 /** A heart at the cover's top end and its stars along the bottom; on a [round] cover both stand on its edge. */

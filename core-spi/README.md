@@ -11,7 +11,7 @@ A source is a `MusicSourceExtension` registered in `SourceRegistry`: an instance
 | `StreamableCapability` | playing, queues, saved queues, mixed playlists |
 | `TrackAddressCapability` | telling whose song an address in the queue is; Play again and the queue after the address changes |
 | `SearchableCapability` | Search, Android Auto's search and voice, playlist import |
-| `EntityPagesCapability` | its album and artist pages; part of `LibraryBrowsableCapability`, offered alone where the pages open but the library is not listed |
+| `EntityPagesCapability` | its album and artist pages; part of `LibraryBrowsableCapability`, offered alone where the pages open but the library is not listed; `artist` names and pictures a favorite one on the Home |
 | `ArtistDetailsCapability` | the biography, picture and similar artists on the artist's page, in place of Wikipedia's and of the ones found by name |
 | `LibraryBrowsableCapability` | the source's Library tabs, its album and artist pages, Android Auto's pages and voice, Auto DJ's songs by an artist |
 | `PlaylistPagesCapability`, `PlaylistEditCapability` | a playlist's page, with rename and delete; parts of the two below, offered alone as above |

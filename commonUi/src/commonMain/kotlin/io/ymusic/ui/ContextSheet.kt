@@ -1,7 +1,6 @@
 package io.ymusic.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,11 +48,16 @@ import io.sonora.core.marks.MarkedItem
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.canStartRadio
+import io.sonora.core.playback.canonicalTrack
 import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerSource
+import io.sonora.ui.library.deviceAlbum
+import io.sonora.ui.library.entityMenu
+import io.sonora.ui.library.songActions
 import io.sonora.ui.nowplaying.sourceContextPage
+import io.sonora.ui.server.canonical
 import io.sonora.ui.widgets.ListTile
 import io.sonora.ui.widgets.ListTileChevron
 import io.sonora.ui.widgets.PageNotice
@@ -90,9 +94,10 @@ internal sealed interface ContextSubject {
     data class Source(val track: MediaUri, override val artist: Boolean) : ContextSubject
 }
 
-internal class ContextTrack(val title: String, val subtitle: String?, val playing: Boolean, val mark: MarkedItem? = null)
+/** A song of the sheet; [menu] is the same its rows have elsewhere. */
+internal class ContextTrack(val title: String, val subtitle: String?, val playing: Boolean, val mark: MarkedItem? = null, val menu: @Composable () -> ItemActions?)
 
-internal class ContextAlbum(val key: String, val name: String, val subtitle: String?, val art: String?, val mark: MarkedItem? = null)
+internal class ContextAlbum(val key: String, val name: String, val subtitle: String?, val art: String?, val mark: MarkedItem? = null, val menu: @Composable () -> ItemActions?)
 
 /** One level of the sheet: an album's tracks, or an artist's albums. */
 internal class ContextPage(
@@ -252,29 +257,36 @@ private fun Header(coordinator: PlaybackCoordinator, page: ContextPage, artist: 
 
 @Composable
 private fun AlbumRow(album: ContextAlbum, onClick: () -> Unit) {
+    val menu = album.menu()
     MediaRow(
         title = album.name,
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.itemPress(onClick, menu),
         subtitle = album.subtitle,
         lead = MediaRowLead.Art(marks = { RowBadgeMarks(rememberCoverMark(album.mark)) }) { shape -> ArtImage(album.art, shape) { ThumbPlaceholder(Symbols.Outlined.Album, 22.dp) } },
         contentPadding = SheetRowPadding,
-    )
+    ) { RowMenu(menu) }
 }
 
 @Composable
 private fun TrackRow(index: Int, track: ContextTrack, onClick: () -> Unit) {
+    val menu = track.menu()
     MediaRow(
         title = track.title,
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.itemPress(onClick, menu),
         lead = MediaRowLead.Number(index + 1),
         playing = track.playing,
         duration = track.subtitle,
         marks = { InlineMarks(rememberCoverMark(track.mark)) },
         contentPadding = SheetRowPadding,
-    )
+    ) { RowMenu(menu) }
 }
 
-private val SheetRowPadding = PaddingValues(horizontal = 24.dp, vertical = 6.dp)
+@Composable
+private fun RowMenu(menu: ItemActions?) {
+    if (menu != null && !menu.isEmpty) MoreMenu(menu)
+}
+
+private val SheetRowPadding = PaddingValues(start = 24.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
 
 internal suspend fun songCount(n: Int): String = getPluralString(Res.plurals.n_songs, n, n)
 
@@ -307,7 +319,7 @@ private suspend fun serverPage(
             title = first?.album ?: song.album.orEmpty(),
             subtitle = listOfNotNull(first?.artist ?: song.artist, songCount(songs.size)).joinToString(" · "),
             art = cover,
-            tracks = songs.map { ContextTrack(it.title, minutes(it.durationMs), it.id == playingId, marked(MediaEntityType.Track, it.id, it.starred.takeIf { server.starsSongs }, it.rating)) },
+            tracks = songs.map { ContextTrack(it.title, minutes(it.durationMs), it.id == playingId, marked(MediaEntityType.Track, it.id, it.starred.takeIf { server.starsSongs }, it.rating)) { entityMenu(it.canonicalTrack(server.account)) } },
             albums = emptyList(),
             play = play(songs),
             mark = ServerSource.uri(server.account, MediaEntityType.Album, albumId),
@@ -321,7 +333,7 @@ private suspend fun serverPage(
         art = server.artistInfo(artistId).imageUrl,
         tracks = emptyList(),
         albums = albums.map { album ->
-            ContextAlbum(album.id, album.name, listOfNotNull(album.year?.toString()).joinToString(" · ").ifEmpty { null }, album.coverId?.let { server.coverUrl(it, 150) }, marked(MediaEntityType.Album, album.id, album.starred.takeIf { server.starsAlbums }, album.rating))
+            ContextAlbum(album.id, album.name, listOfNotNull(album.year?.toString()).joinToString(" · ").ifEmpty { null }, album.coverId?.let { server.coverUrl(it, 150) }, marked(MediaEntityType.Album, album.id, album.starred.takeIf { server.starsAlbums }, album.rating)) { entityMenu(album.canonical(server.account)) }
         },
         play = { _, _ -> },
         mark = ServerSource.uri(server.account, MediaEntityType.Artist, artistId),
@@ -342,7 +354,7 @@ private suspend fun libraryPage(
     fun track(song: MediaStoreItem): ContextTrack {
         val item = song.toLocalMedia()
         val uri = origins[item.uri] ?: coordinator.graph.tracks.uriOf(item)
-        return ContextTrack(song.title, minutes(song.durationMs), song.id == playingId, uri?.let(::MarkedItem))
+        return ContextTrack(song.title, minutes(song.durationMs), song.id == playingId, uri?.let(::MarkedItem)) { songActions(song, coordinator, onSelect = null) }
     }
     val byArtist = all.filter { artistName != null && it.artist?.trim().equals(artistName, ignoreCase = true) }
     val albumName = albumKey ?: subject.song.album?.trim()?.takeIf { !subject.artist }
@@ -362,7 +374,8 @@ private suspend fun libraryPage(
     }
     val albums = byArtist.groupBy { it.album?.trim().orEmpty() }.filterKeys { it.isNotEmpty() }
         .map { (name, songs) ->
-            ContextAlbum(name, name, songs.firstNotNullOfOrNull { it.year }?.toString(), songs.firstOrNull { hasArtSource(it) }?.let { localArtUrl(it) }, LocalSource.markUri(MediaEntityType.Album, name)?.let(::MarkedItem))
+            val art = songs.firstOrNull { hasArtSource(it) }?.let { localArtUrl(it) }
+            ContextAlbum(name, name, songs.firstNotNullOfOrNull { it.year }?.toString(), art, LocalSource.markUri(MediaEntityType.Album, name)?.let(::MarkedItem)) { entityMenu(deviceAlbum(name, artistName, art)) }
         }
         .sortedBy { it.name.lowercase() }
     val loose = byArtist.filter { it.album.isNullOrBlank() }.sortedBy { it.title.lowercase() }

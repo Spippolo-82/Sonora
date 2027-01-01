@@ -32,6 +32,7 @@ import io.sonora.ui.library.PlayShuffleButtons
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicBrowse
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.a11y_kind_album
 import io.ymusic.ui.resources.detail_playlist
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -99,11 +100,23 @@ fun MusicDetailScreen(
         creatingLocal?.let { title -> LocalPlaylistFromDownloadsDialog(store, title, session.feed.pager) { creatingLocal = null } }
     }
 
+    val title = ready?.pageHeader?.title ?: session.item.title
+    val albumUri = session.item.albumPageUri()
+    val page = PlaylistPageActions(
+        onDownload = onDownload?.let { open -> { open(title, session.feed.pager) } },
+        onCreateLocal = store?.let { { creatingLocal = title } },
+        onShare = sharePlaylist(session.item, ready?.pageHeader),
+    )
     Column(Modifier.fillMaxSize()) {
         DetailAppBar(
-            if (isFeed) (ready?.pageHeader?.title ?: session.item.title) else stringResource(Res.string.detail_playlist),
+            when {
+                isFeed -> title
+                albumUri != null -> stringResource(Res.string.a11y_kind_album)
+                else -> stringResource(Res.string.detail_playlist)
+            },
             onBack,
             onSearch,
+            menu = if (albumUri != null) page.menu() else emptyList(),
         )
         io.sonora.ui.youtube.ExploreFeed(
             session.feed.pager,
@@ -133,12 +146,12 @@ fun MusicDetailScreen(
                 }
             } else {
                 {
-                    val title = ready?.pageHeader?.title ?: session.item.title
                     PlaylistHeader(
                         title = title,
                         meta = ready?.pageHeader?.subtitleLine1 ?: session.item.subtitleLine1,
                         thumbs = ready?.pageHeader?.thumbs?.takeIf { it.isNotEmpty() } ?: session.item.thumbs,
-                        onShare = sharePlaylist(session.item, ready?.pageHeader),
+                        actions = page,
+                        mark = albumUri?.let { rememberItemMark(coordinator, it) },
                         onPlay = if (videos.isEmpty()) {
                             null
                         } else {
@@ -163,8 +176,6 @@ fun MusicDetailScreen(
                                 )
                             }
                         },
-                        onDownload = onDownload?.let { open -> { open(title, session.feed.pager) } },
-                        onCreateLocal = store?.let { { creatingLocal = title } },
                     )
                 }
             },

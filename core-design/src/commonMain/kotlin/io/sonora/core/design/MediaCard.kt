@@ -50,9 +50,13 @@ fun MediaCard(
     val shape = if (round) CircleShape else MediaCardShape
     val align = if (round) TextAlign.Center else TextAlign.Start
     Column(modifier.width(width)) {
-        Box(contentModifier.fillMaxWidth().aspectRatio(if (round) 1f else aspectRatio).clip(shape)) {
-            art(shape)
-            overlay()
+        Box(contentModifier.fillMaxWidth().aspectRatio(if (round) 1f else aspectRatio)) {
+            Box(Modifier.matchParentSize().clip(shape)) {
+                art(shape)
+                if (!round) overlay()
+            }
+            // At the corners of a round cover, which its clip cuts.
+            if (round) overlay()
         }
         if (trailing == null) {
             CardTexts(title, subtitle, align, contentModifier)

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.marks.markUri
 import io.sonora.ui.widgets.PageNotice
 import io.sonora.ui.widgets.PageNoticeAction
 import io.ymusic.download.StillProcessingException
@@ -923,7 +924,7 @@ internal fun itemActions(item: YtFeedItem, coordinator: PlaybackCoordinator): It
                 quickLabel?.let { put(it, VideoMenuAction.QuickDownload) }
             }
         }
-        ItemActions(entries, title = item.title, subtitle = item.subtitleLine1, swipe = swipe, videoKinds = kinds, mark = item.id.takeIf { it.isNotEmpty() && item.kind == YtFeedItem.KIND_VIDEO }?.let(io.sonora.core.spi.YouTubeSource::trackUri), art = { item.thumbs.lastOrNull()?.url })
+        ItemActions(entries, title = item.title, subtitle = item.subtitleLine1, swipe = swipe, videoKinds = kinds, mark = item.markUri(), art = { item.thumbs.lastOrNull()?.url })
     }
 }
 

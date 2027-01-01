@@ -48,6 +48,7 @@ import io.ymusic.ui.TrackScroll
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.auto_favorite_albums
 import io.ymusic.ui.resources.home_playlists
 import io.ymusic.ui.resources.n_songs
 import io.ymusic.ui.resources.nd_retry
@@ -55,7 +56,6 @@ import io.ymusic.ui.resources.playlist_create_title
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
-import io.ymusic.ui.resources.server_home_starred
 import io.ymusic.ui.resources.smart_server_new
 import io.ymusic.ui.server.rememberAlbumMark
 import kmpcommon.log.Logger
@@ -79,7 +79,7 @@ internal fun ServerHome(
         AlbumSort.Recent to Res.string.server_home_recent,
         AlbumSort.MostPlayed to Res.string.server_home_most_played,
         AlbumSort.Random to Res.string.server_home_random,
-        AlbumSort.Starred to Res.string.server_home_starred,
+        AlbumSort.Starred to Res.string.auto_favorite_albums,
     ).filter { it.first in server.albumSorts }
     val refresh = remember(server) { ShelfRefresh() }
     val refreshRequests = LocalRefreshRequests.current

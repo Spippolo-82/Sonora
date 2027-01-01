@@ -1,6 +1,7 @@
 package io.sonora.source.server
 
 import io.sonora.core.model.CanonicalAlbum
+import io.sonora.core.model.CanonicalArtist
 import io.sonora.core.model.CanonicalPlaylist
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
@@ -28,6 +29,11 @@ internal class ServerPages(private val server: MusicServer, private val map: Ser
     override suspend fun artistAlbums(artist: MediaUri): List<CanonicalAlbum> {
         val id = map.idOf(artist, MediaEntityType.Artist) ?: return emptyList()
         return server.artistAlbums(id).map { map.album(it) }
+    }
+
+    override suspend fun artist(artist: MediaUri): CanonicalArtist? {
+        val found = super<EntityPagesCapability>.artist(artist) ?: return null
+        return server.artistInfo(map.requireId(artist, MediaEntityType.Artist)).imageUrl?.let { found.copy(artworkUrl = it) } ?: found
     }
 
     override suspend fun artistDetails(artist: MediaUri): ArtistDetails {

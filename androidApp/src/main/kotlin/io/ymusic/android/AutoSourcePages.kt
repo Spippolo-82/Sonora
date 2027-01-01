@@ -73,6 +73,9 @@ internal class AutoSourcePages(private val graph: AppGraph, private val rows: Au
         }
     }
 
+    /** Rows that open [albums], of whatever source, the device included. */
+    fun albums(albums: List<CanonicalAlbum>): List<MediaItem> = albums.map { it.row() }
+
     private suspend fun entity(id: String, uri: MediaUri): List<MediaItem> = when (uri.entityType) {
         MediaEntityType.Artist -> graph.core.sources.offer<LibraryBrowsableCapability>(uri)?.artistAlbums(uri).orEmpty().map { it.row() }
         else -> tracks(id, fresh = true).map { rows.song(songId(id, it), it) }

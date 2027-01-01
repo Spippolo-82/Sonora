@@ -1,12 +1,9 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -26,6 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MenuEntry
+import io.sonora.core.marks.markUri
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.YouTubeSource
 import io.sonora.ui.youtube.ExploreFeed
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
@@ -38,6 +40,7 @@ import io.ymusic.dynamicengine.yt.savePlaylist
 import io.ymusic.dynamicengine.yt.subscribeChannel
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.a11y_kind_album
 import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.cd_share
 import io.ymusic.ui.resources.channel_sign_in_to_subscribe
@@ -186,8 +189,18 @@ fun PlaylistDetailScreen(
         creatingLocal?.let { title -> LocalPlaylistFromDownloadsDialog(store, title, s.feed.pager) { creatingLocal = null } }
     }
 
+    val title = ready?.pageHeader?.title ?: item.title
+    val albumUri = item.albumPageUri()
+    val page = PlaylistPageActions(
+        onDownload = onDownload?.let { open -> { open(title, s.feed.pager) } },
+        onCreateLocal = store?.let { { creatingLocal = title } },
+        saved = ready?.pageHeader?.savePlaylistId?.let { s.saved },
+        onSave = { ready?.pageHeader?.savePlaylistId?.let { s.toggleSaved(it) } },
+        onShare = sharePlaylist(item, ready?.pageHeader),
+    )
+
     Column(Modifier.fillMaxSize()) {
-        DetailAppBar(stringResource(Res.string.detail_playlist), onBack, onSearch)
+        DetailAppBar(stringResource(if (albumUri != null) Res.string.a11y_kind_album else Res.string.detail_playlist), onBack, onSearch, if (albumUri != null) page.menu() else emptyList())
         CompositionLocalProvider(LocalRemoveFromYtPlaylist provides { s.removeVideo(it) }) {
             ExploreFeed(
                 s.feed.pager,
@@ -201,7 +214,6 @@ fun PlaylistDetailScreen(
                     )
                 },
                 topContent = {
-                    val title = ready?.pageHeader?.title ?: item.title
                     PlaylistHeader(
                         title = title,
                         meta = ready?.pageHeader?.subtitleLine1 ?: item.subtitleLine1,
@@ -230,11 +242,8 @@ fun PlaylistDetailScreen(
                                 )
                             }
                         },
-                        onDownload = onDownload?.let { open -> { open(title, s.feed.pager) } },
-                        onCreateLocal = store?.let { { creatingLocal = title } },
-                        saved = ready?.pageHeader?.savePlaylistId?.let { s.saved },
-                        onSave = { ready?.pageHeader?.savePlaylistId?.let { s.toggleSaved(it) } },
-                        onShare = sharePlaylist(item, ready?.pageHeader),
+                        actions = page,
+                        mark = albumUri?.let { rememberItemMark(coordinator, it) },
                     )
                 },
                 listState = s.feed.listState,
@@ -253,8 +262,32 @@ internal fun sharePlaylist(item: YtFeedItem, header: YtPageHeader?): (() -> Unit
     return { share(YtFeedItem.KIND_PLAYLIST, playlistId) }
 }
 
-/** The hero of a YouTube playlist or album: its cover, title and meta, the save/share/download actions, then
- *  Play and Shuffle. [save] leads the actions only when the playlist can be saved. */
+/** What a YouTube playlist or album page does beside playing; a null one is not offered, and [saved] is null where it cannot be saved. */
+internal class PlaylistPageActions(
+    val onDownload: (() -> Unit)? = null,
+    val onCreateLocal: (() -> Unit)? = null,
+    val saved: Boolean? = null,
+    val onSave: () -> Unit = {},
+    val onShare: (() -> Unit)? = null,
+) {
+    /** The page's ⋮, where the heart and stars take the room of its buttons. */
+    @Composable
+    fun menu(): List<MenuEntry> = listOfNotNull(
+        saved?.let { MenuEntry(saveLabel(), saveIcon(), onSave) },
+        onShare?.let { MenuEntry(stringResource(Res.string.cd_share), MenuIcons.Share, it) },
+        onCreateLocal?.let { MenuEntry(stringResource(Res.string.local_playlist_create), Symbols.Outlined.LibraryAdd, it) },
+    )
+
+    @Composable
+    fun saveLabel(): String = stringResource(if (saved == true) Res.string.playlist_unsave else Res.string.playlist_save)
+
+    fun saveIcon() = if (saved == true) Symbols.Filled.Bookmark else Symbols.Outlined.Bookmark
+}
+
+/**
+ * The hero of a YouTube playlist or album: its cover, title and meta, Play and Shuffle. An album has its heart and
+ * stars from [mark] and only the download beside them; a playlist has every one of [actions].
+ */
 @Composable
 internal fun PlaylistHeader(
     title: String,
@@ -262,31 +295,38 @@ internal fun PlaylistHeader(
     onShuffle: (() -> Unit)?,
     thumbs: List<io.ymusic.dynamicengine.yt.YtThumb> = emptyList(),
     onPlay: (() -> Unit)? = null,
-    onDownload: (() -> Unit)? = null,
-    onCreateLocal: (() -> Unit)? = null,
-    saved: Boolean? = null,
-    onSave: () -> Unit = {},
-    onShare: (() -> Unit)? = null,
+    actions: PlaylistPageActions = PlaylistPageActions(),
+    mark: ItemMarkState? = null,
 ) {
-    val saveLabel = stringResource(if (saved == true) Res.string.playlist_unsave else Res.string.playlist_save)
-    val shareLabel = stringResource(Res.string.cd_share)
-    val downloadLabel = stringResource(Res.string.cd_download)
-    val localLabel = stringResource(Res.string.local_playlist_create)
+    val download = actions.onDownload?.let { DetailChip(Symbols.Outlined.FileDownload, stringResource(Res.string.cd_download), it) }
     DetailHero(
         title = title,
-        cover = { shape -> ThumbImage(thumbs, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
+        cover = { shape -> ThumbImage(thumbs, shape) { ThumbPlaceholder(if (mark != null) Symbols.Outlined.Album else Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
         art = thumbs.lastOrNull()?.url,
         meta = meta,
         onPlay = onPlay,
         onShuffle = onShuffle,
-        chips = listOfNotNull(
-            saved?.let { DetailChip(if (it) Symbols.Filled.Bookmark else Symbols.Outlined.Bookmark, saveLabel, onSave) },
-            onShare?.let { DetailChip(Symbols.Outlined.Share, shareLabel, it) },
-            onDownload?.let { DetailChip(Symbols.Outlined.FileDownload, downloadLabel, it) },
-            onCreateLocal?.let { DetailChip(Symbols.Outlined.LibraryAdd, localLabel, it) },
-        ),
+        liked = mark?.liked,
+        onLike = { mark?.toggleLike?.invoke() },
+        rating = mark?.rating,
+        onRate = { mark?.rate?.invoke(it) },
+        chips = if (mark != null) {
+            listOfNotNull(download)
+        } else {
+            listOfNotNull(
+                actions.saved?.let { DetailChip(actions.saveIcon(), actions.saveLabel(), actions.onSave) },
+                actions.onShare?.let { DetailChip(Symbols.Outlined.Share, stringResource(Res.string.cd_share), it) },
+                download,
+                actions.onCreateLocal?.let { DetailChip(Symbols.Outlined.LibraryAdd, stringResource(Res.string.local_playlist_create), it) },
+            )
+        },
     )
 }
+
+/** What the heart and stars of the album whose page opened from this item are kept under, by the link alone if need be; null for a playlist. */
+internal fun YtFeedItem.albumPageUri(): MediaUri? =
+    markUri()?.takeIf { it.entityType == MediaEntityType.Album }
+        ?: url?.substringAfter("id=", "")?.substringBefore('&')?.takeIf { it.startsWith("MPRE") }?.let { YouTubeSource.uri(MediaEntityType.Album, it) }
 
 /**
  * A generic feed page's retained state, created when pushed. [url] is an engine/app "/feed/…" link
@@ -483,7 +523,7 @@ fun ChannelDetailScreen(
             onOpen = onOpen,
             // Loading is a bare spinner — the header waits for the page instead of rendering from the tapped item.
             topContent = if (onHomeTab && ready != null) {
-                { ChannelHeader(ready?.pageHeader, fallback = item, s.subscribed, s.subscribing) { s.toggleSubscription(it) } }
+                { ChannelHeader(coordinator, ready?.pageHeader, fallback = item, s.subscribed, s.subscribing) { s.toggleSubscription(it) } }
             } else {
                 null
             },
@@ -493,16 +533,18 @@ fun ChannelDetailScreen(
     }
 }
 
-/** Banner strip (when the channel has one) + avatar · name/meta · the Subscribe pill — shown when the
+/** Avatar · name/meta, then the heart and stars, kept in Sonora, and the Subscribe button — shown when the
  *  page names its channel; signed out ([subscribed] null), a tap explains that subscribing needs sign-in. */
 @Composable
 private fun ChannelHeader(
+    coordinator: PlaybackCoordinator,
     header: YtPageHeader?,
     fallback: YtFeedItem,
     subscribed: Boolean?,
     subscribing: Boolean,
     onToggleSubscription: (channelId: String) -> Unit,
 ) {
+    val mark = rememberItemMark(coordinator, remember(fallback, header) { fallback.markUri() ?: header?.channelId?.let { YouTubeSource.uri(MediaEntityType.Artist, it) } })
     DetailHero(
         title = header?.title ?: fallback.title,
         cover = { shape -> ThumbImage(header?.thumbs ?: fallback.thumbs, shape) { ThumbPlaceholder(Symbols.Outlined.Person, 64.dp, DesignColors.PlaceholderDim) } },
@@ -510,17 +552,20 @@ private fun ChannelHeader(
         meta = header?.subtitleLine2 ?: header?.subtitleLine1 ?: fallback.subtitleLine1,
         round = true,
         coverSize = 180.dp,
-    ) {
-        header?.channelId?.let { channelId ->
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) { SubscribeButton(subscribed, subscribing) { onToggleSubscription(channelId) } }
-        }
-    }
+        liked = mark.liked,
+        onLike = mark.toggleLike,
+        rating = mark.rating,
+        onRate = mark.rate,
+        wide = header?.channelId?.let { channelId ->
+            { modifier -> SubscribeButton(subscribed, subscribing, modifier) { onToggleSubscription(channelId) } }
+        },
+    )
 }
 
 /** "Subscribe" filled, or the quieter outlined "Subscribed" once subscribed; a spinner replaces the icon while
  *  [subscribing]. Signed out ([subscribed] null), a tap explains that subscribing needs sign-in. */
 @Composable
-private fun SubscribeButton(subscribed: Boolean?, subscribing: Boolean, onToggle: () -> Unit) {
+private fun SubscribeButton(subscribed: Boolean?, subscribing: Boolean, modifier: Modifier, onToggle: () -> Unit) {
     val snackbar = LocalSnackbar.current
     val signIn = stringResource(Res.string.channel_sign_in_to_subscribe)
     val onClick = { if (subscribed == null) snackbar(signIn) else onToggle() }
@@ -538,8 +583,8 @@ private fun SubscribeButton(subscribed: Boolean?, subscribing: Boolean, onToggle
         Text(stringResource(if (subscribed == true) Res.string.subscribed else Res.string.subscribe))
     }
     if (subscribed == true) {
-        OutlinedButton(onClick = onClick, enabled = !subscribing, content = content)
+        OutlinedButton(onClick = onClick, modifier = modifier, enabled = !subscribing, content = content)
     } else {
-        Button(onClick = onClick, enabled = !subscribing, content = content)
+        Button(onClick = onClick, modifier = modifier, enabled = !subscribing, content = content)
     }
 }
