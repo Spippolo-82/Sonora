@@ -67,7 +67,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
   fondo. Sul dispositivo i più ascoltati si contano dal tempo d'ascolto.
 - **Filtro**: sul telefono la lente apre un campo che filtra l'elenco per titolo e artista.
 - **Cuore e stelle sulle copertine**: brani, album, artisti e video mostrano il cuore e il voto che hai dato, anche nella
-  Home, in **Cerca**, nelle playlist e nei **Download**; dal menu ⋮ li cambi. Li accendi
+  Home, in **Cerca**, nelle playlist, nei **Download** e nelle pagine di ogni server e del dispositivo; dal menu ⋮ li cambi. Un brano
+  del dispositivo li tiene anche se sposti o rinomini il file. Li accendi
   o li spegni in **Impostazioni → Personalizzazione → Copertine**.
 - **Solo preferiti** tiene solo ciò che ha il cuore, di qualsiasi fonte, anche tra i video.
 - **Valutazione**: in **Brani**, **Album**, **Artisti** e nei video, tocca una stella per vedere solo ciò che ha almeno

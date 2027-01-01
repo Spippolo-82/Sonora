@@ -157,7 +157,7 @@ private fun ServerRootPage(page: ServerPage, context: ServerBrowserContext, radi
             showcase = {
                 ServerShowcase(server, graph.logger?.fork("server-home"), onAlbum = navigation::open, onPlay = context.play)
             },
-            mixes = { MixShelf(server, radioSeed != null, mixing) { mix -> holder.playMix(mix, radioSeed, navigation::playedFrom) } },
+            mixes = { MixShelf(server, graph.marks, radioSeed != null, mixing) { mix -> holder.playMix(mix, radioSeed, navigation::playedFrom) } },
             playlists = { playlistShelf("server-home") },
             onAlbum = navigation::open,
             onSeeAll = { navigation.push(ServerRoute.Albums(it)) },

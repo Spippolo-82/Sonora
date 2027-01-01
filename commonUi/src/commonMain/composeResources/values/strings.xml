@@ -1040,6 +1040,7 @@
     <string name="settings_theme_wallpaper">Colors from the wallpaper</string>
     <string name="settings_theme_wallpaper_hint">The app uses your phone's colors, like the system apps</string>
     <string name="auto_tab_smart">Mixes and smart playlists</string>
+    <string name="auto_favorite_albums">Favorite albums</string>
     <string name="auto_smart_playlists">Smart playlists</string>
     <string name="auto_home_for_you">For you on YouTube</string>
     <string name="auto_home_unavailable">Nothing to show right now</string>

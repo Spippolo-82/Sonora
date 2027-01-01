@@ -6,6 +6,9 @@ direttamente sull'auto.
 Sullo schermo dell'auto trovi le schede scelte da te, la coda e i comandi; la ricerca a voce ("Ok Google, riproduci
 … su Sonora") cerca nelle fonti nell'ordine che hai deciso.
 
+**Preferiti** elenca i brani e i video con il cuore di tutte le fonti accese. Lo trovi in *Mix e playlist smart*, tra le
+playlist del dispositivo e nella scheda del server, accanto ad **Album preferiti**.
+
 ## Impostazioni per l'auto
 
 In **Impostazioni → Personalizzazione → Android Auto**:

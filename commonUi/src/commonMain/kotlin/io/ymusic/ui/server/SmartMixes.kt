@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,14 +29,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.sonora.core.marks.SourceMarks
+import io.sonora.core.marks.likedUris
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
+import io.sonora.core.spi.server.SongSort
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.hueTints
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.playhistory.ItemMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.mix_favorites
 import io.ymusic.ui.resources.mix_most_played
@@ -64,15 +73,39 @@ enum class SmartMix(val title: StringResource, val icon: ImageVector, val needs:
 
 /**
  * The songs of [mix], shuffled where order means nothing. Rediscover takes the albums just below the most played
- * ones: favorites of old that no longer top the counts. [seedSongId] is the song a radio grows from.
+ * ones: favorites of old that no longer top the counts. Favorites takes the songs with a heart, [marks] holding those
+ * the server does not know of, and the favorite albums' songs where no song has one. [seedSongId] is the song a radio
+ * grows from.
  */
-suspend fun MusicServer.mixSongs(mix: SmartMix, seedSongId: String? = null): List<ServerSong> = when (mix) {
+suspend fun MusicServer.mixSongs(mix: SmartMix, marks: SourceMarks, seedSongId: String? = null): List<ServerSong> = when (mix) {
     SmartMix.Radio -> seedSongId?.let { similarSongs(it, RADIO_SIZE) }.orEmpty()
     SmartMix.Random -> songsOf(albums(AlbumSort.Random, 0, 12)).shuffled().take(MIX_SIZE)
     SmartMix.MostPlayed -> songsOf(albums(AlbumSort.MostPlayed, 0, 12)).shuffled().take(MIX_SIZE)
     SmartMix.Rediscover -> songsOf(albums(AlbumSort.MostPlayed, 12, 48).shuffled().take(10)).shuffled().take(MIX_SIZE)
-    SmartMix.Favorites -> songsOf(albums(AlbumSort.Starred, 0, 30)).shuffled().take(MIX_SIZE * 2)
+    SmartMix.Favorites -> favoriteSongs(marks.all()).ifEmpty {
+        if (AlbumSort.Starred in albumSorts) songsOf(albums(AlbumSort.Starred, 0, 30)) else emptyList()
+    }.shuffled().take(MIX_SIZE * 2)
     SmartMix.RecentlyAdded -> songsOf(albums(AlbumSort.Recent, 0, 8)).take(MIX_SIZE * 2)
+}
+
+/** Whether [mix] has something to draw from here; [hearts] are the ones kept on this device. */
+fun MusicServer.offers(mix: SmartMix, hearts: List<MediaUri>): Boolean =
+    mix.needs == null || mix.needs in albumSorts || (mix == SmartMix.Favorites && (listsFavoriteSongs || hearts.any { isSongHere(it) }))
+
+private fun MusicServer.isSongHere(uri: MediaUri) =
+    uri.entityType == MediaEntityType.Track && uri.sourceType == ServerSource.SOURCE_TYPE && uri.instanceId == ServerSource.instanceId(account)
+
+private suspend fun MusicServer.favoriteSongs(marks: Map<String, ItemMark>): List<ServerSong> = coroutineScope {
+    val sort = if (SongSort.Random in songSorts) SongSort.Random else SongSort.Recent
+    val listed = if (listsFavoriteSongs) songs(sort, LibraryFilter(starred = true), 0, MIX_SIZE * 2) else emptyList()
+    fun markOf(id: String) = marks[SourceMarks.keyOf(ServerSource.uri(account, MediaEntityType.Track, id))]
+    val known = listed.mapTo(HashSet()) { it.id }
+    val gate = Semaphore(4)
+    val kept = marks.likedUris()
+        .filter { isSongHere(it) && it.entityId !in known && (!listsFavoriteSongs || markOf(it.entityId)?.likeWaiting == true) }
+        .shuffled().take(MIX_SIZE * 2)
+        .map { uri -> async { gate.withPermit { song(uri.entityId) } } }.awaitAll().filterNotNull()
+    listed.filter { song -> markOf(song.id)?.let { it.liked || !it.likeWaiting } != false } + kept
 }
 
 private suspend fun MusicServer.songsOf(albums: List<ServerAlbum>): List<ServerSong> {
@@ -87,8 +120,9 @@ private const val RADIO_SIZE = 50
 
 /** The Home shelf of mixes; [busy] is the mix being put together, [radioSeed] whether there is a song to grow a radio from. */
 @Composable
-internal fun MixShelf(server: MusicServer, radioSeed: Boolean, busy: SmartMix?, onMix: (SmartMix) -> Unit) {
-    val mixes = SmartMix.entries.filter { mix -> (mix.needs == null || mix.needs in server.albumSorts) && (mix != SmartMix.Radio || radioSeed) }
+internal fun MixShelf(server: MusicServer, marks: SourceMarks, radioSeed: Boolean, busy: SmartMix?, onMix: (SmartMix) -> Unit) {
+    val hearts by remember(marks) { marks.hearts() }.collectAsState(emptyList())
+    val mixes = SmartMix.entries.filter { mix -> server.offers(mix, hearts) && (mix != SmartMix.Radio || radioSeed) }
     if (mixes.isEmpty()) return
     io.sonora.core.design.ShelfHeader(stringResource(Res.string.server_mixes))
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

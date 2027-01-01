@@ -902,6 +902,7 @@
     <string name="settings_theme_wallpaper">Colori dallo sfondo</string>
     <string name="settings_theme_wallpaper_hint">L'app usa i colori del telefono, come le app di sistema</string>
     <string name="auto_tab_smart">Mix e playlist smart</string>
+    <string name="auto_favorite_albums">Album preferiti</string>
     <string name="auto_smart_playlists">Playlist smart</string>
     <string name="auto_home_for_you">Per te su YouTube</string>
     <string name="auto_home_unavailable">Niente da mostrare al momento</string>

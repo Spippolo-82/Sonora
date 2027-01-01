@@ -48,6 +48,9 @@ subito dopo la password. L'indirizzo è quello del tuo server, per esempio `http
 Su Android le password dei server, le sessioni di scrobbling e le chiavi dei dispositivi collegati sono cifrate con
 una chiave che non lascia mai il telefono. Se ripristini un backup su un altro telefono, Sonora te le richiede.
 
+**Backup.** In **Fonti e account** puoi salvare in un file protetto da password gli account, le impostazioni e **Cuori
+e stelle**. Quando lo riapri su un altro telefono, i brani del dispositivo ritrovano il loro voto se il file è lo stesso.
+
 **Reti di casa.** Un server può avere due indirizzi: uno per quando sei a casa e uno per fuori. In **Reti di casa**
 scrivi i nomi del tuo Wi-Fi o le sottoreti (per esempio `192.168.1.0/24`): **Wi-Fi attuale** e **Sottorete attuale**
 le riempiono per te. La sottorete non richiede permessi e funziona anche via cavo; per leggere il nome del Wi-Fi,
@@ -104,6 +107,8 @@ Personalizzazione → Menu → Terzo pulsante della barra in basso**. Ogni pagin
   vai all'album o all'artista, modifica tag e condividi. Vale per i brani di ogni fonte, server e podcast compresi. In **Impostazioni → Personalizzazione → Menu** scegli quali azioni mostrare e in che
   ordine; i video di YouTube hanno un menu a parte.
 - **Swipe** a destra o a sinistra: un'azione a tua scelta, da **Personalizzazione → Menu → Swipe su un brano**.
+  Vale in ogni elenco di brani e video: Libreria, **Cerca**, playlist e **Download** compresi. Con *Aggiungi ai preferiti*
+  lo stesso gesto mette il cuore e lo toglie.
 
 ## Scorciatoie dall'icona
 
