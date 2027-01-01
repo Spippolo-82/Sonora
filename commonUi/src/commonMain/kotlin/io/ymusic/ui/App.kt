@@ -1103,7 +1103,7 @@ private fun AppRoot(
                 }
             }
         }
-        val librarySources = shellLibrarySources(graph, coordinator, scope, active, otherSources, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
+        val librarySources = shellLibrarySources(graph, coordinator, scope, active, otherSources, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes, canonicalOpener)
         val libraryTypes = if (!byContent) {
             emptyList()
         } else {

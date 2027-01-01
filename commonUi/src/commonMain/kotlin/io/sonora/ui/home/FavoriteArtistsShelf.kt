@@ -8,11 +8,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.sonora.core.marks.CoverMark
+import io.sonora.core.marks.artistsOf
 import io.sonora.core.marks.tellsOf
 import io.sonora.core.model.CanonicalArtist
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
-import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerArtist
@@ -38,11 +38,6 @@ import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.home_favorite_artists
 import io.ymusic.ui.serverSourceKey
-import kmpcommon.log.Logger
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import org.jetbrains.compose.resources.stringResource
 
 /** An artist with a heart, as its source gives it. */
@@ -136,20 +131,4 @@ private fun ArtistShelfCard(artist: CanonicalArtist, mark: CoverMark, onClick: (
 private fun deviceArtists(hearts: List<MediaUri>, songs: List<MediaStoreItem>): List<FavoriteArtist.Device> {
     val named = hearts.filterTo(HashSet()) { it.sourceType == LocalSource.SOURCE_TYPE }
     return songs.filter { LocalSource.markUri(MediaEntityType.Artist, it.artist) in named }.map { FavoriteArtist.Device(it.artist.orEmpty(), it) }
-}
-
-/** The artists [uris] name; one its source does not tell of now is left out. */
-private suspend fun artistsOf(graph: AppGraph, uris: List<MediaUri>): List<CanonicalArtist> = coroutineScope {
-    uris.map { uri ->
-        async {
-            try {
-                graph.core.sources.offer<EntityPagesCapability>(uri)?.artist(uri)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                graph.logger?.fork("merged-home")?.log(Logger.Level.WARN, "a favorite artist could not be read; it is left out", e)
-                null
-            }
-        }
-    }.awaitAll().filterNotNull()
 }
