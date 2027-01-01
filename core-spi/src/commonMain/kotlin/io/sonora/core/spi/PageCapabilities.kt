@@ -12,6 +12,13 @@ interface EntityPagesCapability : SourceCapability {
     suspend fun albumTracks(album: MediaUri): List<CanonicalTrack>
 
     suspend fun artistAlbums(artist: MediaUri): List<CanonicalAlbum>
+
+    /** [artist] by name and picture, null when the source has none by that address. */
+    suspend fun artist(artist: MediaUri): CanonicalArtist? {
+        val albums = artistAlbums(artist)
+        val name = albums.firstNotNullOfOrNull { album -> album.artists.firstOrNull { it.uri == artist }?.name } ?: return null
+        return CanonicalArtist(artist, name, artworkUrl = albums.firstNotNullOfOrNull { it.artworkUrl })
+    }
 }
 
 /** What a source tells of an artist beside its albums; [similar] are artists it has too. */

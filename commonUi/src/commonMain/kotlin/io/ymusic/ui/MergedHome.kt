@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.MusicServer
@@ -38,6 +40,8 @@ import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.ui.home.FavoriteAlbumsShelf
+import io.sonora.ui.home.FavoriteArtistOpeners
+import io.sonora.ui.home.FavoriteArtistsShelf
 import io.sonora.ui.home.HomeLayoutSheet
 import io.sonora.ui.home.HomeWelcome
 import io.sonora.ui.home.MergedPick
@@ -143,6 +147,7 @@ internal fun MergedHomeScreen(
         }
         var localAlbums by remember(showLocal) { mutableStateOf(if (showLocal) null else emptyList<LocalAlbum>()) }
         var localTop by remember(showLocal) { mutableStateOf(emptyList<LocalAlbum>()) }
+        var localArtists by remember(showLocal) { mutableStateOf(emptyList<MediaStoreItem>()) }
         val scanning = LocalScanController.current?.running == true
         LaunchedEffect(showLocal, scanning) {
             val store = graph.mediaStore?.takeIf { showLocal && !scanning } ?: return@LaunchedEffect
@@ -151,6 +156,7 @@ internal fun MergedHomeScreen(
                     val songs = store.allItems()
                     val albums = localAlbums(songs)
                     val byName = albums.associateBy { it.name }
+                    localArtists = songs.filter { !it.artist.isNullOrBlank() }.distinctBy { LocalSource.markUri(MediaEntityType.Artist, it.artist) }
                     val top = graph.playHistory?.localTopChart()?.let { mediaItemsByPlayHistoryCodes(songs, it) }.orEmpty()
                     localTop = top.mapNotNull { it.album?.let(byName::get) }.distinct().take(HomeItemChoices.last())
                     albums
@@ -249,6 +255,12 @@ internal fun MergedHomeScreen(
                             HomeBlock.ServerMostPlayed -> server?.let { AlbumShelf(it, AlbumSort.MostPlayed, Res.string.server_home_most_played, onServerAlbum, count, openMostPlayed) }
                             HomeBlock.Favorites -> FavoriteAlbumsShelf(graph, server.takeIf { showServer }, active, loadedLocal.orEmpty(), count, onServerAlbum, onLocalAlbum, opener) { key ->
                                 onSeeAll(key, LibraryAsk(SearchKind.Albums, favorites = true))
+                            }
+                            HomeBlock.FavoriteArtists -> {
+                                val openers = FavoriteArtistOpeners(onServerArtist, onLocalArtist, opener)
+                                FavoriteArtistsShelf(graph, server.takeIf { showServer }, active, localArtists, count, openers) { key ->
+                                    onSeeAll(key, LibraryAsk(SearchKind.Artists, favorites = true))
+                                }
                             }
                             HomeBlock.ServerStarred -> Unit
                             HomeBlock.ServerRandom -> server?.let { AlbumShelf(it, AlbumSort.Random, Res.string.server_home_random, onServerAlbum, count, openSource) }

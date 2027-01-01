@@ -4,9 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import io.ymusic.settings.AppSettings
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.auto_favorite_albums
 import io.ymusic.ui.resources.discover_for_you
 import io.ymusic.ui.resources.home_block_showcase
 import io.ymusic.ui.resources.home_block_yt_shortcuts
+import io.ymusic.ui.resources.home_favorite_artists
 import io.ymusic.ui.resources.home_playlists
 import io.ymusic.ui.resources.lb_artists
 import io.ymusic.ui.resources.lb_playlists
@@ -18,7 +20,6 @@ import io.ymusic.ui.resources.quick_mixes
 import io.ymusic.ui.resources.server_home_most_played
 import io.ymusic.ui.resources.server_home_random
 import io.ymusic.ui.resources.server_home_recent
-import io.ymusic.ui.resources.server_home_starred
 import io.ymusic.ui.resources.tab_music
 import io.ymusic.ui.resources.ytmusic_tab_charts
 import io.ymusic.ui.resources.ytmusic_tab_explore
@@ -41,13 +42,14 @@ internal enum class HomeBlock(
     Showcase("showcase", HomeBlockSource.Mixed, Res.string.home_block_showcase, true, shelf = false),
     QuickMixes("quick_mixes", HomeBlockSource.Mixed, Res.string.quick_mixes, true, shelf = false),
     Playlists("playlists", HomeBlockSource.Mixed, Res.string.home_playlists, true),
-    Favorites("favorites", HomeBlockSource.Mixed, Res.string.server_home_starred, true),
+    Favorites("favorites", HomeBlockSource.Mixed, Res.string.auto_favorite_albums, true),
+    FavoriteArtists("favorites.artists", HomeBlockSource.Mixed, Res.string.home_favorite_artists, true),
     ListenBrainzArtists("listenbrainz.artists", HomeBlockSource.Mixed, Res.string.lb_artists, true),
     ListenBrainz("listenbrainz.playlists", HomeBlockSource.Mixed, Res.string.lb_playlists, true),
     ServerRecent("server.recent", HomeBlockSource.Server, Res.string.server_home_recent, true),
     ServerMostPlayed("server.most_played", HomeBlockSource.Server, Res.string.server_home_most_played, true),
     ServerRecentlyPlayed("server.recently_played", HomeBlockSource.Server, Res.string.lib_recently_played, false),
-    ServerStarred("server.starred", HomeBlockSource.Server, Res.string.server_home_starred, false),
+    ServerStarred("server.starred", HomeBlockSource.Server, Res.string.auto_favorite_albums, false),
     ServerRandom("server.random", HomeBlockSource.Server, Res.string.server_home_random, false),
     LocalRecent("local.recent", HomeBlockSource.Local, Res.string.local_home_recent, true),
     LocalMostPlayed("local.most_played", HomeBlockSource.Local, Res.string.local_home_most_played, true),
