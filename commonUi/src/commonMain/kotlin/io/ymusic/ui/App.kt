@@ -1112,8 +1112,7 @@ private fun AppRoot(
                     GlobalShortcutActions.openSearch()
                 }
                 else -> {
-                    val favorites = asked == io.sonora.ui.shortcuts.AppShortcut.Favorites
-                    libraryOnly = if (favorites) librarySources.firstOrNull { it.favorites(SearchKind.Songs) != null }?.key else null
+                    libraryOnly = null
                     if (byContent) graph.settings.put(AppSettings.libraryContentType, ContentType.Music.key)
                     graph.pip.nowPlayingOpen.value = false
                     nowPlayingPeeking = false
