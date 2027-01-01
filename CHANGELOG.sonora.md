@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.37
+
+### NEW
+- Stars: "Remove rating" in the ⋮ menu and under the star bar takes a rating away ([dd613b1](https://github.com/Spippolo-82/Sonora/commit/dd613b14c4db1cfc307f126911c34ec1b2d57acb))
+
+### FIXED
+- YouTube cache: what is left of streams no longer stored is cleaned up at start ([88510ac](https://github.com/Spippolo-82/Sonora/commit/88510ac337cde18ab135d3ad64cd5514333f35cb))
+
 ## 4.2.36
 
 ### NEW
