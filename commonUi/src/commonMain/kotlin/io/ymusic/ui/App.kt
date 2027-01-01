@@ -1022,6 +1022,11 @@ private fun AppRoot(
         )
         val shellServer = shellServer(searchServer, servers)
         val canonicalOpener = rememberCanonicalOpener(graph, coordinator, scope, servers, sourceRoutes)
+        val closeNowPlaying = {
+            graph.pip.nowPlayingOpen.value = false
+            nowPlayingPeeking = false
+        }
+        val openerFromPlayer = rememberCanonicalOpener(graph, coordinator, scope, servers, sourceRoutes.leaving(closeNowPlaying))
         GoToHandler(coordinator.goTo) { request ->
             when (request) {
                 is GoToRequest.LibraryGroup -> goToLibraryGroup(request.kind, request.song)
@@ -1912,6 +1917,7 @@ private fun AppRoot(
                 }
             }
             CompositionLocalProvider(
+                LocalCanonicalOpener provides openerFromPlayer,
                 LocalSnackbar provides showSnackbar,
                 LocalUndoSnackbar provides showUndoSnackbar,
                 LocalCoverBadges provides coverBadges,
@@ -1929,10 +1935,7 @@ private fun AppRoot(
                     NowPlayingScreen(
                         graph,
                         coordinator,
-                        onClose = {
-                            graph.pip.nowPlayingOpen.value = false
-                            nowPlayingPeeking = false
-                        },
+                        onClose = closeNowPlaying,
                         onPeek = { nowPlayingPeeking = it > 0.5f },
                         onLogin = {
                             graph.pip.nowPlayingOpen.value = false

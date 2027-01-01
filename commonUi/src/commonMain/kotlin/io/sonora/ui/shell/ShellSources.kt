@@ -77,7 +77,22 @@ internal class ShellSourceRoutes(
     val downloadPlaylist: ((YtFeedItem) -> Unit)?,
     val revealPodcast: (Podcast) -> Unit,
     val showPodcasts: (LibraryPage) -> Unit,
-)
+) {
+    /** The same routes, each calling [leave] first: for what is drawn over the pages, such as Now Playing. */
+    fun leaving(leave: () -> Unit) = ShellSourceRoutes(
+        revealServer = { leave(); revealServer(it) },
+        goToLocalGroup = { kind, song -> leave(); goToLocalGroup(kind, song) },
+        openDevicePlaylist = { id, name -> leave(); openDevicePlaylist(id, name) },
+        openDeviceFolder = { leave(); openDeviceFolder(it) },
+        openMixedPlaylist = { leave(); openMixedPlaylist(it) },
+        openSmartPlaylist = { leave(); openSmartPlaylist(it) },
+        openEntity = { leave(); openEntity(it) },
+        openItem = { leave(); openItem(it) },
+        downloadPlaylist = downloadPlaylist?.let { download -> { leave(); download(it) } },
+        revealPodcast = { leave(); revealPodcast(it) },
+        showPodcasts = { leave(); showPodcasts(it) },
+    )
+}
 
 /** The active server, as the merged Search and Library query it, with the title the menu gives it. */
 internal class ShellServer(val server: MusicServer, val label: String) {

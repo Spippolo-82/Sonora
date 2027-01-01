@@ -11,6 +11,7 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.core.spi.TrackDetailsCapability
+import io.sonora.ui.library.entityMenu
 import io.sonora.ui.sources.pages.albumPage
 import io.sonora.ui.sources.pages.artistNames
 import io.sonora.ui.sources.pages.artistPage
@@ -67,7 +68,7 @@ internal suspend fun sourceContextPage(
             title = first.album?.title.orEmpty(),
             subtitle = listOfNotNull(first.artistNames(), songCount(tracks.size)).joinToString(" · "),
             art = first.artworkUrl,
-            tracks = tracks.map { ContextTrack(it.title, minutes(it.durationMs), it.uri == playing, MarkedItem(it.uri, it.favorite, it.rating)) },
+            tracks = tracks.map { ContextTrack(it.title, minutes(it.durationMs), it.uri == playing, MarkedItem(it.uri, it.favorite, it.rating)) { entityMenu(it) } },
             albums = emptyList(),
             play = { index, shuffle -> play(coordinator, tracks, index, shuffle) },
             mark = album,
@@ -80,7 +81,7 @@ internal suspend fun sourceContextPage(
         subtitle = getPluralString(Res.plurals.ctx_albums, albums.size, albums.size),
         art = artist.artworkUrl,
         tracks = emptyList(),
-        albums = albums.map { ContextAlbum(it.uri.toString(), it.title, it.year?.toString(), it.artworkUrl, MarkedItem(it.uri, it.favorite, it.rating)) },
+        albums = albums.map { ContextAlbum(it.uri.toString(), it.title, it.year?.toString(), it.artworkUrl, MarkedItem(it.uri, it.favorite, it.rating)) { entityMenu(it) } },
         play = { _, _ -> },
         mark = artist.uri,
     )
