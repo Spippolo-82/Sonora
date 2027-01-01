@@ -41,6 +41,7 @@ import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.TabPill
+import io.sonora.core.model.MediaUri
 import io.sonora.ui.downloads.inText
 import io.sonora.ui.downloads.rememberNowMs
 import io.sonora.ui.widgets.ShelfNotice
@@ -378,6 +379,7 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             items(shown, key = { task -> task.id }) { task ->
                 DownloadRow(
                     task, service,
+                    mark = remember(task.id, task.fileUri) { graph.tracks.uriOf(task) },
                     waitingForWifi = waitingForWifi > 0,
                     retryIn = retries[task.id]?.let { inText(it, nowMs) },
                     modifier = Modifier.animateItem(),
@@ -585,6 +587,7 @@ private enum class DownloadFilter(val label: StringResource, val empty: StringRe
 private fun DownloadRow(
     task: DownloadTask,
     service: DownloadService,
+    mark: MediaUri?,
     waitingForWifi: Boolean,
     retryIn: String?,
     modifier: Modifier,
@@ -602,6 +605,7 @@ private fun DownloadRow(
     onOtherFormat: (() -> Unit)?,
 ) {
     val failed = task.state == DownloadState.FAILED
+    val marks = rememberCoverMark(mark)
     val shape = RoundedCornerShape(RowCorner)
     val retrying = failed && retryIn != null
     val subtitle = if (retrying) "${task.format.badge()} · ${stringResource(Res.string.downloads_state_retry, retryIn.orEmpty())}" else downloadSubtitle(task, waitingForWifi)
@@ -623,7 +627,7 @@ private fun DownloadRow(
         title = task.title,
         modifier = modifier.then(gesture).a11yRowLabel(listOf(task.title, subtitle).joinToString(", ")),
         subtitle = subtitle,
-        lead = MediaRowLead.Art(wide = task.format.isVideo) { s ->
+        lead = MediaRowLead.Art(wide = task.format.isVideo, marks = { RowBadgeMarks(marks) }) { s ->
             ArtImage(task.thumbnailUrl, s) { ThumbPlaceholder(Symbols.Outlined.FileDownload, 22.dp) }
         },
         sourceIcon = when {
@@ -647,7 +651,7 @@ private fun DownloadRow(
                     modifier = Modifier.focusProperties { canFocus = platformIsTelevision }.tvExitSideways(),
                 ) { Icon(Symbols.Default.Refresh, stringResource(Res.string.retry)) }
             }
-            MoreMenu(actionsFor(task, service, onRetry, onPlay, onRevealLibrary, onRevealFolder, fileActions, onOtherFormat, onStartSelection))
+            MoreMenu(actionsFor(task, service, mark, onRetry, onPlay, onRevealLibrary, onRevealFolder, fileActions, onOtherFormat, onStartSelection))
         }
     }
 }
@@ -834,6 +838,7 @@ private fun String.parentFolderUri(): String? =
 private fun actionsFor(
     task: DownloadTask,
     service: DownloadService,
+    mark: MediaUri?,
     onRetry: () -> Unit,
     onPlay: () -> Unit,
     onRevealLibrary: (() -> Unit)?,
@@ -880,7 +885,7 @@ private fun actionsFor(
         }
         add(MenuEntry(select, MenuIcons.Select, onSelect))
     }
-    return ItemActions(entries)
+    return ItemActions(entries, title = task.title, subtitle = task.artist, mark = mark, art = { task.thumbnailUrl })
 }
 
 private fun DownloadFormat.badge(): String = when (this) {
