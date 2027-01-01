@@ -108,6 +108,9 @@ interface MusicServer {
     /** Whether the user can mark songs as favorites on this server; where not, the heart stays on the device. */
     val starsSongs: Boolean get() = true
 
+    /** Whether [songs] can answer with the user's favorites alone. */
+    val listsFavoriteSongs: Boolean get() = starsSongs && songSorts.isNotEmpty()
+
     /** Whether the user marked the song a favorite on the server. */
     suspend fun isStarred(songId: String): Boolean = false
 
