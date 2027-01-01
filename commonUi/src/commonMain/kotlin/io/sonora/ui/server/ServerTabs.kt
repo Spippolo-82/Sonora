@@ -35,6 +35,10 @@ internal fun ArtistsTab(
     onOpen: (ServerArtist) -> Unit,
 ) {
     val load: suspend () -> List<ServerArtist> = when {
+        starred && albumArtists -> ({
+            val favorites = server.starredArtists().mapTo(HashSet()) { it.id }
+            server.albumArtists().filter { it.id in favorites }
+        })
         starred -> server::starredArtists
         albumArtists -> server::albumArtists
         else -> server::artists

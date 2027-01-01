@@ -89,7 +89,19 @@ internal fun ServerRouteContent(route: ServerRoute?, page: ServerPage, context: 
         }
         ServerRoute.AlbumArtists -> {
             DetailHeader(stringResource(Res.string.lib_album_artists), null, back)
-            ArtistsTab(server, albumArtists = true, onOpen = onArtist)
+            ServerBrowsePage(
+                server,
+                initialKind = BrowseKind.Artists,
+                initialSongSort = null,
+                initialAlbumSort = null,
+                lockedFilter = LibraryFilter(),
+                onAlbum = onAlbum,
+                onArtist = onArtist,
+                onPlay = play,
+                onDownload = download,
+                offline = offline,
+                albumArtists = true,
+            )
         }
         ServerRoute.Genres -> {
             DetailHeader(stringResource(Res.string.lib_genres), null, back)

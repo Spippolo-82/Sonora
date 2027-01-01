@@ -176,14 +176,16 @@ internal fun ServerBrowsePage(
     onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
     onDownload: ((List<ServerSong>) -> Unit)?,
     offline: Set<String>,
+    /** The album artists alone, with no other list to switch to. */
+    albumArtists: Boolean = false,
 ) {
     val songsListed = server.songSorts.isNotEmpty()
-    val kinds = listOfNotNull(
+    val kinds = if (albumArtists) listOf(BrowseKind.Artists) else listOfNotNull(
         BrowseKind.Albums,
         BrowseKind.Artists.takeIf { lockedFilter.genre == null },
         BrowseKind.Songs.takeIf { songsListed },
     )
-    var kind by remember(server) { mutableStateOf(initialKind.takeIf { it in kinds } ?: BrowseKind.Albums) }
+    var kind by remember(server) { mutableStateOf(initialKind.takeIf { it in kinds } ?: kinds.first()) }
     var songSort by remember(server) { mutableStateOf(initialSongSort?.takeIf { it in server.songSorts } ?: server.songSorts.firstOrNull() ?: SongSort.Title) }
     // A server that cannot narrow its albums lists the favorite ones by their own order, the only one left here then.
     val starredByOrder = lockedFilter.starred && !server.filtersAlbums && AlbumSort.Starred in server.albumSorts
@@ -281,7 +283,7 @@ internal fun ServerBrowsePage(
         when (kind) {
             BrowseKind.Albums -> AlbumsList(server, albumOrder, server.albumFilter(filter), narrow, byStars, grid, onAlbum)
             BrowseKind.Songs -> SongsList(server, songOrder, filter, narrow, byStars, onPlay, onDownload, offline)
-            BrowseKind.Artists -> ArtistsTab(server, starred = starred && server.starsArtists, narrow = narrow, byStars = byStars, onOpen = onArtist)
+            BrowseKind.Artists -> ArtistsTab(server, albumArtists, starred = starred && server.starsArtists, narrow = narrow, byStars = byStars, onOpen = onArtist)
         }
     }
 }
