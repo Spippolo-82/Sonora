@@ -159,6 +159,8 @@ internal class CatalogRow(
 
 private fun hasServer(graph: AppGraph) = graph.servers.accounts().isNotEmpty()
 
+private fun serverListsFavorites(graph: AppGraph) = graph.servers.account()?.let { graph.servers.create(it).listsFavoriteSongs } == true
+
 /** Every row of the Settings pages; a row added to a page is added here too, or a search cannot find it. */
 internal val SettingsCatalog: List<CatalogRow> = buildList {
     fun section(page: SettingsPage, section: StringResource, shown: (AppGraph) -> Boolean = { true }, rows: SectionScope.() -> Unit) {
@@ -268,7 +270,7 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
         row(Res.string.settings_quick_download)
         row(Res.string.downloads_wifi_only, Res.string.downloads_wifi_only_hint, AppSettings.downloadsWifiOnly)
         row(Res.string.smart_downloads, Res.string.smart_downloads_hint, AppSettings.smartDownloads, ::hasServer)
-        row(Res.string.smart_downloads_favorites, Res.string.smart_downloads_favorites_hint, AppSettings.smartDownloadsFavorites, ::hasServer)
+        row(Res.string.smart_downloads_favorites, Res.string.smart_downloads_favorites_hint, AppSettings.smartDownloadsFavorites, ::serverListsFavorites)
         row(Res.string.smart_downloads_playlists, shown = ::hasServer)
         row(Res.string.smart_downloads_limit, shown = ::hasServer)
         row(Res.string.smart_downloads_wifi, Res.string.smart_downloads_wifi_hint, AppSettings.smartDownloadsWifiOnly, ::hasServer)

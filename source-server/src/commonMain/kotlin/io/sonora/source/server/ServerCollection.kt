@@ -25,7 +25,13 @@ internal class ServerCollection(private val server: MusicServer, private val map
     }
 
     override val mixes: List<TrackMix>
-        get() = TrackMix.entries.filter { it != TrackMix.MostPlayed || SongSort.MostPlayed in server.songSorts }
+        get() = TrackMix.entries.filter { mix ->
+            when (mix) {
+                TrackMix.Random -> server.songSorts.isNotEmpty()
+                TrackMix.Favorites -> server.listsFavoriteSongs
+                TrackMix.MostPlayed -> SongSort.MostPlayed in server.songSorts
+            }
+        }
 
     override suspend fun mixTracks(mix: TrackMix, count: Int): List<CanonicalTrack> = when (mix) {
         TrackMix.Random -> songs(SongSort.Random, LibraryFilter(), count)

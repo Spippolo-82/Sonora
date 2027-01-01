@@ -221,7 +221,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(SRV_ALBUM_ARTISTS, getString(Res.string.lib_album_artists), style = GRID)
                     .takeIf { server()?.listsAlbumArtists == true },
                 browsable(SRV_PLAYLISTS, getString(Res.string.nd_tab_playlists), style = LIST),
-                browsable(SRV_STARRED, getString(Res.string.nd_sort_starred), style = GRID),
+                browsable(SRV_STARRED, getString(Res.string.nd_sort_starred), style = GRID)
+                    .takeIf { AlbumSort.Starred in server()?.albumSorts.orEmpty() },
             )
             parentId == SRV_ALBUMS || parentId == SRV_STARRED -> {
                 val server = server() ?: return emptyList()

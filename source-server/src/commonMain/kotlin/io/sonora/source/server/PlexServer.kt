@@ -40,6 +40,7 @@ internal class PlexServer(
     }
 
     override suspend fun albums(sort: AlbumSort, start: Int, count: Int): List<ServerAlbum> {
+        if (sort !in albumSorts) return emptyList()
         val order = when (sort) {
             AlbumSort.Recent, AlbumSort.Starred -> "addedAt:desc"
             AlbumSort.Name -> "titleSort"

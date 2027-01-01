@@ -1298,6 +1298,7 @@
     <string name="settings_cover_rating_hint">Your star rating along the bottom of the cover</string>
     <string name="smart_downloads">Smart downloads</string>
     <string name="smart_downloads_hint">Keep your server favorites and chosen playlists on this device, downloading new songs as they are added</string>
+    <string name="smart_downloads_hint_playlists">Keep the chosen playlists on this device, downloading new songs as they are added</string>
     <string name="smart_downloads_favorites">Favorite songs</string>
     <string name="smart_downloads_favorites_hint">Every song you marked as favorite on the server</string>
     <string name="smart_downloads_playlists">Playlists</string>
