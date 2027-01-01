@@ -2,6 +2,15 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.3.5
+
+### NEW
+- The device's library: order songs, albums and artists by rating ([9090997](https://github.com/Spippolo-82/Sonora/commit/9090997e896658c141857a0336552f99e8d9b2a4))
+- A server's pages: order songs, albums and artists by rating ([9090997](https://github.com/Spippolo-82/Sonora/commit/9090997e896658c141857a0336552f99e8d9b2a4))
+
+### FIXED
+- Artists rated in another app show their stars in the lists, and the rating filter finds them ([355a152](https://github.com/Spippolo-82/Sonora/commit/355a1524f518f4b1c94498563c5a0377b283adfc))
+
 ## 4.3.4
 
 ### NEW
