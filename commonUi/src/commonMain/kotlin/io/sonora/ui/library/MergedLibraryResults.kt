@@ -111,7 +111,7 @@ internal fun MergedLibraryResults(
     icons: Map<String, ImageVector>,
     labels: Map<String, String>,
     /** The heart and stars of each hit, drawn on its cover; null until they are read. */
-    marks: ((SearchHit) -> CoverMark)?,
+    marks: LibraryMarks?,
     onReload: () -> Unit,
     onOpen: (index: Int, hit: SearchHit) -> Unit,
     /** The sort in use, for what a row shows at its end; null for a list in its own order. */
@@ -154,9 +154,9 @@ internal fun MergedLibraryResults(
             itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
                 Box(refreshMotion()) {
                     if (grid) {
-                        HitTile(hitActions(graph, coordinator, hit, tools, null), hit, icons[hit.source], marks?.invoke(hit) ?: NoMark, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
+                        HitTile(hitActions(graph, coordinator, hit, tools, null), hit, icons[hit.source], marks?.of(hit) ?: NoMark, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
                     } else {
-                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], marks?.invoke(hit) ?: NoMark, columns, sortIndex, tools, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
+                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], marks?.of(hit) ?: NoMark, columns, sortIndex, tools, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
                     }
                 }
             }

@@ -1,10 +1,15 @@
 package io.sonora.ui.library
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreBucket
@@ -23,6 +28,7 @@ import io.ymusic.ui.SortState
 import io.ymusic.ui.assignDownloadFolder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.library_empty_kind
 import io.ymusic.ui.resources.library_no_albums
 import io.ymusic.ui.resources.library_no_artists
 import io.ymusic.ui.resources.library_no_genres
@@ -42,6 +48,7 @@ internal class LibraryTabContext(
     val holder: LibraryStateHolder,
     val scanController: ScanController?,
     val tabRowSlot: AppBarSlot,
+    val marked: DeviceMarkFilter,
 )
 
 /** One Library tab's page. */
@@ -88,8 +95,8 @@ internal fun LibraryTabContent(
                 selection = songSelection,
                 header = {
                     Column {
-                        SortBar(songSortOptions.map { it.label }, songsSort)
-                        PlayShuffleButtons(
+                        SortBar(songSortOptions.map { it.label }, songsSort, beside = { MarkFilterButtons(context.marked.filter, context.marked.onFilter) })
+                        if (sortedSongs.isEmpty()) NothingMarked() else PlayShuffleButtons(
                             onPlay = { coordinator.playLocal(sortedSongs, 0) },
                             onShuffle = { coordinator.playLocal(sortedSongs, sortedSongs.indices.random(), shuffle = true) },
                         )
@@ -109,6 +116,7 @@ internal fun LibraryTabContent(
                 sortId = "artists",
                 settings = graph.settings,
                 style = LibraryGroupStyle.Artists,
+                marked = context.marked,
                 reveal = revealGroup?.takeIf { it.kind == LibraryGroupKind.Artist },
                 onRevealHandled = holder::groupRevealHandled,
             ) { it.artist }
@@ -125,6 +133,7 @@ internal fun LibraryTabContent(
                 sortId = "albums",
                 settings = graph.settings,
                 style = LibraryGroupStyle.Albums,
+                marked = context.marked,
                 reveal = revealGroup?.takeIf { it.kind == LibraryGroupKind.Album },
                 onRevealHandled = holder::groupRevealHandled,
             ) { it.album }
@@ -146,6 +155,12 @@ internal fun LibraryTabContent(
             ) { it.genre }
         }
     }
+}
+
+/** Under the header of a list its [MarkFilter] leaves empty. */
+@Composable
+internal fun NothingMarked() {
+    Box(Modifier.fillMaxWidth().height(320.dp)) { EmptyState(stringResource(Res.string.library_empty_kind), onReload = null) }
 }
 
 /** The Folders tab over [context], with the download location marked when the shell can download. */

@@ -30,6 +30,7 @@ import io.sonora.ui.library.LibrarySelectionBar
 import io.sonora.ui.library.LibrarySourceChips
 import io.sonora.ui.library.LibrarySourceTile
 import io.sonora.ui.library.LibraryToolbar
+import io.sonora.ui.library.MarkFilter
 import io.sonora.ui.library.MergedLibraryResults
 import io.sonora.ui.library.MergedSort
 import io.sonora.ui.library.MergedSortDescendingFirst
@@ -264,7 +265,7 @@ internal fun MergedLibraryScreen(
     val ranking = marks.takeIf { sortIndex == MergedSort.RATING }
     val sorted = remember(shownAnswers, sortIndex, sort.descending, extra?.ordered, ranking) {
         val all = shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }
-        if (extra?.ordered == true) all else sortHits(all, sortIndex, sort.descending, order) { ranking?.invoke(it)?.stars ?: 0 }
+        if (extra?.ordered == true) all else sortHits(all, sortIndex, sort.descending, order) { ranking?.of(it)?.stars ?: 0 }
     }
     val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
@@ -276,7 +277,7 @@ internal fun MergedLibraryScreen(
     val picking = marks.takeIf { narrowed || starred }
     val rated = remember(sorted, narrowed, starred, picking, minStars) {
         if (!narrowed && !starred) return@remember sorted
-        picking?.let { of -> sorted.filter { hit -> of(hit).let { (!narrowed || it.liked) && (!starred || it.stars >= minStars) } } }.orEmpty()
+        picking?.let { marks -> sorted.filter { MarkFilter(narrowed, minStars).keeps(marks.of(it)) } }.orEmpty()
     }
     val hits = remember(rated, filter) {
         val text = filter.trim()
