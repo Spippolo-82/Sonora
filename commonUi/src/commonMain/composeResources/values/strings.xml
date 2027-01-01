@@ -1355,6 +1355,7 @@
         <item quantity="other">%1$d of 5 stars</item>
     </plurals>
     <string name="rating_menu">Rate…</string>
+    <string name="rating_remove">Remove rating</string>
     <string name="settings_page_appearance_hint">Theme, colors and language</string>
     <string name="settings_page_playback_hint">Sound, video, volume, transitions and queue</string>
     <string name="settings_page_autodj_hint">Keep the music going with similar songs</string>

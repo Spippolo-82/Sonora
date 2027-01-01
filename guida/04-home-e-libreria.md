@@ -89,7 +89,7 @@ la vista scelte restano anche dopo aver chiuso l'app.
   **Riproduzione casuale**; il brano che suona è evidenziato.
 - **Il menu ⋮** di album, artisti e playlist (anche con il tasto destro su computer) ha **Riproduci**,
   **Riproduzione casuale**, **Riproduci dopo**, **Aggiungi in fondo alla coda** e **Aggiungi a playlist**; per album e
-  artisti in cima ci sono stelle e cuore. Su un server ha anche **Scarica**, **Condividi**, **Avvia radio** per un artista, **Rinomina** ed
+  artisti in cima ci sono stelle e cuore, e **Togli voto** se un voto c'è. Su un server ha anche **Scarica**, **Condividi**, **Avvia radio** per un artista, **Rinomina** ed
   **Elimina playlist** per una playlist. Una playlist o un album di YouTube si ascoltano interi e si scaricano da
   qui.
 - **Su un computer** o in una finestra larga la Libreria mette i brani in colonne (Titolo, Artista, Album, Durata),

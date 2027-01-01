@@ -1342,6 +1342,7 @@
         <item quantity="other">%1$d stelle su 5</item>
     </plurals>
     <string name="rating_menu">Valuta…</string>
+    <string name="rating_remove">Togli voto</string>
     <string name="settings_page_appearance_hint">Tema, colori e lingua</string>
     <string name="settings_page_playback_hint">Audio, video, volume, transizioni e coda</string>
     <string name="settings_page_autodj_hint">Continua la musica con brani simili</string>
