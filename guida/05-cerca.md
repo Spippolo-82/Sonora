@@ -8,7 +8,8 @@ artisti, playlist, podcast e video.
 
 - I chip in alto (**Tutto**, **Brani**, **Album**, **Artisti**, …) mostrano un tipo solo; c'è anche il filtro per
   fonte.
-- Tocca un brano per ascoltarlo, un album o un artista per aprirlo.
+- Tocca un brano per ascoltarlo, un album o un artista per aprirlo. Una pressione lunga, o **⋮** in fondo alla riga, apre
+  il menu con stelle, cuore, riproduci, coda, playlist e download.
 - Il filtro **YouTube Music** mostra brani, album e artisti; il filtro **YouTube** apre la ricerca completa dei video, con
   i filtri di YouTube.
 - La **X** cancella la ricerca. La freccia **Indietro** cancella quello che hai scritto; con il campo vuoto chiude la
