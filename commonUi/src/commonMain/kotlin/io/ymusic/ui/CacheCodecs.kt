@@ -178,8 +178,9 @@ internal val ServerArtistsCodec = listCodec<ServerArtist>(
         put("name", a.name)
         putOpt("albumCount", a.albumCount)
         putOpt("coverId", a.coverId)
+        putOpt("rating", a.rating)
     },
-    decode = { o -> ServerArtist(o.str("id")!!, o.str("name")!!, o.int("albumCount"), o.str("coverId")) },
+    decode = { o -> ServerArtist(o.str("id")!!, o.str("name")!!, o.int("albumCount"), o.str("coverId"), o.int("rating")) },
 )
 
 internal val ServerSongsCodec = listCodec<ServerSong>(

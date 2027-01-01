@@ -87,6 +87,7 @@ internal abstract class NavidromeApi(val account: ServerAccount, http: KmpHttpCl
             name = o.stringOrNull("name").orEmpty(),
             albumCount = o.intOrNull("albumCount") ?: 0,
             coverId = o.stringOrNull("id")?.let { "ar-$it" },
+            rating = o.intOrNull("rating")?.takeIf { it in 1..5 },
         )
 
         fun album(o: JsonObject): ServerAlbum {

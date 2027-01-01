@@ -144,6 +144,7 @@ internal class ServerHits(
             menu = menu,
             rated = ServerSource.uri(server.account, MediaEntityType.Artist, artist.id),
             liked = starred?.let { artist.id in it },
+            stars = artist.rating,
         ) {
             onReveal(ServerReveal.Artist(artist))
         }

@@ -66,7 +66,7 @@ internal fun ArtistRow(server: MusicServer, artist: ServerArtist, onClick: () ->
         onClick = onClick,
         menu = entityMenu(artist.canonical(server.account)),
         round = true,
-        marks = { RowBadgeMarks(rememberCoverMark(ServerSource.uri(server.account, MediaEntityType.Artist, artist.id)), round = true) },
+        marks = { RowBadgeMarks(rememberCoverMark(ServerSource.uri(server.account, MediaEntityType.Artist, artist.id), stars = artist.rating), round = true) },
     )
 }
 

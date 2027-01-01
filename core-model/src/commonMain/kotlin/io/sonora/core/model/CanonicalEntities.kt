@@ -82,6 +82,8 @@ data class CanonicalArtist(
     val name: String,
     val albumCount: Int? = null,
     val artworkUrl: String? = null,
+    /** As [CanonicalAlbum.rating]. */
+    val rating: Int? = null,
 ) : CanonicalEntity {
     init {
         require(uri.entityType == MediaEntityType.Artist) { "not an artist uri" }

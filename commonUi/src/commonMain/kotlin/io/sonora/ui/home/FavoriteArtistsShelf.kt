@@ -104,14 +104,14 @@ internal fun FavoriteArtistsShelf(
             is FavoriteArtist.Listed -> lists?.let { from ->
                 val artist = remember(from, favorite.artist) { favorite.artist.canonical(from.account) }
                 val cover = rememberCover(from, favorite.artist.coverId)
-                val mark = rememberCoverMark(artist.uri, true, null)
+                val mark = rememberCoverMark(artist.uri, true, artist.rating)
                 ArtistShelfCard(artist.copy(artworkUrl = cover), mark) { openers.onServer(favorite.artist) }
             }
             is FavoriteArtist.Device -> {
                 val mark = rememberCoverMark(remember(favorite.name) { LocalSource.markUri(MediaEntityType.Artist, favorite.name) })
                 ArtistShelfCard(deviceArtist(favorite.name, localArtUrl(favorite.song)), mark) { openers.onLocal(favorite.song) }
             }
-            is FavoriteArtist.Kept -> ArtistShelfCard(favorite.artist, rememberCoverMark(favorite.artist.uri)) { openers.other?.open(favorite.artist) }
+            is FavoriteArtist.Kept -> ArtistShelfCard(favorite.artist, rememberCoverMark(favorite.artist.uri, stars = favorite.artist.rating)) { openers.other?.open(favorite.artist) }
         }
     }
 }
