@@ -19,6 +19,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,12 +29,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -74,6 +83,7 @@ import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.favorite_add
 import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.rating_menu
+import io.ymusic.ui.resources.rating_remove
 import io.ymusic.ui.resources.rating_stars
 import io.ymusic.ui.server.RatingGold
 import io.ymusic.ui.server.RatingStars
@@ -140,7 +150,7 @@ internal fun AnimatedHeart(liked: Boolean, onToggle: () -> Unit, modifier: Modif
 /**
  * The star beside a title: it shows the rating given, as a number. Holding it opens a bar of five stars above; sliding
  * along the bar picks, lifting the finger gives that many. A plain tap opens the bar to tap a star in; tapping the
- * rating already given takes it away.
+ * rating already given, or the entry under the stars, takes it away.
  */
 @Composable
 internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier, hitSize: Dp = 40.dp, offTint: Color = DesignColors.InkMuted) {
@@ -225,24 +235,26 @@ internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifi
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = !dragging),
             ) {
+                fun rate(stars: Int) {
+                    open = false
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onRate(stars)
+                }
                 RatingBar(
                     shown = hover,
                     tappable = !dragging,
                     modifier = Modifier,
-                    onTap = { stars ->
-                        open = false
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onRate(if (stars == rating) 0 else stars)
-                    },
+                    onRemove = { rate(0) }.takeIf { rating > 0 && !dragging },
+                    onTap = { stars -> rate(if (stars == rating) 0 else stars) },
                 )
             }
         }
     }
 }
 
-/** The bar of five stars over a [HoldRatingStar]: it grows out of the star, the star under the finger swells. */
+/** The bar of five stars over a [HoldRatingStar]: it grows out of the star, the star under the finger swells. [onRemove] where there is a rating to take away. */
 @Composable
-private fun RatingBar(shown: Int, tappable: Boolean, modifier: Modifier, onTap: (Int) -> Unit) {
+private fun RatingBar(shown: Int, tappable: Boolean, modifier: Modifier, onRemove: (() -> Unit)?, onTap: (Int) -> Unit) {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
     val grow by animateFloatAsState(if (entered) 1f else 0.2f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow), label = "barGrow")
@@ -256,46 +268,56 @@ private fun RatingBar(shown: Int, tappable: Boolean, modifier: Modifier, onTap: 
         color = MaterialTheme.colorScheme.inverseSurface,
         shadowElevation = 8.dp,
     ) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-            for (star in 1..5) {
-                val on = star <= shown
-                val swell by animateFloatAsState(
-                    when {
-                        star == shown -> 1.35f
-                        on -> 1f
-                        else -> 0.85f
-                    },
-                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                    label = "starSwell",
-                )
-                val starLabel = pluralStringResource(Res.plurals.rating_stars, star, star)
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape)
-                        .then(
-                            if (tappable) {
-                                Modifier.pointerInput(star) {
-                                    awaitEachGesture {
-                                        awaitFirstDown()
-                                        if (waitForUpOrCancellation() != null) onTap(star)
-                                    }
-                                }
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .semantics {
-                            contentDescription = starLabel
-                            role = Role.Button
-                            onClick { onTap(star); true }
+        Column(Modifier.width(IntrinsicSize.Max)) {
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                for (star in 1..5) {
+                    val on = star <= shown
+                    val swell by animateFloatAsState(
+                        when {
+                            star == shown -> 1.35f
+                            on -> 1f
+                            else -> 0.85f
                         },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (on) Symbols.Filled.Star else Symbols.Outlined.StarBorder,
-                        null,
-                        Modifier.size(28.dp).scale(swell),
-                        tint = if (on) RatingGold else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
+                        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                        label = "starSwell",
                     )
+                    val starLabel = pluralStringResource(Res.plurals.rating_stars, star, star)
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape)
+                            .then(
+                                if (tappable) {
+                                    Modifier.pointerInput(star) {
+                                        awaitEachGesture {
+                                            awaitFirstDown()
+                                            if (waitForUpOrCancellation() != null) onTap(star)
+                                        }
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .semantics {
+                                contentDescription = starLabel
+                                role = Role.Button
+                                onClick { onTap(star); true }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (on) Symbols.Filled.Star else Symbols.Outlined.StarBorder,
+                            null,
+                            Modifier.size(28.dp).scale(swell),
+                            tint = if (on) RatingGold else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
+                        )
+                    }
+                }
+            }
+            onRemove?.let {
+                val ink = MaterialTheme.colorScheme.inverseOnSurface
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = ink.copy(alpha = 0.15f))
+                TextButton(it, Modifier.fillMaxWidth().height(48.dp), shape = RectangleShape, colors = ButtonDefaults.textButtonColors(contentColor = ink)) {
+                    Icon(Symbols.Outlined.StarOff, null, Modifier.padding(end = 8.dp).size(20.dp))
+                    Text(stringResource(Res.string.rating_remove))
                 }
             }
         }
@@ -322,13 +344,26 @@ private class AboveEndPosition(private val gap: Int) : PopupPositionProvider {
     }
 }
 
-/** An item's heart and five stars side by side, heading its menu; a control the item's source cannot keep is left out. */
+/**
+ * An item's heart and five stars side by side, heading its menu, and under them the entry taking away a rating given; a
+ * control the item's source cannot keep is left out.
+ */
 @Composable
 internal fun MarkRow(mark: ItemMarkState, modifier: Modifier = Modifier) {
     if (mark.liked == null && mark.rating == null) return
-    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        mark.rating?.let { RatingStars(it, mark.rate, size = 26.dp) }
-        Spacer(Modifier.weight(1f))
-        mark.liked?.let { AnimatedHeart(it, mark.toggleLike, iconSize = 26.dp, hitSize = 48.dp) }
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            mark.rating?.let { RatingStars(it, mark.rate, size = 26.dp) }
+            Spacer(Modifier.weight(1f))
+            mark.liked?.let { AnimatedHeart(it, mark.toggleLike, iconSize = 26.dp, hitSize = 48.dp) }
+        }
+        if ((mark.rating ?: 0) > 0) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.rating_remove)) },
+                leadingIcon = { Icon(Symbols.Outlined.StarOff, null) },
+                onClick = { mark.rate(0) },
+                contentPadding = PaddingValues(horizontal = 8.dp),
+            )
+        }
     }
 }
