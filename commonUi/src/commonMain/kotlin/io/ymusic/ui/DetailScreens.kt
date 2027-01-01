@@ -44,7 +44,9 @@ import io.ymusic.ui.resources.channel_sign_in_to_subscribe
 import io.ymusic.ui.resources.detail_playlist
 import io.ymusic.ui.resources.local_playlist_create
 import io.ymusic.ui.resources.playlist_removed
+import io.ymusic.ui.resources.playlist_save
 import io.ymusic.ui.resources.playlist_saved
+import io.ymusic.ui.resources.playlist_unsave
 import io.ymusic.ui.resources.subscribe
 import io.ymusic.ui.resources.subscribed
 import io.ymusic.ui.resources.yt_playlist_removed_video
@@ -266,6 +268,7 @@ internal fun PlaylistHeader(
     onSave: () -> Unit = {},
     onShare: (() -> Unit)? = null,
 ) {
+    val saveLabel = stringResource(if (saved == true) Res.string.playlist_unsave else Res.string.playlist_save)
     val shareLabel = stringResource(Res.string.cd_share)
     val downloadLabel = stringResource(Res.string.cd_download)
     val localLabel = stringResource(Res.string.local_playlist_create)
@@ -276,9 +279,8 @@ internal fun PlaylistHeader(
         meta = meta,
         onPlay = onPlay,
         onShuffle = onShuffle,
-        liked = saved,
-        onLike = onSave,
         chips = listOfNotNull(
+            saved?.let { DetailChip(if (it) Symbols.Filled.Bookmark else Symbols.Outlined.Bookmark, saveLabel, onSave) },
             onShare?.let { DetailChip(Symbols.Outlined.Share, shareLabel, it) },
             onDownload?.let { DetailChip(Symbols.Outlined.FileDownload, downloadLabel, it) },
             onCreateLocal?.let { DetailChip(Symbols.Outlined.LibraryAdd, localLabel, it) },

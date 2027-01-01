@@ -103,6 +103,8 @@
     <string name="subscribe">Iscriviti</string>
     <string name="subscribed">Iscritto</string>
     <string name="channel_sign_in_to_subscribe">Accedi per iscriverti a questo canale</string>
+    <string name="playlist_save">Salva nella tua libreria YouTube</string>
+    <string name="playlist_unsave">Togli dalla tua libreria YouTube</string>
     <string name="playlist_saved">Salvata nella tua libreria</string>
     <string name="playlist_removed">Rimossa dalla tua libreria</string>
     <string name="menu_add_to_playlist">Aggiungi a playlist</string>
