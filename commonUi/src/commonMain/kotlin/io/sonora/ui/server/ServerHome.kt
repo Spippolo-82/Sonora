@@ -65,13 +65,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A server's Home: shelves of its albums, newest, most played, random and favorites, as far as it can sort. */
+/** A server's Home: shelves of its albums, newest, most played, random and favorites, as far as it can sort, then its favorite [artists]. */
 @Composable
 internal fun ServerHome(
     server: MusicServer,
     showcase: @Composable () -> Unit,
     mixes: @Composable () -> Unit,
     playlists: @Composable () -> Unit,
+    artists: @Composable () -> Unit,
     onAlbum: (ServerAlbum) -> Unit,
     onSeeAll: (AlbumSort) -> Unit,
 ) {
@@ -93,6 +94,7 @@ internal fun ServerHome(
             mixes()
             playlists()
             shelves.forEach { (sort, title) -> AlbumShelf(server, sort, title, onAlbum) { onSeeAll(sort) } }
+            artists()
         }
     }
 }
@@ -212,5 +214,5 @@ internal fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> U
     )
 }
 
-private const val SHELF_SIZE = 12
+internal const val SHELF_SIZE = 12
 private val SHELF_HEIGHT = 190.dp
