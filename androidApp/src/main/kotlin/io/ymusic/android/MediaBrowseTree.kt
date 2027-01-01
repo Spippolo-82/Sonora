@@ -218,7 +218,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)),
                 favoriteAlbumsItem(),
             )
-            parentId == TAB_SMART -> listOf(favoritesItem()) + serverMixItems(getString(Res.string.server_mixes)) +
+            parentId == TAB_SMART -> listOf(favoritesItem(), favoriteAlbumsItem()) + serverMixItems(getString(Res.string.server_mixes)) +
                 mixedPlaylistItems() +
                 smartPlaylistItems(getString(Res.string.auto_smart_playlists), withComputed = true)
             parentId == TAB_PODCASTS -> podcastChildren()
