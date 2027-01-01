@@ -10,7 +10,8 @@ Sullo schermo dell'auto trovi le schede scelte da te, la coda e i comandi; la ri
 playlist del dispositivo e nella scheda del server, accanto ad **Album preferiti** e
 **Artisti preferiti**, che elencano quelli con il cuore del server, del dispositivo e delle altre fonti accese e sono
 anche nella scheda del dispositivo. Tocca un artista per aprire i suoi album. A voce bastano "riproduci i miei
-preferiti" o "i brani preferiti": partono mescolati.
+preferiti" o "i brani preferiti": partono mescolati. Con "i miei album
+preferiti" o "i miei artisti preferiti" partono, mescolati, i brani di quegli album o artisti.
 
 ## Impostazioni per l'auto
 
