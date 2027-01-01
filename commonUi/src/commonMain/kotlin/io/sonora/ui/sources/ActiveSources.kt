@@ -55,6 +55,9 @@ internal class ActiveSources(val offered: List<String>, val on: Set<String>) {
             addAll(others)
         }
 
+        /** The one source [key], for its own pages. */
+        fun only(key: String) = ActiveSources(listOf(key), setOf(key))
+
         fun of(stored: String, offered: List<String>): ActiveSources =
             ActiveSources(offered, activeSourceKeys(stored).filter { it in offered }.ifEmpty { offered }.toSet())
     }

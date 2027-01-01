@@ -31,8 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.sonora.core.model.MediaEntityType
-import io.sonora.core.spi.LocalSource
+import io.sonora.core.marks.songOfEachArtist
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.MusicServer
@@ -156,7 +155,7 @@ internal fun MergedHomeScreen(
                     val songs = store.allItems()
                     val albums = localAlbums(songs)
                     val byName = albums.associateBy { it.name }
-                    localArtists = songs.filter { !it.artist.isNullOrBlank() }.distinctBy { LocalSource.markUri(MediaEntityType.Artist, it.artist) }
+                    localArtists = songOfEachArtist(songs)
                     val top = graph.playHistory?.localTopChart()?.let { mediaItemsByPlayHistoryCodes(songs, it) }.orEmpty()
                     localTop = top.mapNotNull { it.album?.let(byName::get) }.distinct().take(HomeItemChoices.last())
                     albums

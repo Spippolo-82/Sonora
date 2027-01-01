@@ -1103,7 +1103,7 @@ private fun AppRoot(
                 }
             }
         }
-        val librarySources = shellLibrarySources(graph, coordinator, scope, active, otherSources, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes)
+        val librarySources = shellLibrarySources(graph, coordinator, scope, active, otherSources, shellServer, signedIn, podcasts, podcastsTab, sourceRoutes, canonicalOpener)
         val libraryTypes = if (!byContent) {
             emptyList()
         } else {
@@ -1667,7 +1667,7 @@ private fun AppRoot(
                                                     AppSection.Connect -> connectPage?.Content(onBack = {})
                                                     AppSection.PlayAgain -> PlayAgainScreen(graph, coordinator)
                                                     AppSection.ListeningOverview -> ListeningOverviewScreen(graph, coordinator)
-                                                    AppSection.LocalHome -> LocalHomeScreen(graph, coordinator)
+                                                    AppSection.LocalHome -> LocalHomeScreen(graph, coordinator) { ask -> openLibraryList(ask, AppSource.Local.key) }
                                                     AppSection.MergedHome -> ContentTypePages(graph.settings, AppSettings.homeContentType, homeTypes, inBar = railWindow) { type ->
                                                         when (type) {
                                                             ContentType.Video -> io.sonora.ui.youtube.VideoHome(

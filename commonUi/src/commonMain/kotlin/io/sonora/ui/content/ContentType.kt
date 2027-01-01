@@ -83,7 +83,7 @@ internal fun LibrarySource.forType(type: ContentType): LibrarySource? {
         ContentType.Podcasts -> if (podcasts) extras else emptyList()
     }
     if (kept.isEmpty() && lists.isEmpty()) return null
-    return LibrarySource(key, icon, label, kept, actions, lists, favorites, edits, load)
+    return LibrarySource(key, icon, label, kept, actions, lists, favorites, withMarked, edits, load)
 }
 
 /**

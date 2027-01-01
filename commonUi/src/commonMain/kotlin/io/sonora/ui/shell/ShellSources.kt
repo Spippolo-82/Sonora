@@ -1,6 +1,7 @@
 package io.sonora.ui.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -17,6 +18,8 @@ import io.sonora.core.spi.offers
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.ui.library.LibraryPlaylistEdits
+import io.sonora.ui.library.YouTubeItemRoutes
+import io.sonora.ui.library.holdYouTubeCollections
 import io.sonora.ui.library.localLibrarySource
 import io.sonora.ui.library.podcastLibrarySource
 import io.sonora.ui.library.serverLibrarySource
@@ -58,6 +61,8 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
@@ -192,6 +197,7 @@ internal fun shellLibrarySources(
     podcasts: PodcastFeature?,
     podcastsTab: LibraryTabSlot?,
     routes: ShellSourceRoutes,
+    opener: CanonicalOpener,
 ): List<LibrarySource> {
     val localLabel = stringResource(AppSource.Local.label)
     val playlistEdits = remember { LibraryPlaylistEdits() }
@@ -219,6 +225,8 @@ internal fun shellLibrarySources(
         val store = graph.mediaStore ?: return@produceState
         value = withContext(Dispatchers.IO) { store.allItems().any { it.videoCodec != null } }
     }
+    val markedYouTube by remember(graph) { graph.marks.changes().map { it.holdYouTubeCollections() }.distinctUntilChanged() }.collectAsState(false)
+    val youtubeRoutes = YouTubeItemRoutes(routes.openItem, routes.downloadPlaylist, opener::youTubeItem)
     val actions = rememberSourceActions(graph, coordinator)
     val otherLibraries = others.map { other ->
         other.key to { sourceLibrary(other, graph, coordinator, playlistEdits, routes.openEntity) { tracks, index -> actions.play(tracks, index) } }
@@ -250,7 +258,7 @@ internal fun shellLibrarySources(
                 )
             }
         },
-        AppSource.YouTubeMusic.key to { if (signedIn) youtubeMusicLibrarySource(youtubeMusicLabel, graph, routes.openItem, routes.downloadPlaylist) else null },
+        AppSource.YouTubeMusic.key to { if (signedIn || markedYouTube) youtubeMusicLibrarySource(youtubeMusicLabel, graph, youtubeRoutes, signedIn) else null },
         AppSource.YouTube.key to { if (signedIn) youtubeVideoLibrarySource(youtubeLabel, graph, coordinator, routes.openItem, routes.downloadPlaylist) else null },
         AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast, graph.downloads, playDownloads) } },
         *otherLibraries.toTypedArray(),

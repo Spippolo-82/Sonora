@@ -9,6 +9,7 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.LibraryBrowsableCapability
+import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.MusicSourceExtension
 import io.sonora.core.spi.Page
 import io.sonora.core.spi.PageRequest
@@ -76,10 +77,15 @@ internal class AutoSourcePages(private val graph: AppGraph, private val rows: Au
     /** Rows that open [albums], of whatever source, the device included. */
     fun albums(albums: List<CanonicalAlbum>): List<MediaItem> = albums.map { it.row() }
 
+    /** As [albums], of artists. */
+    fun artists(artists: List<CanonicalArtist>): List<MediaItem> = artists.map { it.row() }
+
     private suspend fun entity(id: String, uri: MediaUri): List<MediaItem> = when (uri.entityType) {
-        MediaEntityType.Artist -> graph.core.sources.offer<LibraryBrowsableCapability>(uri)?.artistAlbums(uri).orEmpty().map { it.row() }
-        else -> tracks(id, fresh = true).map { rows.song(songId(id, it), it) }
+        MediaEntityType.Artist -> graph.core.sources.offer<LibraryBrowsableCapability>(uri)?.artistAlbums(uri).orEmpty().map { it.row() }.ifEmpty { songs(id) }
+        else -> songs(id)
     }
+
+    private suspend fun songs(id: String): List<MediaItem> = tracks(id, fresh = true).map { rows.song(songId(id, it), it) }
 
     /** The queue a tap on song [id] plays: the list it was shown in, from that song. */
     suspend fun queue(id: String): Pair<List<CanonicalTrack>, Int>? {
@@ -122,6 +128,9 @@ internal class AutoSourcePages(private val graph: AppGraph, private val rows: Au
         val tracks = when {
             uri?.entityType == MediaEntityType.Album -> registry.offer<LibraryBrowsableCapability>(uri)?.albumTracks(uri).orEmpty()
             uri?.entityType == MediaEntityType.Playlist -> registry.offer<PlaylistReadCapability>(uri)?.playlistTracks(uri).orEmpty()
+            // A device artist whose songs name no album.
+            uri?.entityType == MediaEntityType.Artist && uri.sourceType == LocalSource.SOURCE_TYPE ->
+                registry.offer<LibraryBrowsableCapability>(uri)?.tracks(PageRequest(0, Int.MAX_VALUE))?.items.orEmpty().filter { song -> song.artists.any { it.uri == uri } }
             page == TRACKS -> source?.capability<LibraryBrowsableCapability>()?.tracks(PageRequest(0, PAGE_MAX))?.items.orEmpty()
             page.startsWith(SEARCH) ->
                 source?.capability<SearchableCapability>()?.search(page.removePrefix(SEARCH), setOf(MediaEntityType.Track), SEARCH_MAX)?.tracks.orEmpty()

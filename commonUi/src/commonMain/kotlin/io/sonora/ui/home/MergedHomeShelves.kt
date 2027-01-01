@@ -281,6 +281,7 @@ internal fun MergedShowcase(
                     onOpen = { onLocalAlbum(album) },
                     primary = ShowcaseAction(Symbols.Default.PlayArrow, stringResource(Res.string.cd_play), onClick = { coordinator.playLocal(album.songs, 0, shuffle = false) }),
                     secondary = ShowcaseAction(Symbols.Default.Shuffle, stringResource(Res.string.cd_shuffle), onClick = { coordinator.playLocal(album.songs, album.songs.indices.random(), shuffle = true) }),
+                    favorite = rememberShowcaseAlbumFavorite(album),
                     art = art,
                 ) { ArtImage(art, ShowcaseCoverShape) { ThumbPlaceholder(Symbols.Outlined.Album, 48.dp) } }
             }

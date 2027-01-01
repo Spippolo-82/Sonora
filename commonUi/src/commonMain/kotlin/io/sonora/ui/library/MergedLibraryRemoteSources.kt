@@ -4,8 +4,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import io.sonora.core.model.MediaEntityType
-import io.sonora.core.spi.YouTubeSource
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
@@ -13,7 +11,6 @@ import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.dynamicengine.yt.YtFeedItem
-import io.ymusic.dynamicengine.yt.extractMusicLibrary
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryLoad
@@ -28,9 +25,7 @@ import io.ymusic.ui.ServerPlaylistsCodec
 import io.ymusic.ui.ServerReveal
 import io.ymusic.ui.ServerSongsCodec
 import io.ymusic.ui.ShelfCodec
-import io.ymusic.ui.YtFeedItemsCodec
 import io.ymusic.ui.icon
-import io.ymusic.ui.largestThumbUrl
 import io.ymusic.ui.librarySaveKey
 import io.ymusic.ui.playhistory.ScreenCache
 import io.ymusic.ui.resources.Res
@@ -161,48 +156,5 @@ internal fun youtubeVideoLibrarySource(
         emptySet(),
         extras = youtubeLibraryExtras(graph, coordinator, onOpen, onDownload),
     ) { liveLibrary(flow { emit(emptyList()) }) }
-
-/** The signed-in YouTube Music library's playlists, albums and artists; a tap opens the item's page. */
-internal fun youtubeMusicLibrarySource(
-    label: String,
-    graph: AppGraph,
-    onOpen: (YtFeedItem) -> Unit,
-    onDownload: ((YtFeedItem) -> Unit)?,
-): LibrarySource =
-    LibrarySource(
-        AppSource.YouTubeMusic.key,
-        AppSource.YouTubeMusic.icon,
-        label,
-        setOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists),
-    ) { kind ->
-        val log = graph.logger?.fork("merged-library", mapOf("source" to AppSource.YouTubeMusic.key))
-        val items = youtubePaged { graph.engines.extractMusicLibrary(it, log) }
-        savedLibrary(graph.playHistory?.screenCache, "library:youtube", YtFeedItemsCodec, log, items) { all ->
-            all.filter { item ->
-                when (kind) {
-                    SearchKind.Playlists -> item.kind == YtFeedItem.KIND_PLAYLIST && !item.album
-                    SearchKind.Albums -> item.kind == YtFeedItem.KIND_PLAYLIST && item.album
-                    SearchKind.Artists -> item.kind == YtFeedItem.KIND_CHANNEL
-                    else -> false
-                }
-            }.map { item ->
-                SearchHit(
-                    "y:${item.kind}:${item.id}",
-                    kind,
-                    AppSource.YouTubeMusic.key,
-                    item.title,
-                    listOfNotNull(item.subtitleLine1, item.subtitleLine2).joinToString(" · "),
-                    item.thumbs.largestThumbUrl(),
-                    round = kind == SearchKind.Artists,
-                    menu = youtubeMenu(graph, item, onDownload),
-                    rated = when (kind) {
-                        SearchKind.Albums -> MediaEntityType.Album
-                        SearchKind.Artists -> MediaEntityType.Artist
-                        else -> null
-                    }?.let { YouTubeSource.uri(it, item.id) },
-                ) { onOpen(item) }
-            }
-        }
-    }
 
 private const val MAX_SAVED_LIBRARY_CHARS = 600_000

@@ -9,6 +9,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
+import io.sonora.core.marks.favoriteAlbumsBeside
+import io.sonora.core.marks.favoriteArtistsBeside
 import io.sonora.core.marks.favoriteList
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.spi.Episode
@@ -18,6 +20,7 @@ import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.search.keepRecentSearch
@@ -61,6 +64,7 @@ import io.ymusic.ui.resources.auto_home_unavailable_hint
 import io.ymusic.ui.resources.auto_smart_playlists
 import io.ymusic.ui.resources.auto_tab_smart
 import io.ymusic.ui.resources.discover_for_you
+import io.ymusic.ui.resources.home_favorite_artists
 import io.ymusic.ui.resources.lib_album_artists
 import io.ymusic.ui.resources.library_tab_playlists
 import io.ymusic.ui.resources.library_tab_songs
@@ -169,7 +173,19 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         },
     )
 
-    private val favoriteAlbums = AutoFavoriteAlbums(graph, { server() }, { server, album -> albumItem(server, album, null) }, sourcePages::albums)
+    private val favoriteAlbums = AutoFavorites(
+        graph,
+        { server() },
+        listed = { server -> favoriteAlbumsOf(server).map { albumItem(server, it, null) } },
+        beside = { server -> sourcePages.albums(favoriteAlbumsBeside(graph, server)) },
+    )
+
+    private val favoriteArtists = AutoFavorites(
+        graph,
+        { server() },
+        listed = { server -> if (server.starsArtists) server.starredArtists().map { artistItem(server, it) } else emptyList() },
+        beside = { server -> sourcePages.artists(favoriteArtistsBeside(graph, server)) },
+    )
 
     /** The tab each page served was reached from, so a tab's [AutoView] reaches every page inside it. */
     private val tabOfPage = object : LinkedHashMap<String, AutoTab>(256, 0.75f, true) {
@@ -217,8 +233,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(LIB_SONGS, getString(Res.string.library_tab_songs)),
                 browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)),
                 favoriteAlbumsItem(),
+                favoriteArtistsItem(),
             )
-            parentId == TAB_SMART -> listOf(favoritesItem()) + serverMixItems(getString(Res.string.server_mixes)) +
+            parentId == TAB_SMART -> listOf(favoritesItem(), favoriteAlbumsItem(), favoriteArtistsItem()) + serverMixItems(getString(Res.string.server_mixes)) +
                 mixedPlaylistItems() +
                 smartPlaylistItems(getString(Res.string.auto_smart_playlists), withComputed = true)
             parentId == TAB_PODCASTS -> podcastChildren()
@@ -234,8 +251,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(SRV_PLAYLISTS, getString(Res.string.nd_tab_playlists), style = LIST),
                 favoritesItem(),
                 favoriteAlbumsItem(),
+                favoriteArtistsItem(),
             )
             parentId == SRV_STARRED -> favoriteAlbums.rows(fresh = page <= 0)
+            parentId == STARRED_ARTISTS -> favoriteArtists.rows(fresh = page <= 0)
             parentId == SRV_ALBUMS -> {
                 val server = server() ?: return emptyList()
                 val (start, count) = if (pageSize > 0 && page >= 0) page * pageSize to pageSize else 0 to SERVER_PAGE_MAX
@@ -249,14 +268,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 if (server == null || (pageSize > 0 && page > 0)) {
                     emptyList()
                 } else {
-                    (if (parentId == SRV_ALBUM_ARTISTS) server.albumArtists() else server.artists()).map { artist ->
-                        browsable(
-                            SERVER_ARTIST_PREFIX + artist.id,
-                            artist.name,
-                            artUrl = artist.coverId?.let { server.coverUrl(it, ART_SIZE) },
-                            style = GRID,
-                        )
-                    }
+                    (if (parentId == SRV_ALBUM_ARTISTS) server.albumArtists() else server.artists()).map { artistItem(server, it) }
                 }
             }
             parentId == SRV_PLAYLISTS -> server()?.let { server ->
@@ -875,6 +887,11 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     private suspend fun favoritesItem(): MediaItem =
         browsable(MIXED_LIST_PREFIX + FAVORITES_ID, getString(Res.string.quick_mix_starred), style = LIST, playableStyle = LIST)
 
+    private suspend fun favoriteArtistsItem(): MediaItem = browsable(STARRED_ARTISTS, getString(Res.string.home_favorite_artists), style = GRID)
+
+    private suspend fun artistItem(server: MusicServer, artist: ServerArtist): MediaItem =
+        browsable(SERVER_ARTIST_PREFIX + artist.id, artist.name, artUrl = artist.coverId?.let { server.coverUrl(it, ART_SIZE) }, style = GRID)
+
     private suspend fun favoriteAlbumsItem(): MediaItem = browsable(SRV_STARRED, getString(Res.string.auto_favorite_albums), style = GRID)
 
     private suspend fun mixedSongItems(containerId: String, fresh: Boolean): List<MediaItem> {
@@ -1121,6 +1138,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         const val SRV_ALBUM_ARTISTS = "srv_album_artists"
         const val SRV_PLAYLISTS = "srv_playlists"
         const val SRV_STARRED = "srv_starred"
+        const val STARRED_ARTISTS = "starred_artists"
 
         /** Browsable server album / artist / playlist: `sal:<id>`, `sar:<id>`, `spl:<id>`. */
         const val SERVER_ALBUM_PREFIX = "sal:"

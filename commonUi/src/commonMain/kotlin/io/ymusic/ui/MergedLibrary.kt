@@ -171,14 +171,19 @@ internal fun MergedLibraryScreen(
     val kind = extra?.shape ?: picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: one?.extras?.firstOrNull()?.shape ?: return
     val marked = extra?.marked ?: (kind in MarkedKinds)
     val narrowed = marked && favoritesOnly
-    /** The source lists its favorites itself; the other sources' lists are narrowed here. */
-    fun narrows(source: LibrarySource) = narrowed && extra == null && source.favorites(kind) != null
+    val starred = marked && minStars > 0
+
+    /** What the source lists itself for the filters on; null where its plain list is narrowed here. */
+    fun picks(source: LibrarySource): LibraryLoad? = when {
+        extra != null || !(narrowed || starred) -> null
+        else -> source.favorites(kind)?.takeIf { narrowed } ?: source.withMarked(kind)
+    }
     val grid by remember(graph) { graph.settings.flow(AppSettings.libraryMergedGrid) }.collectAsStateWithLifecycle()
     var reloads by remember { mutableStateOf(0) }
     val memory = remember(graph) { libraryMemories.getOrPut(graph) { LibraryMemory() } }
     val refresh = memory.refresh
     val answers = memory.answers
-    fun slot(source: LibrarySource) = source.key + "|" + (extra?.let { "extra:" + it.id } ?: kind.name) + if (narrows(source)) FAVORITES_SLOT else ""
+    fun slot(source: LibrarySource) = source.key + "|" + (extra?.let { "extra:" + it.id } ?: kind.name) + if (picks(source) != null) FAVORITES_SLOT else ""
     val holders = when {
         extra != null -> one?.let(::listOf) ?: scoped.filter { it.genres() != null }
         else -> scoped.filter { kind in it.kinds }
@@ -207,7 +212,7 @@ internal fun MergedLibraryScreen(
         }
     }
     val askedAtOpen = remember { refresh.asked }
-    LaunchedEffect(kind, extra?.id, narrowed, holders.map { it.key }, reloads, refresh.attempt) {
+    LaunchedEffect(kind, extra?.id, narrowed, starred, holders.map { it.key }, reloads, refresh.attempt) {
         coroutineScope {
             holders.forEach { source ->
                 val slot = slot(source)
@@ -216,7 +221,7 @@ internal fun MergedLibraryScreen(
                     return@forEach
                 }
                 val load = extra?.let { if (one != null) it.load() else source.genres()?.load?.invoke() }
-                    ?: source.favorites(kind)?.takeIf { narrows(source) } ?: source.load(kind)
+                    ?: picks(source) ?: source.load(kind)
                 refresh.loading(slot)
                 launch {
                     val opened = TimeSource.Monotonic.markNow()
@@ -268,7 +273,6 @@ internal fun MergedLibraryScreen(
 
     var filter by rememberSaveable(kind, extra?.id, one?.key) { mutableStateOf("") }
     var filtering by rememberSaveable { mutableStateOf(false) }
-    val starred = marked && minStars > 0
     val picking = marks.takeIf { narrowed || starred }
     val rated = remember(sorted, narrowed, starred, picking, minStars) {
         if (!narrowed && !starred) return@remember sorted
