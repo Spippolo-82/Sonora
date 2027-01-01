@@ -2,6 +2,14 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- A server's album artists: order by name or rating, favorites and rating filters ([3b78102](https://github.com/Spippolo-82/Sonora/commit/3b78102505868b3ba42e3a79ffbca234164f6b3c))
+
+### FIXED
+- A server's artists show the heart given in another app ([3b78102](https://github.com/Spippolo-82/Sonora/commit/3b78102505868b3ba42e3a79ffbca234164f6b3c))
+
 ## 4.3.5
 
 ### NEW
