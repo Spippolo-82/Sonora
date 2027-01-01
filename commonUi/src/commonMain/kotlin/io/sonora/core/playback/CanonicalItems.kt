@@ -53,4 +53,6 @@ internal fun ServerSong.canonicalTrack(account: ServerAccount): CanonicalTrack =
     year = year,
     genres = listOfNotNull(genre?.takeIf { it.isNotBlank() }),
     gain = TrackGain(gainDb, albumGainDb, trackPeak, albumPeak).takeIf { it != TrackGain() },
+    favorite = starred,
+    rating = rating,
 )

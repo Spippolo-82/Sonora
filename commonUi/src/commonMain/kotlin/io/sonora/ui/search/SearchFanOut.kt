@@ -43,7 +43,7 @@ internal class SearchFanOut(
     private fun hits(key: String, results: SearchResults): List<SearchHit> = buildList {
         results.tracks.forEachIndexed { index, track ->
             val line = listOfNotNull(track.artists.joinToString(", ") { it.name }.ifEmpty { null }, track.album?.title).joinToString(" · ")
-            add(SearchHit(track.uri.toString(), SearchKind.Songs, key, track.title, line, track.artworkUrl, entity = track) { opener.play(results.tracks, index) })
+            add(SearchHit(track.uri.toString(), SearchKind.Songs, key, track.title, line, track.artworkUrl, entity = track, liked = track.favorite, stars = track.rating) { opener.play(results.tracks, index) })
         }
         results.albums.forEach { album ->
             val line = listOfNotNull(album.artists.joinToString(", ") { it.name }.ifEmpty { null }, album.year?.toString()).joinToString(" · ")
