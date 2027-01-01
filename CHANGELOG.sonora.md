@@ -2,6 +2,23 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.2.38
+
+### NEW
+- Hearts and stars on the covers of the Home, Search, playlists, Downloads and YouTube too ([89c0448](https://github.com/Spippolo-82/Sonora/commit/89c044850a8a695b9a8904c2b0bd959ea0a0acfd))
+- Hearts and stars in the ⋮ menu of every song, wherever it is listed ([89c0448](https://github.com/Spippolo-82/Sonora/commit/89c044850a8a695b9a8904c2b0bd959ea0a0acfd))
+- Home: the Favorites mix plays the songs and videos with a heart from every source ([e488341](https://github.com/Spippolo-82/Sonora/commit/e488341af2a1942476451d30bf9e067448b68684))
+- Home: the Favorites shelf also shows the albums of the device and of every server ([e488341](https://github.com/Spippolo-82/Sonora/commit/e488341af2a1942476451d30bf9e067448b68684))
+- Smart downloads: the songs with a heart are kept offline from any server, Plex too ([e488341](https://github.com/Spippolo-82/Sonora/commit/e488341af2a1942476451d30bf9e067448b68684))
+
+### FIXED
+- Plex and Jellyfin: lists of favorites the server does not keep are no longer offered empty ([85f5fde](https://github.com/Spippolo-82/Sonora/commit/85f5fdeee72d8f4b75d995efe85d68ab067fb844))
+- The Favorites shortcut of the app icon opens the favorites of every source ([e488341](https://github.com/Spippolo-82/Sonora/commit/e488341af2a1942476451d30bf9e067448b68684))
+
+### IMPROVED
+- YouTube albums and playlists are saved with a bookmark: the heart is for favorites only ([99aff17](https://github.com/Spippolo-82/Sonora/commit/99aff17bc9ef1a5d716afec12d953e6c742396b9))
+- One red for every heart ([89c0448](https://github.com/Spippolo-82/Sonora/commit/89c044850a8a695b9a8904c2b0bd959ea0a0acfd))
+
 ## 4.2.37
 
 ### NEW
