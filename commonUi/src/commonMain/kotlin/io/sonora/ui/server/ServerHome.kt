@@ -72,6 +72,8 @@ internal fun ServerHome(
     showcase: @Composable () -> Unit,
     mixes: @Composable () -> Unit,
     playlists: @Composable () -> Unit,
+    /** The favorite albums of a server that lists none itself. */
+    favoriteAlbums: @Composable () -> Unit,
     artists: @Composable () -> Unit,
     onAlbum: (ServerAlbum) -> Unit,
     onSeeAll: (AlbumSort) -> Unit,
@@ -94,6 +96,7 @@ internal fun ServerHome(
             mixes()
             playlists()
             shelves.forEach { (sort, title) -> AlbumShelf(server, sort, title, onAlbum) { onSeeAll(sort) } }
+            if (AlbumSort.Starred !in server.albumSorts) favoriteAlbums()
             artists()
         }
     }

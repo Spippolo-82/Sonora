@@ -29,7 +29,6 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +41,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
@@ -49,14 +49,23 @@ import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerGenre
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.library.MarkFilter
+import io.sonora.ui.library.RatingChip
 import io.sonora.ui.server.AlbumRow
 import io.sonora.ui.server.ArtistsTab
 import io.sonora.ui.server.Empty
 import io.sonora.ui.server.GridAlbum
 import io.sonora.ui.server.Loaded
+import io.sonora.ui.server.Paged
 import io.sonora.ui.server.PlayActions
 import io.sonora.ui.server.SongRow
+import io.sonora.ui.server.albumFilter
+import io.sonora.ui.server.kept
+import io.sonora.ui.server.narrowedHere
+import io.sonora.ui.server.rememberListedMarks
+import io.sonora.ui.server.rememberPaged
 import io.sonora.ui.widgets.GradientTile
 import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppDropdownMenu
@@ -169,20 +178,27 @@ internal fun ServerBrowsePage(
     val songsListed = server.songSorts.isNotEmpty()
     val kinds = listOfNotNull(
         BrowseKind.Albums,
-        BrowseKind.Artists.takeIf { lockedFilter.genre == null && (!lockedFilter.starred || server.starsArtists) },
+        BrowseKind.Artists.takeIf { lockedFilter.genre == null },
         BrowseKind.Songs.takeIf { songsListed },
     )
     var kind by remember(server) { mutableStateOf(initialKind.takeIf { it in kinds } ?: BrowseKind.Albums) }
     var songSort by remember(server) { mutableStateOf(initialSongSort?.takeIf { it in server.songSorts } ?: server.songSorts.firstOrNull() ?: SongSort.Title) }
     // A server that cannot narrow its albums lists the favorite ones by their own order, the only one left here then.
-    val starredByOrder = lockedFilter.starred && !server.filtersAlbums
-    val albumSorts = server.albumSorts.filter { if (starredByOrder) it == AlbumSort.Starred else it != AlbumSort.Starred || !server.filtersAlbums }
+    val starredByOrder = lockedFilter.starred && !server.filtersAlbums && AlbumSort.Starred in server.albumSorts
+    val albumSorts = server.albumSorts.filter { if (starredByOrder) it == AlbumSort.Starred else it != AlbumSort.Starred }
     var albumSort by remember(server) { mutableStateOf(initialAlbumSort?.takeIf { it in albumSorts } ?: albumSorts.firstOrNull() ?: AlbumSort.Recent) }
     var starred by remember(server) { mutableStateOf(lockedFilter.starred) }
     var genre by remember(server) { mutableStateOf(lockedFilter.genre) }
+    var minStars by remember(server) { mutableStateOf(0) }
     var grid by remember(server) { mutableStateOf(true) }
     val filters = kind == BrowseKind.Songs || server.filtersAlbums
-    val filter = if (filters) LibraryFilter(starred, genre) else LibraryFilter()
+    val filter = LibraryFilter(starred, genre)
+    val narrow = server.narrowedHere(kind, starred, minStars, albumSort)
+    // A random order never comes to an end, and a narrowed list reads it all.
+    val offeredAlbumSorts = albumSorts.filter { !narrow.on || it != AlbumSort.Random }
+    val offeredSongSorts = server.songSorts.filter { !narrow.on || it != SongSort.Random }
+    val albumOrder = albumSort.takeIf { it in offeredAlbumSorts } ?: offeredAlbumSorts.firstOrNull() ?: albumSort
+    val songOrder = songSort.takeIf { it in offeredSongSorts } ?: offeredSongSorts.firstOrNull() ?: songSort
 
     Column(Modifier.fillMaxSize()) {
         if (kinds.size > 1) {
@@ -214,20 +230,19 @@ internal fun ServerBrowsePage(
                 }
             }
         }
-        val artistFavorites = kind == BrowseKind.Artists && server.starsArtists && !lockedFilter.starred
-        if (kind != BrowseKind.Artists || artistFavorites) LazyRow(
+        LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (kind == BrowseKind.Songs || (kind == BrowseKind.Albums && albumSorts.size > 1)) item {
+            if (kind == BrowseKind.Songs || (kind == BrowseKind.Albums && offeredAlbumSorts.size > 1)) item {
                 if (kind == BrowseKind.Songs) {
-                    ChoiceChip(stringResource(songSort.label), server.songSorts.map { it to stringResource(it.label) }, songSort) { songSort = it }
+                    ChoiceChip(stringResource(songOrder.label), offeredSongSorts.map { it to stringResource(it.label) }, songOrder) { songSort = it }
                 } else {
-                    ChoiceChip(stringResource(albumSort.label), albumSorts.map { it to stringResource(it.label) }, albumSort) { albumSort = it }
+                    ChoiceChip(stringResource(albumOrder.label), offeredAlbumSorts.map { it to stringResource(it.label) }, albumOrder) { albumSort = it }
                 }
             }
-            if ((filters || kind == BrowseKind.Artists) && !lockedFilter.starred) {
+            if (!lockedFilter.starred) {
                 item {
                     AppChip(
                         stringResource(Res.string.nd_sort_starred),
@@ -236,6 +251,7 @@ internal fun ServerBrowsePage(
                     ) { starred = !starred }
                 }
             }
+            item { RatingChip(minStars) { minStars = it } }
             if (filters && kind != BrowseKind.Artists && lockedFilter.genre == null) item { GenreChip(server, genre) { genre = it } }
             if (kind == BrowseKind.Albums) {
                 item {
@@ -250,9 +266,9 @@ internal fun ServerBrowsePage(
             }
         }
         when (kind) {
-            BrowseKind.Albums -> AlbumsList(server, albumSort, filter, grid, onAlbum)
-            BrowseKind.Songs -> SongsList(server, songSort, filter, onPlay, onDownload, offline)
-            BrowseKind.Artists -> ArtistsTab(server, starred = starred, onOpen = onArtist)
+            BrowseKind.Albums -> AlbumsList(server, albumOrder, server.albumFilter(filter), narrow, grid, onAlbum)
+            BrowseKind.Songs -> SongsList(server, songOrder, filter, narrow, onPlay, onDownload, offline)
+            BrowseKind.Artists -> ArtistsTab(server, starred = starred && server.starsArtists, narrow = narrow, onOpen = onArtist)
         }
     }
 }
@@ -319,50 +335,23 @@ private fun GenreChip(server: MusicServer, genre: ServerGenre?, onSelect: (Serve
     }
 }
 
-/** A list loaded a page at a time by [load], restarted whenever [key] changes. */
-private class Paged<T>(val items: MutableList<T>) {
-    var end by mutableStateOf(false)
-    var loading by mutableStateOf(false)
-    var error by mutableStateOf<Throwable?>(null)
-    var page by mutableStateOf(0)
-}
-
 @Composable
-private fun <T> rememberPaged(key: Any, load: suspend (start: Int) -> List<T>): Paged<T> {
-    val paged = remember(key) { Paged(mutableStateListOf<T>()) }
-    LaunchedEffect(paged, paged.page) {
-        paged.loading = true
-        paged.error = null
-        try {
-            val next = load(paged.items.size)
-            paged.items.addAll(next)
-            paged.end = next.size < MusicServer.PAGE
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            paged.error = e
-        } finally {
-            paged.loading = false
-        }
-    }
-    return paged
-}
-
-@Composable
-private fun PagedFooter(paged: Paged<*>) {
+private fun PagedFooter(paged: Paged<*>, empty: Boolean, whole: Boolean) {
     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
         when {
             paged.loading -> PageLoadingIndicator()
             paged.error != null -> TextButton(onClick = { paged.page++ }) { Text(stringResource(Res.string.nd_retry)) }
-            paged.items.isEmpty() -> Text(stringResource(Res.string.nd_empty))
-            !paged.end -> TextButton(onClick = { paged.page++ }) { Text(stringResource(Res.string.nd_load_more)) }
+            empty -> Text(stringResource(Res.string.nd_empty))
+            !paged.end && !whole -> TextButton(onClick = { paged.page++ }) { Text(stringResource(Res.string.nd_load_more)) }
         }
     }
 }
 
 @Composable
-private fun AlbumsList(server: MusicServer, sort: AlbumSort, filter: LibraryFilter, grid: Boolean, onAlbum: (ServerAlbum) -> Unit) {
-    val paged = rememberPaged(Triple(server, sort, filter)) { start -> server.albums(sort, filter, start, MusicServer.PAGE) }
+private fun AlbumsList(server: MusicServer, sort: AlbumSort, filter: LibraryFilter, narrow: MarkFilter, grid: Boolean, onAlbum: (ServerAlbum) -> Unit) {
+    val paged = rememberPaged(Triple(server, sort, filter), ServerAlbum::id, narrow.on) { start, count -> server.albums(sort, filter, start, count) }
+    val marks = rememberListedMarks()
+    val albums = narrow.kept(paged.items, marks) { it.of(ServerSource.uri(server.account, MediaEntityType.Album, id), starred.takeIf { server.starsAlbums }, rating) }
     val bottom = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = LocalMiniPlayerInset.current)
     if (grid) {
         LazyVerticalGrid(
@@ -372,13 +361,13 @@ private fun AlbumsList(server: MusicServer, sort: AlbumSort, filter: LibraryFilt
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(paged.items, key = { it.id }) { album -> GridAlbum(server, album, showArtist = true) { onAlbum(album) } }
-            item(span = { GridItemSpan(maxLineSpan) }) { PagedFooter(paged) }
+            items(albums, key = { it.id }) { album -> GridAlbum(server, album, showArtist = true) { onAlbum(album) } }
+            item(span = { GridItemSpan(maxLineSpan) }) { PagedFooter(paged, albums.isEmpty(), narrow.on) }
         }
     } else {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
-            items(paged.items, key = { it.id }) { album -> AlbumRow(server, album) { onAlbum(album) } }
-            item { PagedFooter(paged) }
+            items(albums, key = { it.id }) { album -> AlbumRow(server, album) { onAlbum(album) } }
+            item { PagedFooter(paged, albums.isEmpty(), narrow.on) }
         }
     }
 }
@@ -388,17 +377,20 @@ private fun SongsList(
     server: MusicServer,
     sort: SongSort,
     filter: LibraryFilter,
+    narrow: MarkFilter,
     onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
     onDownload: ((List<ServerSong>) -> Unit)?,
     offline: Set<String>,
 ) {
-    val paged = rememberPaged(Triple(server, sort, filter)) { start -> server.songs(sort, filter, start, MusicServer.PAGE) }
+    val paged = rememberPaged(Triple(server, sort, filter), ServerSong::id, narrow.on) { start, count -> server.songs(sort, filter, start, count) }
+    val marks = rememberListedMarks()
+    val songs = narrow.kept(paged.items, marks) { it.of(ServerSource.uri(server.account, MediaEntityType.Track, id), starred.takeIf { server.starsSongs }, rating) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
-        item { PlayActions({ paged.items.toList() }, onPlay, onDownload) }
-        itemsIndexed(paged.items, key = { index, song -> "$index:${song.id}" }) { index, song ->
-            SongRow(server, song, showArt = true, downloaded = song.id in offline) { onPlay(paged.items.toList(), index, null) }
+        item { PlayActions({ songs.toList() }, onPlay, onDownload) }
+        itemsIndexed(songs, key = { index, song -> "$index:${song.id}" }) { index, song ->
+            SongRow(server, song, showArt = true, downloaded = song.id in offline) { onPlay(songs.toList(), index, null) }
         }
-        item { PagedFooter(paged) }
+        item { PagedFooter(paged, songs.isEmpty(), narrow.on) }
     }
 }
 

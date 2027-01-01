@@ -5,12 +5,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerPlaylist
+import io.sonora.core.spi.server.ServerSource
+import io.sonora.ui.library.MarkFilter
 import io.sonora.ui.library.entityMenu
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
@@ -22,13 +26,15 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, starred: Boolean = false, onOpen: (ServerArtist) -> Unit) {
+internal fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, starred: Boolean = false, narrow: MarkFilter = MarkFilter(), onOpen: (ServerArtist) -> Unit) {
     val load: suspend () -> List<ServerArtist> = when {
         starred -> server::starredArtists
         albumArtists -> server::albumArtists
         else -> server::artists
     }
-    Loaded(key = Triple(server, albumArtists, starred), load = load) { artists ->
+    Loaded(key = Triple(server, albumArtists, starred), load = load) { all ->
+        val marks = rememberListedMarks()
+        val artists = remember(all, narrow, marks) { narrow.kept(all, marks) { it.of(ServerSource.uri(server.account, MediaEntityType.Artist, id), null, null) } }
         if (artists.isEmpty()) {
             Empty()
         } else {
