@@ -717,7 +717,7 @@ class YMusicApplication : Application() {
                 SqlDelightSegmentIndex(driver, now = { System.currentTimeMillis() }),
                 SqlDelightCacheStats(driver),
                 logger = rootLogger.fork("player-cache"),
-            )
+            ).also { it.pruneIndex() }
         }
         val mediaProxyClient = KmpHttpClient.create {
             defaultExecuteTimeout = APP_HTTP_TIMEOUT

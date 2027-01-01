@@ -46,6 +46,19 @@ class MediaCache(
     }
 
     /**
+     * Drops the index rows of streams that hold no bytes any more, once old. Call it before the cache is used: a
+     * row's stream counts as gone while its first bytes are still being written.
+     */
+    @WorkerThread
+    fun pruneIndex() {
+        try {
+            index.cleanup(blobs.keys())
+        } catch (e: Exception) {
+            logger?.log(Logger.Level.WARN, "old segment rows could not be pruned", e)
+        }
+    }
+
+    /**
      * Whether [segment]'s stored bytes pass the structural [SegmentCheck]; walked again only once the spans
      * holding them change. A failing segment is purged — its spans and its index row — so planning
      * treats it as a miss and the next network fetch refills it. False too when the segment is not fully
