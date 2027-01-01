@@ -147,7 +147,10 @@ class ItemActions internal constructor(
     internal val art: (suspend () -> String?)? = null,
     /** Labels shown greyed and not tappable. */
     val disabled: Set<String> = emptySet(),
-)
+) {
+    /** No entry and no heart or stars: nothing to open. */
+    internal val isEmpty: Boolean get() = entries.isEmpty() && mark == null
+}
 
 /**
  * A header's display title. Scraped titles arrive localized from YouTube and render verbatim; the
@@ -378,6 +381,7 @@ fun FeedGridCard(
                 }
                 WatchedBar(item, Modifier.align(Alignment.BottomCenter))
                 Badges(item, Modifier.align(Alignment.BottomEnd).padding(4.dp), textSize = 11, iconSize = 14.dp)
+                VideoBadgeMarks(item)
                 if (isAvailableOffline(item)) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
             }
         }
@@ -562,7 +566,7 @@ internal fun Modifier.itemPress(onClick: (() -> Unit)?, actions: ItemActions?): 
 /** On touch screens, what a long press on an item does: open [actions] as the ⋮ sheet; null where there is none. */
 @Composable
 internal fun rememberLongPressSheet(actions: ItemActions?): (() -> Unit)? {
-    if (!sheetMenus || actions == null || actions.entries.isEmpty()) return null
+    if (!sheetMenus || actions == null || actions.isEmpty) return null
     var open by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     if (open) ActionSheet(actions) { open = false }
@@ -783,6 +787,7 @@ private fun RectThumb(
         }
         WatchedBar(item, Modifier.align(Alignment.BottomCenter))
         Badges(item, Modifier.align(Alignment.BottomEnd).padding(4.dp), textSize = 11, iconSize = 14.dp)
+        VideoBadgeMarks(item)
         if (isAvailableOffline(item)) AvailableOfflineMark(Modifier.align(Alignment.TopStart))
     }
 }

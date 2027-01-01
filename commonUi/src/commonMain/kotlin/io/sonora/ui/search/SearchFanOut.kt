@@ -47,7 +47,7 @@ internal class SearchFanOut(
         }
         results.albums.forEach { album ->
             val line = listOfNotNull(album.artists.joinToString(", ") { it.name }.ifEmpty { null }, album.year?.toString()).joinToString(" · ")
-            add(SearchHit(album.uri.toString(), SearchKind.Albums, key, album.title, line, album.artworkUrl, entity = album) { opener.open(album) })
+            add(SearchHit(album.uri.toString(), SearchKind.Albums, key, album.title, line, album.artworkUrl, entity = album, liked = album.favorite, stars = album.rating) { opener.open(album) })
         }
         results.artists.forEach { artist ->
             add(SearchHit(artist.uri.toString(), SearchKind.Artists, key, artist.name, null, artist.artworkUrl, round = true, entity = artist) { opener.open(artist) })

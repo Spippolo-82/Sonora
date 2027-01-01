@@ -253,7 +253,7 @@ private fun hitActions(
         rememberSourceSongMenu(rememberSourceActions(graph, coordinator), track.open)(track.track)
     } else {
         rememberTrackActions(graph, hit.entity as? CanonicalTrack).takeIf { it.isNotEmpty() }
-            ?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, art = { hit.art }) }
+            ?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, mark = hit.rated, art = { hit.art }) }
     }
 }
 

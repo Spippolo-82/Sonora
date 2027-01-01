@@ -31,6 +31,7 @@ import io.sonora.core.spi.capability
 import io.sonora.ui.sources.CanonicalOpener
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.ShowcaseAction
@@ -38,6 +39,8 @@ import io.ymusic.ui.ShowcaseIconButton
 import io.ymusic.ui.ShowcasePrimaryButton
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberCoverMark
+import io.ymusic.ui.rememberMarkUri
 import io.ymusic.ui.rememberShowcaseSeed
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_play_all
@@ -86,7 +89,10 @@ internal fun TopResultCard(graph: AppGraph, hit: SearchHit, sourceLabel: String?
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         val artShape = if (hit.round) CircleShape else RoundedCornerShape(16.dp)
-        Box(Modifier.size(88.dp).clip(artShape)) { ArtImage(hit.art, artShape) { ThumbPlaceholder(hit.kind.icon, 36.dp) } }
+        Box(Modifier.size(88.dp)) {
+            Box(Modifier.matchParentSize().clip(artShape)) { ArtImage(hit.art, artShape) { ThumbPlaceholder(hit.kind.icon, 36.dp) } }
+            CoverBadgeMarks(rememberCoverMark(rememberMarkUri(graph, hit), hit.liked, hit.stars), hit.round)
+        }
         Column(Modifier.weight(1f)) {
             val kind = stringResource(if (hit.kind == SearchKind.Artists) Res.string.search_kind_artist else Res.string.search_kind_album)
             Text(

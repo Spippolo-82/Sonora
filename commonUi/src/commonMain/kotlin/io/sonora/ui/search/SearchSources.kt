@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
+import io.sonora.core.spi.YouTubeSource
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.ymusic.dynamicengine.yt.YtFeedItem
@@ -59,7 +60,7 @@ internal fun youtubeSearchSource(label: String, graph: AppGraph, coordinator: Pl
             .take(VIDEOS)
             .map { video ->
                 val line = listOfNotNull(video.subtitleLine1, video.subtitleLine2).joinToString(" · ")
-                SearchHit("y:video:${video.id}", SearchKind.Videos, AppSource.YouTube.key, video.title, line, video.thumbs.largestThumbUrl()) {
+                SearchHit("y:video:${video.id}", SearchKind.Videos, AppSource.YouTube.key, video.title, line, video.thumbs.largestThumbUrl(), rated = YouTubeSource.trackUri(video.id)) {
                     coordinator.playNow(video)
                 }
             }

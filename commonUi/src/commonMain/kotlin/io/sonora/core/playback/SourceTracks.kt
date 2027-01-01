@@ -1,5 +1,9 @@
 package io.sonora.core.playback
 
+import io.sonora.core.model.CanonicalAlbum
+import io.sonora.core.model.CanonicalArtist
+import io.sonora.core.model.CanonicalEntity
+import io.sonora.core.model.CanonicalPlaylist
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
@@ -14,7 +18,9 @@ import io.sonora.core.spi.capability
 import io.sonora.core.spi.server.ServerSource
 import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadState
+import io.ymusic.download.DownloadTask
 import io.ymusic.download.serverSongId
+import io.ymusic.download.youtubeVideoId
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.formatMillis
@@ -46,6 +52,22 @@ class SourceTracks(
     suspend fun originOf(uri: MediaUri): MediaUri =
         if (uri.sourceType == LocalSource.FILE_TYPE) copies().entries.firstOrNull { it.value == uri.entityId }?.key ?: uri else uri
 
+    /** The track [task] downloads: its source's, a YouTube video, else the file it became. */
+    fun uriOf(task: DownloadTask): MediaUri? =
+        streamedBy(task) ?: task.youtubeVideoId?.let(YouTubeSource::trackUri) ?: task.fileUri?.let(LocalSource::fileUri)
+
+    private fun streamedBy(task: DownloadTask): MediaUri? = task.serverSongId?.let { ref -> uriOfRef(if ('/' in ref) ref else "${activeServer()}/$ref") }
+
+    /** What the heart and stars of [entity] are kept under, as the Library keeps them; null for what has none. */
+    suspend fun markUriOf(entity: CanonicalEntity): MediaUri? = when {
+        entity is CanonicalPlaylist -> null
+        entity.uri.sourceType != LocalSource.SOURCE_TYPE -> originOf(entity.uri)
+        entity is CanonicalAlbum -> LocalSource.markUri(MediaEntityType.Album, entity.title)
+        entity is CanonicalArtist -> LocalSource.markUri(MediaEntityType.Artist, entity.name)
+        entity is CanonicalTrack -> withContext(Dispatchers.Default) { fromLibrary(entity) }?.let { originOf(it) }
+        else -> null
+    }
+
     fun trackAt(address: String): MediaUri? =
         sources.activeSources.value.firstNotNullOfOrNull { it.capability<TrackAddressCapability>()?.trackAt(address) }
 
@@ -53,7 +75,7 @@ class SourceTracks(
     suspend fun copies(): Map<MediaUri, String> = downloads?.snapshot().orEmpty()
         .filter { it.state == DownloadState.COMPLETED }
         .mapNotNull { task ->
-            val track = task.serverSongId?.let { ref -> uriOfRef(if ('/' in ref) ref else "${activeServer()}/$ref") } ?: return@mapNotNull null
+            val track = streamedBy(task) ?: return@mapNotNull null
             task.fileUri?.let { track to it }
         }
         .toMap()

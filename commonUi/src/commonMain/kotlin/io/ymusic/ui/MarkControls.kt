@@ -95,7 +95,7 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal val HeartRed = Color(0xFFE5484D)
+internal val HeartRed = Color(0xFFFF5A6E)
 
 /** The heart: a tap toggles it; turning it on pops it with a ring and a burst of sparks. */
 @Composable

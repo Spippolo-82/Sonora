@@ -31,16 +31,20 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.ui.sources.CanonicalOpener
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PageLoadingIndicator
+import io.ymusic.ui.RowBadgeMarks
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SearchSource
 import io.ymusic.ui.SourceAnswer
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.rememberCoverMark
+import io.ymusic.ui.rememberMarkUri
 import io.ymusic.ui.rememberTrackActions
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_view_all
@@ -88,7 +92,7 @@ internal fun SearchResultList(
                 )
             }
             if (kind == null && (entry == SearchKind.Albums || entry == SearchKind.Artists)) {
-                item(key = "shelf:" + entry.name, contentType = "shelf") { HitShelf(ofKind.take(SHELF_MAX), icons, onOpen) }
+                item(key = "shelf:" + entry.name, contentType = "shelf") { HitShelf(graph, ofKind.take(SHELF_MAX), icons, onOpen) }
             } else {
                 val shown = if (kind == null) ofKind.take(PREVIEW) else ofKind
                 items(shown, key = { "r:" + it.key }, contentType = { "row" }) { hit -> HitMediaRow(graph, hit, icons[hit.source]) { onOpen(hit) } }
@@ -109,20 +113,28 @@ internal fun SearchResultList(
 
 @Composable
 private fun HitMediaRow(graph: AppGraph, hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
-    val actions = rememberTrackActions(graph, hit.entity as? CanonicalTrack)
+    val mark = rememberMarkUri(graph, hit)
+    val marks = rememberCoverMark(mark, hit.liked, hit.stars)
+    val actions = ItemActions(
+        rememberTrackActions(graph, hit.entity as? CanonicalTrack),
+        title = hit.title,
+        subtitle = hit.subtitle,
+        mark = mark,
+        art = { hit.art },
+    )
     MediaRow(
         title = hit.title,
         modifier = Modifier.clickable(onClick = onClick),
         subtitle = hit.subtitle,
-        lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
+        lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(marks, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
         sourceIcon = sourceIcon,
     ) {
-        if (actions.isNotEmpty()) MoreMenu(ItemActions(actions, title = hit.title, subtitle = hit.subtitle, art = { hit.art }))
+        if (!actions.isEmpty) MoreMenu(actions)
     }
 }
 
 @Composable
-private fun HitShelf(hits: List<SearchHit>, icons: Map<String, ImageVector>, onOpen: (SearchHit) -> Unit) {
+private fun HitShelf(graph: AppGraph, hits: List<SearchHit>, icons: Map<String, ImageVector>, onOpen: (SearchHit) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(hits, key = { it.key }) { hit ->
             MediaCard(
@@ -131,6 +143,7 @@ private fun HitShelf(hits: List<SearchHit>, icons: Map<String, ImageVector>, onO
                 modifier = Modifier.clickable { onOpen(hit) },
                 subtitle = hit.subtitle,
                 round = hit.round,
+                overlay = { CoverBadgeMarks(rememberCoverMark(rememberMarkUri(graph, hit), hit.liked, hit.stars), hit.round) },
             ) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 36.dp) } }
         }
     }
