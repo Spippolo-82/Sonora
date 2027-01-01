@@ -5,6 +5,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.marks.MarkedItem
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
@@ -66,9 +67,10 @@ internal suspend fun sourceContextPage(
             title = first.album?.title.orEmpty(),
             subtitle = listOfNotNull(first.artistNames(), songCount(tracks.size)).joinToString(" · "),
             art = first.artworkUrl,
-            tracks = tracks.map { ContextTrack(it.title, minutes(it.durationMs), it.uri == playing) },
+            tracks = tracks.map { ContextTrack(it.title, minutes(it.durationMs), it.uri == playing, MarkedItem(it.uri, it.favorite, it.rating)) },
             albums = emptyList(),
             play = { index, shuffle -> play(coordinator, tracks, index, shuffle) },
+            mark = MarkedItem(album),
         )
     }
     val artist = details.artistPage(sources) ?: missing("${subject.track} names no artist or album page")
@@ -78,8 +80,9 @@ internal suspend fun sourceContextPage(
         subtitle = getPluralString(Res.plurals.ctx_albums, albums.size, albums.size),
         art = artist.artworkUrl,
         tracks = emptyList(),
-        albums = albums.map { ContextAlbum(it.uri.toString(), it.title, it.year?.toString(), it.artworkUrl) },
+        albums = albums.map { ContextAlbum(it.uri.toString(), it.title, it.year?.toString(), it.artworkUrl, MarkedItem(it.uri, it.favorite, it.rating)) },
         play = { _, _ -> },
+        mark = MarkedItem(artist.uri),
     )
 }
 

@@ -64,7 +64,7 @@ val MediaRowPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 6.dp, botto
 /**
  * The one row for a song, video, episode, album or artist in a list, for every source and feature: the [lead], the
  * title (in the accent while [playing]), a subtitle line after the [sourceIcon] and before the [badge], an optional
- * [progress] bar, then the [duration] and [trailing] (a menu, a check, a button). The caller's [modifier] carries the
+ * [progress] bar, then the [marks] (a numbered row's heart and stars, which have no cover to sit on), the [duration] and [trailing] (a menu, a check, a button). The caller's [modifier] carries the
  * gestures; the row draws the content only. [contentModifier] goes on the lead, the texts and the duration, such as
  * semantics that a row reading itself out as one label clears. With [columns], for a wide window, the subtitle gives
  * way to one cell each after the title, the [sourceIcon] in the first, under a [MediaRowHeader].
@@ -86,6 +86,7 @@ fun MediaRow(
     contentPadding: PaddingValues = MediaRowPadding,
     contentModifier: Modifier = Modifier,
     sourceIconTint: Color = Color.Unspecified,
+    marks: (@Composable () -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -157,6 +158,7 @@ fun MediaRow(
                 Text(text.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        marks?.invoke()
         duration?.let {
             val cell = if (columns.isEmpty()) contentModifier else contentModifier.width(MediaRowDurationWidth)
             Text(it, cell, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.End)

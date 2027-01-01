@@ -9,6 +9,10 @@ import io.ymusic.ui.starsOr
 @Immutable
 data class CoverMark(val liked: Boolean = false, val stars: Int = 0)
 
+/** An item with a heart and stars, and the ones its source's list gives it, null where that does not tell. */
+@Immutable
+data class MarkedItem(val uri: MediaUri, val liked: Boolean? = null, val stars: Int? = null)
+
 /** The keys whose heart or stars their source has answered since the app opened: those are newer than any list. */
 data class HeardMarks(val likes: Set<String> = emptySet(), val ratings: Set<String> = emptySet())
 
@@ -24,4 +28,6 @@ class ListedMarks(val kept: Map<String, ItemMark>, private val heard: HeardMarks
             stars = if (key in heard.ratings) mark?.rating ?: 0 else mark.starsOr(stars),
         )
     }
+
+    fun of(item: MarkedItem): CoverMark = of(item.uri, item.liked, item.stars)
 }

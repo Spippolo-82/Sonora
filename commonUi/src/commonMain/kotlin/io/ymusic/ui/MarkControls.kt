@@ -357,7 +357,7 @@ internal fun MarkRow(mark: ItemMarkState, modifier: Modifier = Modifier) {
             Spacer(Modifier.weight(1f))
             mark.liked?.let { AnimatedHeart(it, mark.toggleLike, iconSize = 26.dp, hitSize = 48.dp) }
         }
-        if ((mark.rating ?: 0) > 0) {
+        if (mark.rated) {
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.rating_remove)) },
                 leadingIcon = { Icon(Symbols.Outlined.StarOff, null) },

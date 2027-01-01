@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.marks.MarkedItem
 import io.sonora.ui.widgets.ActionSheetHeader
 import io.sonora.ui.widgets.ActionTile
 import io.sonora.ui.widgets.ActionTiles
@@ -147,9 +148,13 @@ class ItemActions internal constructor(
     internal val art: (suspend () -> String?)? = null,
     /** Labels shown greyed and not tappable. */
     val disabled: Set<String> = emptySet(),
+    /** Whether the item's own list gives it a heart; null where it does not tell. */
+    internal val liked: Boolean? = null,
+    /** In place of [mark], the items picked together whose hearts and stars head the menu. */
+    internal val marks: List<MarkedItem> = emptyList(),
 ) {
     /** No entry and no heart or stars: nothing to open. */
-    internal val isEmpty: Boolean get() = entries.isEmpty() && mark == null
+    internal val isEmpty: Boolean get() = entries.isEmpty() && mark == null && marks.isEmpty()
 }
 
 /**
@@ -557,7 +562,7 @@ internal val MoreMenuHitSize = 40.dp
 internal fun Modifier.itemPress(onClick: (() -> Unit)?, actions: ItemActions?): Modifier {
     val longPress = rememberLongPressSheet(actions)
     return when {
-        onClick != null && longPress != null -> this.combinedClickable(onLongClick = longPress, onClick = onClick)
+        onClick != null && longPress != null -> this.combinedClickable(onLongClickLabel = stringResource(Res.string.cd_more), onLongClick = longPress, onClick = onClick)
         onClick != null -> this.clickable(onClick = onClick)
         else -> this
     }
@@ -588,7 +593,7 @@ internal val sheetMenus: Boolean get() = platformUsesTouch && !platformIsTelevis
 internal fun ActionSheet(actions: ItemActions, onDismiss: () -> Unit) {
     SonoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
-            val mark = actions.mark?.let { target -> LocalPlayback.current?.let { rememberItemMark(it, target) } }
+            val mark = rememberMenuMark(actions)
             actions.title?.let { title ->
                 val load = actions.art
                 val url by produceState<String?>(null, load) { value = load?.let { runSuspendCatching { it() }.getOrNull() } }
@@ -697,9 +702,7 @@ internal fun MoreMenu(
         val at = pointer?.let { with(LocalDensity.current) { DpOffset(it.x.toDp(), (it.y - height).toDp()) } } ?: DpOffset.Zero
         DropdownMenu(expanded = open, onDismissRequest = dismiss, offset = at) {
             val firstEntry = remember { FocusRequester() }
-            actions.mark?.let { target ->
-                LocalPlayback.current?.let { playback -> MarkRow(rememberItemMark(playback, target), Modifier.padding(horizontal = 4.dp)) }
-            }
+            rememberMenuMark(actions)?.let { MarkRow(it, Modifier.padding(horizontal = 4.dp)) }
             val arranged = actions.arranged()
             val firstEnabled = arranged.indexOfFirst { it.label !in actions.disabled }
             arranged.forEachIndexed { index, entry ->

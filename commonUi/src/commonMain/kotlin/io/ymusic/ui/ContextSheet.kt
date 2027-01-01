@@ -44,9 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
+import io.sonora.core.marks.MarkedItem
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.canStartRadio
+import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerSource
@@ -87,9 +89,9 @@ internal sealed interface ContextSubject {
     data class Source(val track: MediaUri, override val artist: Boolean) : ContextSubject
 }
 
-internal class ContextTrack(val title: String, val subtitle: String?, val playing: Boolean)
+internal class ContextTrack(val title: String, val subtitle: String?, val playing: Boolean, val mark: MarkedItem? = null)
 
-internal class ContextAlbum(val key: String, val name: String, val subtitle: String?, val art: String?)
+internal class ContextAlbum(val key: String, val name: String, val subtitle: String?, val art: String?, val mark: MarkedItem? = null)
 
 /** One level of the sheet: an album's tracks, or an artist's albums. */
 internal class ContextPage(
@@ -100,6 +102,7 @@ internal class ContextPage(
     val albums: List<ContextAlbum>,
     val play: (index: Int, shuffle: Boolean) -> Unit,
     val canPlay: Boolean = tracks.isNotEmpty(),
+    val mark: MarkedItem? = null,
 )
 
 /**
@@ -227,8 +230,11 @@ private fun Header(page: ContextPage, artist: Boolean, onBack: (() -> Unit)?) {
             IconButton(onClick = onBack) { Icon(Symbols.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back)) }
         }
         val shape = if (artist) CircleShape else RoundedCornerShape(12.dp)
-        Box(Modifier.padding(end = 16.dp).size(56.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-            ArtImage(page.art, shape) { ThumbPlaceholder(if (artist) Symbols.Outlined.Person else Symbols.Outlined.Album, 26.dp) }
+        Box(Modifier.padding(end = 16.dp).size(56.dp)) {
+            Box(Modifier.matchParentSize().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                ArtImage(page.art, shape) { ThumbPlaceholder(if (artist) Symbols.Outlined.Person else Symbols.Outlined.Album, 26.dp) }
+            }
+            RowBadgeMarks(rememberCoverMark(page.mark), round = artist)
         }
         Column(Modifier.weight(1f)) {
             Text(page.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -245,7 +251,7 @@ private fun AlbumRow(album: ContextAlbum, onClick: () -> Unit) {
         title = album.name,
         modifier = Modifier.clickable(onClick = onClick),
         subtitle = album.subtitle,
-        lead = MediaRowLead.Art { shape -> ArtImage(album.art, shape) { ThumbPlaceholder(Symbols.Outlined.Album, 22.dp) } },
+        lead = MediaRowLead.Art(marks = { RowBadgeMarks(rememberCoverMark(album.mark)) }) { shape -> ArtImage(album.art, shape) { ThumbPlaceholder(Symbols.Outlined.Album, 22.dp) } },
         contentPadding = SheetRowPadding,
     )
 }
@@ -258,6 +264,7 @@ private fun TrackRow(index: Int, track: ContextTrack, onClick: () -> Unit) {
         lead = MediaRowLead.Number(index + 1),
         playing = track.playing,
         duration = track.subtitle,
+        marks = { InlineMarks(rememberCoverMark(track.mark)) },
         contentPadding = SheetRowPadding,
     )
 }
@@ -285,6 +292,7 @@ private suspend fun serverPage(
             }
         }
     }
+    fun marked(type: MediaEntityType, id: String, liked: Boolean? = null, stars: Int? = null) = MarkedItem(ServerSource.uri(server.account, type, id), liked, stars)
     val albumId = albumKey ?: song.albumId.takeIf { !subject.artist }
     if (albumId != null) {
         val songs = server.albumSongs(albumId)
@@ -294,9 +302,10 @@ private suspend fun serverPage(
             title = first?.album ?: song.album.orEmpty(),
             subtitle = listOfNotNull(first?.artist ?: song.artist, songCount(songs.size)).joinToString(" · "),
             art = cover,
-            tracks = songs.map { ContextTrack(it.title, minutes(it.durationMs), it.id == playingId) },
+            tracks = songs.map { ContextTrack(it.title, minutes(it.durationMs), it.id == playingId, marked(MediaEntityType.Track, it.id, it.starred.takeIf { server.starsSongs }, it.rating)) },
             albums = emptyList(),
             play = play(songs),
+            mark = marked(MediaEntityType.Album, albumId),
         )
     }
     val artistId = song.artistId ?: error("server song ${subject.songId} has no artist")
@@ -307,9 +316,10 @@ private suspend fun serverPage(
         art = server.artistInfo(artistId).imageUrl,
         tracks = emptyList(),
         albums = albums.map { album ->
-            ContextAlbum(album.id, album.name, listOfNotNull(album.year?.toString()).joinToString(" · ").ifEmpty { null }, album.coverId?.let { server.coverUrl(it, 150) })
+            ContextAlbum(album.id, album.name, listOfNotNull(album.year?.toString()).joinToString(" · ").ifEmpty { null }, album.coverId?.let { server.coverUrl(it, 150) }, marked(MediaEntityType.Album, album.id, album.starred.takeIf { server.starsAlbums }, album.rating))
         },
         play = { _, _ -> },
+        mark = marked(MediaEntityType.Artist, artistId),
     )
 }
 
@@ -323,6 +333,12 @@ private suspend fun libraryPage(
     val all = store.allItems()
     val playingId = (current as? PlayableItem.LocalMedia)?.mediaId
     val artistName = subject.song.artist?.trim()
+    val origins = coordinator.graph.tracks.copies().entries.associate { (track, file) -> file to track }
+    fun track(song: MediaStoreItem): ContextTrack {
+        val item = song.toLocalMedia()
+        val uri = origins[item.uri] ?: coordinator.graph.tracks.uriOf(item)
+        return ContextTrack(song.title, minutes(song.durationMs), song.id == playingId, uri?.let(::MarkedItem))
+    }
     val byArtist = all.filter { artistName != null && it.artist?.trim().equals(artistName, ignoreCase = true) }
     val albumName = albumKey ?: subject.song.album?.trim()?.takeIf { !subject.artist }
     if (albumName != null) {
@@ -333,14 +349,15 @@ private suspend fun libraryPage(
             title = albumName,
             subtitle = listOfNotNull(artistName, songs.firstNotNullOfOrNull { it.year }?.toString(), songCount(songs.size)).joinToString(" · "),
             art = songs.firstOrNull { hasArtSource(it) }?.let { localArtUrl(it) },
-            tracks = songs.map { ContextTrack(it.title, minutes(it.durationMs), it.id == playingId) },
+            tracks = songs.map(::track),
             albums = emptyList(),
             play = { index, shuffle -> coordinator.playLocal(songs, index, shuffle) },
+            mark = LocalSource.markUri(MediaEntityType.Album, albumName)?.let(::MarkedItem),
         )
     }
     val albums = byArtist.groupBy { it.album?.trim().orEmpty() }.filterKeys { it.isNotEmpty() }
         .map { (name, songs) ->
-            ContextAlbum(name, name, songs.firstNotNullOfOrNull { it.year }?.toString(), songs.firstOrNull { hasArtSource(it) }?.let { localArtUrl(it) })
+            ContextAlbum(name, name, songs.firstNotNullOfOrNull { it.year }?.toString(), songs.firstOrNull { hasArtSource(it) }?.let { localArtUrl(it) }, LocalSource.markUri(MediaEntityType.Album, name)?.let(::MarkedItem))
         }
         .sortedBy { it.name.lowercase() }
     val loose = byArtist.filter { it.album.isNullOrBlank() }.sortedBy { it.title.lowercase() }
@@ -348,9 +365,10 @@ private suspend fun libraryPage(
         title = artistName.orEmpty(),
         subtitle = songCount(byArtist.size),
         art = byArtist.firstOrNull { hasArtSource(it) }?.let { localArtUrl(it) },
-        tracks = loose.map { ContextTrack(it.title, minutes(it.durationMs), it.id == playingId) },
+        tracks = loose.map(::track),
         albums = albums,
         canPlay = byArtist.isNotEmpty(),
+        mark = artistName?.let { LocalSource.markUri(MediaEntityType.Artist, it) }?.let(::MarkedItem),
         play = { index, shuffle ->
             when {
                 shuffle -> coordinator.playLocal(byArtist, byArtist.indices.random(), true)

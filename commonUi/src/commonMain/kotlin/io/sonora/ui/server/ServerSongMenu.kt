@@ -114,16 +114,17 @@ internal fun serverSongMenu(
             ),
             mark = ServerSource.uri(server.account, MediaEntityType.Track, song.id),
             art = { song.coverId?.let { server.coverUrl(it, 300) } },
+            liked = song.starred.takeIf { server.starsSongs },
         )
     }
 }
 
 /** These actions with [extra] after their own entries. */
 internal fun ItemActions.with(extra: List<MenuEntry>): ItemActions =
-    ItemActions(entries + extra, checked, title, subtitle, swipe, kinds, videoKinds, mark, art, disabled)
+    ItemActions(entries + extra, checked, title, subtitle, swipe, kinds, videoKinds, mark, art, disabled, liked, marks)
 
 /** These actions with the heart and stars of [mark] heading them. */
 internal fun ItemActions.about(mark: MediaUri?): ItemActions =
-    ItemActions(entries, checked, title, subtitle, swipe, kinds, videoKinds, mark, art, disabled)
+    ItemActions(entries, checked, title, subtitle, swipe, kinds, videoKinds, mark, art, disabled, liked, marks)
 
 private fun ServerSong.albumOf(id: String) = ServerAlbum(id, album ?: title, artist, artistId, year, songCount = 0, coverId = coverId)

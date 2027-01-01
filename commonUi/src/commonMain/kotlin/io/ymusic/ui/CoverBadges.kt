@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.marks.CoverMark
+import io.sonora.core.marks.MarkedItem
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.SourceTracks
@@ -66,6 +68,9 @@ internal fun rememberCoverMark(uri: MediaUri?, liked: Boolean? = null, stars: In
     val mark by remember(marks, uri, liked, stars) { marks.listed().map { it.of(uri, liked, stars) }.distinctUntilChanged() }.collectAsState(listed)
     return mark
 }
+
+@Composable
+internal fun rememberCoverMark(item: MarkedItem?): CoverMark = rememberCoverMark(item?.uri, item?.liked, item?.stars)
 
 /** What the heart and stars of [item] are kept under, a downloaded copy's being its song's; null until known. */
 @Composable
@@ -123,6 +128,24 @@ internal fun BoxScope.RowBadgeMarks(mark: CoverMark, round: Boolean = false) {
         ) {
             Icon(Symbols.Filled.Star, null, tint = RatingGold, modifier = Modifier.size(10.dp))
             Text(mark.stars.toString(), style = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, color = Color.White))
+        }
+    }
+}
+
+/** The heart and stars beside a row's duration, for a row led by its number; nothing where it has none. */
+@Composable
+internal fun InlineMarks(mark: CoverMark) {
+    val shown = LocalCoverBadges.current
+    val stars = mark.stars.takeIf { shown.rating && it > 0 }
+    if (stars == null && !(shown.favorite && mark.liked)) return
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (shown.favorite && mark.liked) Icon(Symbols.Filled.Favorite, stringResource(Res.string.cover_favorite), Modifier.size(14.dp), tint = HeartRed)
+        stars?.let {
+            val spoken = spokenStars(it)
+            Row(Modifier.clearAndSetSemantics { contentDescription = spoken }, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Symbols.Filled.Star, null, Modifier.size(14.dp), tint = RatingGold)
+                Text(it.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+            }
         }
     }
 }
