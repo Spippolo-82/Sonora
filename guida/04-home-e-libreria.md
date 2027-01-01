@@ -81,6 +81,7 @@ la vista scelte restano anche dopo aver chiuso l'app.
 - **Valutazione**: in **Brani**, **Album**, **Artisti** e nei video, tocca una stella per vedere solo ciò che ha almeno
   quel voto, di qualsiasi fonte. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
   Nella pagina del dispositivo cuore e stella stanno accanto all'ordine, in quelle di un server sono **Preferiti** e **Valutazione**.
+  Anche lì puoi scegliere **Valutazione** come ordine: prima i voti più alti, in fondo ciò che non ha stelle.
 - **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di fonti diverse;
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
   mette in coda. In cima allo stesso menu, stelle e cuore valgono per tutti i brani scelti: il cuore va a quelli che non

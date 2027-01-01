@@ -19,9 +19,11 @@ import io.sonora.core.marks.CoverMark
 import io.sonora.core.model.MediaUri
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.AppGraph
+import io.ymusic.ui.SortOption
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_favorites_only
+import io.ymusic.ui.resources.library_rating
 import org.jetbrains.compose.resources.stringResource
 
 /** A list narrowed to what has a heart, at least [minStars] stars, or both. */
@@ -38,6 +40,10 @@ internal class DeviceMarkFilter(val filter: MarkFilter, val onFilter: (MarkFilte
     val on: Boolean get() = filter.on
 
     fun keeps(song: MediaStoreItem): Boolean = !on || marks?.let { filter.keeps(it.of(song)) } == true
+
+    fun starsOf(song: MediaStoreItem): Int = marks?.of(song)?.stars ?: 0
+
+    fun starsOf(uri: MediaUri?): Int = uri?.let { marks?.listed?.of(it, null, null) }?.stars ?: 0
 
     /** For an album or artist, kept under [uri]; null for one without a name. */
     fun keeps(uri: MediaUri?): Boolean = !on || uri != null && marks?.let { filter.keeps(it.listed.of(uri, null, null)) } == true
@@ -59,6 +65,17 @@ internal fun rememberDeviceMarkFilter(graph: AppGraph): DeviceMarkFilter {
         )
     }
 }
+
+/** The order by stars, the highest first when descending; what has none comes last either way. */
+internal fun <T> ratingOrder(name: (T) -> String, stars: (T) -> Int): SortOption<T> = SortOption(Res.string.library_rating, { _, _ -> 0 }) { items, descending ->
+    items.map { it to stars(it) }
+        .sortedWith(compareBy<Pair<T, Int>>({ it.second == 0 }, { if (descending) -it.second else it.second }).thenBy { name(it.first).lowercase() })
+        .map { it.first }
+}
+
+@Composable
+internal fun rememberSongSorts(marked: DeviceMarkFilter): List<SortOption<MediaStoreItem>> =
+    remember(marked) { songSortOptions + ratingOrder({ it.title }, marked::starsOf) }
 
 /** The heart and the star of a [MarkFilter], for a row beside the order. */
 @Composable

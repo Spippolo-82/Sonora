@@ -61,7 +61,8 @@ internal fun LibraryPane(
     val songsSort = rememberSortState("songs", graph.settings)
     val marked = rememberDeviceMarkFilter(graph)
     val shownSongs = remember(loaded.songs, marked) { if (marked.on) loaded.songs.filter { marked.keeps(it) } else loaded.songs }
-    val sortedSongs by remember(shownSongs, songsSort) { derivedStateOf { songsSort.sort(shownSongs, songSortOptions) } }
+    val songSorts = rememberSongSorts(marked)
+    val sortedSongs by remember(shownSongs, songsSort, songSorts) { derivedStateOf { songsSort.sort(shownSongs, songSorts) } }
     // Keyed on membership: a re-sort keeps what Select all restores.
     val songIdSet = remember(shownSongs) { shownSongs.mapTo(HashSet()) { it.id } }
     LaunchedEffect(songIdSet) {

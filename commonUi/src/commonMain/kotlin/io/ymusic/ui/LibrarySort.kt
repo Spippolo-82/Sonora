@@ -38,7 +38,13 @@ import kotlinx.coroutines.flow.drop
 
 /** One sort choice: a localized [label] and the ascending [comparator] it sorts by. A non-[directional]
  *  option (a list's own manual order) ignores the direction toggle. */
-internal class SortOption<T>(val label: StringResource, val comparator: Comparator<T>, val directional: Boolean = true)
+internal class SortOption<T>(
+    val label: StringResource,
+    val comparator: Comparator<T>,
+    val directional: Boolean = true,
+    /** Arranges the list itself, given whether descending, where [comparator] cannot. */
+    val arrange: ((List<T>, Boolean) -> List<T>)? = null,
+)
 
 /** The selected sort option (index into a tab's options) + direction, persisted per list. */
 internal class SortState(index: Int = 0, descending: Boolean = false) {
@@ -47,6 +53,7 @@ internal class SortState(index: Int = 0, descending: Boolean = false) {
 
     fun <T> sort(items: List<T>, options: List<SortOption<T>>): List<T> {
         val option = options.getOrElse(index) { options.first() }
+        option.arrange?.let { return it(items, descending) }
         val sorted = items.sortedWith(option.comparator)
         return if (descending && option.directional) sorted.asReversed() else sorted
     }
@@ -78,6 +85,7 @@ internal fun SortBar(
     labels: List<StringResource>,
     state: SortState,
     modifier: Modifier = Modifier,
+    descendingFirst: Set<Int> = emptySet(),
     /** Right after the order, as a filter. */
     beside: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -87,7 +95,7 @@ internal fun SortBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f, fill = false)) { SortControl(labels, state, shrinks = true) }
+            Box(Modifier.weight(1f, fill = false)) { SortControl(labels, state, descendingFirst = descendingFirst, shrinks = true) }
             beside?.invoke()
         }
         trailing?.invoke()
