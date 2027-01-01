@@ -283,7 +283,7 @@ private suspend fun buildIosGraph(container: UIView): AppGraph {
         ),
         SqlDelightCacheStats(cacheDriver),
         logger = rootLogger.fork("player-cache"),
-    )
+    ).also { it.pruneIndex() }
     val mediaProxy = LocalMediaProxy(
         cache = playerCache,
         client = KmpHttpClient.create {

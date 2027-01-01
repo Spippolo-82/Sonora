@@ -1078,7 +1078,7 @@ private suspend fun buildGraph(
             SqlDelightSegmentIndex(driver, now = { System.currentTimeMillis() }),
             SqlDelightCacheStats(driver),
             logger = rootLogger.fork("player-cache"),
-        )
+        ).also { it.pruneIndex() }
     }
     val mediaProxy = withContext(Dispatchers.IO) {
         val client = projectcommon.net.SharedHttp.client {
