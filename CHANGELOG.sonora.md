@@ -2,6 +2,18 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## 4.3.4
+
+### NEW
+- The device's library: filter albums, artists and songs by heart and stars ([04beab5](https://github.com/Spippolo-82/Sonora/commit/04beab54fa227efffe4ad8fc37e1cf68417c6942))
+- A server's pages: filter by stars, and by heart also on Plex and Jellyfin ([04beab5](https://github.com/Spippolo-82/Sonora/commit/04beab54fa227efffe4ad8fc37e1cf68417c6942))
+- By voice: "play my favorite albums" and "play my favorite artists" ([04beab5](https://github.com/Spippolo-82/Sonora/commit/04beab54fa227efffe4ad8fc37e1cf68417c6942))
+
+### FIXED
+- Library: the favorites and stars filters also list YouTube songs ([04beab5](https://github.com/Spippolo-82/Sonora/commit/04beab54fa227efffe4ad8fc37e1cf68417c6942))
+- The Home of a server without favorites, such as Plex, shows the favorite albums ([04beab5](https://github.com/Spippolo-82/Sonora/commit/04beab54fa227efffe4ad8fc37e1cf68417c6942))
+- Home showcase: Play is no longer cut on narrow phones ([04beab5](https://github.com/Spippolo-82/Sonora/commit/04beab54fa227efffe4ad8fc37e1cf68417c6942))
+
 ## 4.3.3
 
 ### NEW
