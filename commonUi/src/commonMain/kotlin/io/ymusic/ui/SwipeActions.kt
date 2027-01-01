@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.marks.MarkedItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
@@ -32,6 +34,8 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.cd_share
+import io.ymusic.ui.resources.favorite_add
+import io.ymusic.ui.resources.favorite_remove
 import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.menu_start_radio
 import io.ymusic.ui.resources.queue_last
@@ -42,6 +46,7 @@ import io.ymusic.ui.resources.settings_swipe_right
 import io.ymusic.ui.resources.swipe_favorite
 import io.ymusic.ui.resources.swipe_none
 import io.ymusic.ui.server.errorText
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -96,6 +101,8 @@ internal fun SwipeActionsRow(
     modifier: Modifier = Modifier,
     setting: SwipeSetting = LocalSwipeSetting.current,
     enabled: Boolean = true,
+    /** The song the Favorite swipe is about, for the swipe to say whether it gives the heart or takes it. */
+    song: MarkedItem? = null,
     content: @Composable () -> Unit,
 ) {
     val right = actions[setting.right]
@@ -134,7 +141,7 @@ internal fun SwipeActionsRow(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(action.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text(stringResource(action.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(swipeLabel(action, song), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
             }
         },
@@ -142,6 +149,17 @@ internal fun SwipeActionsRow(
         // Opaque, so the action under the row shows only where the row has slid away.
         Box(Modifier.background(MaterialTheme.colorScheme.surface)) { content() }
     }
+}
+
+/** What the swipe under way will do; a heart's is read once, so it still says it while the row slides back. */
+@Composable
+private fun swipeLabel(action: SwipeAction, song: MarkedItem?): String {
+    val graph = LocalPlayback.current?.graph
+    if (action != SwipeAction.Favorite || song == null || graph == null) return stringResource(action.label)
+    val liked by produceState<Boolean?>(null) {
+        value = graph.marks.listed().first().of(song.copy(uri = graph.tracks.originOf(song.uri))).liked
+    }
+    return liked?.let { stringResource(if (it) Res.string.favorite_remove else Res.string.favorite_add) }.orEmpty()
 }
 
 /** [SwipeActionsRow] with the swipes [actions] has, and the heart of what they are about among them; null for none. */
@@ -156,7 +174,7 @@ internal fun SwipeActionsRow(actions: ItemActions?, modifier: Modifier = Modifie
     } else {
         swipe + (SwipeAction.Favorite to { playback.toggleLiked(mark) { snackbar(errorText(it).load()) } })
     }
-    SwipeActionsRow(swipes, modifier, setting, enabled, content)
+    SwipeActionsRow(swipes, modifier, setting, enabled, mark?.let { MarkedItem(it, actions.liked) }, content)
 }
 
 /** The settings' choice of each swipe's action. */

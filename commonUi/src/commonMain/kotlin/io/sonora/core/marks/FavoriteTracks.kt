@@ -83,15 +83,15 @@ internal suspend fun favoriteItems(graph: AppGraph, listed: TrackMixCapability?,
     return items
 }
 
-/** The favorite songs of every source that is on, by title, as a list to browse: what [favoriteItems] draws from. */
-suspend fun favoriteList(graph: AppGraph): MixedPlaylistSongs {
+/** Up to [count] of the favorite songs of every source that is on, by title, as a list to browse: what [favoriteItems] draws from. */
+suspend fun favoriteList(graph: AppGraph, count: Int = LIST_SIZE): MixedPlaylistSongs {
     val sources = graph.core.sources
     val offered = ActiveSources.offered(graph.core.queries, podcasts = false, graph.servers.accounts(), sources.otherSources().map { otherSourceKey(it.sourceType, it.id) })
     val active = ActiveSources.of(graph.settings.flow(AppSettings.activeSources).value, offered)
     val account = graph.servers.account()?.takeIf(active::isOn)
     val listed = account?.let { sources[ServerSource.SOURCE_TYPE, ServerSource.instanceId(it)]?.capability<TrackMixCapability>() }
         ?.takeIf { TrackMix.Favorites in it.mixes }
-    val items = favoriteItems(graph, listed, LIST_SIZE) { active.shows(graph, it) }.sortedBy { it.displayTitle.lowercase() }
+    val items = favoriteItems(graph, listed, count) { active.shows(graph, it) }.sortedBy { it.displayTitle.lowercase() }
     return MixedPlaylistSongs(getString(Res.string.quick_mix_starred), items, List(items.size) { null })
 }
 

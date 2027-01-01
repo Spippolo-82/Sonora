@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.LocalSource
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.library.deviceAlbum
+import io.sonora.ui.library.entityMenu
 import io.sonora.ui.widgets.ArtShelfCard
 import io.sonora.ui.widgets.CoverLabel
 import io.sonora.ui.widgets.HomeShelfHeader
@@ -189,7 +191,8 @@ internal fun LocalAlbumShelf(title: String, albums: List<LocalAlbum>, onAlbum: (
 @Composable
 internal fun LocalAlbumCard(album: LocalAlbum, onClick: () -> Unit) {
     val mark = rememberCoverMark(remember(album.name) { LocalSource.markUri(MediaEntityType.Album, album.name) })
-    ArtShelfCard(localArtUrl(album.songs.first()), album.name, album.artist, Symbols.Outlined.Album, overlay = { CoverBadgeMarks(mark) }, onClick = onClick)
+    val art = localArtUrl(album.songs.first())
+    ArtShelfCard(art, album.name, album.artist, Symbols.Outlined.Album, overlay = { CoverBadgeMarks(mark) }, menu = entityMenu(deviceAlbum(album.name, album.artist, art)), onClick = onClick)
 }
 
 @Composable

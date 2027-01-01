@@ -114,25 +114,31 @@ internal class CanonicalOpener(
         routes.revealServer(ServerReveal.Entity(entity))
     }
 
+    /** What downloads a YouTube playlist's or album's videos; null where nothing can. */
+    val playlistDownload: ((YtFeedItem) -> Unit)? get() = routes.downloadPlaylist
+
     private fun openYouTube(entity: CanonicalEntity) {
+        youTubeItem(entity)?.let(routes.openItem)
+    }
+
+    /** [entity], a YouTube album, artist or playlist, as YouTube's own lists hold it; null for one without a page. */
+    fun youTubeItem(entity: CanonicalEntity): YtFeedItem? {
         val link = graph.core.queries.registered(YouTubeSource.SOURCE_TYPE)
-            .firstNotNullOfOrNull { it.capability<EntityLinkCapability>()?.linkFor(entity.uri) } ?: return
+            .firstNotNullOfOrNull { it.capability<EntityLinkCapability>()?.linkFor(entity.uri) } ?: return null
         val (kind, title, art) = when (entity) {
             is CanonicalArtist -> Triple(YtFeedItem.KIND_CHANNEL, entity.name, entity.artworkUrl)
             is CanonicalAlbum -> Triple(YtFeedItem.KIND_PLAYLIST, entity.title, entity.artworkUrl)
             is CanonicalPlaylist -> Triple(YtFeedItem.KIND_PLAYLIST, entity.name, entity.artworkUrl)
-            else -> return
+            else -> return null
         }
-        routes.openItem(
-            YtFeedItem(
-                kind = kind,
-                id = entity.uri.entityId,
-                title = title,
-                url = link,
-                thumbs = listOfNotNull(art?.let { YtThumb(it) }),
-                album = entity.uri.entityType == MediaEntityType.Album,
-                channelId = entity.uri.entityId.takeIf { kind == YtFeedItem.KIND_CHANNEL },
-            ),
+        return YtFeedItem(
+            kind = kind,
+            id = entity.uri.entityId,
+            title = title,
+            url = link,
+            thumbs = listOfNotNull(art?.let { YtThumb(it) }),
+            album = entity.uri.entityType == MediaEntityType.Album,
+            channelId = entity.uri.entityId.takeIf { kind == YtFeedItem.KIND_CHANNEL },
         )
     }
 

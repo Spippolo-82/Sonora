@@ -97,6 +97,7 @@ internal fun rememberSourceSongMenu(actions: SourceActions, open: (CanonicalEnti
             ),
             mark = track.uri,
             art = { track.artworkUrl },
+            liked = track.favorite,
         )
     }
 }

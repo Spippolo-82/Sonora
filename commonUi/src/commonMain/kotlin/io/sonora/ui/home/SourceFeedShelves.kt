@@ -19,6 +19,7 @@ import io.sonora.core.spi.observeOffers
 import io.sonora.core.spi.offers
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.ServerAccount
+import io.sonora.ui.library.entityMenu
 import io.sonora.ui.sources.CanonicalOpener
 import io.sonora.ui.sources.menuKeyOf
 import io.sonora.ui.widgets.ArtShelfCard
@@ -108,7 +109,7 @@ private fun FeedShelf(graph: AppGraph, shelf: HomeShelf, opener: CanonicalOpener
         val album = entity as? CanonicalAlbum
         val mark = rememberCoverMark(rememberMarkUri(graph, entity), album?.favorite, album?.rating)
         val round = entity is CanonicalArtist
-        ArtShelfCard(entity.art(), title, subtitle, entity.placeholder(), round = round, overlay = { CoverBadgeMarks(mark, round) }) {
+        ArtShelfCard(entity.art(), title, subtitle, entity.placeholder(), round = round, overlay = { CoverBadgeMarks(mark, round) }, menu = entityMenu(entity)) {
             if (entity is CanonicalTrack) opener.play(tracks, tracks.indexOf(entity)) else opener.open(entity)
         }
     }

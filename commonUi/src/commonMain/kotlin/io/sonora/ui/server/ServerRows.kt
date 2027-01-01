@@ -22,6 +22,7 @@ import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerSource
+import io.sonora.ui.library.entityMenu
 import io.sonora.ui.widgets.LocalPlayingItem
 import io.sonora.ui.widgets.PlayingBandPadding
 import io.sonora.ui.widgets.playingBand
@@ -51,6 +52,7 @@ internal fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Un
         subtitle = listOfNotNull(album.artist, album.year?.toString()).joinToString(" · "),
         art = { ArtImage(cover, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } },
         onClick = onClick,
+        menu = entityMenu(album.canonical(server.account).withArtwork(cover)),
         marks = { RowBadgeMarks(rememberAlbumMark(server, album)) },
     )
 }
@@ -62,6 +64,7 @@ internal fun ArtistRow(server: MusicServer, artist: ServerArtist, onClick: () ->
         subtitle = artist.albumCount?.let { pluralStringResource(Res.plurals.n_albums, it, it) }.orEmpty(),
         art = { ThumbPlaceholder(Symbols.Outlined.Person, 24.dp) },
         onClick = onClick,
+        menu = entityMenu(artist.canonical(server.account)),
         round = true,
         marks = { RowBadgeMarks(rememberCoverMark(ServerSource.uri(server.account, MediaEntityType.Artist, artist.id)), round = true) },
     )

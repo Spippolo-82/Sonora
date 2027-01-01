@@ -107,8 +107,8 @@ Personalizzazione → Menu → Terzo pulsante della barra in basso**. Ogni pagin
   vai all'album o all'artista, modifica tag e condividi. Vale per i brani di ogni fonte, server e podcast compresi. In **Impostazioni → Personalizzazione → Menu** scegli quali azioni mostrare e in che
   ordine; i video di YouTube hanno un menu a parte.
 - **Swipe** a destra o a sinistra: un'azione a tua scelta, da **Personalizzazione → Menu → Swipe su un brano**.
-  Vale in ogni elenco di brani e video: Libreria, **Cerca**, playlist e **Download** compresi. Con *Aggiungi ai preferiti*
-  lo stesso gesto mette il cuore e lo toglie.
+  Vale negli elenchi di brani e video che scorrono in verticale: Libreria, **Cerca**, playlist, **Download** e YouTube
+  compresi. Con *Aggiungi ai preferiti* lo stesso gesto mette il cuore e lo toglie; la scritta ti dice quale dei due.
 
 ## Scorciatoie dall'icona
 

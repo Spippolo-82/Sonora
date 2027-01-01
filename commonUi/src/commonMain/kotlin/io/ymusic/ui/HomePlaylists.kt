@@ -8,10 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import io.sonora.ui.library.HitMenu
+import io.sonora.ui.library.MenuSubject
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.library.collectionActions
 import io.sonora.ui.widgets.ArtShelfCard
 import io.sonora.ui.widgets.HomeShelfHeader
 import io.sonora.ui.widgets.NewShelfCard
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.home_playlists
@@ -26,7 +30,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.onStart
 import org.jetbrains.compose.resources.stringResource
 
-private class HomePlaylistCard(val key: String, val title: String, val subtitle: String?, val art: String?, val icon: ImageVector, val open: () -> Unit) {
+private class HomePlaylistCard(val key: String, val title: String, val subtitle: String?, val art: String?, val icon: ImageVector, val items: (suspend () -> List<PlayableItem>)? = null, val open: () -> Unit) {
     val new get() = key.startsWith("new")
 }
 
@@ -54,7 +58,7 @@ internal fun HomePlaylistsShelf(
     val mixedLabel = stringResource(Res.string.mixed_playlist_label)
     LaunchedEffect(store, created) {
         device = try {
-            store?.playlists().orEmpty().map { p -> HomePlaylistCard("d:${p.id}", p.name, null, null, Symbols.AutoMirrored.Outlined.QueueMusic) { onDevice(p.id, p.name) } }
+            store?.playlists().orEmpty().map { p -> HomePlaylistCard("d:${p.id}", p.name, null, null, Symbols.AutoMirrored.Outlined.QueueMusic, { store?.playlistItemDetails(p.id).orEmpty().map { it.mediaItem.toLocalMedia() } }) { onDevice(p.id, p.name) } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -66,7 +70,7 @@ internal fun HomePlaylistsShelf(
         (mixedStore?.changes ?: emptyFlow()).onStart { emit(Unit) }.collect {
             mixed = try {
                 mixedStore?.playlists().orEmpty().map { p ->
-                    HomePlaylistCard("m:${p.id}", p.name, mixedLabel, p.thumbnailUrl, Symbols.AutoMirrored.Outlined.QueueMusic) { onMixed(p.id) }
+                    HomePlaylistCard("m:${p.id}", p.name, mixedLabel, p.thumbnailUrl, Symbols.AutoMirrored.Outlined.QueueMusic, { mixedStore?.load(p.id)?.let { graph.serverRefs.refreshed(it.items, it.serverRefs) }.orEmpty() }) { onMixed(p.id) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -100,12 +104,16 @@ internal fun HomePlaylistsShelf(
     val cards = buildList {
         if (adder != null || store != null) add(HomePlaylistCard("new", stringResource(Res.string.playlist_create_title), null, null, Symbols.Default.Add) { creatingPlain = true })
         add(HomePlaylistCard("new-smart", stringResource(Res.string.smart_server_new), null, null, Symbols.Default.AutoAwesome) { creatingSmart = true })
-        smart.forEach { p -> add(HomePlaylistCard("s:${p.id}", p.name, smartLabel, null, Symbols.Default.AutoAwesome) { onSmart(p.id) }) }
+        smart.forEach { p -> add(HomePlaylistCard("s:${p.id}", p.name, smartLabel, null, Symbols.Default.AutoAwesome, { smartPlaylistSongs(graph, p.id).map { it.toLocalMedia() } }) { onSmart(p.id) }) }
         addAll(mixed)
         addAll(device)
     }
     HomeShelfHeader(stringResource(Res.string.home_playlists), onSeeAll)
     ShelfItems(cards, key = { it.key }) { card ->
-        if (card.new) NewShelfCard(card.icon, card.title, card.open) else ArtShelfCard(card.art, card.title, card.subtitle, card.icon, onClick = card.open)
+        if (card.new) NewShelfCard(card.icon, card.title, card.open) else ArtShelfCard(card.art, card.title, card.subtitle, card.icon, menu = card.items?.let { playlistMenu(card.title, card.subtitle, card.art, it) }, onClick = card.open)
     }
 }
+
+@Composable
+private fun playlistMenu(title: String, subtitle: String?, art: String?, items: suspend () -> List<PlayableItem>): ItemActions? =
+    LocalPlayback.current?.let { collectionActions(it.graph, it, MenuSubject(title, subtitle, art = art), HitMenu(items)) }

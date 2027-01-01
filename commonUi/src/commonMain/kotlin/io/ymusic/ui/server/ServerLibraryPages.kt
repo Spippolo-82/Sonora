@@ -174,7 +174,9 @@ internal fun ServerBrowsePage(
     )
     var kind by remember(server) { mutableStateOf(initialKind.takeIf { it in kinds } ?: BrowseKind.Albums) }
     var songSort by remember(server) { mutableStateOf(initialSongSort?.takeIf { it in server.songSorts } ?: server.songSorts.firstOrNull() ?: SongSort.Title) }
-    val albumSorts = server.albumSorts.filter { it != AlbumSort.Starred || !server.filtersAlbums }
+    // A server that cannot narrow its albums lists the favorite ones by their own order, the only one left here then.
+    val starredByOrder = lockedFilter.starred && !server.filtersAlbums
+    val albumSorts = server.albumSorts.filter { if (starredByOrder) it == AlbumSort.Starred else it != AlbumSort.Starred || !server.filtersAlbums }
     var albumSort by remember(server) { mutableStateOf(initialAlbumSort?.takeIf { it in albumSorts } ?: albumSorts.firstOrNull() ?: AlbumSort.Recent) }
     var starred by remember(server) { mutableStateOf(lockedFilter.starred) }
     var genre by remember(server) { mutableStateOf(lockedFilter.genre) }
@@ -218,7 +220,7 @@ internal fun ServerBrowsePage(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (kind != BrowseKind.Artists) item {
+            if (kind == BrowseKind.Songs || (kind == BrowseKind.Albums && albumSorts.size > 1)) item {
                 if (kind == BrowseKind.Songs) {
                     ChoiceChip(stringResource(songSort.label), server.songSorts.map { it to stringResource(it.label) }, songSort) { songSort = it }
                 } else {

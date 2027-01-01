@@ -8,6 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.marks.MarkedItem
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.put
 import io.ymusic.ui.ActionIcon
@@ -156,6 +157,7 @@ private fun SelectionPlayMenu(selection: MultiSelection<Long>, selected: List<Me
                     selection.end()
                 },
             ),
+            marks = selected.mapNotNull { coordinator.graph.tracks.uriOf(it.toLocalMedia())?.let(::MarkedItem) },
         ),
         inFocusableItem = false,
     )

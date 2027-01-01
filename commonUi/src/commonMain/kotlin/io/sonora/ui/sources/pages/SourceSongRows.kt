@@ -17,6 +17,7 @@ import io.sonora.ui.library.formatDuration
 import io.sonora.ui.widgets.PlayingBandPadding
 import io.sonora.ui.widgets.playingBand
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.InlineMarks
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MoreMenuHitSize
@@ -90,6 +91,7 @@ private fun SourceSongRow(
             playing = playing,
             duration = formatDuration(track.durationMs),
             columns = cells,
+            marks = { if (style.numbered) InlineMarks(rememberCoverMark(track.uri, track.favorite, track.rating)) },
             contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
         ) { MoreMenu(menu, inFocusableItem = false) }
     }

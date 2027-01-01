@@ -67,7 +67,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
   fondo. Sul dispositivo i più ascoltati si contano dal tempo d'ascolto.
 - **Filtro**: sul telefono la lente apre un campo che filtra l'elenco per titolo e artista.
 - **Cuore e stelle sulle copertine**: brani, album, artisti e video mostrano il cuore e il voto che hai dato, anche nella
-  Home, in **Cerca**, nelle playlist, nei **Download** e nelle pagine di ogni server e del dispositivo; dal menu ⋮ li cambi. Un brano
+  Home, in **Cerca**, nelle playlist, nei **Download** e nelle pagine di ogni server e del dispositivo; dal menu ⋮ li cambi. Nell'elenco
+  numerato di un album stanno accanto alla durata. Un brano
   del dispositivo li tiene anche se sposti o rinomini il file. Li accendi
   o li spegni in **Impostazioni → Personalizzazione → Copertine**.
 - **Solo preferiti** tiene solo ciò che ha il cuore, di qualsiasi fonte, anche tra i video.
@@ -75,7 +76,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
   quel voto, di qualsiasi fonte. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
 - **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di fonti diverse;
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
-  mette in coda.
+  mette in coda. In cima allo stesso menu, stelle e cuore valgono per tutti i brani scelti: il cuore va a quelli che non
+  l'hanno e, se l'hanno già tutti, lo toglie; **Togli voto** toglie il voto a ognuno.
 - **Cronologia di YouTube**: dal menu ⋮ di un video, **Rimuovi dalla cronologia visualizzazioni** lo toglie anche da
   YouTube, con tutte le volte in cui l'hai visto.
 - **Menu di un brano del server**: lo stesso delle pagine del server, con coda, radio, playlist, album, artista,
@@ -91,7 +93,9 @@ la vista scelte restano anche dopo aver chiuso l'app.
   aggiorna a fine scansione.
 - **Un tocco** su un brano fa partire l'elenco così come lo vedi, da quel brano. **Brani** ha anche **Riproduci** e
   **Riproduzione casuale**; il brano che suona è evidenziato.
-- **Il menu ⋮** di album, artisti e playlist (anche con il tasto destro su computer) ha **Riproduci**,
+- **Il menu ⋮** di album, artisti e playlist (anche con il tasto destro su computer) è lo stesso ovunque li trovi: nelle
+  righe di **Cerca**, di un server e del dispositivo è in fondo alla riga; sulle copertine dei ripiani e delle griglie si
+  apre con una pressione lunga. Ha **Riproduci**,
   **Riproduzione casuale**, **Riproduci dopo**, **Aggiungi in fondo alla coda** e **Aggiungi a playlist**; per album e
   artisti in cima ci sono stelle e cuore, e **Togli voto** se un voto c'è. Su un server ha anche **Scarica**, **Condividi**, **Avvia radio** per un artista, **Rinomina** ed
   **Elimina playlist** per una playlist. Una playlist o un album di YouTube si ascoltano interi e si scaricano da

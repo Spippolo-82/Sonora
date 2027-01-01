@@ -1,5 +1,6 @@
 package io.ymusic.ui.auto
 
+import io.sonora.core.marks.favoriteList
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.LibraryBrowsableCapability
 import io.sonora.core.spi.MusicSourceExtension
@@ -24,12 +25,14 @@ import kotlinx.coroutines.CancellationException
 /**
  * Play what a voice request asks for from the sources the Android Auto settings switch on, in their order: the
  * first that holds a match plays it. A source only matches when every word of [query] is in what it found, so a
- * loose server or YouTube hit never shadows a better source further down. False when nothing matched.
+ * loose server or YouTube hit never shadows a better source further down. "My favorites" plays the songs with a heart
+ * before any source is asked. False when nothing matched.
  */
 suspend fun PlaybackCoordinator.playFromVoice(query: String, focus: SearchFocus): Boolean {
     val wanted = words(query)
     if (wanted.isEmpty()) return false
     val log = graph.logger?.fork("voice-sources")
+    if ((focus == SearchFocus.Any || focus == SearchFocus.Playlist) && namesFavorites(wanted) && playFavorites(log)) return true
     for (source in AutoConfig.voiceSources(graph.settings).filter { it.on }.map { it.item }) {
         val played = try {
             when (source) {
@@ -59,6 +62,24 @@ suspend fun PlaybackCoordinator.playFromVoice(query: String, focus: SearchFocus)
     }
     return false
 }
+
+/** The songs with a heart of every source, shuffled; false when there are none or they cannot be read. */
+private suspend fun PlaybackCoordinator.playFavorites(log: Logger?): Boolean {
+    val favorites = try {
+        favoriteList(graph, QUEUE_MAX)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log?.log(Logger.Level.WARN, "the favorites asked for by voice could not be read, asking the sources", e)
+        return false
+    }
+    playItems(favorites.items.shuffled(), from = favorites.name)
+    return favorites.items.isNotEmpty()
+}
+
+/** Whether [wanted] is a request for the favorites ("i miei preferiti", "my favorite songs") and not a title with the word in it. */
+private fun namesFavorites(wanted: List<String>): Boolean =
+    wanted.any { it in FAVORITES } && wanted.all { it in FAVORITES || it in FAVORITES_AROUND } && wanted.singleOrNull() !in TITLES
 
 /** What [source] finds, by what it declares: an artist's songs, an album, songs, then a playlist. */
 private suspend fun PlaybackCoordinator.playFromSource(source: MusicSourceExtension, wanted: List<String>, focus: SearchFocus): Boolean {
@@ -187,5 +208,10 @@ private fun covers(wanted: List<String>, vararg texts: String?): Boolean {
     return wanted.all { it in have }
 }
 
+private val FAVORITES = setOf("preferiti", "preferite", "preferita", "favorites", "favourites", "favorite", "favourite", "liked")
+/** Said alone, a name as likely as a request. */
+private val TITLES = setOf("favorite", "favourite", "preferita")
+private val FAVORITES_AROUND =
+    setOf("i", "le", "la", "miei", "mie", "mia", "brani", "canzoni", "canzone", "musica", "video", "playlist", "my", "the", "songs", "tracks", "music", "videos")
 private const val ARTIST_ALBUMS = 8
 private const val QUEUE_MAX = 50

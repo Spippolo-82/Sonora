@@ -1,6 +1,5 @@
 package io.sonora.ui.sources.pages
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaCard
 import io.sonora.core.design.MediaCardRound
 import io.sonora.core.design.MediaCardShape
+import io.sonora.core.marks.markUri
 import io.sonora.core.model.CanonicalAlbum
 import io.sonora.core.model.CanonicalArtist
 import io.sonora.core.spi.ArtistDetailsCapability
@@ -25,6 +25,7 @@ import io.sonora.core.spi.EntityPagesCapability
 import io.sonora.core.spi.LibraryBrowsableCapability
 import io.sonora.core.spi.Page
 import io.sonora.core.spi.PageRequest
+import io.sonora.ui.library.entityMenu
 import io.sonora.ui.server.ARTIST_PICTURE
 import io.sonora.ui.server.Biography
 import io.sonora.ui.server.SectionHeading
@@ -36,6 +37,7 @@ import io.ymusic.ui.DetailHero
 import io.ymusic.ui.SERVER_PAGE
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.resources.Res
@@ -118,7 +120,7 @@ internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
                         MediaCard(
                             album.title,
                             width = Dp.Unspecified,
-                            modifier = Modifier.weight(1f).clip(MediaCardShape).clickable { page.open(album) }.padding(bottom = CardTextBottom),
+                            modifier = Modifier.weight(1f).clip(MediaCardShape).itemPress({ page.open(album) }, entityMenu(album)).padding(bottom = CardTextBottom),
                             subtitle = album.year?.toString(),
                         ) { shape ->
                             ArtImage(album.artworkUrl, shape) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
@@ -134,7 +136,13 @@ internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(similar, key = { it.uri.toString() }) { other ->
-                        MediaCard(other.name, width = MediaCardRound, modifier = Modifier.clip(MediaCardShape).clickable { page.open(other) }.padding(bottom = CardTextBottom), round = true) { shape ->
+                        MediaCard(
+                            other.name,
+                            width = MediaCardRound,
+                            modifier = Modifier.clip(MediaCardShape).itemPress({ page.open(other) }, entityMenu(other)).padding(bottom = CardTextBottom),
+                            round = true,
+                            overlay = { CoverBadgeMarks(rememberCoverMark(other.markUri()), round = true) },
+                        ) { shape ->
                             ArtImage(other.artworkUrl, shape) { ThumbPlaceholder(Symbols.Outlined.Person, 32.dp) }
                         }
                     }

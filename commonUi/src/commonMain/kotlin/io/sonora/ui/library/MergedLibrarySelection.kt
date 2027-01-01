@@ -3,6 +3,7 @@ package io.sonora.ui.library
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.marks.MarkedItem
 import io.sonora.ui.playlists.LocalPlaylistAdder
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.AppGraph
@@ -23,6 +24,7 @@ import io.ymusic.ui.resources.cd_download
 import io.ymusic.ui.resources.menu_play
 import io.ymusic.ui.resources.queue_last
 import io.ymusic.ui.resources.queue_next
+import io.ymusic.ui.toLocalMedia
 import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -83,8 +85,14 @@ internal fun LibrarySelectionBar(graph: AppGraph, coordinator: PlaybackCoordinat
                     MenuEntry(stringResource(Res.string.queue_next), MenuIcons.PlayNext) { queue(true) },
                     MenuEntry(stringResource(Res.string.queue_last), MenuIcons.AddToQueue) { queue(false) },
                 ),
+                marks = picked.mapNotNull { it.marked(graph) },
             ),
             inFocusableItem = false,
         )
     }
+}
+
+private fun SearchHit.marked(graph: AppGraph): MarkedItem? = when (val song = track) {
+    is LibraryTrack.Local -> graph.tracks.uriOf(song.song.toLocalMedia())?.let(::MarkedItem)
+    else -> rated?.let { MarkedItem(it, liked, stars) }
 }

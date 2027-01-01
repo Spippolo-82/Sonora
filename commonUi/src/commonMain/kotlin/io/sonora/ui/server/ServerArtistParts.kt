@@ -25,12 +25,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.ui.library.entityMenu
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CardTextBottom
 import io.ymusic.ui.CardTextInset
 import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.artist_about
 import io.ymusic.ui.resources.artist_less
@@ -94,7 +96,7 @@ internal fun Biography(text: String, fromWikipedia: Boolean, pageUrl: String?) {
 @Composable
 internal fun GridAlbum(server: MusicServer, album: ServerAlbum, showArtist: Boolean = false, onClick: () -> Unit) {
     val cover = rememberCover(server, album.coverId)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(bottom = CardTextBottom)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).itemPress(onClick, entityMenu(album.canonical(server.account).withArtwork(cover))).padding(bottom = CardTextBottom)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
             ArtImage(cover, RoundedCornerShape(12.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 40.dp) }
             CoverBadgeMarks(rememberAlbumMark(server, album))

@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerPlaylist
+import io.sonora.ui.library.entityMenu
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -77,6 +78,7 @@ internal fun PlaylistsTab(
                         subtitle = pluralStringResource(Res.plurals.n_songs, playlist.songCount, playlist.songCount),
                         art = { ThumbPlaceholder(if (playlist.smart) Symbols.Default.AutoAwesome else Symbols.AutoMirrored.Outlined.QueueMusic, 24.dp) },
                         onClick = { onOpen(playlist) },
+                        menu = entityMenu(playlist.canonical(server.account)),
                     )
                 }
             }

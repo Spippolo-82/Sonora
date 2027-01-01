@@ -32,9 +32,11 @@ import io.sonora.core.design.MediaCardSquare
 import io.sonora.core.design.ShelfAction
 import io.sonora.core.design.ShelfHeader
 import io.ymusic.ui.ArtImage
+import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalShelfLayout
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.server_see_all
 import org.jetbrains.compose.resources.stringResource
@@ -54,7 +56,7 @@ internal fun HomeShelfHeader(title: String, logo: ImageVector?, onSeeAll: (() ->
     )
 }
 
-/** A [MediaCard] over one cover url, at the Home's card size; [overlay] marks the cover. */
+/** A [MediaCard] over one cover url, at the Home's card size; [overlay] marks the cover, a long press opens [menu]. */
 @Composable
 internal fun ArtShelfCard(
     art: String?,
@@ -63,13 +65,14 @@ internal fun ArtShelfCard(
     placeholder: ImageVector,
     round: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit = {},
+    menu: ItemActions? = null,
     onClick: () -> Unit,
 ) {
     val scale = LocalShelfLayout.current.scale
     MediaCard(
         title = title,
         width = (if (round) MediaCardRound else MediaCardSquare) * scale,
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.itemPress(onClick, menu),
         subtitle = subtitle,
         round = round,
         overlay = overlay,

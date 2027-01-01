@@ -30,6 +30,7 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerPlaylist
 import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.library.entityMenu
 import io.sonora.ui.widgets.ArtShelfCard
 import io.sonora.ui.widgets.CoverLabel
 import io.sonora.ui.widgets.HomeShelfHeader
@@ -179,12 +180,14 @@ internal fun PlaylistShelf(
                 item(key = "new-smart") { NewShelfCard(Symbols.Default.AutoAwesome, stringResource(Res.string.smart_server_new), onNewSmart) }
             }
             items(playlists, key = { it.id }) { playlist ->
+                val cover = rememberCover(server, playlist.coverId)
                 ArtShelfCard(
-                    rememberCover(server, playlist.coverId),
+                    cover,
                     playlist.name,
                     null,
                     Symbols.AutoMirrored.Outlined.QueueMusic,
                     overlay = { CoverLabel(pluralStringResource(Res.plurals.n_songs, playlist.songCount, playlist.songCount)) },
+                    menu = entityMenu(playlist.canonical(server.account).withArtwork(cover)),
                 ) { onOpen(playlist) }
             }
         }
@@ -193,12 +196,14 @@ internal fun PlaylistShelf(
 
 @Composable
 internal fun AlbumCard(server: MusicServer, album: ServerAlbum, onClick: () -> Unit) {
+    val cover = rememberCover(server, album.coverId)
     ArtShelfCard(
-        rememberCover(server, album.coverId),
+        cover,
         album.name,
         album.artist,
         Symbols.Outlined.Album,
         overlay = { CoverBadgeMarks(rememberAlbumMark(server, album)) },
+        menu = entityMenu(album.canonical(server.account).withArtwork(cover)),
         onClick = onClick,
     )
 }
