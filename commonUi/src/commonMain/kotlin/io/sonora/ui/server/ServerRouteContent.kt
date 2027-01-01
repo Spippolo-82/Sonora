@@ -10,6 +10,7 @@ import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.SongSort
+import io.sonora.ui.home.FavoriteAlbumsShelf
 import io.sonora.ui.home.FavoriteArtistOpeners
 import io.sonora.ui.home.FavoriteArtistsShelf
 import io.sonora.ui.library.LocalCanonicalOpener
@@ -18,6 +19,7 @@ import io.sonora.ui.sources.pages.PlaylistChanges
 import io.sonora.ui.sources.pages.SourceEntityPage
 import io.ymusic.ui.ServerPage
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.auto_favorite_albums
 import io.ymusic.ui.resources.home_favorite_artists
 import io.ymusic.ui.resources.lib_album_artists
 import io.ymusic.ui.resources.lib_genres
@@ -55,7 +57,7 @@ internal fun ServerRouteContent(route: ServerRoute?, page: ServerPage, context: 
     when (route) {
         null -> ServerRootPage(page, context, radioSeed)
         is ServerRoute.Albums -> {
-            val favorites = route.sort == AlbumSort.Starred && server.filtersAlbums
+            val favorites = route.sort == AlbumSort.Starred
             DetailHeader(stringResource(route.sort?.let(sortLabels::getValue) ?: Res.string.nd_tab_albums), null, back)
             ServerBrowsePage(
                 server,
@@ -145,6 +147,8 @@ private fun ServerRootPage(page: ServerPage, context: ServerBrowserContext, radi
     val favoritesLabel = stringResource(Res.string.nd_sort_starred)
     val albumsLabel = stringResource(Res.string.nd_tab_albums)
     val artistsLabel = stringResource(Res.string.home_favorite_artists)
+    val favoriteAlbumsLabel = stringResource(Res.string.auto_favorite_albums)
+    val only = remember(server) { ActiveSources.only(serverSourceKey(server.account)) }
     val songsLabel = stringResource(Res.string.nd_songs)
     val recentLabel = stringResource(Res.string.lib_recently_played)
     val playlistShelf: @Composable (String) -> Unit = { logTag ->
@@ -167,11 +171,16 @@ private fun ServerRootPage(page: ServerPage, context: ServerBrowserContext, radi
             },
             mixes = { MixShelf(server, graph.marks, radioSeed != null, mixing) { mix -> holder.playMix(mix, radioSeed, navigation::playedFrom) } },
             playlists = { playlistShelf("server-home") },
+            favoriteAlbums = {
+                FavoriteAlbumsShelf(graph, server, only, emptyList(), SHELF_SIZE, navigation::open, onLocalAlbum = {}, LocalCanonicalOpener.current) {
+                    navigation.push(ServerRoute.Browse(favoriteAlbumsLabel, BrowseKind.Albums, filter = LibraryFilter(starred = true)))
+                }
+            },
             artists = {
                 val opener = LocalCanonicalOpener.current
                 val openers = remember(navigation, opener) { FavoriteArtistOpeners(navigation::open, onLocal = {}, opener) }
-                FavoriteArtistsShelf(graph, server, remember(server) { ActiveSources.only(serverSourceKey(server.account)) }, emptyList(), SHELF_SIZE, openers) {
-                    navigation.push(if (server.starsArtists) ServerRoute.Browse(artistsLabel, BrowseKind.Artists, filter = LibraryFilter(starred = true)) else ServerRoute.Artists)
+                FavoriteArtistsShelf(graph, server, only, emptyList(), SHELF_SIZE, openers) {
+                    navigation.push(ServerRoute.Browse(artistsLabel, BrowseKind.Artists, filter = LibraryFilter(starred = true)))
                 }
             },
             onAlbum = navigation::open,

@@ -19,11 +19,11 @@ import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.ui.library.LibraryPlaylistEdits
 import io.sonora.ui.library.YouTubeItemRoutes
-import io.sonora.ui.library.holdYouTubeCollections
 import io.sonora.ui.library.localLibrarySource
 import io.sonora.ui.library.podcastLibrarySource
 import io.sonora.ui.library.serverLibrarySource
 import io.sonora.ui.library.sourceLibrary
+import io.sonora.ui.library.youtubeKinds
 import io.sonora.ui.library.youtubeMusicLibrarySource
 import io.sonora.ui.library.youtubeVideoLibrarySource
 import io.sonora.ui.search.podcastSearchSource
@@ -225,7 +225,7 @@ internal fun shellLibrarySources(
         val store = graph.mediaStore ?: return@produceState
         value = withContext(Dispatchers.IO) { store.allItems().any { it.videoCodec != null } }
     }
-    val markedYouTube by remember(graph) { graph.marks.changes().map { it.holdYouTubeCollections() }.distinctUntilChanged() }.collectAsState(false)
+    val markedYouTube by remember(graph) { graph.marks.changes().map { it.youtubeKinds() }.distinctUntilChanged() }.collectAsState(emptySet())
     val youtubeRoutes = YouTubeItemRoutes(routes.openItem, routes.downloadPlaylist, opener::youTubeItem)
     val actions = rememberSourceActions(graph, coordinator)
     val otherLibraries = others.map { other ->
@@ -258,7 +258,7 @@ internal fun shellLibrarySources(
                 )
             }
         },
-        AppSource.YouTubeMusic.key to { if (signedIn || markedYouTube) youtubeMusicLibrarySource(youtubeMusicLabel, graph, youtubeRoutes, signedIn) else null },
+        AppSource.YouTubeMusic.key to { if (signedIn || markedYouTube.isNotEmpty()) youtubeMusicLibrarySource(youtubeMusicLabel, graph, youtubeRoutes, signedIn, markedYouTube) else null },
         AppSource.YouTube.key to { if (signedIn) youtubeVideoLibrarySource(youtubeLabel, graph, coordinator, routes.openItem, routes.downloadPlaylist) else null },
         AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast, graph.downloads, playDownloads) } },
         *otherLibraries.toTypedArray(),

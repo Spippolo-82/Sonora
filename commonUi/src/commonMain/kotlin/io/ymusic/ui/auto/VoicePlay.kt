@@ -26,13 +26,14 @@ import kotlinx.coroutines.CancellationException
  * Play what a voice request asks for from the sources the Android Auto settings switch on, in their order: the
  * first that holds a match plays it. A source only matches when every word of [query] is in what it found, so a
  * loose server or YouTube hit never shadows a better source further down. "My favorites" plays the songs with a heart
- * before any source is asked. False when nothing matched.
+ * before any source is asked, "my favorite albums" and "my favorite artists" the songs of those. False when nothing matched.
  */
 suspend fun PlaybackCoordinator.playFromVoice(query: String, focus: SearchFocus): Boolean {
     val wanted = words(query)
     if (wanted.isEmpty()) return false
     val log = graph.logger?.fork("voice-sources")
     if ((focus == SearchFocus.Any || focus == SearchFocus.Playlist) && namesFavorites(wanted) && playFavorites(log)) return true
+    favoritesNamed(wanted)?.let { if (playFavoritesOf(it, log)) return true }
     for (source in AutoConfig.voiceSources(graph.settings).filter { it.on }.map { it.item }) {
         val played = try {
             when (source) {
@@ -208,10 +209,10 @@ private fun covers(wanted: List<String>, vararg texts: String?): Boolean {
     return wanted.all { it in have }
 }
 
-private val FAVORITES = setOf("preferiti", "preferite", "preferita", "favorites", "favourites", "favorite", "favourite", "liked")
+internal val FAVORITES = setOf("preferiti", "preferite", "preferita", "favorites", "favourites", "favorite", "favourite", "liked")
 /** Said alone, a name as likely as a request. */
 private val TITLES = setOf("favorite", "favourite", "preferita")
-private val FAVORITES_AROUND =
+internal val FAVORITES_AROUND =
     setOf("i", "le", "la", "miei", "mie", "mia", "brani", "canzoni", "canzone", "musica", "video", "playlist", "my", "the", "songs", "tracks", "music", "videos")
 private const val ARTIST_ALBUMS = 8
-private const val QUEUE_MAX = 50
+internal const val QUEUE_MAX = 50

@@ -76,9 +76,11 @@ la vista scelte restano anche dopo aver chiuso l'app.
   del dispositivo li tiene anche se sposti o rinomini il file. Li accendi
   o li spegni in **Impostazioni → Personalizzazione → Copertine**.
 - **Solo preferiti** tiene solo ciò che ha il cuore, di qualsiasi fonte, anche tra i video. Gli album e gli artisti di YouTube con il
-  cuore compaiono anche se non li hai salvati su YouTube.
+  cuore compaiono anche se non li hai salvati su YouTube, e in **Brani** si aggiungono
+  i video di YouTube con il cuore, compresi quelli a cui hai messo "Mi piace".
 - **Valutazione**: in **Brani**, **Album**, **Artisti** e nei video, tocca una stella per vedere solo ciò che ha almeno
   quel voto, di qualsiasi fonte. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
+  Nella pagina del dispositivo cuore e stella stanno accanto all'ordine, in quelle di un server sono **Preferiti** e **Valutazione**.
 - **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di fonti diverse;
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
   mette in coda. In cima allo stesso menu, stelle e cuore valgono per tutti i brani scelti: il cuore va a quelli che non

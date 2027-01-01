@@ -59,9 +59,11 @@ internal fun LibraryPane(
     val songSelection = rememberMultiSelection<Long>()
     val tabRowSlot = remember { AppBarSlot() }
     val songsSort = rememberSortState("songs", graph.settings)
-    val sortedSongs by remember(loaded.songs, songsSort) { derivedStateOf { songsSort.sort(loaded.songs, songSortOptions) } }
+    val marked = rememberDeviceMarkFilter(graph)
+    val shownSongs = remember(loaded.songs, marked) { if (marked.on) loaded.songs.filter { marked.keeps(it) } else loaded.songs }
+    val sortedSongs by remember(shownSongs, songsSort) { derivedStateOf { songsSort.sort(shownSongs, songSortOptions) } }
     // Keyed on membership: a re-sort keeps what Select all restores.
-    val songIdSet = remember(loaded.songs) { loaded.songs.mapTo(HashSet()) { it.id } }
+    val songIdSet = remember(shownSongs) { shownSongs.mapTo(HashSet()) { it.id } }
     LaunchedEffect(songIdSet) {
         songSelection.retain(songIdSet)
         songSelection.forgetSelectAll()
@@ -161,7 +163,7 @@ internal fun LibraryPane(
                     tabStateHolder.SaveableStateProvider(current.name) {
                         LibraryTabContent(
                             current,
-                            LibraryTabContext(graph, store, loaded, coordinator, holder, scanController, tabRowSlot),
+                            LibraryTabContext(graph, store, loaded, coordinator, holder, scanController, tabRowSlot, marked),
                             songSelection,
                             sortedSongs,
                             songsSort,

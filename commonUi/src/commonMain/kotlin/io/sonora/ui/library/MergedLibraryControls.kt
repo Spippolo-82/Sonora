@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.FilledTonalIconToggleButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +37,6 @@ import io.ymusic.ui.SortRoundButton
 import io.ymusic.ui.SortState
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.library_favorites_only
 import io.ymusic.ui.resources.library_source_page_local
 import io.ymusic.ui.resources.library_source_page_podcasts
 import io.ymusic.ui.resources.library_source_page_youtube
@@ -131,15 +128,7 @@ internal fun LibraryToolbar(
         )
         LibraryFilterField(filter, onFilter, Modifier.width(220.dp))
         actions()
-        if (favorites != null) {
-            FilledTonalIconToggleButton(favorites, onFavorites, Modifier.size(36.dp)) {
-                Icon(
-                    if (favorites) Symbols.Filled.Favorite else Symbols.Outlined.FavoriteBorder,
-                    stringResource(Res.string.library_favorites_only),
-                    Modifier.size(20.dp),
-                )
-            }
-        }
+        if (favorites != null) FavoritesOnlyButton(favorites, onFavorites)
         if (minStars != null) LibraryRatingButton(minStars, onMinStars)
         sort?.let { SortControl(MergedSortLabels, it, offered = mergedSortsFor(kind), chipLabels = MergedSortChipLabels, descendingFirst = MergedSortDescendingFirst) }
         SortRoundButton(

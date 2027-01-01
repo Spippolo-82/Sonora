@@ -103,6 +103,8 @@ internal fun GroupedList(
     sortId: String,
     settings: SettingsStore,
     style: LibraryGroupStyle,
+    /** The filter by heart and stars; null where the groups have none. */
+    marked: DeviceMarkFilter? = null,
     reveal: LibraryGroupReveal? = null,
     onRevealHandled: () -> Unit = {},
     keyOf: (MediaStoreItem) -> String?,
@@ -139,22 +141,26 @@ internal fun GroupedList(
     }
 
     val selected = group
+    val shown = remember(grouped, marked) { if (marked?.on == true) grouped.filter { (name, _) -> marked.keeps(style.markUri(name).takeIf { name != unknownLabel }) } else grouped }
     // Both levels sort: the group list by [groupSortOptions], a group's songs by [songSortOptions] —
     // the detail's control sits at the same end position as the list-level one, so it doesn't jump.
-    val entries: List<Pair<String, List<MediaStoreItem>>> = if (selected == null) sort.sort(grouped, groupSortOptions) else emptyList()
+    val entries: List<Pair<String, List<MediaStoreItem>>> = if (selected == null) sort.sort(shown, groupSortOptions) else emptyList()
     val groupSongs: List<MediaStoreItem> =
         if (selected != null) songSort.sort(grouped.firstOrNull { it.first == selected }?.second.orEmpty(), songSortOptions) else emptyList()
     val numbered = style == LibraryGroupStyle.Albums && selected != unknownLabel && songSort.index == TRACK_NUMBER_SORT
     fun numberOf(index: Int): Int? = if (numbered) groupSongs[index].trackNumber ?: (index + 1) else null
     val header: @Composable () -> Unit = {
         if (selected == null) {
-            SortBar(groupSortOptions.map { it.label }, sort) {
-                if (style == LibraryGroupStyle.Albums) {
-                    SortRoundButton(
-                        if (albumGrid) Symbols.AutoMirrored.Outlined.QueueMusic else Symbols.Outlined.GridView,
-                        stringResource(if (albumGrid) Res.string.lib_view_list else Res.string.lib_view_grid),
-                    ) { albumGrid = !albumGrid }
+            Column {
+                SortBar(groupSortOptions.map { it.label }, sort, beside = marked?.let { { MarkFilterButtons(it.filter, it.onFilter) } }) {
+                    if (style == LibraryGroupStyle.Albums) {
+                        SortRoundButton(
+                            if (albumGrid) Symbols.AutoMirrored.Outlined.QueueMusic else Symbols.Outlined.GridView,
+                            stringResource(if (albumGrid) Res.string.lib_view_list else Res.string.lib_view_grid),
+                        ) { albumGrid = !albumGrid }
+                    }
                 }
+                if (shown.isEmpty()) NothingMarked()
             }
         } else {
             Column {

@@ -1,5 +1,6 @@
 package io.ymusic.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,14 +78,18 @@ internal fun SortBar(
     labels: List<StringResource>,
     state: SortState,
     modifier: Modifier = Modifier,
+    /** Right after the order, as a filter. */
+    beside: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth().height(LibrarySubToolbarHeight).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SortControl(labels, state)
-        Spacer(Modifier.weight(1f))
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f, fill = false)) { SortControl(labels, state, shrinks = true) }
+            beside?.invoke()
+        }
         trailing?.invoke()
     }
 }
@@ -106,17 +111,20 @@ internal fun SortControl(
     chipLabels: Map<Int, StringResource> = emptyMap(),
     /** The options picked descending first (newest, most). */
     descendingFirst: Set<Int> = emptySet(),
+    /** Cuts a long name short; only where the width is bounded. */
+    shrinks: Boolean = false,
 ) {
     val manual = onArrange != null && state.index == manualIndex
     val shown = state.index.takeIf { offered == null || it in offered } ?: offered?.firstOrNull() ?: 0
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box {
+        Box(if (shrinks) Modifier.weight(1f, fill = false) else Modifier) {
             AppChip(
                 stringResource(chipLabels[shown] ?: labels.getOrElse(shown) { labels.first() }),
                 selected = true,
                 icon = Symbols.AutoMirrored.Filled.Sort,
                 trailingIcon = Symbols.Default.KeyboardArrowDown,
+                shrinks = shrinks,
             ) { open = true }
             AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 (offered ?: labels.indices.toList()).forEach { i ->

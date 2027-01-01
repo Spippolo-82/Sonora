@@ -18,7 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.sonora.core.marks.CoverMark
+import io.sonora.core.marks.ListedMarks
 import io.sonora.ui.widgets.ListTile
+import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppDropdownMenu
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSmartSong
@@ -35,18 +38,21 @@ import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The heart and stars of a listed item, as its menu shows them, kept up to date; null until they are read. */
+/** The marks as the rows show them: a device song's also by the song it is a copy of. */
+internal class LibraryMarks(val listed: ListedMarks, private val device: SmartStats) {
+    fun of(song: MediaStoreItem): CoverMark = device.markOf(AppSmartSong.Device(song)).let { CoverMark(it.liked, it.rating) }
+
+    fun of(hit: SearchHit): CoverMark = when (val track = hit.track) {
+        is LibraryTrack.Local -> of(track.song)
+        else -> hit.rated?.let { listed.of(it, hit.liked, hit.stars) } ?: CoverMark()
+    }
+}
+
+/** The heart and stars of what the Library lists, kept up to date; null until they are read. */
 @Composable
-internal fun rememberLibraryMarks(graph: AppGraph): State<((SearchHit) -> CoverMark)?> = produceState(null, graph) {
+internal fun rememberLibraryMarks(graph: AppGraph): State<LibraryMarks?> = produceState(null, graph) {
     graph.marks.listed().map { marks ->
-        val stats = SmartStats(emptyMap(), emptyMap(), marks = marks.kept, copies = graph.tracks.copies().entries.associate { (track, file) -> file to track })
-        val of: (SearchHit) -> CoverMark = { hit ->
-            when (val track = hit.track) {
-                is LibraryTrack.Local -> stats.markOf(AppSmartSong.Device(track.song)).let { CoverMark(it.liked, it.rating) }
-                else -> hit.rated?.let { marks.of(it, hit.liked, hit.stars) } ?: CoverMark()
-            }
-        }
-        of
+        LibraryMarks(marks, SmartStats(emptyMap(), emptyMap(), marks = marks.kept, copies = graph.tracks.copies().entries.associate { (track, file) -> file to track }))
     }.collect { value = it }
 }
 
@@ -67,17 +73,37 @@ internal fun LibraryRatingButton(minStars: Int, onMinStars: (Int) -> Unit) {
         FilledTonalIconToggleButton(minStars > 0, { open = true }, Modifier.size(36.dp)) {
             Icon(if (minStars > 0) Symbols.Filled.Star else Symbols.Outlined.StarBorder, stringResource(Res.string.library_rating) + ": " + ratingLabel(minStars), Modifier.size(20.dp))
         }
-        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            (listOf(0) + (5 downTo 1)).forEach { stars ->
-                DropdownMenuItem(
-                    text = { Text(ratingLabel(stars)) },
-                    leadingIcon = { if (stars == minStars) Icon(Symbols.Default.Check, null, Modifier.size(18.dp)) },
-                    onClick = {
-                        open = false
-                        onMinStars(stars)
-                    },
-                )
-            }
+        RatingMenu(open, { open = false }, minStars, onMinStars)
+    }
+}
+
+/** The same filter as a chip, for a row of chips. */
+@Composable
+internal fun RatingChip(minStars: Int, onMinStars: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        AppChip(
+            if (minStars > 0) ratingLabel(minStars) else stringResource(Res.string.library_rating),
+            selected = minStars > 0,
+            icon = if (minStars > 0) Symbols.Filled.Star else Symbols.Outlined.StarBorder,
+            trailingIcon = Symbols.Default.KeyboardArrowDown,
+        ) { open = true }
+        RatingMenu(open, { open = false }, minStars, onMinStars)
+    }
+}
+
+@Composable
+private fun RatingMenu(open: Boolean, onDismiss: () -> Unit, minStars: Int, onMinStars: (Int) -> Unit) {
+    AppDropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+        (listOf(0) + (5 downTo 1)).forEach { stars ->
+            DropdownMenuItem(
+                text = { Text(ratingLabel(stars)) },
+                leadingIcon = { if (stars == minStars) Icon(Symbols.Default.Check, null, Modifier.size(18.dp)) },
+                onClick = {
+                    onDismiss()
+                    onMinStars(stars)
+                },
+            )
         }
     }
 }
