@@ -102,6 +102,15 @@ class PlaybackCoordinator(
         if (uri.entityType == io.sonora.core.model.MediaEntityType.Track) canonicalEvents.liked(uri, liked)
     }
 
+    /** Gives [uri] a heart or takes it away, a downloaded copy's being its song's; [onRefused] as in [setLiked]. */
+    fun toggleLiked(uri: io.sonora.core.model.MediaUri, onRefused: suspend (Throwable) -> Unit = {}) {
+        scope.launch {
+            val origin = graph.tracks.originOf(uri)
+            if (origin != uri) graph.marks.move(uri, origin)
+            setLiked(origin, graph.marks.likedNow(origin) != true, onRefused)
+        }
+    }
+
     /** [setLiked] of the song [item] plays, for controls outside the app's screens. */
     suspend fun setLiked(item: PlayableItem, liked: Boolean) {
         graph.tracks.originOf(item)?.let { setLiked(it, liked) }
@@ -434,6 +443,29 @@ class PlaybackCoordinator(
         }
     }
 
+    /** What the finished [task] plays, its file being at [uri]: its library item where there is one. */
+    internal suspend fun downloadedItem(task: DownloadTask, uri: String): PlayableItem.LocalMedia {
+        val libraryItem = try {
+            withContext(Dispatchers.IO) { mediaStore?.findItemByUri(Uri.parse(uri)) }
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            log?.fork("play-downloads")?.log(Logger.Level.WARN, "library lookup failed", e)
+            null
+        }
+        return libraryItem?.toLocalMedia() ?: downloadedFile(task, uri)
+    }
+
+    /** The finished [task]'s file at [uri], as the player queues it before the library knows it. */
+    internal fun downloadedFile(task: DownloadTask, uri: String) = PlayableItem.LocalMedia(
+        uri = uri,
+        title = task.title,
+        artist = task.artist,
+        thumbnailUrl = task.youtubeVideoId?.let { if (mediaStore != null) youtubeArtUrl(it) else youtubeThumbUrl(it) } ?: task.thumbnailUrl,
+        loudnessGainDb = task.loudnessGainDb,
+        videoId = task.youtubeVideoId,
+    )
+
     /**
      * Play the finished [downloads] as the queue, in order, starting at the one with [startId]. Each is its
      * library item when the store has indexed it — same id, tags and embedded-cover art as the Library;
@@ -443,29 +475,7 @@ class PlaybackCoordinator(
         val finished = downloads.mapNotNull { task -> task.fileUri?.takeIf { task.state == DownloadState.COMPLETED }?.let { task to it } }
         val startIndex = finished.indexOfFirst { (task, _) -> task.id == startId }
         if (startIndex < 0) return
-        val store = mediaStore
-        val downloadsLog = log?.fork("play-downloads")
-        val items = withContext(Dispatchers.IO) {
-            finished.map { (task, uri) ->
-                val libraryItem = try {
-                    store?.findItemByUri(Uri.parse(uri))
-                } catch (c: kotlinx.coroutines.CancellationException) {
-                    throw c
-                } catch (e: Exception) {
-                    downloadsLog?.log(Logger.Level.WARN, "library lookup failed", e)
-                    null
-                }
-                libraryItem?.toLocalMedia() ?: PlayableItem.LocalMedia(
-                    uri = uri,
-                    title = task.title,
-                    artist = task.artist,
-                    thumbnailUrl = task.youtubeVideoId?.let { if (store != null) youtubeArtUrl(it) else youtubeThumbUrl(it) }
-                        ?: task.thumbnailUrl,
-                    loudnessGainDb = task.loudnessGainDb,
-                    videoId = task.youtubeVideoId,
-                )
-            }
-        }
+        val items = withContext(Dispatchers.IO) { finished.map { (task, uri) -> downloadedItem(task, uri) } }
         startOnce(queueRequest(QueueOrigin.Downloads, items, startIndex, null)) {
             player.setQueue(items, playIndex = startIndex, origin = QueueOrigin.Downloads)
         }

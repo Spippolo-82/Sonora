@@ -41,6 +41,7 @@ import io.ymusic.ui.resources.settings_swipe_left
 import io.ymusic.ui.resources.settings_swipe_right
 import io.ymusic.ui.resources.swipe_favorite
 import io.ymusic.ui.resources.swipe_none
+import io.ymusic.ui.server.errorText
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,8 +107,8 @@ internal fun SwipeActionsRow(
     val state = rememberSwipeToDismissBoxState()
     val onRight by rememberUpdatedState(right)
     val onLeft by rememberUpdatedState(left)
-    LaunchedEffect(state.currentValue) {
-        when (state.currentValue) {
+    LaunchedEffect(state.settledValue) {
+        when (state.settledValue) {
             SwipeToDismissBoxValue.StartToEnd -> onRight?.invoke()
             SwipeToDismissBoxValue.EndToStart -> onLeft?.invoke()
             SwipeToDismissBoxValue.Settled -> return@LaunchedEffect
@@ -141,6 +142,21 @@ internal fun SwipeActionsRow(
         // Opaque, so the action under the row shows only where the row has slid away.
         Box(Modifier.background(MaterialTheme.colorScheme.surface)) { content() }
     }
+}
+
+/** [SwipeActionsRow] with the swipes [actions] has, and the heart of what they are about among them; null for none. */
+@Composable
+internal fun SwipeActionsRow(actions: ItemActions?, modifier: Modifier = Modifier, setting: SwipeSetting = LocalSwipeSetting.current, enabled: Boolean = true, content: @Composable () -> Unit) {
+    val playback = LocalPlayback.current
+    val snackbar = LocalSnackbar.current
+    val mark = actions?.mark
+    val swipe = actions?.swipe.orEmpty()
+    val swipes = if (playback == null || mark == null || SwipeAction.Favorite in swipe) {
+        swipe
+    } else {
+        swipe + (SwipeAction.Favorite to { playback.toggleLiked(mark) { snackbar(errorText(it).load()) } })
+    }
+    SwipeActionsRow(swipes, modifier, setting, enabled, content)
 }
 
 /** The settings' choice of each swipe's action. */

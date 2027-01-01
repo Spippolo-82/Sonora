@@ -31,6 +31,7 @@ import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.library.DeletePlaylistDialog
 import io.sonora.ui.library.DrillDownHeader
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.nowplaying.rememberPlayableActions
 import io.sonora.ui.playlists.imports.LookForMissingOnOpen
 import io.sonora.ui.playlists.imports.MissingSongRow
 import io.sonora.ui.playlists.imports.MissingSongSheet
@@ -178,6 +179,7 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                         is MixedRow.Missing -> MissingSongRow(row.song, onClick = { opened = IndexedValue(position, row) }, onRemove = remove)
                         is MixedRow.Song -> MixedSongRow(
                             loaded.items[row.index],
+                            ref = loaded.serverRefs.getOrNull(row.index),
                             mark = rememberMarkUri(graph, loaded.items[row.index], loaded.serverRefs.getOrNull(row.index)),
                             server = serverIconOf(graph, loaded.serverRefs.getOrNull(row.index)),
                             onPlay = { play(loaded, row.index) },
@@ -191,25 +193,31 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
 }
 
 @Composable
-internal fun MixedSongRow(item: PlayableItem, mark: MediaUri?, server: ImageVector?, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
+internal fun MixedSongRow(item: PlayableItem, ref: String?, mark: MediaUri?, server: ImageVector?, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
     val removeLabel = stringResource(Res.string.menu_remove_from_playlist)
+    val playback = LocalPlayback.current
+    val own = playback?.let { rememberPlayableActions(it, item) { it.graph.serverRefs.refreshed(listOf(item), listOf(ref)).single() } }
     val actions = ItemActions(
-        listOfNotNull(onRemove?.let { MenuEntry(removeLabel, MenuIcons.RemoveFromPlaylist, it) }),
+        own?.entries.orEmpty() + listOfNotNull(onRemove?.let { MenuEntry(removeLabel, MenuIcons.RemoveFromPlaylist, it) }),
         title = item.displayTitle,
         subtitle = item.displaySubtitle,
+        swipe = own?.swipe.orEmpty(),
+        kinds = own?.kinds.orEmpty(),
         mark = mark,
         art = { item.displayThumbnailUrl },
     )
     val marks = rememberCoverMark(mark)
-    MediaRow(
-        title = item.displayTitle,
-        modifier = Modifier.clickable(role = Role.Button, onClick = onPlay),
-        subtitle = item.displaySubtitle,
-        lead = MediaRowLead.Art(marks = { RowBadgeMarks(marks) }) { shape -> ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
-        sourceIcon = sourceIcon(item, server),
-        duration = item.displayDuration,
-    ) {
-        if (!actions.isEmpty) MoreMenu(actions)
+    SwipeActionsRow(actions) {
+        MediaRow(
+            title = item.displayTitle,
+            modifier = Modifier.clickable(role = Role.Button, onClick = onPlay),
+            subtitle = item.displaySubtitle,
+            lead = MediaRowLead.Art(marks = { RowBadgeMarks(marks) }) { shape -> ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
+            sourceIcon = sourceIcon(item, server),
+            duration = item.displayDuration,
+        ) {
+            if (!actions.isEmpty) MoreMenu(actions)
+        }
     }
 }
 

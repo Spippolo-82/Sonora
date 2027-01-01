@@ -290,7 +290,7 @@ fun FeedListItem(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     compactTitle: Boolean = false,
-) = SwipeActionsRow(actions.swipe) { FeedListItemContent(item, actions, onClick, modifier, wide, compactTitle) }
+) = SwipeActionsRow(actions) { FeedListItemContent(item, actions, onClick, modifier, wide, compactTitle) }
 
 @Composable
 private fun FeedListItemContent(item: YtFeedItem, actions: ItemActions, onClick: (() -> Unit)?, modifier: Modifier, wide: Boolean, compactTitle: Boolean) {

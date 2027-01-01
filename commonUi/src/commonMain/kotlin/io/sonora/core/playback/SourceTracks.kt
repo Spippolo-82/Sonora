@@ -28,8 +28,15 @@ import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.toLocalMedia
 import kmpcommon.uri.fileUri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.IOException
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+
+private val ORIGINS_KEPT = 1.seconds
 
 /** What the player queues, told apart by source, and any source's tracks as what the player queues. */
 class SourceTracks(
@@ -50,7 +57,16 @@ class SourceTracks(
 
     /** The track the file [uri] names is a downloaded copy of, else [uri] itself. */
     suspend fun originOf(uri: MediaUri): MediaUri =
-        if (uri.sourceType == LocalSource.FILE_TYPE) copies().entries.firstOrNull { it.value == uri.entityId }?.key ?: uri else uri
+        if (uri.sourceType == LocalSource.FILE_TYPE) originsByFile()[uri.entityId] ?: uri else uri
+
+    private val originsLock = Mutex()
+    private var origins: Pair<TimeMark, Map<String, MediaUri>>? = null
+
+    /** [copies] by file, one read answering the rows that ask together. */
+    private suspend fun originsByFile(): Map<String, MediaUri> = originsLock.withLock {
+        origins?.takeIf { it.first.elapsedNow() < ORIGINS_KEPT }?.second
+            ?: copies().entries.associate { (track, file) -> file to track }.also { origins = TimeSource.Monotonic.markNow() to it }
+    }
 
     /** The track [task] downloads: its source's, a YouTube video, else the file it became. */
     fun uriOf(task: DownloadTask): MediaUri? =

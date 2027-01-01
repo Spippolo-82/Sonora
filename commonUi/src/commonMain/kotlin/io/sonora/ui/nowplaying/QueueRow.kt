@@ -96,7 +96,7 @@ internal fun QueueRow(
     val dragging = dragState.draggingIndex == index
     val actions = queueItemActions(coordinator, index, item, current, onSelect = selection?.let { { it.start(index) } })
     SwipeActionsRow(
-        if (selection?.active == true) emptyMap() else actions.swipe,
+        actions.takeUnless { selection?.active == true },
         modifier = Modifier
             .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer { translationY = if (dragging) dragState.dragOffset else 0f },

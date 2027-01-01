@@ -16,10 +16,12 @@ import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowBadge
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MediaRowPadding
+import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.widgets.LocalPlayingItem
 import io.sonora.ui.widgets.PlayingBandPadding
 import io.sonora.ui.widgets.playingBand
@@ -27,13 +29,16 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.MoreMenu
+import io.ymusic.ui.RowBadgeMarks
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemPress
+import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.n_albums
 import io.ymusic.ui.resources.nd_downloaded
+import io.ymusic.ui.server.rememberAlbumMark
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -46,17 +51,19 @@ internal fun AlbumRow(server: MusicServer, album: ServerAlbum, onClick: () -> Un
         subtitle = listOfNotNull(album.artist, album.year?.toString()).joinToString(" · "),
         art = { ArtImage(cover, RoundedCornerShape(10.dp)) { ThumbPlaceholder(Symbols.Outlined.Album, 24.dp) } },
         onClick = onClick,
+        marks = { RowBadgeMarks(rememberAlbumMark(server, album)) },
     )
 }
 
 @Composable
-internal fun ArtistRow(artist: ServerArtist, onClick: () -> Unit) {
+internal fun ArtistRow(server: MusicServer, artist: ServerArtist, onClick: () -> Unit) {
     ListRow(
         title = artist.name,
         subtitle = artist.albumCount?.let { pluralStringResource(Res.plurals.n_albums, it, it) }.orEmpty(),
         art = { ThumbPlaceholder(Symbols.Outlined.Person, 24.dp) },
         onClick = onClick,
         round = true,
+        marks = { RowBadgeMarks(rememberCoverMark(ServerSource.uri(server.account, MediaEntityType.Artist, artist.id)), round = true) },
     )
 }
 
@@ -65,7 +72,7 @@ internal val LocalServerSongMenu = compositionLocalOf<((ServerSong) -> ItemActio
 
 @Composable
 internal fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, onClick: () -> Unit) =
-    SwipeActionsRow(LocalServerSongMenu.current?.invoke(song)?.swipe.orEmpty()) { SongRowContent(server, song, showArt, downloaded, onClick) }
+    SwipeActionsRow(LocalServerSongMenu.current?.invoke(song)) { SongRowContent(server, song, showArt, downloaded, onClick) }
 
 /** The id on [server] of the song the player is on, null when it plays none of [server]'s. */
 @Composable
@@ -91,6 +98,10 @@ private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boole
         onClick = onClick,
         menu = LocalServerSongMenu.current?.invoke(song),
         playing = playingSongId(server) == song.id,
+        marks = {
+            val uri = ServerSource.uri(server.account, MediaEntityType.Track, song.id)
+            RowBadgeMarks(rememberCoverMark(uri, song.starred.takeIf { server.starsSongs }, song.rating))
+        },
     )
 }
 
@@ -122,12 +133,13 @@ internal fun ListRow(
     round: Boolean = false,
     duration: String? = null,
     playing: Boolean = false,
+    marks: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     MediaRow(
         title = title,
         modifier = Modifier.playingBand(playing).itemPress(onClick, menu),
         subtitle = subtitle,
-        lead = art?.let { MediaRowLead.Art(round = round) { it() } } ?: leading?.toIntOrNull()?.let(MediaRowLead::Number),
+        lead = art?.let { MediaRowLead.Art(round = round, marks = marks) { it() } } ?: leading?.toIntOrNull()?.let(MediaRowLead::Number),
         badge = if (downloaded) MediaRowBadge(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded)) else null,
         playing = playing,
         duration = duration,

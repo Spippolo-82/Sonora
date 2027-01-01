@@ -44,6 +44,7 @@ import io.sonora.core.design.TabPill
 import io.sonora.core.model.MediaUri
 import io.sonora.ui.downloads.inText
 import io.sonora.ui.downloads.rememberNowMs
+import io.sonora.ui.nowplaying.rememberPlayableActions
 import io.sonora.ui.widgets.ShelfNotice
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.download.DownloadFormat
@@ -606,6 +607,7 @@ private fun DownloadRow(
 ) {
     val failed = task.state == DownloadState.FAILED
     val marks = rememberCoverMark(mark)
+    val actions = actionsFor(task, service, mark, downloadSwipes(task, fileActions), onRetry, onPlay, onRevealLibrary, onRevealFolder, fileActions, onOtherFormat, onStartSelection)
     val shape = RoundedCornerShape(RowCorner)
     val retrying = failed && retryIn != null
     val subtitle = if (retrying) "${task.format.badge()} · ${stringResource(Res.string.downloads_state_retry, retryIn.orEmpty())}" else downloadSubtitle(task, waitingForWifi)
@@ -623,37 +625,49 @@ private fun DownloadRow(
             onStartSelection = onStartSelection,
             onClick = if (task.state == DownloadState.COMPLETED) onPlay else null,
         )
-    MediaRow(
-        title = task.title,
-        modifier = modifier.then(gesture).a11yRowLabel(listOf(task.title, subtitle).joinToString(", ")),
-        subtitle = subtitle,
-        lead = MediaRowLead.Art(wide = task.format.isVideo, marks = { RowBadgeMarks(marks) }) { s ->
-            ArtImage(task.thumbnailUrl, s) { ThumbPlaceholder(Symbols.Outlined.FileDownload, 22.dp) }
-        },
-        sourceIcon = when {
-            retrying -> Symbols.Outlined.Schedule
-            failed -> Symbols.Outlined.ErrorOutline
-            else -> null
-        },
-        sourceIconTint = if (retrying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-        progress = task.barProgress(),
-        titleLines = 2,
-        contentPadding = PaddingValues(start = DesignSpacing.Space8, top = RowVertical, bottom = RowVertical),
-        contentModifier = Modifier.a11ySilent(),
-    ) {
-        if (selecting) {
-            SelectionCheck(selected)
-        } else {
-            if (failed) {
-                FilledTonalIconButton(
-                    onClick = onRetry,
-                    // Retry is on the row's ⋮ too: Tab moves row to row. A remote enters the row for it.
-                    modifier = Modifier.focusProperties { canFocus = platformIsTelevision }.tvExitSideways(),
-                ) { Icon(Symbols.Default.Refresh, stringResource(Res.string.retry)) }
+    SwipeActionsRow(actions.takeUnless { selecting }, modifier) {
+        MediaRow(
+            title = task.title,
+            modifier = gesture.a11yRowLabel(listOf(task.title, subtitle).joinToString(", ")),
+            subtitle = subtitle,
+            lead = MediaRowLead.Art(wide = task.format.isVideo, marks = { RowBadgeMarks(marks) }) { s ->
+                ArtImage(task.thumbnailUrl, s) { ThumbPlaceholder(Symbols.Outlined.FileDownload, 22.dp) }
+            },
+            sourceIcon = when {
+                retrying -> Symbols.Outlined.Schedule
+                failed -> Symbols.Outlined.ErrorOutline
+                else -> null
+            },
+            sourceIconTint = if (retrying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            progress = task.barProgress(),
+            titleLines = 2,
+            contentPadding = PaddingValues(start = DesignSpacing.Space8, top = RowVertical, bottom = RowVertical),
+            contentModifier = Modifier.a11ySilent(),
+        ) {
+            if (selecting) {
+                SelectionCheck(selected)
+            } else {
+                if (failed) {
+                    FilledTonalIconButton(
+                        onClick = onRetry,
+                        // Retry is on the row's ⋮ too: Tab moves row to row. A remote enters the row for it.
+                        modifier = Modifier.focusProperties { canFocus = platformIsTelevision }.tvExitSideways(),
+                    ) { Icon(Symbols.Default.Refresh, stringResource(Res.string.retry)) }
+                }
+                MoreMenu(actions)
             }
-            MoreMenu(actionsFor(task, service, mark, onRetry, onPlay, onRevealLibrary, onRevealFolder, fileActions, onOtherFormat, onStartSelection))
         }
     }
+}
+
+/** The swipes of a finished [task]'s file; none before it is there to play. */
+@Composable
+private fun downloadSwipes(task: DownloadTask, fileActions: CompletedFileActions): Map<SwipeAction, () -> Unit> {
+    val playback = LocalPlayback.current ?: return emptyMap()
+    val uri = task.fileUri?.takeIf { task.state == DownloadState.COMPLETED } ?: return emptyMap()
+    val file = remember(playback, task.id, uri) { playback.downloadedFile(task, uri) }
+    val swipe = rememberPlayableActions(playback, file) { playback.downloadedItem(task, uri) }.swipe
+    return fileActions.share?.let { swipe + (SwipeAction.Share to it) } ?: swipe
 }
 
 /** The row's second line: the format, then the state and what it has (percent, sizes, date), or the error on failures. */
@@ -839,6 +853,7 @@ private fun actionsFor(
     task: DownloadTask,
     service: DownloadService,
     mark: MediaUri?,
+    swipe: Map<SwipeAction, () -> Unit>,
     onRetry: () -> Unit,
     onPlay: () -> Unit,
     onRevealLibrary: (() -> Unit)?,
@@ -885,7 +900,7 @@ private fun actionsFor(
         }
         add(MenuEntry(select, MenuIcons.Select, onSelect))
     }
-    return ItemActions(entries, title = task.title, subtitle = task.artist, mark = mark, art = { task.thumbnailUrl })
+    return ItemActions(entries, title = task.title, subtitle = task.artist, swipe = swipe, mark = mark, art = { task.thumbnailUrl })
 }
 
 private fun DownloadFormat.badge(): String = when (this) {

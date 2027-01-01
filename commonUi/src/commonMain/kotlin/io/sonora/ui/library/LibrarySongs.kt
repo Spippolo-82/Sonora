@@ -35,6 +35,7 @@ import io.sonora.ui.widgets.PlayingBandPadding
 import io.sonora.ui.widgets.playingBand
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.player.PlayableItem
+import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DesignSpacing
 import io.ymusic.ui.ItemActions
@@ -43,6 +44,7 @@ import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MultiSelection
 import io.ymusic.ui.MultiSelectionEffects
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.RowBadgeMarks
 import io.ymusic.ui.SelectionCheck
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
@@ -54,8 +56,11 @@ import io.ymusic.ui.itemList
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.multiSelectGesture
 import io.ymusic.ui.railStableWidth
+import io.ymusic.ui.rememberCoverMark
+import io.ymusic.ui.rememberMarkUri
 import io.ymusic.ui.selectedItemFill
 import io.ymusic.ui.spokenDuration
+import io.ymusic.ui.toLocalMedia
 import kotlinx.coroutines.flow.map
 
 @Composable
@@ -119,12 +124,12 @@ internal fun SongRow(
     val keyboardMode = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val onSelect = selection?.let { { it.startKeepingFocus(song.id, keyboardMode) } }
     val actions = coordinator?.let { songActions(song, it, onSelect) }
-    val swipe = if (selection?.active == true) emptyMap() else actions?.swipe.orEmpty()
-    SwipeActionsRow(swipe) { SongRowContent(song, selection, actions, onPlay) }
+    SwipeActionsRow(actions.takeUnless { selection?.active == true }) { SongRowContent(song, selection, actions, coordinator?.graph, onPlay) }
 }
 
 @Composable
-private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>?, actions: ItemActions?, onPlay: () -> Unit) {
+private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>?, actions: ItemActions?, graph: AppGraph?, onPlay: () -> Unit) {
+    val marks = rememberCoverMark(graph?.let { rememberMarkUri(it, remember(song) { song.toLocalMedia() }) })
     val sub = listOfNotNull(song.artist, song.album).joinToString(" · ")
     val length = song.durationMs?.takeIf { it > 0 }?.let { spokenDuration(it) }
     val selecting = selection?.active == true
@@ -165,7 +170,7 @@ private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>
         title = song.title,
         modifier = Modifier.then(gesture).a11yRowLabel(listOfNotNull(song.title, length, sub.ifEmpty { null }).joinToString(", ")),
         subtitle = sub,
-        lead = MediaRowLead.Art { shape -> ArtImage(localArtUrl(song), shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
+        lead = MediaRowLead.Art(marks = { RowBadgeMarks(marks) }) { shape -> ArtImage(localArtUrl(song), shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
         playing = playing,
         duration = song.durationMs?.takeIf { it > 0 }?.let(::formatDuration),
         contentPadding = contentPadding,

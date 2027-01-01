@@ -32,7 +32,7 @@ internal fun ArtistsTab(server: MusicServer, albumArtists: Boolean = false, star
             Empty()
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(artists, key = { it.id }) { artist -> ArtistRow(artist) { onOpen(artist) } }
+                items(artists, key = { it.id }) { artist -> ArtistRow(server, artist) { onOpen(artist) } }
             }
         }
     }

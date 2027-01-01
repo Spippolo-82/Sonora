@@ -48,6 +48,8 @@ internal class ServerMappers(private val server: MusicServer) {
         genres = listOfNotNull(song.genre?.takeIf { it.isNotBlank() }),
         artworkUrl = art(song.coverId),
         gain = TrackGain(song.gainDb, song.albumGainDb, song.trackPeak, song.albumPeak).takeIf { it != TrackGain() },
+        favorite = song.starred.takeIf { server.starsSongs },
+        rating = song.rating,
     )
 
     suspend fun collectionTrack(song: ServerSong): CollectionTrack =
@@ -77,7 +79,7 @@ internal class ServerMappers(private val server: MusicServer) {
         year = album.year,
         trackCount = album.songCount,
         artworkUrl = art(album.coverId),
-        favorite = album.starred,
+        favorite = album.starred.takeIf { server.starsAlbums },
         rating = album.rating,
     )
 
