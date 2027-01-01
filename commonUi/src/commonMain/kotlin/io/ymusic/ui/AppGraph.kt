@@ -369,7 +369,7 @@ class AppGraph(
     /** The active server's favorites and chosen playlists kept downloaded; null without downloads or for a guest. */
     val smartDownloads by lazy {
         val service = downloads?.takeUnless { guest } ?: return@lazy null
-        io.ymusic.ui.server.SmartDownloads(settings, servers, service, processScope, logger)
+        io.ymusic.ui.server.SmartDownloads(settings, servers, service, marks::hearts, processScope, logger)
     }
 
     /** Queued downloads kept back on a metered network while the user asked for Wi-Fi only; null without downloads. */

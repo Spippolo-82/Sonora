@@ -46,7 +46,6 @@ import io.ymusic.ui.resources.smart_downloads
 import io.ymusic.ui.resources.smart_downloads_favorites
 import io.ymusic.ui.resources.smart_downloads_favorites_hint
 import io.ymusic.ui.resources.smart_downloads_hint
-import io.ymusic.ui.resources.smart_downloads_hint_playlists
 import io.ymusic.ui.resources.smart_downloads_limit
 import io.ymusic.ui.resources.smart_downloads_limit_gb
 import io.ymusic.ui.resources.smart_downloads_no_limit
@@ -69,10 +68,9 @@ internal fun SmartDownloadRows(graph: AppGraph) {
     val current = account ?: return
     val scope = rememberCoroutineScope()
     val on by remember(graph) { graph.settings.flow(AppSettings.smartDownloads) }.collectAsStateWithLifecycle()
-    val favorites = remember(graph, current) { graph.servers.create(current).listsFavoriteSongs }
-    ToggleRow(graph, AppSettings.smartDownloads, Res.string.smart_downloads, if (favorites) Res.string.smart_downloads_hint else Res.string.smart_downloads_hint_playlists)
+    ToggleRow(graph, AppSettings.smartDownloads, Res.string.smart_downloads, Res.string.smart_downloads_hint)
     if (!on) return
-    if (favorites) ToggleRow(graph, AppSettings.smartDownloadsFavorites, Res.string.smart_downloads_favorites, Res.string.smart_downloads_favorites_hint)
+    ToggleRow(graph, AppSettings.smartDownloadsFavorites, Res.string.smart_downloads_favorites, Res.string.smart_downloads_favorites_hint)
     val chosen by remember(graph) { graph.settings.flow(AppSettings.smartDownloadsPlaylists) }.collectAsStateWithLifecycle()
     val count = remember(chosen, current) { SmartDownloads.chosenPlaylists(graph.settings, current).size }
     var picking by remember { mutableStateOf(false) }
