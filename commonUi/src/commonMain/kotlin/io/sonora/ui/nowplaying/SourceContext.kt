@@ -70,7 +70,7 @@ internal suspend fun sourceContextPage(
             tracks = tracks.map { ContextTrack(it.title, minutes(it.durationMs), it.uri == playing, MarkedItem(it.uri, it.favorite, it.rating)) },
             albums = emptyList(),
             play = { index, shuffle -> play(coordinator, tracks, index, shuffle) },
-            mark = MarkedItem(album),
+            mark = album,
         )
     }
     val artist = details.artistPage(sources) ?: missing("${subject.track} names no artist or album page")
@@ -82,7 +82,7 @@ internal suspend fun sourceContextPage(
         tracks = emptyList(),
         albums = albums.map { ContextAlbum(it.uri.toString(), it.title, it.year?.toString(), it.artworkUrl, MarkedItem(it.uri, it.favorite, it.rating)) },
         play = { _, _ -> },
-        mark = MarkedItem(artist.uri),
+        mark = artist.uri,
     )
 }
 
