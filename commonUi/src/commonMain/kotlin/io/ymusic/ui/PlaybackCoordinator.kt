@@ -126,11 +126,12 @@ class PlaybackCoordinator(
             } else {
                 incoming
             }
-            servers.save(merged)
+            servers.save(merged.copy(id = ""))
         }
         active?.let { servers.setActive(it.id) }
         graph.scrobble?.let { scrobble -> accounts.scrobbles.forEach { scrobble.adopt(it) } }
         if (accounts.podcasts.isNotEmpty()) podcasts?.subscribeAll(accounts.podcasts)
+        io.ymusic.ui.accounts.importMarks(graph, accounts.marks, accounts.servers)
         io.ymusic.ui.accounts.SettingsTransfer.apply(settings, accounts.settings)
     }
 

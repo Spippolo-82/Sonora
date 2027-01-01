@@ -1489,6 +1489,7 @@
     <string name="device_transfer_scan_sender">Scan the code of a sending device</string>
     <string name="device_transfer_not_offering">That device is not sending. Open Send to another device there, tap Show a code to scan and try again.</string>
     <string name="device_transfer_received">Accounts added from the other device</string>
+    <string name="device_transfer_pick_marks">Hearts and stars (%1$d)</string>
     <string name="device_transfer_pick_settings">App settings (look, Home, menus, player, Android Auto)</string>
     <string name="sync_section">Sync</string>
     <string name="sync_now">Sync now</string>
@@ -1521,7 +1522,7 @@
     <string name="sync_mode_manual_hint">Pages keep what they showed until you tap Sync now.</string>
     <string name="backup_section">Backup</string>
     <string name="backup_export">Save a backup</string>
-    <string name="backup_export_hint">Accounts, servers, scrobbling, podcasts and settings in a file protected by a password</string>
+    <string name="backup_export_hint">Accounts, servers, scrobbling, podcasts, hearts and stars, and settings in a file protected by a password</string>
     <string name="backup_restore">Restore a backup</string>
     <string name="backup_restore_hint">Bring back what a backup file holds, on this or a new device</string>
     <string name="backup_pick">What goes in the backup</string>

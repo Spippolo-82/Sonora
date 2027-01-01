@@ -69,6 +69,9 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
     /** Gives [to] the mark kept for [from], the same song under another address. */
     suspend fun move(from: MediaUri, to: MediaUri) = kept.move(keyOf(from), keyOf(to))
 
+    /** Adds [marks] kept on another device, by [keyOf], where there is none here yet. */
+    suspend fun adopt(marks: Map<String, ItemMark>) = kept.adopt(marks)
+
     /** Every mark kept, by [keyOf]. */
     suspend fun all(): Map<String, ItemMark> = kept.all()
 

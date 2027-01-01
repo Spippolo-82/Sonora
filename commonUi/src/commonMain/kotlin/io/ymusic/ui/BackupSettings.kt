@@ -98,7 +98,7 @@ internal fun BackupRows(graph: AppGraph, signedIn: Boolean) {
 private fun ExportBackupDialog(graph: AppGraph, cipher: BackupCipher, signedIn: Boolean, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val log = remember(graph) { graph.logger?.fork("backup-export") }
-    val picks = remember(graph) { AccountPicks(graph, signedIn) }
+    val picks = rememberAccountPicks(graph, signedIn)
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
