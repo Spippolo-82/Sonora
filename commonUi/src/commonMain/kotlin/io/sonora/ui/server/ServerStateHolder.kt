@@ -134,7 +134,7 @@ internal class ServerStateHolder(
                 if (mix == SmartMix.Radio && seed != null) {
                     if (!coordinator.startRadio(ServerSource.uri(server.account, MediaEntityType.Track, seed))) error.value = UiText.Resource(Res.string.mix_empty)
                 } else {
-                    val songs = server.mixSongs(mix, seed)
+                    val songs = server.mixSongs(mix, coordinator.graph.marks, seed)
                     if (songs.isEmpty()) error.value = UiText.Resource(Res.string.mix_empty) else play(songs, 0, false, from())
                 }
             } catch (e: CancellationException) {

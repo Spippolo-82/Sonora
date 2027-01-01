@@ -9,14 +9,17 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
+import io.sonora.core.marks.favoriteList
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.server.AlbumSort
+import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerSong
+import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.search.keepRecentSearch
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
@@ -51,6 +54,7 @@ import io.ymusic.ui.resources.account_liked_videos
 import io.ymusic.ui.resources.account_subscriptions
 import io.ymusic.ui.resources.account_watch_history
 import io.ymusic.ui.resources.account_watch_later
+import io.ymusic.ui.resources.auto_favorite_albums
 import io.ymusic.ui.resources.auto_home_for_you
 import io.ymusic.ui.resources.auto_home_unavailable
 import io.ymusic.ui.resources.auto_home_unavailable_hint
@@ -65,13 +69,13 @@ import io.ymusic.ui.resources.nd_songs
 import io.ymusic.ui.resources.nd_sort_most_played
 import io.ymusic.ui.resources.nd_sort_random
 import io.ymusic.ui.resources.nd_sort_recent
-import io.ymusic.ui.resources.nd_sort_starred
 import io.ymusic.ui.resources.nd_tab_albums
 import io.ymusic.ui.resources.nd_tab_artists
 import io.ymusic.ui.resources.nd_tab_playlists
 import io.ymusic.ui.resources.playlist_recent_play
 import io.ymusic.ui.resources.playlist_top_tracks
 import io.ymusic.ui.resources.podcast_latest
+import io.ymusic.ui.resources.quick_mix_starred
 import io.ymusic.ui.resources.search_top_result
 import io.ymusic.ui.resources.section_library
 import io.ymusic.ui.resources.section_podcasts
@@ -91,6 +95,7 @@ import io.ymusic.ui.resources.ytmusic_tab_new_releases
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.server.SmartMix
 import io.ymusic.ui.server.mixSongs
+import io.ymusic.ui.server.offers
 import io.ymusic.ui.server.playable
 import io.ymusic.ui.smartPlaylistNames
 import io.ymusic.ui.smartPlaylistSongs
@@ -102,6 +107,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
@@ -142,6 +148,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     private var lastYtList: Pair<String, YtFeedPage>? = null
 
     private var cachedServer: MusicServer? = null
+
+    @Volatile private var lastFavorites: MixedPlaylistSongs? = null
 
     private val serverLists = object : LinkedHashMap<String, List<ServerSong>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<ServerSong>>?) = size > SERVER_LISTS_MAX
@@ -207,7 +215,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(LIB_SONGS, getString(Res.string.library_tab_songs)),
                 browsable(LIB_PLAYLISTS, getString(Res.string.library_tab_playlists)),
             )
-            parentId == TAB_SMART -> serverMixItems(getString(Res.string.server_mixes)) +
+            parentId == TAB_SMART -> listOf(favoritesItem()) + serverMixItems(getString(Res.string.server_mixes)) +
                 mixedPlaylistItems() +
                 smartPlaylistItems(getString(Res.string.auto_smart_playlists), withComputed = true)
             parentId == TAB_PODCASTS -> podcastChildren()
@@ -221,7 +229,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(SRV_ALBUM_ARTISTS, getString(Res.string.lib_album_artists), style = GRID)
                     .takeIf { server()?.listsAlbumArtists == true },
                 browsable(SRV_PLAYLISTS, getString(Res.string.nd_tab_playlists), style = LIST),
-                browsable(SRV_STARRED, getString(Res.string.nd_sort_starred), style = GRID)
+                favoritesItem(),
+                browsable(SRV_STARRED, getString(Res.string.auto_favorite_albums), style = GRID)
                     .takeIf { AlbumSort.Starred in server()?.albumSorts.orEmpty() },
             )
             parentId == SRV_ALBUMS || parentId == SRV_STARRED -> {
@@ -286,8 +295,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 browsable(YTM_NEW, getString(Res.string.ytmusic_tab_new_releases)),
                 browsable(YTM_CHARTS, getString(Res.string.ytmusic_tab_charts)),
             )
-            parentId == LIB_PLAYLISTS -> mixedPlaylistItems() + localPlaylists()
-            parentId.startsWith(MIXED_LIST_PREFIX) -> mixedSongItems(parentId)
+            parentId == LIB_PLAYLISTS -> listOf(favoritesItem()) + mixedPlaylistItems() + localPlaylists()
+            parentId.startsWith(MIXED_LIST_PREFIX) -> mixedSongItems(parentId, fresh = page <= 0)
             parentId == LIB_SONGS || parentId.startsWith(LOCAL_LIST_PREFIX) ->
                 localSongs(parentId).also { lastLocal = parentId to it }
                     .map { song -> song.toMediaItem(parentId) }
@@ -352,7 +361,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         }
         mediaId.startsWith(MIXED_SONG_PREFIX) -> {
             val (playlistId, index) = parseMixedSongId(mediaId) ?: return null
-            graph.mixedPlaylists?.load(playlistId)?.items?.getOrNull(index)?.let { mixedSongItem(playlistId, index, it) }
+            mixedContext(playlistId)?.items?.getOrNull(index)?.let { mixedSongItem(playlistId, index, it) }
         }
         mediaId.startsWith(SERVER_SONG_PREFIX) -> {
             val (container, songId) = parseServerSongId(mediaId) ?: return null
@@ -716,7 +725,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 playableStyle = LIST,
             )
         }
-        val mixes = SmartMix.entries.filter { it != SmartMix.Radio && (it.needs == null || it.needs in server.albumSorts) }
+        val hearts = graph.marks.hearts().first()
+        val mixes = SmartMix.entries.filter { it != SmartMix.Radio && server.offers(it, hearts) }
         val covers = coroutineScope { mixes.map { async { mixCover(server, it) } }.awaitAll() }
         return listOfNotNull(radio) + mixes.zip(covers) { mix, cover ->
             browsable(SMART_MIX_PREFIX + mix.name, getString(mix.title), artUrl = cover, group = group, style = LIST, playableStyle = LIST)
@@ -727,8 +737,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     private suspend fun mixCover(server: MusicServer, mix: SmartMix): String? {
         val sort = mix.needs ?: return null
         val offset = if (mix == SmartMix.Rediscover) MIX_REDISCOVER_OFFSET else 0
-        val album = try {
-            server.albums(sort, offset, 1).firstOrNull { it.coverId != null }
+        val coverId = try {
+            val song = if (mix == SmartMix.Favorites && server.listsFavoriteSongs) server.songs(SongSort.Recent, LibraryFilter(starred = true), 0, 1).firstOrNull() else null
+            song?.coverId ?: if (sort in server.albumSorts) server.albums(sort, offset, 1).firstOrNull()?.coverId else null
         } catch (c: CancellationException) {
             throw c
         } catch (e: Exception) {
@@ -736,7 +747,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 ?.log(Logger.Level.WARN, "a mix cover failed to load, showing the mix without one", e)
             null
         }
-        return album?.coverId?.let { server.coverUrl(it, ART_SIZE) }
+        return coverId?.let { server.coverUrl(it, ART_SIZE) }
     }
 
     /** The phone's smart playlists, and with [withComputed] the Recent-play and Top-tracks lists after them. */
@@ -785,7 +796,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             container.startsWith(SMART_MIX_PREFIX) -> {
                 val mix = container.removePrefix(SMART_MIX_PREFIX)
                 val seed = mix.substringAfter(RADIO_SEED, "").ifEmpty { null }
-                SmartMix.entries.firstOrNull { it.name == mix.substringBefore(RADIO_SEED) }?.let { server.mixSongs(it, seed) }.orEmpty()
+                SmartMix.entries.firstOrNull { it.name == mix.substringBefore(RADIO_SEED) }?.let { server.mixSongs(it, graph.marks, seed) }.orEmpty()
             }
             else -> emptyList()
         }
@@ -858,9 +869,13 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         }
     }
 
-    private suspend fun mixedSongItems(containerId: String): List<MediaItem> {
+    /** The songs with a heart of every source, listed as a mixed playlist is. */
+    private suspend fun favoritesItem(): MediaItem =
+        browsable(MIXED_LIST_PREFIX + FAVORITES_ID, getString(Res.string.quick_mix_starred), style = LIST, playableStyle = LIST)
+
+    private suspend fun mixedSongItems(containerId: String, fresh: Boolean): List<MediaItem> {
         val id = containerId.removePrefix(MIXED_LIST_PREFIX).toLongOrNull() ?: return emptyList()
-        val songs = graph.mixedPlaylists?.load(id) ?: return emptyList()
+        val songs = mixedContext(id, fresh) ?: return emptyList()
         return songs.items.mapIndexed { index, item -> mixedSongItem(id, index, item) }
     }
 
@@ -878,8 +893,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             .build()
     }
 
-    /** A mixed playlist's songs, as a tap on one of them plays them. */
-    suspend fun mixedContext(playlistId: Long): MixedPlaylistSongs? = graph.mixedPlaylists?.load(playlistId)
+    /** A mixed playlist's songs, as a tap on one of them plays them; the favorites as last listed unless [fresh]. */
+    suspend fun mixedContext(playlistId: Long, fresh: Boolean = false): MixedPlaylistSongs? =
+        if (playlistId == FAVORITES_ID) lastFavorites?.takeUnless { fresh } ?: favoriteList(graph).also { lastFavorites = it } else graph.mixedPlaylists?.load(playlistId)
 
     /** "msong:<playlistId>/<index>" → playlist id + the song's index in it. */
     fun parseMixedSongId(mediaId: String): Pair<Long, Int>? {
@@ -1109,6 +1125,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
         /** Browsable server mix: `smix:<SmartMix name>`; also the play context of its songs. */
         const val SMART_MIX_PREFIX = "smix:"
+
+        /** In place of a mixed playlist's id: the favorites of every source. */
+        private const val FAVORITES_ID = -1L
 
         /** Browsable mixed playlist: `mixed:<id>`. */
         const val MIXED_LIST_PREFIX = "mixed:"

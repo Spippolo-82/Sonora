@@ -8,10 +8,21 @@ import io.sonora.core.spi.TrackDetailsCapability
 import io.sonora.core.spi.TrackMix
 import io.sonora.core.spi.TrackMixCapability
 import io.sonora.core.spi.YouTubeSource
+import io.sonora.core.spi.capability
+import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.library.likedVideos
 import io.sonora.ui.library.videosOf
+import io.sonora.ui.sources.ActiveSources
+import io.sonora.ui.sources.otherSourceKey
+import io.sonora.ui.sources.shows
 import io.ymusic.player.PlayableItem
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
 import io.ymusic.ui.AppGraph
+import io.ymusic.ui.otherSources
+import io.ymusic.ui.playhistory.MixedPlaylistSongs
+import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.quick_mix_starred
 import io.ymusic.ui.toLocalMedia
 import io.ymusic.ui.toYtMedia
 import kmpcommon.log.Logger
@@ -25,6 +36,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 
 /**
  * The user's favorite songs of every source, as the player queues them: up to [count] at random, of those the server
@@ -71,6 +83,18 @@ internal suspend fun favoriteItems(graph: AppGraph, listed: TrackMixCapability?,
     return items
 }
 
+/** The favorite songs of every source that is on, by title, as a list to browse: what [favoriteItems] draws from. */
+suspend fun favoriteList(graph: AppGraph): MixedPlaylistSongs {
+    val sources = graph.core.sources
+    val offered = ActiveSources.offered(graph.core.queries, podcasts = false, graph.servers.accounts(), sources.otherSources().map { otherSourceKey(it.sourceType, it.id) })
+    val active = ActiveSources.of(graph.settings.flow(AppSettings.activeSources).value, offered)
+    val account = graph.servers.account()?.takeIf(active::isOn)
+    val listed = account?.let { sources[ServerSource.SOURCE_TYPE, ServerSource.instanceId(it)]?.capability<TrackMixCapability>() }
+        ?.takeIf { TrackMix.Favorites in it.mixes }
+    val items = favoriteItems(graph, listed, LIST_SIZE) { active.shows(graph, it) }.sortedBy { it.displayTitle.lowercase() }
+    return MixedPlaylistSongs(getString(Res.string.quick_mix_starred), items, List(items.size) { null })
+}
+
 private suspend fun detailsOf(
     graph: AppGraph,
     uris: List<MediaUri>,
@@ -85,5 +109,6 @@ private suspend fun detailsOf(
     }.awaitAll().filterNotNull().toMap()
 }
 
+private const val LIST_SIZE = 300
 private const val LOOKUPS_AT_ONCE = 6
 private const val ANY_VIDEO = "any"
