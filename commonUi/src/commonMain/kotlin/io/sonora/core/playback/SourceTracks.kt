@@ -1,9 +1,7 @@
 package io.sonora.core.playback
 
-import io.sonora.core.model.CanonicalAlbum
-import io.sonora.core.model.CanonicalArtist
+import io.sonora.core.marks.markUri
 import io.sonora.core.model.CanonicalEntity
-import io.sonora.core.model.CanonicalPlaylist
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
@@ -76,12 +74,9 @@ class SourceTracks(
 
     /** What the heart and stars of [entity] are kept under, as the Library keeps them; null for what has none. */
     suspend fun markUriOf(entity: CanonicalEntity): MediaUri? = when {
-        entity is CanonicalPlaylist -> null
+        entity !is CanonicalTrack -> entity.markUri()
         entity.uri.sourceType != LocalSource.SOURCE_TYPE -> originOf(entity.uri)
-        entity is CanonicalAlbum -> LocalSource.markUri(MediaEntityType.Album, entity.title)
-        entity is CanonicalArtist -> LocalSource.markUri(MediaEntityType.Artist, entity.name)
-        entity is CanonicalTrack -> withContext(Dispatchers.Default) { fromLibrary(entity) }?.let { originOf(it) }
-        else -> null
+        else -> withContext(Dispatchers.Default) { fromLibrary(entity) }?.let { originOf(it) }
     }
 
     fun trackAt(address: String): MediaUri? =

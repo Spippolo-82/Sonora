@@ -23,6 +23,7 @@ import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerSource
+import io.sonora.ui.library.entityMenu
 import io.sonora.ui.server.AlbumCard
 import io.sonora.ui.sources.ActiveSources
 import io.sonora.ui.sources.CanonicalOpener
@@ -127,7 +128,7 @@ private fun ShelfRetry(onRetry: () -> Unit) {
 private fun KeptAlbumCard(album: CanonicalAlbum, onClick: () -> Unit) {
     val mark = rememberCoverMark(album.uri)
     val artist = album.artists.joinToString(", ") { it.name }.ifEmpty { null }
-    ArtShelfCard(album.artworkUrl, album.title, artist, Symbols.Outlined.Album, overlay = { CoverBadgeMarks(mark) }, onClick = onClick)
+    ArtShelfCard(album.artworkUrl, album.title, artist, Symbols.Outlined.Album, overlay = { CoverBadgeMarks(mark) }, menu = entityMenu(album), onClick = onClick)
 }
 
 private fun MusicServer?.tellsOf(uri: MediaUri): Boolean =

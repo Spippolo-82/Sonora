@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.ui.playlists.LocalPlaylistAdder
 import io.sonora.ui.server.ServerSharer
@@ -125,7 +126,14 @@ internal fun LibraryPlaylistEditDialogs(graph: AppGraph, edits: LibraryPlaylistE
 
 /** The menu of [hit] from its [HitMenu]: play, shuffle, queue, add to a playlist, download, its own entries, share. */
 @Composable
-internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit, menu: HitMenu): ItemActions? {
+internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator, hit: SearchHit, menu: HitMenu): ItemActions? =
+    collectionActions(graph, coordinator, MenuSubject(hit.title, hit.subtitle, hit.rated, hit.art), menu)
+
+/** What heads a menu: the item's name and line, its cover, and what its heart and stars are kept under. */
+internal class MenuSubject(val title: String, val subtitle: String? = null, val mark: MediaUri? = null, val art: String? = null)
+
+@Composable
+internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator, subject: MenuSubject, menu: HitMenu): ItemActions? {
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     val scans = LocalScanController.current
@@ -147,8 +155,8 @@ internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator
     }
     val entries = buildList {
         menu.items?.let { load ->
-            add(MenuEntry(stringResource(Res.string.menu_play), MenuIcons.Play, run("play") { coordinator.playItems(load(), from = hit.title) }))
-            add(MenuEntry(stringResource(Res.string.cd_shuffle), Symbols.Default.Shuffle, run("shuffle") { coordinator.playItems(load(), from = hit.title, shuffle = true) }))
+            add(MenuEntry(stringResource(Res.string.menu_play), MenuIcons.Play, run("play") { coordinator.playItems(load(), from = subject.title) }))
+            add(MenuEntry(stringResource(Res.string.cd_shuffle), Symbols.Default.Shuffle, run("shuffle") { coordinator.playItems(load(), from = subject.title, shuffle = true) }))
             add(MenuEntry(stringResource(Res.string.queue_next), MenuIcons.PlayNext, run("queue next") { graph.player.addToPlayNext(load()) }))
             add(MenuEntry(stringResource(Res.string.queue_last), MenuIcons.AddToQueue, run("queue last") { graph.player.add(load()) }))
             adder?.let { add(MenuEntry(stringResource(Res.string.menu_add_to_playlist), MenuIcons.AddToPlaylist) { it.open(load) }) }
@@ -174,5 +182,5 @@ internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator
         if (sharer != null && share != null) add(MenuEntry(stringResource(Res.string.cd_share), MenuIcons.Share) { share(sharer) })
         own?.entries?.let(::addAll)
     }
-    return entries.takeIf { it.isNotEmpty() }?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, swipe = own?.swipe.orEmpty(), mark = hit.rated, art = { hit.art }) }
+    return ItemActions(entries, title = subject.title, subtitle = subject.subtitle, swipe = own?.swipe.orEmpty(), mark = subject.mark, art = { subject.art }).takeIf { !it.isEmpty }
 }

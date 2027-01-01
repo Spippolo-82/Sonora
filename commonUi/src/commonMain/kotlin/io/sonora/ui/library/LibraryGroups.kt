@@ -1,6 +1,5 @@
 package io.sonora.ui.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -73,6 +72,7 @@ import io.ymusic.ui.hasArtSource
 import io.ymusic.ui.hueTints
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemList
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.railStableWidth
 import io.ymusic.ui.rememberCoverMark
@@ -265,28 +265,43 @@ private fun GroupRow(style: LibraryGroupStyle, icon: ImageVector, name: String, 
     val art = members.firstOrNull(::hasArtSource)?.let(::localArtUrl)
     val mark = rememberCoverMark(remember(style, name) { style.markUri(name) })
     val round = style == LibraryGroupStyle.Artists
+    val menu = groupMenu(style, name, members, art)
     MediaRow(
         title = name,
-        modifier = Modifier.clickable(onClick = onOpen),
+        modifier = Modifier.itemPress(onOpen, menu),
         subtitle = groupSubtitle(style, members),
         lead = MediaRowLead.Art(round = round, marks = { RowBadgeMarks(mark, round) }) { shape -> ArtImage(art, shape) { ThumbPlaceholder(icon, 24.dp) } },
-    )
+    ) {
+        if (menu != null) MoreMenu(menu)
+    }
 }
 
 /** A group (artist/album/genre) as a grid card. */
 @Composable
 private fun GroupCard(style: LibraryGroupStyle, icon: ImageVector, name: String, members: List<MediaStoreItem>, onOpen: () -> Unit) {
+    val art = members.firstOrNull(::hasArtSource)?.let(::localArtUrl)
     LibraryGridCard(
         icon = icon,
-        artUrl = members.firstOrNull(::hasArtSource)?.let(::localArtUrl),
+        artUrl = art,
         title = name,
         subtitle = groupSubtitle(style, members),
         mark = rememberCoverMark(remember(style, name) { style.markUri(name) }),
+        press = groupMenu(style, name, members, art),
         onClick = onOpen,
     )
 }
 
-/** The grid form of a browse entry: square art tile (icon placeholder under the art) + title/count. */
+/** The album's or artist's menu; none for a genre, nor for the songs that name no album or artist. */
+@Composable
+private fun groupMenu(style: LibraryGroupStyle, name: String, members: List<MediaStoreItem>, art: String?): ItemActions? = entityMenu(
+    when (style) {
+        LibraryGroupStyle.Albums -> deviceAlbum(name, members.firstNotNullOfOrNull { it.artist?.takeIf(String::isNotBlank) }, art).takeIf { members.any { !it.album.isNullOrBlank() } }
+        LibraryGroupStyle.Artists -> deviceArtist(name, art).takeIf { members.any { !it.artist.isNullOrBlank() } }
+        LibraryGroupStyle.Genres -> null
+    },
+)
+
+/** The grid form of a browse entry: square art tile (icon placeholder under the art) + title/count; [press] is its menu on a long press. */
 @Composable
 internal fun LibraryGridCard(
     icon: ImageVector,
@@ -297,6 +312,7 @@ internal fun LibraryGridCard(
     marked: Boolean = false,
     menu: ItemActions? = null,
     mark: CoverMark? = null,
+    press: ItemActions? = null,
     onClick: () -> Unit,
 ) {
     // Dim the art + labels for an excluded folder, but keep any overflow menu at full strength so it
@@ -305,7 +321,7 @@ internal fun LibraryGridCard(
     Column(
         Modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = !dimmed, onClick = onClick)
+            .then(if (dimmed) Modifier else Modifier.itemPress(onClick, press))
             .padding(6.dp),
     ) {
         Box(

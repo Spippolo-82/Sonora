@@ -1,6 +1,5 @@
 package io.sonora.ui.search
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +27,7 @@ import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.ShelfAction
 import io.sonora.core.design.ShelfHeader
 import io.sonora.core.model.CanonicalTrack
+import io.sonora.ui.library.entityMenu
 import io.sonora.ui.server.about
 import io.sonora.ui.sources.CanonicalOpener
 import io.sonora.ui.sources.pages.rememberSourceActions
@@ -49,6 +49,7 @@ import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemActions
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.rememberMarkUri
 import io.ymusic.ui.rememberTrackActions
@@ -126,7 +127,11 @@ private fun HitMediaRow(graph: AppGraph, hit: SearchHit, sourceIcon: ImageVector
     val track = hit.entity as? CanonicalTrack
     val video = hit.menu?.youtube
     val playback = LocalPlayback.current
-    val own = if (video != null && playback != null) itemActions(video, playback) else track?.let { songMenu?.invoke(it) }?.about(mark)
+    val own = when {
+        video != null && playback != null -> itemActions(video, playback)
+        track != null -> songMenu?.invoke(track)?.about(mark)
+        else -> entityMenu(hit.entity)
+    }
     val actions = own ?: ItemActions(
         rememberTrackActions(graph, track),
         title = hit.title,
@@ -137,7 +142,7 @@ private fun HitMediaRow(graph: AppGraph, hit: SearchHit, sourceIcon: ImageVector
     SwipeActionsRow(actions.takeIf { track != null || video != null }) {
         MediaRow(
             title = hit.title,
-            modifier = Modifier.clickable(onClick = onClick),
+            modifier = Modifier.itemPress(onClick, actions),
             subtitle = hit.subtitle,
             lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(marks, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
             sourceIcon = sourceIcon,
@@ -154,7 +159,7 @@ private fun HitShelf(graph: AppGraph, hits: List<SearchHit>, icons: Map<String, 
             MediaCard(
                 title = hit.title,
                 width = if (hit.round) MediaCardRound else MediaCardSquare,
-                modifier = Modifier.clickable { onOpen(hit) },
+                modifier = Modifier.itemPress({ onOpen(hit) }, entityMenu(hit.entity)),
                 subtitle = hit.subtitle,
                 round = hit.round,
                 overlay = { CoverBadgeMarks(rememberCoverMark(rememberMarkUri(graph, hit), hit.liked, hit.stars), hit.round) },

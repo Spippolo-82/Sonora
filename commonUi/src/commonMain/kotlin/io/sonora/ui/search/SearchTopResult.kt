@@ -1,7 +1,6 @@
 package io.sonora.ui.search
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +21,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.sonora.core.model.CanonicalAlbum
-import io.sonora.core.model.CanonicalArtist
-import io.sonora.core.model.CanonicalEntity
-import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.spi.LibraryBrowsableCapability
 import io.sonora.core.spi.capability
+import io.sonora.ui.library.entityMenu
+import io.sonora.ui.library.tracksOf
 import io.sonora.ui.sources.CanonicalOpener
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
@@ -39,6 +36,7 @@ import io.ymusic.ui.ShowcaseIconButton
 import io.ymusic.ui.ShowcasePrimaryButton
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.rememberMarkUri
 import io.ymusic.ui.rememberShowcaseSeed
@@ -71,7 +69,7 @@ internal fun TopResultCard(graph: AppGraph, hit: SearchHit, sourceLabel: String?
         if (entity == null || opener == null) return
         scope.launch {
             try {
-                val tracks = tracksOf(graph, entity)
+                val tracks = tracksOf(graph, entity, ARTIST_ALBUMS)
                 if (tracks.isNotEmpty()) opener.play(if (shuffle) tracks.shuffled() else tracks, 0)
             } catch (e: CancellationException) {
                 throw e
@@ -84,7 +82,7 @@ internal fun TopResultCard(graph: AppGraph, hit: SearchHit, sourceLabel: String?
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(shape)
             .background(Brush.linearGradient(listOf(colors.band, colors.band.copy(alpha = 0.55f))))
-            .clickable(onClick = onOpen).padding(14.dp),
+            .itemPress(onOpen, entityMenu(entity)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -112,16 +110,6 @@ internal fun TopResultCard(graph: AppGraph, hit: SearchHit, sourceLabel: String?
                 }
             }
         }
-    }
-}
-
-private suspend fun tracksOf(graph: AppGraph, entity: CanonicalEntity): List<CanonicalTrack> {
-    val library = graph.core.queries.registered(entity.uri.sourceType).firstOrNull { it.id == entity.uri.instanceId }
-        ?.capability<LibraryBrowsableCapability>() ?: return emptyList()
-    return when (entity) {
-        is CanonicalAlbum -> library.albumTracks(entity.uri)
-        is CanonicalArtist -> library.artistAlbums(entity.uri).take(ARTIST_ALBUMS).flatMap { library.albumTracks(it.uri) }
-        else -> emptyList()
     }
 }
 

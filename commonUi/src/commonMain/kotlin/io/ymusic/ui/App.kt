@@ -101,6 +101,7 @@ import io.sonora.ui.content.ContentTypePages
 import io.sonora.ui.content.LAYOUT_BY_CONTENT
 import io.sonora.ui.content.forType
 import io.sonora.ui.home.homeBlockOffer
+import io.sonora.ui.library.LocalCanonicalOpener
 import io.sonora.ui.log.AppLogPage
 import io.sonora.ui.log.LocalAppLogOpener
 import io.sonora.ui.navigation.AppLayer
@@ -1488,6 +1489,7 @@ private fun AppRoot(
                         }
                         CompositionLocalProvider(
                             LocalScrollHost provides scrollHost,
+                            LocalCanonicalOpener provides canonicalOpener,
                             LocalAppBarSlot provides appBarSlot,
                             LocalSnackbar provides showSnackbar,
                             LocalUndoSnackbar provides showUndoSnackbar,

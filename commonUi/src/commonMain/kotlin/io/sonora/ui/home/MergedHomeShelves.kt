@@ -36,6 +36,10 @@ import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerAlbum
+import io.sonora.ui.library.LocalCanonicalOpener
+import io.sonora.ui.library.MenuSubject
+import io.sonora.ui.library.collectionActions
+import io.sonora.ui.library.youtubeMenu
 import io.sonora.ui.server.rememberCover
 import io.sonora.ui.widgets.HomeShelfHeader
 import io.sonora.ui.youtube.squareThumb
@@ -50,7 +54,9 @@ import io.ymusic.ui.ArtImage
 import io.ymusic.ui.Badges
 import io.ymusic.ui.DiscoverTab
 import io.ymusic.ui.HomeItemChoices
+import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalAlbum
+import io.ymusic.ui.LocalPlayback
 import io.ymusic.ui.LocalShareLink
 import io.ymusic.ui.LocalShelfLayout
 import io.ymusic.ui.LocalSnackbar
@@ -72,6 +78,8 @@ import io.ymusic.ui.albumFacts
 import io.ymusic.ui.feedItemLabel
 import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemActions
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.load
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.musicFeed
@@ -148,7 +156,7 @@ private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFee
                 MediaCard(
                     title = item.title,
                     width = (if (square) MediaCardSquare else MediaCardWide) * scale,
-                    modifier = Modifier.clickable { onItem(item) }.a11yRowLabel(feedItemLabel(item)),
+                    modifier = Modifier.itemPress({ onItem(item) }, youTubeMenu(item)).a11yRowLabel(feedItemLabel(item)),
                     subtitle = item.subtitle(),
                     aspectRatio = if (square) 1f else 16f / 9f,
                     contentModifier = Modifier.a11ySilent(),
@@ -160,6 +168,15 @@ private fun YouTubeShelf(title: String, items: List<YtFeedItem>?, onItem: (YtFee
             }
         }
     }
+}
+
+/** A video's own menu, or a playlist's as the Library gives it. */
+@Composable
+private fun youTubeMenu(item: YtFeedItem): ItemActions? {
+    val playback = LocalPlayback.current ?: return null
+    if (item.kind == YtFeedItem.KIND_VIDEO) return itemActions(item, playback)
+    val subject = MenuSubject(item.title, item.subtitle(), art = item.thumbs.lastOrNull()?.url)
+    return collectionActions(playback.graph, playback, subject, youtubeMenu(playback.graph, item, LocalCanonicalOpener.current?.playlistDownload))
 }
 
 /** A YouTube feed's videos and playlists for a Home shelf. */
