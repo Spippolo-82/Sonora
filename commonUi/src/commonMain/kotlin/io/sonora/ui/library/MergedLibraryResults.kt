@@ -79,6 +79,7 @@ import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SelectionCheck
 import io.ymusic.ui.ShelfRefresh
 import io.ymusic.ui.StaleShelvesNotice
+import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icon
 import io.ymusic.ui.itemList
@@ -201,35 +202,37 @@ private fun LibraryHitRow(
         is LibraryTrack.Source -> rememberPlayingTrack(graph).value == track.track.uri
         null -> false
     }
-    MediaRow(
-        title = hit.title,
-        modifier = if (selection == null) {
-            Modifier.playingBand(playing).itemContextClick().clickable(onClick = onClick)
-        } else {
-            Modifier.playingBand(playing && !selected).then(if (selected) Modifier.background(selectedItemFill()) else Modifier.itemContextClick())
-                .multiSelectGesture(
-                    selecting = selecting,
-                    selected = selected,
-                    shape = RectangleShape,
-                    requestFocus = selection.focusTarget == hit.key,
-                    onFocusRequested = selection::focusHandled,
-                    onToggle = { selection.toggle(hit.key) },
-                    onStartSelection = { selection.start(hit.key) },
-                    onClick = onClick,
-                )
-        },
-        subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
-        lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(mark, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
-        sourceIcon = sourceIcon.takeIf { columns?.sources != true },
-        playing = playing,
-        duration = columns?.duration?.let { formatDuration(hit.durationMs).orEmpty() } ?: sortIndex?.let { sortNote(hit, it) },
-        columns = columns?.cells(hit).orEmpty(),
-        contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
-    ) {
-        when {
-            selecting -> SelectionCheck(selected)
-            columns != null -> Box(Modifier.size(MoreMenuHitSize)) { if (actions != null) MoreMenu(actions) }
-            actions != null -> MoreMenu(actions)
+    SwipeActionsRow(actions.takeIf { !selecting && (hit.kind == SearchKind.Songs || hit.kind == SearchKind.Videos) }) {
+        MediaRow(
+            title = hit.title,
+            modifier = if (selection == null) {
+                Modifier.playingBand(playing).itemContextClick().clickable(onClick = onClick)
+            } else {
+                Modifier.playingBand(playing && !selected).then(if (selected) Modifier.background(selectedItemFill()) else Modifier.itemContextClick())
+                    .multiSelectGesture(
+                        selecting = selecting,
+                        selected = selected,
+                        shape = RectangleShape,
+                        requestFocus = selection.focusTarget == hit.key,
+                        onFocusRequested = selection::focusHandled,
+                        onToggle = { selection.toggle(hit.key) },
+                        onStartSelection = { selection.start(hit.key) },
+                        onClick = onClick,
+                    )
+            },
+            subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
+            lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(mark, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
+            sourceIcon = sourceIcon.takeIf { columns?.sources != true },
+            playing = playing,
+            duration = columns?.duration?.let { formatDuration(hit.durationMs).orEmpty() } ?: sortIndex?.let { sortNote(hit, it) },
+            columns = columns?.cells(hit).orEmpty(),
+            contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
+        ) {
+            when {
+                selecting -> SelectionCheck(selected)
+                columns != null -> Box(Modifier.size(MoreMenuHitSize)) { if (actions != null) MoreMenu(actions) }
+                actions != null -> MoreMenu(actions)
+            }
         }
     }
 }

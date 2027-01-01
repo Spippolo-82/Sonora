@@ -28,12 +28,16 @@ import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.ShelfAction
 import io.sonora.core.design.ShelfHeader
 import io.sonora.core.model.CanonicalTrack
+import io.sonora.ui.server.about
 import io.sonora.ui.sources.CanonicalOpener
+import io.sonora.ui.sources.pages.rememberSourceActions
+import io.sonora.ui.sources.pages.rememberSourceSongMenu
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalPlayback
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.RowBadgeMarks
@@ -41,8 +45,10 @@ import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SearchSource
 import io.ymusic.ui.SourceAnswer
+import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemActions
 import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.rememberMarkUri
 import io.ymusic.ui.rememberTrackActions
@@ -73,6 +79,8 @@ internal fun SearchResultList(
     val icons = sources.associate { it.key to it.icon }
     val labels = sources.associate { it.key to it.label }
     val viewAll = stringResource(Res.string.cd_view_all)
+    val playback = LocalPlayback.current
+    val songMenu = if (playback == null || opener == null) null else rememberSourceSongMenu(rememberSourceActions(graph, playback), opener::open)
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
         val top = if (kind == null) topResult(hits, query) else null
         // Always the first item: while the list is at its top, rows that arrive later land below it, in view.
@@ -95,7 +103,7 @@ internal fun SearchResultList(
                 item(key = "shelf:" + entry.name, contentType = "shelf") { HitShelf(graph, ofKind.take(SHELF_MAX), icons, onOpen) }
             } else {
                 val shown = if (kind == null) ofKind.take(PREVIEW) else ofKind
-                items(shown, key = { "r:" + it.key }, contentType = { "row" }) { hit -> HitMediaRow(graph, hit, icons[hit.source]) { onOpen(hit) } }
+                items(shown, key = { "r:" + it.key }, contentType = { "row" }) { hit -> HitMediaRow(graph, hit, icons[hit.source], songMenu) { onOpen(hit) } }
             }
         }
         sources.filter { answers[it.key]?.failed == true }.forEach { source ->
@@ -112,24 +120,30 @@ internal fun SearchResultList(
 }
 
 @Composable
-private fun HitMediaRow(graph: AppGraph, hit: SearchHit, sourceIcon: ImageVector?, onClick: () -> Unit) {
+private fun HitMediaRow(graph: AppGraph, hit: SearchHit, sourceIcon: ImageVector?, songMenu: ((CanonicalTrack) -> ItemActions)?, onClick: () -> Unit) {
     val mark = rememberMarkUri(graph, hit)
     val marks = rememberCoverMark(mark, hit.liked, hit.stars)
-    val actions = ItemActions(
-        rememberTrackActions(graph, hit.entity as? CanonicalTrack),
+    val track = hit.entity as? CanonicalTrack
+    val video = hit.menu?.youtube
+    val playback = LocalPlayback.current
+    val own = if (video != null && playback != null) itemActions(video, playback) else track?.let { songMenu?.invoke(it) }?.about(mark)
+    val actions = own ?: ItemActions(
+        rememberTrackActions(graph, track),
         title = hit.title,
         subtitle = hit.subtitle,
         mark = mark,
         art = { hit.art },
     )
-    MediaRow(
-        title = hit.title,
-        modifier = Modifier.clickable(onClick = onClick),
-        subtitle = hit.subtitle,
-        lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(marks, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
-        sourceIcon = sourceIcon,
-    ) {
-        if (!actions.isEmpty) MoreMenu(actions)
+    SwipeActionsRow(actions.takeIf { track != null || video != null }) {
+        MediaRow(
+            title = hit.title,
+            modifier = Modifier.clickable(onClick = onClick),
+            subtitle = hit.subtitle,
+            lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(marks, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
+            sourceIcon = sourceIcon,
+        ) {
+            if (!actions.isEmpty) MoreMenu(actions)
+        }
     }
 }
 

@@ -3,6 +3,7 @@ package io.sonora.ui.server
 import androidx.compose.runtime.Composable
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.model.MediaEntityType
+import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.canonicalTrack
 import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
@@ -120,5 +121,9 @@ internal fun serverSongMenu(
 /** These actions with [extra] after their own entries. */
 internal fun ItemActions.with(extra: List<MenuEntry>): ItemActions =
     ItemActions(entries + extra, checked, title, subtitle, swipe, kinds, videoKinds, mark, art, disabled)
+
+/** These actions with the heart and stars of [mark] heading them. */
+internal fun ItemActions.about(mark: MediaUri?): ItemActions =
+    ItemActions(entries, checked, title, subtitle, swipe, kinds, videoKinds, mark, art, disabled)
 
 private fun ServerSong.albumOf(id: String) = ServerAlbum(id, album ?: title, artist, artistId, year, songCount = 0, coverId = coverId)

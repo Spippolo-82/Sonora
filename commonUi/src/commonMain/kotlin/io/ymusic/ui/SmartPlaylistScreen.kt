@@ -130,7 +130,7 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                 }
                 itemsIndexed(loaded.items) { index, item ->
                     val ref = loaded.serverRefs.getOrNull(index)
-                    MixedSongRow(item, mark = rememberMarkUri(graph, item, ref), server = serverIconOf(graph, ref), onPlay = { play(loaded, index) }, onRemove = null)
+                    MixedSongRow(item, ref = ref, mark = rememberMarkUri(graph, item, ref), server = serverIconOf(graph, ref), onPlay = { play(loaded, index) }, onRemove = null)
                 }
             }
         }

@@ -28,10 +28,11 @@ internal class SourceSongActions(val radio: (() -> Unit)?, val download: (() -> 
 
 /**
  * The radio and download of [item] by what its source offers. A YouTube video's are its own page's: a radio that
- * replaces the queue, a download that asks for the format.
+ * replaces the queue, a download that asks for the format. [keepPlaying] lets the playing song go on into a radio from
+ * the phone's library.
  */
 @Composable
-internal fun rememberSourceSongActions(coordinator: PlaybackCoordinator, item: PlayableItem?): SourceSongActions {
+internal fun rememberSourceSongActions(coordinator: PlaybackCoordinator, item: PlayableItem?, keepPlaying: Boolean = true): SourceSongActions {
     val graph = coordinator.graph
     val sources by graph.core.sources.activeSources.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -60,7 +61,7 @@ internal fun rememberSourceSongActions(coordinator: PlaybackCoordinator, item: P
             {
                 run {
                     val local = track.takeIf { it.sourceType == LocalSource.SOURCE_TYPE }?.entityId?.toLongOrNull()?.let { graph.mediaStore?.findItem(it) }
-                    if (local != null) localRadio(local, true) else if (!coordinator.startRadio(track)) snackbar(getString(Res.string.mix_empty))
+                    if (local != null) localRadio(local, keepPlaying) else if (!coordinator.startRadio(track)) snackbar(getString(Res.string.mix_empty))
                 }
             }
         },

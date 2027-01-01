@@ -1281,7 +1281,7 @@
     <string name="personalization_home_blocks">Blocchi della Home</string>
     <string name="personalization_home_blocks_hint">Scegli cosa mostrare e in che ordine</string>
     <string name="settings_cover_favorite">Cuore dei preferiti</string>
-    <string name="settings_cover_favorite_hint">Un cuore sulla copertina degli album che hai segnato come preferiti</string>
+    <string name="settings_cover_favorite_hint">Un cuore sulle copertine di brani, album, artisti e video che hai segnato come preferiti</string>
     <string name="settings_cover_rating">Stelle di valutazione</string>
     <string name="settings_cover_rating_hint">Le tue stelle in basso sulla copertina</string>
     <string name="smart_downloads">Download intelligenti</string>

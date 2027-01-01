@@ -1295,7 +1295,7 @@
     <string name="personalization_home_blocks">Home blocks</string>
     <string name="personalization_home_blocks_hint">Choose what to show and in what order</string>
     <string name="settings_cover_favorite">Favorite heart</string>
-    <string name="settings_cover_favorite_hint">A heart on the cover of albums you marked as favorite</string>
+    <string name="settings_cover_favorite_hint">A heart on the covers of the songs, albums, artists and videos you marked as favorites</string>
     <string name="settings_cover_rating">Rating stars</string>
     <string name="settings_cover_rating_hint">Your star rating along the bottom of the cover</string>
     <string name="smart_downloads">Smart downloads</string>

@@ -72,8 +72,6 @@ internal class SourceActions(
         if (next) coordinator.player.addToPlayNext(items) else coordinator.player.add(items)
     }
 
-    fun toggleLike(track: CanonicalTrack) = run("change a heart") { coordinator.setLiked(track.uri, graph.marks.likedNow(track.uri) != true) }
-
     /** Null where [track]'s source can start no radio. */
     fun radio(track: CanonicalTrack): (() -> Unit)? = if (!sources.canStartRadio(track.uri)) {
         null

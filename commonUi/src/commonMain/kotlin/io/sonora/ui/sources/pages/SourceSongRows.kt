@@ -20,10 +20,12 @@ import io.ymusic.ui.ArtImage
 import io.ymusic.ui.ItemActions
 import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MoreMenuHitSize
+import io.ymusic.ui.RowBadgeMarks
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemPress
+import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_downloaded
 import io.ymusic.ui.resources.tag_album
@@ -60,7 +62,9 @@ internal fun LazyListScope.sourceSongs(
     }
 }
 
-private fun trackArt(track: CanonicalTrack) = MediaRowLead.Art { shape ->
+private fun trackArt(track: CanonicalTrack) = MediaRowLead.Art(
+    marks = { RowBadgeMarks(rememberCoverMark(track.uri, track.favorite, track.rating)) },
+) { shape ->
     ArtImage(track.artworkUrl, shape) { ThumbPlaceholder(Symbols.Outlined.MusicNote, 22.dp) }
 }
 
@@ -75,7 +79,7 @@ private fun SourceSongRow(
     onClick: () -> Unit,
 ) {
     val playing = track.uri == style.playing
-    SwipeActionsRow(menu.swipe) {
+    SwipeActionsRow(menu) {
         MediaRow(
             title = track.title,
             modifier = Modifier.playingBand(playing).itemPress(onClick, menu),

@@ -174,5 +174,5 @@ internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator
         if (sharer != null && share != null) add(MenuEntry(stringResource(Res.string.cd_share), MenuIcons.Share) { share(sharer) })
         own?.entries?.let(::addAll)
     }
-    return entries.takeIf { it.isNotEmpty() }?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, mark = hit.rated, art = { hit.art }) }
+    return entries.takeIf { it.isNotEmpty() }?.let { ItemActions(it, title = hit.title, subtitle = hit.subtitle, swipe = own?.swipe.orEmpty(), mark = hit.rated, art = { hit.art }) }
 }

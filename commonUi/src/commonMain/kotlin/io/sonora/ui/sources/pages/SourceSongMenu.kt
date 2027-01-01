@@ -82,7 +82,6 @@ internal fun rememberSourceSongMenu(actions: SourceActions, open: (CanonicalEnti
             swipe = buildMap {
                 put(SwipeAction.PlayNext) { actions.queue(listOf(track), next = true) }
                 put(SwipeAction.AddToQueue) { actions.queue(listOf(track), next = false) }
-                put(SwipeAction.Favorite) { actions.toggleLike(track) }
                 radio?.let { put(SwipeAction.Radio, it) }
                 adder?.let { put(SwipeAction.AddToPlaylist) { it.open(load) } }
                 download?.let { put(SwipeAction.Download, it) }
