@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
+import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.SourceTracks
 import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.library.DeletePlaylistDialog
@@ -177,6 +178,7 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                         is MixedRow.Missing -> MissingSongRow(row.song, onClick = { opened = IndexedValue(position, row) }, onRemove = remove)
                         is MixedRow.Song -> MixedSongRow(
                             loaded.items[row.index],
+                            mark = rememberMarkUri(graph, loaded.items[row.index], loaded.serverRefs.getOrNull(row.index)),
                             server = serverIconOf(graph, loaded.serverRefs.getOrNull(row.index)),
                             onPlay = { play(loaded, row.index) },
                             onRemove = remove,
@@ -189,16 +191,25 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
 }
 
 @Composable
-internal fun MixedSongRow(item: PlayableItem, server: ImageVector?, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
+internal fun MixedSongRow(item: PlayableItem, mark: MediaUri?, server: ImageVector?, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
+    val removeLabel = stringResource(Res.string.menu_remove_from_playlist)
+    val actions = ItemActions(
+        listOfNotNull(onRemove?.let { MenuEntry(removeLabel, MenuIcons.RemoveFromPlaylist, it) }),
+        title = item.displayTitle,
+        subtitle = item.displaySubtitle,
+        mark = mark,
+        art = { item.displayThumbnailUrl },
+    )
+    val marks = rememberCoverMark(mark)
     MediaRow(
         title = item.displayTitle,
         modifier = Modifier.clickable(role = Role.Button, onClick = onPlay),
         subtitle = item.displaySubtitle,
-        lead = MediaRowLead.Art { shape -> ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
+        lead = MediaRowLead.Art(marks = { RowBadgeMarks(marks) }) { shape -> ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
         sourceIcon = sourceIcon(item, server),
         duration = item.displayDuration,
     ) {
-        if (onRemove != null) MoreMenu(ItemActions(listOf(MenuEntry(stringResource(Res.string.menu_remove_from_playlist), MenuIcons.RemoveFromPlaylist, onRemove))))
+        if (!actions.isEmpty) MoreMenu(actions)
     }
 }
 
