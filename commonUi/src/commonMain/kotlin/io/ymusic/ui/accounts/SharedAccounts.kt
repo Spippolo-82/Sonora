@@ -29,8 +29,9 @@ data class SharedAccounts(
     val podcasts: List<Podcast> = emptyList(),
     /** App preferences picked by [SettingsTransfer]; empty when not sent. */
     val settings: Map<String, String> = emptyMap(),
+    val marks: List<SavedMark> = emptyList(),
 ) {
-    fun isEmpty() = youtube.isEmpty() && servers.isEmpty() && scrobbles.isEmpty() && podcasts.isEmpty() && settings.isEmpty()
+    fun isEmpty() = youtube.isEmpty() && servers.isEmpty() && scrobbles.isEmpty() && podcasts.isEmpty() && settings.isEmpty() && marks.isEmpty()
 
     fun toJson(): JsonObject = buildJsonObject {
         if (youtube.isNotEmpty()) put("youtube", encodeCookies(youtube).decodeToString())
@@ -38,6 +39,7 @@ data class SharedAccounts(
             servers.forEach { s ->
                 addJsonObject {
                     put("kind", s.kind.key)
+                    if (s.id.isNotEmpty()) put("id", s.id)
                     put("url", s.baseUrl)
                     put("user", s.username)
                     put("password", s.password)
@@ -63,6 +65,7 @@ data class SharedAccounts(
             }
         }
         if (settings.isNotEmpty()) put("settings", JsonObject(settings.mapValues { JsonPrimitive(it.value) }))
+        if (marks.isNotEmpty()) put("marks", marks.toJson())
         putJsonArray("podcasts") {
             podcasts.forEach { p ->
                 addJsonObject {
@@ -85,6 +88,7 @@ data class SharedAccounts(
                     s.stringOrNull("url") ?: return@mapNotNull null,
                     s.stringOrNull("user").orEmpty(),
                     s.stringOrNull("password").orEmpty(),
+                    id = s.stringOrNull("id").orEmpty(),
                     name = s.stringOrNull("name").orEmpty(),
                     localUrl = s.stringOrNull("localUrl").orEmpty(),
                     homeWifi = (s["homeWifi"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
@@ -104,6 +108,7 @@ data class SharedAccounts(
                 )
             },
             settings = (o["settings"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap(),
+            marks = o.objects("marks").mapNotNull(::savedMarkOf),
             podcasts = o.objects("podcasts").mapNotNull { p ->
                 Podcast(p.stringOrNull("feed") ?: return@mapNotNull null, p.stringOrNull("title").orEmpty(), p.stringOrNull("author").orEmpty(), p.stringOrNull("image"))
             },

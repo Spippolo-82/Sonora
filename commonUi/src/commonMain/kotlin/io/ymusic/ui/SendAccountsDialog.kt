@@ -37,8 +37,10 @@ import io.sonora.core.spi.PodcastFeature
 import io.ymusic.dynamicengine.yt.ytLoginStatus
 import io.ymusic.ui.accounts.AccountLink
 import io.ymusic.ui.accounts.AccountOutbox
+import io.ymusic.ui.accounts.SavedMark
 import io.ymusic.ui.accounts.SettingsTransfer
 import io.ymusic.ui.accounts.SharedAccounts
+import io.ymusic.ui.accounts.savedMarks
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_close
 import io.ymusic.ui.resources.device_link_pick_podcasts
@@ -51,6 +53,7 @@ import io.ymusic.ui.resources.device_transfer_empty_cookies
 import io.ymusic.ui.resources.device_transfer_not_signed_in
 import io.ymusic.ui.resources.device_transfer_nothing
 import io.ymusic.ui.resources.device_transfer_pick
+import io.ymusic.ui.resources.device_transfer_pick_marks
 import io.ymusic.ui.resources.device_transfer_pick_settings
 import io.ymusic.ui.resources.device_transfer_refused
 import io.ymusic.ui.resources.device_transfer_same_network
@@ -68,10 +71,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import projectcommon.error.runSuspendCatching
 
 private const val YOUTUBE = "youtube"
 private const val PODCASTS = "podcasts"
 private const val SETTINGS = "settings"
+private const val MARKS = "marks"
 
 @Composable
 internal fun SendAccountsRow(graph: AppGraph, connect: AccountLink, signedIn: Boolean) {
@@ -88,7 +93,7 @@ internal fun SendAccountsRow(graph: AppGraph, connect: AccountLink, signedIn: Bo
 internal fun SendAccountsDialog(graph: AppGraph, connect: AccountLink, signedIn: Boolean, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val log = remember(graph) { graph.logger?.fork("send-accounts") }
-    val picks = remember(graph) { AccountPicks(graph, signedIn) }
+    val picks = rememberAccountPicks(graph, signedIn)
     var showing by remember { mutableStateOf<SharedAccounts?>(null) }
     var invite by remember { mutableStateOf<String?>(null) }
     var missing by remember { mutableStateOf(false) }
@@ -245,6 +250,15 @@ internal class AccountPicks(graph: AppGraph, signedIn: Boolean) {
         if (podcasts.isNotEmpty()) put(PODCASTS, true)
         if (prefs.isNotEmpty()) put(SETTINGS, true)
     }
+    var marks by mutableStateOf<List<SavedMark>>(emptyList())
+        private set
+
+    /** Reads the hearts and stars, offered once there are any. */
+    suspend fun loadMarks(graph: AppGraph) {
+        marks = savedMarks(graph)
+        if (marks.isNotEmpty() && MARKS !in picked) picked[MARKS] = true
+    }
+
     val any: Boolean get() = picked.values.any { it }
 
     /** What the user ticked, once they unlocked the device; null when they backed out or it could not be read. */
@@ -272,8 +286,20 @@ internal class AccountPicks(graph: AppGraph, signedIn: Boolean) {
             scrobbles = scrobbles.filter { picked["scrobble:${it.service.id}"] == true },
             podcasts = if (picked[PODCASTS] == true) podcasts else emptyList(),
             settings = if (picked[SETTINGS] == true) prefs else emptyMap(),
+            marks = if (picked[MARKS] == true) marks else emptyList(),
         )
     }
+}
+
+/** What this device can hand over, its hearts and stars joining as soon as they are read. */
+@Composable
+internal fun rememberAccountPicks(graph: AppGraph, signedIn: Boolean): AccountPicks {
+    val picks = remember(graph) { AccountPicks(graph, signedIn) }
+    LaunchedEffect(picks) {
+        runSuspendCatching { picks.loadMarks(graph) }
+            .onFailure { graph.logger?.fork("account-picks")?.log(Logger.Level.WARN, "the hearts and stars could not be read; not offered", it) }
+    }
+    return picks
 }
 
 /** One checkbox row per thing [picks] can hand over. */
@@ -284,6 +310,7 @@ internal fun AccountPickList(picks: AccountPicks) {
     picks.servers.forEach { PickRow("server:${it.id}", "${it.kind.label} · ${it.username}@${it.baseUrl.substringAfter("://")}", picked) }
     picks.scrobbles.forEach { PickRow("scrobble:${it.service.id}", "${it.service.label} · ${it.user}", picked) }
     if (picks.podcasts.isNotEmpty()) PickRow(PODCASTS, stringResource(Res.string.device_link_pick_podcasts, picks.podcasts.size), picked)
+    if (picks.marks.isNotEmpty()) PickRow(MARKS, stringResource(Res.string.device_transfer_pick_marks, picks.marks.size), picked)
     if (picks.prefs.isNotEmpty()) PickRow(SETTINGS, stringResource(Res.string.device_transfer_pick_settings), picked)
     if (picked.isEmpty()) {
         Text(

@@ -49,6 +49,9 @@ class PlayHistoryStore(
     /** Hearts and stars kept on this device — same database file. */
     val marks = ItemMarks(driver)
 
+    /** Which files the device songs among [marks] are — same database file. */
+    val markFiles = MarkFiles(driver)
+
     /** The songs of the user's network folders — same database file. */
     val folderIndex = FolderIndex(driver)
 

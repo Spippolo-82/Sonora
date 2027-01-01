@@ -1478,6 +1478,7 @@
     <string name="device_transfer_scan_sender">Scansiona il codice di un dispositivo che invia</string>
     <string name="device_transfer_not_offering">Quel dispositivo non sta inviando. Apri lì Invia a un altro dispositivo, tocca Mostra un codice da scansionare e riprova.</string>
     <string name="device_transfer_received">Account aggiunti dall'altro dispositivo</string>
+    <string name="device_transfer_pick_marks">Cuori e stelle (%1$d)</string>
     <string name="device_transfer_pick_settings">Impostazioni dell'app (aspetto, Home, menu, player, Android Auto)</string>
     <string name="sync_section">Sincronizzazione</string>
     <string name="sync_now">Sincronizza ora</string>
@@ -1513,7 +1514,7 @@
     <string name="sync_mode_manual_hint">Le pagine mantengono quello che mostravano finché non premi Sincronizza ora.</string>
     <string name="backup_section">Backup</string>
     <string name="backup_export">Salva un backup</string>
-    <string name="backup_export_hint">Account, server, scrobbling, podcast e impostazioni in un file protetto da password</string>
+    <string name="backup_export_hint">Account, server, scrobbling, podcast, cuori e stelle e impostazioni in un file protetto da password</string>
     <string name="backup_restore">Ripristina un backup</string>
     <string name="backup_restore_hint">Recupera quello che contiene un file di backup, su questo o su un nuovo dispositivo</string>
     <string name="backup_pick">Cosa mettere nel backup</string>
