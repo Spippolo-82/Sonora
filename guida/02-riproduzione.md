@@ -8,7 +8,8 @@ Tocca il mini player in basso per aprire la pagina di riproduzione.
 
 - Il **cuore** accanto al titolo aggiunge il brano ai preferiti; per un video di YouTube mette "Mi piace". La
   **stella** accanto dà un voto al brano. Cuore e voto si salvano sul dispositivo per ogni brano e vanno anche alla
-  fonte, per quello che accetta: un server Navidrome li riceve entrambi, YouTube solo il cuore. Se la fonte non
+  fonte, per quello che accetta: un server Navidrome o Subsonic li riceve entrambi, Jellyfin e YouTube solo il cuore,
+  Plex solo le stelle. Se la fonte non
   risponde, partono più tardi da soli.
 - Sotto l'artista una pillola dice da dove arriva il brano e com'è fatto lo stream: formato, frequenza, bit, 5.1/7.1
   e Audio spaziale quando ci sono.

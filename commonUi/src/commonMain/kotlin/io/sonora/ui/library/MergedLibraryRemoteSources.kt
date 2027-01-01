@@ -4,6 +4,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import io.sonora.core.model.MediaEntityType
+import io.sonora.core.spi.YouTubeSource
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
 import io.sonora.core.spi.server.MusicServer
@@ -193,6 +195,11 @@ internal fun youtubeMusicLibrarySource(
                     item.thumbs.largestThumbUrl(),
                     round = kind == SearchKind.Artists,
                     menu = youtubeMenu(graph, item, onDownload),
+                    rated = when (kind) {
+                        SearchKind.Albums -> MediaEntityType.Album
+                        SearchKind.Artists -> MediaEntityType.Artist
+                        else -> null
+                    }?.let { YouTubeSource.uri(it, item.id) },
                 ) { onOpen(item) }
             }
         }

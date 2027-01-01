@@ -46,6 +46,7 @@ import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowHeader
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MediaRowPadding
+import io.sonora.core.marks.CoverMark
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
@@ -61,6 +62,7 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.CardTextBottom
 import io.ymusic.ui.CardTextInset
+import io.ymusic.ui.CoverBadgeMarks
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.EmptyState
 import io.ymusic.ui.ItemActions
@@ -71,6 +73,7 @@ import io.ymusic.ui.MoreMenuHitSize
 import io.ymusic.ui.MultiSelection
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.PlaybackCoordinator
+import io.ymusic.ui.RowBadgeMarks
 import io.ymusic.ui.SearchHit
 import io.ymusic.ui.SearchKind
 import io.ymusic.ui.SelectionCheck
@@ -106,6 +109,8 @@ internal fun MergedLibraryResults(
     refresh: ShelfRefresh,
     icons: Map<String, ImageVector>,
     labels: Map<String, String>,
+    /** The heart and stars of each hit, drawn on its cover; null until they are read. */
+    marks: ((SearchHit) -> CoverMark)?,
     onReload: () -> Unit,
     onOpen: (index: Int, hit: SearchHit) -> Unit,
     /** The sort in use, for what a row shows at its end; null for a list in its own order. */
@@ -148,9 +153,9 @@ internal fun MergedLibraryResults(
             itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, _ -> "hit" }) { index, hit ->
                 Box(refreshMotion()) {
                     if (grid) {
-                        HitTile(hitActions(graph, coordinator, hit, tools, null), hit, icons[hit.source], selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
+                        HitTile(hitActions(graph, coordinator, hit, tools, null), hit, icons[hit.source], marks?.invoke(hit) ?: NoMark, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
                     } else {
-                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], columns, sortIndex, tools, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
+                        LibraryHitRow(graph, coordinator, hit, icons[hit.source], marks?.invoke(hit) ?: NoMark, columns, sortIndex, tools, selection?.takeIf { hit.track != null }) { onOpen(index, hit) }
                     }
                 }
             }
@@ -169,6 +174,8 @@ internal fun MergedLibraryResults(
 
 internal val LibraryListMaxWidth = 1120.dp
 
+private val NoMark = CoverMark()
+
 /** A library item as a row with its menu: a device song's own, any other track's from the features. */
 @Composable
 private fun LibraryHitRow(
@@ -176,6 +183,7 @@ private fun LibraryHitRow(
     coordinator: PlaybackCoordinator,
     hit: SearchHit,
     sourceIcon: ImageVector?,
+    mark: CoverMark,
     columns: LibraryColumns?,
     sortIndex: Int?,
     tools: Map<String, LibraryServerTools>,
@@ -211,7 +219,7 @@ private fun LibraryHitRow(
                 )
         },
         subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
-        lead = MediaRowLead.Art(round = hit.round) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
+        lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(mark, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
         sourceIcon = sourceIcon.takeIf { columns?.sources != true },
         playing = playing,
         duration = columns?.duration?.let { formatDuration(hit.durationMs).orEmpty() } ?: sortIndex?.let { sortNote(hit, it) },
@@ -251,7 +259,7 @@ private fun hitActions(
 
 /** A library item as a grid tile: its art square (round for an artist), its name with its menu, its subtitle under it. */
 @Composable
-private fun HitTile(actions: ItemActions?, hit: SearchHit, sourceIcon: ImageVector?, selection: MultiSelection<String>?, onClick: () -> Unit) {
+private fun HitTile(actions: ItemActions?, hit: SearchHit, sourceIcon: ImageVector?, mark: CoverMark, selection: MultiSelection<String>?, onClick: () -> Unit) {
     val shape = if (hit.round) CircleShape else RoundedCornerShape(14.dp)
     val selecting = selection?.active == true
     val selected = selection != null && hit.key in selection.selected
@@ -270,8 +278,9 @@ private fun HitTile(actions: ItemActions?, hit: SearchHit, sourceIcon: ImageVect
         )
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).then(gesture).padding(bottom = CardTextBottom)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape), contentAlignment = Alignment.Center) {
-            ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 40.dp) }
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            Box(Modifier.matchParentSize().clip(shape), contentAlignment = Alignment.Center) { ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 40.dp) } }
+            CoverBadgeMarks(mark, hit.round)
         }
         Text(
             hit.title,

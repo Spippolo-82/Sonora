@@ -17,7 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.sonora.core.marks.SourceMarks
+import io.sonora.core.marks.CoverMark
 import io.sonora.ui.widgets.ListTile
 import io.ymusic.ui.AppDropdownMenu
 import io.ymusic.ui.AppGraph
@@ -31,27 +31,22 @@ import io.ymusic.ui.resources.library_rating_any
 import io.ymusic.ui.resources.library_rating_five
 import io.ymusic.ui.resources.library_rating_least
 import io.ymusic.ui.server.RatingStars
-import io.ymusic.ui.starsOr
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** How many stars a listed item has, as its menu shows them, kept up to date while [on]; null until they are read. */
+/** The heart and stars of a listed item, as its menu shows them, kept up to date; null until they are read. */
 @Composable
-internal fun rememberLibraryStars(graph: AppGraph, on: Boolean): State<((SearchHit) -> Int)?> = produceState(null, graph, on) {
-    if (!on) {
-        value = null
-        return@produceState
-    }
-    graph.marks.changes().map { marks ->
-        val stats = SmartStats(emptyMap(), emptyMap(), marks = marks, copies = graph.tracks.copies().entries.associate { (track, file) -> file to track })
-        val stars: (SearchHit) -> Int = { hit ->
+internal fun rememberLibraryMarks(graph: AppGraph): State<((SearchHit) -> CoverMark)?> = produceState(null, graph) {
+    graph.marks.listed().map { marks ->
+        val stats = SmartStats(emptyMap(), emptyMap(), marks = marks.kept, copies = graph.tracks.copies().entries.associate { (track, file) -> file to track })
+        val of: (SearchHit) -> CoverMark = { hit ->
             when (val track = hit.track) {
-                is LibraryTrack.Local -> stats.markOf(AppSmartSong.Device(track.song)).rating
-                else -> hit.rated?.let { marks[SourceMarks.keyOf(it)].starsOr(hit.stars) } ?: 0
+                is LibraryTrack.Local -> stats.markOf(AppSmartSong.Device(track.song)).let { CoverMark(it.liked, it.rating) }
+                else -> hit.rated?.let { marks.of(it, hit.liked, hit.stars) } ?: CoverMark()
             }
         }
-        stars
+        of
     }.collect { value = it }
 }
 

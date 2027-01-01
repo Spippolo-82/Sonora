@@ -27,13 +27,14 @@ internal class LibrarySource(
 
 /**
  * A list only one source has, such as genres or a watch history. [shape] is the kind its rows look like; [ordered]
- * keeps the source's own order, with no sorting offered.
+ * keeps the source's own order, with no sorting offered; [marked] when its items can have a heart and stars.
  */
 internal class LibraryExtra(
     val id: String,
     val label: StringResource,
     val shape: SearchKind,
     val ordered: Boolean = false,
+    val marked: Boolean = false,
     val load: () -> LibraryLoad,
 )
 

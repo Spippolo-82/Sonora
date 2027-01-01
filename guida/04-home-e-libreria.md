@@ -60,13 +60,15 @@ la vista scelte restano anche dopo aver chiuso l'app.
 - **Fonti**: tocca **Tutte le fonti** e scegli dal foglio quale vedere.
 - **Ordine e vista**: tocca il pulsante con il nome dell'ordine (per esempio **Nome**). Nel foglio scegli l'ordine,
   lo tocchi di nuovo per invertirlo, accendi i filtri e passi da elenco a griglia.
-- **Ordinamento**: per nome, artista o fonte; album e brani anche per **Aggiunti di recente**, **Anno** e **Più
+- **Ordinamento**: per nome, artista o fonte; brani, album e artisti per **Valutazione**; album e brani anche per **Aggiunti di recente**, **Anno** e **Più
   ascoltati**. A destra di ogni riga compare la data o l'anno; ciò che una fonte non sa datare (YouTube) va in
   fondo. Sul dispositivo i più ascoltati si contano dal tempo d'ascolto.
 - **Filtro**: sul telefono la lente apre un campo che filtra l'elenco per titolo e artista.
-- **Solo preferiti** tiene solo i preferiti del server, anche con tutte le fonti.
-- **Valutazione**: in **Brani** e **Album**, tocca una stella per vedere solo ciò che ha almeno quel voto, di qualsiasi
-  fonte. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
+- **Cuore e stelle sulle copertine**: brani, album, artisti e video mostrano il cuore e il voto che hai dato. Li accendi
+  o li spegni in **Impostazioni → Personalizzazione → Copertine**.
+- **Solo preferiti** tiene solo ciò che ha il cuore, di qualsiasi fonte, anche tra i video.
+- **Valutazione**: in **Brani**, **Album**, **Artisti** e nei video, tocca una stella per vedere solo ciò che ha almeno
+  quel voto, di qualsiasi fonte. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
 - **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di fonti diverse;
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
   mette in coda.
@@ -79,15 +81,15 @@ la vista scelte restano anche dopo aver chiuso l'app.
   se è smart, ne cambi le regole con **Modifica regole**.
 
 - **Una fonte alla volta**: scegline una nel menu, sotto **Fonti**, e la Libreria mostra solo quella. Con una
-  fonte sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo, **Tutti gli artisti** su un server; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, playlist e iscrizioni su YouTube (playlist, album e artisti salvati su YouTube Music stanno insieme agli altri); ultimi
+  fonte sola compaiono anche i suoi elenchi: cartelle e, se ne hai, **Video** sul dispositivo, **Tutti gli artisti** su un server; *Ascoltati di recente* su un server; *Cronologia*, video che ti piacciono, *Guarda più tardi*, *Con stelle* (ogni video con un voto, dal più alto), playlist e iscrizioni su YouTube (playlist, album e artisti salvati su YouTube Music stanno insieme agli altri); ultimi
   episodi e quelli da finire per i podcast.
 - **Su questo dispositivo** apre la gestione delle cartelle; **Scansiona** cerca i brani nuovi e l'elenco si
   aggiorna a fine scansione.
 - **Un tocco** su un brano fa partire l'elenco così come lo vedi, da quel brano. **Brani** ha anche **Riproduci** e
   **Riproduzione casuale**; il brano che suona è evidenziato.
 - **Il menu ⋮** di album, artisti e playlist (anche con il tasto destro su computer) ha **Riproduci**,
-  **Riproduzione casuale**, **Riproduci dopo**, **Aggiungi in fondo alla coda** e **Aggiungi a playlist**. Su un server ha
-  anche **Scarica**, **Condividi**, i preferiti per album e artisti, **Avvia radio** per un artista, **Rinomina** ed
+  **Riproduzione casuale**, **Riproduci dopo**, **Aggiungi in fondo alla coda** e **Aggiungi a playlist**; per album e
+  artisti in cima ci sono stelle e cuore. Su un server ha anche **Scarica**, **Condividi**, **Avvia radio** per un artista, **Rinomina** ed
   **Elimina playlist** per una playlist. Una playlist o un album di YouTube si ascoltano interi e si scaricano da
   qui.
 - **Su un computer** o in una finestra larga la Libreria mette i brani in colonne (Titolo, Artista, Album, Durata),

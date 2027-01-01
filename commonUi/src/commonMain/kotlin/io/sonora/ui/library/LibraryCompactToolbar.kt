@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A narrow window's one row over a list: the source and the order as chips opening their sheets, the filter lens, the
  * shown sources' own [actions] and what is [adding] to the list. [sort] is null for a list that keeps its own order,
- * [favorites] where no source can narrow to them, [minStars] where nothing listed can have stars.
+ * [favorites] and [minStars] where what is listed takes no heart and stars.
  */
 @Composable
 internal fun LibraryCompactToolbar(

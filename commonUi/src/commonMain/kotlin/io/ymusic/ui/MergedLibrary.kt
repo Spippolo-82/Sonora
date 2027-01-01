@@ -30,14 +30,16 @@ import io.sonora.ui.library.LibrarySelectionBar
 import io.sonora.ui.library.LibrarySourceChips
 import io.sonora.ui.library.LibrarySourceTile
 import io.sonora.ui.library.LibraryToolbar
-import io.sonora.ui.library.LibraryTrack
 import io.sonora.ui.library.MergedLibraryResults
+import io.sonora.ui.library.MergedSort
 import io.sonora.ui.library.MergedSortDescendingFirst
 import io.sonora.ui.library.PlayShuffleButtons
+import io.sonora.ui.library.YOUTUBE_RATED
 import io.sonora.ui.library.libraryDownloadAll
 import io.sonora.ui.library.mergedIndex
+import io.sonora.ui.library.ratedVideos
+import io.sonora.ui.library.rememberLibraryMarks
 import io.sonora.ui.library.rememberLibraryPlayer
-import io.sonora.ui.library.rememberLibraryStars
 import io.sonora.ui.library.sortHits
 import io.sonora.ui.shortcuts.AppShortcut
 import io.sonora.ui.shortcuts.AppShortcuts
@@ -57,6 +59,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
@@ -83,7 +86,7 @@ private class LibraryMemory {
     val refresh = ShelfRefresh()
 
     fun upToDate(source: LibrarySource, slot: String, nowMs: Long): Boolean {
-        if (source.key == AppSource.Local.key || source.key == AppSource.Podcasts.key || slot.endsWith(FAVORITES_SLOT)) return false
+        if (source.key == AppSource.Local.key || source.key == AppSource.Podcasts.key || slot.endsWith(FAVORITES_SLOT) || slot.endsWith(YOUTUBE_RATED)) return false
         val answer = answers[slot] ?: return false
         val at = doneAt[slot] ?: return false
         return answer.done && !answer.failed && !answer.saved && nowMs - at < ON_OPEN_FRESH_MS
@@ -166,18 +169,18 @@ internal fun MergedLibraryScreen(
     val extras = one?.extras ?: listOfNotNull(scoped.firstNotNullOfOrNull { it.genres() }?.let { LibraryExtra(SHARED_GENRES, it.label, it.shape, load = it.load) })
     val extra = extras.firstOrNull { it.id == pickedExtra } ?: extras.firstOrNull().takeIf { kinds.isEmpty() }
     val kind = extra?.shape ?: picked.takeIf { it in kinds } ?: kinds.firstOrNull() ?: one?.extras?.firstOrNull()?.shape ?: return
-    val favorites = if (extra == null) scoped.filter { kind in it.kinds && it.favorites(kind) != null } else emptyList()
-    val narrows = favorites.isNotEmpty()
-    val narrowed = narrows && favoritesOnly
+    val marked = extra?.marked ?: (kind in MarkedKinds)
+    val narrowed = marked && favoritesOnly
+    /** The source lists its favorites itself; the other sources' lists are narrowed here. */
+    fun narrows(source: LibrarySource) = narrowed && extra == null && source.favorites(kind) != null
     val grid by remember(graph) { graph.settings.flow(AppSettings.libraryMergedGrid) }.collectAsStateWithLifecycle()
     var reloads by remember { mutableStateOf(0) }
     val memory = remember(graph) { libraryMemories.getOrPut(graph) { LibraryMemory() } }
     val refresh = memory.refresh
     val answers = memory.answers
-    fun slot(source: LibrarySource) = source.key + "|" + (extra?.let { "extra:" + it.id } ?: kind.name) + if (narrowed) FAVORITES_SLOT else ""
+    fun slot(source: LibrarySource) = source.key + "|" + (extra?.let { "extra:" + it.id } ?: kind.name) + if (narrows(source)) FAVORITES_SLOT else ""
     val holders = when {
         extra != null -> one?.let(::listOf) ?: scoped.filter { it.genres() != null }
-        narrowed -> favorites
         else -> scoped.filter { kind in it.kinds }
     }
     LaunchedEffect(graph) {
@@ -186,6 +189,10 @@ internal fun MergedLibraryScreen(
             answers.remove(AppSource.Local.key + "|" + SearchKind.Playlists.name)
             reloads++
         }
+    }
+    LaunchedEffect(graph, extra?.id) {
+        if (extra?.id != YOUTUBE_RATED) return@LaunchedEffect
+        graph.marks.changes().map(::ratedVideos).distinctUntilChanged().drop(1).collect { reloads++ }
     }
     val scans = LocalScanController.current
     LaunchedEffect(scans) {
@@ -209,7 +216,7 @@ internal fun MergedLibraryScreen(
                     return@forEach
                 }
                 val load = extra?.let { if (one != null) it.load() else source.genres()?.load?.invoke() }
-                    ?: source.favorites(kind)?.takeIf { narrowed } ?: source.load(kind)
+                    ?: source.favorites(kind)?.takeIf { narrows(source) } ?: source.load(kind)
                 refresh.loading(slot)
                 launch {
                     val opened = TimeSource.Monotonic.markNow()
@@ -248,9 +255,11 @@ internal fun MergedLibraryScreen(
     val shownAnswers = shownSources.map { answers[slot(it)] }
     val order = holders.map { it.key }
     val sortIndex = sort.mergedIndex(kind)
-    val sorted = remember(shownAnswers, sortIndex, sort.descending, extra?.ordered) {
+    val marks by rememberLibraryMarks(graph)
+    val ranking = marks.takeIf { sortIndex == MergedSort.RATING }
+    val sorted = remember(shownAnswers, sortIndex, sort.descending, extra?.ordered, ranking) {
         val all = shownAnswers.flatMap { it?.hits.orEmpty() }.distinctBy { it.key }
-        if (extra?.ordered == true) all else sortHits(all, sortIndex, sort.descending, order)
+        if (extra?.ordered == true) all else sortHits(all, sortIndex, sort.descending, order) { ranking?.invoke(it)?.stars ?: 0 }
     }
     val loading = shownAnswers.any { it == null || (!it.done && !it.saved) }
     val failed = shownSources.filter { answers[slot(it)]?.failed == true }
@@ -259,10 +268,12 @@ internal fun MergedLibraryScreen(
 
     var filter by rememberSaveable(kind, extra?.id, one?.key) { mutableStateOf("") }
     var filtering by rememberSaveable { mutableStateOf(false) }
-    val rates = extra == null && remember(sorted) { sorted.any { it.rated != null || it.track is LibraryTrack.Local } }
-    val starred = rates && minStars > 0
-    val starsOf by rememberLibraryStars(graph, starred)
-    val rated = remember(sorted, starred, starsOf, minStars) { if (starred) starsOf?.let { stars -> sorted.filter { stars(it) >= minStars } }.orEmpty() else sorted }
+    val starred = marked && minStars > 0
+    val picking = marks.takeIf { narrowed || starred }
+    val rated = remember(sorted, narrowed, starred, picking, minStars) {
+        if (!narrowed && !starred) return@remember sorted
+        picking?.let { of -> sorted.filter { hit -> of(hit).let { (!narrowed || it.liked) && (!starred || it.stars >= minStars) } } }.orEmpty()
+    }
     val hits = remember(rated, filter) {
         val text = filter.trim()
         if (text.isEmpty()) rated else rated.filter { it.title.contains(text, ignoreCase = true) || it.subtitle?.contains(text, ignoreCase = true) == true }
@@ -307,7 +318,7 @@ internal fun MergedLibraryScreen(
                     }
                 }
                 if (wide) {
-                    LibraryToolbar(count, kind, ordered, grid, filter, { filter = it }, favoritesOnly.takeIf { narrows }, { favoritesOnly = it }, minStars.takeIf { rates }, { minStars = it }, onGrid) {
+                    LibraryToolbar(count, kind, ordered, grid, filter, { filter = it }, favoritesOnly.takeIf { marked }, { favoritesOnly = it }, minStars.takeIf { marked }, { minStars = it }, onGrid) {
                         actions()
                         adding()
                     }
@@ -320,9 +331,9 @@ internal fun MergedLibraryScreen(
                         ordered,
                         grid,
                         onGrid,
-                        favorites = favoritesOnly.takeIf { narrows },
+                        favorites = favoritesOnly.takeIf { marked },
                         onFavorites = { favoritesOnly = it },
-                        minStars = minStars.takeIf { rates },
+                        minStars = minStars.takeIf { marked },
                         onMinStars = { minStars = it },
                         filtering = filtering,
                         onFiltering = {
@@ -340,7 +351,7 @@ internal fun MergedLibraryScreen(
                 coordinator,
                 hits,
                 kind,
-                loading || starred && starsOf == null,
+                loading || (narrowed || starred) && marks == null,
                 failed,
                 grid,
                 wide,
@@ -350,8 +361,9 @@ internal fun MergedLibraryScreen(
                 labels = labels,
                 sortIndex = sortIndex.takeUnless { extra?.ordered == true },
                 selection = selection.takeIf { selectable },
-                empty = graph.scanLibraryFolder?.takeIf { holders.singleOrNull()?.key == AppSource.Local.key && extra == null && !starred && filter.isEmpty() }
+                empty = graph.scanLibraryFolder?.takeIf { holders.singleOrNull()?.key == AppSource.Local.key && extra == null && !starred && !narrowed && filter.isEmpty() }
                     ?.let { scan -> { EmptyLibrary(scan, scans) } },
+                marks = marks,
                 onReload = { reloads++ },
                 onOpen = { index, hit -> if (hit.track != null) play(index, null) else hit.open() },
             ) {
@@ -380,6 +392,9 @@ private val LibraryWideWidth = 720.dp
 private const val SHORTCUT_SETTLE_MS = 1_500L
 
 internal const val SERVER_PAGE = 500
+
+/** What the user can give a heart and stars. */
+private val MarkedKinds = setOf(SearchKind.Songs, SearchKind.Albums, SearchKind.Artists)
 
 private const val FAVORITES_SLOT = "|favorites"
 
