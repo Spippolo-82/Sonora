@@ -18,7 +18,7 @@ I brani scaricati si ascoltano anche senza rete.
 Dal menu, **Gestione download** mostra tutti i download. I filtri in alto (**Tutti**, **In corso**, **In attesa**,
 **In pausa**, **Completati**, **Errore**) restringono l'elenco; **Metti tutto in pausa** e **Riprendi tutto** fermano
 o riavviano la coda. Con **Seleziona** scegli più download insieme per toglierli dall'elenco, eliminarne i file o
-annullarli.
+annullarli; in cima al menu ⋮ della selezione ci sono stelle, cuore e **Togli voto** per tutti quelli scelti.
 
 ## Quando manca la rete
 

@@ -9,9 +9,11 @@ La Home mette insieme le fonti accese nel menu:
 - in alto la **vetrina**, che fa scorrere alcuni album con **Riproduci** e **Riproduzione casuale**;
 - i **mix rapidi** (per esempio *Mix dal dispositivo*, *Top sul dispositivo*), che partono con un tocco; *Preferiti*
   mescola i brani e i video con il cuore di tutte le fonti accese;
-- i **ripiani** di ogni fonte, come *Aggiunti di recente* e *I più ascoltati*, e i **Preferiti**: gli album con
-  il cuore del server e del dispositivo;
-  **Mostra tutto** apre la Libreria sugli album di quella fonte, già ordinati come il ripiano.
+- i **ripiani** di ogni fonte, come *Aggiunti di recente* e *I più ascoltati*;
+- **Album preferiti** e **Artisti preferiti**: quelli con il cuore, di tutte le fonti accese. Se non ti servono li
+  spegni o li sposti in **Personalizza Home**;
+
+La freccia accanto al titolo di un ripiano apre la Libreria su ciò che mostra, già ordinata come il ripiano.
 
 Il mini player in basso mostra il brano in riproduzione: toccalo per aprire la pagina di riproduzione.
 
@@ -68,7 +70,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
 - **Filtro**: sul telefono la lente apre un campo che filtra l'elenco per titolo e artista.
 - **Cuore e stelle sulle copertine**: brani, album, artisti e video mostrano il cuore e il voto che hai dato, anche nella
   Home, in **Cerca**, nelle playlist, nei **Download** e nelle pagine di ogni server e del dispositivo; dal menu ⋮ li cambi. Nell'elenco
-  numerato di un album stanno accanto alla durata. Un brano
+  numerato di un album stanno accanto alla durata. Le pagine degli album e degli artisti di YouTube hanno cuore e stelle
+  come le altre: restano in Sonora, YouTube riceve solo il "Mi piace" dei video. Un brano
   del dispositivo li tiene anche se sposti o rinomini il file. Li accendi
   o li spegni in **Impostazioni → Personalizzazione → Copertine**.
 - **Solo preferiti** tiene solo ciò che ha il cuore, di qualsiasi fonte, anche tra i video.
@@ -100,6 +103,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
   artisti in cima ci sono stelle e cuore, e **Togli voto** se un voto c'è. Su un server ha anche **Scarica**, **Condividi**, **Avvia radio** per un artista, **Rinomina** ed
   **Elimina playlist** per una playlist. Una playlist o un album di YouTube si ascoltano interi e si scaricano da
   qui.
+- **La pagina di un album del dispositivo** elenca i brani per numero di traccia. Con un altro ordine, dal pulsante
+  **Numero traccia** in alto, al posto dei numeri tornano le copertine.
 - **Su un computer** o in una finestra larga la Libreria mette i brani in colonne (Titolo, Artista, Album, Durata),
   ha il campo **Filtra** e la barra di scorrimento.
 
@@ -109,7 +114,7 @@ Tornando alla Libreria la ritrovi com'era: stessa scheda, stessi filtri, stesso 
 
 <img src="img/playlist-sonora.png" alt="Una playlist Sonora" width="270">
 
-Negli album e nelle playlist di YouTube il **segnalibro** salva la pagina nella tua libreria di YouTube, e la toglie. Non
+Nelle playlist di YouTube il **segnalibro**, e negli album la stessa voce nel menu ⋮ in alto a destra, salva la pagina nella tua libreria di YouTube, e la toglie. Non
 è il cuore, che in Sonora segna i preferiti.
 
 **Nuova playlist** (nella scheda **Playlist** o da **Aggiungi a playlist**) chiede dove salvarla:
