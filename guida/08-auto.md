@@ -7,9 +7,9 @@ Sullo schermo dell'auto trovi le schede scelte da te, la coda e i comandi; la ri
 … su Sonora") cerca nelle fonti nell'ordine che hai deciso.
 
 **Preferiti** elenca i brani e i video con il cuore di tutte le fonti accese. Lo trovi in *Mix e playlist smart*, tra le
-playlist del dispositivo e nella scheda del server, accanto ad **Album preferiti**, che
-elenca gli album con il cuore del server, del dispositivo e delle altre fonti accese ed è anche nella scheda del
-dispositivo. A voce bastano "riproduci i miei
+playlist del dispositivo e nella scheda del server, accanto ad **Album preferiti** e
+**Artisti preferiti**, che elencano quelli con il cuore del server, del dispositivo e delle altre fonti accese e sono
+anche nella scheda del dispositivo. Tocca un artista per aprire i suoi album. A voce bastano "riproduci i miei
 preferiti" o "i brani preferiti": partono mescolati.
 
 ## Impostazioni per l'auto

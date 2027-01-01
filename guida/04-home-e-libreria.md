@@ -6,11 +6,12 @@
 
 La Home mette insieme le fonti accese nel menu:
 
-- in alto la **vetrina**, che fa scorrere alcuni album con **Riproduci** e **Riproduzione casuale**;
+- in alto la **vetrina**, che fa scorrere alcuni album con **Riproduci**, **Riproduzione casuale** e il **cuore**;
 - i **mix rapidi** (per esempio *Mix dal dispositivo*, *Top sul dispositivo*), che partono con un tocco; *Preferiti*
   mescola i brani e i video con il cuore di tutte le fonti accese;
 - i **ripiani** di ogni fonte, come *Aggiunti di recente* e *I più ascoltati*;
-- **Album preferiti** e **Artisti preferiti**: quelli con il cuore, di tutte le fonti accese. Se non ti servono li
+- **Album preferiti** e **Artisti preferiti**: quelli con il cuore, di tutte le fonti accese. Ci sono anche nella Home di un
+  singolo server e in quella del solo dispositivo. Se non ti servono li
   spegni o li sposti in **Personalizza Home**;
 
 La freccia accanto al titolo di un ripiano apre la Libreria su ciò che mostra, già ordinata come il ripiano.
@@ -74,7 +75,8 @@ la vista scelte restano anche dopo aver chiuso l'app.
   come le altre: restano in Sonora, YouTube riceve solo il "Mi piace" dei video. Un brano
   del dispositivo li tiene anche se sposti o rinomini il file. Li accendi
   o li spegni in **Impostazioni → Personalizzazione → Copertine**.
-- **Solo preferiti** tiene solo ciò che ha il cuore, di qualsiasi fonte, anche tra i video.
+- **Solo preferiti** tiene solo ciò che ha il cuore, di qualsiasi fonte, anche tra i video. Gli album e gli artisti di YouTube con il
+  cuore compaiono anche se non li hai salvati su YouTube.
 - **Valutazione**: in **Brani**, **Album**, **Artisti** e nei video, tocca una stella per vedere solo ciò che ha almeno
   quel voto, di qualsiasi fonte. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
 - **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di fonti diverse;
