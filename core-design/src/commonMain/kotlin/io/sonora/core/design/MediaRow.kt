@@ -40,7 +40,13 @@ import androidx.compose.ui.unit.dp
 @Immutable
 sealed interface MediaRowLead {
     @Immutable
-    data class Art(val wide: Boolean = false, val round: Boolean = false, val content: @Composable BoxScope.(Shape) -> Unit) : MediaRowLead
+    data class Art(
+        val wide: Boolean = false,
+        val round: Boolean = false,
+        /** Drawn over the art and not cut to its shape, such as a favorite's heart. */
+        val marks: (@Composable BoxScope.() -> Unit)? = null,
+        val content: @Composable BoxScope.(Shape) -> Unit,
+    ) : MediaRowLead
 
     @Immutable
     data class Number(val value: Int) : MediaRowLead
@@ -92,7 +98,10 @@ fun MediaRow(
             is MediaRowLead.Art -> {
                 val shape = if (lead.round) CircleShape else MediaRowArtShape
                 val size = if (lead.wide) Modifier.size(MediaRowArtSize * 16 / 9, MediaRowArtSize) else Modifier.size(MediaRowArtSize)
-                Box(contentModifier.then(size).clip(shape).alpha(if (dimmed) DIMMED_ALPHA else 1f), contentAlignment = Alignment.Center) { lead.content(this, shape) }
+                Box(contentModifier.then(size)) {
+                    Box(Modifier.matchParentSize().clip(shape).alpha(if (dimmed) DIMMED_ALPHA else 1f), contentAlignment = Alignment.Center) { lead.content(this, shape) }
+                    lead.marks?.invoke(this)
+                }
             }
             is MediaRowLead.Number -> Text(
                 lead.value.toString(),

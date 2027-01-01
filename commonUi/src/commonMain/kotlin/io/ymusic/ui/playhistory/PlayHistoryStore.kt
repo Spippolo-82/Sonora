@@ -257,9 +257,22 @@ class PlayHistoryStore(
             "SELECT video_id FROM yt_play_history ORDER BY watch_time DESC, tracked_at DESC LIMIT ?",
             limit,
         )
-        if (ids.isEmpty()) return@withContext emptyList()
+        val byId = cardsOf(ids)
+        ids.mapNotNull { byId[it] }
+    }
+
+    /** The videos kept under [ids], by id; the ones without a card are left out. */
+    suspend fun videoCards(ids: List<String>): Map<String, YtFeedItem> = withContext(io) {
+        ids.chunked(MAX_QUERY_IDS).fold(emptyMap()) { found, some -> found + cardsOf(some) }
+    }
+
+    /** Keeps [cards] for videos that have none. */
+    suspend fun keepCards(cards: List<VideoCard>) = withContext(io) { cards.forEach { insertCard(it, now()) } }
+
+    private fun cardsOf(ids: List<String>): Map<String, YtFeedItem> {
+        if (ids.isEmpty()) return emptyMap()
         val placeholders = ids.joinToString(",") { "?" }
-        val byId = driver.executeQuery(
+        return driver.executeQuery(
             null,
             """
             SELECT video_id, title, artist, thumbnail_url, duration, duration_ms
@@ -288,7 +301,6 @@ class PlayHistoryStore(
         ) {
             ids.forEachIndexed { i, id -> bindString(i, id) }
         }.value
-        ids.mapNotNull { byId[it] }
     }
 
     @OptIn(ExperimentalTime::class)
@@ -407,7 +419,7 @@ class PlayHistoryStore(
         }
     }
 
-    /** Drops the cards past [metadataQuota], never one of a ranked video: the chart can't show a video without its card. */
+    /** Drops the cards past [metadataQuota], never one of a ranked video or one with stars: their lists can't show a video without its card. */
     private fun cleanupMetadata() {
         driver.execute(
             null,
@@ -416,6 +428,7 @@ class PlayHistoryStore(
             WHERE video_id IN (
                 SELECT video_id FROM yt_video_metadata ORDER BY last_updated DESC LIMIT 999 OFFSET ?
             ) AND video_id NOT IN (SELECT video_id FROM yt_play_history)
+            AND 'yt:' || video_id NOT IN (SELECT key FROM item_marks WHERE rating > 0)
             """.trimIndent(),
             1,
         ) { bindLong(0, metadataQuota.toLong()) }
@@ -425,6 +438,9 @@ class PlayHistoryStore(
         const val DEFAULT_RETAIN = 200
         const val METADATA_QUOTA = 100
         private const val METADATA_CLEANUP_EVERY = 10
+
+        /** SQLite's oldest limit on the values of one query. */
+        private const val MAX_QUERY_IDS = 900
     }
 }
 
