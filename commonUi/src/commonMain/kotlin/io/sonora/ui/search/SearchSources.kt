@@ -55,7 +55,7 @@ internal fun podcastSearchSource(
     SearchSource(AppSource.Podcasts.key, AppSource.Podcasts.icon, label) { query ->
         val subscribed = podcasts.subscriptionsNow()
             .filter { it.title.contains(query, ignoreCase = true) || it.author.contains(query, ignoreCase = true) }
-        val episodes = downloads?.let { ServerOffline.downloadedStreams(it) }.orEmpty().map { it.second }
+        val episodes = downloads?.let { ServerOffline.downloadedStreams(it) }.orEmpty().asReversed().map { it.second }
             .filter { it.title.contains(query, ignoreCase = true) }
         val listed = try {
             podcasts.search(query)

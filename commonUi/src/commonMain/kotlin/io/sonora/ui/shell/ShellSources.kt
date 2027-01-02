@@ -269,7 +269,7 @@ internal fun shellLibrarySources(
         },
         AppSource.YouTubeMusic.key to { if (signedIn || markedYouTube.isNotEmpty()) youtubeMusicLibrarySource(youtubeMusicLabel, graph, youtubeRoutes, signedIn, markedYouTube) else null },
         AppSource.YouTube.key to { if (signedIn) youtubeVideoLibrarySource(youtubeLabel, graph, coordinator, routes.openItem, routes.downloadPlaylist) else null },
-        AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast, graph.downloads, playDownloads) } },
+        AppSource.Podcasts.key to { podcasts?.let { podcastLibrarySource(podcastsLabel, it, podcastsTab, routes.showPodcasts, routes.revealPodcast, graph, playDownloads) } },
         *otherLibraries.toTypedArray(),
     )
 }

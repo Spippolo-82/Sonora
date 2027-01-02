@@ -45,7 +45,11 @@ interface PodcastFeature : AppFeatureComponent {
     /** The podcast directory's matches for [term]. */
     suspend fun search(term: String): List<Podcast>
 
+    /** The newest episodes of every subscription. */
     suspend fun latest(): LatestEpisodes
+
+    /** Every episode of the subscriptions left halfway, however old, newest first. */
+    suspend fun started(): LatestEpisodes
 
     fun stateOf(audioUrl: String): EpisodeState?
 

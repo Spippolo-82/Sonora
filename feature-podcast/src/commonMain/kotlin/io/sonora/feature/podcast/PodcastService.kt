@@ -43,7 +43,7 @@ internal class PodcastService(
     private val tracker = PodcastProgress(features, store, scope, log)
     private val opening = MutableStateFlow<Podcast?>(null)
     private val latestLock = Mutex()
-    private var latestMemo: Triple<List<String>, TimeMark, LatestEpisodes>? = null
+    private var feedsMemo: Triple<List<String>, TimeMark, LatestEpisodes>? = null
 
     override val subscriptions: Flow<List<Podcast>> get() = store.subscriptions
     override val progress: Flow<Map<String, EpisodeState>> get() = store.progress
@@ -76,16 +76,27 @@ internal class PodcastService(
 
     override suspend fun search(term: String): List<Podcast> = PodcastDirectory.search(term)
 
-    /** The Home's shelf and showcase ask at once: one reading of the feeds serves both for a while. */
-    override suspend fun latest(): LatestEpisodes = latestLock.withLock {
+    override suspend fun latest(): LatestEpisodes = known().let { known ->
+        LatestEpisodes(known.episodes.groupBy { it.first.feedUrl }.values.flatMap { it.take(PER_PODCAST) }.sortedByDescending { it.second.publishedMs ?: 0L }.take(MAX_QUEUE), known.error)
+    }
+
+    override suspend fun started(): LatestEpisodes = known().let { known ->
+        LatestEpisodes(known.episodes.filter { (_, episode) -> stateOf(episode.audioUrl)?.let { !it.played && it.positionMs > 0 } == true }, known.error)
+    }
+
+    /**
+     * Each subscription's newest episodes and the ones played before, newest first. The Home's shelf and showcase ask at
+     * once: one reading of the feeds serves both for a while.
+     */
+    private suspend fun known(): LatestEpisodes = latestLock.withLock {
         val feeds = store.subscriptionsNow().map { it.feedUrl }
-        latestMemo?.let { (keys, at, result) -> if (keys == feeds && at.elapsedNow() < LATEST_REUSE) return@withLock result }
+        feedsMemo?.let { (keys, at, result) -> if (keys == feeds && at.elapsedNow() < LATEST_REUSE) return@withLock result }
         var firstError: Exception? = null
-        val episodes = PodcastDirectory.latest(store.subscriptionsNow(), PER_PODCAST, MAX_QUEUE) { podcast, e ->
+        val episodes = PodcastDirectory.latest(store.subscriptionsNow(), PER_PODCAST, { store.stateOf(it.audioUrl) != null }) { podcast, e ->
             log?.fork("podcasts")?.log(Logger.Level.WARN, "the feed of the podcast \"${podcast.title}\" could not be read", e)
             if (firstError == null) firstError = e
         }
-        LatestEpisodes(episodes, firstError).also { latestMemo = Triple(feeds, TimeSource.Monotonic.markNow(), it) }
+        LatestEpisodes(episodes, firstError).also { feedsMemo = Triple(feeds, TimeSource.Monotonic.markNow(), it) }
     }
 
     override fun stateOf(audioUrl: String): EpisodeState? = store.stateOf(audioUrl)
