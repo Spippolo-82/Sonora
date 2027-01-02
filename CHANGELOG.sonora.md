@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.3.11
 
 ### FIXED
 - Smart playlists with songs of several sources play whole from every menu, the quick mixes, the car and by voice ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
