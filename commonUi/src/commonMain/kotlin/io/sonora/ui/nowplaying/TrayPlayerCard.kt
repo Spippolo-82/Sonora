@@ -52,10 +52,10 @@ import io.ymusic.ui.resources.cd_open_app
 import io.ymusic.ui.resources.cd_previous
 import io.ymusic.ui.resources.mini_player_nothing_playing
 import io.ymusic.ui.resources.tray_next
-import io.ymusic.ui.server.FavoriteButton
+import io.ymusic.ui.server.MarkButtons
 import org.jetbrains.compose.resources.stringResource
 
-/** The whole of the tray's popup, in the cover's colors: the song with its heart, seek, transport and what comes next. */
+/** The whole of the tray's popup, in the cover's colors: the song with its stars and heart, seek, transport and what comes next. */
 @Composable
 fun TrayPlayerCard(graph: AppGraph, onOpenApp: () -> Unit, onClose: () -> Unit) {
     val seekStyle by remember(graph) { graph.settings.flow(AppSettings.playerSeekStyle) }.collectAsStateWithLifecycle()
@@ -94,7 +94,7 @@ private fun TrayCard(graph: AppGraph, onOpenApp: () -> Unit, onClose: () -> Unit
                     )
                 }
             }
-            FavoriteButton(graph.playback, iconSize = 22.dp)
+            MarkButtons(graph.playback, iconSize = 22.dp)
         }
         PlayerSeekRow(player, Modifier.padding(top = 10.dp))
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

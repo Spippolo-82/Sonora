@@ -325,7 +325,7 @@ private fun RatingBar(shown: Int, tappable: Boolean, modifier: Modifier, onRemov
 }
 
 /**
- * Puts a popup above its anchor, its end edge on the anchor's, kept inside the window. It keeps where it put both, in
+ * Puts a popup above its anchor, or below where there is no room above, its end edge on the anchor's, kept inside the window. It keeps where it put both, in
  * the anchor's window: on Android the popup is a window of its own, so the bar cannot measure itself against the star.
  */
 private class AboveEndPosition(private val gap: Int) : PopupPositionProvider {
@@ -340,7 +340,7 @@ private class AboveEndPosition(private val gap: Int) : PopupPositionProvider {
         anchorX = anchorBounds.left
         barX = placedX
         barWidth = popupContentSize.width
-        return IntOffset(placedX, y.coerceAtLeast(0))
+        return IntOffset(placedX, if (y >= 0) y else (anchorBounds.bottom + gap).coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0)))
     }
 }
 

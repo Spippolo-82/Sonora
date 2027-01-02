@@ -83,7 +83,7 @@ internal fun LandscapeNowPlaying(
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
                     PlayerTopBar(coordinator, onClose, background = Color.Transparent)
                     QueuePane(coordinator, largeRows, focusCurrent = true)
-                    PlayerActionRow(coordinator, favorite = true, onQueue = null)
+                    PlayerActionRow(coordinator, marked = true, onQueue = null)
                 }
             }
         }

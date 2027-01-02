@@ -151,7 +151,7 @@ private fun BarNowPlaying(
             )
             GoToArtistLine(coordinator, item, status, TextStyle(fontSize = 13.sp, color = DesignColors.InkSecondary))
         }
-        io.ymusic.ui.server.FavoriteButton(coordinator, iconSize = BarSmallIcon, hitSize = BarSmallHit)
+        io.ymusic.ui.server.MarkButtons(coordinator, iconSize = BarSmallIcon, hitSize = BarSmallHit)
     }
 }
 
