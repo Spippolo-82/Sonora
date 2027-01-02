@@ -4,9 +4,13 @@ Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
 ## Unreleased
 
+### NEW
+- The stars stand beside the heart in the landscape player, the desktop bar and the tray card too ([04ac45e](https://github.com/Spippolo-82/Sonora/commit/04ac45ea2c6ec49d09ad004435f56c174d041331))
+
 ### FIXED
 - A heart or rating taken away no longer comes back in smart playlists and Favorites ([dc97e79](https://github.com/Spippolo-82/Sonora/commit/dc97e798b2c6e94000fe0f317c31a020a8a3906e))
 - Search and similar artists show the heart given to a server's artist in another app ([dc97e79](https://github.com/Spippolo-82/Sonora/commit/dc97e798b2c6e94000fe0f317c31a020a8a3906e))
+- Podcast episodes no longer show a heart and stars ([04ac45e](https://github.com/Spippolo-82/Sonora/commit/04ac45ea2c6ec49d09ad004435f56c174d041331))
 
 ## 4.3.6
 
