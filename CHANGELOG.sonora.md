@@ -2,6 +2,25 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Folders and playlists of every source: a row with the count, the heart and the star, which narrow the list; on Plex only the star ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+- Folders, playlists and a server's songs: a long press picks several songs to queue, add to a playlist or download ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+- Android Auto: the device's tab has albums, artists and folders ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+- Android Auto: podcasts have In progress, which goes on from where you were ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+- A downloaded episode has a green check, and its menu removes the download ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+
+### FIXED
+- The notification keeps the heart while the song is paused ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+- Songs of the phone and of YouTube offer the same menu entries in every list, search included ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+
+### IMPROVED
+- A long press on an album, artist or playlist in the Library opens its menu ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+- Album, artist and playlist pages have the same menu whatever the source: play next, add to the end, add to a playlist, download ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+- Episodes and podcasts have the same menu everywhere, with Play next ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+- Downloads: a finished one can be played next or added to the end of the queue ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
+
 ## 4.3.11
 
 ### FIXED
