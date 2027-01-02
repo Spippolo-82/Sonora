@@ -75,7 +75,8 @@ internal fun rememberCoverMark(item: MarkedItem?): CoverMark = rememberCoverMark
 /** What the heart and stars of [item] are kept under, a downloaded copy's being its song's; null until known. */
 @Composable
 internal fun rememberMarkUri(graph: AppGraph, item: PlayableItem, ref: String? = null): MediaUri? {
-    val uri = remember(graph, item, ref) { ref?.let(SourceTracks::uriOfRef) ?: graph.tracks.uriOf(item) }
+    val episodes by graph.episodeFiles.collectAsState()
+    val uri = remember(graph, item, ref, episodes) { ref?.let(SourceTracks::uriOfRef) ?: graph.markUriOf(item) }
     return produceState(uri, uri) { value = uri?.let { graph.tracks.originOf(it) } }.value
 }
 

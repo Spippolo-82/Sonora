@@ -157,7 +157,7 @@ private fun SelectionPlayMenu(selection: MultiSelection<Long>, selected: List<Me
                     selection.end()
                 },
             ),
-            marks = selected.mapNotNull { coordinator.graph.tracks.uriOf(it.toLocalMedia())?.let(::MarkedItem) },
+            marks = selected.mapNotNull { coordinator.graph.markUriOf(it.toLocalMedia())?.let(::MarkedItem) },
         ),
         inFocusableItem = false,
     )
@@ -235,6 +235,6 @@ internal fun songActions(song: MediaStoreItem, coordinator: PlaybackCoordinator,
             radioLabel to SwipeAction.Radio,
             addToPlaylistLabel to SwipeAction.AddToPlaylist,
         ),
-        mark = coordinator.graph.tracks.uriOf(song.toLocalMedia()),
+        mark = coordinator.graph.markUriOf(song.toLocalMedia()),
     )
 }

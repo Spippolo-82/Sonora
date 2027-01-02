@@ -33,7 +33,8 @@ internal val LocalPlayback = staticCompositionLocalOf<PlaybackCoordinator?> { nu
 @Composable
 internal fun rememberItemMark(coordinator: PlaybackCoordinator, item: PlayableItem?): ItemMarkState {
     val sources by coordinator.graph.core.sources.activeSources.collectAsStateWithLifecycle()
-    return rememberItemMark(coordinator, remember(item, sources) { item?.let(coordinator.graph.tracks::uriOf) })
+    val episodes by coordinator.graph.episodeFiles.collectAsStateWithLifecycle()
+    return rememberItemMark(coordinator, remember(item, sources, episodes) { item?.let(coordinator.graph::markUriOf) })
 }
 
 /**

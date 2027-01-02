@@ -296,7 +296,7 @@ private fun queueItemActions(coordinator: PlaybackCoordinator, index: Int, item:
             download to SwipeAction.Download,
             shareLabel to SwipeAction.Share,
         ),
-        mark = coordinator.graph.tracks.uriOf(item),
+        mark = coordinator.graph.markUriOf(item),
         art = { item.displayThumbnailUrl },
     )
 }

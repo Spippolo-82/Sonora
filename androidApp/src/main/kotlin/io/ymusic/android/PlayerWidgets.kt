@@ -57,7 +57,7 @@ internal const val ACTION_WIDGET_PREV = "io.ymusic.android.widget.PREV"
 internal const val ACTION_WIDGET_FAVORITE = "io.ymusic.android.widget.FAVORITE"
 internal val WIDGET_ACTIONS = setOf(ACTION_WIDGET_PLAY, ACTION_WIDGET_PAUSE, ACTION_WIDGET_NEXT, ACTION_WIDGET_PREV, ACTION_WIDGET_FAVORITE)
 
-/** Whether the song playing is a favorite, as the playback service knows it; null while nothing plays. */
+/** Whether the song playing is a favorite, as the playback service knows it; null while nothing plays, and for a podcast's episode. */
 internal object NowPlayingFavorite {
     val starred = MutableStateFlow<Boolean?>(null)
 }

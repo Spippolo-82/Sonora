@@ -353,7 +353,7 @@ private suspend fun libraryPage(
     val origins = coordinator.graph.tracks.copies().entries.associate { (track, file) -> file to track }
     fun track(song: MediaStoreItem): ContextTrack {
         val item = song.toLocalMedia()
-        val uri = origins[item.uri] ?: coordinator.graph.tracks.uriOf(item)
+        val uri = origins[item.uri] ?: coordinator.graph.markUriOf(item)
         return ContextTrack(song.title, minutes(song.durationMs), song.id == playingId, uri?.let(::MarkedItem)) { songActions(song, coordinator, onSelect = null) }
     }
     val byArtist = all.filter { artistName != null && it.artist?.trim().equals(artistName, ignoreCase = true) }
