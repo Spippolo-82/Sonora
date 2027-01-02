@@ -27,6 +27,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okio.IOException
 import kotlin.time.Clock
 import io.ymusic.ui.server.errorText as serverErrorText
 
@@ -128,7 +129,14 @@ internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist
     val stats = SmartStats.load(graph)
     val picked = withContext(Dispatchers.Default) { graph.smartPlaylists.pick(playlist, candidates, stats, Clock.System.now().toEpochMilliseconds()) }
     val listed = picked.filterIsInstance<AppSmartSong.Source>().filter { it.song.item == null }
-    val playable = listed.zip(graph.tracks.items(listed.map { it.song.of.track }, graph.tracks.copies())).toMap()
+    val streams = try {
+        graph.tracks.items(listed.map { it.song.of.track }, graph.tracks.copies())
+    } catch (e: IOException) {
+        if (picked.size == listed.size) throw e
+        graph.logger?.fork("smart-playlist")?.log(Logger.Level.WARN, "the sources gave no addresses, playing the songs that need none", e)
+        listed.map { null }
+    }
+    val playable = listed.zip(streams).toMap()
     val items = mutableListOf<PlayableItem>()
     val refs = mutableListOf<String?>()
     for (song in picked) {
