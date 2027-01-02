@@ -82,7 +82,8 @@ data class CanonicalArtist(
     val name: String,
     val albumCount: Int? = null,
     val artworkUrl: String? = null,
-    /** As [CanonicalAlbum.rating]. */
+    /** As [CanonicalAlbum]'s. */
+    val favorite: Boolean? = null,
     val rating: Int? = null,
 ) : CanonicalEntity {
     init {

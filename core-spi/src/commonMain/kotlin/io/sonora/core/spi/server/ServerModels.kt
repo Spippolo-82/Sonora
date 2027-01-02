@@ -45,7 +45,7 @@ data class ServerAccount(
 enum class RatedKind { Song, Album, Artist }
 
 /** [coverId] is what [MusicServer.coverUrl] takes; null when the server has no art for it. [rating] is 1 to 5 stars, null for none. */
-data class ServerArtist(val id: String, val name: String, val albumCount: Int?, val coverId: String? = null, val rating: Int? = null)
+data class ServerArtist(val id: String, val name: String, val albumCount: Int?, val coverId: String? = null, val rating: Int? = null, val starred: Boolean = false)
 
 data class ServerAlbum(
     val id: String,

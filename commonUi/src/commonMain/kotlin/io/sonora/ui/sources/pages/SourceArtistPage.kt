@@ -141,7 +141,7 @@ internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
                             width = MediaCardRound,
                             modifier = Modifier.clip(MediaCardShape).itemPress({ page.open(other) }, entityMenu(other)).padding(bottom = CardTextBottom),
                             round = true,
-                            overlay = { CoverBadgeMarks(rememberCoverMark(other.markUri(), stars = other.rating), round = true) },
+                            overlay = { CoverBadgeMarks(rememberCoverMark(other.markUri(), other.favorite, other.rating), round = true) },
                         ) { shape ->
                             ArtImage(other.artworkUrl, shape) { ThumbPlaceholder(Symbols.Outlined.Person, 32.dp) }
                         }

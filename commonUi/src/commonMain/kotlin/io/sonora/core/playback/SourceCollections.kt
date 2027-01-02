@@ -37,12 +37,25 @@ internal class SourceCollections(private val graph: AppGraph, private val log: L
         if (source.sourceType == LocalSource.SOURCE_TYPE) return library.libraryTracks().map { CollectedSong(it) }
         val key = "${source.sourceType}/${source.id}"
         val now = Clock.System.now().toEpochMilliseconds()
-        lock.withLock { memory[key] }?.takeIf { now - it.first < MEMORY_MS }?.let { return it.second }
+        lock.withLock { memory[key] }?.takeIf { now - it.first < MEMORY_MS }?.let { return current(it) }
         val saved = source.capability<MusicServerCapability>()?.let { saved(it.server, now) }
         val songs = saved?.second ?: library.libraryTracks()
         val all = if (library.wholeLibrary) songs.map { CollectedSong(it) } else withHeard(songs, source)
-        lock.withLock { memory[key] = (saved?.first ?: now) to all }
-        return all
+        val read = (saved?.first ?: now) to all
+        lock.withLock { memory[key] = read }
+        return current(read)
+    }
+
+    /** The songs of [read] without the hearts and stars taken away since. */
+    private suspend fun current(read: Pair<Long, List<CollectedSong>>): List<CollectedSong> {
+        val taken = graph.takenMarks.after(read.first)
+        if (taken.none) return read.second
+        return read.second.map { song ->
+            val uri = song.of.track.uri
+            val heart = taken.heart(uri)
+            val stars = taken.stars(uri)
+            if (!heart && !stars) song else CollectedSong(song.of.copy(favorite = song.of.favorite.takeIf { !heart }, rating = song.of.rating.takeIf { !stars }), song.item)
+        }
     }
 
     /** How much each of [source]'s songs was heard here, by [titleKey]. */

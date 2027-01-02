@@ -93,6 +93,7 @@ internal object SubsonicProtocol {
         albumCount = o.intOrNull("albumCount") ?: 0,
         coverId = o.stringOrNull("coverArt"),
         rating = o.intOrNull("userRating")?.takeIf { it in 1..5 },
+        starred = o.stringOrNull("starred") != null,
     )
 
     internal fun album(o: JsonObject) = ServerAlbum(

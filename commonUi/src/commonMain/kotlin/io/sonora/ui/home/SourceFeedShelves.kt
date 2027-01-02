@@ -106,8 +106,8 @@ private fun FeedShelf(graph: AppGraph, shelf: HomeShelf, opener: CanonicalOpener
     val tracks = remember(shelf) { shelf.items.filterIsInstance<CanonicalTrack>() }
     ShelfItems(shelf.items, key = { it.uri.toString() }) { entity ->
         val (title, subtitle) = entity.lines()
-        val album = entity as? CanonicalAlbum
-        val mark = rememberCoverMark(rememberMarkUri(graph, entity), album?.favorite, album?.rating)
+        val (liked, stars) = entity.listedMark()
+        val mark = rememberCoverMark(rememberMarkUri(graph, entity), liked, stars)
         val round = entity is CanonicalArtist
         ArtShelfCard(entity.art(), title, subtitle, entity.placeholder(), round = round, overlay = { CoverBadgeMarks(mark, round) }, menu = entityMenu(entity)) {
             if (entity is CanonicalTrack) opener.play(tracks, tracks.indexOf(entity)) else opener.open(entity)
@@ -129,6 +129,14 @@ private fun CanonicalEntity.lines(): Pair<String, String?> = when (this) {
     is CanonicalAlbum -> title to artists.joinToString(", ") { it.name }.ifEmpty { null }
     is CanonicalArtist -> name to null
     is CanonicalPlaylist -> name to owner
+}
+
+/** The heart and stars its source listed with it. */
+private fun CanonicalEntity.listedMark(): Pair<Boolean?, Int?> = when (this) {
+    is CanonicalTrack -> favorite to rating
+    is CanonicalAlbum -> favorite to rating
+    is CanonicalArtist -> favorite to rating
+    is CanonicalPlaylist -> null to null
 }
 
 private fun CanonicalEntity.art(): String? = when (this) {

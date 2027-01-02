@@ -88,6 +88,7 @@ internal class ServerMappers(private val server: MusicServer) {
         name = artist.name,
         albumCount = artist.albumCount,
         artworkUrl = art(artist.coverId),
+        favorite = artist.starred.takeIf { server.starsArtists },
         rating = artist.rating,
     )
 
