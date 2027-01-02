@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
@@ -58,7 +59,8 @@ fun AsyncImage(
  * covers it (see [ImageRequest]). A null [key] or empty [sources] shows [placeholder].
  *
  * Shows [placeholder] while loading and [error] (falling back to [placeholder]) when the load
- * fails; the failure is logged, never thrown into composition. A memory-cached image draws on the
+ * fails; the failure is logged, never thrown into composition, and one of the network is tried again while the image
+ * is on screen. A memory-cached image draws on the
  * FIRST frame (synchronous peek), so scrolling back never flashes the placeholder. On resize the
  * already-shown bitmap stays; only a growth of at least [RELOAD_GROWTH_PX] in a dimension warrants
  * a sharper decode (shrinking just downscales), and the reload waits [RESIZE_SETTLE_MS] for the
@@ -123,18 +125,24 @@ fun AsyncImage(
             }
             loadedFor = sizePx
             val arrivesLate = crossfadeMs > 0 && loaded == null && loader.peek(request) == null
-            try {
-                val bitmap = loader.load(request)
-                if (arrivesLate) alpha.snapTo(0f)
-                loaded = bitmap
-                failed = false
-                if (arrivesLate) alpha.animateTo(1f, tween(crossfadeMs))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                loader.logger?.log(loadFailureLevel(e), "load failed: $key", e)
-                // A failed sharper re-decode keeps the bitmap already showing.
-                failed = loaded == null
+            var attempt = 0
+            while (true) {
+                try {
+                    val bitmap = loader.load(request)
+                    if (arrivesLate) alpha.snapTo(0f)
+                    loaded = bitmap
+                    failed = false
+                    if (arrivesLate) alpha.animateTo(1f, tween(crossfadeMs))
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    loader.logger?.log(if (attempt == 0) loadFailureLevel(e) else Logger.Level.DEBUG, "load failed: $key", e)
+                    // A failed sharper re-decode keeps the bitmap already showing.
+                    failed = loaded == null
+                    if (!failed || (e as? ImageLoadException)?.reason != ImageLoadException.Reason.Network) break
+                }
+                loader.awaitRetry(attempt++)
             }
         }
     }

@@ -16,7 +16,7 @@ La Home mette insieme le fonti accese nel menu:
 
 La freccia accanto al titolo di un ripiano apre la Libreria su ciò che mostra, già ordinata come il ripiano.
 
-Il mini player in basso mostra il brano in riproduzione: toccalo per aprire la pagina di riproduzione.
+Il mini player in basso mostra il brano in riproduzione, con la copertina o il video: toccalo per aprire la pagina di riproduzione.
 
 All'inizio, quando non c'è ancora niente da mostrare, la Home dà il **Benvenuto in Sonora** con tre scorciatoie:
 **Aggiungi un server**, **Scegli una cartella** di brani sul dispositivo e **Tutte le fonti**.

@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +65,7 @@ import io.ymusic.player.showsVideo
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.SettingsStore
 import io.ymusic.settings.flow
+import io.ymusic.ui.icons.Symbols
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -107,12 +109,10 @@ private class AudioOnlyMemo(var value: Boolean)
 internal fun AudioOnlyCover(
     url: String?,
     modifier: Modifier = Modifier,
+    iconSize: Dp = 40.dp,
 ) {
-    Box(
-        modifier.clip(RectangleShape).background(DesignColors.Placeholder),
-        contentAlignment = Alignment.Center,
-    ) {
-        ArtImage(url, RectangleShape)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        ArtImage(url, RectangleShape) { ThumbPlaceholder(Symbols.Default.MusicNote, iconSize) }
     }
 }
 

@@ -158,6 +158,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.last
@@ -1043,6 +1044,7 @@ class YMusicApplication : Application() {
             )
         }
         appScope.launch { graph.episodes.downloaded.collect(shared.mediaStore::leaveOut) }
+        appScope.launch { io.sonora.source.server.HomeNetwork.changes.drop(1).collect { shared.imageLoader.networkReturned() } }
         tagEditor?.let { editor ->
             installTags(graph.core.features, graph.core.uiExtensions, editor, graph.core.sources, graph.openDocument, appScope, rootLogger)
         }
