@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.3.12
 
 ### NEW
 - Folders and playlists of every source: a row with the count, the heart and the star, which narrow the list; on Plex only the star ([2432a96](https://github.com/Spippolo-82/Sonora/commit/2432a966d6b873ae1794a4fa0f36f288dc478bf2))
