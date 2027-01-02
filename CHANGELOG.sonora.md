@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.3.7
 
 ### NEW
 - The stars stand beside the heart in the landscape player, the desktop bar and the tray card too ([04ac45e](https://github.com/Spippolo-82/Sonora/commit/04ac45ea2c6ec49d09ad004435f56c174d041331))
