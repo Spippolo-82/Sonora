@@ -3,9 +3,7 @@ package io.ymusic.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -15,6 +13,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.ymusic.ui.resources.Res
@@ -78,16 +78,31 @@ internal fun <T> ShelfItems(
         }
         return
     }
-    // A few dozen cards at most: a plain scrolling row of columns, so each column sizes to its cards.
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = horizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(gap),
-    ) {
-        shown.chunked(layout.rows).forEach { column ->
-            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                column.forEach { item ->
-                    key(key(item)) { Box(Modifier.refreshMotion(new = key(item) !in firstKeys)) { content(item) } }
+    // A few dozen cards at most, so all of them are composed.
+    CardGrid(layout.rows, gap, Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = horizontalPadding)) {
+        shown.forEach { item ->
+            key(key(item)) { Box(Modifier.refreshMotion(new = key(item) !in firstKeys)) { content(item) } }
+        }
+    }
+}
+
+/** Cards filled top to bottom in columns of [rows]; each row is as tall as its tallest card, so its covers line up. */
+@Composable
+private fun CardGrid(rows: Int, gap: Dp, modifier: Modifier, cards: @Composable () -> Unit) {
+    Layout(cards, modifier) { measurables, _ ->
+        val columns = measurables.map { it.measure(Constraints()) }.chunked(rows)
+        val space = gap.roundToPx()
+        val widths = columns.map { column -> column.maxOf { it.width } }
+        val heights = List(columns.firstOrNull()?.size ?: 0) { row -> columns.maxOf { it.getOrNull(row)?.height ?: 0 } }
+        layout(widths.sum() + space * (widths.size - 1).coerceAtLeast(0), heights.sum() + space * (heights.size - 1).coerceAtLeast(0)) {
+            var x = 0
+            columns.forEachIndexed { index, column ->
+                var y = 0
+                column.forEachIndexed { row, card ->
+                    card.placeRelative(x, y)
+                    y += heights[row] + space
                 }
+                x += widths[index] + space
             }
         }
     }
