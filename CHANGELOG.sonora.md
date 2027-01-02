@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.3.10
 
 ### NEW
 - Android Auto: Podcasts has Downloaded, which plays without the network ([9ef50b5](https://github.com/Spippolo-82/Sonora/commit/9ef50b5638e50d818abfb769b58f43e8b1ab5046))
