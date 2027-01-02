@@ -14,6 +14,7 @@ compaiono anche nella scheda **Podcast** della Libreria.
 La pagina di un podcast ha in cima **Riproduci**, **Riproduzione casuale** e **Iscriviti**, come quella di un
 album. Tocca un episodio per ascoltarlo. Sonora ricorda il punto in cui eri: sotto l'episodio leggi quanto **manca** alla
 fine. Il cerchio accanto a ogni episodio lo segna come ascoltato; toccalo di nuovo per segnarlo come da ascoltare.
+Gli episodi non hanno cuore e stelle.
 
 Il menu ⋮ di un episodio ha **Aggiungi in fondo alla coda**, **Aggiungi a playlist**, **Scarica**, **Condividi** e
 **Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la fonte Podcast scelta.

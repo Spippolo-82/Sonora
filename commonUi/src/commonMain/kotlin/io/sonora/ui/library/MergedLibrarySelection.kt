@@ -93,6 +93,6 @@ internal fun LibrarySelectionBar(graph: AppGraph, coordinator: PlaybackCoordinat
 }
 
 private fun SearchHit.marked(graph: AppGraph): MarkedItem? = when (val song = track) {
-    is LibraryTrack.Local -> graph.tracks.uriOf(song.song.toLocalMedia())?.let(::MarkedItem)
+    is LibraryTrack.Local -> graph.markUriOf(song.song.toLocalMedia())?.let(::MarkedItem)
     else -> rated?.let { MarkedItem(it, liked, stars) }
 }

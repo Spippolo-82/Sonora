@@ -411,6 +411,17 @@ class AppGraph(
         )
     }
 
+    internal val episodes = io.sonora.core.marks.EpisodeItems(core.features, downloads, processScope, logger?.fork("marks"))
+
+    /** Changes when more items turn out to be episodes, for what shows a [markUriOf]. */
+    val episodeFiles get() = episodes.files
+
+    /** What the heart and stars of [item] are kept under; null for a podcast's episode, which has none. */
+    fun markUriOf(item: io.ymusic.player.PlayableItem): io.sonora.core.model.MediaUri? = if (episodes.has(item)) null else tracks.uriOf(item)
+
+    /** [markUriOf] for what [task] downloads. */
+    internal fun markUriOf(task: io.ymusic.download.DownloadTask): io.sonora.core.model.MediaUri? = if (episodes.has(task)) null else tracks.uriOf(task)
+
     /** Keeps the marks of device songs on their files; null without a library or a place to keep them. */
     internal val fileMarks by lazy {
         val store = mediaStore ?: return@lazy null

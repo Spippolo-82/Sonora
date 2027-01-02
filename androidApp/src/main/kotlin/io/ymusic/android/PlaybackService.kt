@@ -242,9 +242,9 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         serviceScope.launch {
-            player.queue.map { it.currentItem }.distinctUntilChanged().collectLatest { item ->
+            combine(player.queue, graph.episodeFiles) { queue, _ -> queue.currentItem?.let { it to graph.markUriOf(it) } }.distinctUntilChanged().collectLatest { playing ->
                 favorite.value = null
-                val song = item?.let { graph.tracks.originOf(it) } ?: return@collectLatest
+                val song = playing?.second?.let { graph.tracks.originOf(it) } ?: return@collectLatest
                 launch { graph.marks.refresh(song) }
                 graph.marks.mark(song).collect { favorite.value = it.liked }
             }
@@ -294,7 +294,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var resumeJob: Job? = null
 
-    /** Whether the current song is a favorite; null while nothing plays. */
+    /** Whether the current song is a favorite; null while nothing plays, and for a podcast's episode. */
     private val favorite = NowPlayingFavorite.starred
 
     private data class ButtonState(

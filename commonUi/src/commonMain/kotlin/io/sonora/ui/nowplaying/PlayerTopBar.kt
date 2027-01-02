@@ -32,6 +32,7 @@ import io.ymusic.settings.flow
 import io.ymusic.settings.put
 import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.DesignColors
+import io.ymusic.ui.HoldRatingStar
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.PlayerActionButtons
 import io.ymusic.ui.PlayerActionSlots
@@ -107,15 +108,17 @@ internal val PlayerActionHit = 48.dp
 
 /**
  * The thumb's row under the controls: the user's first buttons, then ⋮ holding the rest.
- * [favorite] adds the heart where the title has none beside it; [onQueue] null leaves the queue out.
+ * [marked] adds the heart and the stars where the title has none beside it; [onQueue] null leaves the queue out.
  */
 @Composable
-internal fun PlayerActionRow(coordinator: PlaybackCoordinator, favorite: Boolean, onQueue: (() -> Unit)?) {
+internal fun PlayerActionRow(coordinator: PlaybackCoordinator, marked: Boolean, onQueue: (() -> Unit)?) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 12.dp, bottom = 8.dp)) {
-        val fixed = 1 + (if (favorite) 1 else 0)
+        val mark = if (marked) io.ymusic.ui.server.rememberPlayingMark(coordinator) else null
+        val fixed = 1 + listOfNotNull(mark?.liked, mark?.rating).size
         val slots = ((maxWidth / (PlayerActionHit + 8.dp)).toInt() - fixed).coerceIn(0, PlayerActionSlots)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            if (favorite) io.ymusic.ui.server.FavoriteButton(coordinator, hitSize = PlayerActionHit)
+            mark?.let { io.ymusic.ui.server.FavoriteButton(it, hitSize = PlayerActionHit) }
+            mark?.rating?.let { stars -> HoldRatingStar(stars, mark.rate, hitSize = PlayerActionHit) }
             PlayerActionButtons(coordinator, onQueue, slots) { overflow -> PlayerMoreMenu(coordinator, overflow) }
         }
     }

@@ -316,7 +316,7 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             onCancel = if (cancelable.isEmpty()) null else ({ confirming = SelectionConfirm.Cancel(cancelable.map { it.id }) }),
             onRemove = { confirming = SelectionConfirm.Remove(selectedTasks.map { it.id }) },
             onDelete = if (deletableItems.isEmpty()) null else ({ confirming = SelectionConfirm.Delete(deletableItems) }),
-            marks = remember(selectedTasks) { selectedTasks.mapNotNull(graph.tracks::uriOf).distinct().map(::MarkedItem) },
+            marks = remember(selectedTasks) { selectedTasks.mapNotNull { graph.markUriOf(it) }.distinct().map(::MarkedItem) },
         )
     }
 
@@ -382,7 +382,7 @@ fun DownloadsScreen(graph: AppGraph, coordinator: PlaybackCoordinator) {
             items(shown, key = { task -> task.id }) { task ->
                 DownloadRow(
                     task, service,
-                    mark = remember(task.id, task.fileUri) { graph.tracks.uriOf(task) },
+                    mark = remember(task.id, task.fileUri) { graph.markUriOf(task) },
                     waitingForWifi = waitingForWifi > 0,
                     retryIn = retries[task.id]?.let { inText(it, nowMs) },
                     modifier = Modifier.animateItem(),
