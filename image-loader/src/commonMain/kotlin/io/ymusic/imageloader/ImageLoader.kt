@@ -125,6 +125,21 @@ class ImageLoader(
     suspend fun loadOrNull(url: String, maxWidth: Int, maxHeight: Int): ImageBitmap? =
         loadOrNull(ImageRequest.of(url, maxWidth, maxHeight))
 
+    /** [load], tried again for as long as the network fails it and the image is still [wanted]. */
+    suspend fun loadRetrying(request: ImageRequest, cacheInMemory: Boolean = true, wanted: () -> Boolean = { true }): ImageBitmap {
+        var attempt = 0
+        while (true) {
+            try {
+                return load(request, cacheInMemory)
+            } catch (e: ImageLoadException) {
+                if (e.reason != ImageLoadException.Reason.Network) throw e
+                logger?.log(if (attempt == 0) Logger.Level.WARN else Logger.Level.DEBUG, "load failed, retrying: ${request.key}", e)
+                awaitRetry(attempt++)
+                if (!wanted()) throw e
+            }
+        }
+    }
+
     /**
      * The image for [request], scaled down to cover (or fit) its size, aspect kept, never upscaled.
      * Suspends until loaded; throws [ImageLoadException] (the last source's reason, NotFound only

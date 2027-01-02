@@ -41,6 +41,9 @@ class ImageLoaderBitmapLoader(
     // and media3 publishes one bitmap under two keys, so the second key's rescale throws on the recycled bitmap.
     private val maxPx = minOf(ARTWORK_MAX_PX, sessionBitmapLimit)
 
+    /** The artwork asked for last: an earlier one is not worth retrying. */
+    @Volatile private var current: String? = null
+
     override fun supportsMimeType(mimeType: String): Boolean = mimeType.startsWith("image/")
 
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> = future {
@@ -56,7 +59,8 @@ class ImageLoaderBitmapLoader(
         } else {
             uri.toString()
         }
-        imageLoader.load(artImageRequest(target, maxPx, maxPx), cacheInMemory = false).asAndroidBitmap().fitWithin(maxPx)
+        current = target
+        imageLoader.loadRetrying(artImageRequest(target, maxPx, maxPx), cacheInMemory = false) { current == target }.asAndroidBitmap().fitWithin(maxPx)
     }
 
     /** Subsampled decodes land up to 2x the request; finish the downscale exactly. */

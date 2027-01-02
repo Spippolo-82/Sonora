@@ -32,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -148,6 +149,7 @@ class PlayerWidgets(
     private var live: WidgetState? = null
     private var imageLoader: ImageLoader? = null
     private var artTriedFor: String? = null
+    private var artJob: Job? = null
     private var art: WidgetArt? = null
     private var snapshotLoaded = false
     private var snapshotTrack: WidgetTrack? = null
@@ -216,14 +218,23 @@ class PlayerWidgets(
         persisted = track to saved?.url
     }
 
-    private suspend fun render(state: WidgetState) = withContext(Dispatchers.Default) {
+    private suspend fun render(state: WidgetState): Unit = withContext(Dispatchers.Default) {
         val ids = WidgetKind.entries.associateWith { manager.getAppWidgetIds(ComponentName(context, it.provider)) }
         if (ids.values.all { it.isEmpty() }) return@withContext
         val url = state.track?.artUrl
         val loader = imageLoader
         if (url != null && url != artTriedFor && loader != null) {
             artTriedFor = url
-            art = loadArt(url, loader)
+            // On its own: the next state cancels this render, and a slow or failing cover must not hold it up.
+            artJob?.cancel()
+            artJob = scope.launch {
+                val loaded = loadArt(url, loader) ?: return@launch
+                mutex.withLock {
+                    if (artTriedFor != url) return@withLock
+                    art = loaded
+                    live?.let { render(it) }
+                }
+            }
         }
         val shown = art?.takeIf { it.url == url }
         val track = state.track
@@ -237,7 +248,7 @@ class PlayerWidgets(
     }
 
     private suspend fun loadArt(url: String, loader: ImageLoader): WidgetArt? = try {
-        val source = loader.load(artImageRequest(url, ART_SOURCE_PX, ART_SOURCE_PX), cacheInMemory = false).asAndroidBitmap()
+        val source = loader.loadRetrying(artImageRequest(url, ART_SOURCE_PX, ART_SOURCE_PX), cacheInMemory = false).asAndroidBitmap()
         deriveArt(url, source)
     } catch (e: CancellationException) {
         throw e
