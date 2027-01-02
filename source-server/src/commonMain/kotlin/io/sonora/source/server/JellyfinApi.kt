@@ -149,6 +149,7 @@ internal abstract class JellyfinApi(val account: ServerAccount, protected val ht
                 name = o.stringOrNull("Name").orEmpty(),
                 albumCount = o.intOrNull("AlbumCount"),
                 coverId = id.takeIf { o.hasPrimaryImage() },
+                starred = o.objectOrNull("UserData")?.boolOrNull("IsFavorite") == true,
             )
         }
 

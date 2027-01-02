@@ -130,6 +130,7 @@ private class SourceHits(
             round = true,
             menu = menu(artist, listOfNotNull(radio.takeIf { graph.core.sources.canStartRadio(artist.uri) }), songs),
             rated = artist.uri,
+            liked = artist.favorite,
             stars = artist.rating,
         ) { open(artist) }
     }
