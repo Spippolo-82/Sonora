@@ -86,6 +86,9 @@ private class LibraryMemory {
     val doneAt = HashMap<String, Long>()
     val refresh = ShelfRefresh()
 
+    /** Moves on when a playlist changed elsewhere, so a list on screen reads again. */
+    var playlistChanges by mutableStateOf(0)
+
     fun upToDate(source: LibrarySource, slot: String, nowMs: Long): Boolean {
         if (source.key == AppSource.Local.key || source.key == AppSource.Podcasts.key || slot.endsWith(FAVORITES_SLOT) || slot.endsWith(YOUTUBE_RATED)) return false
         val answer = answers[slot] ?: return false
@@ -105,9 +108,11 @@ internal fun AppGraph.dropFromLibrary(key: String) {
     }
 }
 
-/** Makes the Library ask source [key] for its playlists again, one having changed on its page. */
+/** Makes the Library ask source [key] for its playlists again, one having changed outside it. */
 internal fun AppGraph.playlistsChanged(key: String) {
-    libraryMemories[this]?.answers?.remove(key + "|" + SearchKind.Playlists.name)
+    val memory = libraryMemories[this] ?: return
+    memory.answers.remove(key + "|" + SearchKind.Playlists.name)
+    memory.playlistChanges++
 }
 
 internal val MergedLibraryKinds = listOf(SearchKind.Playlists, SearchKind.Albums, SearchKind.Artists, SearchKind.Songs, SearchKind.Podcasts)
@@ -213,7 +218,7 @@ internal fun MergedLibraryScreen(
         }
     }
     val askedAtOpen = remember { refresh.asked }
-    LaunchedEffect(kind, extra?.id, narrowed, starred, holders.map { it.key }, reloads, refresh.attempt) {
+    LaunchedEffect(kind, extra?.id, narrowed, starred, holders.map { it.key }, reloads, memory.playlistChanges, refresh.attempt) {
         coroutineScope {
             holders.forEach { source ->
                 val slot = slot(source)

@@ -5,10 +5,12 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.sonora.ui.sources.menuKeyOf
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.errorText
 import io.ymusic.ui.load
+import io.ymusic.ui.playlistsChanged
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.playlist_added_to
 import io.ymusic.ui.resources.playlist_already_in
@@ -123,7 +125,12 @@ internal class PlaylistAdder(
         val fresh = songs.uris.filterNotNull().filter(held::add)
         if (fresh.isEmpty()) return null
         graph.playlists.sources.addTracks(target.playlist, fresh)
+        listChanged(target)
         return Added(undo = null)
+    }
+
+    private fun listChanged(target: PlaylistTarget.Source) {
+        menuKeyOf(target.playlist.uri, graph.servers.accounts())?.let(graph::playlistsChanged)
     }
 
     /** Creates a playlist at [home] holding [songs] (none for an empty one); null when that failed, as the user is told. */
@@ -135,7 +142,7 @@ internal class PlaylistAdder(
             }
             is PlaylistHome.Source -> PlaylistTarget.Source(
                 graph.playlists.sources.create(home.sourceType, home.instanceId, name, songs?.uris?.filterNotNull().orEmpty()),
-            )
+            ).also(::listChanged)
         }
         if (songs != null) {
             rememberUsed(graph, target)
