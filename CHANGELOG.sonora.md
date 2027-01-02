@@ -2,6 +2,17 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Podcast episodes in playlists, restored queues and downloads keep their listening position ([2df7e64](https://github.com/Spippolo-82/Sonora/commit/2df7e6405c0664a66a7a23c29d876713994eae9b))
+- Podcast episodes no longer count as music in statistics and scrobbling ([2df7e64](https://github.com/Spippolo-82/Sonora/commit/2df7e6405c0664a66a7a23c29d876713994eae9b))
+- A downloaded episode plays from its file when started from its podcast ([2df7e64](https://github.com/Spippolo-82/Sonora/commit/2df7e6405c0664a66a7a23c29d876713994eae9b))
+
+### IMPROVED
+- Downloaded episodes stay with the podcasts, out of songs, smart playlists and mixes ([2df7e64](https://github.com/Spippolo-82/Sonora/commit/2df7e6405c0664a66a7a23c29d876713994eae9b))
+- The star is as large as the heart in the desktop bar and the tray card ([2df7e64](https://github.com/Spippolo-82/Sonora/commit/2df7e6405c0664a66a7a23c29d876713994eae9b))
+
 ## 4.3.7
 
 ### NEW
