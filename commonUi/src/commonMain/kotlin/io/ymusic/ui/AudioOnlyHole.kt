@@ -264,14 +264,16 @@ private fun rememberArtTransition(url: String?, decodeSize: IntSize): ArtTransit
                 launch { state.outAlpha.animateTo(0f, tween(ART_FADE_OUT_MS, easing = FastOutSlowInEasing)) },
                 launch { state.dim.animateTo(ART_BACKDROP_DIM, tween(ART_FADE_OUT_MS, easing = FastOutSlowInEasing)) },
             ).joinAll()
-            val bitmap = next.await()
+            var bitmap = next.await()
             val held = shadeFrom.elapsedNow().inWholeMilliseconds
             if (held < ART_FADE_OUT_MS + ART_MIN_SHADE_MS) delay(ART_FADE_OUT_MS + ART_MIN_SHADE_MS - held)
             if (bitmap == null) {
                 state.previous = null
                 state.shading = false
                 state.failed = true
-                return@coroutineScope
+                if (url == null || loader == null) return@coroutineScope
+                bitmap = loader.loadRetryingOrNull(artRequest(url, size)) ?: return@coroutineScope
+                state.failed = false
             }
             state.inAlpha.snapTo(0f)
             state.current = bitmap

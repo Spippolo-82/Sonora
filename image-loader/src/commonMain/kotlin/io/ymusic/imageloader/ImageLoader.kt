@@ -140,6 +140,17 @@ class ImageLoader(
         }
     }
 
+    /** [loadRetrying], or null on a failure the network had no part in, logged here. */
+    suspend fun loadRetryingOrNull(request: ImageRequest): ImageBitmap? =
+        try {
+            loadRetrying(request)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            logger?.log(loadFailureLevel(e), "load failed: ${request.key}", e)
+            null
+        }
+
     /**
      * The image for [request], scaled down to cover (or fit) its size, aspect kept, never upscaled.
      * Suspends until loaded; throws [ImageLoadException] (the last source's reason, NotFound only
