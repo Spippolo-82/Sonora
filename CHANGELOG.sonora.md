@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.3.9
 
 ### FIXED
 - A cover that failed to load comes back by itself, in the app, the notification and the widget ([03f0911](https://github.com/Spippolo-82/Sonora/commit/03f0911e5651ee52196ba188c0d7b654b6cb526f))
