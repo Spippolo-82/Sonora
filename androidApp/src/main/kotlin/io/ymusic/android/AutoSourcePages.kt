@@ -53,9 +53,19 @@ internal class AutoSourcePages(private val graph: AppGraph, private val on: Auto
 
     fun tab(id: String): MediaItem? = sources.firstOrNull { PREFIX + keyOf(it) == id }?.let { rows.page(id, it.displayName) }
 
+    /** The device's Albums and Artists, which open inside its own tab; none where it has no library. */
+    suspend fun devicePages(): List<MediaItem> {
+        val device = on.device()?.takeIf { it.has<LibraryBrowsableCapability>() } ?: return emptyList()
+        val id = PREFIX + keyOf(device)
+        return listOf(
+            rows.page("$id/$ALBUMS", getString(Res.string.nd_tab_albums), grid = true),
+            rows.page("$id/$ARTISTS", getString(Res.string.nd_tab_artists), grid = true),
+        )
+    }
+
     suspend fun children(id: String, page: Int, pageSize: Int): List<MediaItem> {
         MediaUri.parse(id.removePrefix(PREFIX))?.let { return entity(id, it) }
-        val source = sources.firstOrNull { id == PREFIX + keyOf(it) || id.startsWith(PREFIX + keyOf(it) + "/") } ?: return emptyList()
+        val source = (sources + listOfNotNull(on.device())).firstOrNull { id == PREFIX + keyOf(it) || id.startsWith(PREFIX + keyOf(it) + "/") } ?: return emptyList()
         val catalog = source.capability<LibraryBrowsableCapability>()
         val playlists = source.capability<PlaylistReadCapability>()
         val request = if (pageSize > 0 && page >= 0) PageRequest(page * pageSize, pageSize.coerceAtMost(PAGE_MAX)) else PageRequest(0, PAGE_MAX)
