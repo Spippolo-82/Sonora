@@ -6,9 +6,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.marks.MarkedItem
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.spi.LocalSource
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.put
 import io.ymusic.ui.ActionIcon
@@ -161,6 +165,15 @@ private fun SelectionPlayMenu(selection: MultiSelection<Long>, selected: List<Me
         ),
         inFocusableItem = false,
     )
+}
+
+/** [songActions] of a device song known by its [track]; null for any other, and until it is read. */
+@Composable
+internal fun deviceSongMenu(coordinator: PlaybackCoordinator, track: CanonicalTrack): ItemActions? {
+    if (track.uri.sourceType != LocalSource.SOURCE_TYPE) return null
+    val store = coordinator.graph.mediaStore ?: return null
+    val song by produceState<MediaStoreItem?>(null, store, track.uri) { value = track.uri.entityId.toLongOrNull()?.let { store.findItem(it) } }
+    return song?.let { songActions(it, coordinator, onSelect = null) }
 }
 
 /** The local song overflow menu (the legacy app's song menu): play, queue, playlist, go to artist /

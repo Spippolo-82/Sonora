@@ -50,7 +50,7 @@ internal fun entityMenu(entity: CanonicalEntity?): ItemActions? {
     val graph = coordinator.graph
     if (entity == null) return null
     val actions = rememberSourceActions(graph, coordinator)
-    if (entity is CanonicalTrack) return rememberSourceSongMenu(actions, { opener?.open(it) })(entity)
+    if (entity is CanonicalTrack) return deviceSongMenu(coordinator, entity) ?: rememberSourceSongMenu(actions, { opener?.open(it) })(entity)
     val subject = MenuSubject(entity.name(), entity.artistLine(), entity.markUri(), entity.art())
     if (entity.uri.sourceType == YouTubeSource.SOURCE_TYPE) {
         val item = opener?.youTubeItem(entity) ?: return null
