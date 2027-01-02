@@ -1907,4 +1907,8 @@
     <string name="song_cache_summary">Used %1$s · Saved %2$s</string>
     <string name="song_cache_hint">Songs you have played start from here, without being downloaded again. When the space runs out, the ones played longest ago go first.</string>
     <string name="storage_stream_cache">Server song cache</string>
+    <plurals name="auto_downloaded_episodes">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
 </resources>

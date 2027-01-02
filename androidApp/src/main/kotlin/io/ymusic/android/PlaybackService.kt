@@ -287,6 +287,13 @@ class PlaybackService : MediaLibraryService() {
                     session?.notifyChildrenChanged(MediaBrowseTree.TAB_PODCASTS, tree.podcastChildCount(), null)
                 }
         }
+        serviceScope.launch {
+            graph.episodes.downloaded.distinctUntilChanged().drop(1).collect { files ->
+                val tree = tree ?: return@collect
+                session?.notifyChildrenChanged(MediaBrowseTree.TAB_PODCASTS, tree.podcastChildCount(), null)
+                session?.notifyChildrenChanged(MediaBrowseTree.POD_DOWNLOADED, files.size, null)
+            }
+        }
         holdLocksWhilePlaying(player, graph.core.features.observe<SonoraEngineFeature>().flatMapLatest { it?.chipPlaying ?: flowOf(false) })
         ready.complete(Unit)
         readyFuture.set(Unit)
