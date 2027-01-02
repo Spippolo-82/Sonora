@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.ymusic.imageloader.ImageRequest
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.settings.put
@@ -48,6 +49,7 @@ import io.ymusic.ui.resources.settings_waveform_streamed
 import io.ymusic.ui.resources.settings_waveform_streamed_hint
 import io.ymusic.ui.resources.settings_waveform_wifi_only
 import io.ymusic.ui.resources.settings_waveform_wifi_only_hint
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -126,8 +128,10 @@ internal fun PlayerBackdrop(graph: AppGraph, modifier: Modifier = Modifier, cont
 @Composable
 private fun rememberTinyCover(graph: AppGraph) = produceState<ImageBitmap?>(null, graph) {
     val loader = graph.imageLoader ?: return@produceState
-    graph.player.queue.map { it.currentItem?.displayThumbnailUrl }.distinctUntilChanged().collect { url ->
-        value = url?.let { loader.loadOrNull(it, TINY_COVER_PX, TINY_COVER_PX) }
+    graph.player.queue.map { it.currentItem?.displayThumbnailUrl }.distinctUntilChanged().collectLatest { url ->
+        val request = url?.let { ImageRequest.of(it, TINY_COVER_PX, TINY_COVER_PX) }
+        value = request?.let { loader.loadOrNull(it) }
+        if (request != null && value == null) value = loader.loadRetryingOrNull(request)
     }
 }
 

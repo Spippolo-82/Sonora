@@ -1876,4 +1876,9 @@
     <string name="song_cache_summary">Usata %1$s · Risparmiata %2$s</string>
     <string name="song_cache_hint">I brani già ascoltati ripartono da qui, senza riscaricarli. Quando lo spazio finisce, escono quelli che non ascolti da più tempo.</string>
     <string name="storage_stream_cache">Cache brani dai server</string>
+    <plurals name="auto_downloaded_episodes">
+        <item quantity="one">%1$d episodio</item>
+        <item quantity="many">%1$d episodi</item>
+        <item quantity="other">%1$d episodi</item>
+    </plurals>
 </resources>

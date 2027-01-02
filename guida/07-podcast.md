@@ -18,7 +18,8 @@ Gli episodi non hanno cuore e stelle.
 
 Il menu ⋮ di un episodio ha **Aggiungi in fondo alla coda**, **Aggiungi a playlist**, **Scarica**, **Condividi** e
 **Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la fonte Podcast scelta, e in
-**Download**; non si mescolano ai brani, alle playlist intelligenti e ai mix.
+**Download**; non si mescolano ai brani, alle playlist intelligenti e ai mix. La ricerca li trova per titolo, tra i podcast, e in Android Auto sono in **Podcast →
+Scaricati**.
 
 Se la pagina dice **Podcast non trovato**, il podcast non è più al suo indirizzo: **Cercalo** apre la ricerca con il
 suo nome, per iscriverti a quello nuovo. Gli episodi già salvati restano visibili.

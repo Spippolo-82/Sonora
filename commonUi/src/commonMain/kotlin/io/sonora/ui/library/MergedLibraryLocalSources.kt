@@ -15,7 +15,6 @@ import io.sonora.ui.library.PlaylistNameDialog
 import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadTask
 import io.ymusic.mediastore.BetterMediaStore
-import io.ymusic.mediastore.model.MediaStoreBucket
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
@@ -228,7 +227,7 @@ private fun localLibraryExtras(store: BetterMediaStore, onGroup: (LibraryGroupKi
     },
     LibraryExtra("local.folders", Res.string.library_tab_folders, SearchKind.Playlists) {
         liveLibrary(flow {
-            val songs = withContext(Dispatchers.IO) { songsByRootBucket(store.allBuckets(), store.allItems()) }
+            val songs = withContext(Dispatchers.IO) { filesByRootBucket(store) }
             emit(
                 withContext(Dispatchers.IO) { store.childBuckets(null) }.map { bucket ->
                     SearchHit("l:f:${bucket.id}", SearchKind.Playlists, AppSource.Local.key, bucket.displayName, songCount(songs[bucket.id] ?: 0), null, icon = Symbols.Outlined.Folder) {
@@ -242,11 +241,12 @@ private fun localLibraryExtras(store: BetterMediaStore, onGroup: (LibraryGroupKi
 
 private suspend fun songCount(count: Int): String = getPluralString(Res.plurals.n_songs, count, count)
 
-/** How many [songs] each root folder holds, its subfolders included. */
-private fun songsByRootBucket(buckets: List<MediaStoreBucket>, songs: List<MediaStoreItem>): Map<Long, Int> {
+/** How many files each root folder holds, its subfolders and the podcast episodes among them included, as opening it shows. */
+private suspend fun filesByRootBucket(store: BetterMediaStore): Map<Long, Int> {
+    val buckets = store.allBuckets()
     val parents = buckets.associate { it.id to it.parentId }
     fun root(id: Long): Long = generateSequence(id) { parents[it] }.last()
-    return songs.mapNotNull { it.bucketId }.groupingBy { root(it) }.eachCount()
+    return buckets.groupBy { root(it.id) }.mapValues { (_, inside) -> inside.sumOf { store.itemsInBucket(it.id).size } }
 }
 
 /** The podcasts followed, their newest episodes and the ones left unfinished; a tap opens a podcast or plays an episode. */
@@ -270,14 +270,7 @@ internal fun podcastLibrarySource(
                 LibraryExtra("podcasts.downloaded", Res.string.library_extra_downloaded, SearchKind.Podcasts, ordered = true) {
                     liveLibrary(flow {
                         // Episodes are the only streams the app downloads as they are.
-                        val tasks = ServerOffline.downloadedStreams(service).map { it.second }
-                        emit(
-                            tasks.map { task ->
-                                SearchHit("p:d:${task.id}", SearchKind.Podcasts, AppSource.Podcasts.key, task.title, task.artist, task.thumbnailUrl) {
-                                    playDownloads(tasks, task.id)
-                                }
-                            },
-                        )
+                        emit(downloadedEpisodeHits(ServerOffline.downloadedStreams(service).map { it.second }, playDownloads))
                     })
                 }
             },
@@ -302,6 +295,11 @@ internal fun podcastLibrarySource(
             )
         })
     }
+
+/** The downloaded episodes [tasks] as rows; a tap plays them from that one on. */
+internal fun downloadedEpisodeHits(tasks: List<DownloadTask>, play: (List<DownloadTask>, String) -> Unit): List<SearchHit> = tasks.map { task ->
+    SearchHit("p:d:${task.id}", SearchKind.Podcasts, AppSource.Podcasts.key, task.title, task.artist, task.thumbnailUrl) { play(tasks, task.id) }
+}
 
 /** [episodes] as rows; a tap plays the list from that episode on. */
 private fun episodeHits(podcasts: PodcastFeature, episodes: List<Pair<Podcast, Episode>>): List<SearchHit> =

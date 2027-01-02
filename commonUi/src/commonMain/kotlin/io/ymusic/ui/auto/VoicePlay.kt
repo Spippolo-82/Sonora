@@ -1,10 +1,12 @@
 package io.ymusic.ui.auto
 
+import io.sonora.core.marks.downloadedEpisodes
 import io.sonora.core.marks.favoriteList
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.LibraryBrowsableCapability
 import io.sonora.core.spi.MusicSourceExtension
 import io.sonora.core.spi.PlaylistReadCapability
+import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.SearchResults
 import io.sonora.core.spi.SearchableCapability
 import io.sonora.core.spi.capability
@@ -187,11 +189,20 @@ private suspend fun PlaybackCoordinator.playFromPodcasts(wanted: List<String>, f
     val subscriptions = podcasts.subscriptionsNow()
     val podcast = subscriptions.firstOrNull { same(wanted, it.title) }
         ?: subscriptions.firstOrNull { covers(wanted, it.title, it.author) }
-        ?: return false
+        ?: return playDownloadedEpisode(podcasts, wanted)
     val feed = podcasts.fetch(podcast.feedUrl)
     val queue = feed.episodes.take(QUEUE_MAX).map { feed.podcast to it }
     if (queue.isEmpty()) return false
     podcasts.play(queue, 0)
+    return true
+}
+
+private suspend fun PlaybackCoordinator.playDownloadedEpisode(podcasts: PodcastFeature, wanted: List<String>): Boolean {
+    val episodes = graph.downloadedEpisodes()
+    val index = episodes.indexOfFirst { (_, episode) -> same(wanted, episode.title) }.takeIf { it >= 0 }
+        ?: episodes.indexOfFirst { (podcast, episode) -> covers(wanted, episode.title, podcast.title) && !covers(wanted, podcast.title) }
+    if (index < 0) return false
+    podcasts.play(episodes, index)
     return true
 }
 

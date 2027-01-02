@@ -13,6 +13,9 @@ anche nella scheda del dispositivo. Tocca un artista per aprire i suoi album. A 
 preferiti" o "i brani preferiti": partono mescolati. Con "i miei album
 preferiti" o "i miei artisti preferiti" partono, mescolati, i brani di quegli album o artisti.
 
+Nella scheda **Podcast**, **Scaricati** elenca gli episodi scaricati: partono anche senza rete, dal punto in cui eri.
+Compare solo se ne hai. La ricerca e i comandi a voce li trovano anche per titolo.
+
 ## Impostazioni per l'auto
 
 In **Impostazioni → Personalizzazione → Android Auto**:

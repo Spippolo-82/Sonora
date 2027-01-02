@@ -25,6 +25,7 @@ import com.materialkolor.score.Score
 import io.sonora.ui.art.ArtSeeds
 import io.ymusic.imageloader.ImageLoader
 import io.ymusic.player.Player
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -144,8 +145,8 @@ internal fun rememberArtworkSeed(player: Player, imageLoader: ImageLoader?, enab
             value = null
             return@produceState
         }
-        player.queue.map { it.currentItem?.displayThumbnailUrl }.distinctUntilChanged().collect { url ->
-            if (url == null) return@collect
+        player.queue.map { it.currentItem?.displayThumbnailUrl }.distinctUntilChanged().collectLatest { url ->
+            if (url == null) return@collectLatest
             ArtSeeds.of(imageLoader, url)?.let { value = it }
         }
     }

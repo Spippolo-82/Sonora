@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
+import io.sonora.core.marks.downloadedEpisodes
 import io.sonora.core.marks.favoriteAlbumsBeside
 import io.sonora.core.marks.favoriteArtistsBeside
 import io.sonora.core.marks.favoriteList
@@ -57,6 +58,7 @@ import io.ymusic.ui.resources.account_liked_videos
 import io.ymusic.ui.resources.account_subscriptions
 import io.ymusic.ui.resources.account_watch_history
 import io.ymusic.ui.resources.account_watch_later
+import io.ymusic.ui.resources.auto_downloaded_episodes
 import io.ymusic.ui.resources.auto_favorite_albums
 import io.ymusic.ui.resources.auto_home_for_you
 import io.ymusic.ui.resources.auto_home_unavailable
@@ -66,6 +68,7 @@ import io.ymusic.ui.resources.auto_tab_smart
 import io.ymusic.ui.resources.discover_for_you
 import io.ymusic.ui.resources.home_favorite_artists
 import io.ymusic.ui.resources.lib_album_artists
+import io.ymusic.ui.resources.library_extra_downloaded
 import io.ymusic.ui.resources.library_tab_playlists
 import io.ymusic.ui.resources.library_tab_songs
 import io.ymusic.ui.resources.mixed_playlist_label
@@ -113,6 +116,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
 /**
@@ -239,9 +243,9 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 mixedPlaylistItems() +
                 smartPlaylistItems(getString(Res.string.auto_smart_playlists), withComputed = true)
             parentId == TAB_PODCASTS -> podcastChildren()
-            parentId == POD_LATEST || parentId.startsWith(POD_FEED_PREFIX) ->
+            parentId == POD_LATEST || parentId == POD_DOWNLOADED || parentId.startsWith(POD_FEED_PREFIX) ->
                 podcastEpisodes(parentId, fresh = true).map { (podcast, episode) ->
-                    episodeItem(parentId, podcast, episode, showPodcast = parentId == POD_LATEST)
+                    episodeItem(parentId, podcast, episode, showPodcast = !parentId.startsWith(POD_FEED_PREFIX))
                 }
             parentId == TAB_SERVER -> listOfNotNull(
                 browsable(SRV_ALBUMS, getString(Res.string.nd_tab_albums), style = GRID),
@@ -386,7 +390,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         mediaId.startsWith(POD_EPISODE_PREFIX) -> {
             val (container, audioUrl) = parseEpisodeId(mediaId) ?: return null
             podcastEpisodes(container, fresh = false).firstOrNull { it.second.audioUrl == audioUrl }
-                ?.let { (podcast, episode) -> episodeItem(container, podcast, episode, showPodcast = container == POD_LATEST) }
+                ?.let { (podcast, episode) -> episodeItem(container, podcast, episode, showPodcast = !container.startsWith(POD_FEED_PREFIX)) }
         }
         else -> null
     }
@@ -518,21 +522,38 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     // ---- podcasts ----
 
-    fun podcastChildCount(): Int = podcasts?.subscriptionsNow().orEmpty().size.let { if (it == 0) 0 else it + 1 }
+    suspend fun podcastChildCount(): Int {
+        val followed = podcasts?.subscriptionsNow().orEmpty().size.let { if (it == 0) 0 else it + 1 }
+        return if (graph.downloadedEpisodes().isEmpty()) followed else followed + 1
+    }
 
     private suspend fun podcastChildren(): List<MediaItem> {
         val subscriptions = podcasts?.subscriptionsNow().orEmpty()
-        if (subscriptions.isEmpty()) return emptyList()
+        val downloaded = listOfNotNull(downloadedEpisodesItem())
+        if (subscriptions.isEmpty()) return downloaded
         val group = getString(Res.string.section_podcasts)
-        return listOf(browsable(POD_LATEST, getString(Res.string.podcast_latest), style = LIST, playableStyle = LIST)) +
+        return downloaded + listOf(browsable(POD_LATEST, getString(Res.string.podcast_latest), style = LIST, playableStyle = LIST)) +
             subscriptions.map { podcastItem(it, group) }
+    }
+
+    /** The downloaded episodes' page, which opens without the network; null without any. */
+    private suspend fun downloadedEpisodesItem(): MediaItem? {
+        val count = graph.downloadedEpisodes().size
+        if (podcasts == null || count == 0) return null
+        val episodes = getPluralString(Res.plurals.auto_downloaded_episodes, count, count)
+        return browsable(POD_DOWNLOADED, getString(Res.string.library_extra_downloaded), subtitle = episodes, style = LIST, playableStyle = LIST)
+            .withIcon(R.drawable.ic_auto_downloaded)
     }
 
     private suspend fun podcastSearchItems(query: String): List<MediaItem> {
         val words = query.trim()
         if (words.isEmpty()) return emptyList()
         val group = getString(Res.string.section_podcasts)
-        return podcasts?.subscriptionsNow().orEmpty()
+        val podcasts = podcasts ?: return emptyList()
+        val episodes = graph.downloadedEpisodes()
+            .filter { (_, episode) -> episode.title.contains(words, ignoreCase = true) }
+            .map { (podcast, episode) -> episodeItem(POD_DOWNLOADED, podcast, episode, showPodcast = true, group = group) }
+        return episodes + podcasts.subscriptionsNow()
             .filter { it.title.contains(words, ignoreCase = true) || it.author.contains(words, ignoreCase = true) }
             .map { podcastItem(it, group) }
     }
@@ -548,9 +569,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         mediaType = MediaMetadata.MEDIA_TYPE_PODCAST,
     )
 
-    /** The episodes of a subscription or of Latest ([container]), from the last time it was browsed unless
+    /** The episodes of a subscription, of Latest or the downloaded ones ([container]); the first two from the last time browsed unless
      *  [fresh] or it is no longer remembered. */
     private suspend fun podcastEpisodes(container: String, fresh: Boolean): List<Pair<Podcast, Episode>> {
+        if (container == POD_DOWNLOADED) return if (podcasts == null) emptyList() else graph.downloadedEpisodes()
         if (!fresh) synchronized(this) { podcastLists[container] }?.let { return it }
         val podcasts = podcasts ?: return emptyList()
         val episodes = if (container == POD_LATEST) {
@@ -585,10 +607,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     }
 
     @OptIn(UnstableApi::class)
-    private fun episodeItem(container: String, podcast: Podcast, episode: Episode, showPodcast: Boolean): MediaItem {
+    private fun episodeItem(container: String, podcast: Podcast, episode: Episode, showPodcast: Boolean, group: String? = null): MediaItem {
         val state = podcasts?.stateOf(episode.audioUrl)
         val duration = episode.durationMs
-        val extras = styleExtras(group = null, style = null).apply {
+        val extras = styleExtras(group, style = null).apply {
             when {
                 state?.played == true -> putInt(MediaConstants.EXTRAS_KEY_COMPLETION_STATUS, MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_FULLY_PLAYED)
                 state != null && state.positionMs > 0 -> {
@@ -1109,6 +1131,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         const val TAB_YTMUSIC = "tab_ytmusic"
         const val TAB_PODCASTS = "tab_podcasts"
         const val POD_LATEST = "pod_latest"
+        const val POD_DOWNLOADED = "pod_downloaded"
 
         /** The item Auto's Home shows when none of its shelves could load. */
         const val HOME_UNAVAILABLE_ID = "info:home_unavailable"

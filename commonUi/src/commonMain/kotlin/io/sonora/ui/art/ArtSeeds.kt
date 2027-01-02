@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 /**
  * The seed color of each cover, by url, for the whole process: the theme, Now Playing's backdrop, the showcase, the
  * detail heads and the share cards ask for the same covers, and reopening a screen must not quantize them again.
- * A cover that failed to load is not remembered, so it is tried again next time.
+ * A cover the network failed is waited for ([ImageLoader.loadRetrying]), so a caller must be cancelled with its cover.
  */
 internal object ArtSeeds {
     private val lock = SynchronizedObject()
@@ -33,7 +33,7 @@ internal object ArtSeeds {
     /** [url]'s seed, worked out from the cover the first time; null for a cover without one or that did not load. */
     suspend fun of(loader: ImageLoader, url: String): Color? {
         if (known(url)) return cached(url)
-        val bitmap = loader.loadOrNull(artImageRequest(url, SEED_PX, SEED_PX)) ?: return null
+        val bitmap = loader.loadRetryingOrNull(artImageRequest(url, SEED_PX, SEED_PX)) ?: return null
         val seed = withContext(Dispatchers.Default) { seedOf(seedPixels(bitmap)) }
         synchronized(lock) {
             seeds[url] = seed
