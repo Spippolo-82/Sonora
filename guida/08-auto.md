@@ -18,8 +18,10 @@ preferiti" o "i miei artisti preferiti" partono, mescolati, i brani di quegli al
 
 Chiama per nome anche una **playlist**, di qualunque tipo: del server, del dispositivo, smart o con brani di più fonti.
 
-Nella scheda **Podcast**, **Scaricati** elenca gli episodi scaricati: partono anche senza rete, dal punto in cui eri.
-Compare solo se ne hai. La ricerca e i comandi a voce li trovano anche per titolo.
+La scheda del dispositivo ha anche **Album**, **Artisti** e **Cartelle**.
+
+Nella scheda **Podcast**, **In corso** elenca gli episodi lasciati a metà e li riprende da dove eri; **Scaricati** elenca gli episodi scaricati: partono anche senza rete, dal punto in cui eri.
+Compaiono solo se ne hai. La ricerca e i comandi a voce li trovano anche per titolo.
 
 ## Impostazioni per l'auto
 

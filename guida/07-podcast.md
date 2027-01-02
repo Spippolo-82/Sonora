@@ -16,8 +16,9 @@ album. Tocca un episodio per ascoltarlo. Sonora ricorda il punto in cui eri: sot
 fine. Il cerchio accanto a ogni episodio lo segna come ascoltato; toccalo di nuovo per segnarlo come da ascoltare.
 Gli episodi non hanno cuore e stelle.
 
-Il menu ⋮ di un episodio ha **Aggiungi in fondo alla coda**, **Aggiungi a playlist**, **Scarica**, **Condividi** e
-**Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la fonte Podcast scelta, e in
+Il menu ⋮ di un episodio è lo stesso ovunque lo trovi: **Riproduci dopo**, **Aggiungi in fondo alla coda**, **Aggiungi a
+playlist**, **Scarica**, **Condividi** e **Segna come ascoltato**. Un episodio scaricato ha un segno di spunta verde e, al posto di
+**Scarica**, **Rimuovi download**. Anche un podcast ha il suo menu, con una pressione lunga sulla copertina. Gli episodi scaricati compaiono nella Libreria, con la fonte Podcast scelta, e in
 **Download**; non si mescolano ai brani, alle playlist intelligenti e ai mix. La ricerca li trova per titolo, tra i podcast, e in Android Auto sono in **Podcast →
 Scaricati**.
 

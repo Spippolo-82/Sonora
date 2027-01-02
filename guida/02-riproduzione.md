@@ -13,6 +13,7 @@ Tocca il mini player in basso per aprire la pagina di riproduzione.
   risponde, partono più tardi da soli. Per togliere un voto tocca la stella e poi **Togli voto**. Li trovi anche nella
   pagina in orizzontale e, sul computer, nella barra in basso e nel riquadro vicino all'orologio. Gli episodi dei
   podcast non hanno cuore e stelle.
+- Anche la notifica ha il cuore, pure con il brano in pausa.
 - Sotto l'artista una pillola dice da dove arriva il brano e com'è fatto lo stream: formato, frequenza, bit, 5.1/7.1
   e Audio spaziale quando ci sono.
 - Toccando l'**artista** o l'**album** si apre un foglio con i suoi brani e album, senza lasciare la riproduzione.

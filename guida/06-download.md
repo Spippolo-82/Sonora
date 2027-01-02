@@ -19,6 +19,7 @@ Dal menu, **Gestione download** mostra tutti i download. I filtri in alto (**Tut
 **In pausa**, **Completati**, **Errore**) restringono l'elenco; **Metti tutto in pausa** e **Riprendi tutto** fermano
 o riavviano la coda. Con **Seleziona** scegli più download insieme per toglierli dall'elenco, eliminarne i file o
 annullarli; in cima al menu ⋮ della selezione ci sono stelle, cuore e **Togli voto** per tutti quelli scelti.
+Il menu ⋮ di un download completato ha anche **Riproduci dopo** e **Aggiungi in fondo alla coda**.
 
 ## Quando manca la rete
 
