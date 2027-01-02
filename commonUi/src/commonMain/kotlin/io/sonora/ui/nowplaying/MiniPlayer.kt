@@ -217,7 +217,7 @@ internal fun MiniArtTile(
             VideoHole(coordinator.player, surface, Modifier.fillMaxSize())
         }
         if (audioOnly || surface == null) {
-            AudioOnlyCover(item.displayThumbnailUrl, Modifier.fillMaxSize())
+            AudioOnlyCover(item.displayThumbnailUrl, Modifier.fillMaxSize(), iconSize = 22.dp)
         }
         BufferingIndicator(status, size = 22.dp)
         Box(

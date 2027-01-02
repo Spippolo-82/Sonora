@@ -13,10 +13,15 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.ByteString.Companion.encodeUtf8
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -57,6 +62,7 @@ class ImageLoader(
     private val localGate = LifoGate(localParallelism)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val lock = SynchronizedObject()
+    private val networkReturns = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val inFlight = HashMap<String, Flight>()
     private val notFound = HashMap<String, TimeMark>()
 
@@ -65,6 +71,16 @@ class ImageLoader(
     }
 
     @Volatile private var memoryBudget = memoryCacheBytes
+
+    /** The network is back: what is on screen and failed for want of it loads again now. */
+    fun networkReturned() {
+        networkReturns.tryEmit(Unit)
+    }
+
+    /** Waits before retry [attempt] (from 0) of a load the network failed, or until [networkReturned]. */
+    internal suspend fun awaitRetry(attempt: Int) {
+        withTimeoutOrNull(RETRY_DELAYS[attempt.coerceAtMost(RETRY_DELAYS.lastIndex)]) { networkReturns.first() }
+    }
 
     /** New steady-state memory-cache budget (device class changed, user setting); evicts to it now. */
     /** Empties the scaled disk cache; fetchers' own caches are their owners' to clear. */
@@ -320,6 +336,7 @@ internal fun loadFailureLevel(error: Throwable): Logger.Level =
     if ((error as? ImageLoadException)?.reason == ImageLoadException.Reason.RecentlyFailed) Logger.Level.DEBUG else Logger.Level.WARN
 
 private val NOT_FOUND_TTL = 10.minutes
+private val RETRY_DELAYS = listOf(2.seconds, 5.seconds, 15.seconds, 1.minutes, 5.minutes)
 
 /** Round the target up to a 64px step: stable cache keys across ±layout-pixel jitter. */
 internal fun bucketPx(px: Int): Int = (((px.coerceIn(1, 1 shl 20) - 1) / 64) + 1) * 64

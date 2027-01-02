@@ -62,5 +62,7 @@ Our own simple Compose image loader (jvm + android + compose-iOS targets).
   - Shows `placeholder` while loading and `error` (→ placeholder fallback) on failure.
   - Draws a memory-cached image as soon as its size is known, via a synchronous `peek` (no placeholder flash on
     scroll-back); a failure is a logged breadcrumb, never thrown into composition.
+  - A load the network failed is tried again while the image is composed (after 2s, then less and less often), and at
+    once when the shell calls `ImageLoader.networkReturned()`.
   - A resize reloads only on ≥100px growth after a 400ms settle — never per drag frame.
   - `crossfadeMs` (off by default) fades an image that arrives late in over the placeholder.
