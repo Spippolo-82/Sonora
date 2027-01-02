@@ -1,6 +1,5 @@
 package io.sonora.ui.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,7 @@ import io.ymusic.ui.SortState
 import io.ymusic.ui.a11ySilent
 import io.ymusic.ui.errorText
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.menu_delete_playlist
@@ -137,7 +137,7 @@ internal fun PlaylistRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onOpen(entry.id to title) }
+            .itemPress({ onOpen(entry.id to title) }, actions)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
@@ -167,8 +167,8 @@ internal fun PlaylistCard(
     onDeleteRule: (SmartPlaylist) -> Unit,
 ) {
     val (title, sub, icon) = playlistDisplay(entry)
-    val actions = entryActions(entry, onRename, onDelete, onEditRule, onDeleteRule)?.takeIf { it.entries.isNotEmpty() }
-    LibraryGridCard(icon = icon, artUrl = (entry as? UserEntry)?.artUrl, title = title, subtitle = sub, menu = actions) { onOpen(entry.id to title) }
+    val actions = entryActions(entry, onRename, onDelete, onEditRule, onDeleteRule)
+    LibraryGridCard(icon = icon, artUrl = (entry as? UserEntry)?.artUrl, title = title, subtitle = sub, menu = actions, press = actions) { onOpen(entry.id to title) }
 }
 
 /** A playlist row's (title, subtitle, icon): a system playlist shows its description, a user playlist
@@ -185,7 +185,7 @@ private fun playlistDisplay(entry: PlaylistEntry): Triple<String, String, ImageV
 }
 
 @Composable
-private fun entryActions(
+internal fun entryActions(
     entry: PlaylistEntry,
     onRename: (Playlist) -> Unit,
     onDelete: (Playlist) -> Unit,

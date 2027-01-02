@@ -82,6 +82,7 @@ internal fun FoldersTab(
     downloadLocation: String?,
     onToggleDownloadLocation: ((MediaStoreBucket) -> Unit)?,
     settings: SettingsStore,
+    marked: DeviceMarkFilter,
     openSelectionDialog: (SongSelectionDialog) -> Unit,
 ) {
     fun isDownloadLocation(bucket: MediaStoreBucket) =
@@ -154,11 +155,11 @@ internal fun FoldersTab(
         val sortedFolders by remember(children, sort) { derivedStateOf { sort.sort(children, folderSortOptions) } }
         // While selecting, folders stay in place but don't open: that would end the selection.
         val foldersInert = songSelection.active
-        val sortedItems by remember(items, sort) { derivedStateOf { sort.sort(items, songSortOptions) } }
+        val sortedItems by remember(items, sort, marked) { derivedStateOf { sort.sort(items.filter(marked::keeps), songSortOptions) } }
         val currentSortedItems by rememberUpdatedState(sortedItems)
         val songIds = remember(sortedItems) { sortedItems.map { it.id } }
         // Keyed on membership: a re-sort keeps what Select all restores.
-        val songIdSet = remember(items) { items.mapTo(HashSet()) { it.id } }
+        val songIdSet = remember(items, marked) { items.filter(marked::keeps).mapTo(HashSet()) { it.id } }
         LaunchedEffect(songIdSet) {
             songSelection.retain(songIdSet)
             songSelection.forgetSelectAll()
@@ -191,14 +192,14 @@ internal fun FoldersTab(
         // The scan/sort toolbar scrolls away with the content (only the app bar and tab row stay
         // pinned). At root the left side holds add-folder + rescan; in a subfolder the breadcrumb
         // takes add-folder's place and rescan stays, targeting the open folder.
-        val header: @Composable () -> Unit = {
+        val toolbar: @Composable () -> Unit = {
             if (path.isEmpty()) {
                 if (scan != null || scopedRescan != null || hasContent) {
                     FoldersToolbar(
                         scan = scan,
                         rescan = scopedRescan,
                         scanController = scanController,
-                        sort = if (hasContent) sort else null,
+                        sort = if (hasContent && items.isEmpty()) sort else null,
                         sortLabels = folderSortOptions.map { it.label },
                     )
                 }
@@ -220,7 +221,16 @@ internal fun FoldersTab(
                             RescanButton(scopedRescan, scanController)
                         }
                     }
-                    SortControl(folderSortOptions.map { it.label }, sort)
+                    if (items.isEmpty()) SortControl(folderSortOptions.map { it.label }, sort)
+                }
+            }
+        }
+        val header: @Composable () -> Unit = {
+            Column {
+                toolbar()
+                if (items.isNotEmpty()) {
+                    SongFilterRow(sortedItems.size, marked.filter, marked.onFilter) { SortControl(folderSortOptions.map { it.label }, sort) }
+                    if (sortedItems.isEmpty() && children.isEmpty()) NothingMarked()
                 }
             }
         }

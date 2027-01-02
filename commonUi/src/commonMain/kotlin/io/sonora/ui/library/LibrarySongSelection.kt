@@ -93,7 +93,7 @@ internal fun SongSelectionBar(
 
 /**
  * An opened playlist's selection bar, in the tab row's place: close · "N selected" · Select all · Remove from
- * playlist · Remove from disk · Add to playlist · ⋮ (Play, Queue next, Queue last). Each acts on the selected
+ * playlist (the user's own alone) · Remove from disk · Add to playlist · ⋮ (Play, Queue next, Queue last). Each acts on the selected
  * [songs] in their listed order.
  */
 @Composable
@@ -101,14 +101,16 @@ internal fun PlaylistSelectionBar(
     selection: MultiSelection<Long>,
     songs: List<MediaStoreItem>,
     coordinator: PlaybackCoordinator,
-    onRemoveFromPlaylist: (List<MediaStoreItem>) -> Unit,
+    onRemoveFromPlaylist: ((List<MediaStoreItem>) -> Unit)?,
     onDelete: ((List<MediaStoreItem>) -> Unit)?,
     onAddToPlaylist: (List<MediaStoreItem>) -> Unit,
 ) {
     val selected = songs.filter { it.id in selection.selected }
     val ids = songs.map { it.id }
     SelectionBar(selected.size, selection.allSelected(ids), selection::end, { selection.toggleAll(ids) }) {
-        ActionIcon(Symbols.Default.PlaylistRemove, stringResource(Res.string.menu_remove_from_playlist)) { onRemoveFromPlaylist(selected) }
+        onRemoveFromPlaylist?.let { remove ->
+            ActionIcon(Symbols.Default.PlaylistRemove, stringResource(Res.string.menu_remove_from_playlist)) { remove(selected) }
+        }
         onDelete?.let { delete ->
             ActionIcon(Symbols.Outlined.Delete, stringResource(Res.string.menu_remove_from_disk)) { delete(selected) }
         }

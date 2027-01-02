@@ -22,19 +22,19 @@ import io.sonora.core.spi.server.ServerAlbum
 import io.sonora.core.spi.server.ServerArtist
 import io.sonora.core.spi.server.ServerSong
 import io.sonora.core.spi.server.ServerSource
+import io.sonora.ui.library.RowPick
+import io.sonora.ui.library.SongRowEnd
 import io.sonora.ui.library.entityMenu
+import io.sonora.ui.library.songPress
 import io.sonora.ui.widgets.LocalPlayingItem
 import io.sonora.ui.widgets.PlayingBandPadding
-import io.sonora.ui.widgets.playingBand
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.ItemActions
-import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.RowBadgeMarks
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.itemPress
 import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.n_albums
@@ -74,8 +74,8 @@ internal fun ArtistRow(server: MusicServer, artist: ServerArtist, liked: Boolean
 internal val LocalServerSongMenu = compositionLocalOf<((ServerSong) -> ItemActions)?> { null }
 
 @Composable
-internal fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, onClick: () -> Unit) =
-    SwipeActionsRow(LocalServerSongMenu.current?.invoke(song)) { SongRowContent(server, song, showArt, downloaded, onClick) }
+internal fun SongRow(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean = false, pick: RowPick? = null, onClick: () -> Unit) =
+    SwipeActionsRow(LocalServerSongMenu.current?.invoke(song).takeUnless { pick?.selecting == true }) { SongRowContent(server, song, showArt, downloaded, pick, onClick) }
 
 /** The id on [server] of the song the player is on, null when it plays none of [server]'s. */
 @Composable
@@ -85,7 +85,7 @@ internal fun playingSongId(server: MusicServer): String? {
 }
 
 @Composable
-private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean, onClick: () -> Unit) {
+private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boolean, downloaded: Boolean, pick: RowPick?, onClick: () -> Unit) {
     val cover = if (showArt) rememberCover(server, song.coverId) else null
     ListRow(
         title = song.title,
@@ -101,6 +101,7 @@ private fun SongRowContent(server: MusicServer, song: ServerSong, showArt: Boole
         onClick = onClick,
         menu = LocalServerSongMenu.current?.invoke(song),
         playing = playingSongId(server) == song.id,
+        pick = pick,
         marks = {
             val uri = ServerSource.uri(server.account, MediaEntityType.Track, song.id)
             RowBadgeMarks(rememberCoverMark(uri, song.starred.takeIf { server.starsSongs }, song.rating))
@@ -136,11 +137,12 @@ internal fun ListRow(
     round: Boolean = false,
     duration: String? = null,
     playing: Boolean = false,
+    pick: RowPick? = null,
     marks: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     MediaRow(
         title = title,
-        modifier = Modifier.playingBand(playing).itemPress(onClick, menu),
+        modifier = Modifier.songPress(pick, playing, menu, onClick),
         subtitle = subtitle,
         lead = art?.let { MediaRowLead.Art(round = round, marks = marks) { it() } } ?: leading?.toIntOrNull()?.let(MediaRowLead::Number),
         badge = if (downloaded) MediaRowBadge(Symbols.Outlined.DownloadDone, stringResource(Res.string.nd_downloaded)) else null,
@@ -148,7 +150,7 @@ internal fun ListRow(
         duration = duration,
         contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
     ) {
-        if (menu != null && menu.entries.isNotEmpty()) MoreMenu(menu, inFocusableItem = false)
+        SongRowEnd(pick, menu, inFocusableItem = false)
     }
 }
 
