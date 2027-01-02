@@ -20,6 +20,9 @@ import io.sonora.core.spi.YouTubeSource
 import io.sonora.core.spi.server.MusicServer
 import io.sonora.core.spi.server.ServerSong
 import io.sonora.ui.library.HitMenu
+import io.sonora.ui.library.downloadedEpisodeHits
+import io.ymusic.download.DownloadService
+import io.ymusic.download.DownloadTask
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.search
 import io.ymusic.ui.AppGraph
@@ -40,13 +43,31 @@ import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 import projectcommon.error.errorCode
 
-/** The subscriptions that match first, then Apple's directory. */
-internal fun podcastSearchSource(label: String, podcasts: PodcastFeature, onOpen: (Podcast) -> Unit): SearchSource =
+/** The downloaded episodes and subscriptions that match first, then Apple's directory; out of reach, the first two alone. */
+internal fun podcastSearchSource(
+    label: String,
+    podcasts: PodcastFeature,
+    downloads: DownloadService?,
+    log: Logger?,
+    playDownloads: (List<DownloadTask>, String) -> Unit,
+    onOpen: (Podcast) -> Unit,
+): SearchSource =
     SearchSource(AppSource.Podcasts.key, AppSource.Podcasts.icon, label) { query ->
         val subscribed = podcasts.subscriptionsNow()
             .filter { it.title.contains(query, ignoreCase = true) || it.author.contains(query, ignoreCase = true) }
-        val found = podcasts.search(query).filter { hit -> subscribed.none { it.feedUrl == hit.feedUrl } }
-        (subscribed + found).map { podcast ->
+        val episodes = downloads?.let { ServerOffline.downloadedStreams(it) }.orEmpty().map { it.second }
+            .filter { it.title.contains(query, ignoreCase = true) }
+        val listed = try {
+            podcasts.search(query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (subscribed.isEmpty() && episodes.isEmpty()) throw e
+            log?.fork("podcast-search")?.log(Logger.Level.WARN, "the podcast directory could not be searched; only what is on the device is shown", e)
+            emptyList()
+        }
+        val found = listed.filter { hit -> subscribed.none { it.feedUrl == hit.feedUrl } }
+        downloadedEpisodeHits(episodes, playDownloads) + (subscribed + found).map { podcast ->
             SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
         }
     }

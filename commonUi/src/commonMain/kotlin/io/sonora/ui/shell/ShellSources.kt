@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.core.design.LibraryPage
@@ -149,6 +150,25 @@ internal fun rememberCanonicalOpener(
     return remember(graph, coordinator, scope, servers, snackbar) { CanonicalOpener(graph, coordinator, scope, servers, { latest }, snackbar) }
 }
 
+/** Plays the downloaded episodes from the one with the id given; a failure shows in the snackbar. */
+@Composable
+private fun rememberPlayDownloads(graph: AppGraph, coordinator: PlaybackCoordinator, scope: CoroutineScope): (List<DownloadTask>, String) -> Unit {
+    val snackbar = LocalSnackbar.current
+    return { tasks, id ->
+        scope.launch {
+            try {
+                coordinator.playDownloads(tasks, id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val failure = TechnicalException("E60095", "downloaded episodes failed to play from the Library", cause = e)
+                graph.logger?.fork("merged-library")?.log(Logger.Level.WARN, failure.message.orEmpty(), failure)
+                snackbar(errorText(failure.code).load())
+            }
+        }
+    }
+}
+
 /**
  * What the Search tab queries, in the menu's order: every switched-on source offering search, asked together by
  * [SearchFanOut], and the podcasts, which search on their own.
@@ -169,6 +189,7 @@ internal fun shellSearchSources(
     val keys = searchable.filter { active.asks(it, servers) }.mapNotNull { menuKeyOf(it, servers) }.toSet()
     val localLabel = stringResource(AppSource.Local.label)
     val podcastsLabel = stringResource(AppSource.Podcasts.label)
+    val playDownloads = rememberPlayDownloads(graph, coordinator, rememberCoroutineScope())
     val youtubeLabel = stringResource(AppSource.YouTube.label)
     val youtubeMusicLabel = stringResource(AppSource.YouTubeMusic.label)
     return buildList {
@@ -178,7 +199,7 @@ internal fun shellSearchSources(
         }
         others.filter { it.key in keys }.forEach { add(SearchSource(it.key, it.icon, it.name)) }
         if (AppSource.Local.key in keys) add(SearchSource(AppSource.Local.key, AppSource.Local.icon, localLabel))
-        if (active.podcasts && podcasts != null) add(podcastSearchSource(podcastsLabel, podcasts, routes.revealPodcast))
+        if (active.podcasts && podcasts != null) add(podcastSearchSource(podcastsLabel, podcasts, graph.downloads, graph.logger, playDownloads, routes.revealPodcast))
         if (AppSource.YouTubeMusic.key in keys) add(SearchSource(AppSource.YouTubeMusic.key, AppSource.YouTubeMusic.icon, youtubeMusicLabel))
         if (active.youtube) add(youtubeSearchSource(youtubeLabel, graph, coordinator))
     }
@@ -202,19 +223,7 @@ internal fun shellLibrarySources(
     val localLabel = stringResource(AppSource.Local.label)
     val playlistEdits = remember { LibraryPlaylistEdits() }
     val snackbar = LocalSnackbar.current
-    val playDownloads: (List<DownloadTask>, String) -> Unit = { tasks, id ->
-        scope.launch {
-            try {
-                coordinator.playDownloads(tasks, id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val failure = TechnicalException("E60095", "downloaded episodes failed to play from the Library", cause = e)
-                graph.logger?.fork("merged-library")?.log(Logger.Level.WARN, failure.message.orEmpty(), failure)
-                snackbar(errorText(failure.code).load())
-            }
-        }
-    }
+    val playDownloads = rememberPlayDownloads(graph, coordinator, scope)
     val mixedLabel = stringResource(Res.string.mixed_playlist_label)
     val smartLabel = stringResource(Res.string.smart_desc)
     val podcastsLabel = stringResource(AppSource.Podcasts.label)
