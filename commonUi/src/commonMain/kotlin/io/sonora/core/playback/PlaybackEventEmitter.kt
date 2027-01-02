@@ -31,7 +31,7 @@ internal class PlaybackEventEmitter(
     sources: SourceRegistry,
     private val uriOf: (PlayableItem) -> MediaUri?,
     scope: CoroutineScope,
-    private val isEpisode: (String) -> Boolean,
+    private val isEpisode: (PlayableItem) -> Boolean,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
     private sealed interface Input {
@@ -43,7 +43,9 @@ internal class PlaybackEventEmitter(
     }
 
     /** One play of a queue entry; [started] once the player actually plays it. */
-    private class Play(val key: Any, val track: CanonicalTrack) {
+    private class Play(val key: Any, track: () -> CanonicalTrack) {
+        /** Read as it starts: a restored queue is here before the downloaded episodes are known. */
+        val track by lazy(track)
         var started = false
         var finished = false
         var headMs = 0L
@@ -90,7 +92,7 @@ internal class PlaybackEventEmitter(
     }
 
     private fun playOf(key: Any, item: PlayableItem): Play? =
-        uriOf(item)?.let { Play(key, item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri))) }
+        uriOf(item)?.let { uri -> Play(key) { item.canonicalTrack(uri, isEpisode(item)) } }
 
     private fun onStatus(status: PlaybackStatus) {
         val current = play ?: return

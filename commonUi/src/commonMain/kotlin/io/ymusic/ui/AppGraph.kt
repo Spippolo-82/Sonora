@@ -411,13 +411,17 @@ class AppGraph(
         )
     }
 
-    internal val episodes = io.sonora.core.marks.EpisodeItems(core.features, downloads, processScope, logger?.fork("marks"))
+    val episodes = io.sonora.core.marks.EpisodeItems(core.features, tracks, downloads, processScope, logger?.fork("episodes"))
 
     /** Changes when more items turn out to be episodes, for what shows a [markUriOf]. */
     val episodeFiles get() = episodes.files
 
     /** What the heart and stars of [item] are kept under; null for a podcast's episode, which has none. */
     fun markUriOf(item: io.ymusic.player.PlayableItem): io.sonora.core.model.MediaUri? = if (episodes.has(item)) null else tracks.uriOf(item)
+
+    /** [marks] by their keys, without those of podcast episodes. */
+    internal fun songMarks(marks: Map<String, io.ymusic.ui.playhistory.ItemMark>): Map<String, io.ymusic.ui.playhistory.ItemMark> =
+        marks.filterKeys { key -> io.sonora.core.marks.SourceMarks.uriOf(key)?.let(episodes::has) != true }
 
     /** [markUriOf] for what [task] downloads. */
     internal fun markUriOf(task: io.ymusic.download.DownloadTask): io.sonora.core.model.MediaUri? = if (episodes.has(task)) null else tracks.uriOf(task)

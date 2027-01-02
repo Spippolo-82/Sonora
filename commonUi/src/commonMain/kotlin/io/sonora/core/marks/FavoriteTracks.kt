@@ -59,7 +59,7 @@ internal suspend fun favoriteItems(graph: AppGraph, listed: TrackMixCapability?,
     val told = listed?.let { orNull("the server's favorites") { it.mixTracks(TrackMix.Favorites, count) } }.orEmpty().associateBy { it.uri }
     val videos = if (shows(YouTubeSource.trackUri(ANY_VIDEO))) orNull("the liked videos") { likedVideos(graph) }.orEmpty() else emptyMap()
     val marks = graph.marks.all()
-    val kept = marks.likedUris().filter { it.entityType == MediaEntityType.Track && shows(it) }
+    val kept = marks.likedUris().filter { it.entityType == MediaEntityType.Track && shows(it) && !graph.episodes.has(it) }
     val picked = (told.keys + videos.keys.map(YouTubeSource::trackUri) + kept)
         .filter { uri -> marks[SourceMarks.keyOf(uri)]?.let { it.liked || !it.likeWaiting } != false }
         .shuffled().take(count)

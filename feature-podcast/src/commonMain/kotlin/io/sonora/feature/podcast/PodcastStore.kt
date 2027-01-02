@@ -1,5 +1,6 @@
 package io.sonora.feature.podcast
 
+import io.sonora.core.model.TrackKind
 import io.sonora.core.spi.EpisodeState
 import io.sonora.core.spi.FeatureRegistry
 import io.sonora.core.spi.PlaybackControl
@@ -27,6 +28,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
@@ -34,15 +36,19 @@ import projectcommon.json.stringOrNull
 
 /** Subscriptions and episode progress, kept in the settings store. */
 internal class PodcastStore(private val settings: SettingsStore) {
-    val subscriptions: Flow<List<Podcast>> = settings.string(SUBSCRIPTIONS, "").map(::parseSubscriptions)
-    val progress: Flow<Map<String, EpisodeState>> = settings.string(PROGRESS, "").map(::parseProgress)
+    private val subscribed = Parsed(::parseSubscriptions)
+    private val left = Parsed(::parseProgress)
+    private val seen = Parsed(::parseKnown)
+
+    val subscriptions: Flow<List<Podcast>> = settings.string(SUBSCRIPTIONS, "").map(subscribed::of)
+    val progress: Flow<Map<String, EpisodeState>> = settings.string(PROGRESS, "").map(left::of)
 
     /** One read-change-write of a list at a time: two overlapping ones would drop the first's change. */
     private val writes = Mutex()
 
-    fun subscriptionsNow(): List<Podcast> = parseSubscriptions(settings.string(SUBSCRIPTIONS, "").value)
+    fun subscriptionsNow(): List<Podcast> = subscribed.of(settings.string(SUBSCRIPTIONS, "").value)
 
-    fun stateOf(audioUrl: String): EpisodeState? = parseProgress(settings.string(PROGRESS, "").value)[audioUrl]
+    fun stateOf(audioUrl: String): EpisodeState? = left.of(settings.string(PROGRESS, "").value)[audioUrl]
 
     suspend fun subscribe(podcast: Podcast) = writes.withLock { put(subscriptionsNow().filter { it.feedUrl != podcast.feedUrl } + podcast) }
 
@@ -78,6 +84,15 @@ internal class PodcastStore(private val settings: SettingsStore) {
         )
     }
 
+    fun isKnown(audioUrl: String): Boolean = audioUrl in seen.of(settings.string(KNOWN, "").value)
+
+    /** Keeps [audioUrls] as episodes' before any has a state, so a queue or playlist holding them still tells them from songs later. */
+    suspend fun know(audioUrls: Collection<String>) = writes.withLock {
+        val before = seen.of(settings.string(KNOWN, "").value)
+        val fresh = audioUrls.filterTo(LinkedHashSet()) { it !in before }
+        if (fresh.isNotEmpty()) settings.putString(KNOWN, JsonArray((before + fresh).toList().takeLast(MAX_KNOWN).map(::JsonPrimitive)).toString())
+    }
+
     private fun encode(p: Podcast) = buildJsonObject {
         put("feed", p.feedUrl)
         put("title", p.title)
@@ -103,21 +118,36 @@ internal class PodcastStore(private val settings: SettingsStore) {
         }.toMap()
     }
 
+    private fun parseKnown(stored: String): Set<String> = if (stored.isEmpty()) {
+        emptySet()
+    } else {
+        (podcastJson.parseToJsonElement(stored) as? JsonArray).orEmpty().mapNotNullTo(LinkedHashSet()) { (it as? JsonPrimitive)?.contentOrNull }
+    }
+
+    /** What a stored text reads as, read again only once the text changes: lists ask for every row. */
+    private class Parsed<T>(private val parse: (String) -> T) {
+        private val last = MutableStateFlow<Pair<String, T>?>(null)
+
+        fun of(stored: String): T = last.value?.takeIf { it.first == stored }?.second ?: parse(stored).also { last.value = stored to it }
+    }
+
     private companion object {
         const val SUBSCRIPTIONS = "podcast.subscriptions"
         const val PROGRESS = "podcast.progress"
+        const val KNOWN = "podcast.known"
         const val MAX_PROGRESS = 1000
+        const val MAX_KNOWN = 2000
     }
 }
 
 /**
  * Resumes an episode where it was left and keeps its position while it plays; near its end it is marked
- * played. An episode is any queue item whose stream has a saved state or that [track] was told of.
+ * played.
  */
 internal class PodcastProgress(
     private val features: FeatureRegistry,
     private val store: PodcastStore,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val log: Logger?,
 ) {
     /** Streams queued as episodes, so their first play is tracked before any state exists. */
@@ -125,25 +155,34 @@ internal class PodcastProgress(
 
     fun track(urls: Collection<String>) {
         queued.update { it + urls }
+        scope.launch {
+            try {
+                store.know(urls)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log?.fork("podcast-progress")?.log(Logger.Level.WARN, "the episodes queued could not be kept as such", e)
+            }
+        }
     }
 
-    fun isEpisode(uri: String): Boolean = uri in queued.value || store.stateOf(uri) != null
+    fun isEpisode(uri: String, artist: String?): Boolean =
+        uri in queued.value || store.stateOf(uri) != null || store.isKnown(uri) ||
+            !artist.isNullOrEmpty() && store.subscriptionsNow().any { it.title == artist }
 
     init {
         scope.launch {
             @OptIn(ExperimentalCoroutinesApi::class)
             features.observe<PlaybackControl>().flatMapLatest { control ->
-                control?.nowPlaying?.map { item -> item?.streamUrl?.let { control to it } } ?: flowOf(null)
+                control?.nowPlaying?.map { item -> item?.takeIf { it.track?.kind == TrackKind.Episode }?.streamUrl?.let { control to it } } ?: flowOf(null)
             }.distinctUntilChanged().collectLatest { playing ->
                 val (control, uri) = playing ?: return@collectLatest
-                if (isEpisode(uri)) {
-                    try {
-                        follow(control, uri)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        log?.fork("podcast-progress")?.log(Logger.Level.WARN, "saving an episode's position failed", e)
-                    }
+                try {
+                    follow(control, uri)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log?.fork("podcast-progress")?.log(Logger.Level.WARN, "saving an episode's position failed", e)
                 }
             }
         }

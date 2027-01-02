@@ -1,5 +1,6 @@
 package io.sonora.core.playback
 
+import io.sonora.core.marks.EpisodeItems
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.NowPlayingItem
 import io.sonora.core.spi.PlaybackControl
@@ -28,11 +29,11 @@ internal class AppPlaybackControl(
     sources: SourceRegistry,
     private val uriOf: (PlayableItem) -> MediaUri?,
     private val scope: CoroutineScope,
-    private val isEpisode: (String) -> Boolean,
+    private val episodes: EpisodeItems,
     private val play: (List<PlayableItem.LocalMedia>, Int) -> Unit,
 ) : PlaybackControl {
     override val nowPlaying: StateFlow<NowPlayingItem?> =
-        combine(player.queue, player.status, sources.activeSources) { queue, status, _ ->
+        combine(player.queue, player.status, sources.activeSources, episodes.files) { queue, status, _, _ ->
             queue.currentItem?.let { item -> nowPlayingItem(item, artistText(item, status)) }
         }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -44,7 +45,7 @@ internal class AppPlaybackControl(
 
     override fun seekTo(positionMs: Long) = onMain { player.seekTo(positionMs) }
 
-    override fun playStreams(items: List<StreamItem>, startIndex: Int) = onMain { play(items.map { it.toLocalMedia() }, startIndex) }
+    override fun playStreams(items: List<StreamItem>, startIndex: Int) = onMain { play(items.map { episodes.fromCopy(it.toLocalMedia()) }, startIndex) }
 
     override fun setSkipRanges(entry: Any, ranges: List<SkipRange>) {
         val item = entry as? PlayableItem ?: return
@@ -71,7 +72,7 @@ internal class AppPlaybackControl(
     override fun playHandoff(queue: JsonObject): Boolean = HandoffWire.play(player, queue)
 
     private fun nowPlayingItem(item: PlayableItem, fallbackArtist: String?): NowPlayingItem {
-        val track = uriOf(item)?.let { item.canonicalTrack(it, item is PlayableItem.LocalMedia && isEpisode(item.uri)) }
+        val track = uriOf(item)?.let { item.canonicalTrack(it, episodes.has(item)) }
         return when (item) {
             is PlayableItem.LocalMedia -> NowPlayingItem(
                 entry = item,
@@ -83,7 +84,7 @@ internal class AppPlaybackControl(
                 fallbackArtist = fallbackArtist,
                 fileUri = item.uri.takeIf { it.startsWith("file:") || it.startsWith("content:") },
                 video = false,
-                streamUrl = item.uri.takeIf { it.startsWith("http://") || it.startsWith("https://") },
+                streamUrl = episodes.addressOf(item),
                 videoId = item.videoId,
                 subtitle = item.displaySubtitle,
                 artworkUrl = item.displayThumbnailUrl,

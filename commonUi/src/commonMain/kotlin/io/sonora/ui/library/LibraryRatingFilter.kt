@@ -52,7 +52,7 @@ internal class LibraryMarks(val listed: ListedMarks, private val device: SmartSt
 @Composable
 internal fun rememberLibraryMarks(graph: AppGraph): State<LibraryMarks?> = produceState(null, graph) {
     graph.marks.listed().map { marks ->
-        LibraryMarks(marks, SmartStats(emptyMap(), emptyMap(), marks = marks.kept, copies = graph.tracks.copies().entries.associate { (track, file) -> file to track }))
+        LibraryMarks(marks, SmartStats(emptyMap(), emptyMap(), marks = graph.songMarks(marks.kept), copies = graph.tracks.copies().entries.associate { (track, file) -> file to track }))
     }.collect { value = it }
 }
 

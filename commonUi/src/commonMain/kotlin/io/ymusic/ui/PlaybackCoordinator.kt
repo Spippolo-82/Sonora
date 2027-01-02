@@ -77,19 +77,17 @@ class PlaybackCoordinator(
     /** Podcasts, when the shell installed them. */
     val podcasts: io.sonora.core.spi.PodcastFeature? get() = graph.core.features.get<io.sonora.core.spi.PodcastFeature>()
 
-    private fun isEpisode(uri: String): Boolean = podcasts?.isEpisode(uri) == true
-
     private val listenRecorder = playHistory?.let {
-        io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log) { uri -> isEpisode(uri) }
+        io.ymusic.ui.playhistory.ListenRecorder(player, it.listens, scope, graph.guest, log, graph.episodes::has)
     }
 
     internal val goTo = io.sonora.ui.navigation.GoToRouter()
 
-    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, graph.core.sources, graph.tracks::uriOf, scope, ::isEpisode)
+    private val canonicalEvents = io.sonora.core.playback.PlaybackEventEmitter(player, graph.core.mutablePlaybackEvents, graph.core.sources, graph.tracks::uriOf, scope, graph.episodes::has)
 
     init {
         graph.core.features.install<io.sonora.core.spi.PlaybackControl>(
-            io.sonora.core.playback.AppPlaybackControl(player, graph.core.sources, graph.tracks::uriOf, scope, ::isEpisode) { items, index -> playServer(items, index) },
+            io.sonora.core.playback.AppPlaybackControl(player, graph.core.sources, graph.tracks::uriOf, scope, graph.episodes) { items, index -> playServer(items, index) },
         )
     }
 
