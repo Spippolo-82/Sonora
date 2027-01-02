@@ -79,7 +79,7 @@ YouTube funziona anche senza accedere. Con l'accesso trovi la tua libreria, le t
 
 **YouTube** e **YouTube Music** sono due fonti, ognuna con il suo interruttore e la sua pagina: la prima ha i video, la
 seconda solo musica, con le schede *Per te*, *Esplora*, *Nuove uscite*, *Classifiche*, *Musica di tendenza*,
-*Consigliati* e *I più ascoltati*. L'accesso è uno solo e vale per entrambe. Se ti interessa solo la musica, spegni
+*Consigliati* e *Top brani*. L'accesso è uno solo e vale per entrambe. Se ti interessa solo la musica, spegni
 YouTube e lascia accesa YouTube Music.
 
 ## Home, Libreria e la ricerca

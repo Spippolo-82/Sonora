@@ -19,7 +19,7 @@ import io.sonora.core.spi.capability
 import io.sonora.core.spi.has
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
-import io.ymusic.ui.otherSources
+import io.ymusic.ui.auto.AutoSources
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_songs
 import io.ymusic.ui.resources.nd_tab_albums
@@ -41,13 +41,13 @@ internal interface AutoRows {
  * where the source declares it. Ids: `src:<type>/<instance>[/<page>]` for the source and its pages, `src:` and the
  * entity's uri for an album, artist or playlist, `srcsong:<container>/<track uri>`, both encoded, for a song.
  */
-internal class AutoSourcePages(private val graph: AppGraph, private val rows: AutoRows) {
+internal class AutoSourcePages(private val graph: AppGraph, private val on: AutoSources, private val rows: AutoRows) {
     private val lists = object : LinkedHashMap<String, List<CanonicalTrack>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<CanonicalTrack>>?) = size > LISTS_MAX
     }
 
     private val sources: List<MusicSourceExtension>
-        get() = graph.core.sources.otherSources().filter { it.has<LibraryBrowsableCapability>() || it.has<PlaylistReadCapability>() }
+        get() = on.others().filter { it.has<LibraryBrowsableCapability>() || it.has<PlaylistReadCapability>() }
 
     fun tabs(): List<String> = sources.map { PREFIX + keyOf(it) }
 
@@ -100,8 +100,8 @@ internal class AutoSourcePages(private val graph: AppGraph, private val rows: Au
     suspend fun playable(id: String): PlayableItem? =
         queue(id)?.let { (tracks, index) -> graph.tracks.queue(listOf(tracks[index])).first.firstOrNull() }
 
-    /** What each of these sources finds, its groups titled with its name; one that fails is left out. */
-    suspend fun search(query: String): List<MediaItem> = graph.core.sources.otherSources().flatMap { source ->
+    /** What each of [asked] finds, its groups titled with its name; one that fails is left out. */
+    suspend fun search(asked: List<MusicSourceExtension>, query: String): List<MediaItem> = asked.flatMap { source ->
         val search = source.capability<SearchableCapability>() ?: return@flatMap emptyList()
         val found = try {
             search.search(query, setOf(MediaEntityType.Track, MediaEntityType.Album, MediaEntityType.Artist), SEARCH_MAX)
@@ -123,7 +123,7 @@ internal class AutoSourcePages(private val graph: AppGraph, private val rows: Au
         if (!fresh) synchronized(this) { lists[container] }?.let { return it }
         val registry = graph.core.sources
         val uri = MediaUri.parse(container.removePrefix(PREFIX))
-        val source = sources.firstOrNull { container.startsWith(PREFIX + keyOf(it) + "/") }
+        val source = registry.activeSources.value.firstOrNull { container.startsWith(PREFIX + keyOf(it) + "/") }
         val page = source?.let { container.removePrefix(PREFIX + keyOf(it) + "/") }.orEmpty()
         val tracks = when {
             uri?.entityType == MediaEntityType.Album -> registry.offer<LibraryBrowsableCapability>(uri)?.albumTracks(uri).orEmpty()

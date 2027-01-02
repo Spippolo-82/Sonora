@@ -93,9 +93,10 @@ anche i video di YouTube; i podcast non vengono mai inviati.
   Music sta sotto *Musica*. La riga compare solo se hai più di un tipo di contenuto, e con questa vista Home e Libreria sono le stesse anche con una fonte
   sola. È in prova: puoi tornare a *Classica* quando vuoi.
 
-**Aspetto → Personalizzazione** raccoglie in schede tutto quello che cambia l'aspetto dell'app:
+**Impostazioni → Personalizzazione** raccoglie in schede tutto quello che cambia l'aspetto dell'app:
 
 - **Home**: le file della Home, come in [Personalizza Home](04-home-e-libreria.md#personalizzare-la-home);
+- **Copertine**: il cuore e le stelle mostrati sulle copertine;
 - **In riproduzione**: sfondo, barra di avanzamento (con lo stile A barre, i livelli veri del brano), riga del testo, barre animate e **Pulsanti azione**, la fila di
   pulsanti in fondo alla pagina di riproduzione;
 - **Menu**: il terzo pulsante della barra in basso, le azioni del menu ⋮ di un brano, l'azione dello swipe e

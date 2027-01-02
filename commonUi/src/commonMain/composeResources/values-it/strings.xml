@@ -1309,7 +1309,7 @@
     <string name="shelves_refresh_failed">Impossibile aggiornare, mostro i contenuti salvati</string>
     <string name="playback_connection_lost">Server non raggiungibile. Controlla la connessione</string>
     <string name="settings_auto_search">La ricerca mostra</string>
-    <string name="settings_auto_search_hint">I risultati arrivano divisi per fonte, in quest'ordine</string>
+    <string name="settings_auto_search_hint">Prima i brani, poi album, artisti e playlist; per ogni tipo, le fonti in quest’ordine</string>
     <string name="settings_autodj_all_sources">Pesca da tutte le fonti</string>
     <string name="settings_autodj_all_sources_hint">Aggiunge anche i brani dello stesso artista dal server musicale e dal telefono; un brano presente su entrambi suona dal telefono</string>
     <string name="settings_auto_lyric_line">Testo al posto dell’artista</string>

@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
 import io.ymusic.imageloader.ImageLoader
+import io.ymusic.player.LoopMode
+import io.ymusic.player.PlayableItem
+import io.ymusic.player.QueueState
 import io.ymusic.player.isPlaying
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.artImageRequest
@@ -201,9 +204,17 @@ class PlayerWidgets(
         return combine(player.status, player.queue, fallback, NowPlayingFavorite.starred, progress) { status, queue, last, starred, through ->
             val current = queue.currentItem
             val track = current?.let { WidgetTrack(it.displayTitle, it.displaySubtitle, it.displayThumbnailUrl) }
-            val next = queue.items.getOrNull(queue.currentIndex + 1)?.displayTitle?.takeIf { current != null }
+            val next = nextOf(queue)?.displayTitle?.takeIf { current != null }
             WidgetState(track ?: last, isPlaying(status, queue), next, starred.takeIf { current != null }, through.takeIf { current != null })
         }.distinctUntilChanged()
+    }
+
+    /** What plays after the current item; null while shuffling, when it is not picked yet, and where the same plays again. */
+    private fun nextOf(queue: QueueState): PlayableItem? = when {
+        queue.shuffle -> null
+        queue.currentIndex < queue.items.lastIndex -> queue.items[queue.currentIndex + 1]
+        queue.loopMode == LoopMode.All && queue.items.size > 1 -> queue.items.first()
+        else -> null
     }
 
     private suspend fun loadSnapshot() {

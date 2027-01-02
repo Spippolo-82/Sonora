@@ -10,9 +10,11 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 import io.sonora.core.marks.downloadedEpisodes
+import io.sonora.core.marks.episodesOf
 import io.sonora.core.marks.favoriteAlbumsBeside
 import io.sonora.core.marks.favoriteArtistsBeside
 import io.sonora.core.marks.favoriteList
+import io.sonora.core.marks.latestEpisodes
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.Podcast
@@ -45,10 +47,10 @@ import io.ymusic.ui.AppGraph
 import io.ymusic.ui.MusicBrowsePrefix
 import io.ymusic.ui.auto.AutoConfig
 import io.ymusic.ui.auto.AutoHomeSection
+import io.ymusic.ui.auto.AutoSources
 import io.ymusic.ui.auto.AutoTab
 import io.ymusic.ui.auto.AutoView
 import io.ymusic.ui.auto.VoiceSource
-import io.ymusic.ui.auto.coversEveryWord
 import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
@@ -170,6 +172,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     private val sourcePages = AutoSourcePages(
         graph,
+        sources,
         object : AutoRows {
             override fun page(id: String, title: String, subtitle: String?, artUrl: String?, group: String?, grid: Boolean) =
                 browsable(id, title, subtitle, artUrl, group, style = if (grid) GRID else LIST, playableStyle = LIST)
@@ -399,7 +402,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     /** The Auto search surface: each source the settings switch on, in their order, its groups titled with the
      *  source's name. A source that fails is left out. */
     suspend fun searchItems(query: String): List<MediaItem> =
-        arrangeSearchResults(sourceSearchItems(query) + sourcePages.search(query), query, getString(Res.string.search_top_result))
+        arrangeSearchResults(sourceSearchItems(query) + sourcePages.search(sources.others(), query), query, getString(Res.string.search_top_result))
 
     /** A search spoken or typed in Auto joins the app's recent searches. */
     suspend fun keepSearch(query: String) = keepRecentSearch(graph.settings, query)
@@ -408,8 +411,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         AutoConfig.searchSources(graph.settings).filter { it.on && sources.offers(it.item) }.flatMap { (source) ->
             try {
                 when (source) {
-                    VoiceSource.Server -> serverSearchItems(query)
-                    VoiceSource.Device -> deviceSearchItems(query)
+                    VoiceSource.Server -> serverSearchItems(query) + sourcePages.search(sources.otherServers(), query)
+                    VoiceSource.Device -> sourcePages.search(listOfNotNull(sources.device()), query)
                     VoiceSource.Podcasts -> podcastSearchItems(query)
                     VoiceSource.YtMusic -> feedChildren(graph.engines.search(query = query), groupPrefix = YOUTUBE)
                 }
@@ -421,13 +424,6 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 emptyList()
             }
         }
-
-    private suspend fun deviceSearchItems(query: String): List<MediaItem> {
-        val container = LOCAL_LIST_PREFIX + LOCAL_SEARCH_PREFIX + query
-        val songs = localSongs(container).also { synchronized(this) { lastLocal = container to it } }
-        val group = sourceGroup(getString(Res.string.source_local), getString(Res.string.nd_songs))
-        return songs.map { it.toMediaItem(container, group) }
-    }
 
     /** A controller-supplied [MediaItem] (one this tree built — mediaIds round-trip) back as a
      *  facade queue item; null for ids that aren't playable rows. The yt path prefers the
@@ -577,15 +573,11 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         if (!fresh) synchronized(this) { podcastLists[container] }?.let { return it }
         val podcasts = podcasts ?: return emptyList()
         val episodes = if (container == POD_LATEST) {
-            val latest = podcasts.latest()
-            latest.error?.let { e ->
-                graph.logger?.fork("auto-podcasts")?.log(Logger.Level.WARN, "loading a podcast feed for the latest episodes failed", e)
-            }
-            latest.episodes
+            graph.latestEpisodes(podcasts)
         } else {
             val url = container.removePrefix(POD_FEED_PREFIX)
-            val feed = try {
-                podcasts.fetch(url)
+            try {
+                graph.episodesOf(podcasts, url, PODCAST_FEED_MAX)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -593,7 +585,6 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 graph.logger?.fork("auto-podcasts")?.log(Logger.Level.WARN, "the feed of the podcast \"$title\" could not be read", e)
                 throw e
             }
-            feed.episodes.take(PODCAST_FEED_MAX).map { feed.podcast to it }
         }
         synchronized(this) { podcastLists[container] = episodes }
         return episodes
@@ -666,18 +657,19 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         return server.songIdOf(media.uri)?.let { server to it }
     }
 
-    /** The signed-in server, rebuilt when the account changes; null when signed out. */
+    /** The signed-in server, rebuilt when the account changes; null when signed out or switched off. */
     @Synchronized
     private fun server(): MusicServer? {
-        val account = graph.servers.account() ?: return null.also { cachedServer = null }
+        val account = sources.server() ?: return null.also { cachedServer = null }
         cachedServer?.takeIf { it.account == account }?.let { return it }
+        if (cachedServer?.account?.id != account.id) serverLists.clear()
         return graph.servers.create(account).also { cachedServer = it }
     }
 
     /** The Home shelves the settings switch on, loaded together; one that fails is left out, and when none has
      *  anything the YT Music home stands in. */
     private suspend fun homeChildren(): List<MediaItem> = coroutineScope {
-        val sections = AutoConfig.homeSections(graph.settings).filter { it.on }.map { it.item }
+        val sections = AutoConfig.homeSections(graph.settings).filter { it.on && sources.offers(it.item) }.map { it.item }
         val shelves = sections.map { section ->
             async {
                 try {
@@ -695,6 +687,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     }
 
     private suspend fun musicHomeOrNotice(): List<MediaItem> {
+        if (!sources.offers(AutoTab.YtMusic)) return listOf(homeUnavailableItem())
         val home = try {
             feedChildren(graph.engines.extractMusicHome())
         } catch (e: CancellationException) {
@@ -978,10 +971,6 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
     private suspend fun localSongs(containerId: String): List<MediaStoreItem> {
         val store = graph.mediaStore ?: return emptyList()
         val list = containerId.removePrefix(LOCAL_LIST_PREFIX)
-        if (list.startsWith(LOCAL_SEARCH_PREFIX)) {
-            val words = list.removePrefix(LOCAL_SEARCH_PREFIX)
-            return store.allItems().filter { coversEveryWord(words, it.title, it.artist, it.album) }.take(SEARCH_MAX)
-        }
         return when (list) {
             LIB_SONGS -> store.allItems()
             LIST_RECENT, LIST_TOP -> {
@@ -1149,7 +1138,6 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
         const val LIB_SONGS = "lib_songs"
 
         /** A local list holding the device songs a search found: `list:search:<query>`. */
-        const val LOCAL_SEARCH_PREFIX = "search:"
         const val LIB_PLAYLISTS = "lib_playlists"
         const val DISC_TRENDING = "disc_trending"
         const val DISC_HOME = "disc_home"
