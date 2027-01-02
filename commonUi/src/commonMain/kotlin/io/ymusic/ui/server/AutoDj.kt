@@ -1,5 +1,6 @@
 package io.ymusic.ui.server
 
+import io.sonora.core.marks.activeSources
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
@@ -14,6 +15,7 @@ import io.sonora.core.spi.SearchableCapability
 import io.sonora.core.spi.SimilarTracksCapability
 import io.sonora.core.spi.capability
 import io.sonora.core.spi.server.MusicServer
+import io.sonora.ui.sources.asks
 import io.ymusic.player.LoopMode
 import io.ymusic.player.PlayableItem
 import io.ymusic.player.Player
@@ -130,8 +132,9 @@ class AutoDj(
             libraryTiers(source, seed.track)
         }
         if (own.isEmpty() || !settings.flow(AppSettings.autoDjAllSources).value) return own
+        val active = activeSources(graph)
         val others = sources.activeSources.value
-            .filter { it !== source && it.capability<LibraryTracksCapability>()?.wholeLibrary == true }
+            .filter { it !== source && active.asks(it, graph.servers.accounts()) && it.capability<LibraryTracksCapability>()?.wholeLibrary == true }
             .flatMap { byArtist(it, seed.artist, count) }
         return listOf(own.first() + others) + own.drop(1)
     }

@@ -36,11 +36,12 @@ private class HomePlaylistCard(val key: String, val title: String, val subtitle:
 
 /**
  * The Home's own playlists, as a server's Home shows its: cards to make a playlist (kept wherever the user picks) or a
- * smart playlist over any sources, then the smart, mixed and device playlists.
+ * smart playlist over any sources, then the smart and mixed playlists and, with [showDevice], the device's.
  */
 @Composable
 internal fun HomePlaylistsShelf(
     graph: AppGraph,
+    showDevice: Boolean,
     onSmart: (Long) -> Unit,
     onMixed: (Long) -> Unit,
     onDevice: (Long, String) -> Unit,
@@ -106,7 +107,7 @@ internal fun HomePlaylistsShelf(
         add(HomePlaylistCard("new-smart", stringResource(Res.string.smart_server_new), null, null, Symbols.Default.AutoAwesome) { creatingSmart = true })
         smart.forEach { p -> add(HomePlaylistCard("s:${p.id}", p.name, smartLabel, null, Symbols.Default.AutoAwesome, { smartPlaylistSongs(graph, p.id)?.items.orEmpty() }) { onSmart(p.id) }) }
         addAll(mixed)
-        addAll(device)
+        if (showDevice) addAll(device)
     }
     HomeShelfHeader(stringResource(Res.string.home_playlists), onSeeAll)
     ShelfItems(cards, key = { it.key }) { card ->

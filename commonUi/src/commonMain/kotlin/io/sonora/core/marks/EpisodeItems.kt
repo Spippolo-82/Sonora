@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -29,6 +30,7 @@ class EpisodeItems(
     private val features: FeatureRegistry,
     private val tracks: SourceTracks,
     private val downloads: DownloadService?,
+    podcastsOn: Flow<Boolean>,
     scope: CoroutineScope,
     private val log: Logger?,
 ) {
@@ -38,8 +40,8 @@ class EpisodeItems(
     /** The episodes' addresses by downloaded file; a file deleted since stays, as it may still be in the queue. */
     val files: StateFlow<Map<String, String>> = known
 
-    /** The files of the episodes in the Downloads list now. */
-    val downloaded: Flow<Set<String>> = copies.map { it.values.toSet() }
+    /** The files of the episodes in the Downloads list now; none while podcasts are off, which leaves them among the songs. */
+    val downloaded: Flow<Set<String>> = combine(copies, podcastsOn) { files, on -> if (on) files.values.toSet() else emptySet() }
 
     init {
         if (downloads != null) {

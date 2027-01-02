@@ -141,6 +141,7 @@ internal class SyncController(private val graph: AppGraph, private val scope: Co
     }
 
     private suspend fun refreshPodcasts() {
+        if (!graph.settings.flow(AppSettings.podcastsEnabled).value) return
         graph.core.features.get<PodcastFeature>()?.refreshSubscriptions { e ->
             log?.fork("podcast")?.log(Logger.Level.INFO, "a podcast feed could not be reread", e)
         }
