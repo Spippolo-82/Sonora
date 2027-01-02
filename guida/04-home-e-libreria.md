@@ -82,7 +82,9 @@ la vista scelte restano anche dopo aver chiuso l'app.
   quel voto, di qualsiasi fonte. Toccala di nuovo per toglierla. Quando un filtro è acceso, il pulsante dell'ordine cambia colore.
   Nella pagina del dispositivo cuore e stella stanno accanto all'ordine, in quelle di un server sono **Preferiti** e **Valutazione**.
   Anche lì puoi scegliere **Valutazione** come ordine: prima i voti più alti, in fondo ciò che non ha stelle.
-- **Selezione**: nell'elenco **Brani** tieni premuto un brano per selezionarne più d'uno, anche di fonti diverse;
+- **Nelle cartelle e nelle playlist**, di qualsiasi fonte, una riga sopra i brani dice quanti sono e ha gli stessi cuore e
+  stella (su Plex solo la stella): con un filtro acceso **Riproduci** suona solo i brani che vedi.
+- **Selezione**: nell'elenco **Brani**, nelle cartelle, nelle playlist e nei brani di un server tieni premuto un brano per selezionarne più d'uno, anche di fonti diverse;
   la barra in alto li aggiunge a una playlist, li scarica (quelli di un server) o, dal menu ⋮, li riproduce o li
   mette in coda. In cima allo stesso menu, stelle e cuore valgono per tutti i brani scelti: il cuore va a quelli che non
   l'hanno e, se l'hanno già tutti, lo toglie; **Togli voto** toglie il voto a ognuno.
@@ -103,11 +105,12 @@ la vista scelte restano anche dopo aver chiuso l'app.
   **Riproduzione casuale**; il brano che suona è evidenziato.
 - **Il menu ⋮** di album, artisti e playlist (anche con il tasto destro su computer) è lo stesso ovunque li trovi: nelle
   righe di **Cerca**, di un server e del dispositivo è in fondo alla riga; sulle copertine dei ripiani e delle griglie si
-  apre con una pressione lunga. Ha **Riproduci**,
+  apre con una pressione lunga, e così anche sulle righe. Ha **Riproduci**,
   **Riproduzione casuale**, **Riproduci dopo**, **Aggiungi in fondo alla coda** e **Aggiungi a playlist**; per album e
   artisti in cima ci sono stelle e cuore, e **Togli voto** se un voto c'è. Su un server ha anche **Scarica**, **Condividi**, **Avvia radio** per un artista, **Rinomina** ed
   **Elimina playlist** per una playlist. Una playlist o un album di YouTube si ascoltano interi e si scaricano da
-  qui.
+  qui. Il menu ⋮ in alto nella loro pagina ha le stesse voci, tranne **Riproduci** e **Riproduzione casuale** che lì sono
+  pulsanti.
 - **La pagina di un album del dispositivo** elenca i brani per numero di traccia. Con un altro ordine, dal pulsante
   **Numero traccia** in alto, al posto dei numeri tornano le copertine.
 - **Su un computer** o in una finestra larga la Libreria mette i brani in colonne (Titolo, Artista, Album, Durata),
@@ -132,8 +135,8 @@ quelle di **Sonora** e quelle della fonte del brano. Dopo averlo aggiunto puoi *
 Dalla pagina di riproduzione, **Salva la coda come playlist** salva tutta la coda in una nuova playlist Sonora.
 
 Le playlist Sonora compaiono nella scheda **Playlist** con la scritta *Playlist Sonora*. Aprendone una, tocca un brano
-per ascoltare la playlist da quel punto, oppure **Riproduci** o **Riproduzione casuale**. Dal menu ⋮ la rinomini o
-la elimini.
+per ascoltare la playlist da quel punto, oppure **Riproduci** o **Riproduzione casuale**. Dal menu ⋮ la metti in
+coda, ne aggiungi i brani a un'altra playlist, la rinomini o la elimini.
 
 **+ → Playlist smart** crea una playlist che si riempie da sola secondo delle regole (per esempio *Genere è Jazz* e
 *Ultimo ascolto non negli ultimi 30 giorni*), con l'ordine e il limite che scegli. Su Navidrome la playlist smart può

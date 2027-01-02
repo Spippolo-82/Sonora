@@ -147,6 +147,7 @@ private fun PodcastOverview(ui: PodcastUi, subscriptions: List<Podcast>, showLat
                             items(latest.size, key = { latest[it].second.audioUrl }) { index ->
                                 val (podcast, episode) = latest[index]
                                 EpisodeCard(
+                                    ui,
                                     podcast,
                                     episode,
                                     progress[episode.audioUrl],
@@ -180,7 +181,7 @@ private fun PodcastOverview(ui: PodcastUi, subscriptions: List<Podcast>, showLat
                 }
             }
         }
-        items(subscriptions, key = { it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
+        items(subscriptions, key = { it.feedUrl }) { podcast -> PodcastTile(podcast, podcastMenu(ui, podcast)) { onOpen(podcast) } }
     }
 }
 

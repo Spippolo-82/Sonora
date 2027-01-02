@@ -35,8 +35,12 @@
     <string name="podcast_add_url_field">Feed address (RSS)</string>
     <string name="podcast_opml_import_hint">From another podcast app</string>
     <string name="podcast_opml_export_hint">Your subscriptions: %1$d</string>
+    <string name="podcast_play">Play</string>
+    <string name="podcast_queue_next">Play next</string>
     <string name="podcast_queue">Add to queue</string>
     <string name="podcast_download">Download</string>
+    <string name="podcast_remove_download">Remove download</string>
+    <string name="podcast_downloaded">Downloaded</string>
     <string name="podcast_share">Share</string>
     <string name="podcast_add_to_playlist">Add to playlist</string>
     <string name="podcast_load_failed">Couldn’t load this podcast</string>

@@ -41,20 +41,20 @@ internal val LocalCanonicalOpener = compositionLocalOf<CanonicalOpener?> { null 
 
 /**
  * The menu of an album, artist, playlist or song of any source, the same wherever it is listed: the ⋮ of a row, the long
- * press of a cover. Null where nothing can be done with it.
+ * press of a cover. Null where nothing can be done with it. [onPage] is for the ⋮ of its own page, which has Play and Shuffle as buttons.
  */
 @Composable
-internal fun entityMenu(entity: CanonicalEntity?): ItemActions? {
+internal fun entityMenu(entity: CanonicalEntity?, onPage: Boolean = false): ItemActions? {
     val coordinator = LocalPlayback.current ?: return null
     val opener = LocalCanonicalOpener.current
     val graph = coordinator.graph
     if (entity == null) return null
     val actions = rememberSourceActions(graph, coordinator)
-    if (entity is CanonicalTrack) return rememberSourceSongMenu(actions, { opener?.open(it) })(entity)
+    if (entity is CanonicalTrack) return deviceSongMenu(coordinator, entity) ?: rememberSourceSongMenu(actions, { opener?.open(it) })(entity)
     val subject = MenuSubject(entity.name(), entity.artistLine(), entity.markUri(), entity.art())
     if (entity.uri.sourceType == YouTubeSource.SOURCE_TYPE) {
         val item = opener?.youTubeItem(entity) ?: return null
-        return collectionActions(graph, coordinator, subject, youtubeMenu(graph, item, opener.playlistDownload))
+        return collectionActions(graph, coordinator, subject, youtubeMenu(graph, item, opener.playlistDownload), onPage)
     }
     val share = actions.share(entity)
     val menu = HitMenu(
@@ -66,7 +66,7 @@ internal fun entityMenu(entity: CanonicalEntity?): ItemActions? {
             share?.let { HitMenuEntry(Res.string.cd_share, MenuIcons.Share) { done(it) } },
         ),
     )
-    return collectionActions(graph, coordinator, subject, menu)
+    return collectionActions(graph, coordinator, subject, menu, onPage)
 }
 
 /** Every song of [entity], an artist's album by album; none where its source has no pages. */

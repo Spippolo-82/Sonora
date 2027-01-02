@@ -330,8 +330,8 @@ class PlaybackService : MediaLibraryService() {
     private val lyricLineChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Auto shows custom actions only (a legacy controller sees no shuffle/repeat otherwise). Android 13+
-     *  media controls show two custom actions, so a paused session trades repeat for close. No shuffle or
-     *  repeat under a [Player.orderLock]. */
+     *  media controls show two custom actions, so a paused session keeps the heart
+     *  (shuffle for an episode, which has none) and close. No shuffle or repeat under a [Player.orderLock]. */
     private suspend fun customButtons(state: ButtonState): ImmutableList<CommandButton> {
         val (shuffle, loop, playing, starred, autoDj, djSeed, orderLocked) = state
         val closeButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
@@ -344,13 +344,13 @@ class PlaybackService : MediaLibraryService() {
             .setDisplayName(getString(Res.string.cd_shuffle))
             .setSessionCommand(COMMAND_SHUFFLE)
             .build()
-        if (!playing) return ImmutableList.of(shuffleButton, closeButton)
         val favoriteButton = starred?.let {
             CommandButton.Builder(if (it) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
                 .setDisplayName(getString(if (it) Res.string.favorite_remove else Res.string.favorite_add))
                 .setSessionCommand(COMMAND_FAVORITE)
                 .build()
         }
+        if (!playing) return ImmutableList.of(favoriteButton ?: shuffleButton, closeButton)
         val repeatButton = CommandButton.Builder(
             when (loop) {
                 LoopMode.None -> CommandButton.ICON_REPEAT_OFF

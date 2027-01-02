@@ -1,7 +1,11 @@
 package io.sonora.ui.library
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.marks.SourceMarks
 import io.sonora.core.spi.YouTubeSource
+import io.sonora.ui.sources.pages.rememberSourceActions
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
 import io.ymusic.dynamicengine.yt.extractAccountLibrary
@@ -12,6 +16,7 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
+import io.ymusic.ui.LocalPlayback
 import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchHit
@@ -232,4 +237,12 @@ internal fun youtubeMenu(graph: AppGraph, item: YtFeedItem, onDownload: ((YtFeed
         }
     }
     return HitMenu(items = items, entries = listOfNotNull(download), youtube = item)
+}
+
+/** What the ⋮ of [item]'s own page does with all its songs together; [download] opens the page's picker of formats. */
+@Composable
+internal fun youtubePageEntries(item: YtFeedItem, download: (() -> Unit)?): List<MenuEntry> {
+    val coordinator = LocalPlayback.current ?: return emptyList()
+    val load = remember(item) { youtubeMenu(coordinator.graph, item, onDownload = null).items } ?: return emptyList()
+    return songsTogether(rememberSourceActions(coordinator.graph, coordinator), download, load)
 }

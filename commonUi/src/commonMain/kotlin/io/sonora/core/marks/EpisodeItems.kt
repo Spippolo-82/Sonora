@@ -36,6 +36,10 @@ class EpisodeItems(
 ) {
     private val known = MutableStateFlow(emptyMap<String, String>())
     private val copies = MutableStateFlow(emptyMap<String, String>())
+    private val kept = MutableStateFlow(emptySet<String>())
+
+    /** The addresses of the episodes downloaded. */
+    val addresses: StateFlow<Set<String>> = kept
 
     /** The episodes' addresses by downloaded file; a file deleted since stays, as it may still be in the queue. */
     val files: StateFlow<Map<String, String>> = known
@@ -56,6 +60,7 @@ class EpisodeItems(
         try {
             val now = ServerOffline.downloadedStreams(downloads).mapNotNull { (address, task) -> task.fileUri?.let { address to it } }.toMap()
             copies.value = now
+            kept.value = now.keys
             known.value += now.entries.associate { (address, file) -> keyOf(file) to address }
         } catch (e: CancellationException) {
             throw e

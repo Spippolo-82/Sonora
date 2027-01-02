@@ -2,9 +2,14 @@ package io.sonora.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -14,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.sonora.core.marks.CoverMark
 import io.sonora.core.model.MediaUri
@@ -24,6 +30,8 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.library_favorites_only
 import io.ymusic.ui.resources.library_rating
+import io.ymusic.ui.resources.n_songs
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A list narrowed to what has a heart, at least [minStars] stars, or both. */
@@ -49,12 +57,13 @@ internal class DeviceMarkFilter(val filter: MarkFilter, val onFilter: (MarkFilte
     fun keeps(uri: MediaUri?): Boolean = !on || uri != null && marks?.let { filter.keeps(it.listed.of(uri, null, null)) } == true
 }
 
+/** [page] starts one of its own, with no filter on. */
 @Composable
-internal fun rememberDeviceMarkFilter(graph: AppGraph): DeviceMarkFilter {
-    var hearts by rememberSaveable { mutableStateOf(false) }
-    var minStars by rememberSaveable { mutableStateOf(0) }
+internal fun rememberDeviceMarkFilter(graph: AppGraph, page: Any? = null): DeviceMarkFilter {
+    var hearts by rememberSaveable(page) { mutableStateOf(false) }
+    var minStars by rememberSaveable(page) { mutableStateOf(0) }
     val marks by rememberLibraryMarks(graph)
-    return remember(hearts, minStars, marks) {
+    return remember(page, hearts, minStars, marks) {
         DeviceMarkFilter(
             MarkFilter(hearts, minStars),
             {
@@ -77,11 +86,32 @@ internal fun <T> ratingOrder(name: (T) -> String, stars: (T) -> Int): SortOption
 internal fun rememberSongSorts(marked: DeviceMarkFilter): List<SortOption<MediaStoreItem>> =
     remember(marked) { songSortOptions + ratingOrder({ it.title }, marked::starsOf) }
 
-/** The heart and the star of a [MarkFilter], for a row beside the order. */
+/** Over a list of songs: how many it shows, the heart and star that narrow it, then its [order]. */
 @Composable
-internal fun MarkFilterButtons(filter: MarkFilter, onFilter: (MarkFilter) -> Unit) {
+internal fun SongFilterRow(count: Int, filter: MarkFilter, onFilter: (MarkFilter) -> Unit, hearts: Boolean = true, order: (@Composable () -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().height(LibrarySubToolbarHeight).padding(start = 16.dp, end = if (order == null) 16.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            pluralStringResource(Res.plurals.n_songs, count, count),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        MarkFilterButtons(filter, onFilter, hearts)
+        order?.invoke()
+    }
+}
+
+/** The heart and the star of a [MarkFilter], for a row beside the order; no heart where the source keeps none. */
+@Composable
+internal fun MarkFilterButtons(filter: MarkFilter, onFilter: (MarkFilter) -> Unit, hearts: Boolean = true) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        FavoritesOnlyButton(filter.hearts) { onFilter(filter.copy(hearts = it)) }
+        if (hearts) FavoritesOnlyButton(filter.hearts) { onFilter(filter.copy(hearts = it)) }
         LibraryRatingButton(filter.minStars) { onFilter(filter.copy(minStars = it)) }
     }
 }

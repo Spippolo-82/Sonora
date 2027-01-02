@@ -1,6 +1,5 @@
 package io.ymusic.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,23 +18,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MediaRow
 import io.sonora.core.design.MediaRowLead
+import io.sonora.core.design.MediaRowPadding
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.model.MediaUri
 import io.sonora.core.playback.SourceTracks
 import io.sonora.core.spi.server.ServerSource
 import io.sonora.ui.library.DeletePlaylistDialog
 import io.sonora.ui.library.DrillDownHeader
+import io.sonora.ui.library.NothingMarked
 import io.sonora.ui.library.PlaylistNameDialog
+import io.sonora.ui.library.RowPick
+import io.sonora.ui.library.SongRowEnd
+import io.sonora.ui.library.songPress
 import io.sonora.ui.nowplaying.rememberPlayableActions
 import io.sonora.ui.playlists.imports.LookForMissingOnOpen
 import io.sonora.ui.playlists.imports.MissingSongRow
 import io.sonora.ui.playlists.imports.MissingSongSheet
 import io.sonora.ui.playlists.imports.MissingSongsBanner
+import io.sonora.ui.playlists.rememberMixedSongTools
+import io.sonora.ui.sources.pages.rememberPlayingTrack
 import io.sonora.ui.sources.sourceIcon
+import io.sonora.ui.widgets.PlayingBandPadding
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
@@ -129,27 +134,25 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
     val listState = rememberLazyListState()
     TrackScroll { listState.canScrollBackward }
     Column(Modifier.fillMaxSize()) {
-        DrillDownHeader(
-            if (loaded?.rows.isNullOrEmpty()) loaded?.name.orEmpty() else "",
-            onBack = onBack,
-            trailing = {
-                if (loaded != null) {
-                    MoreMenu(
-                        ItemActions(
-                            listOf(
-                                MenuEntry(stringResource(Res.string.menu_rename), MenuIcons.Rename) { renaming = true },
-                                MenuEntry(stringResource(Res.string.menu_delete_playlist), MenuIcons.Delete) { deleting = true },
-                            ),
-                        ),
-                    )
-                }
-            },
-        )
+        val own = if (loaded == null) {
+            emptyList()
+        } else {
+            listOf(
+                MenuEntry(stringResource(Res.string.menu_rename), MenuIcons.Rename) { renaming = true },
+                MenuEntry(stringResource(Res.string.menu_delete_playlist), MenuIcons.Delete) { deleting = true },
+            )
+        }
+        val tools = loaded?.takeIf { it.rows.isNotEmpty() }?.let { rememberMixedSongTools(graph, coordinator, id, it, listState, above = if (it.missing.isEmpty()) 2 else 3) }
+        if (tools == null) {
+            DrillDownHeader(loaded?.name.orEmpty(), onBack = onBack, trailing = { if (own.isNotEmpty()) MoreMenu(ItemActions(own)) })
+        } else {
+            tools.Header(onBack, own)
+        }
         val code = errorCode
         when {
             code != null -> ErrorState(code) { reloads++ }
             loaded == null -> CenteredBox { PageLoadingIndicator() }
-            loaded.rows.isEmpty() -> EmptyState(
+            tools == null -> EmptyState(
                 stringResource(Res.string.mixed_empty_hint),
                 Modifier.fillMaxWidth().height(320.dp),
                 title = stringResource(Res.string.playlist_no_songs),
@@ -168,23 +171,31 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                         cover = { shape -> ArtImage(loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl }, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
                         art = loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl },
                         facts = albumFacts(null, loaded.rows.size, (loaded.items.sumOf { it.durationMs ?: 0L } + missing.sumOf { it.durationMs ?: 0L }).takeIf { it > 0 }),
-                        onPlay = { play(loaded, 0) }.takeIf { loaded.items.isNotEmpty() },
-                        onShuffle = { play(loaded, loaded.items.indices.random(), shuffle = true) }.takeIf { loaded.items.isNotEmpty() },
+                        onPlay = { play(tools.listed, 0) }.takeIf { tools.shown.isNotEmpty() },
+                        onShuffle = { play(tools.listed, tools.shown.indices.random(), shuffle = true) }.takeIf { tools.shown.isNotEmpty() },
                     )
                 }
                 if (missing.isNotEmpty()) item { MissingSongsBanner(graph, id, missing, ::run) }
-                itemsIndexed(loaded.rows) { position, row ->
+                item { tools.FilterRow() }
+                if (tools.filter.on && tools.shown.isEmpty()) item { NothingMarked() }
+                val places = tools.shown.withIndex().associate { (index, place) -> place to index }
+                // The rows keep their place in the whole playlist, which is what removing one goes by; a filter hides the missing songs.
+                items(loaded.rows.withIndex().filter { (_, row) -> if (row is MixedRow.Song) row.index in places else !tools.filter.on }) { (position, row) ->
                     val remove = { run("E60078", "mixed playlist failed to drop a song") { store.remove(id, position, row) } }
                     when (row) {
                         is MixedRow.Missing -> MissingSongRow(row.song, onClick = { opened = IndexedValue(position, row) }, onRemove = remove)
-                        is MixedRow.Song -> MixedSongRow(
-                            loaded.items[row.index],
-                            ref = loaded.serverRefs.getOrNull(row.index),
-                            mark = rememberMarkUri(graph, loaded.items[row.index], loaded.serverRefs.getOrNull(row.index)),
-                            server = serverIconOf(graph, loaded.serverRefs.getOrNull(row.index)),
-                            onPlay = { play(loaded, row.index) },
-                            onRemove = remove,
-                        )
+                        is MixedRow.Song -> {
+                            val ref = loaded.serverRefs.getOrNull(row.index)
+                            MixedSongRow(
+                                loaded.items[row.index],
+                                ref,
+                                mark = tools.marks.getOrNull(row.index),
+                                server = serverIconOf(graph, ref),
+                                pick = tools.pick(row.index),
+                                onPlay = { play(tools.listed, places.getValue(row.index)) },
+                                onRemove = remove,
+                            )
+                        }
                     }
                 }
             }
@@ -193,7 +204,7 @@ internal fun MixedPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
 }
 
 @Composable
-internal fun MixedSongRow(item: PlayableItem, ref: String?, mark: MediaUri?, server: ImageVector?, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
+internal fun MixedSongRow(item: PlayableItem, ref: String?, mark: MediaUri?, server: ImageVector?, pick: RowPick?, onPlay: () -> Unit, onRemove: (() -> Unit)?) {
     val removeLabel = stringResource(Res.string.menu_remove_from_playlist)
     val playback = LocalPlayback.current
     val own = playback?.let { rememberPlayableActions(it, item) { it.graph.serverRefs.refreshed(listOf(item), listOf(ref)).single() } }
@@ -207,17 +218,18 @@ internal fun MixedSongRow(item: PlayableItem, ref: String?, mark: MediaUri?, ser
         art = { item.displayThumbnailUrl },
     )
     val marks = rememberCoverMark(mark)
-    SwipeActionsRow(actions) {
+    val playing = playback != null && mark != null && rememberPlayingTrack(playback.graph).value == mark
+    SwipeActionsRow(actions.takeUnless { pick?.selecting == true }) {
         MediaRow(
             title = item.displayTitle,
-            modifier = Modifier.clickable(role = Role.Button, onClick = onPlay),
+            modifier = Modifier.songPress(pick, playing, actions, onPlay),
             subtitle = item.displaySubtitle,
             lead = MediaRowLead.Art(marks = { RowBadgeMarks(marks) }) { shape -> ArtImage(item.displayThumbnailUrl, shape) { ThumbPlaceholder(Symbols.Default.MusicNote, 22.dp) } },
             sourceIcon = sourceIcon(item, server),
+            playing = playing,
             duration = item.displayDuration,
-        ) {
-            if (!actions.isEmpty) MoreMenu(actions)
-        }
+            contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
+        ) { SongRowEnd(pick, actions) }
     }
 }
 

@@ -713,6 +713,7 @@
         <item quantity="other">%1$d brani aggiunti ai download</item>
     </plurals>
     <string name="nd_download_none">Qui è già tutto scaricato</string>
+    <string name="download_removed">Download rimosso</string>
     <string name="nd_downloaded">Scaricato</string>
     <string name="settings_crossfade">Dissolvenza incrociata</string>
     <string name="shell_tab_home">Home</string>

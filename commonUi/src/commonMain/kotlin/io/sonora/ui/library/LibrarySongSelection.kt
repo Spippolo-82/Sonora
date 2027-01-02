@@ -6,9 +6,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.marks.MarkedItem
+import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.spi.LocalSource
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.settings.put
 import io.ymusic.ui.ActionIcon
@@ -89,7 +93,7 @@ internal fun SongSelectionBar(
 
 /**
  * An opened playlist's selection bar, in the tab row's place: close · "N selected" · Select all · Remove from
- * playlist · Remove from disk · Add to playlist · ⋮ (Play, Queue next, Queue last). Each acts on the selected
+ * playlist (the user's own alone) · Remove from disk · Add to playlist · ⋮ (Play, Queue next, Queue last). Each acts on the selected
  * [songs] in their listed order.
  */
 @Composable
@@ -97,14 +101,16 @@ internal fun PlaylistSelectionBar(
     selection: MultiSelection<Long>,
     songs: List<MediaStoreItem>,
     coordinator: PlaybackCoordinator,
-    onRemoveFromPlaylist: (List<MediaStoreItem>) -> Unit,
+    onRemoveFromPlaylist: ((List<MediaStoreItem>) -> Unit)?,
     onDelete: ((List<MediaStoreItem>) -> Unit)?,
     onAddToPlaylist: (List<MediaStoreItem>) -> Unit,
 ) {
     val selected = songs.filter { it.id in selection.selected }
     val ids = songs.map { it.id }
     SelectionBar(selected.size, selection.allSelected(ids), selection::end, { selection.toggleAll(ids) }) {
-        ActionIcon(Symbols.Default.PlaylistRemove, stringResource(Res.string.menu_remove_from_playlist)) { onRemoveFromPlaylist(selected) }
+        onRemoveFromPlaylist?.let { remove ->
+            ActionIcon(Symbols.Default.PlaylistRemove, stringResource(Res.string.menu_remove_from_playlist)) { remove(selected) }
+        }
         onDelete?.let { delete ->
             ActionIcon(Symbols.Outlined.Delete, stringResource(Res.string.menu_remove_from_disk)) { delete(selected) }
         }
@@ -161,6 +167,15 @@ private fun SelectionPlayMenu(selection: MultiSelection<Long>, selected: List<Me
         ),
         inFocusableItem = false,
     )
+}
+
+/** [songActions] of a device song known by its [track]; null for any other, and until it is read. */
+@Composable
+internal fun deviceSongMenu(coordinator: PlaybackCoordinator, track: CanonicalTrack): ItemActions? {
+    if (track.uri.sourceType != LocalSource.SOURCE_TYPE) return null
+    val store = coordinator.graph.mediaStore ?: return null
+    val song by produceState<MediaStoreItem?>(null, store, track.uri) { value = track.uri.entityId.toLongOrNull()?.let { store.findItem(it) } }
+    return song?.let { songActions(it, coordinator, onSelect = null) }
 }
 
 /** The local song overflow menu (the legacy app's song menu): play, queue, playlist, go to artist /

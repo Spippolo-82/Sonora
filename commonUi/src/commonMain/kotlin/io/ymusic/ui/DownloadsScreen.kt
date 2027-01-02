@@ -118,6 +118,8 @@ import io.ymusic.ui.resources.month_abbr
 import io.ymusic.ui.resources.playback_retry_later
 import io.ymusic.ui.resources.playback_sign_in_required
 import io.ymusic.ui.resources.playback_unavailable
+import io.ymusic.ui.resources.queue_last
+import io.ymusic.ui.resources.queue_next
 import io.ymusic.ui.resources.retry
 import io.ymusic.ui.strings.StringResource
 import io.ymusic.ui.strings.pluralStringResource
@@ -885,6 +887,8 @@ private fun actionsFor(
             }
             DownloadState.COMPLETED -> {
                 add(MenuEntry(stringResource(Res.string.menu_play), MenuIcons.Play, onPlay))
+                swipe[SwipeAction.PlayNext]?.let { add(MenuEntry(stringResource(Res.string.queue_next), MenuIcons.PlayNext, it)) }
+                swipe[SwipeAction.AddToQueue]?.let { add(MenuEntry(stringResource(Res.string.queue_last), MenuIcons.AddToQueue, it)) }
                 fileActions.addToPlaylist?.let { add(MenuEntry(stringResource(Res.string.menu_add_to_playlist), MenuIcons.AddToPlaylist, it)) }
                 onOtherFormat?.let { add(MenuEntry(otherFormat, MenuIcons.OtherFormat, it)) }
                 onRevealLibrary?.let { add(MenuEntry(stringResource(Res.string.downloads_action_reveal_library), MenuIcons.RevealInLibrary, it)) }

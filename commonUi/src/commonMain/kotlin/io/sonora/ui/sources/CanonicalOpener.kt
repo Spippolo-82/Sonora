@@ -161,7 +161,7 @@ internal class CanonicalOpener(
     }
 }
 
-private fun CanonicalTrack.toVideo(): YtFeedItem = YtFeedItem(
+internal fun CanonicalTrack.toVideo(): YtFeedItem = YtFeedItem(
     kind = YtFeedItem.KIND_VIDEO,
     id = uri.entityId,
     title = title,

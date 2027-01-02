@@ -13,19 +13,19 @@ import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MediaRowPadding
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
+import io.sonora.ui.library.RowPick
+import io.sonora.ui.library.SongRowEnd
 import io.sonora.ui.library.formatDuration
+import io.sonora.ui.library.songPress
 import io.sonora.ui.widgets.PlayingBandPadding
-import io.sonora.ui.widgets.playingBand
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.InlineMarks
 import io.ymusic.ui.ItemActions
-import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MoreMenuHitSize
 import io.ymusic.ui.RowBadgeMarks
 import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icons.Symbols
-import io.ymusic.ui.itemPress
 import io.ymusic.ui.rememberCoverMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.nd_downloaded
@@ -41,6 +41,8 @@ internal class SongListStyle(
     val wide: Boolean,
     val playing: MediaUri?,
     val kept: Set<MediaUri>,
+    /** Each row's place in the page's selection; null where songs are not picked together. */
+    val pick: ((index: Int) -> RowPick)? = null,
 )
 
 internal fun LazyListScope.sourceSongs(
@@ -59,7 +61,7 @@ internal fun LazyListScope.sourceSongs(
     itemsIndexed(tracks, key = { index, track -> "$index-${track.uri}" }, contentType = { _, _ -> "song" }) { index, track ->
         val lead = if (style.numbered) MediaRowLead.Number(track.trackNumber ?: (index + 1)) else trackArt(track)
         val cells = if (columns) listOf(track.artistNames(), track.album?.title) else emptyList()
-        SourceSongRow(track, lead, subtitle(track), cells, style, menu(index, track)) { onPlay(index) }
+        SourceSongRow(track, lead, subtitle(track), cells, style, menu(index, track), style.pick?.invoke(index)) { onPlay(index) }
     }
 }
 
@@ -77,13 +79,14 @@ private fun SourceSongRow(
     cells: List<String?>,
     style: SongListStyle,
     menu: ItemActions,
+    pick: RowPick?,
     onClick: () -> Unit,
 ) {
     val playing = track.uri == style.playing
-    SwipeActionsRow(menu) {
+    SwipeActionsRow(menu.takeUnless { pick?.selecting == true }) {
         MediaRow(
             title = track.title,
-            modifier = Modifier.playingBand(playing).itemPress(onClick, menu),
+            modifier = Modifier.songPress(pick, playing, menu, onClick),
             subtitle = subtitle,
             lead = lead,
             sourceIcon = style.sourceIcon,
@@ -93,6 +96,6 @@ private fun SourceSongRow(
             columns = cells,
             marks = { if (style.numbered) InlineMarks(rememberCoverMark(track.uri, track.favorite, track.rating)) },
             contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
-        ) { MoreMenu(menu, inFocusableItem = false) }
+        ) { SongRowEnd(pick, menu, inFocusableItem = false) }
     }
 }

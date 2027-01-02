@@ -120,7 +120,7 @@ internal fun PodcastSearch(ui: PodcastUi, initial: String, onOpen: (Podcast) -> 
             if (found.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) { Hint(stringResource(Res.string.podcast_no_results), inset = false) }
             }
-            items(found, key = { "r" + it.feedUrl }) { podcast -> PodcastTile(podcast) { onOpen(podcast) } }
+            items(found, key = { "r" + it.feedUrl }) { podcast -> PodcastTile(podcast, podcastMenu(ui, podcast)) { onOpen(podcast) } }
             item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(8.dp)) }
         }
     }

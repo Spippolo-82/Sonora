@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -106,14 +107,19 @@ internal fun SourceEntityPage(
     }
 }
 
-/** The frame of these pages: the back arrow and the [menu] over one list, told whether the window is wide and how wide. */
+/** The frame of these pages: the back arrow and the [menu] over one list, told whether the window is wide and how wide. A [bar] stands in for the first two. */
 @Composable
-internal fun SourcePageFrame(onBack: () -> Unit, menu: List<MenuEntry>, content: LazyListScope.(wide: Boolean, columnsOf: (tile: Float) -> Int) -> Unit) {
+internal fun SourcePageFrame(
+    onBack: () -> Unit,
+    menu: List<MenuEntry>,
+    listState: LazyListState = rememberLazyListState(),
+    bar: (@Composable () -> Unit)? = null,
+    content: LazyListScope.(wide: Boolean, columnsOf: (tile: Float) -> Int) -> Unit,
+) {
     Column(Modifier.fillMaxSize()) {
-        DrillDownHeader("", onBack = onBack, trailing = { if (menu.isNotEmpty()) MoreMenu(ItemActions(menu), inFocusableItem = false) })
+        bar?.invoke() ?: DrillDownHeader("", onBack = onBack, trailing = { if (menu.isNotEmpty()) MoreMenu(ItemActions(menu), inFocusableItem = false) })
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val width = maxWidth
-            val listState = rememberLazyListState()
             TrackScroll { listState.canScrollBackward }
             LazyColumn(Modifier.fillMaxSize().itemList(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current + 16.dp)) {
                 content(width >= WIDE_DETAIL) { tile -> ((width - 32.dp).value / tile).toInt() }

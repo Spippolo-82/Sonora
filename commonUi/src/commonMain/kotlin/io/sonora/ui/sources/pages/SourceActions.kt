@@ -67,8 +67,10 @@ internal class SourceActions(
 
     suspend fun items(tracks: List<CanonicalTrack>): List<PlayableItem> = graph.tracks.queue(tracks).first
 
-    fun queue(tracks: List<CanonicalTrack>, next: Boolean) = run("queue") {
-        val items = items(tracks)
+    fun queue(tracks: List<CanonicalTrack>, next: Boolean) = queue(next) { items(tracks) }
+
+    fun queue(next: Boolean, load: suspend () -> List<PlayableItem>) = run("queue") {
+        val items = load()
         if (next) coordinator.player.addToPlayNext(items) else coordinator.player.add(items)
     }
 

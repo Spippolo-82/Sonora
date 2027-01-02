@@ -119,15 +119,15 @@ internal class PodcastService(
     val playingUrl: Flow<String?> =
         features.observe<PlaybackControl>().flatMapLatest { control -> control?.nowPlaying?.map { it?.streamUrl } ?: flowOf(null) }
 
-    /** Adds [episode] to the queue, after the playing entry when [next]. */
-    fun queue(podcast: Podcast, episode: Episode, next: Boolean) {
+    /** Adds [episodes] to the queue, after the playing entry when [next]. */
+    fun queue(podcast: Podcast, episodes: List<Episode>, next: Boolean) {
         val actions = actions ?: return
-        tracker.track(listOf(episode.audioUrl))
-        actions.queue(listOf(episode.toStream(podcast)), next)
+        tracker.track(episodes.map { it.audioUrl })
+        actions.queue(episodes.map { it.toStream(podcast) }, next)
     }
 
-    /** Tells that [episode] goes into a playlist, which keeps its address alone. */
-    fun keep(episode: Episode) = tracker.track(listOf(episode.audioUrl))
+    /** Tells that [episodes] go into a playlist, which keeps their addresses alone. */
+    fun keep(episodes: List<Episode>) = tracker.track(episodes.map { it.audioUrl })
 
     override fun open(podcast: Podcast) {
         opening.value = podcast

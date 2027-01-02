@@ -28,7 +28,6 @@ import io.sonora.core.design.ShowcaseButton
 import io.sonora.core.design.ShowcaseFact
 import io.sonora.core.design.SonoraTheme
 import io.sonora.core.spi.Episode
-import io.sonora.core.spi.EpisodeState
 import io.sonora.core.spi.Podcast
 import io.sonora.feature.podcast.resources.Res
 import io.sonora.feature.podcast.resources.nd_back
@@ -131,15 +130,13 @@ internal fun PodcastPage(ui: PodcastUi, podcast: Podcast, subscribed: Boolean, o
         items(episodes.size, key = { episodes[it].audioUrl }) { index ->
             val episode = episodes[index]
             val state = progress[episode.audioUrl]
-            val played = state?.played == true
             EpisodeRow(
                 episode = episode,
                 state = state,
                 imageUrl = episode.imageUrl ?: podcast.imageUrl,
                 playing = episode.audioUrl == playingUrl,
-                menu = episodeMenu(ui, podcast, episode, played) { mark ->
-                    scope.launch { store.setState(episode.audioUrl, if (mark) EpisodeState(0, true) else null) }
-                },
+                kept = isKept(ui, episode),
+                menu = episodeMenu(ui, podcast, episode),
                 onPlay = { play(episodes.drop(index)) },
             )
         }

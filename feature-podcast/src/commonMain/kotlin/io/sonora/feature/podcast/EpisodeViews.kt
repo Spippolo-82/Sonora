@@ -2,6 +2,7 @@ package io.sonora.feature.podcast
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,8 +27,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.sonora.core.design.KeptColor
 import io.sonora.core.design.MediaCardShape
 import io.sonora.core.design.MediaRow
+import io.sonora.core.design.MediaRowBadge
 import io.sonora.core.design.MediaRowLead
 import io.sonora.core.design.MenuEntry
 import io.sonora.core.design.SonoraTheme
@@ -35,6 +38,7 @@ import io.sonora.core.spi.Episode
 import io.sonora.core.spi.EpisodeState
 import io.sonora.core.spi.Podcast
 import io.sonora.feature.podcast.resources.Res
+import io.sonora.feature.podcast.resources.podcast_downloaded
 import io.sonora.feature.podcast.resources.podcast_left
 import io.sonora.feature.podcast.resources.podcast_mark_played
 import io.sonora.feature.podcast.resources.podcast_mark_unplayed
@@ -53,6 +57,7 @@ internal fun PodcastArt(url: String?, shape: Shape, modifier: Modifier = Modifie
 /** A latest episode: its picture (else the podcast's), how far it was listened to, its title, podcast and date. */
 @Composable
 internal fun EpisodeCard(
+    ui: PodcastUi,
     podcast: Podcast,
     episode: Episode,
     state: EpisodeState?,
@@ -65,7 +70,7 @@ internal fun EpisodeCard(
     val duration = episode.durationMs
     val position = state?.positionMs?.takeIf { !played && it > 0 }
     val size = EPISODE_CARD * SonoraTheme.pages.shelfScale()
-    Column(Modifier.width(size).clip(MediaCardShape).clickable(onClick = onPlay)) {
+    Column(Modifier.width(size).clip(MediaCardShape).then(SonoraTheme.pages.itemPress(episode.title, episodeMenu(ui, podcast, episode), onPlay))) {
         Box(Modifier.size(size).clip(MediaCardShape)) {
             PodcastArt(episode.imageUrl ?: podcast.imageUrl, MediaCardShape, Modifier.matchParentSize())
             if (played) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
@@ -86,13 +91,15 @@ internal fun EpisodeCard(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp),
         )
-        Text(
-            podcast.title,
-            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.accent),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clickable(onClick = onOpenPodcast),
-        )
+        Row(Modifier.clickable(onClick = onOpenPodcast), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (isKept(ui, episode)) Icon(KeptIcon, stringResource(Res.string.podcast_downloaded), Modifier.size(14.dp), tint = KeptColor)
+            Text(
+                podcast.title,
+                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.accent),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 episodeMeta(episode, position),
@@ -112,13 +119,14 @@ internal fun EpisodeCard(
     }
 }
 
-/** An episode in a list, in the accent while [playing]; [menu] is its ⋮. */
+/** An episode in a list, in the accent while [playing], checked while [kept] on the device; [menu] is its ⋮. */
 @Composable
 internal fun EpisodeRow(
     episode: Episode,
     state: EpisodeState?,
     imageUrl: String?,
     playing: Boolean,
+    kept: Boolean,
     menu: List<MenuEntry>,
     onPlay: () -> Unit,
 ) {
@@ -127,7 +135,8 @@ internal fun EpisodeRow(
     val position = state?.positionMs?.takeIf { !played && it > 0 }
     MediaRow(
         title = episode.title,
-        modifier = Modifier.clickable(onClick = onPlay),
+        modifier = SonoraTheme.pages.itemPress(episode.title, menu, onPlay),
+        badge = MediaRowBadge(KeptIcon, stringResource(Res.string.podcast_downloaded), leading = true, tint = KeptColor).takeIf { kept },
         subtitle = episodeMeta(episode, position),
         lead = imageUrl?.let { MediaRowLead.Art { shape -> PodcastArt(it, shape, Modifier.matchParentSize(), symbolSize = null) } },
         playing = playing,
@@ -154,9 +163,9 @@ private fun episodeMeta(episode: Episode, position: Long?): String {
 }
 
 @Composable
-internal fun PodcastTile(podcast: Podcast, onClick: () -> Unit) {
+internal fun PodcastTile(podcast: Podcast, menu: List<MenuEntry>, onClick: () -> Unit) {
     val colors = SonoraTheme.colors
-    Column(Modifier.clickable(onClick = onClick)) {
+    Column(SonoraTheme.pages.itemPress(podcast.title, menu, onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) { PodcastArt(podcast.imageUrl, MediaCardShape, Modifier.matchParentSize()) }
         Text(
             podcast.title,

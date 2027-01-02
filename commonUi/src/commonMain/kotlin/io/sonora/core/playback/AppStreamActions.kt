@@ -4,21 +4,27 @@ import io.sonora.core.spi.LocalSource
 import io.sonora.core.spi.ShareFeature
 import io.sonora.core.spi.StreamActions
 import io.sonora.core.spi.StreamItem
+import io.sonora.ui.library.DOWNLOADED_EPISODE
 import io.sonora.ui.playlists.PlaylistAdder
 import io.sonora.ui.server.ensureDownloadLocation
+import io.ymusic.download.DownloadService
 import io.ymusic.player.PlayableItem
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.flow
 import io.ymusic.ui.AppGraph
+import io.ymusic.ui.dropFromLibrary
 import io.ymusic.ui.errorText
 import io.ymusic.ui.load
 import io.ymusic.ui.resources.Res
+import io.ymusic.ui.resources.download_removed
 import io.ymusic.ui.resources.nd_download_none
 import io.ymusic.ui.resources.nd_download_queued
 import io.ymusic.ui.server.ServerOffline
 import kmpcommon.log.Logger
+import kmpcommon.uri.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -64,6 +70,37 @@ internal class AppStreamActions(
                     snackbar(errorText(e.errorCode() ?: "E95007").load())
                 }
             }
+        }
+    }
+
+    override val downloaded: StateFlow<Set<String>> = graph.episodes.addresses
+
+    override val removeDownload: ((StreamItem) -> Unit)? = graph.downloads?.takeIf { graph.deleteFromDisk != null }?.let { service ->
+        { item ->
+            scope.launch {
+                try {
+                    removeDownload(service, item.url)
+                    snackbar(getString(Res.string.download_removed))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    graph.logger?.fork("stream-download")?.log(Logger.Level.WARN, "a downloaded stream's file could not be deleted", e)
+                    snackbar(errorText(e.errorCode() ?: "E95008").load())
+                }
+            }
+        }
+    }
+
+    private suspend fun removeDownload(service: DownloadService, address: String) {
+        ServerOffline.downloadedStreams(service).filter { it.first == address }.forEach { (_, task) ->
+            val store = graph.mediaStore
+            val file = task.fileUri?.let { store?.findItemByUri(Uri.parse(it)) }
+            if (file != null) {
+                graph.deleteFromDisk?.invoke(file)
+                store?.deleteItem(file.id, hard = true)
+            }
+            service.remove(task.id)
+            graph.dropFromLibrary(DOWNLOADED_EPISODE + task.id)
         }
     }
 

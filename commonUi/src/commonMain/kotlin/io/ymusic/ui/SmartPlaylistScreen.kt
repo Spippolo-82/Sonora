@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import io.sonora.core.design.MenuEntry
 import io.sonora.ui.library.DeletePlaylistDialog
 import io.sonora.ui.library.DrillDownHeader
+import io.sonora.ui.library.NothingMarked
+import io.sonora.ui.playlists.rememberMixedSongTools
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.playhistory.MixedPlaylistSongs
 import io.ymusic.ui.resources.Res
@@ -87,27 +89,25 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
     val listState = rememberLazyListState()
     TrackScroll { listState.canScrollBackward }
     Column(Modifier.fillMaxSize()) {
-        DrillDownHeader(
-            if (loaded?.items.isNullOrEmpty()) playlist?.name.orEmpty() else "",
-            onBack = onBack,
-            trailing = {
-                if (playlist != null) {
-                    MoreMenu(
-                        ItemActions(
-                            listOf(
-                                MenuEntry(stringResource(Res.string.smart_edit), MenuIcons.Edit) { editing = true },
-                                MenuEntry(stringResource(Res.string.menu_delete_playlist), MenuIcons.Delete) { deleting = true },
-                            ),
-                        ),
-                    )
-                }
-            },
-        )
+        val own = if (playlist == null) {
+            emptyList()
+        } else {
+            listOf(
+                MenuEntry(stringResource(Res.string.smart_edit), MenuIcons.Edit) { editing = true },
+                MenuEntry(stringResource(Res.string.menu_delete_playlist), MenuIcons.Delete) { deleting = true },
+            )
+        }
+        val tools = loaded?.takeIf { it.items.isNotEmpty() }?.let { rememberMixedSongTools(graph, coordinator, id, it, listState, above = 2) }
+        if (tools == null) {
+            DrillDownHeader(playlist?.name.orEmpty(), onBack = onBack, trailing = { if (own.isNotEmpty()) MoreMenu(ItemActions(own)) })
+        } else {
+            tools.Header(onBack, own)
+        }
         val code = errorCode
         when {
             code != null -> ErrorState(code) { reloads++ }
             loaded == null -> CenteredBox { PageLoadingIndicator() }
-            loaded.items.isEmpty() -> EmptyState(
+            tools == null -> EmptyState(
                 stringResource(Res.string.playlist_no_songs),
                 Modifier.fillMaxWidth().height(320.dp),
                 icon = Symbols.Default.AutoAwesome,
@@ -124,13 +124,15 @@ internal fun SmartPlaylistScreen(graph: AppGraph, coordinator: PlaybackCoordinat
                         cover = { shape -> ArtImage(loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl }, shape) { ThumbPlaceholder(Symbols.Default.AutoAwesome, 64.dp) } },
                         art = loaded.items.firstNotNullOfOrNull { it.displayThumbnailUrl },
                         facts = albumFacts(null, loaded.items.size, loaded.items.sumOf { it.durationMs ?: 0L }.takeIf { it > 0 }),
-                        onPlay = { play(loaded, 0) },
-                        onShuffle = { play(loaded, loaded.items.indices.random(), shuffle = true) },
+                        onPlay = { play(tools.listed, 0) }.takeIf { tools.shown.isNotEmpty() },
+                        onShuffle = { play(tools.listed, tools.shown.indices.random(), shuffle = true) }.takeIf { tools.shown.isNotEmpty() },
                     )
                 }
-                itemsIndexed(loaded.items) { index, item ->
-                    val ref = loaded.serverRefs.getOrNull(index)
-                    MixedSongRow(item, ref = ref, mark = rememberMarkUri(graph, item, ref), server = serverIconOf(graph, ref), onPlay = { play(loaded, index) }, onRemove = null)
+                item { tools.FilterRow() }
+                if (tools.shown.isEmpty()) item { NothingMarked() }
+                itemsIndexed(tools.shown) { index, place ->
+                    val ref = loaded.serverRefs.getOrNull(place)
+                    MixedSongRow(loaded.items[place], ref, tools.marks.getOrNull(place), serverIconOf(graph, ref), pick = tools.pick(place), onPlay = { play(tools.listed, index) }, onRemove = null)
                 }
             }
         }

@@ -5,10 +5,13 @@ import io.sonora.core.design.MenuEntry
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.YouTubeSource
 import io.sonora.ui.playlists.LocalPlaylistAdder
 import io.sonora.ui.playlists.lastPlaylistName
+import io.sonora.ui.sources.toVideo
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.ItemActions
+import io.ymusic.ui.LocalDownloadLauncher
 import io.ymusic.ui.MenuIcons
 import io.ymusic.ui.SwipeAction
 import io.ymusic.ui.rememberTrackActionMaker
@@ -42,6 +45,7 @@ private class SongLabels(
 @Composable
 internal fun rememberSourceSongMenu(actions: SourceActions, open: (CanonicalEntity) -> Unit, album: MediaUri? = null): (CanonicalTrack) -> ItemActions {
     val adder = LocalPlaylistAdder.current
+    val formats = LocalDownloadLauncher.current
     val labels = SongLabels(
         play = stringResource(Res.string.menu_play),
         next = stringResource(Res.string.queue_next),
@@ -59,7 +63,8 @@ internal fun rememberSourceSongMenu(actions: SourceActions, open: (CanonicalEnti
     return { track ->
         val load: suspend () -> List<PlayableItem> = { actions.items(listOf(track)) }
         val radio = actions.radio(track)
-        val download = actions.download(listOf(track))
+        // YouTube keeps no file as it is: its songs go through the picker of formats.
+        val download = actions.download(listOf(track)) ?: formats?.takeIf { track.uri.sourceType == YouTubeSource.SOURCE_TYPE }?.let { { it.launch(track.toVideo()) } }
         val share = actions.share(track)
         val entries = buildList {
             add(MenuEntry(labels.play, MenuIcons.Play) { actions.play(listOf(track), 0) })

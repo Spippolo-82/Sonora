@@ -1,5 +1,6 @@
 package io.sonora.core.design
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -115,6 +116,10 @@ interface SonoraPages {
     @Composable
     fun MoreMenu(title: String, entries: List<MenuEntry>)
 
+    /** A tap runs [onClick]; on touch screens a long press opens [entries] as a [MoreMenu] does. */
+    @Composable
+    fun itemPress(title: String, entries: List<MenuEntry>, onClick: () -> Unit): Modifier
+
     /** The head of a detail page, as the app draws an album's. */
     @Composable
     fun DetailHero(page: DetailHeroPage)
@@ -202,6 +207,9 @@ object PlainPages : SonoraPages {
     override fun ActionIcon(icon: ImageVector, label: String, tint: Color, iconSize: Dp, hitSize: Dp, onClick: () -> Unit) {
         IconButton(onClick, Modifier.size(hitSize)) { Icon(icon, label, Modifier.size(iconSize), tint = tint) }
     }
+
+    @Composable
+    override fun itemPress(title: String, entries: List<MenuEntry>, onClick: () -> Unit): Modifier = Modifier.clickable(onClick = onClick)
 
     @Composable
     override fun MoreMenu(title: String, entries: List<MenuEntry>) {

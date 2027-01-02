@@ -1,7 +1,6 @@
 package io.sonora.ui.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +53,7 @@ import io.ymusic.ui.a11yRowLabel
 import io.ymusic.ui.a11ySilent
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.itemList
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.localArtUrl
 import io.ymusic.ui.multiSelectGesture
 import io.ymusic.ui.railStableWidth
@@ -139,7 +139,7 @@ private fun SongRowContent(song: MediaStoreItem, selection: MultiSelection<Long>
     val selected = selection != null && song.id in selection.selected
     val playing = (LocalPlayingItem.current as? PlayableItem.LocalMedia)?.mediaId == song.id
     val gesture = if (selection == null) {
-        Modifier.playingBand(playing).clickable(onClick = onPlay)
+        Modifier.playingBand(playing).itemPress(onPlay, actions)
     } else {
         val shape = RoundedCornerShape(SongRowCorner)
         // Inset so the fill and the focus ring sit inside the list's edges; [contentPadding] keeps the content in place.

@@ -16,20 +16,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.sonora.core.design.MenuEntry
 import io.sonora.core.spi.playlists.SmartPlaylist
+import io.sonora.ui.sources.pages.rememberSourceActions
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
-import io.ymusic.ui.ActionIcon
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArrangePlaylistDialog
 import io.ymusic.ui.ArtImage
-import io.ymusic.ui.DesignColors
 import io.ymusic.ui.DetailHero
 import io.ymusic.ui.GoToRequest
+import io.ymusic.ui.ItemActions
 import io.ymusic.ui.LocalPlaylistRemove
 import io.ymusic.ui.LocalRemoveFromPlayHistory
 import io.ymusic.ui.LocalSnackbar
 import io.ymusic.ui.LocalSongActions
+import io.ymusic.ui.MoreMenu
 import io.ymusic.ui.MultiSelection
 import io.ymusic.ui.NestedBackHandler
 import io.ymusic.ui.PlaybackCoordinator
@@ -45,11 +47,9 @@ import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playlistTransferMenu
 import io.ymusic.ui.rememberPlaylistTransferState
 import io.ymusic.ui.rememberSortState
-import io.ymusic.ui.resources.Res
-import io.ymusic.ui.resources.smart_edit
+import io.ymusic.ui.toLocalMedia
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PlaylistsTab(
@@ -106,30 +106,36 @@ internal fun PlaylistsTab(
             smartPlaylists + rulePlaylists.map(::RuleEntry) +
                 (loads.userLists?.let { sort.sort(it, playlistSortOptions).map { p -> UserEntry(p.first, p.second, loads.userArt[p.first.id]) } } ?: emptyList())
         }
-    val songs: List<MediaStoreItem> = when {
+    val allSongs: List<MediaStoreItem> = when {
         open == null -> emptyList()
         isUser -> playlistSongSort.sort(userItems.orEmpty(), playlistSongSortOptions).map { it.mediaItem }
         else -> loads.systemSongs.orEmpty()
     }
-    val openEmpty = open != null && songs.isEmpty() && (if (isUser) userItems != null else loads.systemSongs != null)
+    val marked = rememberDeviceMarkFilter(graph, open?.first)
+    val songs = remember(allSongs, marked) { allSongs.filter(marked::keeps) }
+    val openEmpty = open != null && allSongs.isEmpty() && (if (isUser) userItems != null else loads.systemSongs != null)
     // The first item is always the header — the list-level toolbar, or the drill-down back-row. Both
     // use the same row padding/height, so it stays put across the drill-in. A user playlist carries a
     // sort control at the same end position as the list-level toolbar's (system playlists carry none).
     val header: @Composable () -> Unit = {
-        if (open == null) {
-            PlaylistsToolbar(sort, transferMenu, onCreateSmart = dialogs::newRule) { dialogs.showCreate = true }
-        } else {
-            OpenPlaylistHeader(open.second, songs, coordinator, onBack = { selected = null }) {
-                openRule?.let { rule ->
-                    ActionIcon(Symbols.Default.Edit, stringResource(Res.string.smart_edit), tint = DesignColors.InkSoft) { dialogs.editingRule = rule }
-                }
-                if (isUser) {
-                    SortControl(
-                        playlistSongSortOptions.map { it.label },
-                        playlistSongSort,
-                        manualIndex = PLAYLIST_MANUAL_SORT,
-                        onArrange = { dialogs.arranging = true },
-                    )
+        Column {
+            if (open == null) {
+                PlaylistsToolbar(sort, transferMenu, onCreateSmart = dialogs::newRule) { dialogs.showCreate = true }
+            } else {
+                val entry = openRule?.let(::RuleEntry) ?: loads.userLists?.firstOrNull { it.first.id == open.first }?.let { UserEntry(it.first, it.second, null) }
+                val own = entry?.let { entryActions(it, { p -> dialogs.renaming = p }, { p -> dialogs.deleting = p }, { r -> dialogs.editingRule = r }, { r -> dialogs.deletingRule = r }) }
+                OpenPlaylistHeader(open.second, allSongs, songs, coordinator, own?.entries.orEmpty(), onBack = { selected = null })
+                if (allSongs.isNotEmpty()) {
+                    val order: @Composable () -> Unit = {
+                        SortControl(
+                            playlistSongSortOptions.map { it.label },
+                            playlistSongSort,
+                            manualIndex = PLAYLIST_MANUAL_SORT,
+                            onArrange = { dialogs.arranging = true },
+                        )
+                    }
+                    SongFilterRow(songs.size, marked.filter, marked.onFilter, order = order.takeIf { isUser })
+                    if (songs.isEmpty()) NothingMarked()
                 }
             }
         }
@@ -163,7 +169,7 @@ internal fun PlaylistsTab(
         playlistSelection.retain(songIdSet)
         playlistSelection.forgetSelectAll()
     }
-    val selection = playlistSelection.takeIf { isUser }
+    val selection = playlistSelection.takeIf { open != null }
     PlaylistSelectionHost(selection, playlistSelection, songs, coordinator, openSelectionDialog, removeFromPlaylist)
     val removeFromPlayHistory: ((MediaStoreItem) -> Unit)? = remember(open?.first, playHistory) {
         val history = playHistory
@@ -193,30 +199,33 @@ internal fun PlaylistsTab(
     }
 }
 
-/** An opened playlist's back-row ([trailing] at its end) over its hero: cover, title, Play and Shuffle. */
+/** An opened playlist's back-row, with the ⋮ of all its songs and its [own] entries, over its hero; what plays are the [shown] songs. */
 @Composable
 private fun OpenPlaylistHeader(
     title: String,
     songs: List<MediaStoreItem>,
+    shown: List<MediaStoreItem>,
     coordinator: PlaybackCoordinator,
+    own: List<MenuEntry>,
     onBack: () -> Unit,
-    trailing: @Composable () -> Unit,
 ) {
     Column {
-        DrillDownHeader("", onBack = onBack, trailing = trailing)
+        val together = if (songs.isEmpty()) emptyList() else songsTogether(rememberSourceActions(coordinator.graph, coordinator), download = null) { songs.map { it.toLocalMedia() } }
+        val entries = together + own
+        DrillDownHeader("", onBack = onBack, trailing = { if (entries.isNotEmpty()) MoreMenu(ItemActions(entries), inFocusableItem = false) })
         val playlistArt = songs.firstOrNull(::hasArtSource)?.let(::localArtUrl)
         DetailHero(
             title = title,
             cover = { shape -> ArtImage(playlistArt, shape) { ThumbPlaceholder(Symbols.AutoMirrored.Outlined.QueueMusic, 64.dp) } },
             art = playlistArt,
             facts = songsFacts(songs),
-            onPlay = songs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, 0) } },
-            onShuffle = songs.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, it.indices.random(), shuffle = true) } },
+            onPlay = shown.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, 0) } },
+            onShuffle = shown.takeIf { it.isNotEmpty() }?.let { { coordinator.playLocal(it, it.indices.random(), shuffle = true) } },
         )
     }
 }
 
-/** The opened user playlist's selection bar in the tab row's place, and its remove confirm. */
+/** The opened playlist's selection bar in the tab row's place, and its remove confirm. */
 @Composable
 private fun PlaylistSelectionHost(
     selection: MultiSelection<Long>?,
@@ -244,7 +253,7 @@ private fun PlaylistSelectionHost(
             playlistSelection,
             songs,
             coordinator,
-            onRemoveFromPlaylist = { selected -> confirmingRemove = selected },
+            onRemoveFromPlaylist = removeFromPlaylist?.let { { selected -> confirmingRemove = selected } },
             onDelete = if (canDelete) {
                 { selected ->
                     val targets = selected.associateBy { it.id }

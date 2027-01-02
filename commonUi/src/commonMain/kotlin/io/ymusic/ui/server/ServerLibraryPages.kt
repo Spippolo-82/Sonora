@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.sonora.core.marks.MarkedItem
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.server.AlbumSort
 import io.sonora.core.spi.server.LibraryFilter
@@ -54,6 +56,9 @@ import io.sonora.core.spi.server.ServerSource
 import io.sonora.core.spi.server.SongSort
 import io.sonora.ui.library.MarkFilter
 import io.sonora.ui.library.RatingChip
+import io.sonora.ui.library.RowPick
+import io.sonora.ui.library.SongPickBar
+import io.sonora.ui.library.SongPicks
 import io.sonora.ui.server.AlbumRow
 import io.sonora.ui.server.ArtistsTab
 import io.sonora.ui.server.Empty
@@ -72,6 +77,9 @@ import io.ymusic.ui.AppChip
 import io.ymusic.ui.AppDropdownMenu
 import io.ymusic.ui.DesignColors
 import io.ymusic.ui.LocalMiniPlayerInset
+import io.ymusic.ui.LocalPlayback
+import io.ymusic.ui.MultiSelection
+import io.ymusic.ui.MultiSelectionEffects
 import io.ymusic.ui.PageLoadingIndicator
 import io.ymusic.ui.hueTints
 import io.ymusic.ui.icons.Symbols
@@ -207,6 +215,7 @@ internal fun ServerBrowsePage(
     val albumOrder = AlbumSort.Name.takeIf { byStars && it in offeredAlbumSorts } ?: albumSort.takeIf { it in offeredAlbumSorts } ?: offeredAlbumSorts.firstOrNull() ?: albumSort
     val songOrder = SongSort.Title.takeIf { byStars && it in offeredSongSorts } ?: songSort.takeIf { it in offeredSongSorts } ?: offeredSongSorts.firstOrNull() ?: songSort
 
+    val selection = remember(server, kind) { MultiSelection<String>() }
     Column(Modifier.fillMaxSize()) {
         if (kinds.size > 1) {
             Row(
@@ -237,7 +246,7 @@ internal fun ServerBrowsePage(
                 }
             }
         }
-        LazyRow(
+        if (!selection.active) LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -282,7 +291,7 @@ internal fun ServerBrowsePage(
         }
         when (kind) {
             BrowseKind.Albums -> AlbumsList(server, albumOrder, server.albumFilter(filter), narrow, byStars, grid, onAlbum)
-            BrowseKind.Songs -> SongsList(server, songOrder, filter, narrow, byStars, onPlay, onDownload, offline)
+            BrowseKind.Songs -> SongsList(server, songOrder, filter, narrow, byStars, selection, onPlay, onDownload, offline)
             BrowseKind.Artists -> ArtistsTab(server, albumArtists, starred = starred && server.starsArtists, narrow = narrow, byStars = byStars, onOpen = onArtist)
         }
     }
@@ -407,6 +416,7 @@ private fun SongsList(
     filter: LibraryFilter,
     narrow: MarkFilter,
     byStars: Boolean,
+    selection: MultiSelection<String>,
     onPlay: (List<ServerSong>, Int, Boolean?) -> Unit,
     onDownload: ((List<ServerSong>) -> Unit)?,
     offline: Set<String>,
@@ -419,10 +429,29 @@ private fun SongsList(
             narrow.arranged(paged.items, marks, byStars) { it.of(ServerSource.uri(server.account, MediaEntityType.Track, id), starred.takeIf { server.starsSongs }, rating) }.toList()
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
+    val ids = remember(songs) { songs.map { it.id } }
+    val listState = rememberLazyListState()
+    LaunchedEffect(selection, ids) {
+        selection.retain(ids.toSet())
+        selection.forgetSelectAll()
+    }
+    MultiSelectionEffects(selection, ids) { index ->
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == index + 1 }) listState.scrollToItem(index + 1)
+    }
+    val coordinator = LocalPlayback.current
+    if (selection.active && coordinator != null) {
+        val picked = songs.filter { it.id in selection.selected }
+        val picks = SongPicks(
+            marks = picked.map { MarkedItem(ServerSource.uri(server.account, MediaEntityType.Track, it.id), it.starred.takeIf { server.starsSongs }, it.rating) },
+            download = onDownload?.let { { it(picked) } },
+            play = { onPlay(picked, 0, null) },
+        ) { server.playable(picked) }
+        SongPickBar(coordinator, selection, ids, picks)
+    }
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = LocalMiniPlayerInset.current)) {
         item { PlayActions({ songs }, onPlay, onDownload) }
         itemsIndexed(songs, key = { index, song -> "$index:${song.id}" }) { index, song ->
-            SongRow(server, song, showArt = true, downloaded = song.id in offline) { onPlay(songs, index, null) }
+            SongRow(server, song, showArt = true, downloaded = song.id in offline, pick = RowPick(selection, song.id)) { onPlay(songs, index, null) }
         }
         item { PagedFooter(paged, songs.isEmpty(), whole) }
     }

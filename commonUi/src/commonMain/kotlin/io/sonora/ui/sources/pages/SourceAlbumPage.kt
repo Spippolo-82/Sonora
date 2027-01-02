@@ -9,7 +9,7 @@ import io.sonora.core.model.CanonicalArtist
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.spi.EntityPagesCapability
-import io.sonora.ui.playlists.LocalPlaylistAdder
+import io.sonora.ui.library.songsTogether
 import io.ymusic.ui.ArtImage
 import io.ymusic.ui.DetailChip
 import io.ymusic.ui.DetailHero
@@ -20,10 +20,7 @@ import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.rememberItemMark
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_share
-import io.ymusic.ui.resources.menu_add_to_playlist
 import io.ymusic.ui.resources.nd_download
-import io.ymusic.ui.resources.queue_last
-import io.ymusic.ui.resources.queue_next
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -71,12 +68,7 @@ internal fun SourceAlbumPage(page: SourcePage, album: CanonicalAlbum) {
 @Composable
 internal fun songsEntries(actions: SourceActions, tracks: List<CanonicalTrack>?): List<MenuEntry> {
     val songs = tracks?.takeIf { it.isNotEmpty() } ?: return emptyList()
-    val adder = LocalPlaylistAdder.current
-    return listOfNotNull(
-        MenuEntry(stringResource(Res.string.queue_next), MenuIcons.PlayNext) { actions.queue(songs, next = true) },
-        MenuEntry(stringResource(Res.string.queue_last), MenuIcons.AddToQueue) { actions.queue(songs, next = false) },
-        adder?.let { MenuEntry(stringResource(Res.string.menu_add_to_playlist), MenuIcons.AddToPlaylist) { it.open { actions.items(songs) } } },
-    )
+    return songsTogether(actions, actions.download(songs)) { actions.items(songs) }
 }
 
 @Composable

@@ -196,6 +196,7 @@ private fun LibraryFolders(context: LibraryTabContext, openSelectionDialog: (Son
         downloadLocation = downloadLocation,
         onToggleDownloadLocation = onToggleDownloadLocation,
         settings = graph.settings,
+        marked = context.marked,
         openSelectionDialog = openSelectionDialog,
     )
 }
