@@ -57,9 +57,9 @@ import io.ymusic.settings.flow
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.SearchFocus
 import io.ymusic.ui.auto.AutoConfig
+import io.ymusic.ui.auto.AutoSources
 import io.ymusic.ui.auto.AutoTab
 import io.ymusic.ui.auto.playFromVoice
-import io.ymusic.ui.otherSources
 import io.ymusic.ui.playerErrorMessage
 import io.ymusic.ui.playhistory.PlayAgainStore
 import io.ymusic.ui.resources.Res
@@ -263,16 +263,9 @@ class PlaybackService : MediaLibraryService() {
                 isPlaying(status, queue) to queue.currentItem
             }.distinctUntilChanged().collect { updateNotification() }
         }
-        // Auto caches what it browsed: a server sign-in or a new subscription shows only once it is told.
+        // Auto caches what it browsed: another server, a source switched off or a new subscription shows only once it is told.
         serviceScope.launch {
-            combine(graph.servers.accountFlow(), graph.core.sources.activeSources) { account, _ -> (account != null) to graph.core.sources.otherSources().map { it.id } }
-                .distinctUntilChanged().drop(1).collect {
-                    val tree = tree ?: return@collect
-                    session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
-                }
-        }
-        serviceScope.launch {
-            AutoConfig.changes(graph.settings).drop(1).collect {
+            combine(AutoSources(graph).changes(), AutoConfig.changes(graph.settings)) { on, layout -> on to layout }.drop(1).collect {
                 val tree = tree ?: return@collect
                 session?.notifyChildrenChanged(MediaBrowseTree.ROOT, tree.rootChildCount(rootChildrenLimit), null)
                 session?.notifyChildrenChanged(MediaBrowseTree.TAB_HOME, Int.MAX_VALUE, null)

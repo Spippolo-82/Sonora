@@ -21,10 +21,11 @@ internal class LocalCatalog(private val library: LocalLibrary) :
 
     override suspend fun search(query: String, types: Set<MediaEntityType>, limit: Int): SearchResults {
         val all = store.allItems()
+        val words = query.trim().split(' ').filter { it.isNotEmpty() }
         fun matches(value: String?) = value.orEmpty().contains(query, ignoreCase = true)
         return SearchResults(
             tracks = if (MediaEntityType.Track in types) {
-                all.filter { matches(it.title) || matches(it.artist) }.take(limit).map { it.toCanonical() }
+                all.filter { song -> words.isNotEmpty() && words.all { song.title.contains(it, ignoreCase = true) || song.artist.orEmpty().contains(it, ignoreCase = true) } }.take(limit).map { it.toCanonical() }
             } else {
                 emptyList()
             },

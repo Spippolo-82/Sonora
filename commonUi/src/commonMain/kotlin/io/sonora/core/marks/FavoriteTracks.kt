@@ -4,6 +4,7 @@ import io.sonora.core.model.CanonicalTrack
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.LocalSource
+import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.TrackDetailsCapability
 import io.sonora.core.spi.TrackMix
 import io.sonora.core.spi.TrackMixCapability
@@ -96,8 +97,9 @@ suspend fun favoriteList(graph: AppGraph, count: Int = LIST_SIZE): MixedPlaylist
 
 /** The sources that are on, outside the app's own screens. */
 internal fun activeSources(graph: AppGraph): ActiveSources {
+    val podcasts = graph.core.features.get<PodcastFeature>() != null && graph.settings.flow(AppSettings.podcastsEnabled).value
     val others = graph.core.sources.otherSources().map { otherSourceKey(it.sourceType, it.id) }
-    return ActiveSources.of(graph.settings.flow(AppSettings.activeSources).value, ActiveSources.offered(graph.core.queries, podcasts = false, graph.servers.accounts(), others))
+    return ActiveSources.of(graph.settings.flow(AppSettings.activeSources).value, ActiveSources.offered(graph.core.queries, podcasts, graph.servers.accounts(), others))
 }
 
 private suspend fun detailsOf(
@@ -114,6 +116,6 @@ private suspend fun detailsOf(
     }.awaitAll().filterNotNull().toMap()
 }
 
-private const val LIST_SIZE = 300
+private const val LIST_SIZE = 2000
 private const val LOOKUPS_AT_ONCE = 6
 private const val ANY_VIDEO = "any"

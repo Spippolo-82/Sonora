@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.marks.latestEpisodes
+import io.sonora.core.marks.startedEpisodes
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.spi.Episode
 import io.sonora.core.spi.LocalSource
@@ -12,10 +14,11 @@ import io.sonora.core.spi.PodcastFeature
 import io.sonora.core.spi.playlists.SmartPlaylists
 import io.sonora.ui.library.LibraryChip
 import io.sonora.ui.library.PlaylistNameDialog
-import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadTask
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.player.PlayableItem
+import io.ymusic.ui.AppGraph
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibraryGroupKind
@@ -63,7 +66,7 @@ internal fun localLibrarySource(
     onMixed: (Long) -> Unit,
     smart: SmartPlaylists,
     smartLabel: String,
-    smartSongs: suspend (Long) -> List<MediaStoreItem>,
+    smartSongs: suspend (Long) -> List<PlayableItem>,
     onSmart: (Long) -> Unit,
     onPlaylist: (Long, String) -> Unit,
     onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
@@ -100,7 +103,7 @@ internal fun localLibrarySource(
             }
             val smartHits = smart.all().map { playlist ->
                 val menu = HitMenu(
-                    items = { smartSongs(playlist.id).map { it.toLocalMedia() } },
+                    items = { smartSongs(playlist.id) },
                     entries = edits.entries(PlaylistEdit(playlist.name, null) { smart.delete(playlist.id) }),
                 )
                 SearchHit("l:sm:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, smartLabel, null, menu = menu) { onSmart(playlist.id) }
@@ -256,7 +259,7 @@ internal fun podcastLibrarySource(
     tab: LibraryTabSlot?,
     onPage: (LibraryPage) -> Unit,
     onOpen: (Podcast) -> Unit,
-    downloads: DownloadService?,
+    graph: AppGraph,
     playDownloads: (List<DownloadTask>, String) -> Unit,
 ): LibrarySource =
     LibrarySource(
@@ -266,23 +269,20 @@ internal fun podcastLibrarySource(
         setOf(SearchKind.Podcasts),
         actions = { kind -> if (kind == SearchKind.Podcasts) tab?.Actions(onPage) },
         extras = listOfNotNull(
-            downloads?.let { service ->
+            graph.downloads?.let { service ->
                 LibraryExtra("podcasts.downloaded", Res.string.library_extra_downloaded, SearchKind.Podcasts, ordered = true) {
                     liveLibrary(flow {
                         // Episodes are the only streams the app downloads as they are.
-                        emit(downloadedEpisodeHits(ServerOffline.downloadedStreams(service).map { it.second }, playDownloads))
+                        emit(downloadedEpisodeHits(ServerOffline.downloadedStreams(service).asReversed().map { it.second }, playDownloads))
                     })
                 }
             },
             LibraryExtra("podcasts.latest", Res.string.library_extra_episodes, SearchKind.Podcasts, ordered = true) {
-                liveLibrary(flow { emit(episodeHits(podcasts, latestEpisodes(podcasts))) })
+                liveLibrary(flow { emit(episodeHits(podcasts, graph.latestEpisodes(podcasts))) })
             },
             LibraryExtra("podcasts.started", Res.string.library_extra_in_progress, SearchKind.Podcasts, ordered = true) {
                 liveLibrary(flow {
-                    val started = latestEpisodes(podcasts).filter { (_, episode) ->
-                        podcasts.stateOf(episode.audioUrl)?.let { !it.played && it.positionMs > 0 } == true
-                    }
-                    emit(episodeHits(podcasts, started))
+                    emit(episodeHits(podcasts, graph.startedEpisodes(podcasts)))
                 })
             },
         ),
@@ -313,10 +313,3 @@ private fun episodeHits(podcasts: PodcastFeature, episodes: List<Pair<Podcast, E
             episode.imageUrl ?: podcast.imageUrl,
         ) { podcasts.play(episodes, index) }
     }
-
-/** The newest episodes of the podcasts followed; a feed's failure is thrown when it leaves nothing to list. */
-private suspend fun latestEpisodes(podcasts: PodcastFeature): List<Pair<Podcast, Episode>> {
-    val latest = podcasts.latest()
-    if (latest.episodes.isEmpty()) latest.error?.let { throw it }
-    return latest.episodes
-}

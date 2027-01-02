@@ -1,8 +1,11 @@
 package io.sonora.ui.settings.search
 
+import io.sonora.core.spi.WaveformFeature
 import io.ymusic.settings.AppSettings
 import io.ymusic.settings.BoolSetting
+import io.ymusic.settings.flow
 import io.ymusic.ui.AppGraph
+import io.ymusic.ui.SeekStyle
 import io.ymusic.ui.SettingsPage
 import io.ymusic.ui.platformUsesTouch
 import io.ymusic.ui.resources.Res
@@ -191,8 +194,8 @@ internal val SettingsCatalog: List<CatalogRow> = buildList {
         row(Res.string.settings_player_background)
         row(Res.string.settings_player_blur)
         row(Res.string.settings_player_seek)
-        row(Res.string.settings_waveform_streamed, Res.string.settings_waveform_streamed_hint, AppSettings.waveformStreamed)
-        row(Res.string.settings_waveform_wifi_only, Res.string.settings_waveform_wifi_only_hint, AppSettings.waveformWifiOnly)
+        row(Res.string.settings_waveform_streamed, Res.string.settings_waveform_streamed_hint, AppSettings.waveformStreamed, ::drawsWaveforms)
+        row(Res.string.settings_waveform_wifi_only, Res.string.settings_waveform_wifi_only_hint, AppSettings.waveformWifiOnly) { drawsWaveforms(it) && it.settings.flow(AppSettings.waveformStreamed).value }
         row(Res.string.settings_player_lyric_line, Res.string.settings_player_lyric_line_hint, AppSettings.playerLyricLine)
         row(Res.string.settings_player_bars, Res.string.settings_player_bars_hint, AppSettings.playerBars)
         row(Res.string.settings_player_actions, Res.string.settings_player_actions_hint)
@@ -311,3 +314,6 @@ internal class SectionScope(
 }
 
 private fun hasSonoraEngine(graph: AppGraph): Boolean = graph.core.features.get<io.sonora.core.spi.SonoraEngineFeature>() != null
+
+private fun drawsWaveforms(graph: AppGraph): Boolean =
+    graph.core.features.get<WaveformFeature>() != null && SeekStyle.of(graph.settings.flow(AppSettings.playerSeekStyle).value) == SeekStyle.Bars

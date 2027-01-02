@@ -15,8 +15,6 @@ import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchFocus
-import io.ymusic.ui.isSmartPlaylistId
-import io.ymusic.ui.otherSources
 import io.ymusic.ui.playFromSearch
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.smartPlaylistNames
@@ -34,13 +32,15 @@ suspend fun PlaybackCoordinator.playFromVoice(query: String, focus: SearchFocus)
     val wanted = words(query)
     if (wanted.isEmpty()) return false
     val log = graph.logger?.fork("voice-sources")
+    val sources = AutoSources(graph)
     if ((focus == SearchFocus.Any || focus == SearchFocus.Playlist) && namesFavorites(wanted) && playFavorites(log)) return true
     favoritesNamed(wanted)?.let { if (playFavoritesOf(it, log)) return true }
-    for (source in AutoConfig.voiceSources(graph.settings).filter { it.on }.map { it.item }) {
+    if ((focus == SearchFocus.Any || focus == SearchFocus.Playlist) && playOwnPlaylist(log) { same(wanted, it) }) return true
+    for (source in AutoConfig.voiceSources(graph.settings).filter { it.on && sources.offers(it.item) }.map { it.item }) {
         val played = try {
             when (source) {
-                VoiceSource.Server -> playFromServer(wanted, focus)
-                VoiceSource.Device -> playFromDevice(wanted, focus)
+                VoiceSource.Server -> playFromServer(sources, wanted, focus, log)
+                VoiceSource.Device -> playFromDevice(wanted, focus, log)
                 VoiceSource.Podcasts -> playFromPodcasts(wanted, focus)
                 VoiceSource.YtMusic -> playFromSearch(query, focus)
             }
@@ -52,8 +52,13 @@ suspend fun PlaybackCoordinator.playFromVoice(query: String, focus: SearchFocus)
         }
         if (played) return true
     }
-    for (source in graph.core.sources.otherSources()) {
-        val played = try {
+    return playFromAny(sources.others(), wanted, focus, log)
+}
+
+/** Whether one of [sources], asked in order, had what was asked for. */
+private suspend fun PlaybackCoordinator.playFromAny(sources: List<MusicSourceExtension>, wanted: List<String>, focus: SearchFocus, log: Logger?): Boolean =
+    sources.any { source ->
+        try {
             playFromSource(source, wanted, focus)
         } catch (e: CancellationException) {
             throw e
@@ -61,10 +66,7 @@ suspend fun PlaybackCoordinator.playFromVoice(query: String, focus: SearchFocus)
             log?.fork(source.sourceType)?.log(Logger.Level.WARN, "a voice source failed, trying the next one", e)
             false
         }
-        if (played) return true
     }
-    return false
-}
 
 /** The songs with a heart of every source, shuffled; false when there are none or they cannot be read. */
 private suspend fun PlaybackCoordinator.playFavorites(log: Logger?): Boolean {
@@ -111,8 +113,20 @@ private suspend fun PlaybackCoordinator.playFromSource(source: MusicSourceExtens
     return playTracks(reader.playlistTracks(playlist.uri))
 }
 
-private suspend fun PlaybackCoordinator.playFromServer(wanted: List<String>, focus: SearchFocus): Boolean {
-    val server = autoDj.server.value ?: return false
+/** The active server, then the others that are on. */
+private suspend fun PlaybackCoordinator.playFromServer(sources: AutoSources, wanted: List<String>, focus: SearchFocus, log: Logger?): Boolean {
+    val played = try {
+        sources.server()?.let { playFromServer(graph.servers.create(it), wanted, focus) } == true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log?.log(Logger.Level.WARN, "the active server failed, asking the others", e)
+        false
+    }
+    return played || playFromAny(sources.otherServers(), wanted, focus, log)
+}
+
+private suspend fun PlaybackCoordinator.playFromServer(server: MusicServer, wanted: List<String>, focus: SearchFocus): Boolean {
     if (focus == SearchFocus.Playlist) return playServerPlaylist(server, wanted)
     val found = server.search(wanted.joinToString(" "))
     val artist = found.artists.firstOrNull { same(wanted, it.name) }
@@ -147,20 +161,10 @@ private suspend fun PlaybackCoordinator.playServerSongs(server: MusicServer, son
     return true
 }
 
-private suspend fun PlaybackCoordinator.playFromDevice(wanted: List<String>, focus: SearchFocus): Boolean {
+private suspend fun PlaybackCoordinator.playFromDevice(wanted: List<String>, focus: SearchFocus, log: Logger?): Boolean {
     val store = graph.mediaStore ?: return false
     val library = store.allItems()
-    if (focus == SearchFocus.Playlist || focus == SearchFocus.Any) {
-        val playlists = store.playlists().map { it.id to it.name } + smartPlaylistNames(graph)
-        val playlist = playlists.firstOrNull { same(wanted, it.second) }
-            ?: playlists.firstOrNull { covers(wanted, it.second) }.takeIf { focus == SearchFocus.Playlist }
-        if (playlist != null) {
-            val id = playlist.first
-            val songs = if (isSmartPlaylistId(id)) smartPlaylistSongs(graph, id) else store.playlistItemDetails(id).map { it.mediaItem }
-            if (playDevice(songs)) return true
-        }
-        if (focus == SearchFocus.Playlist) return false
-    }
+    if (focus == SearchFocus.Playlist) return playOwnPlaylist(log) { covers(wanted, it) }
     if (focus == SearchFocus.Any || focus == SearchFocus.Artist) {
         val byArtist = library.filter { same(wanted, it.artist) }
             .ifEmpty { if (focus == SearchFocus.Artist) library.filter { covers(wanted, it.artist) } else emptyList() }
@@ -177,6 +181,26 @@ private suspend fun PlaybackCoordinator.playFromDevice(wanted: List<String>, foc
     return false
 }
 
+/** Plays the first of the playlists kept in the app (the device's, smart, mixed) whose name [named] picks; false when it has no song or cannot be read. */
+private suspend fun PlaybackCoordinator.playOwnPlaylist(log: Logger?, named: (String) -> Boolean): Boolean = try {
+    val device = graph.mediaStore?.playlists()?.firstOrNull { named(it.name) }
+    val smart = smartPlaylistNames(graph).firstOrNull { named(it.second) }
+    val mixed = graph.mixedPlaylists?.playlists()?.firstOrNull { named(it.name) }
+    when {
+        device != null -> playDevice(graph.mediaStore?.playlistItemDetails(device.id).orEmpty().map { it.mediaItem })
+        else -> {
+            val songs = smart?.let { smartPlaylistSongs(graph, it.first) } ?: mixed?.let { graph.mixedPlaylists?.load(it.id) }
+            songs?.let { playMixed(it, 0) }
+            songs?.items?.isNotEmpty() == true
+        }
+    }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    log?.log(Logger.Level.WARN, "a playlist asked for by voice could not be read, asking the sources", e)
+    false
+}
+
 private fun PlaybackCoordinator.playDevice(songs: List<MediaStoreItem>): Boolean {
     if (songs.isEmpty()) return false
     playLocal(songs, 0)
@@ -190,8 +214,15 @@ private suspend fun PlaybackCoordinator.playFromPodcasts(wanted: List<String>, f
     val podcast = subscriptions.firstOrNull { same(wanted, it.title) }
         ?: subscriptions.firstOrNull { covers(wanted, it.title, it.author) }
         ?: return playDownloadedEpisode(podcasts, wanted)
-    val feed = podcasts.fetch(podcast.feedUrl)
-    val queue = feed.episodes.take(QUEUE_MAX).map { feed.podcast to it }
+    val queue = try {
+        podcasts.fetch(podcast.feedUrl).let { feed -> feed.episodes.take(QUEUE_MAX).map { feed.podcast to it } }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        val downloaded = graph.downloadedEpisodes().filter { it.first.title == podcast.title }.ifEmpty { throw e }
+        graph.logger?.fork("voice-sources")?.log(Logger.Level.WARN, "the feed of the podcast \"${podcast.title}\" could not be read, playing its downloaded episodes", e)
+        downloaded
+    }
     if (queue.isEmpty()) return false
     podcasts.play(queue, 0)
     return true
@@ -212,9 +243,6 @@ private fun words(text: String?): List<String> = text.orEmpty().lowercase().spli
 
 private fun same(wanted: List<String>, text: String?): Boolean = words(text) == wanted
 
-/** Every word of [query] is somewhere in [texts], case and punctuation aside. */
-fun coversEveryWord(query: String, vararg texts: String?): Boolean = words(query).let { it.isNotEmpty() && covers(it, *texts) }
-
 private fun covers(wanted: List<String>, vararg texts: String?): Boolean {
     val have = texts.flatMap { words(it) }.toSet()
     return wanted.all { it in have }
@@ -224,6 +252,6 @@ internal val FAVORITES = setOf("preferiti", "preferite", "preferita", "favorites
 /** Said alone, a name as likely as a request. */
 private val TITLES = setOf("favorite", "favourite", "preferita")
 internal val FAVORITES_AROUND =
-    setOf("i", "le", "la", "miei", "mie", "mia", "brani", "canzoni", "canzone", "musica", "video", "playlist", "my", "the", "songs", "tracks", "music", "videos")
+    setOf("i", "tutti", "tutte", "tutta", "all", "di", "of", "le", "la", "miei", "mie", "mia", "brani", "canzoni", "canzone", "musica", "video", "playlist", "my", "the", "songs", "tracks", "music", "videos")
 private const val ARTIST_ALBUMS = 8
 internal const val QUEUE_MAX = 50

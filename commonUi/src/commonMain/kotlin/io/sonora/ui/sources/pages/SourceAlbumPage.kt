@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SourceAlbumPage(page: SourcePage, album: CanonicalAlbum) {
-    val state = page.load("songs") { page.offer<EntityPagesCapability>().albumTracks(album.uri) }
+    val state = page.loadTracks("songs") { page.offer<EntityPagesCapability>().albumTracks(album.uri) }
     val tracks = state.result?.getOrNull()
     val actions = rememberSourceActions(page.graph, page.coordinator)
     val menu = rememberSourceSongMenu(actions, page.open, album.uri)

@@ -39,7 +39,15 @@ internal class SourceCollections(private val graph: AppGraph, private val log: L
         val now = Clock.System.now().toEpochMilliseconds()
         lock.withLock { memory[key] }?.takeIf { now - it.first < MEMORY_MS }?.let { return current(it) }
         val saved = source.capability<MusicServerCapability>()?.let { saved(it.server, now) }
-        val songs = saved?.second ?: library.libraryTracks()
+        val songs = saved?.second ?: try {
+            library.libraryTracks()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val old = source.capability<MusicServerCapability>()?.let { saved(it.server, now, within = Long.MAX_VALUE) } ?: throw e
+            log?.log(Logger.Level.WARN, "a library could not be read, using the one saved last", e)
+            return current(old.first to old.second.map { CollectedSong(it) })
+        }
         val all = if (library.wholeLibrary) songs.map { CollectedSong(it) } else withHeard(songs, source)
         val read = (saved?.first ?: now) to all
         lock.withLock { memory[key] = read }
@@ -62,11 +70,11 @@ internal class SourceCollections(private val graph: AppGraph, private val log: L
     suspend fun heard(source: MusicSourceExtension): Map<String, LocalPlayStat> =
         graph.playHistory?.listens?.titleStats(kindOf(source)).orEmpty()
 
-    /** The song list the Library saved of [server] and when, while it is fresh. */
-    private suspend fun saved(server: MusicServer, now: Long): Pair<Long, List<CollectionTrack>>? {
+    /** The song list the Library saved of [server] and when, while it is younger than [within]. */
+    private suspend fun saved(server: MusicServer, now: Long, within: Long = SAVED_MS): Pair<Long, List<CollectionTrack>>? {
         val key = librarySaveKey(server.account.id, SearchKind.Songs)
         val cache = graph.playHistory?.screenCache ?: return null
-        val at = cache.savedAt(key)?.takeIf { now - it < SAVED_MS } ?: return null
+        val at = cache.savedAt(key)?.takeIf { now - it < within } ?: return null
         return try {
             cache.read(key)?.let { text ->
                 at to ServerSongsCodec.decode(text).map { song ->

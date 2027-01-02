@@ -36,7 +36,7 @@ internal fun favoritesNamed(wanted: List<String>): MediaEntityType? {
 
 /** Songs of the favorites of [type], every source's together, shuffled; false when there are none. */
 internal suspend fun PlaybackCoordinator.playFavoritesOf(type: MediaEntityType, log: Logger?): Boolean {
-    val server = autoDj.server.value
+    val server = AutoSources(graph).server()?.let(graph.servers::create)
     val albums = type == MediaEntityType.Album
     val listed = tried(log, "the server's favorites") { server?.let { if (albums) it.favoriteAlbums() else it.favoriteArtists() } }.orEmpty()
     val beside = tried(log, "the other favorites") { if (albums) favoriteAlbumsBeside(graph, server) else favoriteArtistsBeside(graph, server) }.orEmpty()

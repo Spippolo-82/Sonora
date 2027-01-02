@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,8 @@ import io.sonora.ui.playlists.PlaylistAdder
 import io.sonora.ui.playlists.PlaylistPickerHost
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.link_copied
 import io.ymusic.ui.strings.getString
@@ -130,6 +133,7 @@ internal class SongActions(
     @Composable
     fun provided(): Array<ProvidedValue<*>> {
         val store = graph.mediaStore
+        val sharing by remember(graph) { graph.settings.flow(AppSettings.shareEnabled) }.collectAsState()
         return arrayOf(
             LocalSongActions provides this,
             LocalAddToPlaylist provides if (store != null) ::addToPlaylist else null,
@@ -138,8 +142,8 @@ internal class SongActions(
             LocalLibraryReveal provides if (store != null) reveal else null,
             LocalRevealInFileManager provides revealInFileManager,
             LocalGoToLibraryGroup provides if (store != null) goToGroup else null,
-            LocalShareYoutube provides ::shareYoutube,
-            LocalShareLink provides ::shareLink,
+            LocalShareYoutube provides if (sharing) ::shareYoutube else null,
+            LocalShareLink provides if (sharing) ::shareLink else null,
         )
     }
 

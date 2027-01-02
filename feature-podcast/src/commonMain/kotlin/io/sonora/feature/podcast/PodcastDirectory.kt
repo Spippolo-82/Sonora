@@ -68,12 +68,12 @@ internal object PodcastDirectory {
         return PodcastFeed(podcast, plainText(channel.childText("description").orEmpty()), episodes)
     }
 
-    /** The newest episodes across [subscriptions], [perPodcast] from each, newest first. A feed that fails to load
+    /** The newest episodes across [subscriptions], [perPodcast] from each and any other [wanted], newest first. A feed that fails to load
      *  is left out and handed to [onFeedError]. */
     suspend fun latest(
         subscriptions: List<Podcast>,
         perPodcast: Int,
-        max: Int,
+        wanted: (Episode) -> Boolean,
         onFeedError: suspend (Podcast, Exception) -> Unit,
     ): List<Pair<Podcast, Episode>> {
         val gate = Semaphore(4)
@@ -93,9 +93,8 @@ internal object PodcastDirectory {
                 }
             }.awaitAll()
         }
-        return feeds.filterNotNull().flatMap { feed -> feed.episodes.take(perPodcast).map { feed.podcast to it } }
+        return feeds.filterNotNull().flatMap { feed -> feed.episodes.filterIndexed { index, episode -> index < perPodcast || wanted(episode) }.map { feed.podcast to it } }
             .sortedByDescending { it.second.publishedMs ?: 0L }
-            .take(max)
     }
 
     /** Apple's podcast directory, which AntennaPod searches too. */

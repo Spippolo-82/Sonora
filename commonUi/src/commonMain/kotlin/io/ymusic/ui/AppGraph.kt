@@ -353,9 +353,10 @@ class AppGraph(
         PlaybackCoordinator(this, CoroutineScope(SupervisorJob() + Dispatchers.Default + onFailure))
     }
 
-    /** Accounts handed between linked devices; null while Sonora Connect is not installed. */
+    /** Accounts handed between linked devices; null while Sonora Connect is not installed or is off. */
     val accountLink: StateFlow<io.ymusic.ui.accounts.AccountLink?> by lazy {
-        core.features.observe<io.sonora.core.spi.ConnectFeature>()
+        combine(core.features.observe<io.sonora.core.spi.ConnectFeature>(), settings.flow(AppSettings.connectEnabled)) { connect, on -> connect.takeIf { on } }
+            .distinctUntilChanged()
             .map { connect -> connect?.let { io.ymusic.ui.accounts.AccountLink(it) { accounts -> playback.importAccounts(accounts) } } }
             .stateIn(processScope, SharingStarted.Eagerly, null)
     }
@@ -391,7 +392,7 @@ class AppGraph(
     )
 
     /** The player's queue items by source, and any source's songs as queue items. */
-    val tracks = io.sonora.core.playback.SourceTracks(core.sources, mediaStore, downloads) {
+    val tracks = io.sonora.core.playback.SourceTracks(core.sources, mediaStore, downloads, logger?.fork("source-tracks")) {
         servers.account()?.let(io.sonora.core.spi.server.ServerSource::instanceId)
     }
 
@@ -411,7 +412,7 @@ class AppGraph(
         )
     }
 
-    val episodes = io.sonora.core.marks.EpisodeItems(core.features, tracks, downloads, processScope, logger?.fork("episodes"))
+    val episodes = io.sonora.core.marks.EpisodeItems(core.features, tracks, downloads, settings.flow(AppSettings.podcastsEnabled), processScope, logger?.fork("episodes"))
 
     /** Changes when more items turn out to be episodes, for what shows a [markUriOf]. */
     val episodeFiles get() = episodes.files

@@ -27,6 +27,7 @@ import kmpcommon.log.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okio.IOException
 import kotlin.time.Clock
 import io.ymusic.ui.server.errorText as serverErrorText
 
@@ -104,10 +105,22 @@ internal fun SourceRegistry.smartUnknown(key: String): Set<SmartField> = bySmart
 private suspend fun sourceSongs(graph: AppGraph, key: String): List<AppSmartSong> =
     graph.core.sources.bySmartKey(key)?.let { source -> graph.collections.songs(source).map { AppSmartSong.Source(it) } }.orEmpty()
 
-/** The songs of [playlist]'s sources its rules pick; a source that is gone adds nothing. */
-internal suspend fun smartCandidates(graph: AppGraph, playlist: SmartPlaylist): List<AppSmartSong> = buildList {
-    if (SmartPlaylist.DEVICE in playlist.sources) graph.mediaStore?.allItems()?.forEach { add(AppSmartSong.Device(it)) }
-    (playlist.sources - SmartPlaylist.DEVICE).forEach { addAll(sourceSongs(graph, it)) }
+/** The songs of [playlist]'s sources its rules pick from; a source that is gone or out of reach adds nothing, unless there is no other. */
+internal suspend fun smartCandidates(graph: AppGraph, playlist: SmartPlaylist): List<AppSmartSong> {
+    val songs = mutableListOf<AppSmartSong>()
+    if (SmartPlaylist.DEVICE in playlist.sources) graph.mediaStore?.allItems()?.forEach { songs += AppSmartSong.Device(it) }
+    var failure: Exception? = null
+    for (key in playlist.sources - SmartPlaylist.DEVICE) {
+        try {
+            songs += sourceSongs(graph, key)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            graph.logger?.fork("smart-playlist", mapOf("source" to key))?.log(Logger.Level.WARN, "a source's songs could not be read, picking from the others", e)
+            failure = e
+        }
+    }
+    return songs.ifEmpty { failure?.let { throw it } ?: songs }
 }
 
 /** [playlist]'s songs right now, ready to play from any of its sources. */
@@ -116,7 +129,14 @@ internal suspend fun smartPlaylistMixed(graph: AppGraph, playlist: SmartPlaylist
     val stats = SmartStats.load(graph)
     val picked = withContext(Dispatchers.Default) { graph.smartPlaylists.pick(playlist, candidates, stats, Clock.System.now().toEpochMilliseconds()) }
     val listed = picked.filterIsInstance<AppSmartSong.Source>().filter { it.song.item == null }
-    val playable = listed.zip(graph.tracks.items(listed.map { it.song.of.track })).toMap()
+    val streams = try {
+        graph.tracks.items(listed.map { it.song.of.track }, graph.tracks.copies())
+    } catch (e: IOException) {
+        if (picked.size == listed.size) throw e
+        graph.logger?.fork("smart-playlist")?.log(Logger.Level.WARN, "the sources gave no addresses, playing the songs that need none", e)
+        listed.map { null }
+    }
+    val playable = listed.zip(streams).toMap()
     val items = mutableListOf<PlayableItem>()
     val refs = mutableListOf<String?>()
     for (song in picked) {

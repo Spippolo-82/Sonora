@@ -7,6 +7,8 @@ import io.sonora.core.spi.StreamItem
 import io.sonora.ui.playlists.PlaylistAdder
 import io.sonora.ui.server.ensureDownloadLocation
 import io.ymusic.player.PlayableItem
+import io.ymusic.settings.AppSettings
+import io.ymusic.settings.flow
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.errorText
 import io.ymusic.ui.load
@@ -66,7 +68,7 @@ internal class AppStreamActions(
     }
 
     override val share: ((StreamItem) -> Unit)?
-        get() = graph.core.features.get<ShareFeature>()?.let { feature ->
+        get() = graph.core.features.get<ShareFeature>()?.takeIf { graph.settings.flow(AppSettings.shareEnabled).value }?.let { feature ->
             { item ->
                 val media = item.toLocalMedia()
                 LocalSource.fileUri(item.url)?.let { feature.share(media.canonicalTrack(it, episode = true)) }

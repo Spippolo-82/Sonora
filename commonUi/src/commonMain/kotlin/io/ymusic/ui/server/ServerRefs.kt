@@ -59,7 +59,7 @@ class ServerRefs(
 
     /**
      * [items] with each one [refs] names streamed again from its source as it is set up now; an item whose source
-     * was removed stays as saved. A source that doesn't answer throws: the saved address may be one it has left.
+     * was removed or does not answer stays as saved; when none of [items] is left to play, that throws.
      */
     suspend fun refreshed(items: List<PlayableItem>, refs: List<String?>): List<PlayableItem> {
         val named = HashMap<Int, CanonicalTrack>()
@@ -71,12 +71,13 @@ class ServerRefs(
         if (named.isEmpty()) return items
         val positions = named.keys.sorted()
         val fresh = try {
-            tracks.items(positions.map(named::getValue))
+            tracks.items(positions.map(named::getValue), tracks.copies())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log?.log(Logger.Level.WARN, "saved songs could not be streamed again", e)
-            throw e
+            if (named.size == items.size) throw e
+            return items
         }
         val out = items.toMutableList()
         positions.zip(fresh).forEach { (index, item) -> if (item != null) out[index] = item }

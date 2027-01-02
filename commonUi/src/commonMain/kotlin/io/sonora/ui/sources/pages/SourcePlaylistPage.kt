@@ -31,7 +31,7 @@ internal fun playlistEdit(sources: SourceRegistry, playlist: CanonicalPlaylist):
 internal fun SourcePlaylistPage(page: SourcePage, playlist: CanonicalPlaylist) {
     val graph = page.graph
     val edits = rememberSourcePlaylistEdits(page, playlist)
-    val state = page.load("songs ${page.playlists.version} ${edits.version}") { page.offer<PlaylistPagesCapability>().playlistTracks(playlist.uri) }
+    val state = page.loadTracks("songs ${page.playlists.version} ${edits.version}") { page.offer<PlaylistPagesCapability>().playlistTracks(playlist.uri) }
     val tracks = state.result?.getOrNull()
     val actions = edits.actions
     val menu = rememberSourceSongMenu(actions, page.open)

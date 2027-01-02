@@ -1,6 +1,7 @@
 package io.sonora.ui.settings.search
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.sonora.core.design.ExtensionOption
@@ -93,7 +94,8 @@ internal fun rememberSettingsHits(graph: AppGraph, sources: List<DrawerSource>, 
                 toggle = HitToggle(extension.enabled) { extension.setEnabled(it) },
             ),
         )
-        extension.options.forEach { option ->
+        val on by extension.enabled.collectAsState()
+        if (on) extension.options.forEach { option ->
             val title = stringResource(option.title)
             val switch = option as? ExtensionOption.Switch
             add(

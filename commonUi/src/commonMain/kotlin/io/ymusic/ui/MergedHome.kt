@@ -242,7 +242,7 @@ internal fun MergedHomeScreen(
                         when (block) {
                             HomeBlock.Showcase -> picks?.let { MergedShowcase(graph, coordinator, server, it, onServerAlbum, onLocalAlbum, onPodcast, atTop) }
                             HomeBlock.QuickMixes -> QuickMixesRow(graph, coordinator, server, active)
-                            HomeBlock.Playlists -> HomePlaylistsShelf(graph, onSmartPlaylist, onMixedPlaylist, onDevicePlaylist, onPlaylists)
+                            HomeBlock.Playlists -> HomePlaylistsShelf(graph, active.local, onSmartPlaylist, onMixedPlaylist, onDevicePlaylist, onPlaylists)
                             HomeBlock.ListenBrainzArtists -> ListenBrainzArtistsShelf(
                                 graph,
                                 coordinator,

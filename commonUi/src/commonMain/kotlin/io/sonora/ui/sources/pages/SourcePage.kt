@@ -69,6 +69,10 @@ internal class SourcePage(
     inline fun <reified T : SourceCapability> offer(): T =
         offered<T>() ?: throw TechnicalException("E60102", "the source of ${entity.uri} is gone or does not offer ${T::class.simpleName}")
 
+    /** The entity's songs as [read] lists them, or as they were listed last while its source is out of reach. */
+    @Composable
+    fun loadTracks(key: String, read: suspend () -> List<CanonicalTrack>): LoadState<List<CanonicalTrack>> = load(key) { savedTracks(graph, entity.uri, log, read) }
+
     @Composable
     fun <T> load(key: String, read: suspend () -> T): LoadState<T> = rememberLoad(key + entity.uri) {
         try {
