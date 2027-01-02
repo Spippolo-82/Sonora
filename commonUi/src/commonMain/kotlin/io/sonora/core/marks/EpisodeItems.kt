@@ -12,8 +12,11 @@ import io.ymusic.download.serverSongId
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.server.ServerOffline
 import kmpcommon.log.Logger
+import kmpcommon.uri.Uri
+import kmpcommon.uri.canonicalString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
@@ -35,6 +38,9 @@ class EpisodeItems(
     /** The episodes' addresses by downloaded file; a file deleted since stays, as it may still be in the queue. */
     val files: StateFlow<Map<String, String>> = known
 
+    /** The files of the episodes in the Downloads list now. */
+    val downloaded: Flow<Set<String>> = copies.map { it.values.toSet() }
+
     init {
         if (downloads != null) {
             scope.launch {
@@ -48,7 +54,7 @@ class EpisodeItems(
         try {
             val now = ServerOffline.downloadedStreams(downloads).mapNotNull { (address, task) -> task.fileUri?.let { address to it } }.toMap()
             copies.value = now
-            known.value += now.entries.associate { (address, file) -> file to address }
+            known.value += now.entries.associate { (address, file) -> keyOf(file) to address }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -64,13 +70,20 @@ class EpisodeItems(
     fun has(uri: MediaUri): Boolean = uri.sourceType == LocalSource.FILE_TYPE && isEpisode(uri.entityId, null)
 
     /** The web address [item] streams from, or the one its file was downloaded from as an episode. */
-    fun addressOf(item: PlayableItem.LocalMedia): String? = item.uri.takeIf(::isWeb) ?: known.value[item.uri]
+    fun addressOf(item: PlayableItem.LocalMedia): String? = item.uri.takeIf(::isWeb) ?: known.value[keyOf(item.uri)]
 
     /** [item] from its downloaded copy, when there is one. */
     fun fromCopy(item: PlayableItem.LocalMedia): PlayableItem.LocalMedia = copies.value[item.uri]?.let { item.copy(uri = it) } ?: item
 
     private fun isEpisode(address: String, artist: String?): Boolean =
-        address in known.value || isWeb(address) && tracks.trackAt(address) == null && features.get<PodcastFeature>()?.isEpisode(address, artist) == true
+        if (isWeb(address)) {
+            tracks.trackAt(address) == null && features.get<PodcastFeature>()?.isEpisode(address, artist) == true
+        } else {
+            known.value.isNotEmpty() && keyOf(address) in known.value
+        }
+
+    /** The library and the download list may write one file's address differently. */
+    private fun keyOf(file: String) = Uri.parseOrNull(file)?.canonicalString() ?: file
 
     private fun isWeb(address: String) = address.startsWith("https://") || address.startsWith("http://")
 }
