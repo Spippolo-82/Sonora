@@ -95,6 +95,7 @@ internal fun MiniPlayerCard(
         enabled = platformUsesTouch && !desktopLayoutHole,
     ) {
         TileBesideTexts(
+            tileRatio = if (showsVideoIn(coordinator, surface)) 16f / 9f else 1f,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -166,16 +167,16 @@ internal fun MiniPlayerCard(
 private val MiniPlayerShape = RoundedCornerShape(16.dp)
 
 /**
- * [tile] at the left, as tall as [texts] and 16:9 wide, [texts] in the rest: measured in one pass, so the tile has
+ * [tile] at the left, as tall as [texts] and [tileRatio] times as wide, [texts] in the rest: measured in one pass, so the tile has
  * its size in the first frame. The texts are single lines, so their height does not depend on the width they get.
  */
 @Composable
-private fun TileBesideTexts(modifier: Modifier, tile: @Composable () -> Unit, texts: @Composable () -> Unit) {
+private fun TileBesideTexts(tileRatio: Float, modifier: Modifier, tile: @Composable () -> Unit, texts: @Composable () -> Unit) {
     Layout(contents = listOf(tile, texts), modifier = modifier) { (tileMeasurables, textMeasurables), constraints ->
         val textsMeasurable = textMeasurables.first()
         val width = constraints.maxWidth
         val height = textsMeasurable.minIntrinsicHeight(width)
-        val tileWidth = (height * 16f / 9f).roundToInt().coerceAtMost(width)
+        val tileWidth = (height * tileRatio).roundToInt().coerceAtMost(width)
         val tilePlaceable = tileMeasurables.first().measure(Constraints.fixed(tileWidth, height))
         val textsPlaceable = textsMeasurable.measure(Constraints.fixedWidth((width - tileWidth).coerceAtLeast(0)))
         val rowHeight = maxOf(height, textsPlaceable.height)
