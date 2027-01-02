@@ -2,6 +2,27 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### FIXED
+- Smart playlists with songs of several sources play whole from every menu, the quick mixes, the car and by voice ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Mixed and smart playlists play their downloaded songs offline, and one source down no longer stops the others ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Quick mixes of the phone stay when the server does not answer ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- A server's album or playlist opened before opens without the network too ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- The Library refreshes after a song is added to a server playlist ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Podcasts: In progress lists every episode left halfway, and the lists open without the network ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Share, Connect and podcasts, when off, disappear everywhere, the car and the settings search included ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Sources switched off in the menu are off in the car, by voice, in Auto DJ and in the Home playlists too ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Large widget: Next shows the song that really follows ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- The download notification gets its cover back after a network failure ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+
+### IMPROVED
+- Voice and car search ask every server that is on, and changing server refreshes the car ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Android Auto search finds the phone's albums and artists, and parts of words ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Voice plays mixed playlists by name and understands "all my favorites" ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Android Auto favorites hold up to 2000 songs ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+- Downloaded lists start from the newest ([c974f1b](https://github.com/Spippolo-82/Sonora/commit/c974f1b0d45dda22e4bb16ecfe59f66d8130e04a))
+
 ## 4.3.10
 
 ### NEW
