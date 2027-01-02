@@ -17,7 +17,8 @@ fine. Il cerchio accanto a ogni episodio lo segna come ascoltato; toccalo di nuo
 Gli episodi non hanno cuore e stelle.
 
 Il menu ⋮ di un episodio ha **Aggiungi in fondo alla coda**, **Aggiungi a playlist**, **Scarica**, **Condividi** e
-**Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la fonte Podcast scelta.
+**Segna come ascoltato**. Gli episodi scaricati compaiono nella Libreria, con la fonte Podcast scelta, e in
+**Download**; non si mescolano ai brani, alle playlist intelligenti e ai mix.
 
 Se la pagina dice **Podcast non trovato**, il podcast non è più al suo indirizzo: **Cercalo** apre la ricerca con il
 suo nome, per iscriverti a quello nuovo. Gli episodi già salvati restano visibili.

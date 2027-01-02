@@ -196,7 +196,7 @@ internal fun QuickMixesRow(graph: AppGraph, coordinator: PlaybackCoordinator, se
     val showServer = server != null && active.isOn(server.account)
     val showLocal = active.local && graph.mediaStore != null
     val shows = remember(graph, active) { { uri: MediaUri -> active.shows(graph, uri) } }
-    val hearts by remember(graph, shows) { graph.marks.hearts().map { all -> all.any { it.entityType == MediaEntityType.Track && shows(it) } }.distinctUntilChanged() }.collectAsState(null)
+    val hearts by remember(graph, shows) { graph.marks.hearts().map { all -> all.any { it.entityType == MediaEntityType.Track && shows(it) && !graph.episodes.has(it) } }.distinctUntilChanged() }.collectAsState(null)
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     val log = remember { graph.logger?.fork("quick-mixes") }

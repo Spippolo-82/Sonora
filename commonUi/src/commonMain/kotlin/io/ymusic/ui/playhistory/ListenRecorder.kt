@@ -27,7 +27,7 @@ internal class ListenRecorder(
     scope: CoroutineScope,
     private val guest: Boolean,
     logger: Logger?,
-    private val isEpisode: (String) -> Boolean,
+    private val isEpisode: (PlayableItem) -> Boolean,
 ) {
     private val logger = logger?.fork("listen-log")
 
@@ -39,14 +39,7 @@ internal class ListenRecorder(
 
     @OptIn(ExperimentalTime::class)
     private suspend fun follow(item: PlayableItem) {
-        val kind = when (item) {
-            is PlayableItem.YtMedia -> if (guest || item.live) return else ListenKind.YouTube
-            is PlayableItem.LocalMedia -> when {
-                isEpisode(item.uri) -> ListenKind.Podcast
-                item.mediaId != null -> ListenKind.Local
-                else -> ListenKind.Server
-            }
-        }
+        if (item is PlayableItem.YtMedia && (guest || item.live)) return
         val startedAt = Clock.System.now().toEpochMilliseconds()
         var listened = 0L
         var last = player.progress.value.positionMs
@@ -65,7 +58,7 @@ internal class ListenRecorder(
                 if (id == null) {
                     val duration = progress.durationMs
                     if (duration < MIN_DURATION_MS || listened < minOf(duration / 2, MAX_THRESHOLD_MS)) continue
-                    row = log.add(listen(item, kind, startedAt, listened))
+                    row = log.add(listen(item, kindOf(item), startedAt, listened))
                     saved = listened
                 } else if (listened - saved >= SAVE_EVERY_MS) {
                     log.updateListened(id, listened)
@@ -79,6 +72,13 @@ internal class ListenRecorder(
         } catch (e: Exception) {
             logger?.log(Logger.Level.WARN, "a listen could not be logged", e)
         }
+    }
+
+    private fun kindOf(item: PlayableItem): ListenKind = when {
+        item is PlayableItem.YtMedia -> ListenKind.YouTube
+        isEpisode(item) -> ListenKind.Podcast
+        (item as? PlayableItem.LocalMedia)?.mediaId != null -> ListenKind.Local
+        else -> ListenKind.Server
     }
 
     private suspend fun save(id: Long, listened: Long) {

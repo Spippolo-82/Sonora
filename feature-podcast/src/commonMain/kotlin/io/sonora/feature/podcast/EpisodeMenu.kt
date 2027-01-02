@@ -25,7 +25,10 @@ internal fun episodeMenu(ui: PodcastUi, podcast: Podcast, episode: Episode, play
     val stream = episode.toStream(podcast)
     return listOfNotNull(
         actions?.let { MenuEntry(queue, QueueIcon) { ui.service.queue(podcast, episode, next = false) } },
-        actions?.addToPlaylist?.let { add -> MenuEntry(addToPlaylist, PlaylistAddIcon) { add(listOf(stream)) } },
+        actions?.addToPlaylist?.let { add -> MenuEntry(addToPlaylist, PlaylistAddIcon) {
+            ui.service.keep(episode)
+            add(listOf(stream))
+        } },
         actions?.download?.let { start -> MenuEntry(download, ImportIcon) { start(listOf(stream)) } },
         actions?.share?.let { open -> MenuEntry(share, ShareIcon) { open(stream) } },
         MenuEntry(mark, if (played) UnplayedIcon else PlayedIcon) { onTogglePlayed(!played) },

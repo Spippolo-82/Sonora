@@ -191,7 +191,7 @@ class SharedServices(
     val engineSettings: SettingsStore,
     val engines: DynamicEngineManager,
     val cacheStore: CacheStore,
-    val mediaStore: BetterMediaStore,
+    val mediaStore: CachedMediaStore,
     /** The MSE player bundle, upgraded between player sessions. */
     val playerJs: JsSourceProvider,
     val imageLoader: ImageLoader,
@@ -517,7 +517,7 @@ class YMusicApplication : Application() {
         )
         engines.start()
 
-        val mediaStore: BetterMediaStore = CachedMediaStore(BetterMediaStore.create(mediaStoreAndroidDriver(this)), scope)
+        val mediaStore = CachedMediaStore(BetterMediaStore.create(mediaStoreAndroidDriver(this)), scope)
 
         // Thumbnails: everything is a fetcher — http on a cache-less client (originals stream to
         // the fetcher's disk cache, decode from file) + local files + art:// embedded covers via
@@ -1042,6 +1042,7 @@ class YMusicApplication : Application() {
                 },
             )
         }
+        appScope.launch { graph.episodes.downloaded.collect(shared.mediaStore::leaveOut) }
         tagEditor?.let { editor ->
             installTags(graph.core.features, graph.core.uiExtensions, editor, graph.core.sources, graph.openDocument, appScope, rootLogger)
         }

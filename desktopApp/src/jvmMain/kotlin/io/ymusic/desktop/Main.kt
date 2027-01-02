@@ -1027,7 +1027,7 @@ private suspend fun buildGraph(
     }
     engines.start()
 
-    val mediaStore: BetterMediaStore = withContext(Dispatchers.IO) {
+    val mediaStore = withContext(Dispatchers.IO) {
         openDatabase(File(dataDir, "media-store.db"), rootLogger.fork("data-dir")) {
             BetterMediaStore.create(mediaStoreJdbcDriver(it.absolutePath))
         }
@@ -1407,6 +1407,7 @@ private suspend fun buildGraph(
         CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> rootLogger.fork("podcasts").captureError(e) }),
         rootLogger,
     )
+    backgroundScope.launch { graph.episodes.downloaded.collect(mediaStore::leaveOut) }
     installSponsorBlock(
         core.features,
         core.uiExtensions,

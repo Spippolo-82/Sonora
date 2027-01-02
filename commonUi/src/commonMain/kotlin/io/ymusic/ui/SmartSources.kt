@@ -71,7 +71,7 @@ internal class SmartStats(
                 history.localStats(),
                 history.listens.titleStats(ListenKind.Server),
                 history.listens.titleStats(ListenKind.YouTube),
-                graph.marks.all(),
+                graph.songMarks(graph.marks.all()),
                 graph.tracks.copies().entries.associate { (track, file) -> file to track },
             )
         }

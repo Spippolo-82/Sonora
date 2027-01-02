@@ -462,7 +462,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             id.startsWith(POD_EPISODE_PREFIX) -> {
                 val (container, audioUrl) = parseEpisodeId(id) ?: return null
                 podcastEpisodes(container, fresh = false).firstOrNull { it.second.audioUrl == audioUrl }
-                    ?.let { (podcast, episode) -> episode.toLocalMedia(podcast) }
+                    ?.let { (podcast, episode) -> graph.episodes.fromCopy(episode.toLocalMedia(podcast)) }
             }
             else -> null
         }

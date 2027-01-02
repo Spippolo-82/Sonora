@@ -40,7 +40,7 @@ internal class AppStreamActions(
     private val snackbar: (String) -> Unit,
 ) : StreamActions {
     override fun queue(items: List<StreamItem>, next: Boolean) {
-        val media = items.map { it.toLocalMedia() }
+        val media = items.map { graph.episodes.fromCopy(it.toLocalMedia()) }
         if (next) graph.player.addToPlayNext(media) else graph.player.add(media)
     }
 

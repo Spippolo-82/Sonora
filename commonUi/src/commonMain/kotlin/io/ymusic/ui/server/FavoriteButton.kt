@@ -25,7 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MarkButtons(coordinator: PlaybackCoordinator, iconSize: Dp = 24.dp, hitSize: Dp = 40.dp) {
     val mark = rememberPlayingMark(coordinator)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        mark.rating?.let { HoldRatingStar(it, mark.rate, hitSize = hitSize) }
+        mark.rating?.let { HoldRatingStar(it, mark.rate, hitSize = hitSize, iconSize = iconSize) }
         FavoriteButton(mark, iconSize, hitSize)
     }
 }

@@ -29,12 +29,11 @@ internal fun rememberTrackActions(
     item: PlayableItem?,
     shown: List<MenuEntry> = emptyList(),
 ): List<MenuEntry> {
-    val podcasts by remember(graph) { graph.core.features.observe<io.sonora.core.spi.PodcastFeature>() }.collectAsState(null)
+    val episodes by graph.episodeFiles.collectAsState()
     val sources by graph.core.sources.activeSources.collectAsState()
-    val track = remember(item, sources, podcasts) {
+    val track = remember(item, sources, episodes) {
         item?.let { playable ->
-            val episode = playable is PlayableItem.LocalMedia && podcasts?.isEpisode(playable.uri) == true
-            graph.tracks.uriOf(playable)?.let { playable.canonicalTrack(it, episode) }
+            graph.tracks.uriOf(playable)?.let { playable.canonicalTrack(it, graph.episodes.has(playable)) }
         }
     }
     return rememberTrackActions(graph, track, shown)

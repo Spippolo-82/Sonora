@@ -153,7 +153,7 @@ internal fun AnimatedHeart(liked: Boolean, onToggle: () -> Unit, modifier: Modif
  * rating already given, or the entry under the stars, takes it away.
  */
 @Composable
-internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier, hitSize: Dp = 40.dp, offTint: Color = DesignColors.InkMuted) {
+internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier, hitSize: Dp = 40.dp, iconSize: Dp = 24.dp, offTint: Color = DesignColors.InkMuted) {
     val haptic = LocalHapticFeedback.current
     var open by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
@@ -218,7 +218,7 @@ internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifi
             Icon(
                 if (rating > 0) Symbols.Filled.Star else Symbols.Outlined.StarBorder,
                 null,
-                Modifier.size(24.dp).scale(starScale),
+                Modifier.size(iconSize).scale(starScale),
                 tint = if (rating > 0) RatingGold else offTint,
             )
             AnimatedContent(
@@ -243,6 +243,7 @@ internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifi
                 RatingBar(
                     shown = hover,
                     tappable = !dragging,
+                    below = placement.below,
                     modifier = Modifier,
                     onRemove = { rate(0) }.takeIf { rating > 0 && !dragging },
                     onTap = { stars -> rate(if (stars == rating) 0 else stars) },
@@ -254,7 +255,7 @@ internal fun HoldRatingStar(rating: Int, onRate: (Int) -> Unit, modifier: Modifi
 
 /** The bar of five stars over a [HoldRatingStar]: it grows out of the star, the star under the finger swells. [onRemove] where there is a rating to take away. */
 @Composable
-private fun RatingBar(shown: Int, tappable: Boolean, modifier: Modifier, onRemove: (() -> Unit)?, onTap: (Int) -> Unit) {
+private fun RatingBar(shown: Int, tappable: Boolean, below: Boolean, modifier: Modifier, onRemove: (() -> Unit)?, onTap: (Int) -> Unit) {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
     val grow by animateFloatAsState(if (entered) 1f else 0.2f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow), label = "barGrow")
@@ -262,7 +263,7 @@ private fun RatingBar(shown: Int, tappable: Boolean, modifier: Modifier, onRemov
         modifier.graphicsLayer {
             scaleX = grow
             alpha = ((grow - 0.2f) / 0.8f).coerceIn(0f, 1f)
-            transformOrigin = TransformOrigin(1f, 1f)
+            transformOrigin = TransformOrigin(1f, if (below) 0f else 1f)
         },
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.inverseSurface,
@@ -332,6 +333,8 @@ private class AboveEndPosition(private val gap: Int) : PopupPositionProvider {
     var anchorX = 0
     var barX = 0
     var barWidth = 0
+    var below by mutableStateOf(false)
+        private set
 
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val x = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.right - popupContentSize.width else anchorBounds.left
@@ -340,6 +343,7 @@ private class AboveEndPosition(private val gap: Int) : PopupPositionProvider {
         anchorX = anchorBounds.left
         barX = placedX
         barWidth = popupContentSize.width
+        below = y < 0
         return IntOffset(placedX, if (y >= 0) y else (anchorBounds.bottom + gap).coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0)))
     }
 }

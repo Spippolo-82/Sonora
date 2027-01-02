@@ -51,8 +51,8 @@ interface PodcastFeature : AppFeatureComponent {
 
     suspend fun setState(audioUrl: String, state: EpisodeState?)
 
-    /** True for a queue item's uri that plays an episode. */
-    fun isEpisode(uri: String): Boolean
+    /** Whether the web address [uri] is an episode's: one played, queued or kept in a playlist, or one by the podcast followed as [artist]. */
+    fun isEpisode(uri: String, artist: String? = null): Boolean
 
     /** Plays [episodes] from [startIndex], resuming each where it was left. */
     fun play(episodes: List<Pair<Podcast, Episode>>, startIndex: Int)

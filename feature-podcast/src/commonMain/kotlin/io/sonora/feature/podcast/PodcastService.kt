@@ -92,7 +92,7 @@ internal class PodcastService(
 
     override suspend fun setState(audioUrl: String, state: EpisodeState?) = store.setState(audioUrl, state)
 
-    override fun isEpisode(uri: String): Boolean = tracker.isEpisode(uri)
+    override fun isEpisode(uri: String, artist: String?): Boolean = tracker.isEpisode(uri, artist)
 
     override fun play(episodes: List<Pair<Podcast, Episode>>, startIndex: Int) {
         val control = features.get<PlaybackControl>() ?: return
@@ -114,6 +114,9 @@ internal class PodcastService(
         tracker.track(listOf(episode.audioUrl))
         actions.queue(listOf(episode.toStream(podcast)), next)
     }
+
+    /** Tells that [episode] goes into a playlist, which keeps its address alone. */
+    fun keep(episode: Episode) = tracker.track(listOf(episode.audioUrl))
 
     override fun open(podcast: Podcast) {
         opening.value = podcast
