@@ -92,7 +92,7 @@ internal fun SourceArtistPage(page: SourcePage, artist: CanonicalArtist) {
         val tracks = albums.flatMap { source.albumTracks(it.uri) }
         actions.playNow(tracks, if (shuffle && tracks.isNotEmpty()) tracks.indices.random() else 0, shuffle, from = artist.name)
     }
-    SourcePageFrame(page.onBack, shareEntries(actions, artist.copy(artworkUrl = picture))) { wide, columnsOf ->
+    SourcePageFrame(page.onBack, entityMenu(artist.copy(artworkUrl = picture), onPage = true)?.entries.orEmpty()) { wide, columnsOf ->
         item {
             DetailHero(
                 title = artist.name,

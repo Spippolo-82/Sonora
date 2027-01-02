@@ -28,6 +28,7 @@ import io.sonora.core.marks.markUri
 import io.sonora.core.model.MediaEntityType
 import io.sonora.core.model.MediaUri
 import io.sonora.core.spi.YouTubeSource
+import io.sonora.ui.library.youtubePageEntries
 import io.sonora.ui.youtube.ExploreFeed
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.YtFeedPage
@@ -200,7 +201,7 @@ fun PlaylistDetailScreen(
     )
 
     Column(Modifier.fillMaxSize()) {
-        DetailAppBar(stringResource(if (albumUri != null) Res.string.a11y_kind_album else Res.string.detail_playlist), onBack, onSearch, if (albumUri != null) page.menu() else emptyList())
+        DetailAppBar(stringResource(if (albumUri != null) Res.string.a11y_kind_album else Res.string.detail_playlist), onBack, onSearch, youtubePageEntries(item, page.onDownload) + if (albumUri != null) page.menu() else emptyList())
         CompositionLocalProvider(LocalRemoveFromYtPlaylist provides { s.removeVideo(it) }) {
             ExploreFeed(
                 s.feed.pager,
@@ -503,7 +504,7 @@ fun ChannelDetailScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        DetailAppBar(ready?.pageHeader?.title ?: item.title, onBack, onSearch) {
+        DetailAppBar(ready?.pageHeader?.title ?: item.title, onBack, onSearch, youtubePageEntries(item, download = null)) {
             if (s.tabs.isNotEmpty()) {
                 ChannelTabRow(s.tabs, activeUrl = s.url) { tab ->
                     tab.url?.let {

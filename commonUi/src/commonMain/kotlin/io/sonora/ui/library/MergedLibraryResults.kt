@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -56,7 +55,6 @@ import io.sonora.ui.sources.pages.rememberSourceActions
 import io.sonora.ui.sources.pages.rememberSourceSongMenu
 import io.sonora.ui.widgets.LocalPlayingItem
 import io.sonora.ui.widgets.PlayingBandPadding
-import io.sonora.ui.widgets.playingBand
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppGraph
 import io.ymusic.ui.ArtImage
@@ -195,8 +193,8 @@ private fun LibraryHitRow(
     val track = hit.track
     val keyboardMode = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val actions = hitActions(graph, coordinator, hit, tools, selection?.let { { it.startKeepingFocus(hit.key, keyboardMode) } })
-    val selecting = selection?.active == true
-    val selected = selection != null && hit.key in selection.selected
+    val pick = selection?.let { RowPick(it, hit.key) }
+    val selecting = pick?.selecting == true
     val playing = when (track) {
         is LibraryTrack.Local -> (LocalPlayingItem.current as? PlayableItem.LocalMedia)?.mediaId == track.song.id
         is LibraryTrack.Server -> playingSongId(track.server) == track.song.id
@@ -206,21 +204,7 @@ private fun LibraryHitRow(
     SwipeActionsRow(actions.takeIf { !selecting && (hit.kind == SearchKind.Songs || hit.kind == SearchKind.Videos) }) {
         MediaRow(
             title = hit.title,
-            modifier = if (selection == null) {
-                Modifier.playingBand(playing).itemContextClick().itemPress(onClick, actions)
-            } else {
-                Modifier.playingBand(playing && !selected).then(if (selected) Modifier.background(selectedItemFill()) else Modifier.itemContextClick())
-                    .multiSelectGesture(
-                        selecting = selecting,
-                        selected = selected,
-                        shape = RectangleShape,
-                        requestFocus = selection.focusTarget == hit.key,
-                        onFocusRequested = selection::focusHandled,
-                        onToggle = { selection.toggle(hit.key) },
-                        onStartSelection = { selection.start(hit.key) },
-                        onClick = onClick,
-                    )
-            },
+            modifier = Modifier.songPress(pick, playing, actions, onClick),
             subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
             lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(mark, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
             sourceIcon = sourceIcon.takeIf { columns?.sources != true },
@@ -231,7 +215,7 @@ private fun LibraryHitRow(
             contentPadding = if (playing) PlayingBandPadding else MediaRowPadding,
         ) {
             when {
-                selecting -> SelectionCheck(selected)
+                selecting -> SongRowEnd(pick, actions)
                 columns != null -> Box(Modifier.size(MoreMenuHitSize)) { if (actions != null) MoreMenu(actions) }
                 actions != null -> MoreMenu(actions)
             }

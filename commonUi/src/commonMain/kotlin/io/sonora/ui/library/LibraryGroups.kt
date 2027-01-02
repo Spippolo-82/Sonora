@@ -173,9 +173,13 @@ internal fun GroupedList(
             }
         } else {
             Column {
-                DrillDownHeader("", onBack = { group = null }, trailing = { SortControl(songSorts.map { it.label }, songSort, descendingFirst = setOf(songSorts.lastIndex)) })
                 val mark = rememberItemMark(coordinator, remember(selected, style) { if (selected == unknownLabel) null else style.markUri(selected) })
                 val groupArt = groupSongs.firstOrNull(::hasArtSource)?.let(::localArtUrl)
+                val menu = groupMenu(style, selected, groupSongs, groupArt, onPage = true)
+                DrillDownHeader("", onBack = { group = null }, trailing = {
+                    SortControl(songSorts.map { it.label }, songSort, descendingFirst = setOf(songSorts.lastIndex))
+                    if (menu != null) MoreMenu(menu, inFocusableItem = false)
+                })
                 DetailHero(
                     title = selected,
                     cover = { shape -> ArtImage(groupArt, shape) { ThumbPlaceholder(icon, 64.dp) } },
@@ -310,12 +314,13 @@ private fun GroupCard(style: LibraryGroupStyle, icon: ImageVector, name: String,
 
 /** The album's or artist's menu; none for a genre, nor for the songs that name no album or artist. */
 @Composable
-private fun groupMenu(style: LibraryGroupStyle, name: String, members: List<MediaStoreItem>, art: String?): ItemActions? = entityMenu(
+private fun groupMenu(style: LibraryGroupStyle, name: String, members: List<MediaStoreItem>, art: String?, onPage: Boolean = false): ItemActions? = entityMenu(
     when (style) {
         LibraryGroupStyle.Albums -> deviceAlbum(name, members.firstNotNullOfOrNull { it.artist?.takeIf(String::isNotBlank) }, art).takeIf { members.any { !it.album.isNullOrBlank() } }
         LibraryGroupStyle.Artists -> deviceArtist(name, art).takeIf { members.any { !it.artist.isNullOrBlank() } }
         LibraryGroupStyle.Genres -> null
     },
+    onPage,
 )
 
 /** The grid form of a browse entry: square art tile (icon placeholder under the art) + title/count; [press] is its menu on a long press. */

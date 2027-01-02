@@ -133,7 +133,7 @@ internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator
 internal class MenuSubject(val title: String, val subtitle: String? = null, val mark: MediaUri? = null, val art: String? = null)
 
 @Composable
-internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator, subject: MenuSubject, menu: HitMenu): ItemActions? {
+internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator, subject: MenuSubject, menu: HitMenu, onPage: Boolean = false): ItemActions? {
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     val scans = LocalScanController.current
@@ -155,8 +155,10 @@ internal fun collectionActions(graph: AppGraph, coordinator: PlaybackCoordinator
     }
     val entries = buildList {
         menu.items?.let { load ->
-            add(MenuEntry(stringResource(Res.string.menu_play), MenuIcons.Play, run("play") { coordinator.playItems(load(), from = subject.title) }))
-            add(MenuEntry(stringResource(Res.string.cd_shuffle), Symbols.Default.Shuffle, run("shuffle") { coordinator.playItems(load(), from = subject.title, shuffle = true) }))
+            if (!onPage) {
+                add(MenuEntry(stringResource(Res.string.menu_play), MenuIcons.Play, run("play") { coordinator.playItems(load(), from = subject.title) }))
+                add(MenuEntry(stringResource(Res.string.cd_shuffle), Symbols.Default.Shuffle, run("shuffle") { coordinator.playItems(load(), from = subject.title, shuffle = true) }))
+            }
             add(MenuEntry(stringResource(Res.string.queue_next), MenuIcons.PlayNext, run("queue next") { graph.player.addToPlayNext(load()) }))
             add(MenuEntry(stringResource(Res.string.queue_last), MenuIcons.AddToQueue, run("queue last") { graph.player.add(load()) }))
             adder?.let { add(MenuEntry(stringResource(Res.string.menu_add_to_playlist), MenuIcons.AddToPlaylist) { it.open(load) }) }

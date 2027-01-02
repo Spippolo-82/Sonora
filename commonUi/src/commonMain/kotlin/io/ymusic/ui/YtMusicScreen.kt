@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.library.PlayShuffleButtons
+import io.sonora.ui.library.youtubePageEntries
 import io.ymusic.dynamicengine.yt.YtFeedItem
 import io.ymusic.dynamicengine.yt.extractMusicBrowse
 import io.ymusic.ui.resources.Res
@@ -116,7 +117,7 @@ fun MusicDetailScreen(
             },
             onBack,
             onSearch,
-            menu = if (albumUri != null) page.menu() else emptyList(),
+            menu = if (isFeed) emptyList() else youtubePageEntries(session.item, page.onDownload) + if (albumUri != null) page.menu() else emptyList(),
         )
         io.sonora.ui.youtube.ExploreFeed(
             session.feed.pager,
