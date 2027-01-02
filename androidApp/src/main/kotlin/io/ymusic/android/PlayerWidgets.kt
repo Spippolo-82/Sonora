@@ -211,7 +211,7 @@ class PlayerWidgets(
 
     /** What plays after the current item; null while shuffling, when it is not picked yet, and where the same plays again. */
     private fun nextOf(queue: QueueState): PlayableItem? = when {
-        queue.shuffle -> null
+        queue.shuffle || queue.loopMode == LoopMode.One -> null
         queue.currentIndex < queue.items.lastIndex -> queue.items[queue.currentIndex + 1]
         queue.loopMode == LoopMode.All && queue.items.size > 1 -> queue.items.first()
         else -> null
