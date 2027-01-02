@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sonora.ui.nowplaying.MiniArtTile
 import io.sonora.ui.nowplaying.MiniProgress
+import io.sonora.ui.nowplaying.showsVideoIn
 import io.ymusic.player.PlayableItem
 import io.ymusic.ui.icons.Symbols
 import io.ymusic.ui.resources.Res
@@ -95,6 +96,7 @@ private val RailOpenWindowWidth = 1200.dp
 private val RailItemShape = RoundedCornerShape(50)
 private val RailThumbnailShape = RoundedCornerShape(DesignSpacing.Space8)
 
+private val RailSongCover = 64.dp
 private val RailCollapsedTile = DesignSpacing.RailCollapsedWidth - DesignSpacing.Space16
 private val RailItemTarget = DesignSpacing.Space48
 
@@ -448,31 +450,27 @@ private fun RailMiniExpanded(
     val isLive by remember { derivedStateOf { progress.isLive } }
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().clickable(onClick = onExpand)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RailThumbnailShape)) {
-                MiniArtTile(coordinator, item, surface, onExpand, Modifier.fillMaxSize())
-                Icon(
-                    Symbols.Default.ArrowOutward,
-                    null,
-                    Modifier.align(Alignment.TopEnd).padding(DesignSpacing.Space4).size(RailOpenHintSize)
-                        .background(RailOpenHintFill, CircleShape).padding(DesignSpacing.Space4),
-                    tint = Color.White,
-                )
+            val line = artistText(item, status)
+            if (showsVideoIn(coordinator, surface)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RailThumbnailShape)) {
+                    MiniArtTile(coordinator, item, surface, onExpand, Modifier.fillMaxSize())
+                    Icon(
+                        Symbols.Default.ArrowOutward,
+                        null,
+                        Modifier.align(Alignment.TopEnd).padding(DesignSpacing.Space4).size(RailOpenHintSize)
+                            .background(RailOpenHintFill, CircleShape).padding(DesignSpacing.Space4),
+                        tint = Color.White,
+                    )
+                }
+                MiniProgress({ progress }, Modifier.fillMaxWidth().padding(top = DesignSpacing.Space4).height(DesignSpacing.Space2))
+                RailSongText(item.displayTitle, line, isLive, Modifier.padding(top = DesignSpacing.Space8))
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8), verticalAlignment = Alignment.CenterVertically) {
+                    MiniArtTile(coordinator, item, surface, onExpand, Modifier.size(RailSongCover).clip(RailThumbnailShape))
+                    RailSongText(item.displayTitle, line, isLive, Modifier.weight(1f))
+                }
+                MiniProgress({ progress }, Modifier.fillMaxWidth().padding(top = DesignSpacing.Space8).height(DesignSpacing.Space2))
             }
-            MiniProgress({ progress }, Modifier.fillMaxWidth().padding(top = DesignSpacing.Space4).height(DesignSpacing.Space2))
-            Row(
-                Modifier.padding(top = DesignSpacing.Space8),
-                horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isLive) LiveBadge(RailLiveBadgeTextSize)
-                Text(
-                    item.displayTitle,
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            artistText(item, status)?.let { Text(it, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             RailPlayPause(coordinator, status.showsPause(), Modifier.focusRequester(focusRequester))
@@ -490,6 +488,22 @@ private fun RailMiniExpanded(
                 Icon(Symbols.Default.Close, null, tint = DesignColors.InkMuted)
             }
         }
+    }
+}
+
+@Composable
+private fun RailSongText(title: String, line: String?, isLive: Boolean, modifier: Modifier) {
+    Column(modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DesignSpacing.Space8), verticalAlignment = Alignment.CenterVertically) {
+            if (isLive) LiveBadge(RailLiveBadgeTextSize)
+            Text(
+                title,
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        line?.let { Text(it, style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
