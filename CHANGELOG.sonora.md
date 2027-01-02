@@ -2,7 +2,7 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
-## Unreleased
+## 4.3.8
 
 ### FIXED
 - Podcast episodes in playlists, restored queues and downloads keep their listening position ([2df7e64](https://github.com/Spippolo-82/Sonora/commit/2df7e6405c0664a66a7a23c29d876713994eae9b))
