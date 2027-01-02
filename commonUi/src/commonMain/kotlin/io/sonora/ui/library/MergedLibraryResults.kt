@@ -83,6 +83,7 @@ import io.ymusic.ui.SwipeActionsRow
 import io.ymusic.ui.ThumbPlaceholder
 import io.ymusic.ui.icon
 import io.ymusic.ui.itemList
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.multiSelectGesture
 import io.ymusic.ui.refreshMotion
 import io.ymusic.ui.rememberTrackActions
@@ -206,7 +207,7 @@ private fun LibraryHitRow(
         MediaRow(
             title = hit.title,
             modifier = if (selection == null) {
-                Modifier.playingBand(playing).itemContextClick().clickable(onClick = onClick)
+                Modifier.playingBand(playing).itemContextClick().itemPress(onClick, actions)
             } else {
                 Modifier.playingBand(playing && !selected).then(if (selected) Modifier.background(selectedItemFill()) else Modifier.itemContextClick())
                     .multiSelectGesture(
@@ -267,7 +268,7 @@ private fun HitTile(actions: ItemActions?, hit: SearchHit, sourceIcon: ImageVect
     val selecting = selection?.active == true
     val selected = selection != null && hit.key in selection.selected
     val gesture = if (selection == null) {
-        Modifier.itemContextClick().clickable(onClick = onClick)
+        Modifier.itemContextClick().itemPress(onClick, actions)
     } else {
         Modifier.then(if (selected) Modifier.background(selectedItemFill()) else Modifier).multiSelectGesture(
             selecting = selecting,
