@@ -33,7 +33,7 @@ import kotlinx.coroutines.sync.withLock
  * itself: a server its favorites and ratings, YouTube its likes. A change shows at once and waits here for its source
  * while that is out of reach, signed out or keeps none.
  */
-class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegistry, private val scope: CoroutineScope, private val log: Logger?) {
+class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegistry, private val scope: CoroutineScope, private val log: Logger?, private val taken: TakenMarks? = null) {
     private val turns = MutableStateFlow<Map<String, Mutex>>(emptyMap())
     private val heard = MutableStateFlow(HeardMarks())
 
@@ -114,13 +114,16 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
         if (mark.likeWaiting && !source.mayKeepNone) {
             source.setFavorite(uri, mark.liked)
             kept.likeSent(key, mark.liked)
+            if (!mark.liked) taken?.heartTaken(uri)
             return heard.update { it.copy(likes = it.likes + key) }
         }
         val there = source.isFavorite(uri) ?: return
         if (mark.likeWaiting) {
             if (there != mark.liked) source.setFavorite(uri, mark.liked)
             kept.likeSent(key, mark.liked)
+            if (!mark.liked) taken?.heartTaken(uri)
         } else {
+            if (mark.liked && !there) taken?.heartTaken(uri)
             kept.likeRead(key, there)
         }
         heard.update { it.copy(likes = it.likes + key) }
@@ -132,8 +135,11 @@ class SourceMarks(private val kept: ItemMarks, private val sources: SourceRegist
         if (mark.ratingWaiting) {
             source.setRating(uri, mark.rating)
             kept.ratingSent(key, mark.rating)
+            if (mark.rating == 0) taken?.starsTaken(uri)
         } else {
-            kept.ratingRead(key, source.rating(uri) ?: 0)
+            val there = source.rating(uri) ?: 0
+            if (mark.rating > 0 && there == 0) taken?.starsTaken(uri)
+            kept.ratingRead(key, there)
         }
         heard.update { it.copy(ratings = it.ratings + key) }
     }

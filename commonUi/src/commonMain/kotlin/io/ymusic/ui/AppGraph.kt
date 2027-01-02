@@ -398,6 +398,8 @@ class AppGraph(
     /** The sources' whole libraries. */
     internal val collections by lazy { io.sonora.core.playback.SourceCollections(this, logger?.fork("collections")) }
 
+    internal val takenMarks by lazy { io.sonora.core.marks.TakenMarks(playHistory?.screenCache, logger?.fork("marks")) }
+
     /** The user's hearts and stars, on this device and in the sources that keep them. */
     val marks by lazy {
         io.sonora.core.marks.SourceMarks(
@@ -405,6 +407,7 @@ class AppGraph(
             core.sources,
             processScope,
             logger?.fork("marks"),
+            takenMarks,
         )
     }
 

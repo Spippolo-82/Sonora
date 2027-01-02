@@ -194,7 +194,10 @@ private suspend fun askVideos(graph: AppGraph, ids: List<String>, log: Logger?):
 }
 
 private suspend fun savedYouTubeList(graph: AppGraph, id: String): List<YtFeedItem> = try {
-    graph.playHistory?.screenCache?.read(SAVED_LIST + id)?.let { YtFeedItemsCodec.decode(it) }.orEmpty()
+    val cache = graph.playHistory?.screenCache
+    val items = cache?.read(SAVED_LIST + id)?.let { YtFeedItemsCodec.decode(it) }.orEmpty()
+    val taken = if (id == LIKED) graph.takenMarks.after(cache?.savedAt(SAVED_LIST + id) ?: 0) else null
+    if (taken == null || taken.none) items else items.filter { it.id.isEmpty() || !taken.heart(YouTubeSource.trackUri(it.id)) }
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
