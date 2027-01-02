@@ -853,6 +853,7 @@
         <item quantity="other">%1$d songs added to Downloads</item>
     </plurals>
     <string name="nd_download_none">Everything here is already downloaded</string>
+    <string name="download_removed">Download removed</string>
     <string name="nd_downloaded">Downloaded</string>
     <string name="settings_crossfade">Crossfade</string>
     <string name="shell_tab_home">Home</string>

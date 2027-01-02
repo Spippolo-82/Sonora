@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import io.sonora.core.design.LibraryPage
 import io.sonora.core.design.LibraryTabSlot
+import io.sonora.core.marks.asEpisode
 import io.sonora.core.marks.latestEpisodes
 import io.sonora.core.marks.startedEpisodes
 import io.sonora.core.model.MediaEntityType
@@ -290,7 +291,7 @@ internal fun podcastLibrarySource(
         liveLibrary(flow {
             emit(
                 podcasts.subscriptionsNow().map { podcast ->
-                    SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
+                    SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl, podcast = podcast) { onOpen(podcast) }
                 },
             )
         })
@@ -298,8 +299,12 @@ internal fun podcastLibrarySource(
 
 /** The downloaded episodes [tasks] as rows; a tap plays them from that one on. */
 internal fun downloadedEpisodeHits(tasks: List<DownloadTask>, play: (List<DownloadTask>, String) -> Unit): List<SearchHit> = tasks.map { task ->
-    SearchHit("p:d:${task.id}", SearchKind.Podcasts, AppSource.Podcasts.key, task.title, task.artist, task.thumbnailUrl) { play(tasks, task.id) }
+    val (podcast, episode) = task.asEpisode()
+    SearchHit(DOWNLOADED_EPISODE + task.id, SearchKind.Podcasts, AppSource.Podcasts.key, task.title, task.artist, task.thumbnailUrl, podcast = podcast, episode = episode) { play(tasks, task.id) }
 }
+
+/** The key of a downloaded episode's row, before its download's id. */
+internal const val DOWNLOADED_EPISODE = "p:d:"
 
 /** [episodes] as rows; a tap plays the list from that episode on. */
 private fun episodeHits(podcasts: PodcastFeature, episodes: List<Pair<Podcast, Episode>>): List<SearchHit> =
@@ -311,5 +316,7 @@ private fun episodeHits(podcasts: PodcastFeature, episodes: List<Pair<Podcast, E
             episode.title,
             podcast.title,
             episode.imageUrl ?: podcast.imageUrl,
+            podcast = podcast,
+            episode = episode,
         ) { podcasts.play(episodes, index) }
     }

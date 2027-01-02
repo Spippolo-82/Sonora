@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -52,9 +53,12 @@ sealed interface MediaRowLead {
     data class Number(val value: Int) : MediaRowLead
 }
 
-/** A small icon after the subtitle, such as "downloaded"; [label] is read out. */
+/** A small icon after the subtitle, or before it when [leading], such as "downloaded"; [label] is read out. */
 @Immutable
-data class MediaRowBadge(val icon: ImageVector, val label: String)
+data class MediaRowBadge(val icon: ImageVector, val label: String, val leading: Boolean = false, val tint: Color = Color.Unspecified)
+
+/** The green of what is kept on the device. */
+val KeptColor: Color @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF8CCB8C) else Color(0xFF3D7A3D)
 
 val MediaRowArtSize = 52.dp
 val MediaRowArtShape = RoundedCornerShape(12.dp)
@@ -63,7 +67,7 @@ val MediaRowPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 6.dp, botto
 
 /**
  * The one row for a song, video, episode, album or artist in a list, for every source and feature: the [lead], the
- * title (in the accent while [playing]), a subtitle line after the [sourceIcon] and before the [badge], an optional
+ * title (in the accent while [playing]), a subtitle line after the [sourceIcon] and before the [badge] (after it when [MediaRowBadge.leading]), an optional
  * [progress] bar, then the [marks] (a numbered row's heart and stars, which have no cover to sit on), the [duration] and [trailing] (a menu, a check, a button). The caller's [modifier] carries the
  * gestures; the row draws the content only. [contentModifier] goes on the lead, the texts and the duration, such as
  * semantics that a row reading itself out as one label clears. With [columns], for a wide window, the subtitle gives
@@ -125,6 +129,8 @@ fun MediaRow(
             if (columns.isEmpty() && (!subtitle.isNullOrEmpty() || sourceIcon != null || badge != null)) {
                 Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     sourceIcon?.let { Icon(it, null, Modifier.size(14.dp), tint = sourceIconTint.takeOrElse { scheme.onSurfaceVariant }) }
+                    val mark = @Composable { badge?.let { Icon(it.icon, it.label, Modifier.size(14.dp), tint = it.tint.takeOrElse { scheme.primary }) } }
+                    if (badge?.leading == true) mark()
                     if (!subtitle.isNullOrEmpty()) {
                         Text(
                             subtitle,
@@ -135,7 +141,7 @@ fun MediaRow(
                             modifier = Modifier.weight(1f, fill = false),
                         )
                     }
-                    badge?.let { Icon(it.icon, it.label, Modifier.size(14.dp), tint = scheme.primary) }
+                    if (badge?.leading != true) mark()
                 }
             }
             progress?.let {

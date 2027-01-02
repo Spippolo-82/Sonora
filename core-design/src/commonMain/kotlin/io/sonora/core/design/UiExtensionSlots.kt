@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.sonora.core.model.CanonicalTrack
+import io.sonora.core.spi.Episode
+import io.sonora.core.spi.Podcast
 import io.sonora.core.spi.server.ServerAccount
 import io.sonora.core.spi.server.ServerKind
 import org.jetbrains.compose.resources.StringResource
@@ -169,4 +171,14 @@ interface ServerAccountFormSlot : UiExtensionSlot {
 interface ServerCertificateSlot : UiExtensionSlot {
     @Composable
     fun Content(account: ServerAccount, onDismiss: () -> Unit, onTrusted: () -> Unit)
+}
+
+/** The ⋮ of podcasts and their episodes, the same wherever the app lists one. */
+interface PodcastMenuSlot : UiExtensionSlot {
+    @Composable
+    fun episode(podcast: Podcast, episode: Episode): List<MenuEntry>
+
+    /** What can be done with the newest episodes of [podcast] together. */
+    @Composable
+    fun podcast(podcast: Podcast): List<MenuEntry>
 }

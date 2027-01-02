@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.sonora.core.model.CanonicalEntity
 import io.sonora.core.model.MediaUri
+import io.sonora.core.spi.Episode
+import io.sonora.core.spi.Podcast
 import io.sonora.ui.library.HitMenu
 import io.sonora.ui.library.LibraryTrack
 import io.sonora.ui.search.SearchFanOut
@@ -80,6 +82,9 @@ internal class SearchHit(
     val rated: MediaUri? = null,
     val liked: Boolean? = null,
     val stars: Int? = null,
+    /** What the podcasts' menu acts on: the podcast, and its [episode] when the hit is one. */
+    val podcast: Podcast? = null,
+    val episode: Episode? = null,
     val open: () -> Unit,
 )
 

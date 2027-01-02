@@ -63,6 +63,7 @@ fun installPodcasts(
     features.install<PodcastFeature>(service)
     ui.register(PodcastsTab(pages))
     ui.register(LatestEpisodesSection(pages))
+    ui.register(PodcastMenus(pages))
     val enabled = settings.flow(AppSettings.podcastsEnabled)
     ui.register(
         FeatureExtension(
@@ -120,6 +121,7 @@ private class LatestEpisodesSection(private val ui: PodcastUi) : HomeSectionSlot
                 SonoraTheme.pages.ShelfItems(latest.withIndex().toList(), key = { it.value.second.audioUrl }) { (index, pair) ->
                     val (podcast, episode) = pair
                     EpisodeCard(
+                        ui,
                         podcast,
                         episode,
                         progress[episode.audioUrl],

@@ -68,7 +68,7 @@ internal fun podcastSearchSource(
         }
         val found = listed.filter { hit -> subscribed.none { it.feedUrl == hit.feedUrl } }
         downloadedEpisodeHits(episodes, playDownloads) + (subscribed + found).map { podcast ->
-            SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl) { onOpen(podcast) }
+            SearchHit("p:${podcast.feedUrl}", SearchKind.Podcasts, AppSource.Podcasts.key, podcast.title, podcast.author, podcast.imageUrl, podcast = podcast) { onOpen(podcast) }
         }
     }
 

@@ -224,6 +224,7 @@ private fun LibraryHitRow(
             subtitle = hit.subtitle?.takeIf { it.isNotBlank() },
             lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(mark, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.icon ?: hit.kind.icon, 22.dp) } },
             sourceIcon = sourceIcon.takeIf { columns?.sources != true },
+            badge = keptBadge(graph, hit),
             playing = playing,
             duration = columns?.duration?.let { formatDuration(hit.durationMs).orEmpty() } ?: sortIndex?.let { sortNote(hit, it) },
             columns = columns?.cells(hit).orEmpty(),
@@ -248,6 +249,7 @@ private fun hitActions(
     onSelect: (() -> Unit)?,
 ): ItemActions? {
     hit.menu?.let { return collectionActions(graph, coordinator, hit, it) }
+    if (hit.podcast != null) return podcastHitMenu(graph, hit)
     val track = hit.track
     return if (track is LibraryTrack.Local) {
         songActions(track.song, coordinator, onSelect = onSelect)

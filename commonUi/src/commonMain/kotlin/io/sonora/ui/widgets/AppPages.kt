@@ -32,6 +32,7 @@ import io.ymusic.ui.StaleContentNotice
 import io.ymusic.ui.StaleShelvesNotice
 import io.ymusic.ui.formatShortDate
 import io.ymusic.ui.icons.Symbols
+import io.ymusic.ui.itemPress
 import io.ymusic.ui.rememberCachedLoad
 import io.ymusic.ui.resources.Res
 import io.ymusic.ui.resources.cd_share
@@ -120,6 +121,9 @@ internal object AppPages : SonoraPages {
     override fun MoreMenu(title: String, entries: List<MenuEntry>) {
         if (entries.isNotEmpty()) io.ymusic.ui.MoreMenu(ItemActions(entries, title = title), inFocusableItem = false)
     }
+
+    @Composable
+    override fun itemPress(title: String, entries: List<MenuEntry>, onClick: () -> Unit): Modifier = Modifier.itemPress(onClick, ItemActions(entries, title = title))
 
     @Composable
     override fun DetailHero(page: DetailHeroPage) {

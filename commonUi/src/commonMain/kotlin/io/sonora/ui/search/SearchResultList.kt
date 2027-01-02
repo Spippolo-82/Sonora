@@ -28,6 +28,8 @@ import io.sonora.core.design.ShelfAction
 import io.sonora.core.design.ShelfHeader
 import io.sonora.core.model.CanonicalTrack
 import io.sonora.ui.library.entityMenu
+import io.sonora.ui.library.keptBadge
+import io.sonora.ui.library.podcastHitMenu
 import io.sonora.ui.server.about
 import io.sonora.ui.sources.CanonicalOpener
 import io.sonora.ui.sources.pages.rememberSourceActions
@@ -128,6 +130,7 @@ private fun HitMediaRow(graph: AppGraph, hit: SearchHit, sourceIcon: ImageVector
     val video = hit.menu?.youtube
     val playback = LocalPlayback.current
     val own = when {
+        hit.podcast != null -> podcastHitMenu(graph, hit)
         video != null && playback != null -> itemActions(video, playback)
         track != null -> songMenu?.invoke(track)?.about(mark)
         else -> entityMenu(hit.entity)
@@ -146,6 +149,7 @@ private fun HitMediaRow(graph: AppGraph, hit: SearchHit, sourceIcon: ImageVector
             subtitle = hit.subtitle,
             lead = MediaRowLead.Art(round = hit.round, marks = { RowBadgeMarks(marks, hit.round) }) { shape -> ArtImage(hit.art, shape) { ThumbPlaceholder(hit.kind.icon, 22.dp) } },
             sourceIcon = sourceIcon,
+            badge = keptBadge(graph, hit),
         ) {
             if (!actions.isEmpty) MoreMenu(actions)
         }
