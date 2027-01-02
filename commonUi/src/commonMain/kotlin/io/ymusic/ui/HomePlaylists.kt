@@ -104,7 +104,7 @@ internal fun HomePlaylistsShelf(
     val cards = buildList {
         if (adder != null || store != null) add(HomePlaylistCard("new", stringResource(Res.string.playlist_create_title), null, null, Symbols.Default.Add) { creatingPlain = true })
         add(HomePlaylistCard("new-smart", stringResource(Res.string.smart_server_new), null, null, Symbols.Default.AutoAwesome) { creatingSmart = true })
-        smart.forEach { p -> add(HomePlaylistCard("s:${p.id}", p.name, smartLabel, null, Symbols.Default.AutoAwesome, { smartPlaylistSongs(graph, p.id).map { it.toLocalMedia() } }) { onSmart(p.id) }) }
+        smart.forEach { p -> add(HomePlaylistCard("s:${p.id}", p.name, smartLabel, null, Symbols.Default.AutoAwesome, { smartPlaylistSongs(graph, p.id)?.items.orEmpty() }) { onSmart(p.id) }) }
         addAll(mixed)
         addAll(device)
     }

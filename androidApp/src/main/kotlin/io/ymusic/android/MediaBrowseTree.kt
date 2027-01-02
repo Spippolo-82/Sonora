@@ -157,7 +157,8 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     private var cachedServer: MusicServer? = null
 
-    @Volatile private var lastFavorites: MixedPlaylistSongs? = null
+    /** The favorites or smart playlist listed last: both may pick other songs when read again. */
+    @Volatile private var lastPicked: Pair<Long, MixedPlaylistSongs>? = null
 
     private val serverLists = object : LinkedHashMap<String, List<ServerSong>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<ServerSong>>?) = size > SERVER_LISTS_MAX
@@ -788,11 +789,10 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
 
     /** The phone's smart playlists, and with [withComputed] the Recent-play and Top-tracks lists after them. */
     private suspend fun smartPlaylistItems(group: String, withComputed: Boolean): List<MediaItem> {
-        if (graph.mediaStore == null) return emptyList()
         val smart = smartPlaylistNames(graph).map { (id, name) ->
-            browsable(LOCAL_LIST_PREFIX + id, name, group = group, style = LIST, playableStyle = LIST)
+            browsable(MIXED_LIST_PREFIX + id, name, group = group, style = LIST, playableStyle = LIST)
         }
-        if (!withComputed) return smart
+        if (!withComputed || graph.mediaStore == null) return smart
         return smart + listOf(LIST_RECENT to Res.string.playlist_recent_play, LIST_TOP to Res.string.playlist_top_tracks).map { (list, title) ->
             browsable(LOCAL_LIST_PREFIX + list, getString(title), group = group, style = LIST, playableStyle = LIST)
         }
@@ -936,9 +936,13 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
             .build()
     }
 
-    /** A mixed playlist's songs, as a tap on one of them plays them; the favorites as last listed unless [fresh]. */
-    suspend fun mixedContext(playlistId: Long, fresh: Boolean = false): MixedPlaylistSongs? =
-        if (playlistId == FAVORITES_ID) lastFavorites?.takeUnless { fresh } ?: favoriteList(graph).also { lastFavorites = it } else graph.mixedPlaylists?.load(playlistId)
+    /** A mixed playlist's songs, as a tap on one of them plays them; the favorites and smart playlists as last listed unless [fresh]. */
+    suspend fun mixedContext(playlistId: Long, fresh: Boolean = false): MixedPlaylistSongs? {
+        if (playlistId != FAVORITES_ID && !isSmartPlaylistId(playlistId)) return graph.mixedPlaylists?.load(playlistId)
+        lastPicked?.takeIf { !fresh && it.first == playlistId }?.let { return it.second }
+        val songs = if (playlistId == FAVORITES_ID) favoriteList(graph) else smartPlaylistSongs(graph, playlistId)
+        return songs?.also { lastPicked = playlistId to it }
+    }
 
     /** "msong:<playlistId>/<index>" → playlist id + the song's index in it. */
     fun parseMixedSongId(mediaId: String): Pair<Long, Int>? {
@@ -985,9 +989,7 @@ class MediaBrowseTree(private val context: Context, private val graph: AppGraph)
                 val codes = if (list == LIST_RECENT) history.localRecent() else history.localTopChart()
                 mediaItemsByPlayHistoryCodes(store.allItems(), codes)
             }
-            else -> list.toLongOrNull()?.let { id ->
-                if (isSmartPlaylistId(id)) smartPlaylistSongs(graph, id) else store.playlistItemDetails(id).map { it.mediaItem }
-            }.orEmpty()
+            else -> list.toLongOrNull()?.let { id -> store.playlistItemDetails(id).map { it.mediaItem } }.orEmpty()
         }
     }
 

@@ -255,7 +255,7 @@ internal fun shellLibrarySources(
                     onMixed = routes.openMixedPlaylist,
                     smart = graph.smartPlaylists,
                     smartLabel = smartLabel,
-                    smartSongs = { id -> smartPlaylistSongs(graph, id) },
+                    smartSongs = { id -> smartPlaylistSongs(graph, id)?.items.orEmpty() },
                     onSmart = routes.openSmartPlaylist,
                     onPlaylist = routes.openDevicePlaylist,
                     onGroup = routes.goToLocalGroup,

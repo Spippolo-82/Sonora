@@ -15,7 +15,6 @@ import io.sonora.core.spi.server.ServerSong
 import io.ymusic.mediastore.model.MediaStoreItem
 import io.ymusic.ui.PlaybackCoordinator
 import io.ymusic.ui.SearchFocus
-import io.ymusic.ui.isSmartPlaylistId
 import io.ymusic.ui.otherSources
 import io.ymusic.ui.playFromSearch
 import io.ymusic.ui.server.ServerOffline
@@ -36,11 +35,12 @@ suspend fun PlaybackCoordinator.playFromVoice(query: String, focus: SearchFocus)
     val log = graph.logger?.fork("voice-sources")
     if ((focus == SearchFocus.Any || focus == SearchFocus.Playlist) && namesFavorites(wanted) && playFavorites(log)) return true
     favoritesNamed(wanted)?.let { if (playFavoritesOf(it, log)) return true }
+    if ((focus == SearchFocus.Any || focus == SearchFocus.Playlist) && playOwnPlaylist(log) { same(wanted, it) }) return true
     for (source in AutoConfig.voiceSources(graph.settings).filter { it.on }.map { it.item }) {
         val played = try {
             when (source) {
                 VoiceSource.Server -> playFromServer(wanted, focus)
-                VoiceSource.Device -> playFromDevice(wanted, focus)
+                VoiceSource.Device -> playFromDevice(wanted, focus, log)
                 VoiceSource.Podcasts -> playFromPodcasts(wanted, focus)
                 VoiceSource.YtMusic -> playFromSearch(query, focus)
             }
@@ -147,20 +147,10 @@ private suspend fun PlaybackCoordinator.playServerSongs(server: MusicServer, son
     return true
 }
 
-private suspend fun PlaybackCoordinator.playFromDevice(wanted: List<String>, focus: SearchFocus): Boolean {
+private suspend fun PlaybackCoordinator.playFromDevice(wanted: List<String>, focus: SearchFocus, log: Logger?): Boolean {
     val store = graph.mediaStore ?: return false
     val library = store.allItems()
-    if (focus == SearchFocus.Playlist || focus == SearchFocus.Any) {
-        val playlists = store.playlists().map { it.id to it.name } + smartPlaylistNames(graph)
-        val playlist = playlists.firstOrNull { same(wanted, it.second) }
-            ?: playlists.firstOrNull { covers(wanted, it.second) }.takeIf { focus == SearchFocus.Playlist }
-        if (playlist != null) {
-            val id = playlist.first
-            val songs = if (isSmartPlaylistId(id)) smartPlaylistSongs(graph, id) else store.playlistItemDetails(id).map { it.mediaItem }
-            if (playDevice(songs)) return true
-        }
-        if (focus == SearchFocus.Playlist) return false
-    }
+    if (focus == SearchFocus.Playlist) return playOwnPlaylist(log) { covers(wanted, it) }
     if (focus == SearchFocus.Any || focus == SearchFocus.Artist) {
         val byArtist = library.filter { same(wanted, it.artist) }
             .ifEmpty { if (focus == SearchFocus.Artist) library.filter { covers(wanted, it.artist) } else emptyList() }
@@ -175,6 +165,26 @@ private suspend fun PlaybackCoordinator.playFromDevice(wanted: List<String>, foc
         if (playDevice(library.filter { covers(wanted, it.title, it.artist, it.album) }.take(QUEUE_MAX))) return true
     }
     return false
+}
+
+/** Plays the first of the playlists kept in the app (the device's, smart, mixed) whose name [named] picks; false when it has no song or cannot be read. */
+private suspend fun PlaybackCoordinator.playOwnPlaylist(log: Logger?, named: (String) -> Boolean): Boolean = try {
+    val device = graph.mediaStore?.playlists()?.firstOrNull { named(it.name) }
+    val smart = smartPlaylistNames(graph).firstOrNull { named(it.second) }
+    val mixed = graph.mixedPlaylists?.playlists()?.firstOrNull { named(it.name) }
+    when {
+        device != null -> playDevice(graph.mediaStore?.playlistItemDetails(device.id).orEmpty().map { it.mediaItem })
+        else -> {
+            val songs = smart?.let { smartPlaylistSongs(graph, it.first) } ?: mixed?.let { graph.mixedPlaylists?.load(it.id) }
+            songs?.let { playMixed(it, 0) }
+            songs?.items?.isNotEmpty() == true
+        }
+    }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    log?.log(Logger.Level.WARN, "a playlist asked for by voice could not be read, asking the sources", e)
+    false
 }
 
 private fun PlaybackCoordinator.playDevice(songs: List<MediaStoreItem>): Boolean {

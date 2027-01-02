@@ -4,9 +4,7 @@ import io.sonora.core.playback.CollectedSong
 import io.sonora.core.spi.playlists.SmartPlaylist
 import io.sonora.core.spi.playlists.SmartSong
 import io.ymusic.mediastore.model.MediaStoreItem
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.time.Clock
+import io.ymusic.ui.playhistory.MixedPlaylistSongs
 
 /** A song a smart playlist's rules read, from this device's library or any other source. */
 internal sealed interface AppSmartSong : SmartSong {
@@ -46,11 +44,6 @@ fun smartPlaylistNames(graph: AppGraph): List<Pair<Long, String>> = graph.smartP
 /** True for an id [smartPlaylistNames] gives: smart playlists sit below the system lists. */
 fun isSmartPlaylistId(id: Long): Boolean = SmartPlaylist.isSmartId(id)
 
-/** The device songs of smart playlist [id] right now; empty when it is gone, reads no device songs or there is no library. */
-suspend fun smartPlaylistSongs(graph: AppGraph, id: Long): List<MediaStoreItem> {
-    val playlist = graph.smartPlaylists.all().firstOrNull { it.id == id }?.takeIf { SmartPlaylist.DEVICE in it.sources } ?: return emptyList()
-    val store = graph.mediaStore ?: return emptyList()
-    val stats = SmartStats.load(graph)
-    val library = store.allItems()
-    return withContext(Dispatchers.Default) { graph.smartDeviceSongs(playlist, library, stats, Clock.System.now().toEpochMilliseconds()) }
-}
+/** The songs of smart playlist [id] right now, from every source it reads; null when it is gone. */
+suspend fun smartPlaylistSongs(graph: AppGraph, id: Long): MixedPlaylistSongs? =
+    graph.smartPlaylists.all().firstOrNull { it.id == id }?.let { smartPlaylistMixed(graph, it) }

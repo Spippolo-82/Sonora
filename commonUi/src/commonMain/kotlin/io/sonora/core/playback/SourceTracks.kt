@@ -24,6 +24,7 @@ import io.ymusic.player.PlayableItem
 import io.ymusic.ui.formatMillis
 import io.ymusic.ui.server.ServerOffline
 import io.ymusic.ui.toLocalMedia
+import kmpcommon.log.Logger
 import kmpcommon.uri.fileUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -42,6 +43,7 @@ class SourceTracks(
     private val store: BetterMediaStore?,
     private val downloads: DownloadService?,
     /** The active music server's instance id, which songs downloaded before there could be several are of. */
+    private val log: Logger? = null,
     private val activeServer: () -> String?,
 ) {
     /** The track [item] plays, by the address it plays from; null where nothing names it. */
@@ -103,10 +105,11 @@ class SourceTracks(
 
     /**
      * Each of [tracks] as the player queues it, null for one whose source is gone; the ones [copies] names play from
-     * their file.
+     * their file, and a source out of reach gives null too, unless nothing else is left to play.
      */
     suspend fun items(tracks: List<CanonicalTrack>, copies: Map<MediaUri, String> = emptyMap()): List<PlayableItem?> {
         val items = arrayOfNulls<PlayableItem>(tracks.size)
+        var failure: IOException? = null
         for ((source, at) in tracks.indices.groupBy { tracks[it].uri.let { uri -> uri.sourceType to uri.instanceId } }) {
             val own = at.map(tracks::get)
             val played = if (source.first == LocalSource.SOURCE_TYPE || source.first == LocalSource.FILE_TYPE) {
@@ -115,7 +118,8 @@ class SourceTracks(
                 try {
                     streamed(own)
                 } catch (e: IOException) {
-                    if (own.none { it.uri in copies }) throw e
+                    log?.log(Logger.Level.WARN, "a source gave no addresses, playing what does not need it", e)
+                    failure = e
                     own.map { null }
                 }
             }
@@ -127,6 +131,7 @@ class SourceTracks(
                 }
             }
         }
+        failure?.let { if (items.all { item -> item == null }) throw it }
         return items.toList()
     }
 

@@ -16,6 +16,7 @@ import io.ymusic.download.DownloadService
 import io.ymusic.download.DownloadTask
 import io.ymusic.mediastore.BetterMediaStore
 import io.ymusic.mediastore.model.MediaStoreItem
+import io.ymusic.player.PlayableItem
 import io.ymusic.ui.AppSource
 import io.ymusic.ui.LibraryExtra
 import io.ymusic.ui.LibraryGroupKind
@@ -63,7 +64,7 @@ internal fun localLibrarySource(
     onMixed: (Long) -> Unit,
     smart: SmartPlaylists,
     smartLabel: String,
-    smartSongs: suspend (Long) -> List<MediaStoreItem>,
+    smartSongs: suspend (Long) -> List<PlayableItem>,
     onSmart: (Long) -> Unit,
     onPlaylist: (Long, String) -> Unit,
     onGroup: (LibraryGroupKind, MediaStoreItem) -> Unit,
@@ -100,7 +101,7 @@ internal fun localLibrarySource(
             }
             val smartHits = smart.all().map { playlist ->
                 val menu = HitMenu(
-                    items = { smartSongs(playlist.id).map { it.toLocalMedia() } },
+                    items = { smartSongs(playlist.id) },
                     entries = edits.entries(PlaylistEdit(playlist.name, null) { smart.delete(playlist.id) }),
                 )
                 SearchHit("l:sm:${playlist.id}", SearchKind.Playlists, AppSource.Local.key, playlist.name, smartLabel, null, menu = menu) { onSmart(playlist.id) }

@@ -391,7 +391,7 @@ class AppGraph(
     )
 
     /** The player's queue items by source, and any source's songs as queue items. */
-    val tracks = io.sonora.core.playback.SourceTracks(core.sources, mediaStore, downloads) {
+    val tracks = io.sonora.core.playback.SourceTracks(core.sources, mediaStore, downloads, logger?.fork("source-tracks")) {
         servers.account()?.let(io.sonora.core.spi.server.ServerSource::instanceId)
     }
 

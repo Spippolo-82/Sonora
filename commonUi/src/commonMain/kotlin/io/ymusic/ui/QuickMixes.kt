@@ -116,7 +116,15 @@ private suspend fun availableMixes(graph: AppGraph, server: MusicServer?, showSe
     }
     if (history != null) out += builtIn("year.top", Symbols.Default.AutoAwesome, Res.string.quick_mix_year)
     if (showServer && server != null) {
-        server.playlists().forEach { out += QuickMix("server.playlist:${it.id}", Symbols.AutoMirrored.Outlined.QueueMusic, null, it.name, false) }
+        val playlists = try {
+            server.playlists()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            graph.logger?.fork("quick-mixes")?.log(Logger.Level.WARN, "the server's playlists could not be listed; the other mixes stay", e)
+            emptyList()
+        }
+        playlists.forEach { out += QuickMix("server.playlist:${it.id}", Symbols.AutoMirrored.Outlined.QueueMusic, null, it.name, false) }
     }
     for (source in graph.core.sources.otherLibraries()) {
         source.capability<TrackMixCapability>()?.mixes.orEmpty().forEach { mix ->
@@ -163,14 +171,18 @@ private suspend fun playMix(graph: AppGraph, coordinator: PlaybackCoordinator, s
         key.startsWith("server.playlist:") -> server?.let { s -> s.playable(s.playlistSongs(key.substringAfter(':'))) }.orEmpty()
             .also { if (it.isNotEmpty()) coordinator.playServer(it, 0, from = from) }
         key.startsWith(SERVER_MIX) -> return playMix(serverMixes())
-        key.startsWith("local.") || key.startsWith("playlist:") || key.startsWith("smart:") -> {
+        key.startsWith("smart:") -> {
+            val songs = key.substringAfter(':').toLongOrNull()?.let { smartPlaylistSongs(graph, it) }?.takeIf { it.items.isNotEmpty() } ?: return false
+            coordinator.playMixed(songs, 0)
+            return true
+        }
+        key.startsWith("local.") || key.startsWith("playlist:") -> {
             val store = graph.mediaStore ?: return false
             val songs = when {
                 key == "local.shuffle" -> store.allItems().shuffled().take(MIX_SIZE)
                 key == "local.top" -> graph.playHistory?.localTopChart(MIX_SIZE)?.let { mediaItemsByPlayHistoryCodes(store.allItems(), it) }.orEmpty()
                 key == "local.rediscover" -> graph.playHistory?.localRediscover(limit = MIX_SIZE)?.let { mediaItemsByPlayHistoryCodes(store.allItems(), it) }.orEmpty().shuffled()
-                key.startsWith("playlist:") -> key.substringAfter(':').toLongOrNull()?.let { id -> store.playlistItemDetails(id).map { it.mediaItem } }.orEmpty()
-                else -> key.substringAfter(':').toLongOrNull()?.let { smartPlaylistSongs(graph, it) }.orEmpty()
+                else -> key.substringAfter(':').toLongOrNull()?.let { id -> store.playlistItemDetails(id).map { it.mediaItem } }.orEmpty()
             }
             if (songs.isEmpty()) return false
             coordinator.playLocal(songs, 0, from = from)
