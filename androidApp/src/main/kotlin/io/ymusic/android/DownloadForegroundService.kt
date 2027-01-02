@@ -24,8 +24,6 @@ import io.ymusic.imageloader.ImageLoader
 import io.ymusic.ui.artImageRequest
 import io.ymusic.ui.downloadErrorMessage
 import kmpcommon.log.Logger
-import kmpcommon.log.debug
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -332,7 +330,7 @@ class DownloadForegroundService : Service() {
         DownloadState.CANCELED -> "" // never rendered
     }
 
-    /** Kick a one-time thumbnail load for an owned card; the next render tick picks it up via the
+    /** Kick the thumbnail load of an owned card, tried again when the network comes back; the next render tick picks it up via the
      *  signature (icon bit) — no direct posting from the load callback. */
     private fun ensureIcon(task: DownloadTask) {
         val url = task.thumbnailUrl ?: return
@@ -340,14 +338,7 @@ class DownloadForegroundService : Service() {
         if (icons.containsKey(task.id)) return
         icons[task.id] = null
         serviceScope.launch {
-            icons[task.id] = try {
-                loader.load(artImageRequest(url, THUMB_PX, THUMB_PX), cacheInMemory = false).asAndroidBitmap()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log?.debug { "download icon load failed for $url: $e" }
-                null
-            }
+            icons[task.id] = loader.loadRetryingOrNull(artImageRequest(url, THUMB_PX, THUMB_PX))?.asAndroidBitmap()
         }
     }
 
