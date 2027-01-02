@@ -2,6 +2,19 @@
 
 Sonora's own releases. `CHANGELOG.md` is upstream YMusic's.
 
+## Unreleased
+
+### NEW
+- Android Auto: Podcasts has Downloaded, which plays without the network ([9ef50b5](https://github.com/Spippolo-82/Sonora/commit/9ef50b5638e50d818abfb769b58f43e8b1ab5046))
+
+### FIXED
+- Search finds downloaded episodes by title, in the app and in the car ([9ef50b5](https://github.com/Spippolo-82/Sonora/commit/9ef50b5638e50d818abfb769b58f43e8b1ab5046))
+- A folder's count includes the podcast episodes in it ([9ef50b5](https://github.com/Spippolo-82/Sonora/commit/9ef50b5638e50d818abfb769b58f43e8b1ab5046))
+- The audio-only picture, the blurred background and the cover colors come back by themselves after a network failure ([9ef50b5](https://github.com/Spippolo-82/Sonora/commit/9ef50b5638e50d818abfb769b58f43e8b1ab5046))
+
+### IMPROVED
+- Tablet and TV: the side bar shows a song's whole cover, in a square ([9ef50b5](https://github.com/Spippolo-82/Sonora/commit/9ef50b5638e50d818abfb769b58f43e8b1ab5046))
+
 ## 4.3.9
 
 ### FIXED
